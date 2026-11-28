@@ -135,8 +135,8 @@ sheet() {
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
-  printf 'item=custom\ntitle=Custom…\nroute=custom\n\n'
   duration 0 'Until turned off'; echo
+  printf 'item=custom\ntitle=Custom…\nroute=custom\n\n'
   printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
   printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
   [ "$lidded" = true ] || return 0

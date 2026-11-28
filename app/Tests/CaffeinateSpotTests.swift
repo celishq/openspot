@@ -135,8 +135,8 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
         XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
-        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "custom", "0", "process", "display", "lid"])
-        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Custom…", "Until turned off", "While a process runs…", "Keep the display on", "Work with the lid closed"])
+        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "custom", "process", "display", "lid"])
+        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "Custom…", "While a process runs…", "Keep the display on", "Work with the lid closed"])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.pin), [.bottom, .bottom])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isOn), [true, false])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isToggle), [true, true])
