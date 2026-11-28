@@ -49,12 +49,12 @@ input.url=https://example.com/a
 input.title=Example
 ```
 
-`input.title` comes only when the action has a `title` input. After the run, Openspot opens your sheet when Return opens
-it, and closes the panel when it doesn't.
+`input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
+the action sends goes to the app in front.
 
 Files also go to a spot whose [`drop`](../react/mac-events.md#take-a-dropped-file) takes each of them. Its row shows your
 spot's title, with its `detail` under it, and Openspot runs `drop` with one `input.file` for each file, as a real drop
-of files does.
+of files does. After the drop, Openspot opens your sheet when Return opens it, and closes the panel when it doesn't.
 
 ## Offer an action
 
