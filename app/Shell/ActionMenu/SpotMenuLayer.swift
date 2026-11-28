@@ -10,7 +10,7 @@ struct SpotMenuLayer: View {
         GeometryReader { proxy in
             if let session = model.menuSession {
                 let menu = session.menu
-                let rect = item.map { proxy[$0.bounds] } ?? SpotFieldView.rect
+                let rect = model.menuCardFrame ?? item.map { proxy[$0.bounds] } ?? SpotFieldView.rect
                 let isClosing = session.phase == .closing
                 let resting = ActionMenuFrame(item: model.menuItemAtRest(rect), menu: menu, bounds: bounds)
                 let frame = isClosing ? model.menuFrame ?? resting : resting

@@ -61,6 +61,12 @@ extension SpotsModel {
         placeSubmenu()
     }
 
+    public var menuCardFrame: CGRect? {
+        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
+        let origin = SpotTokens.gridOrigin(scrollOffset: gridScroll)
+        return placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+    }
+
     public func menuItemAtRest(_ item: CGRect) -> CGRect {
         guard isMenuOpen, openSheetID == nil, let size = placements.first(where: { $0.index == selected })?.size else { return item }
         let width = SpotTokens.width(columns: size.columns) * MotionTokens.focusedScale

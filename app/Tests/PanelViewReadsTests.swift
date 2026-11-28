@@ -113,4 +113,16 @@ final class PanelViewReadsTests: XCTestCase {
 
         XCTAssertTrue(changed)
     }
+    func testTheActionsMenuOfTheGridTakesTheSelectedCardsFrameAndNoCardWhileASheetShows() async throws {
+        let cards = try await showTwoCards()
+        model.gridScrolled(to: 30)
+        let placement = try XCTUnwrap(model.placements.first { $0.index == cards.list })
+        let origin = SpotTokens.gridOrigin(scrollOffset: 30)
+
+        XCTAssertEqual(model.menuCardFrame, placement.rect.offsetBy(dx: origin.x, dy: origin.y))
+
+        model.press("list")
+        try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
+        XCTAssertNil(model.menuCardFrame)
+    }
 }
