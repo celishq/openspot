@@ -161,9 +161,9 @@ below is one a reviewer can check in a diff.
   each read.
 - A child view takes plain values, not closures, so its container skips it when nothing changed.
 - A fact that only a few leaf views need is read by the leaf from the model, never written into the environment of a container.
-  A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`marksMenu(ofCard:)`, `focus(ofCard:)`).
-- Attach a preference only where it can hold a value. A ring that cannot mark the menu carries no `SpotMenuAnchor`, and the
-  selected-or-not switch lives in a leaf (`MenuMark`).
+  A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`focus(ofCard:)`).
+- Attach a preference only where it can hold a value. A grid card carries no `SpotMenuAnchor`, since the menu takes its card from
+  `SpotsModel.menuCard`; a sheet row that can mark the menu keeps its selected-or-not switch in a leaf (`MenuMark`).
 - A body does no pass over a list, no parse, no `stat`, no formatter or regex made anew, and no picture drawn. Do that work
   once, where the data arrives.
 

@@ -89,40 +89,45 @@ final class PanelViewReadsTests: XCTestCase {
         return (list, other)
     }
 
-    func testASheetThatOpensAndClosesTellsNoReaderOfWhatTheRingAndFocusOfAnotherCardRead() async throws {
+    func testASheetThatOpensAndClosesTellsNoReaderOfTheFocusOfAnotherCard() async throws {
         let cards = try await showTwoCards()
-        XCTAssertTrue(model.marksMenu(ofCard: cards.list))
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = (model.marksMenu(ofCard: cards.other), model.focus(ofCard: cards.other)) } onChange: { changed = true }
+        withObservationTracking { _ = model.focus(ofCard: cards.other) } onChange: { changed = true }
 
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
-        XCTAssertFalse(model.marksMenu(ofCard: cards.list))
         model.closeSheet(moving: false)
 
         XCTAssertFalse(changed)
     }
 
-    func testASheetThatOpensTellsTheReaderOfTheSelectedCardsMenuMark() async throws {
-        let cards = try await showTwoCards()
+    func testASheetThatOpensTellsTheReaderOfTheMenusCard() async throws {
+        _ = try await showTwoCards()
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.marksMenu(ofCard: cards.list) } onChange: { changed = true }
+        withObservationTracking { _ = model.menuCard } onChange: { changed = true }
 
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
 
         XCTAssertTrue(changed)
     }
-    func testTheActionsMenuOfTheGridTakesTheSelectedCardsFrameAndNoCardWhileASheetShows() async throws {
+    private func grown(_ placement: SpotPlacement, scroll: CGFloat) -> CGRect {
+        let origin = SpotTokens.gridOrigin(scrollOffset: scroll)
+        let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
+        let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
+        return CGRect(x: card.midX - width / 2, y: card.midY - height / 2, width: width, height: height)
+    }
+
+    func testTheActionsMenuOfTheGridTakesTheSelectedCardsGrownRestAndNoCardWhileASheetShows() async throws {
         let cards = try await showTwoCards()
         let placement = try XCTUnwrap(model.placements.first { $0.index == cards.list })
-        let origin = SpotTokens.gridOrigin(scrollOffset: 0)
 
-        XCTAssertEqual(model.menuCardFrame, placement.rect.offsetBy(dx: origin.x, dy: origin.y))
+        XCTAssertEqual(model.menuCard, grown(placement, scroll: 0))
 
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
-        XCTAssertNil(model.menuCardFrame)
+        XCTAssertNil(model.menuCard)
     }
     func testAScrollTellsTheReaderOfTheMenusCardFrameOnlyWhileTheMenuShows() async throws {
         try TestSpot(toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[on]\n\"sheet.open\" = true", body: ":").write(to: spots.spotFile("weather"))
@@ -133,18 +138,17 @@ final class PanelViewReadsTests: XCTestCase {
         model.selected = index
         let placement = try XCTUnwrap(model.placements.first { $0.index == index })
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.menuCardFrame } onChange: { changed = true }
+        withObservationTracking { _ = model.menuCard } onChange: { changed = true }
         model.gridScrolled(to: 10)
         XCTAssertFalse(changed)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertTrue(model.isMenuOpen)
         changed = false
-        withObservationTracking { _ = model.menuCardFrame } onChange: { changed = true }
+        withObservationTracking { _ = model.menuCard } onChange: { changed = true }
         model.gridScrolled(to: 40)
 
         XCTAssertTrue(changed)
-        let origin = SpotTokens.gridOrigin(scrollOffset: 40)
-        XCTAssertEqual(model.menuCardFrame, placement.rect.offsetBy(dx: origin.x, dy: origin.y))
+        XCTAssertEqual(model.menuCard, grown(placement, scroll: 40))
     }
 }
