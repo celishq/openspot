@@ -67,6 +67,14 @@ struct SpotRunningApp: RunningApp {
         await all ? model.pop(in: id, all: true) : model.pop(in: id)
     }
 
+    func take(_ act: PanelAct) async -> Bool {
+        await model.take(act)
+    }
+
+    func panelState() async -> PanelState {
+        await model.panelState
+    }
+
     func openSession(_ id: String) async -> Bool {
         await model.openSession(id)
     }
@@ -99,6 +107,10 @@ struct SpotRunningApp: RunningApp {
 
     func pin(_ id: String) async -> GridPin {
         await model.pin(id)
+    }
+
+    func putOnTop(_ id: String) async -> GridTop {
+        await model.putOnTop(id)
     }
 
     func openStore(_ id: String?, search: String?) async -> Bool {

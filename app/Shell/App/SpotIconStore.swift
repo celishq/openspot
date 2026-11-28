@@ -93,8 +93,16 @@ final class SpotIconStore {
         switch icon {
         case .file(let path): bodied(NSWorkspace.shared.icon(forFile: path))
         case .type(let suffix): bodied(NSWorkspace.shared.icon(for: UTType(filenameExtension: suffix) ?? .data))
-        case .image(let path): NSImage(contentsOfFile: path).flatMap { square($0, in: NSRect(x: 0, y: 0, width: pixels, height: pixels))?.makeImage() }
+        case .image(let path): NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size))?.makeImage() }
         }
+    }
+
+    private nonisolated static func fitted(_ size: NSSize) -> NSRect {
+        let side = CGFloat(pixels)
+        let scale = min(side / max(size.width, 1), side / max(size.height, 1))
+        let width = size.width * scale
+        let height = size.height * scale
+        return NSRect(x: (side - width) / 2, y: (side - height) / 2, width: width, height: height)
     }
 
     private nonisolated static func bodied(_ source: NSImage) -> CGImage? {

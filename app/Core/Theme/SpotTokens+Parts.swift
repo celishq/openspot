@@ -155,7 +155,8 @@ extension SpotTokens {
     public static let menuMargin: CGFloat = 16
     public static let backdropLeastFade: CGFloat = 16
     public static var backdrop: Theme.Backdrop { layout.backdrop }
-    public static let backdropMaskScale: CGFloat = 0.5
+    public static let backdropMaskScale: CGFloat = 0.4
+    public static let backdropCoverScale: CGFloat = 0.25
     public static let backdropFadeSteps = 64
     public static let backdropMaskBytes = 16 * 1024 * 1024
     public static let backdropLeastBlur: CGFloat = 0.25
@@ -171,6 +172,10 @@ extension SpotTokens {
     public static let nodeBorder: CGFloat = 1
     public static let chipPaddingY: CGFloat = 5
     public static let choiceChevronGap: CGFloat = 4
+    public static let choiceCardScale: CGFloat = 0.64
+    public static var choiceCard: CGFloat { attachmentCard * choiceCardScale }
+    public static let choiceMenuIcon: CGFloat = 16
+    public static var choiceMenuPixels: Int { Int((choiceMenuIcon / IconBody.share * pictureScale).rounded(.up)) }
     public static let colorBarWidth: CGFloat = 4
     public static let colorBarGap: CGFloat = 8
 
@@ -258,6 +263,8 @@ extension SpotTokens {
     public static let settingsRecordCorner: CGFloat = 5
     public static let settingsKeyName: CGFloat = 150
     public static let settingsFieldWidth: CGFloat = 220
+    public static let settingsTableHeight: CGFloat = 120
+    public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
     public static let settingsLookHeight: CGFloat = 150
     public static let settingsLookSpots = 6

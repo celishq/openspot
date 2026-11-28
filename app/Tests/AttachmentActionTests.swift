@@ -7,9 +7,9 @@ final class AttachmentActionTests: AttachmentCase {
     private let pull = "https://github.com/o/r/pull/12"
     private let pullPattern = "^https://github\\\\.com/.+/pull/\\\\d+"
 
-    private func actionSpot(_ name: String, title: String, actions: [(id: String, title: String, extra: String)], drop: Bool = false) throws {
+    private func actionSpot(_ name: String, title: String, actions: [(id: String, title: String, extra: String)], drop: Bool = false, sheet: Bool = false) throws {
         let tables = actions.map { "[actions.\($0.id)]\ntitle = '\($0.title)'\n\($0.extra)" }.joined(separator: "\n")
-        let on = drop ? "\n[on]\ndrop = ['mov']" : ""
+        let on = drop ? "\n[on]\ndrop = ['mov']" : sheet ? "\n[on]\n\"sheet.open\" = true" : ""
         try script(name, toml: "title = '\(title)'\n\(tables)\(on)", """
         case "$1" in
           drop) grep '^input\\.' | sed 's/^/drop /' >> '\(path("\(name)-log"))' ;;
@@ -167,6 +167,18 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(log("review-log"), ["approve", "input.url=\(pull)", "input.title=Fix"])
         XCTAssertFalse(model.attachments.isOn)
         XCTAssertEqual(host.dismissals, 1)
+    }
+
+    func testAnActionOfASpotWithASheetClosesThePanelBeforeItRunsAndOpensNoSheet() async throws {
+        try actionSpot("paste", title: "Paste", actions: [("paste", "Paste", url(more: "offers = ['attachments']"))], sheet: true)
+        try await openPull()
+
+        model.runSelected()
+
+        XCTAssertEqual(host.dismissals, 1)
+        XCTAssertEqual(log("paste-log"), [])
+        try await wait("the action") { self.log("paste-log").count == 2 }
+        XCTAssertNil(model.openSheetID)
     }
 
     func testAnActionWithNoTitleInputGetsOnlyItsValue() async throws {

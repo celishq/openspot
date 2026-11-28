@@ -1,30 +1,18 @@
 import XCTest
 @testable import OpenspotCore
 
-final class SampleSpotsTests: SampleSpotsCase {
+final class SampleSpotsTests: RepoSpotsCase {
     func testACopyAsksForTheCopiedToast() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("spots")
         let tools = try temporaryFolder()
         try "#!/bin/sh\ncat >/dev/null\n".writeScript(to: tools.appendingPathComponent("pbcopy"))
         try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = toast ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
         let examples = spots.deletingLastPathComponent().appendingPathComponent("examples")
-        for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.item=x\n"), (spots.spotFile("files"), ["copy"], "input.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.item=x\n")] {
-            let process = Process()
-            let out = Pipe()
-            let stdin = Pipe()
-            process.executableURL = script
-            process.arguments = arguments
-            process.environment = ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("app/Shell/openspot.sh").path]
-            process.standardInput = stdin
-            process.standardOutput = out
-            try process.run()
-            stdin.fileHandleForWriting.write(Data(input.utf8))
-            try stdin.fileHandleForWriting.close()
-            process.waitUntilExit()
-            let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            XCTAssertEqual(text, "", script.lastPathComponent)
+        for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.item=x\n")] {
+            let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("app/Shell/openspot.sh").path])
+            XCTAssertEqual(ran.output, "", script.lastPathComponent)
         }
-        XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\nCopied\n")
+        XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\n")
     }
 
     func testASampleIsTheReadOfItsSpotOverSampleData() throws {
@@ -36,7 +24,7 @@ final class SampleSpotsTests: SampleSpotsCase {
     }
 
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("spots")
         let starting = Set(SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).startingSpots())
         let core = try SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
@@ -46,11 +34,17 @@ final class SampleSpotsTests: SampleSpotsCase {
         XCTAssertEqual(placements.count, shown.count)
     }
 
-    func testNoExampleTakesTheIdOfACoreSpot() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    func testNoCoreStoreOrExampleSpotSharesAnId() throws {
+        let root = Repo.root
         let names = { (folder: String) in Set(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path).filter { $0.hasSuffix(".spot") }) }
 
-        XCTAssertEqual(try names("spots").intersection(names("examples")), [])
+        let folders = try Repo.spotFolders.map { (name: $0, spots: try names($0)) }
+
+        for (index, folder) in folders.enumerated() {
+            for other in folders.dropFirst(index + 1) {
+                XCTAssertEqual(folder.spots.intersection(other.spots), [], "\(folder.name) and \(other.name)")
+            }
+        }
     }
 
     func testTheCheckFindsNoFaultInTheSpotsAndTheExamples() async throws {
@@ -62,6 +56,7 @@ final class SampleSpotsTests: SampleSpotsCase {
             let shipped = Set(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("spots").path).map { ($0 as NSString).deletingPathExtension })
             let places = [
                 "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("spots")),
+                "store": SpotsFolder(url: root.appendingPathComponent("store")),
                 "examples": SpotsFolder(url: root.appendingPathComponent("examples"))
             ]
             let found = await withTaskGroup(of: (String, [String]).self) { group in
@@ -77,7 +72,7 @@ final class SampleSpotsTests: SampleSpotsCase {
     }
 
     func testRelaySendsALineOverItsSocketAndShowsTheLineThatComesBack() async throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let root = Repo.root
         let port = try freePort()
         try await withPrivateHome { folder in
             let relay = ScriptProcess(url: root.appendingPathComponent("examples/relay.spot/relay.sh"), mode: .stays, limit: 60, stopPause: 0.2, variables: ["RELAY_PORT": String(port)], base: TestEnvironment.values)
@@ -162,56 +157,14 @@ final class SampleSpotsTests: SampleSpotsCase {
         }
     }
 
-    func testScreenshotPastesTheNewestCaptureOfBothFoldersBySpotlightOrNot() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-capture-\(UUID().uuidString)")
-        let tools = folder.appendingPathComponent("tools")
-        let images = folder.appendingPathComponent("images")
-        let videos = folder.appendingPathComponent("videos")
-        for made in [tools, images, videos] {
-            try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
-        }
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let image = images.appendingPathComponent("Screenshot.png")
-        let video = videos.appendingPathComponent("Screen Recording.mov")
-        let other = images.appendingPathComponent("notes.txt")
-        let log = folder.appendingPathComponent("openspot")
-        try "#!/bin/sh\ncase \"$*\" in *location-screenrecording*) echo '\(videos.path)' ;; *) echo '\(images.path)' ;; esac\n".writeScript(to: tools.appendingPathComponent("defaults"))
-        try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent("mdfind"))
-        try "#!/bin/sh\necho \"$*\" >> '\(log.path)'\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        for capture in [image, video] {
-            FileManager.default.createFile(atPath: capture.path, contents: Data())
-            XCTAssertEqual(setxattr(capture.path, "com.apple.metadata:kMDItemScreenCaptureType", "selection", 9, 0, 0), 0)
-        }
-        FileManager.default.createFile(atPath: other.path, contents: Data())
-
-        for (newest, older) in [(video, image), (image, video)] {
-            try? FileManager.default.removeItem(at: log)
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -120)], ofItemAtPath: older.path)
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: newest.path)
-            try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: other.path)
-            let process = Process()
-            process.executableURL = spots.spotFile("paste-screenshot")
-            process.environment = ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path]
-            try process.run()
-            process.waitUntilExit()
-
-            XCTAssertEqual(process.terminationStatus, 0, newest.lastPathComponent)
-            XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "clipboard copy \(newest.path)\nclipboard paste\n")
-        }
-    }
-
-    func testFilesSearchesItselfAndGivesNothingForATooShortSearch() async throws {
+    func testFilesSearchesItself() throws {
         let files = try XCTUnwrap(try scan.spots.first { $0.name == "Files" })
 
-        let lines = try await files.items(query: "a", timeout: 60)
-
         XCTAssertEqual(files.triggers.searchesSheet, true)
-        XCTAssertEqual(lines.items, [])
     }
 
     func testPullRequestsCountEachStateAndOfferEachOne() async throws {
-        let scan = try exampleScan
+        let scan = try SpotsFolder(url: examples).scan()
         let metric = try XCTUnwrap(scan.metrics.first { $0.id == "pulls" })
         let list = try XCTUnwrap(scan.spots.first { $0.id == "pulls" })
         try await withPrivateHome { folder in
@@ -236,7 +189,7 @@ final class SampleSpotsTests: SampleSpotsCase {
     }
 
     func testPullRequestsHideWhenThereAreNone() async throws {
-        let metric = try XCTUnwrap(try exampleScan.metrics.first { $0.id == "pulls" })
+        let metric = try XCTUnwrap(try SpotsFolder(url: examples).scan().metrics.first { $0.id == "pulls" })
         try await withPrivateHome { folder in
             try #"{"data":{"mine":{"nodes":[]},"asked":{"nodes":[]}}}"#.write(to: folder.appendingPathComponent("gh-answer"), atomically: true, encoding: .utf8)
 

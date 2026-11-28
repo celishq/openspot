@@ -33,6 +33,7 @@ Each key of the top level, before the first table.
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
+| `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `source`   | [text] | More Swift files or folders of a Swift spot.                                               |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block, such as `["week.swift"]`.              |
 
@@ -168,6 +169,8 @@ A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |
 | `disk.mount`       | itself  | its path                         | When a disk mounts.                                       |
 | `device.connect`   | itself  | its name                         | When a USB device connects.                               |
+| `calendar.change`  | itself  | none                             | When an event of your calendars, from yesterday to a year ahead, changes. |
+| `reminders.change` | itself  | none                             | When a reminder changes.                                  |
 
 An event reaches your spot only while it shows, except `app.launch` and `app.update`.
 

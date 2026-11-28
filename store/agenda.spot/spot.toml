@@ -1,0 +1,13 @@
+title = "Agenda"
+icon = "calendar"
+detail = "Today and tomorrow, with your reminders"
+uses = ["calendar"]
+
+[on]
+"panel.open" = true
+"sheet.text" = true
+"calendar.change" = true
+"reminders.change" = true
+
+[settings]
+calendars = { type = "text", icon = "calendar" }

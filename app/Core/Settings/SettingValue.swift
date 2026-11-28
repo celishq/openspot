@@ -6,6 +6,7 @@ public enum SettingValue: Equatable, Sendable {
     case shortcut([String])
     case text(String)
     case secret
+    case paths([String])
 
     init(_ text: String, of kind: SettingRow.Kind) {
         guard !text.isEmpty else {
@@ -17,6 +18,7 @@ public enum SettingValue: Equatable, Sendable {
         case .key: .shortcut(Shortcut.caps(text))
         case .secret: .secret
         case .field, .text, .choice: .text(text)
+        case .files: .paths(text.split(separator: "\n").map(String.init))
         }
     }
 
@@ -27,6 +29,7 @@ public enum SettingValue: Equatable, Sendable {
         case .shortcut(let caps): caps.joined()
         case .text(let text): text
         case .secret: "Set"
+        case .paths(let paths): paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
         }
     }
 
@@ -37,6 +40,11 @@ public enum SettingValue: Equatable, Sendable {
     public var caps: [String] {
         guard case .shortcut(let caps) = self else { return [] }
         return caps
+    }
+
+    public var paths: [String] {
+        guard case .paths(let paths) = self else { return [] }
+        return paths
     }
 
     public var text: String {

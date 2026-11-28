@@ -70,6 +70,13 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot session open <id>`                       | Opens again a session of the timeline as it was: its pages, its page and its text. It runs no action. |
 | `openspot session back [<steps>]`                  | Goes to the session before, as `⇧⌘[` does.                                                      |
 | `openspot session forward [<steps>]`               | Goes to the session after, as `⇧⌘]` does.                                                        |
+| `openspot panel open`                              | Opens the panel, as its key does.                                                                |
+| `openspot panel close`                             | Closes the panel.                                                                                |
+| `openspot panel type <text> [--pace <ms>] [--clear]` | Types the text into the field one character at a time, `--pace` milliseconds apart (80 by default), after the text the field holds, or in place of it with `--clear`. |
+| `openspot panel key <key>...`                      | Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. |
+| `openspot panel press <part>`                      | Presses a part of the open sheet by its id, such as a button.                                    |
+| `openspot panel state [--json]`                    | Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`. |
+| `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. |
 | `openspot spot choose <id>`                        | Asks for files, and drops the chosen ones on a spot that takes them, as a press of its card does. |
 | `openspot spot edit <id>`                          | Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor. |
 | `openspot spot prompt <id>`                        | Copies a prompt that asks a coding agent to change a spot. A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too. |
@@ -92,6 +99,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot grid edit`                               | Opens Arrange, where you pin your spots to the grid and take them off.                          |
 | `openspot grid list [--json]`                      | Prints each of your spots, the ones off the grid first, with grid=true or grid=false.           |
 | `openspot grid pin <id>`                           | Puts a spot of yours that is off the grid in the first free slot.                               |
+| `openspot grid top <id>`                          | Puts a spot of yours at the top of the grid, and the other spots move along after it. The ones that no longer fit go off the grid. |
 | `openspot store list [--json]`                     | Prints each spot of the store and its step: `get`, or `added` once you have it. First it updates each spot that `store get` installed and you didn't edit, when its store has a newer version that asks for nothing new. `copy` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`). |
 | `openspot store get <id> [--yes] [--replace] [--keep-both]` | Installs a spot of a store: copies its folder into your spots folder, where search finds it, and leaves it off the grid. A spot that the review would warn of prints the review and installs only with `--yes`. When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new id, such as `ports-2`, and its own `openspot spot run ports` runs the copy. |
 | `openspot store update [<id>] [--yes]` | Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. An update that asks for a new use, binding or power prints only what it adds and needs `--yes`. A spot you edited takes no update. |
@@ -99,7 +107,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot store add <folder>` | Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. |
 | `openspot store remove <folder>` | Removes a store that `store add` added, and keeps the spots you got from it. |
 | `openspot store open [<id>] [--search <text>]` | Opens the Store, at the page of a spot when given its id, or with the words of `--search` in its search. |
-| `openspot store folders [--json]`                  | Prints the built-in store Openspot, which holds the examples, then each store that `store add` added, with its name and whether its folder is found. |
+| `openspot store folders [--json]`                  | Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is found. |
 | `openspot playground open [file]`                  | Opens the Playground on a spot that you type or on a file.                                      |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |
 | `openspot spot log <id>`                           | Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.                |

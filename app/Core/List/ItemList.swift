@@ -174,8 +174,13 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func answer(_ items: [SpotItem], to text: String) {
         guard text == query else { return }
-        isWaiting = false
+        land(text)
         replace(items)
+    }
+
+    public mutating func land(_ text: String) {
+        guard text == query else { return }
+        isWaiting = false
         if awaitsLanding { landedSearches += 1 }
         awaitsLanding = false
     }
@@ -373,6 +378,9 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private func rows<Offsets: Collection<Int>>(of found: Offsets) -> Shown {
+        if pinnedAbove.isEmpty, pinnedBelow.isEmpty, found.count == all.count, found.elementsEqual(all.indices) {
+            return Shown(items: all, hasFiles: holdsFiles)
+        }
         var rows = pinnedAbove
         rows.reserveCapacity(pinnedAbove.count + found.count + pinnedBelow.count)
         for offset in found where all[offset].pin == nil { rows.append(all[offset]) }

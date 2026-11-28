@@ -49,12 +49,12 @@ input.url=https://example.com/a
 input.title=Example
 ```
 
-`input.title` comes only when the action has a `title` input. After the run, Openspot opens your sheet when Return opens
-it, and closes the panel when it doesn't.
+`input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
+the action sends goes to the app in front.
 
 Files also go to a spot whose [`drop`](../react/mac-events.md#take-a-dropped-file) takes each of them. Its row shows your
 spot's title, with its `detail` under it, and Openspot runs `drop` with one `input.file` for each file, as a real drop
-of files does.
+of files does. After the drop, Openspot opens your sheet when Return opens it, and closes the panel when it doesn't.
 
 ## Offer an action
 
@@ -169,7 +169,8 @@ esac
 - When `show` of a `panel.open` source fails, its chip shows why, and Return opens its page in Settings.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
-- A source stays off the grid and out of the search. People hide or show its chip on its page in Settings, as
+- A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
+  `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
   `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
   `openspot setting set --spot <id> attachment true` shows it again.

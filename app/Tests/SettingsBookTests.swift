@@ -232,6 +232,23 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(try row("cups/open").value)
     }
 
+    func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        await read()
+
+        await book.add("/a/Downloads", to: try row("shelf/folders"))
+        await book.add("/a/Desktop", to: try row("shelf/folders"))
+        await book.add("/a/Downloads", to: try row("shelf/folders"))
+
+        XCTAssertEqual(try row("shelf/folders").kind, .files)
+        XCTAssertEqual(book.paths(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
+        XCTAssertEqual(book.value(of: try row("shelf/folders")).word, "Downloads, Desktop")
+        await book.remove("/a/Downloads", from: try row("shelf/folders"))
+        XCTAssertEqual(try row("shelf/folders").value, "/a/Desktop")
+        await book.remove("/a/Desktop", from: try row("shelf/folders"))
+        XCTAssertNil(try row("shelf/folders").value)
+    }
+
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

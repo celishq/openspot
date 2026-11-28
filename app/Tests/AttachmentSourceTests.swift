@@ -13,6 +13,26 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(chips, [])
     }
 
+    func testASourceWithASheetIsACardThatAddsItsChipOnEachOpen() async throws {
+        try taker(takes: "'text'")
+        try script("recent", toml: "title = 'Recent'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment add text=hola 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'item=a\\ntitle=A\\n' ;;
+        esac
+        """)
+
+        await open()
+        try await wait("the chip") { self.chips.first?.value != nil && self.log("done").count == 1 }
+        model.panelWillHide()
+        model.panelDidHide()
+        await open()
+        try await wait("the second open") { self.log("done").count == 2 }
+
+        XCTAssertEqual(model.entry("recent")?.spot.isOnGrid, true)
+        XCTAssertEqual(model.entry("recent")?.spot.isFound, true)
+        XCTAssertEqual(log("errors"), [])
+    }
+
     func testTheOldAttachKeyIsAnUnknownEvent() async throws {
         try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\nattach = '^com\\.apple\\.Safari$'", "true")
 

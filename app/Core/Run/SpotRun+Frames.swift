@@ -79,8 +79,8 @@ extension SpotRun {
         list.stopLoading()
     }
 
-    static func search(of lines: Frame, in spot: Spot) -> ItemSearch {
-        spot.triggers.searchesSheet ? .script : lines.search
+    static func search(of lines: Frame?, in spot: Spot) -> ItemSearch {
+        spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
     func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) -> Bool {
@@ -109,6 +109,7 @@ extension SpotRun {
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.now() }
+            if route != nil, let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines) }
             takeValue(lines)
             let kept = selecting
@@ -119,6 +120,7 @@ extension SpotRun {
                     $0.take(search: search)
                     $0.take(prompt: lines.searchPrompt)
                     $0.take(perLine: lines.columns)
+                    if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
                     if let kept { $0.select(run: kept) }
                 }
@@ -244,11 +246,14 @@ extension SpotRun {
             panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
         } else if let current = panel?.generation, panel?.holdsParts == true {
             rows()
-            guard panel?.take(lines, answering: generation ?? current, keeping: keeping) == true else { return }
+            var took = false
+            let bring = { took = self.panel?.take(lines, answering: generation ?? current, keeping: keeping) == true }
+            if lines.tree.style.animatesLayout, panel?.tree.order != lines.tree.order { partsArrival(true, bring) } else { bring() }
+            guard took else { return }
             partsAnswers += 1
             onReport(.parts)
         } else {
-            partsArrival {
+            partsArrival(false) {
                 panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
                 rows()
             }
