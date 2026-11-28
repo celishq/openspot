@@ -413,8 +413,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.4242" }))
 
-        try await wait("caffeinate") { !self.awake().isEmpty }
-        try await wait("the toast") { self.lines("toasts").last == "Caffeinate is off. claude wrote nothing for 10 minutes." }
+        try await wait("the toasts") { self.lines("toasts") == ["Caffeinate is on until claude ends", "Caffeinate is off. claude wrote nothing for 10 minutes."] }
         try await wait("the end of caffeinate") { self.running().isEmpty }
     }
 
