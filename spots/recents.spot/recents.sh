@@ -1,8 +1,8 @@
 #!/bin/sh
 # Lists the files of the watched folders, newest first, and puts each file that arrived within the last 2 minutes in
-# the panel's field, as one chip, where Tab offers it to each spot that takes files. A file is as new as the latest of three dates:
-# when it came into its folder (Spotlight's date added, else its birth), when you last opened it (Spotlight's last used
-# date, which counts only your own opens) and when it last changed. Its row says which one and how long ago.
+# the panel's field, as one chip, where Tab offers it to each spot that takes files. A file arrives at its birth. It is as
+# new as the latest of three dates: its arrival, when you last opened it (Spotlight's last used date, which counts only
+# your own opens) and when it last changed. Its row says which one and how long ago.
 . "$OPENSPOT_SH"
 
 capture() {
@@ -20,12 +20,17 @@ folders() {
   fi
 }
 
+# Prints each file of the watched folders as `arrival<TAB>change<TAB>path`. A hidden file and a download that is still
+# coming are none.
+entries() {
+  folders | while IFS= read -r dir; do
+    [ -d "$dir" ] && find "$dir" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name '*.crdownload' ! -name '*.download' ! -name '*.part' -exec stat -f '%B	%m	%N' {} + 2>/dev/null
+  done
+}
+
 offer() {
   within=$(value setting.within)
-  now=$(date +%s)
-  new=$(folders | while IFS= read -r dir; do
-    [ -d "$dir" ] && find "$dir" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name '*.crdownload' ! -name '*.download' ! -name '*.part' -exec stat -f '%B %N' {} + 2>/dev/null
-  done | awk -v since=$((now - ${within:-120})) '$1 >= since' | sort -rn | cut -d ' ' -f 2-)
+  new=$(entries | awk -F '\t' -v since=$(($(date +%s) - ${within:-120})) '$1 >= since' | sort -rn | cut -f 3)
   [ -n "$new" ] || return 0
   set --
   count=0
@@ -40,11 +45,9 @@ END
   openspot attachment add "$@" "title=$name"
 }
 
-# Prints the 200 files with the latest birth or change, as `birth<TAB>change<TAB>path`, newest first.
+# Prints the 200 entries with the latest arrival or change, newest first.
 candidates() {
-  folders | while IFS= read -r dir; do
-    [ -d "$dir" ] && find "$dir" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name '*.crdownload' ! -name '*.download' ! -name '*.part' -exec stat -f '%B	%m	%N' {} + 2>/dev/null
-  done | awk -F '\t' '{ print ($1 > $2 ? $1 : $2) "\t" $0 }' | sort -rn | cut -f 2- | head -n 200
+  entries | awk -F '\t' '{ print ($1 > $2 ? $1 : $2) "\t" $0 }' | sort -rn | cut -f 2- | head -n 200
 }
 
 list() {
@@ -53,7 +56,7 @@ list() {
   printf 'button=copy\ntitle=Copy path\nshortcut=cmd+shift+c\n\n'
   files=$(candidates | awk -F '\t' -v query="$query" '{ name = $3; sub(/.*\//, "", name) } query == "" || index(tolower(name), query) { print }')
   [ -n "$files" ] || return 0
-  printf '%s\n' "$files" | cut -f 3 | tr '\n' '\0' | xargs -0 mdls -name kMDItemDateAdded -name kMDItemLastUsedDate 2>/dev/null \
+  printf '%s\n' "$files" | cut -f 3 | tr '\n' '\0' | xargs -0 mdls -name kMDItemLastUsedDate 2>/dev/null \
     | RECENT_FILES=$files awk -v now="$(date +%s)" -v home="$HOME" '
         function epoch(s,  y, m, d) {
           if (s !~ /^[0-9]/) return 0
@@ -71,13 +74,12 @@ list() {
         }
         BEGIN { count = split(ENVIRON["RECENT_FILES"], rows, "\n") }
         { value = $0; sub(/^[^=]*= /, "", value) }
-        /^kMDItemDateAdded/ { added[++a] = epoch(value) }
         /^kMDItemLastUsedDate/ { used[++u] = epoch(value) }
         END {
           for (i = 1; i <= count; i++) {
             split(rows[i], part, "\t")
             path = part[3]
-            when = part[1] > added[i] ? part[1] : added[i]; word = "Added"
+            when = part[1]; word = "Added"
             if (used[i] > when) { when = used[i]; word = "Opened" }
             if (part[2] > when) { when = part[2]; word = "Modified" }
             folder = path; sub(/\/[^\/]*$/, "", folder)

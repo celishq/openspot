@@ -62,12 +62,12 @@ final class RecentsSpotTests: SampleSpotsCase {
         let downloads = home.appendingPathComponent("Downloads")
         let desktop = home.appendingPathComponent("Desktop")
         let watched = "setting.folders=\(downloads.path)\nsetting.folders=\(desktop.path)\n"
-        let ages: [(name: String, folder: URL, born: Double, changed: Double, added: Double?, used: Double?)] = [
-            ("opened.txt", downloads, 3600, 3600, nil, 70),
-            ("added.png", desktop, 300, 300, nil, nil),
-            ("changed.md", downloads, 7200, 130, nil, nil),
-            ("moved.zip", downloads, 259_200, 259_200, 30, nil),
-            ("old.pdf", desktop, 864_000, 864_000, nil, nil)
+        let ages: [(name: String, folder: URL, born: Double, changed: Double, used: Double?)] = [
+            ("opened.txt", downloads, 3600, 3600, 70),
+            ("added.png", desktop, 300, 300, nil),
+            ("changed.md", downloads, 7200, 130, nil),
+            ("fresh.zip", downloads, 30, 30, nil),
+            ("old.pdf", desktop, 864_000, 864_000, nil)
         ]
         let stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX")
@@ -80,7 +80,7 @@ final class RecentsSpotTests: SampleSpotsCase {
             let url = file.folder.appendingPathComponent(file.name)
             FileManager.default.createFile(atPath: url.path, contents: Data())
             try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -file.born), .modificationDate: Date(timeIntervalSinceNow: -file.changed)], ofItemAtPath: url.path)
-            answers += "  */\(file.name)) printf 'kMDItemDateAdded    = \(line(file.added))\\nkMDItemLastUsedDate = \(line(file.used))\\n' ;;\n"
+            answers += "  */\(file.name)) printf 'kMDItemLastUsedDate = \(line(file.used))\\n' ;;\n"
         }
         FileManager.default.createFile(atPath: downloads.appendingPathComponent(".DS_Store").path, contents: Data())
         try "#!/bin/sh\nfor file in \"$@\"; do\ncase \"$file\" in\n\(answers)esac\ndone\n".writeScript(to: home.appendingPathComponent("tools/mdls"))
@@ -88,9 +88,9 @@ final class RecentsSpotTests: SampleSpotsCase {
         let all = try run("recents", ["show"], input: watched, home: home, output: true)
         let found = try run("recents", ["sheet.text"], input: "input.value=CHANGED\n" + watched, home: home, output: true)
 
-        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "moved.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
+        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
         XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
-        XCTAssertEqual(lines("file", in: all).first, downloads.appendingPathComponent("moved.zip").path)
+        XCTAssertEqual(lines("file", in: all).first, downloads.appendingPathComponent("fresh.zip").path)
         XCTAssertEqual(lines("title", in: found), ["Show in Finder", "Copy path", "changed.md"])
     }
 
