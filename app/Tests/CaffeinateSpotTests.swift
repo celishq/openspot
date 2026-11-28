@@ -194,6 +194,20 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(flags(), ["-di -t 2700"])
     }
 
+    func testASearchStartsNoToolButOneAwk() async throws {
+        for tool in ["sed", "tr", "grep", "head", "awk"] {
+            try fake(tool, "echo \(tool) >> '\(folder.path)/tools.log'\nexec /usr/bin/\(tool) \"$@\"")
+        }
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("tools.log"))
+
+        sheet.search("45")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 45 minutes"] }
+        XCTAssertEqual(lines("tools.log"), ["awk"])
+    }
+
     func testATimeInHoursAndMinutesShowsItsRow() async throws {
         let sheet = try sheet()
         try await wait("the rows") { !sheet.list.all.isEmpty }

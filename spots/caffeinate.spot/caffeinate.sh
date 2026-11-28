@@ -160,47 +160,32 @@ sheet() {
   printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
 }
 
-# Prints the minutes of a time that people type, such as `45`, `2h`, `1h 30m` or `1:30`, up to a week, or fails.
-minutes_of() {
-  printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -d ' ' | awk '
-    /^[0-9]+(m|min|mins|minute|minutes)?$/ { m = $0 + 0 }
-    /^[0-9]+(h|hr|hrs|hour|hours)$/ { m = ($0 + 0) * 60 }
-    /^[0-9]+h[0-9]+(m|min)?$/ { split($0, part, "h"); m = part[1] * 60 + part[2] }
-    /^[0-9]+:[0-5][0-9]$/ { split($0, part, ":"); m = part[1] * 60 + part[2] }
-    END { if (m < 1 || m > 10080) exit 1; print m }'
-}
-
-# Prints a time of that many minutes in words, such as `45 minutes`, `2 hours` or `1h 30m`.
-spoken() {
-  if [ "$1" -lt 60 ]; then
-    [ "$1" = 1 ] && echo '1 minute' || echo "$1 minutes"
-  elif [ $(( $1 % 60 )) = 0 ]; then
-    [ "$1" = 60 ] && echo '1 hour' || echo "$(( $1 / 60 )) hours"
-  else
-    echo "$(( $1 / 60 ))h $(( $1 % 60 ))m"
-  fi
-}
-
 # Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
+# With `times`, when no row holds it and it is a time, such as `45`, `2h`, `1h 30m` or `1:30`, up to a week, it adds a
+# row that keeps the Mac awake for that time.
 narrowed() {
-  awk -v text="$1" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
+  awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
     !/^(item|switch)=/ { print; next }
     {
       words = ""
       n = split($0, line, "\n")
       for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
-      if (index(words, text)) print
+      if (index(words, text)) { print; kept++ }
+    }
+    END {
+      if (times == "" || kept) exit
+      t = text
+      gsub(/ /, "", t)
+      if (t ~ /^[0-9]+(m|min|mins|minute|minutes)?$/) m = t + 0
+      else if (t ~ /^[0-9]+(h|hr|hrs|hour|hours)$/) m = (t + 0) * 60
+      else if (t ~ /^[0-9]+h[0-9]+(m|min)?$/) { split(t, part, "h"); m = part[1] * 60 + part[2] }
+      else if (t ~ /^[0-9]+:[0-5][0-9]$/) { split(t, part, ":"); m = part[1] * 60 + part[2] }
+      if (m < 1 || m > 10080) exit
+      if (m < 60) said = m == 1 ? "1 minute" : m " minutes"
+      else if (m % 60 == 0) said = m == 60 ? "1 hour" : m / 60 " hours"
+      else said = int(m / 60) "h " m % 60 "m"
+      printf "item=%d\ntitle=Keep awake for %s\n", m * 60, said
     }'
-}
-
-# Prints the sheet with only the rows that hold the text given, or, when none does and the text is a time, a row that
-# keeps the Mac awake for it.
-found() {
-  rows=$(sheet | narrowed "$1")
-  printf '%s\n' "$rows"
-  printf '%s\n' "$rows" | grep -q '^\(item\|switch\)=' && return 0
-  wanted=$(minutes_of "$1") || return 0
-  printf '\nitem=%s\ntitle=Keep awake for %s\n' "$(( wanted * 60 ))" "$(spoken "$wanted")"
 }
 
 # Runs `caffeinate` for the duration picked, or for the seconds given after it, or until it is stopped, in a watcher
@@ -415,7 +400,14 @@ processes() {
 
 # Prints a value of the stdin of the call, whose lines follow its arguments in the block of the call.
 given() {
-  printf '%s' "$input" | sed -n "s/^$1=//p" | head -n 1
+  given_rest=$input
+  while [ -n "$given_rest" ]; do
+    given_line=${given_rest%%
+*}
+    given_rest=${given_rest#*
+}
+    case $given_line in "$1="*) printf '%s' "${given_line#"$1"=}"; return 0 ;; esac
+  done
 }
 
 # Prints the toast of a hold of that many seconds, which says, after `lost`, that it could not work with the lid closed,
@@ -459,7 +451,7 @@ serve() {
         [ -n "$process_rows" ] || process_rows=$(processes)
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
       else
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(found "$text")" "$call"
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet | narrowed "$text" times)" "$call"
       fi
       ;;
     start*)
