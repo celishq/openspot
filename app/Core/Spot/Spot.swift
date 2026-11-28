@@ -58,7 +58,7 @@ public struct Spot: Equatable, Sendable {
         starts: SpotStart? = nil
     ) {
         let isAttachmentSource = uses.contains(.attachment)
-        let isCard = !isAttachmentSource || triggers.opensSheet
+        let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
@@ -305,7 +305,11 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var isCard: Bool {
-        !self.isAttachmentSource || self.triggers.opensSheet
+        Self.isCard(uses: self.uses, triggers: self.triggers)
+    }
+
+    static func isCard(uses: Set<SpotUse>, triggers: Manifest.Triggers) -> Bool {
+        !uses.contains(.attachment) || triggers.opensSheet
     }
 
     public func takes(_ value: AttachmentValue) -> Bool {
