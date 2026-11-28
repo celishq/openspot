@@ -51,8 +51,8 @@ final class FilesTests: XCTestCase {
         let again = try answer("show", "input.event=sheet.open", data: data)
 
         XCTAssertEqual(programs.said, ["openspot setting set folders /Users/you/Downloads\n/Users/you/Desktop\n/Users/you/Shots\n/Users/you/Videos"])
-        XCTAssertEqual(lines("title", in: first), ["Show in Finder", "Copy path", "a.zip", "b.txt", "c.png", "d.mov"])
-        XCTAssertEqual(lines("title", in: again), ["Show in Finder", "Copy path"])
+        XCTAssertEqual(lines("title", in: first), ["Show in Finder", "Copy path", "Paste", "a.zip", "b.txt", "c.png", "d.mov"])
+        XCTAssertEqual(lines("title", in: again), ["Show in Finder", "Copy path", "Paste"])
     }
 
     func testTheListOrdersFilesByTheirLatestAddOpenOrChangeAndSaysWhichOne() throws {
@@ -67,9 +67,9 @@ final class FilesTests: XCTestCase {
 
         let all = try answer("show", watched)
 
-        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
+        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "Paste", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
         XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
-        XCTAssertEqual(lines("shortcut", in: all), ["cmd+r", "cmd+shift+c"])
+        XCTAssertEqual(lines("shortcut", in: all), ["cmd+r", "cmd+shift+c", "cmd+return"])
         XCTAssertEqual(lines("file", in: all).first, "/Users/you/Downloads/fresh.zip")
     }
 
@@ -81,7 +81,7 @@ final class FilesTests: XCTestCase {
 
         let listed = try answer("show", "setting.folders=/Users/you/Downloads")
 
-        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "plan.key", "a.zip"])
+        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "Paste", "plan.key", "a.zip"])
         XCTAssertEqual(lines("detail", in: listed), ["Opened 2 min ago · ~/Documents", "Added 1 h ago · ~/Downloads"])
     }
 
@@ -96,7 +96,7 @@ final class FilesTests: XCTestCase {
         let listed = try answer("sheet.text", "input.value=Report")
         _ = try answer("sheet.text", "input.value=q3 \"rep*")
 
-        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
+        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "Paste", "report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
         XCTAssertEqual(index.asked, [["report"], ["q3", "rep"]])
     }
 
@@ -107,7 +107,7 @@ final class FilesTests: XCTestCase {
 
         let listed = try answer("sheet.text", "input.value=rep\nsetting.folders=/Users/you/Downloads")
 
-        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "Spotlight indexing is off", "Q3 Report.pdf"])
+        XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "Paste", "Spotlight indexing is off", "Q3 Report.pdf"])
     }
 
     func testPastePastesTheFileOfAChipAndCopyCopiesThePath() throws {
@@ -133,6 +133,12 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(MacDisk().children(of: inbox.path), [moved.path])
         XCTAssertLessThan(abs(stamp.added.timeIntervalSinceNow), 60)
         XCTAssertLessThan(stamp.modified, Date(timeIntervalSinceNow: -86_400))
+    }
+
+    func testPasteOnARowPastesItsFileIntoTheFrontApp() throws {
+        _ = try answer("paste", "input.item=/Users/you/Documents/plan.key")
+
+        XCTAssertEqual(programs.said, ["openspot clipboard copy /Users/you/Documents/plan.key", "openspot clipboard paste"])
     }
 
     func testACommandFindsItsProgramOnThePathGivesItsInputAndSaysWhetherItSucceeded() throws {

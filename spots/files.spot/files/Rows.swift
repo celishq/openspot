@@ -5,8 +5,8 @@ struct Rows {
     private(set) var text = ""
 
     /// Adds a button of the sheet's footer.
-    mutating func button(_ id: String, title: String, shortcut: String, scope: String? = nil) {
-        block(["button": id, "title": title, "shortcut": shortcut, "scope": scope])
+    mutating func button(_ id: String, title: String, shortcut: String) {
+        block(["button": id, "title": title, "shortcut": shortcut])
     }
 
     /// Adds a row that opens no file, such as the notice that Spotlight indexing is off.

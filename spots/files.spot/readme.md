@@ -1,6 +1,6 @@
-Finds a file, or lists the files you used lately. With an empty search, it shows the files of the watched folders and the files you opened in your home folder in the last 14 days, newest first. Type to find a file by the start of the words of its name. Press Enter to open it, drag it out, or press Tab to hand it to a spot.
+Finds a file, or lists the files you used lately. With an empty search, it shows the files of the watched folders and the files you opened in your home folder in the last 14 days, newest first. Type to find a file by the start of the words of its name. Press Enter to open it, ⌘Enter to paste it into the app in front of you, drag it out, or press Tab to hand it to a spot.
 
-Open the panel within 2 minutes of a download or a screenshot, and the new files show beside the search field. Press Tab and pick where they go.
+Open the panel within 2 minutes of a download, a screenshot or a file you move into a watched folder, and the new files show beside the search field. Press Tab and pick where they go.
 
 To paste a screenshot you just took, press Tab on its chip and pick Paste, which pastes it into the app in front of you. Paste takes any one file of a chip, such as a row of Files.
 

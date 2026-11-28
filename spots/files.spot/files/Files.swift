@@ -76,6 +76,7 @@ struct Files {
         var rows = Rows()
         rows.button("reveal", title: "Show in Finder", shortcut: "cmd+r")
         rows.button("copy", title: "Copy path", shortcut: "cmd+shift+c")
+        rows.button("paste", title: "Paste", shortcut: "cmd+return")
         let found: [(path: String, stamp: Stamp)]
         if search.isEmpty {
             let recent = watched(folders).sorted { max($0.stamp.added, $0.stamp.modified) > max($1.stamp.added, $1.stamp.modified) }.prefix(200)
