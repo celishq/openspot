@@ -14,6 +14,8 @@ protocol Index {
     func named(_ words: [String], in folder: String, limit: Int) -> [Hit]
     /// The files under a folder that the person opened in the last `days` days, at most `limit` of them.
     func opened(withinDays days: Int, in folder: String, limit: Int) -> [Hit]
+    /// The files under a folder that came from the web, at most `limit` of them.
+    func downloaded(in folder: String, limit: Int) -> [Hit]
     /// The last time the person opened a file, or nil when Spotlight has none.
     func lastOpened(_ path: String) -> Date?
     /// Whether Spotlight indexes the disk of a folder, which costs a process, so it's asked only when a search found
@@ -30,6 +32,10 @@ struct Spotlight: Index {
 
     func opened(withinDays days: Int, in folder: String, limit: Int) -> [Hit] {
         hits("kMDItemLastUsedDate >= $time.today(-\(days))", in: folder, limit: limit)
+    }
+
+    func downloaded(in folder: String, limit: Int) -> [Hit] {
+        hits("kMDItemWhereFroms == \"*\"", in: folder, limit: limit)
     }
 
     func lastOpened(_ path: String) -> Date? {

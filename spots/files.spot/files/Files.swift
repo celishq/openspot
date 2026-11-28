@@ -80,7 +80,8 @@ struct Files {
         let found: [(path: String, stamp: Stamp)]
         if search.isEmpty {
             let recent = watched(folders).sorted { max($0.stamp.added, $0.stamp.modified) > max($1.stamp.added, $1.stamp.modified) }.prefix(200)
-            found = unique(opening(Array(recent)) + dated(index.opened(withinDays: 14, in: home, limit: 300)))
+            let downloaded = search.from == nil ? [] : index.downloaded(in: home, limit: 300)
+            found = unique(opening(Array(recent)) + dated(index.opened(withinDays: 14, in: home, limit: 300) + downloaded))
         } else {
             let named = index.named(search.spotlightTerms, in: home, limit: 500)
             if named.isEmpty, !index.isOn(for: home) {
@@ -90,7 +91,7 @@ struct Files {
                 found = dated(named)
             }
         }
-        let ranked = found.compactMap { file -> (path: String, rank: Int, latest: (word: String, date: Date))? in
+        let ranked = found.filter { search.fits(source: disk.source(of: $0.path)) }.compactMap { file -> (path: String, rank: Int, latest: (word: String, date: Date))? in
             guard let rank = search.rank((file.path as NSString).lastPathComponent) else { return nil }
             return (file.path, rank, file.stamp.latest)
         }

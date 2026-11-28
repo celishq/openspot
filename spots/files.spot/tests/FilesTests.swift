@@ -136,6 +136,41 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(lines("title", in: accented).dropFirst(3), ["Café menu.pdf"])
     }
 
+    func testFromKeepsTheFilesThatAnAppSaved() throws {
+        let saved = ["chat.pdf": "Telegram", "photo.heic": "sharingd", "page.pdf": "com.apple.Safari.SandboxBroker.xpc", "sheet.pdf": "Safari"]
+        for (name, app) in saved {
+            disk.add("/Users/you/Downloads/\(name)", added: 60, before: now)
+            disk.sources["/Users/you/Downloads/\(name)"] = app
+        }
+        disk.add("/Users/you/Downloads/made.txt", added: 60, before: now)
+        disk.add("/Users/you/Documents/elsewhere.pdf", added: 600, before: now)
+        disk.sources["/Users/you/Documents/elsewhere.pdf"] = "Safari"
+        index.downloads = ["/Users/you/Documents/elsewhere.pdf"]
+        index.found = ["/Users/you/Downloads/chat.pdf", "/Users/you/Downloads/page.pdf"]
+        let watched = "setting.folders=/Users/you/Downloads"
+
+        let telegram = try answer("sheet.text", "input.value=from:telegram\n" + watched)
+        let airdrop = try answer("sheet.text", "input.value=FROM:AirDrop\n" + watched)
+        let safari = try answer("sheet.text", "input.value=from:safari\n" + watched)
+        let named = try answer("sheet.text", "input.value=from:telegram pdf\n" + watched)
+
+        XCTAssertEqual(lines("title", in: telegram).dropFirst(3), ["chat.pdf"])
+        XCTAssertEqual(lines("title", in: airdrop).dropFirst(3), ["photo.heic"])
+        XCTAssertEqual(Set(lines("title", in: safari).dropFirst(3)), ["page.pdf", "sheet.pdf", "elsewhere.pdf"])
+        XCTAssertEqual(lines("title", in: named).dropFirst(3), ["chat.pdf"])
+        XCTAssertEqual(index.asked, [["pdf"]])
+    }
+
+    func testTheDiskReadsTheAppThatSavedAFile() throws {
+        let file = try folder().appendingPathComponent("chat.pdf")
+        FileManager.default.createFile(atPath: file.path, contents: Data())
+        let stamp = "0083;6650a1b2;Telegram;"
+        XCTAssertEqual(setxattr(file.path, "com.apple.quarantine", stamp, stamp.utf8.count, 0, 0), 0)
+
+        XCTAssertEqual(MacDisk().source(of: file.path), "Telegram")
+        XCTAssertNil(MacDisk().source(of: file.deletingLastPathComponent().path))
+    }
+
     func testASearchWithIndexingOffSaysSoAndSearchesTheWatchedFolders() throws {
         index.isIndexing = false
         disk.add("/Users/you/Downloads/Q3 Report.pdf", added: 60, before: now)
