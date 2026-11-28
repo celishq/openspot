@@ -6,10 +6,6 @@ uses = ["attachment", "clipboard"]
 folders = { type = "[file]", title = "Folders", description = "The folders it watches for new files. With none, Downloads, Desktop and the folders of screenshots and screen recordings." }
 within = { type = "duration", title = "New for", description = "How long a file that arrived shows beside the search field, in seconds.", default = 120 }
 
-[actions.paste-screenshot]
-title = "Paste latest screenshot"
-icon = "doc.on.clipboard.fill"
-
 [actions.paste]
 title = "Paste"
 icon = "doc.on.clipboard"

@@ -2,6 +2,6 @@ Finds a file, or lists the files you used lately. With an empty search, it shows
 
 Open the panel within 2 minutes of a download or a screenshot, and the new files show beside the search field. Press Tab and pick where they go.
 
-Paste latest screenshot pastes the newest screenshot or screen recording into the app in front of you. Paste takes a file of a chip.
+To paste a screenshot you just took, press Tab on its chip and pick Paste, which pastes it into the app in front of you. Paste takes any one file of a chip, such as a row of Files.
 
 It searches with Spotlight. When Spotlight indexing is off, it says so and searches only the watched folders. It watches Downloads, Desktop and the folders of screenshots and screen recordings, or the folders you choose in its Settings. It reads only names and dates, and sends nothing over the network.
