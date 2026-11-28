@@ -83,11 +83,13 @@ lid_hold() {
 # to say so. Runs in the background, so that its names stay its own.
 quiet_watch() {
   trap 'kill $nap 2>/dev/null; exit 0' TERM
+  quiet_left=60
   while :; do
-    sleep 60 &
+    sleep "$quiet_left" &
     nap=$!
     wait $nap
-    [ $(( $(date +%s) - $(stat -f %m "/dev/$1" 2>/dev/null || date +%s) )) -ge 600 ] || continue
+    quiet_left=$(( 600 - $(date +%s) + $(stat -f %m "/dev/$1" 2>/dev/null || date +%s) ))
+    [ "$quiet_left" -le 0 ] || continue
     : >"$2"
     kill "$3"
     exit 0
@@ -256,17 +258,18 @@ release() {
 }
 
 # Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch`, `quiet<tab>terminal<tab>time` and
-# `app<tab>id<tab>name<tab>bundle` before them, and prints, as `mode` asks, the ids of the rows, or a section for each
-# terminal app with a row for each program that one of its shells started, and a section of the apps in the Dock. A row shows its folder and its branch,
-# or its command cut in the middle to keep its start and its end, over its program and how long it has run or been
-# quiet. An app's row shows its icon and how long it has run.
+# `app<tab>id<tab>name<tab>bundle` before them, and prints, as `mode` asks, a line of the ids of the rows and one of the
+# person's terminals, each after a letter, or a section for each terminal app with a row for each program that one of
+# its shells started, and a section of the apps in the Dock. A row shows its folder and its branch, or its command cut
+# in the middle to keep its start and its end, over its program and how long it has run or been quiet. An app's row
+# shows its icon and how long it has run.
 process_awk='
 function base(path) { sub(/ .*/, "", path); sub(/.*\//, "", path); sub(/^-/, "", path); return path }
 function shell(name) { return name ~ /^(zsh|bash|sh|fish|dash|ksh|tcsh|login|tmux|screen)$/ }
 function app(args) { return match(args, /\/[^\/]+\.app\//) ? substr(args, RSTART + 1, RLENGTH - 6) : "" }
-function terminal(p,  steps) {
+function terminal(p,  steps, owner_app) {
   while ((p in command) && steps++ < 64) {
-    if (tty[p] == "??") return app(command[p]) != "" ? app(command[p]) : name[p]
+    if (tty[p] == "??") { owner_app = app(command[p]); return owner_app != "" ? owner_app : name[p] }
     p = parent[p]
   }
   return ""
@@ -307,7 +310,7 @@ function words(text) {
   return text
 }
 function shown(p) {
-  return owner[p] == me && tty[p] != "??" && !shell(name[p]) && name[p] != "ps" && name[p] != "caffeinate" && shell(name[parent[p]])
+  return owner[p] == me && tty[p] != "??" && !shell(name[p]) && shell(name[parent[p]])
 }
 /^place\t/ { split($0, field, "\t"); folder[field[2]] = field[3]; branch[field[2]] = field[4]; next }
 /^app\t/ { split($0, field, "\t"); docked[++docks] = field[2]; label[field[2]] = field[3]; bundle[field[2]] = field[4]; next }
@@ -332,7 +335,12 @@ END {
     sub(/^[^ ]*\//, "", line)
     rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s\ndetail=%s · %s\nkeywords=%s\n\n", p, section[group], middle(p in folder ? place(p) : line), name[p], age(p), words(line))
   }
-  if (mode == "ids") { print ids; exit }
+  if (mode == "ids") {
+    for (i = 1; i <= count; i++) if (owner[order[i]] == me && tty[order[i]] != "??" && !seen[tty[order[i]]]++) terminals = terminals " /dev/" tty[order[i]]
+    print "i" ids
+    print "t" terminals
+    exit
+  }
   for (i = 1; i <= docks; i++) {
     p = docked[i]
     if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
@@ -381,10 +389,9 @@ docked() {
     /^ *pid = / && /type="Foreground"/ && id !~ /^openspot[.]celis[.]ai/ { printf "app\t%s\t%s\t%s\n", $3, name, path }'
 }
 
-# Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal of the person.
+# Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal given.
 writes() {
-  terminals=$(printf '%s\n' "$table" | awk -v me="$me" '$3 == me && $4 != "??" && !seen[$4]++ { print "/dev/" $4 }')
-  [ -z "$terminals" ] || stat -f 'quiet%t%N%t%m' $terminals 2>/dev/null
+  [ -z "$1" ] || stat -f 'quiet%t%N%t%m' $1 2>/dev/null
 }
 
 # Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then
@@ -396,9 +403,13 @@ processes() {
   lister=$!
   table=$(ps -A -o pid=,ppid=,uid=,tty=,etime=,args= 2>/dev/null | sort -k4,4 -k1,1n)
   me=$(id -u)
-  ids=$(printf '%s\n' "$table" | awk -v mode=ids -v me="$me" "$process_awk")
+  found=$(printf '%s\n' "$table" | awk -v mode=ids -v me="$me" "$process_awk")
+  ids=${found%%
+*}
+  terminals=${found#*
+}
   wait $lister
-  { places "$ids"; writes; cat "$listing"; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
+  { places "${ids#i}"; writes "${terminals#t}"; cat "$listing"; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
   rm -f "$listing"
 }
 
@@ -507,6 +518,7 @@ serve() {
       printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
       ;;
     *)
+      process_rows=
       now=
       awake && now="call=$held
 ---
