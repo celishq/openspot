@@ -359,6 +359,39 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertEqual(log().count, 1)
     }
 
+    func testASearchReachesAStayingScriptWithNoPause() async throws {
+        runs.quit()
+        runs = SpotRuns(clock: FakeClock().value, stopPause: 0.2)
+        try staying(toml: "stay = true\n[on]\n\"sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.search("rep")
+
+        try await wait("the search") { self.reads() == ["arg=show", "arg=sheet.text\ninput.value=rep"] }
+    }
+
+    func testAStayingScriptsRowsStayAsTheyAreUntilItsSearchAnswers() async throws {
+        try script(toml: "stay = true\n[on]\n\"sheet.text\" = true", """
+        while IFS= read -r line; do
+          printf '%s\\n' "$line" >> '\(path("blocks"))'
+          case "$line" in call=*) call=${line#call=}; word= ;; arg=*) word=${line#arg=} ;; esac
+          [ -n "$line" ] || [ "$word" = sheet.text ] || printf 'end=%s\\n\\nitem=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n---\\n' "$call"
+        done
+        """)
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the rows") { sheet.list.shown.count == 2 }
+
+        sheet.search("ban")
+
+        try await wait("the search") { self.reads().contains("arg=sheet.text\ninput.value=ban") }
+        XCTAssertEqual(sheet.list.shown.map(\.run), ["a", "b"])
+    }
+
     private var answering: String {
         """
         while IFS= read -r line; do

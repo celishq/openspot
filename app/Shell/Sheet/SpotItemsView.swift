@@ -71,7 +71,7 @@ struct SpotItemsView: View {
     }
 
     private var emptyText: String {
-        if list.isWaiting { return "Searching" }
+        if list.isSearching { return "Searching" }
         if list.isLoading { return list.loadingWords ?? "Loading…" }
         if list.hasFailed { return "Could not load" }
         if list.search == .script && list.query.isEmpty { return "Type to search" }

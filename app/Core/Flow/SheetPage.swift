@@ -8,7 +8,7 @@ public struct SheetPage: Equatable, Sendable {
     public let panel: SheetParts?
     public let selection: Int
     public let selectedPart: String?
-    public let fieldTitle: String
+    public let fieldWord: String
     public let rect: CGRect
     public let showsField: Bool
     public let top: SheetTop
@@ -25,7 +25,7 @@ public struct SheetPage: Equatable, Sendable {
         panel = run.panel
         selection = run.panel?.selectedPart == nil ? run.selection : Int.max
         selectedPart = run.selectedPart?.id
-        fieldTitle = run.state.title
+        fieldWord = SpotsModel.Entry(spot: run.spot, run: run).searchWord
         self.rect = rect
         showsField = run.showsField
         top = run.top

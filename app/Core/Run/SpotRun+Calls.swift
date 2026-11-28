@@ -54,6 +54,7 @@ extension SpotRun {
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
         if !lines.outputs.isEmpty || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
+        if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
         case .ask(let ask):
             if lines.isPicture {
@@ -69,7 +70,7 @@ extension SpotRun {
                     call.showedPicture = true
                     return
                 }
-                if act.closes, !lines.isPicture {
+                if act.closes, !lines.isPicture, script.keepsState {
                     call.closedPanel = true
                     onReport(.done)
                 }

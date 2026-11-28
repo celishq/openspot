@@ -83,7 +83,8 @@ A block's first line is its kind and its id, such as `item=4120`.
 | A view    | A block your SwiftUI file draws, named by the file, such as `week=`. | Any key; see [Draw your own view](../further/views.md). |
 
 A `field`, `switch` or `choice` runs its id with its new value as `value`. A text field sends as people type, and a
-slider as they drag. A `search` field searches the items. A switch or a choice closes the panel only with `close=true`.
+slider as they drag. A `search` field searches the items, and its `placeholder`, such as `Search or type minutes`,
+names what the sheet's field searches. A switch or a choice closes the panel only with `close=true`.
 
 A button is a row of the ⌘K menu when it has a `scope`, sits inside the `items` block, or is in a frame with no
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the

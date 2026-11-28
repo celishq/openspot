@@ -68,6 +68,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         sheet.search("Be")
 
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a", "b"])
+        XCTAssertFalse(sheet.list.isSearching)
         try await wait("the answer") { sheet.list.shown.map(\.title) == ["Found Be"] }
     }
 
