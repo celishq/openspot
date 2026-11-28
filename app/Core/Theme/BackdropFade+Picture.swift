@@ -2,6 +2,13 @@ import CoreGraphics
 import Foundation
 
 extension BackdropFade {
+    struct Fill {
+        let rect: CGRect
+        let corner: CGFloat
+        let strength: CGFloat
+        let hole: (rect: CGRect, corner: CGFloat)?
+    }
+
     public struct Slices: Equatable, Sendable {
         public let columns: [Int]
         public let rows: [Int]
@@ -14,13 +21,34 @@ extension BackdropFade {
         ) else { return nil }
         context.scaleBy(x: scale, y: scale)
         context.setBlendMode(.copy)
-        for ring in rings(in: area) {
-            let frame = CGRect(x: ring.rect.minX, y: size.height - ring.rect.maxY, width: ring.rect.width, height: ring.rect.height)
-            context.setFillColor(CGColor(gray: 0, alpha: ring.strength))
-            context.addPath(CGPath(roundedRect: frame, cornerWidth: ring.corner, cornerHeight: ring.corner, transform: nil))
-            context.fillPath()
+        let flip = { (rect: CGRect) in CGRect(x: rect.minX, y: size.height - rect.maxY, width: rect.width, height: rect.height) }
+        for fill in fills(in: area, scale: scale) {
+            context.setFillColor(CGColor(gray: 0, alpha: fill.strength))
+            context.addPath(CGPath(roundedRect: flip(fill.rect), cornerWidth: fill.corner, cornerHeight: fill.corner, transform: nil))
+            if let hole = fill.hole {
+                context.addPath(CGPath(roundedRect: flip(hole.rect), cornerWidth: hole.corner, cornerHeight: hole.corner, transform: nil))
+            }
+            context.fillPath(using: .evenOdd)
         }
         return context
+    }
+
+    func fills(in area: CGRect, scale: CGFloat) -> [Fill] {
+        let rings = rings(in: area)
+        let margin = Self.holeMargin / scale
+        return rings.indices.map { index in
+            let ring = rings[index]
+            let hole = rings.indices.contains(index + 1) ? Self.hole(inside: rings[index + 1], by: margin) : nil
+            return Fill(rect: ring.rect, corner: ring.corner, strength: ring.strength, hole: hole)
+        }
+    }
+
+    private static let holeMargin: CGFloat = 1
+
+    private static func hole(inside ring: Ring, by margin: CGFloat) -> (rect: CGRect, corner: CGFloat)? {
+        let rect = ring.rect.insetBy(dx: margin, dy: margin)
+        guard rect.width > 0, rect.height > 0 else { return nil }
+        return (rect, min(max(ring.corner - margin, 0), rect.width / 2, rect.height / 2))
     }
 
     public func slices(from drawn: CGRect, to area: CGRect, size: CGSize, scale: CGFloat) -> Slices? {

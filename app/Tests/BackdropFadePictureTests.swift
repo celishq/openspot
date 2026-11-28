@@ -77,4 +77,46 @@ final class BackdropFadePictureTests: XCTestCase {
         XCTAssertNil(fade.slices(from: tall, to: CGRect(x: 0, y: 0, width: 380, height: 700), size: size, scale: scale))
         XCTAssertNil(fade.slices(from: tall, to: CGRect(x: 150.5, y: 250.25, width: 300, height: 300), size: size, scale: scale))
     }
+    func testAFadePictureFillsUnderASixthOfTheAreaThatStackedRingsFill() {
+        let area = CGRect(x: 0, y: 0, width: 580, height: 380)
+        let fills = fade.fills(in: area, scale: scale)
+        let stacked = fills.map { $0.rect.width * $0.rect.height }.reduce(0, +)
+        let filled = fills.map { fill -> CGFloat in
+            let hole = fill.hole.map { $0.rect.width * $0.rect.height } ?? 0
+            return fill.rect.width * fill.rect.height - hole
+        }.reduce(0, +)
+        XCTAssertEqual(fills.count, fade.rings(in: area).count)
+        XCTAssertLessThan(filled, stacked / 6)
+    }
+
+    func testAFadePictureIsWithinOneLevelOfItsRingsFilledOneOverAnother() throws {
+        let areas = [
+            CGRect(x: 0, y: 0, width: 580, height: 380),
+            CGRect(x: 30, y: 0, width: 520, height: 700),
+            CGRect(x: 150.5, y: 250.25, width: 300, height: 300),
+            CGRect(x: 0, y: 0, width: 469, height: 368.9)
+        ]
+        for area in areas {
+            let picture = bytes(fade.picture(of: area, size: size, scale: scale)?.makeImage())
+            let reference = bytes(try stacked(area))
+            XCTAssertEqual(picture.count, reference.count, "\(area)")
+            XCTAssertLessThanOrEqual(zip(picture, reference).map { abs(Int($0) - Int($1)) }.max() ?? .max, 1, "\(area)")
+        }
+    }
+
+    private func stacked(_ area: CGRect) throws -> CGImage? {
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: Int((size.width * scale).rounded(.up)), height: Int((size.height * scale).rounded(.up)),
+            bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.scaleBy(x: scale, y: scale)
+        context.setBlendMode(.copy)
+        for ring in fade.rings(in: area) {
+            let frame = CGRect(x: ring.rect.minX, y: size.height - ring.rect.maxY, width: ring.rect.width, height: ring.rect.height)
+            context.setFillColor(CGColor(gray: 0, alpha: ring.strength))
+            context.addPath(CGPath(roundedRect: frame, cornerWidth: ring.corner, cornerHeight: ring.corner, transform: nil))
+            context.fillPath()
+        }
+        return context.makeImage()
+    }
 }
