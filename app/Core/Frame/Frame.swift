@@ -215,6 +215,10 @@ public struct Frame: Equatable, Sendable {
         return [SpotItem(title: title, run: run, card: SpotState(output: self, header: SpotState(title: title)), openTitle: openTitle)]
     }
 
+    public var searchPrompt: String? {
+        searchField?.value("placeholder").map(SearchPrompt.word(placeholder:))
+    }
+
     public var placesSearch: Bool {
         tree.isWritten && searchField != nil && !parts.isEmpty
     }

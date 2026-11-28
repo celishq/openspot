@@ -111,6 +111,7 @@ extension SpotRun {
             let kept = selecting
             selecting = nil
             let search = Self.search(of: lines, in: spot)
+            if lines.searchPrompt != searchPrompt { searchPrompt = lines.searchPrompt }
             let takeRows = {
                 self.changeList {
                     $0.take(search: search)

@@ -4,6 +4,7 @@ import SwiftUI
 struct SpotFieldLook: View {
     let query: String
     let title: String
+    var prompt: String?
     let top: SheetTop
 
     var body: some View {
@@ -23,7 +24,7 @@ struct SpotFieldLook: View {
     @ViewBuilder
     private var words: some View {
         if query.isEmpty {
-            SpotFieldPrompt(word: SearchPrompt.word(for: title))
+            SpotFieldPrompt(word: prompt ?? SearchPrompt.word(for: title))
                 .frame(width: SpotFieldView.fieldTextWidth, alignment: .leading)
         } else {
             Text(query)

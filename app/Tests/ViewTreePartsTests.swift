@@ -63,6 +63,12 @@ final class ViewTreePartsTests: XCTestCase {
         XCTAssertEqual(output.items.map(\.section), ["B"])
     }
 
+    func testASearchFieldsPlaceholderGivesTheWordsAfterSearch() {
+        XCTAssertEqual(Frame(text: "field=find\ntype=search\nplaceholder=Search or type minutes\n\nitem=a\ntitle=A\n").searchPrompt, "or type minutes")
+        XCTAssertEqual(Frame(text: "field=find\ntype=search\nplaceholder=processes\n\nitem=a\ntitle=A\n").searchPrompt, "processes")
+        XCTAssertNil(Frame(text: "field=find\ntype=search\n\nitem=a\ntitle=A\n").searchPrompt)
+    }
+
     func testASearchFieldWithNoItemsShowsTheSearchInItsPlace() throws {
         let output = Frame(text: "frame=\nclass=gap-part\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
