@@ -29,12 +29,23 @@ struct SpotAttachmentStack: View {
         }
         .compositingGroup()
         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.attachmentCard, alignment: .trailing)
-        .opacity(model.isAttachmentHidden ? MotionTokens.hiddenOpacity : 1)
+        .modifier(AttachmentHide(isHidden: model.isAttachmentHidden, isShown: model.isShown))
         .contentShape(Rectangle())
         .onTapGesture { model.pressAttachment() }
         .accessibilityElement(children: .ignore)
         .modifier(SpotAttachmentLabel(model: model))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct AttachmentHide: ViewModifier {
+    let isHidden: Bool
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        content.animation(isShown ? SpotMotion.fade(isShown: true) : nil) {
+            $0.opacity(isHidden ? MotionTokens.hiddenOpacity : 1)
+        }
     }
 }
 
