@@ -17,6 +17,7 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var perLine = 1
     private var hasHotkeys = false
     private var keyed: [SpotItem] = []
+    private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWaiting = false
     public private(set) var isWhole = false
@@ -315,19 +316,20 @@ public struct ItemList: Equatable, Sendable {
     public mutating func take(hotkeys: Bool) {
         guard hotkeys != hasHotkeys else { return }
         hasHotkeys = hotkeys
-        keyed = Self.keyed(shown, if: hotkeys)
+        number(shown)
     }
 
     public func number(of run: String) -> Int? {
-        keyed.firstIndex { $0.run == run }.map { $0 + 1 }
+        numbers[run]
     }
 
     public func item(numbered number: Int) -> SpotItem? {
         keyed.indices.contains(number - 1) ? keyed[number - 1] : nil
     }
 
-    private static func keyed(_ items: [SpotItem], if hotkeys: Bool) -> [SpotItem] {
-        hotkeys ? Array(items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(hotkeyCount)) : []
+    private mutating func number(_ items: [SpotItem]) {
+        keyed = hasHotkeys ? Array(items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount)) : []
+        numbers = Dictionary(uniqueKeysWithValues: keyed.enumerated().map { ($1.run, $0 + 1) })
     }
 
     public var isOnFirstLine: Bool {
@@ -425,7 +427,7 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func show(_ rows: Shown) {
         shown = rows.items
-        keyed = Self.keyed(rows.items, if: hasHotkeys)
+        number(rows.items)
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = pinnedAbove.count
         bottomCount = pinnedBelow.count

@@ -99,7 +99,8 @@ private struct SheetContentView: View {
                             failure: { [model, id = entry.id] in model.failure(of: $0, in: id) },
                             tips: model,
                             shakes: { [model, id = entry.id] in model.refusals(of: $0, in: id) },
-                            room: top.listRoom
+                            room: top.listRoom,
+                            showsHotkeys: { [model] in model.showsHotkeys }
                         )
                     }
                 }

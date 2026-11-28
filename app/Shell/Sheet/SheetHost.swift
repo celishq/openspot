@@ -90,6 +90,10 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         content.selection
     }
 
+    var showsHotkeys: Bool {
+        model.showsHotkeys
+    }
+
     var rows: [[String]] {
         panel?.rows ?? []
     }

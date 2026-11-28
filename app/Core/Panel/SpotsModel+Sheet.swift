@@ -312,6 +312,10 @@ extension SpotsModel {
         runItem(item)
     }
 
+    public var showsHotkeys: Bool {
+        isCommandHeld && mode == .sheet
+    }
+
     func runNumbered(_ key: ActionKey) -> Bool? {
         guard key.isCommand, !key.isShift, !isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
         runItem(item)

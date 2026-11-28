@@ -15,6 +15,7 @@ struct SpotItemsView: View {
     var tips: SpotsModel?
     var shakes: (String) -> Int = { _ in 0 }
     var onNearEnd: () -> Void = {}
+    var showsHotkeys: () -> Bool = { false }
     var room = SpotTokens.listRoom
 
     private static var bottomFade: CGFloat { 2 * SpotTokens.padding }
@@ -159,7 +160,9 @@ struct SpotItemsView: View {
                 }
             }
             Spacer(minLength: 0)
-            if let number = item.number {
+            if let key = list.number(of: item.run) {
+                RowHotkey(key: key, number: item.number, tone: item.tone, isShown: showsHotkeys)
+            } else if let number = item.number {
                 SpotRowNumber(number: number, tone: item.tone)
             }
             if let shortcut = item.shortcut {
@@ -181,6 +184,21 @@ struct SpotItemsView: View {
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [shakes, run = item.run] in shakes(run) }))
+    }
+}
+
+private struct RowHotkey: View {
+    let key: Int
+    let number: NumberReading?
+    let tone: MetricValue.Tone?
+    let isShown: () -> Bool
+
+    var body: some View {
+        if isShown() {
+            SpotKeyLabel(text: "cmd+\(key)", isRecording: false)
+        } else if let number {
+            SpotRowNumber(number: number, tone: tone)
+        }
     }
 }
 
