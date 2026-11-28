@@ -49,10 +49,6 @@ extension SpotsModel {
         return (laid.map { shown[$0.index] }, laid.enumerated().map { $0.element.reindexed($0.offset) })
     }
 
-    func clearArrange() {
-        shelf.reset()
-    }
-
     public func dragShelfSpot(_ id: String, by translation: CGSize) {
         guard isArranging, gesture?.drag == nil, resize == nil, let origin = shelf.origin(of: id) else { return }
         let corner = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)

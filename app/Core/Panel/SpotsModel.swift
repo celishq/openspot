@@ -256,6 +256,7 @@ public final class SpotsModel {
             }
             let isGrown = menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
+            followGridScroll()
             takeShade()
             guard menuSession == nil else { return }
             if menuFrame != nil { menuFrame = nil }
@@ -279,7 +280,7 @@ public final class SpotsModel {
     @ObservationIgnored public internal(set) var hintTakes = 0
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
-    @ObservationIgnored var pressJoins = false
+    @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
             let rect = form.map { SpotTokens.formRect($0.draft.form) }
@@ -308,6 +309,7 @@ public final class SpotsModel {
     }
     public var isEditing: Bool { editing != nil }
     public var isArranging: Bool { editing == .arrange }
+    public var showsBackdrop: Bool { !isArranging }
     public let shelf = Shelf()
     @ObservationIgnored var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -326,6 +328,7 @@ public final class SpotsModel {
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: GridCell?
     @ObservationIgnored public internal(set) var gridScroll: CGFloat = 0
+    var menuScroll: CGFloat = 0
     public internal(set) var cardScroll: CGFloat = 0
     @ObservationIgnored var dragWait: Task<Void, Never>?
     @ObservationIgnored var pointerMove: CGSize?

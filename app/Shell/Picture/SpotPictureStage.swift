@@ -45,6 +45,13 @@ struct SpotWallpaper: View {
     private static let blur: CGFloat = 40
 
     @MainActor
+    static func picture(seed: String, size: CGSize) -> CGImage? {
+        let renderer = ImageRenderer(content: SpotWallpaper(seed: seed).frame(width: size.width, height: size.height))
+        renderer.scale = 2
+        return renderer.cgImage
+    }
+
+    @MainActor
     static func blurred(seed: String, size: CGSize) -> Image {
         let renderer = ImageRenderer(content: SpotWallpaper(seed: seed).frame(width: size.width, height: size.height).blur(radius: blur, opaque: true))
         renderer.scale = 2

@@ -5,6 +5,7 @@ import Observation
     var left: CGFloat = 0
     var top: CGFloat = 0
     var screen: CGSize?
+    var desktop: DesktopPicture?
 
     nonisolated deinit {}
 }

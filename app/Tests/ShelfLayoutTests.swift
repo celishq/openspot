@@ -66,4 +66,18 @@ final class ShelfLayoutTests: XCTestCase {
         XCTAssertEqual(layout[.right].columns, 1)
         XCTAssertEqual(layout.sizes, [.small])
     }
+
+    func testTheCardsInSightHoldEachCardTheBandShowsAndNoneFarBelowIt() {
+        let layout = ShelfLayout(screen: screen, panel: panel(x: 300), sizes: Array(repeating: .square, count: 120))
+        let room = layout.room
+        XCTAssertGreaterThan(layout.height, 4 * room)
+
+        for scroll in [0, 300, layout.height - room] as [CGFloat] {
+            let top = scroll - SpotTokens.scrollFadeLength
+            let shown = Set(layout.rects.indices.filter { layout.rects[$0].maxY > top && layout.rects[$0].minY < top + room })
+            let inSight = Set(layout.inSight(scroll: scroll))
+            XCTAssertTrue(shown.isSubset(of: inSight), "scroll \(scroll)")
+            XCTAssertTrue(inSight.allSatisfy { layout.rects[$0].maxY > top - 2 * room && layout.rects[$0].minY < top + 2 * room }, "scroll \(scroll)")
+        }
+    }
 }

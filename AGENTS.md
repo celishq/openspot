@@ -106,8 +106,9 @@ its Settings, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes
 - The soft backdrop of the panel is one fade around the content, `BackdropFade` in Core: none at the outer edge of the
   halo, full at the content, and the blur full under it by `halo-inset`, so text fades out at the edge of the tiles. It shows as the system's variable blur (`SpotBackdropBlur`) or as a tint
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
-  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. A blur that covers the screen, such as the cover of Edit Spots, samples the screen at `SpotTokens.backdropCoverScale`, since the
-  system blurs it again in each frame in which anything under it changes.
+  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. Edit Spots covers the screen with the wallpaper as it is, decoded off the main thread at the screen's pixel size when the
+  mode opens and dropped when it ends (`DesktopPicture`), in a layer of its own that takes the picture once (`DesktopLayer`), so no SwiftUI update carries it; it draws no blur, and the theme's dim shows only until the picture arrives. A blur that covers the screen
+  samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
 
@@ -160,9 +161,9 @@ below is one a reviewer can check in a diff.
   each read.
 - A child view takes plain values, not closures, so its container skips it when nothing changed.
 - A fact that only a few leaf views need is read by the leaf from the model, never written into the environment of a container.
-  A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`marksMenu(ofCard:)`, `focus(ofCard:)`).
-- Attach a preference only where it can hold a value. A ring that cannot mark the menu carries no `SpotMenuAnchor`, and the
-  selected-or-not switch lives in a leaf (`MenuMark`).
+  A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`focus(ofCard:)`).
+- Attach a preference only where it can hold a value. A grid card carries no `SpotMenuAnchor`, since the menu takes its card from
+  `SpotsModel.menuCard`; a sheet row that can mark the menu keeps its selected-or-not switch in a leaf (`MenuMark`).
 - A body does no pass over a list, no parse, no `stat`, no formatter or regex made anew, and no picture drawn. Do that work
   once, where the data arrives.
 

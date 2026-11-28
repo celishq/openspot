@@ -203,8 +203,7 @@ extension SpotsModel {
     func hideAttachments(for query: String) {
         let isHidden = attachments.selected == nil && !query.isEmpty
         guard isAttachmentHidden != isHidden else { return }
-        guard isShown, !attachments.chips.isEmpty else { return isAttachmentHidden = isHidden }
-        change(.fade) { isAttachmentHidden = isHidden }
+        isAttachmentHidden = isHidden
     }
 
     func showsAttachment(of query: String, in stack: AttachmentStack? = nil) -> Bool {

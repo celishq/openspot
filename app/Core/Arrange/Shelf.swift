@@ -8,6 +8,7 @@ public final class Shelf {
     public private(set) var spots: [SpotsModel.Entry] = []
     public private(set) var query = ""
     public private(set) var layout: ShelfLayout?
+    public private(set) var inSight: [ShelfCard] = []
     @ObservationIgnored public private(set) var scroll: CGFloat = 0
     @ObservationIgnored private var room: (screen: CGSize, panelOrigin: CGPoint)?
     @ObservationIgnored private var slots: [String: ShelfSlot] = [:]
@@ -34,6 +35,7 @@ public final class Shelf {
     public func scrolled(to offset: CGFloat) {
         guard scroll != offset else { return }
         scroll = offset
+        see()
     }
 
     public func place(screen: CGSize, panelOrigin: CGPoint) {
@@ -44,9 +46,13 @@ public final class Shelf {
 
     func reset() {
         if !query.isEmpty { query = "" }
-        scroll = 0
         slots = [:]
         match()
+    }
+
+    func open() {
+        scroll = 0
+        reset()
     }
 
     func lay(placing drop: (id: String, slot: ShelfSlot)? = nil) {
@@ -63,6 +69,14 @@ public final class Shelf {
         )
         if isFull { slots = Dictionary(uniqueKeysWithValues: zip(ids, next.slots)) }
         if next != layout { layout = next }
+        scroll = min(scroll, next.lastScroll)
+        see()
+    }
+
+    private func see() {
+        guard let layout else { return }
+        let next = layout.inSight(scroll: scroll).filter(spots.indices.contains).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0]) }
+        if next != inSight { inSight = next }
     }
 
     func slot(at corner: CGPoint, size: SpotSize) -> ShelfSlot? {
