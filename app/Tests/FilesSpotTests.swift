@@ -1,10 +1,8 @@
 import XCTest
 @testable import OpenspotCore
 
-final class FilesSpotTests: SampleSpotsCase {
-    private var root: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    }
+final class FilesSpotTests: RepoSpotsCase {
+    private var root: URL { Repo.root }
 
     func testFilesAttachesEachFileBornWithinItsSpanAndNoOther() throws {
         let home = try temporaryFolder()
