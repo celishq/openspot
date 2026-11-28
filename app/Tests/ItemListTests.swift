@@ -37,6 +37,18 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list.landedSearches, landed + 1)
     }
 
+    func testOnlyASearchThatNarrowsWhileItWaitsSaysItIsSearching() {
+        var slow = ItemList(search: .script)
+        var fast = ItemList(search: .script)
+
+        slow.search("asd")
+        fast.search("asd", narrows: false)
+
+        XCTAssertTrue(slow.isSearching)
+        XCTAssertTrue(fast.isWaiting)
+        XCTAssertFalse(fast.isSearching)
+    }
+
     func testEachNewSearchLandsOnceWhenItsRowsShow() {
         var local = ItemList(items: items("Safari", "Slack"))
         local.search("s")

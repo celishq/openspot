@@ -174,6 +174,10 @@ public struct ItemList: Equatable, Sendable {
         awaitsLanding = false
     }
 
+    public var isSearching: Bool {
+        isWaiting && narrowsWhileWaiting
+    }
+
     public mutating func stopWaiting(for text: String) {
         if text == query { isWaiting = false }
     }
