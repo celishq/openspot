@@ -146,17 +146,60 @@ duration() {
 # Prints the items of the sheet, with Turn off first while the Mac is kept awake.
 sheet() {
   printf 'frame=\nrecents=false\n\n'
+  printf 'field=search\ntype=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
   printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
-  printf 'item=custom\ntitle=Custom…\nroute=custom\n\n'
   printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
   printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
   printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
+}
+
+# Prints the minutes of a time that people type, such as `45`, `2h`, `1h 30m` or `1:30`, up to a week, or fails.
+minutes_of() {
+  printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -d ' ' | awk '
+    /^[0-9]+(m|min|mins|minute|minutes)?$/ { m = $0 + 0 }
+    /^[0-9]+(h|hr|hrs|hour|hours)$/ { m = ($0 + 0) * 60 }
+    /^[0-9]+h[0-9]+(m|min)?$/ { split($0, part, "h"); m = part[1] * 60 + part[2] }
+    /^[0-9]+:[0-5][0-9]$/ { split($0, part, ":"); m = part[1] * 60 + part[2] }
+    END { if (m < 1 || m > 10080) exit 1; print m }'
+}
+
+# Prints a time of that many minutes in words, such as `45 minutes`, `2 hours` or `1h 30m`.
+spoken() {
+  if [ "$1" -lt 60 ]; then
+    [ "$1" = 1 ] && echo '1 minute' || echo "$1 minutes"
+  elif [ $(( $1 % 60 )) = 0 ]; then
+    [ "$1" = 60 ] && echo '1 hour' || echo "$(( $1 / 60 )) hours"
+  else
+    echo "$(( $1 / 60 ))h $(( $1 % 60 ))m"
+  fi
+}
+
+# Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
+narrowed() {
+  awk -v text="$1" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
+    !/^(item|switch)=/ { print; next }
+    {
+      words = ""
+      n = split($0, line, "\n")
+      for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
+      if (index(words, text)) print
+    }'
+}
+
+# Prints the sheet with only the rows that hold the text given, or, when none does and the text is a time, a row that
+# keeps the Mac awake for it.
+found() {
+  rows=$(sheet | narrowed "$1")
+  printf '%s\n' "$rows"
+  printf '%s\n' "$rows" | grep -q '^\(item\|switch\)=' && return 0
+  wanted=$(minutes_of "$1") || return 0
+  printf '\nitem=%s\ntitle=Keep awake for %s\n' "$(( wanted * 60 ))" "$(spoken "$wanted")"
 }
 
 # Runs `caffeinate` for the duration picked, or for the seconds given after it, or until it is stopped, in a watcher
@@ -386,7 +429,15 @@ serve() {
       openspot toast 'Caffeinate is off'
       printf '%scall=%s\n---\n%s\n---\nend=%s\n---\n' "$ended" "$call" "$(sheet)" "$call"
       ;;
-    start* | 'press custom' | 'show custom')
+    'sheet.text '*)
+      text=$(given input.value)
+      if [ "$page" = processes ]; then
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes | narrowed "$text")" "$call"
+      else
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(found "$text")" "$call"
+      fi
+      ;;
+    start*)
       minutes=$(given input.minutes)
       case $minutes in
         '')

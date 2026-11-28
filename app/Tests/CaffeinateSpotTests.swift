@@ -135,8 +135,8 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
         XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
-        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "custom", "process", "display", "lid"])
-        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "Custom…", "While a process runs…", "Keep the display on", "Work with the lid closed"])
+        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "process", "display", "lid"])
+        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "While a process runs…", "Keep the display on", "Work with the lid closed"])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.pin), [.bottom, .bottom])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isOn), [true, false])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isToggle), [true, true])
@@ -167,23 +167,52 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertNil(sheet.list.all.first { $0.title == "30 minutes" }?.subtitle)
     }
 
-    func testTheCustomRowOpensAPageThatAsksForMinutesAndKeepsTheMacAwakeForThem() async throws {
+    func testItsSearchFieldSaysItTakesMinutes() async throws {
         let sheet = try sheet()
-        var forms: [ItemForm] = []
-        sheet.onReport = { if case .form(let form) = $0 { forms.append(form) } }
-        try await wait("the custom row") { self.row("custom", in: sheet) != nil }
-        let item = try XCTUnwrap(row("custom", in: sheet))
-        guard case .push(_, let route?, _, _)? = item.move else { return XCTFail("Custom… opens no page") }
 
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
-        try await wait("the form of the page") { !forms.isEmpty }
-        XCTAssertEqual(forms.first?.fields.map(\.label), ["Minutes"])
-        var draft = FormDraft(form: try XCTUnwrap(forms.first))
-        draft.set("45", for: "minutes")
-        _ = try await sheet.submit(CommandAction(id: ScriptEntry.press.name, title: item.title), item: nil, draft: draft)
+        try await wait("the prompt") { sheet.searchPrompt == "or type minutes" }
+    }
 
+    func testASearchShowsTheRowsWhoseTitleHoldsIt() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("hour")
+
+        try await wait("the found row") { sheet.list.shown.map(\.run) == ["7200"] }
+    }
+
+    func testATimeThatNoRowHoldsShowsARowThatKeepsTheMacAwakeForIt() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("45")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 45 minutes"] }
+        sheet.pick(try XCTUnwrap(sheet.list.shown.first))
         try await wait("caffeinate") { self.running().count == 1 }
         XCTAssertEqual(flags(), ["-di -t 2700"])
+    }
+
+    func testATimeInHoursAndMinutesShowsItsRow() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("1h 30m")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 1h 30m"] }
+        XCTAssertEqual(sheet.list.shown.first?.run, "5400")
+    }
+
+    func testTextThatIsNoTimeAndNoRowShowsNoRow() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        sheet.search("45")
+        try await wait("the row of the time") { sheet.list.shown.count == 1 }
+
+        sheet.search("banana")
+
+        try await wait("no row") { sheet.list.shown.isEmpty }
     }
 
     private func runProcesses(git: Bool = true, quiet: [String] = []) throws {
@@ -236,7 +265,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         guard case .push(_, let route?, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
-        try await wait("the processes") { sheet.list.all.count >= 6 }
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
         return sheet.list.all.filter { $0.section != "Apps" }
     }
 
@@ -259,8 +288,6 @@ final class CaffeinateSpotTests: XCTestCase {
         try runProcesses()
         let sheet = try sheet()
         _ = try await processRows(in: sheet)
-        XCTAssertEqual(sheet.list.search, .local)
-
         sheet.search("resume")
 
         try await wait("the found row") { sheet.list.shown.map(\.run) == ["pid.4242"] }
@@ -324,7 +351,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try sheet()
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.count >= 6 }
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first))
 
@@ -339,7 +366,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try sheet()
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.count >= 6 }
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.5151" }))
 
