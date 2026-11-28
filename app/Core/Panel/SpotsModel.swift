@@ -312,6 +312,7 @@ public final class SpotsModel {
     public var showsBackdrop: Bool { !isArranging }
     public let shelf = Shelf()
     @ObservationIgnored var command = CommandHold.up
+    public internal(set) var isCommandHeld = false
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [GridCell] = []
     public internal(set) var isGridFixed = true

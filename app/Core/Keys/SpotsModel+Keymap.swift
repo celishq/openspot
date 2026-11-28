@@ -261,6 +261,7 @@ extension SpotsModel {
                 return menu != nil
             },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
+            .any { [self] key in runNumbered(key) },
             peekRow,
             .any { [self] key in openSheet(on: key) ? true : nil },
             closeRow,
