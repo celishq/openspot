@@ -188,6 +188,7 @@ entry by its words, the best match first inside each day.
 | Return     | Copies the entry.                                                     |
 | `⌘` Return | Pastes the entry into the app you were in.                            |
 | `⌘⌫`       | Forgets the entry. Click the message that shows to put it back.       |
+| `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
