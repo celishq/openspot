@@ -186,12 +186,13 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(flags(), ["-di -t 2700"])
     }
 
-    private func runProcesses(git: Bool = true) throws {
+    private func runProcesses(git: Bool = true, quiet: [String] = []) throws {
         let me = getuid()
         try fake("ps", """
             case "$*" in
               *comm=*4242*) echo /usr/local/bin/claude; exit 0 ;;
-              *comm=*) exit 1 ;;
+              *'tty= -p 4242'*) echo ttys001; exit 0 ;;
+              *comm=* | *'tty= -p'*) exit 1 ;;
             esac
             printf '%s\\n' \\
               '   50     1 \(me) ??     3-00:00:00 /Applications/Ghostty.app/Contents/MacOS/ghostty' \\
@@ -215,6 +216,14 @@ final class CaffeinateSpotTests: XCTestCase {
             printf 'p4242\\nfcwd\\nn/work/openspot\\np5151\\nfcwd\\nn/work/other\\n'
             """)
         try fake("xcode-select", "exit 1")
+        try fake("stat", """
+            for file; do :; done
+            case ' \(quiet.joined(separator: " ")) ' in
+              *" ${file#/dev/} "*) echo $(( $(/bin/date +%s) - 720 )) ;;
+              *) /bin/date +%s ;;
+            esac
+            """)
+        try fake("sleep", "exec /bin/sleep 0.05")
         if git {
             try fake("git", """
                 [ "$2" = /work/openspot ] && [ "$3 $4" = 'branch --show-current' ] || exit 128
@@ -269,6 +278,25 @@ final class CaffeinateSpotTests: XCTestCase {
 
         XCTAssertEqual(rows.prefix(2).map(\.subtitle), ["openspot · fix-caffeinate", "other"])
         XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
+    }
+
+    func testARowWhoseTerminalWroteNothingForAMinuteSaysHowLongItIsQuiet() async throws {
+        try runProcesses(quiet: ["ttys001"])
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.map(\.title), ["claude · quiet 12m", "make · 42s", "node · 3d 4h"])
+    }
+
+    func testAHoldOnAProcessEndsWhenItsTerminalStaysQuietForTenMinutes() async throws {
+        try runProcesses(quiet: ["ttys001"])
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.4242" }))
+
+        try await wait("caffeinate") { !self.awake().isEmpty }
+        try await wait("the toast") { self.lines("toasts").last == "Caffeinate is off. claude wrote nothing for 10 minutes." }
+        try await wait("the end of caffeinate") { self.running().isEmpty }
     }
 
     func testWithNoGitARowShowsItsFolderAlone() async throws {

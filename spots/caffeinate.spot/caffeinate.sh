@@ -14,6 +14,7 @@ lidded=
 holder=
 fault=
 named=
+quiet_tty=
 
 awake() {
   [ -n "$watcher" ] && kill -0 "$watcher" 2>/dev/null
@@ -75,6 +76,21 @@ lid_hold() {
   holder=
   fault=$first
   return 1
+}
+
+# Ends the `caffeinate` of the id given once the terminal named stays quiet for 10 minutes, and leaves the file given
+# to say so. Runs in the background, so that its names stay its own.
+quiet_watch() {
+  trap 'kill $nap 2>/dev/null; exit 0' TERM
+  while :; do
+    sleep 60 &
+    nap=$!
+    wait $nap
+    [ $(( $(date +%s) - $(stat -f %m "/dev/$1" 2>/dev/null || date +%s) )) -ge 600 ] || continue
+    : >"$2"
+    kill "$3"
+    exit 0
+  done
 }
 
 # Ends what a hold runs: `caffeinate`, and the lid hold when there is one.
@@ -144,7 +160,8 @@ sheet() {
 }
 
 # Runs `caffeinate` for the duration picked, or for the seconds given after it, or until it is stopped, in a watcher
-# that ends the call when it ends by itself. With the display off, the display may sleep and the screen lock. Fails when
+# that ends the call when it ends by itself. A hold on a process of a terminal also ends when that terminal stays
+# quiet, and says so. With the display off, the display may sleep and the screen lock. Fails when
 # the lid is on but the Mac refuses to hold it, which turns the lid off.
 hold() {
   held=$1
@@ -165,8 +182,19 @@ hold() {
     elif [ "$seconds" = 0 ]; then caffeinate $flags &
     else caffeinate $flags -t "$seconds" &
     fi
-    wait $!
+    awake_id=$!
+    mark=$OPENSPOT_DATA/quiet.$$
+    rm -f "$mark"
+    if watching && [ -n "$quiet_tty" ]; then
+      mkdir -p "$OPENSPOT_DATA"
+      quiet_watch "$quiet_tty" "$mark" "$awake_id" &
+    fi
+    wait $awake_id
     let_go
+    if [ -f "$mark" ]; then
+      rm -f "$mark"
+      openspot toast "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
+    fi
     watcher=
     printf 'end=%s\n---\n%s\n---\n' "$1" "$(sheet)"
   ) &
@@ -223,6 +251,10 @@ function since(time,  days, parts, n, h, m, s) {
   if (m) return m "m"
   return s "s"
 }
+function age(p,  quiet) {
+  quiet = (tty[p] in written) ? now - written[tty[p]] : 0
+  return quiet >= 60 ? "quiet " since(int(quiet / 60) ":00") : since(elapsed[p])
+}
 function middle(text,  head) {
   if (length(text) <= width) return text
   head = int((width - 1) / 2)
@@ -247,6 +279,7 @@ function shown(p) {
   return owner[p] == me && tty[p] != "??" && !shell(name[p]) && name[p] != "ps" && name[p] != "caffeinate" && shell(name[parent[p]])
 }
 /^place\t/ { split($0, field, "\t"); folder[field[2]] = field[3]; branch[field[2]] = field[4]; next }
+/^quiet\t/ { split($0, field, "\t"); if (field[3] != "") written[field[2]] = field[3]; next }
 {
   order[++count] = $1
   parent[$1] = $2; owner[$1] = $3; tty[$1] = $4; elapsed[$1] = $5
@@ -266,7 +299,7 @@ END {
     if (!(group in section)) { section[group] = ++groups; title[groups] = group }
     line = command[p]
     sub(/^[^ ]*\//, "", line)
-    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s · %s\ndetail=%s\nkeywords=%s\n\n", p, section[group], name[p], since(elapsed[p]), middle(p in folder ? place(p) : line), words(line))
+    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s · %s\ndetail=%s\nkeywords=%s\n\n", p, section[group], name[p], age(p), middle(p in folder ? place(p) : line), words(line))
   }
   if (mode == "ids") { print ids; exit }
   printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
@@ -294,13 +327,21 @@ places() {
     done
 }
 
+# Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal of the person.
+writes() {
+  printf '%s\n' "$table" | awk -v me="$me" '$3 == me && $4 != "??" { print $4 }' | sort -u |
+    while read -r terminal; do
+      printf 'quiet\t%s\t%s\n' "$terminal" "$(stat -f %m "/dev/$terminal" 2>/dev/null)"
+    done
+}
+
 # Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then
-# a section of the apps that run.
+# a section of the apps that run. A row whose terminal has written nothing for a minute says how long it is quiet.
 processes() {
   table=$(ps -A -o pid=,ppid=,uid=,tty=,etime=,args= 2>/dev/null | sort -k4,4 -k1,1n)
   me=$(id -u)
   ids=$(printf '%s\n' "$table" | awk -v mode=ids -v me="$me" "$process_awk")
-  { places "$ids"; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v width=30 "$process_awk"
+  { places "$ids"; writes; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
 }
 
 # Prints a value of the stdin of the call, whose lines follow its arguments in the block of the call.
@@ -378,6 +419,8 @@ serve() {
       if program=$(ps -o comm= -p "${item#pid.}" 2>/dev/null) && [ -n "$program" ]; then
         release
         named=${program##*/}
+        quiet_tty=$(ps -o tty= -p "${item#pid.}" 2>/dev/null | tr -d ' ')
+        [ "$quiet_tty" != '??' ] || quiet_tty=
         begin "$call" "$item"
       else
         openspot toast 'That process has ended. Pick one that still runs.'
