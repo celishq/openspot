@@ -43,11 +43,6 @@ id = "files"
 id = "links"
 
 [[spots]]
-id = "recents"
-size = "small"
-grid = true
-
-[[spots]]
 id = "usage"
 size = "small"
 

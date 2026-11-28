@@ -1,3 +1,7 @@
-Finds a file by its name with Spotlight. Press Enter to open it, or drag it out of the list.
+Finds a file, or lists the files you used lately. With an empty search, it shows the files of the watched folders and the files you opened in your home folder in the last 14 days, newest first. Type to find a file by the start of the words of its name. Press Enter to open it, drag it out, or press Tab to hand it to a spot.
 
-It uses the Spotlight index of your Mac and sends nothing over the network.
+Open the panel within 2 minutes of a download or a screenshot, and the new files show beside the search field. Press Tab and pick where they go.
+
+Paste latest screenshot pastes the newest screenshot or screen recording into the app in front of you. Paste takes a file of a chip.
+
+It searches with Spotlight. When Spotlight indexing is off, it says so and searches only the watched folders. It watches Downloads, Desktop and the folders of screenshots and screen recordings, or the folders you choose in its Settings. It reads only names and dates, and sends nothing over the network.

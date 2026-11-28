@@ -170,7 +170,7 @@ esac
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
 - A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
-  `"sheet.text"`: then it is also a card, as Recents is. People hide or show its chip on its page in Settings, as
+  `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
   `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
   `openspot setting set --spot <id> attachment true` shows it again.

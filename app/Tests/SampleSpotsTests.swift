@@ -150,13 +150,10 @@ final class SampleSpotsTests: SampleSpotsCase {
         }
     }
 
-    func testFilesSearchesItselfAndGivesNothingForATooShortSearch() async throws {
+    func testFilesSearchesItself() throws {
         let files = try XCTUnwrap(try scan.spots.first { $0.name == "Files" })
 
-        let lines = try await files.items(query: "a", timeout: 60)
-
         XCTAssertEqual(files.triggers.searchesSheet, true)
-        XCTAssertEqual(lines.items, [])
     }
 
     func testPullRequestsCountEachStateAndOfferEachOne() async throws {
