@@ -33,16 +33,10 @@ offer() {
   new=$(entries | awk -F '\t' -v since=$(($(date +%s) - ${within:-120})) '$1 >= since' | sort -rn | cut -f 3)
   [ -n "$new" ] || return 0
   set --
-  count=0
-  while IFS= read -r file; do
-    set -- "$@" "file=$file"
-    count=$((count + 1))
-    name=${file##*/}
-  done <<END
+  while IFS= read -r file; do set -- "$@" "file=$file"; done <<END
 $new
 END
-  [ "$count" -gt 1 ] && name="$count new files"
-  openspot attachment add "$@" "title=$name"
+  openspot attachment add "$@"
 }
 
 # Prints the last time you opened each file whose path comes on stdin, one line each, empty when Spotlight has none. It

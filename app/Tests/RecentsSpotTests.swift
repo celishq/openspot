@@ -24,7 +24,7 @@ final class RecentsSpotTests: SampleSpotsCase {
 
         let said = try run("recents", ["show"], input: "setting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
 
-        XCTAssertEqual(said, "attachment add file=\(fresh.path) file=\(edge.path) title=2 new files\n")
+        XCTAssertEqual(said, "attachment add file=\(fresh.path) file=\(edge.path)\n")
     }
 
     func testRecentsAttachesNothingWhenNoFileIsNew() throws {
@@ -54,7 +54,7 @@ final class RecentsSpotTests: SampleSpotsCase {
 
         let said = try run("recents", ["show"], input: "setting.within=120\n", home: home)
 
-        XCTAssertEqual(said, "attachment add " + files.dropLast().map { "file=\($0.path)" }.joined(separator: " ") + " title=4 new files\n")
+        XCTAssertEqual(said, "attachment add " + files.dropLast().map { "file=\($0.path)" }.joined(separator: " ") + "\n")
     }
 
     func testRecentsListsTheFilesOfTheWatchedFoldersByTheirLatestAddOpenOrChange() throws {
