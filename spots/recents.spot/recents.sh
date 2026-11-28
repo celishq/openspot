@@ -69,7 +69,7 @@ candidates() {
 
 list() {
   query=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
-  printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
+  printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
   printf 'button=copy\ntitle=Copy path\nshortcut=cmd+shift+c\n\n'
   files=$(candidates | awk -F '\t' -v query="$query" '{ name = $3; sub(/.*\//, "", name) } query == "" || index(tolower(name), query) { print }')
   [ -n "$files" ] || return 0

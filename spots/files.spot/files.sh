@@ -3,7 +3,7 @@
 case "$1" in
   show | sheet.text)
     texts=$(value value; value alt)
-    printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
+    printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
     printf 'button=copy\ntitle=Copy path\nshortcut=cmd+shift+c\n\n'
     predicate=''
     while IFS= read -r text; do

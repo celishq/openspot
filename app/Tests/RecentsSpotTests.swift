@@ -91,6 +91,7 @@ final class RecentsSpotTests: SampleSpotsCase {
 
         XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "gone.txt", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
         XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
+        XCTAssertEqual(lines("shortcut", in: all), ["cmd+r", "cmd+shift+c"])
         XCTAssertEqual(lines("file", in: all).first, downloads.appendingPathComponent("gone.txt").path)
         XCTAssertEqual(lines("title", in: found), ["Show in Finder", "Copy path", "changed.md"])
     }
