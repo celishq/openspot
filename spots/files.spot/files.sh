@@ -9,6 +9,8 @@
 # off, a row says so and the search covers only the watched folders.
 # Each file that arrived in a watched folder within the last 2 minutes goes in the panel's field, as one chip, where Tab
 # offers it to each spot that takes files.
+# It reads no folder until you first open it, since macOS asks for each one: that first open keeps Downloads, Desktop and
+# the folders of screenshots and screen recordings as the watched folders, which you change in its Settings.
 . "$OPENSPOT_SH"
 
 capture() {
@@ -19,11 +21,16 @@ capture() {
 
 folders() {
   chosen=$(value setting.folders)
-  if [ -n "$chosen" ]; then
-    printf '%s\n' "$chosen"
-  else
-    { printf '%s\n%s\n' "$HOME/Downloads" "$HOME/Desktop"; capture location-screenshot; capture location-screenrecording; } | awk '!seen[$0]++'
-  fi
+  [ -z "$chosen" ] || printf '%s\n' "$chosen"
+  [ -z "$kept" ] || printf '%s\n' "$kept"
+}
+
+begin() {
+  [ -f "$OPENSPOT_DATA/opened" ] && return
+  : > "$OPENSPOT_DATA/opened"
+  [ -n "$(value setting.folders)" ] && return
+  kept=$({ printf '%s\n%s\n' "$HOME/Downloads" "$HOME/Desktop"; capture location-screenshot; capture location-screenrecording; } | awk '!seen[$0]++')
+  openspot setting set folders "$kept"
 }
 
 # Keeps the paths on stdin that a person looks for: none in ~/Library, in a hidden folder, inside a package such as an
@@ -143,8 +150,13 @@ list() {
 main() {
   case "$1" in
     show)
-      offer
-      list ""
+      case "$(value event)" in
+        panel.open) offer ;;
+        *)
+          begin
+          list ""
+          ;;
+      esac
       ;;
     sheet.text) list "$(value value)" ;;
     press)

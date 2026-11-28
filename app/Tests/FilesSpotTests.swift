@@ -22,7 +22,7 @@ final class FilesSpotTests: SampleSpotsCase {
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -100), .modificationDate: Date(timeIntervalSinceNow: -100)], ofItemAtPath: edge.path)
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600), .modificationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("files", ["show"], input: "setting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
+        let said = try run("files", ["show"], input: "input.event=panel.open\nsetting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "attachment add file=\(fresh.path) file=\(edge.path)\n")
     }
@@ -35,12 +35,26 @@ final class FilesSpotTests: SampleSpotsCase {
         FileManager.default.createFile(atPath: old.path, contents: Data())
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("files", ["show"], input: "setting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
+        let said = try run("files", ["show"], input: "input.event=panel.open\nsetting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "")
     }
 
-    func testFilesWatchesDownloadsDesktopAndTheCaptureFoldersUntilFoldersAreChosen() throws {
+    func testFilesReadsNothingWhenThePanelOpensBeforeItWasOpened() throws {
+        let home = try temporaryFolder()
+        let downloads = home.appendingPathComponent("Downloads")
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: downloads.appendingPathComponent("new.zip").path, contents: Data())
+        try "#!/bin/sh\necho \"$*\" >> '\(home.path)/asked'\n".writeScript(to: home.appendingPathComponent("tools/mdfind"))
+
+        let said = try run("files", ["show"], input: "input.event=panel.open\n", home: home, output: true)
+
+        XCTAssertEqual(said, "")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: home.appendingPathComponent("said").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: home.appendingPathComponent("asked").path))
+    }
+
+    func testTheFirstOpenOfFilesKeepsDownloadsDesktopAndTheCaptureFoldersAsItsFolders() throws {
         let home = try temporaryFolder()
         let shots = home.appendingPathComponent("Shots")
         let videos = home.appendingPathComponent("Videos")
@@ -49,12 +63,18 @@ final class FilesSpotTests: SampleSpotsCase {
         for (index, file) in files.enumerated() {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             FileManager.default.createFile(atPath: file.path, contents: Data())
-            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -Double(index * 10))], ofItemAtPath: file.path)
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -Double(index * 600)), .modificationDate: Date(timeIntervalSinceNow: -Double(index * 600))], ofItemAtPath: file.path)
         }
+        let folders = ["Downloads", "Desktop", "Shots", "Videos"].map { home.appendingPathComponent($0).path }
 
-        let said = try run("files", ["show"], input: "setting.within=120\n", home: home)
+        let first = try run("files", ["show"], input: "input.event=sheet.open\n", home: home, output: true)
+        let said = try String(contentsOf: home.appendingPathComponent("said"), encoding: .utf8)
+        let again = try run("files", ["show"], input: "input.event=sheet.open\n", home: home, output: true)
 
-        XCTAssertEqual(said, "attachment add " + files.dropLast().map { "file=\($0.path)" }.joined(separator: " ") + "\n")
+        XCTAssertEqual(said, "setting set folders \(folders.joined(separator: "\n"))\n")
+        XCTAssertEqual(lines("title", in: first), ["Show in Finder", "Copy path", "a.zip", "b.txt", "c.png", "d.mov"])
+        XCTAssertEqual(lines("title", in: again), ["Show in Finder", "Copy path"])
+        XCTAssertEqual(try String(contentsOf: home.appendingPathComponent("said"), encoding: .utf8), said)
     }
 
     func testFilesListsTheFilesOfTheWatchedFoldersByTheirLatestAddOpenOrChange() throws {
