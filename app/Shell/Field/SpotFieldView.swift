@@ -66,6 +66,7 @@ struct SpotFieldView: View {
                     .offset(x: glyphLeft, y: top)
                 searchText
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
+                    .transaction { $0.animation = nil }
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                 SpotSlashMark(model: model)
