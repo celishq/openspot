@@ -43,7 +43,7 @@ id = "files"
 id = "links"
 
 [[spots]]
-id = "paste-screenshot"
+id = "recents"
 size = "small"
 grid = true
 

@@ -162,45 +162,6 @@ final class SampleSpotsTests: SampleSpotsCase {
         }
     }
 
-    func testScreenshotPastesTheNewestCaptureOfBothFoldersBySpotlightOrNot() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-capture-\(UUID().uuidString)")
-        let tools = folder.appendingPathComponent("tools")
-        let images = folder.appendingPathComponent("images")
-        let videos = folder.appendingPathComponent("videos")
-        for made in [tools, images, videos] {
-            try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
-        }
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let image = images.appendingPathComponent("Screenshot.png")
-        let video = videos.appendingPathComponent("Screen Recording.mov")
-        let other = images.appendingPathComponent("notes.txt")
-        let log = folder.appendingPathComponent("openspot")
-        try "#!/bin/sh\ncase \"$*\" in *location-screenrecording*) echo '\(videos.path)' ;; *) echo '\(images.path)' ;; esac\n".writeScript(to: tools.appendingPathComponent("defaults"))
-        try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent("mdfind"))
-        try "#!/bin/sh\necho \"$*\" >> '\(log.path)'\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        for capture in [image, video] {
-            FileManager.default.createFile(atPath: capture.path, contents: Data())
-            XCTAssertEqual(setxattr(capture.path, "com.apple.metadata:kMDItemScreenCaptureType", "selection", 9, 0, 0), 0)
-        }
-        FileManager.default.createFile(atPath: other.path, contents: Data())
-
-        for (newest, older) in [(video, image), (image, video)] {
-            try? FileManager.default.removeItem(at: log)
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -120)], ofItemAtPath: older.path)
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: newest.path)
-            try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: other.path)
-            let process = Process()
-            process.executableURL = spots.spotFile("paste-screenshot")
-            process.environment = ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path]
-            try process.run()
-            process.waitUntilExit()
-
-            XCTAssertEqual(process.terminationStatus, 0, newest.lastPathComponent)
-            XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "clipboard copy \(newest.path)\nclipboard paste\n")
-        }
-    }
-
     func testFilesSearchesItselfAndGivesNothingForATooShortSearch() async throws {
         let files = try XCTUnwrap(try scan.spots.first { $0.name == "Files" })
 
