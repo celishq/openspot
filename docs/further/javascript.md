@@ -55,6 +55,10 @@ printed, and throws when the command fails. A command needs its use in `uses`, a
 `{ stdout, stderr, code }`. Use it when you need the answer in the same keystroke, or when the command reads stdin, as
 `clipboard copy` does.
 
+`openspot.blocks(text)` reads what a command printed as one object for each block, with each value as it was before
+the command wrote it, and a key that repeats, such as `file`, as a list. So
+`openspot.blocks(openspot.call(["timer", "list"]).stdout)` gives each timer as `{ item, title, at, ... }`.
+
 ## What a function returns
 
 | It returns              | Openspot shows                                                       |
