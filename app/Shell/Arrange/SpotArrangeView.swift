@@ -13,7 +13,7 @@ struct SpotArrangeView: View {
         ZStack(alignment: .topLeading) {
             SpotArrangeCover(desktop: desktop)
             if let layout = model.shelf.layout {
-                SpotShelf(model: model, layout: layout)
+                SpotShelf(model: model, layout: layout, width: size.width)
                     .frame(width: size.width, height: layout.band.upperBound - layout.band.lowerBound)
                     .offset(y: layout.band.lowerBound)
             }

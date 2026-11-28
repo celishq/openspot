@@ -74,6 +74,23 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(shelf, ["soundwave"])
     }
 
+    func testAScrollTellsTheReaderOfTheCardsInSightOnlyWhenOtherCardsComeIntoSight() async throws {
+        let off = (0..<60).map { "spot\($0)" }
+        try await arrangeWithOff(off, on: ["a"])
+        let layout = try XCTUnwrap(model.shelf.layout)
+        XCTAssertEqual(model.shelf.inSight, layout.inSight(scroll: 0))
+        XCTAssertLessThan(model.shelf.inSight.count, off.count)
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.shelf.inSight } onChange: { changed = true }
+
+        model.shelf.scrolled(to: 4)
+        XCTAssertFalse(changed)
+
+        model.shelf.scrolled(to: layout.height)
+        XCTAssertTrue(changed)
+        XCTAssertEqual(model.shelf.inSight, layout.inSight(scroll: layout.height))
+    }
+
     func testArrangeOpensFromGridEditAndEscapeEndsIt() async throws {
         try await spots(["a"])
 

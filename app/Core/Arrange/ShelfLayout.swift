@@ -16,7 +16,6 @@ public struct ShelfLayout: Equatable, Sendable {
     public let rects: [CGRect]
     public let slots: [ShelfSlot]
     public let height: CGFloat
-    public let chunks: [[Int]]
     private let columns: [Column]
     private let top: CGFloat
 
@@ -77,8 +76,13 @@ public struct ShelfLayout: Equatable, Sendable {
         self.rects = rects
         self.slots = slots
         height = (rects.map(\.maxY).max() ?? 0) + SpotTokens.rowGap
-        let count = max(Int((height / Self.chunkPitch).rounded(.up)), 1)
-        chunks = (0..<count).map { chunk in rects.indices.filter { Int(rects[$0].minY / Self.chunkPitch) == chunk } }
+    }
+
+    public func inSight(scroll: CGFloat) -> [Int] {
+        let pitch = Self.chunkPitch
+        let top = (((scroll - SpotTokens.scrollFadeLength) / pitch).rounded(.down) - 1) * pitch
+        let bottom = top + band.upperBound - band.lowerBound + 3 * pitch
+        return rects.indices.filter { rects[$0].maxY > top && rects[$0].minY < bottom }
     }
 
     public func slot(near corner: CGPoint, size: SpotSize) -> ShelfSlot? {
