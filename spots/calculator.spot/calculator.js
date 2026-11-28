@@ -543,24 +543,11 @@ function moved(wall, step, count) {
   return next
 }
 
-/** The date a text names, such as now, in 3 days, 25 dec, 2026-12-25 or next friday, and whether it names a time. A
- * length from now is moved here; any other date the Mac reads with `openspot date read`, in the zone of its clock, and
- * only when the whole text is the date. */
+/** The date a text names, such as now, in 3 days, 25 dec, 2026-12-25 or next friday, and whether it names a time, as
+ * `openspot date read` reads it in the zone of its clock, and only when the whole text is the date. */
 function dateOf(text, context) {
   const value = text.trim()
   if (value === "now") return { date: context.now, hasTime: true }
-  const today = { ...fields(context.now, context.timeZone), hour: 0, minute: 0 }
-  let match
-  if ((match = /^(next|last)\s+(week|month|year)$/.exec(value))) {
-    return { date: moment(moved(today, match[2], match[1] === "next" ? 1 : -1), context.timeZone), hasTime: false }
-  }
-  if ((match = /^in\s+(\d+)\s*([a-z]+)$/.exec(value)) || (match = /^(\d+)\s*([a-z]+)\s+ago$/.exec(value))) {
-    const step = steps[match[2]]
-    if (!step) return null
-    const count = Number(match[1]) * (value.endsWith("ago") ? -1 : 1)
-    if (step === "hour" || step === "minute") return { date: new Date(context.now.getTime() + count * (step === "hour" ? 3600000 : 60000)), hasTime: true }
-    return { date: moment(moved(today, step, count), context.timeZone), hasTime: false }
-  }
   const block = openspot.call(["date", "read", value]).stdout
   const item = /^item=(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/m.exec(block)
   if (!item) return null
