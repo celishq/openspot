@@ -15,6 +15,7 @@ holder=
 fault=
 named=
 quiet_tty=
+process_rows=
 
 awake() {
   [ -n "$watcher" ] && kill -0 "$watcher" 2>/dev/null
@@ -432,7 +433,8 @@ serve() {
     'sheet.text '*)
       text=$(given input.value)
       if [ "$page" = processes ]; then
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes | narrowed "$text")" "$call"
+        [ -n "$process_rows" ] || process_rows=$(processes)
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
       else
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(found "$text")" "$call"
       fi
@@ -477,11 +479,13 @@ serve() {
         begin "$call" "$item"
       else
         openspot toast 'That process has ended. Pick one that still runs.'
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
+        process_rows=$(processes)
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
       fi
       ;;
     'show processes')
-      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
+      process_rows=$(processes)
+      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
       ;;
     *)
       now=

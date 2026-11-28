@@ -218,6 +218,7 @@ final class CaffeinateSpotTests: XCTestCase {
     private func runProcesses(git: Bool = true, quiet: [String] = []) throws {
         let me = getuid()
         try fake("ps", """
+            echo "$*" >> '\(folder.path)/ps'
             case "$*" in
               *comm=*4242*) echo /usr/local/bin/claude; exit 0 ;;
               *'tty= -p 4242'*) echo ttys001; exit 0 ;;
@@ -299,6 +300,20 @@ final class CaffeinateSpotTests: XCTestCase {
 
         XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
         XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
+    }
+
+    func testASearchOfTheProcessPageReadsTheProcessesOnlyWhenThePageOpens() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+
+        for text in ["res", "mak"] {
+            sheet.search(text)
+            try await wait("the answer to \(text)") { !sheet.list.isWaiting }
+        }
+
+        XCTAssertEqual(sheet.list.shown.map(\.run), ["pid.5151"])
+        XCTAssertEqual(lines("ps").filter { $0.hasPrefix("-A") }.count, 1)
     }
 
     func testARowIsTitledByItsFolderAndItsBranchAndIsFoundByItsCommand() async throws {
