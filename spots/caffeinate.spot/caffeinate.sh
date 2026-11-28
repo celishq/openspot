@@ -235,6 +235,14 @@ function place(p,  where, flat) {
   gsub(/\//, "-", flat)
   return flat == "" || flat == where ? where : where " · " branch[p]
 }
+function opened(p) {
+  return owner[p] == me && tty[p] == "??" && parent[p] == 1 && command[p] ~ ("^(/System|" ENVIRON["HOME"] ")?/Applications/(.*/)?[^/]+[.]app/Contents/MacOS/")
+}
+function words(text) {
+  gsub(/[ \/,]+-*/, ",", text)
+  sub(/^-*/, "", text)
+  return text
+}
 function shown(p) {
   return owner[p] == me && tty[p] != "??" && !shell(name[p]) && name[p] != "ps" && name[p] != "caffeinate" && shell(name[parent[p]])
 }
@@ -250,6 +258,7 @@ function shown(p) {
 END {
   for (i = 1; i <= count; i++) {
     p = order[i]
+    if (mode != "ids" && opened(p) && !seen[app(command[p])]++) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s · %s\nkeywords=%s\n\n", p, app(command[p]), since(elapsed[p]), words(command[p]))
     if (!shown(p)) continue
     if (mode == "ids") { ids = ids (ids == "" ? "" : ",") p; continue }
     group = terminal(parent[p])
@@ -257,12 +266,12 @@ END {
     if (!(group in section)) { section[group] = ++groups; title[groups] = group }
     line = command[p]
     sub(/^[^ ]*\//, "", line)
-    words = line
-    gsub(/,/, " ", words)
-    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s · %s\ndetail=%s\nkeywords=%s\n\n", p, section[group], name[p], since(elapsed[p]), middle(p in folder ? place(p) : line), words)
+    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s · %s\ndetail=%s\nkeywords=%s\n\n", p, section[group], name[p], since(elapsed[p]), middle(p in folder ? place(p) : line), words(line))
   }
   if (mode == "ids") { print ids; exit }
+  printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
   for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
+  if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
 }'
 
 # Tells whether git can run, which the stand-in of `/usr/bin/git` cannot until the developer tools are installed.
@@ -285,7 +294,8 @@ places() {
     done
 }
 
-# Prints the sections of the terminal apps and the rows of their programs, oldest first.
+# Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then
+# a section of the apps that run.
 processes() {
   table=$(ps -A -o pid=,ppid=,uid=,tty=,etime=,args= 2>/dev/null | sort -k4,4 -k1,1n)
   me=$(id -u)
@@ -371,11 +381,11 @@ serve() {
         begin "$call" "$item"
       else
         openspot toast 'That process has ended. Pick one that still runs.'
-        printf 'call=%s\n---\nitems=list\n\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
       fi
       ;;
     'show processes')
-      printf 'call=%s\n---\nitems=list\n\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
+      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(processes)" "$call"
       ;;
     *)
       now=

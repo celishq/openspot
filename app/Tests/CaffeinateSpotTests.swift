@@ -204,7 +204,12 @@ final class CaffeinateSpotTests: XCTestCase {
               ' 7000   200 \(me) ttys002 03-04:05:06 /opt/homebrew/bin/node /very/long/path/to/some/project/scripts/build-and-watch-everything.js --flag' \\
               ' 5151   200 \(me) ttys002       00:42 make verify' \\
               ' 8000     1     0 ttys003       00:10 /usr/sbin/root-tool' \\
-              ' 6161     1 \(me) ??     1-00:00:00 /usr/libexec/helper'
+              ' 6161     1 \(me) ??     1-00:00:00 /usr/libexec/helper' \\
+              ' 6262     1 \(me) ??       02:03:04 /Applications/Xcode.app/Contents/MacOS/Xcode' \\
+              ' 6363  6262 \(me) ??       02:03:00 /Applications/Xcode.app/Contents/SharedFrameworks/SourceKit.framework/sourcekitd' \\
+              ' 6300     1 \(me) ??       02:00:00 /Applications/Xcode.app/Contents/MacOS/Xcode -second' \\
+              ' 6464     1 \(me) ??     1-00:00:00 /System/Library/CoreServices/Finder.app/Contents/MacOS/Finder' \\
+              ' 6565     1     0 ??     1-00:00:00 /Applications/Other.app/Contents/MacOS/Other'
             """)
         try fake("lsof", """
             printf 'p4242\\nfcwd\\nn/work/openspot\\np5151\\nfcwd\\nn/work/other\\n'
@@ -222,8 +227,32 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         guard case .push(_, let route?, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
-        try await wait("the processes") { sheet.list.all.count == 3 }
-        return sheet.list.all
+        try await wait("the processes") { sheet.list.all.count >= 6 }
+        return sheet.list.all.filter { $0.section != "Apps" }
+    }
+
+    private func appRows(in sheet: SpotRun) async throws -> [SpotItem] {
+        _ = try await processRows(in: sheet)
+        return sheet.list.all.filter { $0.section == "Apps" }
+    }
+
+    func testTheProcessPageListsEachAppThatRunsWithItsRunTime() async throws {
+        try runProcesses()
+        let rows = try await appRows(in: try sheet())
+
+        XCTAssertEqual(rows.map(\.title), ["Ghostty · 3d 0h", "Terminal · 3d 0h", "Xcode · 2h 3m"])
+        XCTAssertEqual(rows.map(\.run), ["pid.50", "pid.60", "pid.6262"])
+    }
+
+    func testTheProcessPageSearchesItsRowsByTheirCommand() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+        XCTAssertEqual(sheet.list.search, .local)
+
+        sheet.search("resume")
+
+        try await wait("the found row") { sheet.list.shown.map(\.run) == ["pid.4242"] }
     }
 
     func testTheProcessPageGroupsWhatEachTerminalAppStartedWithItsRunTime() async throws {
@@ -239,7 +268,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let rows = try await processRows(in: try sheet())
 
         XCTAssertEqual(rows.prefix(2).map(\.subtitle), ["openspot · fix-caffeinate", "other"])
-        XCTAssertEqual(rows.first?.keywords, ["claude --resume abc"])
+        XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
     }
 
     func testWithNoGitARowShowsItsFolderAlone() async throws {
@@ -265,7 +294,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try sheet()
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.count == 3 }
+        try await wait("the processes") { sheet.list.all.count >= 6 }
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first))
 
@@ -280,7 +309,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try sheet()
         try await wait("the process row") { self.row("process", in: sheet) != nil }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.count == 3 }
+        try await wait("the processes") { sheet.list.all.count >= 6 }
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.5151" }))
 
