@@ -15,6 +15,7 @@ final class SpotsPanel: NSPanel {
     private var restFrame: NSRect?
     private var reachFrame: NSRect?
     private var reached: CGRect?
+    private var desktopRead: Task<Void, Never>?
 
     var contentFrame: NSRect {
         reachFrame ?? NSRect(x: frame.minX + place.left, y: frame.maxY - place.top - SpotTokens.panelHeight, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight)
@@ -98,6 +99,20 @@ final class SpotsPanel: NSPanel {
         }
     }
 
+    private func readDesktop(of screen: NSScreen, in area: CGRect) {
+        guard place.desktop?.screen != screen.frame else { return }
+        desktopRead?.cancel()
+        desktopRead = Task { @MainActor [weak self] in
+            guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
+            withAnimation(SpotMotion.fade(isShown: true), completionCriteria: .logicallyComplete) {
+                place.desktop = picture
+            } completion: { [weak self] in
+                guard self?.place.desktop?.screen == picture.screen else { return }
+                self?.place.coversDesktop = true
+            }
+        }
+    }
+
     func showsDrop(at point: NSPoint) -> Bool {
         guard let model, model.isShown else { return false }
         let height = model.gridHeight
@@ -167,6 +182,10 @@ final class SpotsPanel: NSPanel {
             place.left = 0
             place.top = 0
             place.screen = nil
+            desktopRead?.cancel()
+            desktopRead = nil
+            place.desktop = nil
+            place.coversDesktop = false
             resize(to: rest)
         }
     }
@@ -174,7 +193,9 @@ final class SpotsPanel: NSPanel {
     private func cover() {
         guard let rest = restFrame else { return }
         let middle = NSPoint(x: rest.midX, y: rest.midY)
-        guard let area = (NSScreen.screens.first { $0.frame.contains(middle) } ?? screen ?? NSScreen.main)?.visibleFrame else { return }
+        guard let shown = NSScreen.screens.first(where: { $0.frame.contains(middle) }) ?? screen ?? NSScreen.main else { return }
+        let area = shown.visibleFrame
+        readDesktop(of: shown, in: area)
         place.left = rest.minX - area.minX
         place.top = area.maxY - rest.maxY
         place.screen = area.size

@@ -8,15 +8,28 @@ struct SpotArrangeView: View {
     let size: CGSize
     let panelOrigin: CGPoint
     var drawsCover = true
+    var desktop: DesktopPicture?
+    var coversDesktop = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if drawsCover {
+            if drawsCover, !coversDesktop {
                 SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
                     .allowsHitTesting(false)
             }
             SpotTheme.arrangeCover
+                .opacity(coversDesktop ? MotionTokens.hiddenOpacity : 1)
                 .contentShape(Rectangle())
+            if let desktop {
+                Image(decorative: desktop.image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: desktop.rect.width, height: desktop.rect.height)
+                    .clipped()
+                    .offset(x: desktop.rect.minX, y: desktop.rect.minY)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
             if let layout = model.shelf.layout {
                 SpotShelf(model: model, layout: layout)
                     .frame(width: size.width, height: layout.band.upperBound - layout.band.lowerBound)
