@@ -1,27 +1,52 @@
 import Foundation
 
-/// The words typed in the sheet, folded to lower case, with the marks that Spotlight reads as its own taken out.
+/// What the person typed in the sheet, as its terms: each a word, a word with `*` or `?` inside, or a quoted phrase of
+/// words in their order. A word or a phrase fits from the start of a word of a name, and a word with `*` or `?` fits
+/// whole words. Each term is folded, with no case or accents, and any mark that is not a letter, a digit, `*` or `?`
+/// is a space between words.
 struct Search {
-    let words: [String]
+    let terms: [String]
     private let whole: String
+    private let patterns: [NSRegularExpression]
 
     init(_ text: String) {
-        let folded = text.lowercased().filter { !"\"\\*".contains($0) }
-        words = folded.split(whereSeparator: \.isWhitespace).map(String.init)
-        whole = words.joined(separator: " ")
+        var terms: [String] = []
+        for (index, part) in text.components(separatedBy: "\"").enumerated() {
+            let quoted = index % 2 == 1
+            let pieces = quoted ? [part] : part.split(whereSeparator: \.isWhitespace).map(String.init)
+            terms += pieces.map { Self.folded($0, keeping: "*?") }.filter { !$0.isEmpty }
+        }
+        self.terms = terms
+        whole = terms.joined(separator: " ")
+        patterns = terms.compactMap { term in
+            let parts = term.map { $0 == "*" ? ".*" : $0 == "?" ? "." : NSRegularExpression.escapedPattern(for: String($0)) }
+            let end = term.contains(where: { "*?".contains($0) }) ? "(?= |$)" : ""
+            return try? NSRegularExpression(pattern: " " + parts.joined() + end)
+        }
     }
 
-    var isEmpty: Bool { words.isEmpty }
+    var isEmpty: Bool { terms.isEmpty }
 
-    /// How well a file name fits: nil when a word starts no word of the name, 3 for the whole name before its extension,
-    /// 2 for a name that starts with the search, 1 for the rest, and 0 with no words.
+    /// The terms as Spotlight takes them, which knows `*` and no `?`.
+    var spotlightTerms: [String] {
+        terms.map { $0.replacingOccurrences(of: "?", with: "*") }
+    }
+
+    /// How well a file name fits: nil when a term starts no word of the name, 3 for the whole name before its extension,
+    /// 2 for a name that starts with the search, 1 for the rest, and 0 with no terms.
     func rank(_ name: String) -> Int? {
-        guard !words.isEmpty else { return 0 }
-        let lower = name.lowercased()
-        let spaced = " " + String(lower.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : " " })
-        guard words.allSatisfy({ spaced.contains(" " + $0) }) else { return nil }
-        let stem = lower.range(of: ".", options: .backwards).map { String(lower[..<$0.lowerBound]) } ?? lower
+        guard !terms.isEmpty else { return 0 }
+        let spaced = " " + Self.folded(name, keeping: "")
+        let range = NSRange(spaced.startIndex..., in: spaced)
+        guard patterns.allSatisfy({ $0.firstMatch(in: spaced, range: range) != nil }) else { return nil }
+        let stem = Self.folded((name as NSString).deletingPathExtension, keeping: "")
         if stem == whole { return 3 }
         return stem.hasPrefix(whole) ? 2 : 1
+    }
+
+    private static func folded(_ text: String, keeping kept: String) -> String {
+        let plain = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()
+        let spaced = String(plain.map { $0.isLetter || $0.isNumber || kept.contains($0) ? $0 : " " })
+        return spaced.split(separator: " ").joined(separator: " ")
     }
 }

@@ -82,7 +82,7 @@ struct Files {
             let recent = watched(folders).sorted { max($0.stamp.added, $0.stamp.modified) > max($1.stamp.added, $1.stamp.modified) }.prefix(200)
             found = unique(opening(Array(recent)) + dated(index.opened(withinDays: 14, in: home, limit: 300)))
         } else {
-            let named = index.named(search.words, in: home, limit: 500)
+            let named = index.named(search.spotlightTerms, in: home, limit: 500)
             if named.isEmpty, !index.isOn(for: home) {
                 rows.notice("spotlight", title: "Spotlight indexing is off", detail: "Files searches only the watched folders. Turn on indexing in System Settings.", icon: "exclamationmark.magnifyingglass")
                 found = opening(watched(folders))

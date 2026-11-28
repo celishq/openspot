@@ -97,7 +97,43 @@ final class FilesTests: XCTestCase {
         _ = try answer("sheet.text", "input.value=q3 \"rep*")
 
         XCTAssertEqual(lines("title", in: listed), ["Show in Finder", "Copy path", "Paste", "report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
-        XCTAssertEqual(index.asked, [["report"], ["q3", "rep"]])
+        XCTAssertEqual(index.asked, [["report"], ["q3", "rep*"]])
+    }
+
+    func testAStarOrAQuestionMarkInsideAWordStandsForTheLettersBetween() throws {
+        let names = ["Invoice 2026.pdf", "invoice-march-2026.txt", "Invoice 2025.pdf", "My inv 2026.md", "draft-v1.key", "draft-v12.key"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let starred = try answer("sheet.text", "input.value=inv*2026")
+        let marked = try answer("sheet.text", "input.value=draft v?")
+
+        XCTAssertEqual(Set(lines("title", in: starred).dropFirst(3)), ["Invoice 2026.pdf", "invoice-march-2026.txt", "My inv 2026.md"])
+        XCTAssertEqual(lines("title", in: marked).dropFirst(3), ["draft-v1.key"])
+        XCTAssertEqual(index.asked, [["inv*2026"], ["draft", "v*"]])
+    }
+
+    func testAQuotedPhraseFindsItsWordsInTheirOrder() throws {
+        let names = ["Q3 Report.pdf", "q3-report final.txt", "Report Q3.pdf", "Q3 sales report.pdf"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let listed = try answer("sheet.text", "input.value=\"q3 report\"")
+
+        XCTAssertEqual(lines("title", in: listed).dropFirst(3), ["Q3 Report.pdf", "q3-report final.txt"])
+        XCTAssertEqual(index.asked, [["q3 report"]])
+    }
+
+    func testASearchFindsNamesInAnyAlphabetWithNoAccents() throws {
+        let names = ["Звіт за рік.pdf", "Café menu.pdf", "Notes.txt"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let cyrillic = try answer("sheet.text", "input.value=звіт")
+        let accented = try answer("sheet.text", "input.value=cafe")
+
+        XCTAssertEqual(lines("title", in: cyrillic).dropFirst(3), ["Звіт за рік.pdf"])
+        XCTAssertEqual(lines("title", in: accented).dropFirst(3), ["Café menu.pdf"])
     }
 
     func testASearchWithIndexingOffSaysSoAndSearchesTheWatchedFolders() throws {
