@@ -9,6 +9,7 @@ public struct SheetPage: Equatable, Sendable {
     public let selection: Int
     public let selectedPart: String?
     public let fieldTitle: String
+    public let fieldPrompt: String?
     public let rect: CGRect
     public let showsField: Bool
     public let top: SheetTop
@@ -26,6 +27,7 @@ public struct SheetPage: Equatable, Sendable {
         selection = run.panel?.selectedPart == nil ? run.selection : Int.max
         selectedPart = run.selectedPart?.id
         fieldTitle = run.state.title
+        fieldPrompt = run.searchPrompt
         self.rect = rect
         showsField = run.showsField
         top = run.top

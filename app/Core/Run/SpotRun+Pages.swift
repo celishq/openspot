@@ -18,7 +18,6 @@ extension SpotRun {
         if let show = running(Self.showKey) { stop(show) }
         if let search = running(Self.searchKey) { stop(search) }
         page = next
-        if searchPrompt != nil { searchPrompt = nil }
         let kept = pageStates.first { $0.route == next.route }?.state
         forget(route: next.route)
         state = kept?.state ?? spot.headerState

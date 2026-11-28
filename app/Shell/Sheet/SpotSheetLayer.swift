@@ -94,7 +94,7 @@ struct SpotSheetLayer: View {
             .frame(width: page.rect.width, height: page.rect.height, alignment: .topLeading)
             .offset(x: page.rect.minX, y: page.rect.minY)
             if page.showsField {
-                SpotFieldLook(query: page.query, title: page.fieldTitle, top: page.top)
+                SpotFieldLook(query: page.query, title: page.fieldTitle, prompt: page.fieldPrompt, top: page.top)
             }
         }
         .environment(\.spotIsHeld, true)
