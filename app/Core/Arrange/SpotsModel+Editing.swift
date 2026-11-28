@@ -21,7 +21,7 @@ extension SpotsModel {
             change(.edit) {
                 editing = session
                 query = ""
-                clearArrange()
+                openArrange()
                 updateVisible()
             }
             hideAttachments()

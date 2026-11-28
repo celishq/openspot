@@ -46,9 +46,13 @@ public final class Shelf {
 
     func reset() {
         if !query.isEmpty { query = "" }
-        scroll = 0
         slots = [:]
         match()
+    }
+
+    func open() {
+        scroll = 0
+        reset()
     }
 
     func lay(placing drop: (id: String, slot: ShelfSlot)? = nil) {
@@ -65,6 +69,7 @@ public final class Shelf {
         )
         if isFull { slots = Dictionary(uniqueKeysWithValues: zip(ids, next.slots)) }
         if next != layout { layout = next }
+        scroll = min(scroll, max(next.height + 2 * SpotTokens.scrollFadeLength - next.band.upperBound + next.band.lowerBound, 0))
         see()
     }
 

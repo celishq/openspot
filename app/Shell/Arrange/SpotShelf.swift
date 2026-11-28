@@ -11,7 +11,7 @@ struct SpotShelf: View {
         ScrollView(showsIndicators: false) {
             ZStack(alignment: .topLeading) {
                 ForEach(cards(of: spots), id: \.id) { card in
-                    ShelfCard(model: model, entry: spots[card.index], size: layout.sizes[card.index], rect: layout.rects[card.index], drag: drag(of: card.id))
+                    ShelfCard(model: model, entry: spots[card.index], size: layout.sizes[card.index], rect: layout.rects[card.index])
                 }
             }
             .frame(width: width, height: layout.height, alignment: .topLeading)
@@ -26,6 +26,21 @@ struct SpotShelf: View {
     private func cards(of spots: [SpotsModel.Entry]) -> [(index: Int, id: String)] {
         model.shelf.inSight.filter { spots.indices.contains($0) && layout.rects.indices.contains($0) }.map { ($0, spots[$0].id) }
     }
+}
+
+private struct ShelfCard: View {
+    let model: SpotsModel
+    let entry: SpotsModel.Entry
+    let size: SpotSize
+    let rect: CGRect
+
+    var body: some View {
+        SpotCardView(entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
+            .equatable()
+            .modifier(ShelfCarry(model: model, id: entry.id))
+            .offset(x: rect.minX, y: rect.minY)
+            .gesture(drag(of: entry.id))
+    }
 
     private func drag(of id: String) -> some Gesture {
         DragGesture(coordinateSpace: .named(SpotArrangeView.space))
@@ -35,22 +50,6 @@ struct SpotShelf: View {
                 withTransaction(still) { model.dragShelfSpot(id, by: value.translation) }
             }
             .onEnded { model.dropShelfSpot(by: $0.translation) }
-    }
-}
-
-private struct ShelfCard<Drag: Gesture>: View {
-    let model: SpotsModel
-    let entry: SpotsModel.Entry
-    let size: SpotSize
-    let rect: CGRect
-    let drag: Drag
-
-    var body: some View {
-        SpotCardView(entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
-            .equatable()
-            .modifier(ShelfCarry(model: model, id: entry.id))
-            .offset(x: rect.minX, y: rect.minY)
-            .gesture(drag)
     }
 }
 
