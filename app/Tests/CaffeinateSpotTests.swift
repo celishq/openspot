@@ -241,7 +241,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("no row") { sheet.list.shown.isEmpty }
     }
 
-    private func runProcesses(repositories: Bool = true, quiet: [String] = []) throws {
+    private func runProcesses(repositories: Bool = true, quiet: [String] = [], quietFor: Int = 720, place: String = "openspot") throws {
         let me = getuid()
         try fake("ps", """
             echo "$*" >> '\(folder.path)/ps'
@@ -270,10 +270,10 @@ final class CaffeinateSpotTests: XCTestCase {
               ' 6565     1     0 ??     1-00:00:00 /Applications/Other.app/Contents/MacOS/Other'
             """)
         try fake("lsof", """
-            printf 'p4242\\nfcwd\\nn\(folder.path)/work/openspot\\np5151\\nfcwd\\nn\(folder.path)/work/other/build\\n'
+            printf 'p4242\\nfcwd\\nn\(folder.path)/work/\(place)\\np5151\\nfcwd\\nn\(folder.path)/work/other/build\\n'
             """)
         let work = folder.appendingPathComponent("work")
-        try FileManager.default.createDirectory(at: work.appendingPathComponent("openspot"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: work.appendingPathComponent(place), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: work.appendingPathComponent("other/build"), withIntermediateDirectories: true)
         if repositories {
             try FileManager.default.createDirectory(at: work.appendingPathComponent("openspot/.git"), withIntermediateDirectories: true)
@@ -310,7 +310,7 @@ final class CaffeinateSpotTests: XCTestCase {
             shift 2
             for file; do
               case ' \(quiet.joined(separator: " ")) ' in
-                *" ${file#/dev/} "*) time=$(( $(/bin/date +%s) - 720 )) ;;
+                *" ${file#/dev/} "*) time=$(( $(/bin/date +%s) - \(quietFor) )) ;;
                 *) time=$(/bin/date +%s) ;;
               esac
               if [ "$format" = %m ]; then echo "$time"; else printf 'quiet\\t%s\\t%s\\n' "$file" "$time"; fi
@@ -386,6 +386,23 @@ final class CaffeinateSpotTests: XCTestCase {
         let rows = try await processRows(in: try sheet())
 
         XCTAssertEqual(rows.map(\.subtitle), ["claude · quiet 12m", "make · running 42s", "node · running 3d 4h"])
+    }
+
+    func testARowQuietForMoreThanAnHourSaysItInHoursAndMinutes() async throws {
+        try runProcesses(quiet: ["ttys001"], quietFor: 5400)
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.first?.subtitle, "claude · quiet 1h 30m")
+    }
+
+    func testALongNameIsCutBetweenWholeLetters() async throws {
+        try runProcesses(repositories: false, place: "a" + String(repeating: "é", count: 30))
+        let rows = try await processRows(in: try sheet())
+
+        let title = try XCTUnwrap(rows.first?.title)
+        XCTAssertFalse(title.contains("\u{FFFD}"), title)
+        XCTAssertTrue(title.hasPrefix("aé"), title)
+        XCTAssertTrue(title.contains("…"), title)
     }
 
     func testAHoldOnAProcessEndsWhenItsTerminalStaysQuietForTenMinutes() async throws {

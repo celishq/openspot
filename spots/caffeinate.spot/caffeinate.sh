@@ -283,12 +283,16 @@ function since(time,  days, parts, n, h, m, s) {
 }
 function age(p,  quiet) {
   quiet = (tty[p] in written) ? now - written[tty[p]] : 0
-  return quiet >= 60 ? "quiet " since(int(quiet / 60) ":00") : "running " since(elapsed[p])
+  return quiet >= 60 ? "quiet " since(int(quiet / 86400) "-" int(quiet % 86400 / 3600) ":" int(quiet % 3600 / 60) ":00") : "running " since(elapsed[p])
 }
-function middle(text,  head) {
+function inside(text, at,  byte) { byte = substr(text, at, 1); return byte >= "\200" && byte < "\300" }
+function middle(text,  head, tail) {
   if (length(text) <= width) return text
   head = int((width - 1) / 2)
-  return substr(text, 1, head) "…" substr(text, length(text) - (width - 1 - head) + 1)
+  tail = length(text) - (width - 1 - head) + 1
+  while (head > 0 && inside(text, head + 1)) head--
+  while (tail <= length(text) && inside(text, tail)) tail++
+  return substr(text, 1, head) "…" substr(text, tail)
 }
 function place(p,  where, flat) {
   where = folder[p] == ENVIRON["HOME"] ? "~" : folder[p]
