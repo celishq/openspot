@@ -187,7 +187,7 @@ struct SpotFieldView: View {
 
     private var sheetWord: String {
         let id = model.transition.id
-        return id.flatMap { model.sheets[$0]?.searchPrompt } ?? SearchPrompt.word(for: model.sheetEntry(id)?.state.title ?? "")
+        return model.sheetEntry(id)?.searchWord ?? ""
     }
 
     private var progress: Double {

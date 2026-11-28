@@ -109,6 +109,10 @@ extension SpotsModel {
             isOn || act != nil
         }
 
+        @MainActor public var searchWord: String {
+            run?.searchPrompt ?? SearchPrompt.word(for: state.title)
+        }
+
         @MainActor public var shownState: SpotState {
             run?.shownState ?? fixedState
         }

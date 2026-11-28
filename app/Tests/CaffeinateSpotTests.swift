@@ -169,8 +169,9 @@ final class CaffeinateSpotTests: XCTestCase {
 
     func testItsSearchFieldSaysItTakesMinutes() async throws {
         let sheet = try sheet()
+        XCTAssertEqual(SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord, "caffeinate")
 
-        try await wait("the prompt") { sheet.searchPrompt == "or type minutes" }
+        try await wait("the prompt") { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord == "or type minutes" }
     }
 
     func testTheSearchWordsOfAPageChangeWhenTheNextPageAnswers() async throws {
@@ -181,7 +182,7 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
 
         XCTAssertEqual(sheet.searchPrompt, "or type minutes")
-        XCTAssertEqual(leaving.fieldPrompt, "or type minutes")
+        XCTAssertEqual(leaving.fieldWord, "or type minutes")
         try await wait("the words of the process page") { sheet.searchPrompt == "processes" }
     }
 
