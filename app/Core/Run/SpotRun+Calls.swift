@@ -69,7 +69,7 @@ extension SpotRun {
                     call.showedPicture = true
                     return
                 }
-                if act.closes, !lines.isPicture {
+                if act.closes, !lines.isPicture, script.keepsState {
                     call.closedPanel = true
                     onReport(.done)
                 }
