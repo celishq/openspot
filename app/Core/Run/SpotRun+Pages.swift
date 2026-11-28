@@ -21,7 +21,7 @@ extension SpotRun {
         let kept = pageStates.first { $0.route == next.route }?.state
         forget(route: next.route)
         state = kept?.state ?? spot.headerState
-        list = kept?.rows ?? ItemList(recent: rows.recent, search: rows.search)
+        list = kept?.rows ?? ItemList(recent: rows.recent, search: rows.search, prompt: rows.prompt)
         panel = kept?.panel
         answered = nil
         lastAnswer = nil

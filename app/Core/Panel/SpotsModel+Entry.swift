@@ -110,7 +110,7 @@ extension SpotsModel {
         }
 
         @MainActor public var searchWord: String {
-            run?.searchPrompt ?? SearchPrompt.word(for: state.title)
+            run?.list.prompt ?? SearchPrompt.word(for: state.title)
         }
 
         @MainActor public var shownState: SpotState {

@@ -176,14 +176,27 @@ final class CaffeinateSpotTests: XCTestCase {
 
     func testTheSearchWordsOfAPageChangeWhenTheNextPageAnswers() async throws {
         let sheet = try sheet()
-        try await wait("the prompt") { sheet.searchPrompt == "or type minutes" }
+        try await wait("the prompt") { sheet.list.prompt == "or type minutes" }
         let leaving = SheetPage(run: sheet, rect: .zero, query: "")
 
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
 
-        XCTAssertEqual(sheet.searchPrompt, "or type minutes")
+        XCTAssertEqual(sheet.list.prompt, "or type minutes")
         XCTAssertEqual(leaving.fieldWord, "or type minutes")
-        try await wait("the words of the process page") { sheet.searchPrompt == "processes" }
+        try await wait("the words of the process page") { sheet.list.prompt == "processes" }
+    }
+
+    func testBackAndForwardShowTheSearchWordsOfThePageAtOnce() async throws {
+        let sheet = try sheet()
+        let words = { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord }
+        try await wait("the prompt") { words() == "or type minutes" }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+        try await wait("the words of the process page") { words() == "processes" }
+
+        for (route, expected) in [(nil, "or type minutes"), ("processes", "processes"), (nil, "or type minutes")] as [(String?, String)] {
+            sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
+            XCTAssertEqual(words(), expected, route ?? "the first sheet")
+        }
     }
 
     func testASearchShowsTheRowsWhoseTitleHoldsIt() async throws {

@@ -5,6 +5,7 @@ public struct ItemList: Equatable, Sendable {
 
     public private(set) var search: ItemSearch
     public private(set) var query = ""
+    public private(set) var prompt: String?
     public private(set) var recent: [String]
     private(set) var weights: PickWeights
     public private(set) var shown: [SpotItem] = []
@@ -42,8 +43,9 @@ public struct ItemList: Equatable, Sendable {
         let matches: [Int]
     }
 
-    public init(items: [SpotItem] = [], recent: [String] = [], search: ItemSearch = .local) {
+    public init(items: [SpotItem] = [], recent: [String] = [], search: ItemSearch = .local, prompt: String? = nil) {
         self.search = search
+        self.prompt = prompt
         all = items
         self.recent = recent
         weights = PickWeights(recent)
@@ -156,6 +158,10 @@ public struct ItemList: Equatable, Sendable {
         refresh()
         awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
+    }
+
+    public mutating func take(prompt: String?) {
+        if prompt != self.prompt { self.prompt = prompt }
     }
 
     public mutating func take(search: ItemSearch) {
