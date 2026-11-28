@@ -6,16 +6,15 @@ enum DateCall: NounCall {
     static let noun = CommandNoun("date", group: .mac, verbs: [
         CommandVerb(
             "read", "<words>...",
-            "Prints the date that the words name, such as tomorrow 3pm, 25 dec or next friday, as item=yyyy-MM-dd, with HH:mm in the zone of the Mac when they name a time, and time=true or false. It prints nothing when the words are more than a date.",
+            "Prints the date that the words name, such as tomorrow 3pm, 2h, 251226, next christmas or a date in a language of the Mac, as item=yyyy-MM-dd, with HH:mm in the zone of the Mac when they name a time, and time=true or false. It prints nothing when the words are more than a date.",
             rule: CallRule(flags: .pure)
         ) { words in
             words.none ? nil : Self.read(words.rest.joined(separator: " "))
         }
     ])
 
-    static func block(of words: String, now: Date? = nil, zone: TimeZone = .current) -> String {
-        let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let found = TextFinds(text).date(now: now, zone: zone), found.range == text.startIndex..<text.endIndex else { return "" }
+    static func block(of words: String, now: Date? = nil, zone: TimeZone = .current, languages: [String] = Locale.preferredLanguages, locale: Locale = .current) -> String {
+        guard let found = TimeWords(words, languages: languages, locale: locale).moment(now: now, zone: zone) else { return "" }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: found.date)

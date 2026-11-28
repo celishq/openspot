@@ -702,6 +702,7 @@ function aloneAnswer(text, context, format) {
   const words = text.split(" ")
   if (!/\d/.test(text) && !words.some((word) => relative.includes(word))) return null
   if (/^\d{1,2}(:\d{2})?\s*(am|pm)?$/.test(text)) return null
+  if (/^\d+$/.test(text) || /^\d+\s*(h|hrs?|hours?|m|mins?|minutes?|d|days?|w|wks?|weeks?|mo|months?)(\s*\d+\s*(m|mins?|minutes?)?)?$/.test(text)) return null
   const date = dateOf(text, context)
   if (!date) return null
   return { item: format.value(date.date, date.hasTime), title: format.day(date.date, date.hasTime), detail: text }
