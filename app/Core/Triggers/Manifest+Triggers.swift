@@ -22,7 +22,8 @@ extension Manifest {
         public let schedule: [CronLine]
         public let every: Int?
         public let drop: DropKinds
-        public let pick: AttachmentPick?
+        public let picks: Bool
+        public let apps: AppMatch?
         public let events: [String]
         public let filters: [String: AnswerPattern]
         public let bindings: [BoundEvent]
@@ -32,7 +33,7 @@ extension Manifest {
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
-            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
+            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), picks: Bool = false, apps: AppMatch? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:]
         ) {
             self.commands = commands
@@ -41,7 +42,8 @@ extension Manifest {
             self.schedule = schedule
             self.every = every
             self.drop = drop
-            self.pick = pick
+            self.picks = picks
+            self.apps = apps
             self.events = events
             self.filters = filters
             self.bindings = bindings
@@ -56,7 +58,8 @@ extension Manifest {
             var schedule: [CronLine] = []
             var every: Int?
             var drop = DropKinds()
-            var pick: AttachmentPick?
+            var picks = false
+            var apps: AppMatch?
             var events: [String] = []
             var filters: [String: AnswerPattern] = [:]
             var bindings: [BoundEvent] = []
@@ -97,9 +100,12 @@ extension Manifest {
                     }
                     drop = DropKinds(kinds)
                 case Self.pick:
-                    guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
-                    guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
-                    pick = found
+                    guard value == .boolean(true) else { throw fault(name, "takes true. Tie the chip to an app with \"panel.open\" = \"browsers\", or a regular expression of the bundle ID of the front app.") }
+                    picks = true
+                case EventName.panelOpen where value.map { if case .string = $0 { true } else { false } } == true:
+                    guard case .string(let text)? = value, let found = AppMatch(text) else { throw fault(name, "is not a regular expression.") }
+                    events.append(name)
+                    apps = found
                 case let event where Self.events.contains(event):
                     switch value {
                     case .boolean(let isOn)?:
@@ -126,7 +132,7 @@ extension Manifest {
                     throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
                 }
             }
-            self.init(events: events, every: every, search: search, lists: lists, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            self.init(events: events, every: every, search: search, lists: lists, drop: drop, picks: picks, apps: apps, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
@@ -145,7 +151,7 @@ extension Manifest {
             if !schedule.isEmpty { handlers.append(.schedule) }
             if every != nil { handlers.append(.every) }
             if drop.isDeclared { handlers.append(.drop) }
-            if pick != nil { handlers.append(.event(Self.pick)) }
+            if picks { handlers.append(.event(Self.pick)) }
             handlers += fills.keys.sorted().map { ScriptEntry.event(Self.cache + "." + $0) }
             return handlers
         }
@@ -160,14 +166,9 @@ extension Manifest {
             events.contains(EventName.panelOpen)
         }
 
-        public func opens(over front: String?) -> Bool {
-            guard let filter = filters[EventName.panelOpen] else { return showsOnPanel }
-            return front.map(filter.matches) ?? false
-        }
-
-        func picks(over front: String?, browsers: [Browser]) -> Bool {
-            guard let pick, let front else { return false }
-            return pick.matches(front, browsers: browsers)
+        func opens(over front: String?, browsers: [Browser]) -> Bool {
+            guard let apps else { return showsOnPanel }
+            return front.map { apps.matches($0, browsers: browsers) } ?? false
         }
 
         public var opensSheet: Bool {
@@ -198,11 +199,11 @@ extension Manifest {
 
         func answering(_ order: String?) -> Triggers {
             let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: lists, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            return Triggers(events: events, every: every, search: ordered, lists: lists, drop: drop, picks: picks, apps: apps, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters)
+            Triggers(events: events, every: every, apps: apps, filters: filters)
         }
 
         func check(_ manifest: Manifest, name: String) throws {

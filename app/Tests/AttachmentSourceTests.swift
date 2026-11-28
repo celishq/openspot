@@ -3,13 +3,28 @@ import XCTest
 
 @MainActor
 final class AttachmentSourceTests: AttachmentCase {
-    func testASourceThatTiesPanelOpenToAnAppIsAFaultThatNamesAttachmentPick() async throws {
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = '^com\\.apple\\.Safari$'", "true")
+    func testAPickTiedToAnAppIsAFaultThatNamesPanelOpen() async throws {
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"attachment.pick\" = '^com\\.apple\\.Safari$'", "true")
 
         await model.reload()
 
         let faults = try XCTUnwrap(model.entry("tab")?.spot.fault?.faults)
-        XCTAssertTrue(faults.contains { $0.contains("\"attachment.pick\" = \"<regex>\"") }, "\(faults)")
+        XCTAssertTrue(faults.contains { $0.contains("attachment.pick takes true") && $0.contains("\"panel.open\" = \"browsers\"") }, "\(faults)")
+    }
+
+    func testAnOfferNeedsAPickThatFillsIt() async throws {
+        try taker(takes: "'url'")
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment offer 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+        esac
+        """)
+
+        await open()
+
+        try await wait("the end of the source") { self.log("done").count == 1 }
+        XCTAssertEqual(log("done"), ["2"])
+        XCTAssertEqual(log("errors"), ["`openspot attachment offer` shows a chip that attachment.pick fills, so it needs \"attachment.pick\" = true in [on]."])
         XCTAssertEqual(chips, [])
     }
 
@@ -140,8 +155,8 @@ final class AttachmentSourceTests: AttachmentCase {
 
         await open()
 
-        XCTAssertEqual(chips.map(\.look), [.file(FileIcon(path: "/Applications/Safari.app"))])
-        try await wait("the copy") { self.chips.count == 2 }
+        try await wait("both chips") { self.chips.count == 2 }
+        XCTAssertEqual(chips.first { $0.source == "tab" }?.look, .file(FileIcon(path: "/Applications/Safari.app")))
         let symbol = try XCTUnwrap(model.entry("copy")?.spot.symbol)
         XCTAssertEqual(chips.first { $0.source == "copy" }?.look, .symbol(symbol))
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))

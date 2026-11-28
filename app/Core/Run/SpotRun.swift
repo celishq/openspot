@@ -18,6 +18,7 @@ public final class SpotRun {
         case done
         case form(ItemForm)
         case attachment(AttachmentValue)
+        case hold(AttachmentHold)
         case attachmentFailed(String)
     }
 

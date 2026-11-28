@@ -4,6 +4,7 @@ import XCTest
 @MainActor
 class AttachmentCase: PanelCase {
     var client: URL!
+    private var picks: [String] = []
 
     override func setUp() async throws {
         try await super.setUp()
@@ -38,8 +39,10 @@ class AttachmentCase: PanelCase {
 
     func pickSource(_ name: String = "tab", app: String = "^com\\.apple\\.Safari$", waits: Bool = false, runs body: String) throws {
         let wait = waits ? "while [ ! -f '\(path("release"))' ]; do sleep 0.02; done\n" : ""
-        try script(name, toml: "title = '\(name)'\nuses = ['attachment', 'read']\n\n[on]\n\"attachment.pick\" = '\(app)'", """
+        picks.append(name)
+        try script(name, toml: "title = '\(name)'\nuses = ['attachment', 'read']\n\n[on]\n\"panel.open\" = '\(app)'\n\"attachment.pick\" = true", """
         case "$1" in
+          show) \(cli) attachment offer ;;
           attachment.pick) echo pick >> '\(path("\(name)-log"))'; \(wait)\(body); echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -76,6 +79,7 @@ class AttachmentCase: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
+        try? await wait("the shows of the pick sources") { self.picks.allSatisfy { self.model.runs.sheets[$0]?.isShowing != true } }
     }
 
     var chips: [AttachmentChip] {

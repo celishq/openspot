@@ -6,6 +6,7 @@ enum SpotEffect: Equatable, Sendable {
     case select(String)
     case route(FlowMove)
     case attachment(AttachmentValue)
+    case hold(AttachmentHold)
 }
 
 extension SpotEffect {

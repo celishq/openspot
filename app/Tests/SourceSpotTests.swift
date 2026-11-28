@@ -32,7 +32,7 @@ final class SourceSpotTests: AttachmentCase {
         try copy("browser-tab")
         reads.set(answers: ["com.apple.Safari": ["https://a.com/", "A page"]])
         await open()
-        XCTAssertEqual(state(of: "browser-tab"), .unread)
+        try await wait("the chip") { self.state(of: "browser-tab") == .unread }
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -44,6 +44,7 @@ final class SourceSpotTests: AttachmentCase {
         try copy("browser-tab")
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .unasked])
         await open()
+        try await wait("the chip") { self.state(of: "browser-tab") == .unread }
 
         XCTAssertTrue(model.handleKey(tab))
 

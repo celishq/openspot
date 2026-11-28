@@ -146,10 +146,10 @@ When Openspot runs your spot by itself.
 | `command`             | [text]          | `command`                         | When people type `/<word>` in the panel's search.        |
 | `search`              | `true` or regex | `show`, or `search`               | `true` adds your items to the panel's search. A regex runs `search` for each text that matches. |
 | `drop`                | [text]          | `drop`                            | When people drop a file of a kind on your card, such as `png`, `folder` or `*`, or hand it a file chip with Tab. A [chip](../connect/attachments.md#how-it-takes-it) of a `url` or a `text` goes to an action. |
-| `"attachment.pick"`   | regex or `"browsers"` | `attachment.pick`           | In a source, when Tab first picks its chip in an open of the panel over an app whose bundle ID matches, or with `"browsers"` over any browser that Openspot reads; see [Attach what people work on](../connect/attachments.md). |
+| `"attachment.pick"`   | `true`          | `attachment.pick`                 | In a source, when Tab first picks the chip that `openspot attachment offer` showed in an open of the panel; see [Attach what people work on](../connect/attachments.md). |
 | `"cache.<name>"`      | an age          | `cache.<name>`                    | When a read of the cache `<name>` finds it missing or older than the age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md). |
 
-A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only when the event's value matches.
+A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only when the event's value matches. `"panel.open"` takes a regex of the bundle ID of the front app, or `"browsers"`, which matches each browser that Openspot reads.
 
 ## Events
 

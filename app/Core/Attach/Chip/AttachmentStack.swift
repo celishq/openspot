@@ -31,15 +31,23 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)]) {
+    mutating func open(over front: FrontApp?) {
         self.front = front
         selected = nil
         lead = nil
         spreads = false
         isMoving = false
-        chips = unread.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
+        chips = []
         settle()
         place()
+    }
+
+    mutating func hold(_ source: String, _ hold: AttachmentHold, look own: AttachmentChip.Look?) {
+        let app = hold.app ?? front?.bundleID
+        let name = app == front?.bundleID ? front?.name : nil
+        let chip = AttachmentChip(source: source, app: app, appName: name, look: hold.icon.map(AttachmentChip.Look.init) ?? look(of: app, value: nil, own: own), state: .unread)
+        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { chips.append(chip) }
+        settle()
     }
 
     mutating func fill(_ source: String, with value: AttachmentValue, look own: AttachmentChip.Look?) {

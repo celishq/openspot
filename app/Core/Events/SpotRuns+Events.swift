@@ -16,9 +16,9 @@ extension SpotRuns {
         }
     }
 
-    public func panelOpened(showsToEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
+    func panelOpened(showsToEnd: Bool = false, over front: String? = nil, browsers: [Browser] = [], feedsAttachment: Bool = false) {
         guard !hasQuit else { return }
-        openPanel(showsToEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
+        openPanel(showsToEnd: showsToEnd, over: front, browsers: browsers, feedsAttachment: feedsAttachment)
     }
 
     func pickAttachment(_ id: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
@@ -168,18 +168,18 @@ extension SpotRuns {
         sheet.show(need: .change, event: .event(EventName.spotWant, value: nil))
     }
 
-    private func openPanel(showsToEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
+    private func openPanel(showsToEnd: Bool = false, over front: String? = nil, browsers: [Browser] = [], feedsAttachment: Bool = false) {
         let wasOpen = isPanelOpen
         isPanelOpen = true
         if !wasOpen { wanted = [] }
         if !wasOpen { sheets.values.forEach { $0.panelOpened() } }
         if !wasOpen { lookAtClipboard() }
         updateClock()
-        showPanel(toEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
+        showPanel(toEnd: showsToEnd, over: front, browsers: browsers, feedsAttachment: feedsAttachment)
     }
 
-    private func showPanel(toEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
-        for sheet in sheets.values where sheet.spot.runsOnOpen(over: front, feedsAttachment: feedsAttachment) {
+    private func showPanel(toEnd: Bool = false, over front: String? = nil, browsers: [Browser], feedsAttachment: Bool = false) {
+        for sheet in sheets.values where sheet.spot.runsOnOpen(over: front, browsers: browsers, feedsAttachment: feedsAttachment) {
             if sheet.spot.isAttachmentSource {
                 sheet.show(need: .change, event: .panel)
             } else if toEnd {
