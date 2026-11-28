@@ -109,9 +109,7 @@ list() {
 }
 
 screenshot() {
-  folders | while IFS= read -r dir; do
-    [ -d "$dir" ] && find "$dir" -mindepth 1 -maxdepth 1 -type f -exec stat -f '%m %N' {} + 2>/dev/null
-  done | sort -rn | cut -d ' ' -f 2- | while IFS= read -r f; do
+  entries | sort -t '	' -k 2,2 -rn | cut -f 3 | while IFS= read -r f; do
     xattr -p com.apple.metadata:kMDItemScreenCaptureType "$f" >/dev/null 2>&1 && { echo "$f"; break; }
   done
 }

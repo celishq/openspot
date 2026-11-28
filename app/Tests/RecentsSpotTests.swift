@@ -104,7 +104,7 @@ final class RecentsSpotTests: SampleSpotsCase {
         XCTAssertEqual(said, "clipboard copy /Users/you/Downloads/a b.pdf\nclipboard paste\n")
     }
 
-    func testRecentsPastesTheNewestCaptureOfTheWatchedFolders() throws {
+    func testRecentsPastesTheNewestCaptureOfTheWatchedFoldersThatIsNotHidden() throws {
         let home = try temporaryFolder()
         let images = home.appendingPathComponent("images")
         let videos = home.appendingPathComponent("videos")
@@ -114,7 +114,8 @@ final class RecentsSpotTests: SampleSpotsCase {
         let image = images.appendingPathComponent("Screenshot.png")
         let video = videos.appendingPathComponent("Screen Recording.mov")
         let other = images.appendingPathComponent("notes.txt")
-        for capture in [image, video] {
+        let hidden = images.appendingPathComponent(".Screenshot.png")
+        for capture in [image, video, hidden] {
             FileManager.default.createFile(atPath: capture.path, contents: Data())
             XCTAssertEqual(setxattr(capture.path, "com.apple.metadata:kMDItemScreenCaptureType", "selection", 9, 0, 0), 0)
         }
@@ -125,6 +126,7 @@ final class RecentsSpotTests: SampleSpotsCase {
             try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -120)], ofItemAtPath: older.path)
             try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: newest.path)
             try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: other.path)
+            try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: hidden.path)
 
             let said = try run("recents", ["paste-screenshot"], input: "setting.folders=\(images.path)\nsetting.folders=\(videos.path)\n", home: home)
 
