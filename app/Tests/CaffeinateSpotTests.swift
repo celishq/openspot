@@ -239,13 +239,37 @@ final class CaffeinateSpotTests: XCTestCase {
               ' 6262     1 \(me) ??       02:03:04 /Applications/Xcode.app/Contents/MacOS/Xcode' \\
               ' 6363  6262 \(me) ??       02:03:00 /Applications/Xcode.app/Contents/SharedFrameworks/SourceKit.framework/sourcekitd' \\
               ' 6300     1 \(me) ??       02:00:00 /Applications/Xcode.app/Contents/MacOS/Xcode -second' \\
-              ' 6464     1 \(me) ??     1-00:00:00 /System/Library/CoreServices/Finder.app/Contents/MacOS/Finder' \\
+              ' 6464     1 \(me) ??     1-00:00:00 /Applications/Openspot.app/Contents/MacOS/Openspot' \\
+              ' 6666     1 \(me) ??     1-00:00:00 /Applications/Utilities/Sync.app/Contents/MacOS/Sync' \\
               ' 6565     1     0 ??     1-00:00:00 /Applications/Other.app/Contents/MacOS/Other'
             """)
         try fake("lsof", """
             printf 'p4242\\nfcwd\\nn/work/openspot\\np5151\\nfcwd\\nn/work/other\\n'
             """)
         try fake("xcode-select", "exit 1")
+        try fake("lsappinfo", """
+            printf '%s\\n' \\
+              ' 1) "Ghostty" ASN:0x0-0x1: (in front) ' \\
+              '    bundleID="com.mitchellh.ghostty"' \\
+              '    bundle path="/Applications/Ghostty.app"' \\
+              '    pid = 50 token=[sess=1 pid=50] type="Foreground" flavor=3' \\
+              ' 2) "Terminal" ASN:0x0-0x2: ' \\
+              '    bundleID="com.apple.Terminal"' \\
+              '    bundle path="/System/Applications/Utilities/Terminal.app"' \\
+              '    pid = 60 token=[sess=1 pid=60] type="Foreground" flavor=3' \\
+              ' 3) "Helper" ASN:0x0-0x3: ' \\
+              '    bundleID="com.example.helper"' \\
+              '    bundle path="/Applications/Other.app/Contents/Helper.app"' \\
+              '    pid = 6363 token=[sess=1 pid=6363] type="UIElement" flavor=3' \\
+              ' 4) "Openspot" ASN:0x0-0x4: ' \\
+              '    bundleID="openspot.celis.ai"' \\
+              '    bundle path="/Applications/Openspot.app"' \\
+              '    pid = 6464 token=[sess=1 pid=6464] type="Foreground" flavor=3' \\
+              ' 5) "Xcode" ASN:0x0-0x5: ' \\
+              '    bundleID="com.apple.dt.Xcode"' \\
+              '    bundle path="/Applications/Xcode.app"' \\
+              '    pid = 6262 token=[sess=1 pid=6262] type="Foreground" flavor=3'
+            """)
         try fake("stat", """
             for file; do :; done
             case ' \(quiet.joined(separator: " ")) ' in

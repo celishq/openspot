@@ -270,9 +270,9 @@ release() {
   held=
 }
 
-# Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch` and `quiet<tab>terminal<tab>time`
-# before them, and prints, as `mode` asks, the ids of the rows, or a section for each terminal app with a row for each
-# program that one of its shells started, and a section of the apps that run. A row shows its folder and its branch,
+# Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch`, `quiet<tab>terminal<tab>time` and
+# `app<tab>id<tab>name<tab>bundle` before them, and prints, as `mode` asks, the ids of the rows, or a section for each
+# terminal app with a row for each program that one of its shells started, and a section of the apps in the Dock. A row shows its folder and its branch,
 # or its command cut in the middle to keep its start and its end, over its program and how long it has run or been
 # quiet. An app's row shows its icon and how long it has run.
 process_awk='
@@ -296,7 +296,6 @@ function since(time,  days, parts, n, h, m, s) {
   if (m) return m "m"
   return s "s"
 }
-function bundle(args) { return match(args, /[.]app\//) ? substr(args, 1, RSTART + 3) : "" }
 function age(p,  quiet) {
   quiet = (tty[p] in written) ? now - written[tty[p]] : 0
   return quiet >= 60 ? "quiet " since(int(quiet / 60) ":00") : "running " since(elapsed[p])
@@ -313,9 +312,6 @@ function place(p,  where, flat) {
   gsub(/\//, "-", flat)
   return flat == "" || flat == where ? where : where " · " branch[p]
 }
-function opened(p) {
-  return owner[p] == me && tty[p] == "??" && parent[p] == 1 && command[p] ~ ("^(/System|" ENVIRON["HOME"] ")?/Applications/(.*/)?[^/]+[.]app/Contents/MacOS/")
-}
 function words(text) {
   gsub(/[ \/,]+-*/, ",", text)
   sub(/^-*/, "", text)
@@ -325,6 +321,7 @@ function shown(p) {
   return owner[p] == me && tty[p] != "??" && !shell(name[p]) && name[p] != "ps" && name[p] != "caffeinate" && shell(name[parent[p]])
 }
 /^place\t/ { split($0, field, "\t"); folder[field[2]] = field[3]; branch[field[2]] = field[4]; next }
+/^app\t/ { split($0, field, "\t"); docked[++docks] = field[2]; label[field[2]] = field[3]; bundle[field[2]] = field[4]; next }
 /^quiet\t/ { split($0, field, "\t"); if (field[3] != "") written[field[2]] = field[3]; next }
 {
   order[++count] = $1
@@ -337,7 +334,6 @@ function shown(p) {
 END {
   for (i = 1; i <= count; i++) {
     p = order[i]
-    if (mode != "ids" && opened(p) && !seen[app(command[p])]++) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, app(command[p]), since(elapsed[p]), bundle(command[p]), words(command[p]))
     if (!shown(p)) continue
     if (mode == "ids") { ids = ids (ids == "" ? "" : ",") p; continue }
     group = terminal(parent[p])
@@ -348,6 +344,10 @@ END {
     rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s\ndetail=%s · %s\nkeywords=%s\n\n", p, section[group], middle(p in folder ? place(p) : line), name[p], age(p), words(line))
   }
   if (mode == "ids") { print ids; exit }
+  for (i = 1; i <= docks; i++) {
+    p = docked[i]
+    if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
+  }
   printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
   for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
   if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
@@ -373,6 +373,15 @@ places() {
     done
 }
 
+# Prints a line `app<tab>id<tab>name<tab>bundle` for each app that runs with a place in the Dock, other than Openspot.
+docked() {
+  lsappinfo list 2>/dev/null | awk '
+    /^ *[0-9]+\) "/ { name = $0; sub(/^ *[0-9]+\) "/, "", name); sub(/" ASN.*/, "", name); id = ""; path = "" }
+    /^ *bundleID="/ { id = $0; sub(/^ *bundleID="/, "", id); sub(/".*/, "", id) }
+    /^ *bundle path="/ { path = $0; sub(/^ *bundle path="/, "", path); sub(/".*/, "", path) }
+    /^ *pid = / && /type="Foreground"/ && id !~ /^openspot[.]celis[.]ai/ { printf "app\t%s\t%s\t%s\n", $3, name, path }'
+}
+
 # Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal of the person.
 writes() {
   printf '%s\n' "$table" | awk -v me="$me" '$3 == me && $4 != "??" { print $4 }' | sort -u |
@@ -384,10 +393,16 @@ writes() {
 # Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then
 # a section of the apps that run. A row whose terminal has written nothing for a minute says how long it is quiet.
 processes() {
+  mkdir -p "$OPENSPOT_DATA"
+  listing=$OPENSPOT_DATA/apps.$$
+  docked >"$listing" &
+  lister=$!
   table=$(ps -A -o pid=,ppid=,uid=,tty=,etime=,args= 2>/dev/null | sort -k4,4 -k1,1n)
   me=$(id -u)
   ids=$(printf '%s\n' "$table" | awk -v mode=ids -v me="$me" "$process_awk")
-  { places "$ids"; writes; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
+  wait $lister
+  { places "$ids"; writes; cat "$listing"; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
+  rm -f "$listing"
 }
 
 # Prints a value of the stdin of the call, whose lines follow its arguments in the block of the call.
