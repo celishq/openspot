@@ -94,6 +94,10 @@ list() {
     | sort -t '	' -k 1,1 -rn | head -n 50 | cut -f 2- | LC_ALL=C tr -d '\000-\010\013-\037' | openspot_items
 }
 
+paste() {
+  openspot clipboard copy "$1" && openspot clipboard paste
+}
+
 screenshot() {
   entries | sort -t '	' -k 2,2 -rn | cut -f 3 | while IFS= read -r f; do
     xattr -p com.apple.metadata:kMDItemScreenCaptureType "$f" >/dev/null 2>&1 && { echo "$f"; break; }
@@ -113,11 +117,11 @@ main() {
       value item | openspot clipboard copy
       openspot toast Copied
       ;;
-    paste) openspot clipboard copy "$(value file)" && openspot clipboard paste ;;
+    paste) paste "$(value file)" ;;
     paste-screenshot)
       file=$(screenshot)
       [ -n "$file" ] || { echo "Openspot cannot find a screenshot or a screen recording." >&2; exit 1; }
-      openspot clipboard copy "$file" && openspot clipboard paste
+      paste "$file"
       ;;
   esac
 }
