@@ -45,6 +45,23 @@ END
   openspot attachment add "$@" "title=$name"
 }
 
+# Prints the last time you opened each file whose path comes on stdin, one line each, empty when Spotlight has none. It
+# reads them in one call, and file by file when that call gave a line too few, such as for a file gone since.
+used() {
+  paths=$(cat)
+  count=$(printf '%s\n' "$paths" | wc -l)
+  dates=$(printf '%s\n' "$paths" | tr '\n' '\0' | xargs -0 mdls -raw -nullMarker '' -name kMDItemLastUsedDate 2>/dev/null | tr '\0' '\n'; echo x)
+  dates=${dates%x}
+  if [ "$(printf '%s\n' "$dates" | wc -l)" -eq "$count" ]; then
+    printf '%s\n' "$dates"
+  else
+    printf '%s\n' "$paths" | while IFS= read -r path; do
+      mdls -raw -nullMarker '' -name kMDItemLastUsedDate "$path" 2>/dev/null
+      echo
+    done
+  fi
+}
+
 # Prints the 200 entries with the latest arrival or change, newest first.
 candidates() {
   entries | awk -F '\t' '{ print ($1 > $2 ? $1 : $2) "\t" $0 }' | sort -rn | cut -f 2- | head -n 200
@@ -56,8 +73,8 @@ list() {
   printf 'button=copy\ntitle=Copy path\nshortcut=cmd+shift+c\n\n'
   files=$(candidates | awk -F '\t' -v query="$query" '{ name = $3; sub(/.*\//, "", name) } query == "" || index(tolower(name), query) { print }')
   [ -n "$files" ] || return 0
-  printf '%s\n' "$files" | cut -f 3 | tr '\n' '\0' | xargs -0 mdls -name kMDItemLastUsedDate 2>/dev/null \
-    | RECENT_FILES=$files awk -v now="$(date +%s)" -v home="$HOME" '
+  paths=$(printf '%s\n' "$files" | cut -f 3)
+  RECENT_FILES=$files RECENT_USED=$(printf '%s\n' "$paths" | used) awk -v now="$(date +%s)" -v home="$HOME" '
         function epoch(s,  y, m, d) {
           if (s !~ /^[0-9]/) return 0
           y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
@@ -72,15 +89,15 @@ list() {
           if (s < 86400) return int(s / 3600) " h ago"
           return int(s / 86400) " d ago"
         }
-        BEGIN { count = split(ENVIRON["RECENT_FILES"], rows, "\n") }
-        { value = $0; sub(/^[^=]*= /, "", value) }
-        /^kMDItemLastUsedDate/ { used[++u] = epoch(value) }
-        END {
+        BEGIN {
+          count = split(ENVIRON["RECENT_FILES"], rows, "\n")
+          split(ENVIRON["RECENT_USED"], dates, "\n")
           for (i = 1; i <= count; i++) {
             split(rows[i], part, "\t")
             path = part[3]
             when = part[1]; word = "Added"
-            if (used[i] > when) { when = used[i]; word = "Opened" }
+            used = epoch(dates[i])
+            if (used > when) { when = used; word = "Opened" }
             if (part[2] > when) { when = part[2]; word = "Modified" }
             folder = path; sub(/\/[^\/]*$/, "", folder)
             if (index(folder, home) == 1) folder = "~" substr(folder, length(home) + 1)
