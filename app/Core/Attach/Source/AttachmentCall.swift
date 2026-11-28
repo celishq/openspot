@@ -3,7 +3,6 @@ import Foundation
 enum AttachmentCall: NounCall {
     case add([String])
     case clipboard(within: TimeInterval?)
-    case offer([String])
 
     private static let rule = CallRule(use: .attachment, used: "put a value in the panel's field", flags: .needsApp)
 
@@ -15,12 +14,7 @@ enum AttachmentCall: NounCall {
         ) { words in
             guard words.rest.first == "clipboard" else { return Self.add(words.rest) }
             return ClipboardCall.within(in: ClipboardCall.withinForm.fit(Array(words.rest.dropFirst()))).map(Self.clipboard)
-        },
-        CommandVerb(
-            "offer", "[app=<app>] [icon=<icon>]",
-            "Shows a chip with no value yet in the panel's field, over the app in `app=` or the front app, with the picture of `icon=`. When Tab picks it, Openspot runs `attachment.pick`, which adds the value. It needs \"attachment.pick\" = true in [on].",
-            rule: rule
-        ) { words in Self.offer(words.rest) }
+        }
     ])
 
     static let oneKind = "`openspot attachment add` takes one kind of value: file= once for each file, url= or text=."
@@ -44,7 +38,6 @@ enum AttachmentCall: NounCall {
             }
             return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: caller)
         case .add(let words): return add(words, to: runs, from: caller, input: context.input)
-        case .offer(let words): return offer(words, to: runs, from: caller)
         }
     }
 
@@ -70,26 +63,6 @@ enum AttachmentCall: NounCall {
                 return CommandAnswer(errors: "The details after the value of `openspot attachment add` take only text, number, series, picture and icon blocks, not \((error as? SpotError)?.reason ?? "").\n", code: 2)
             }
             return await Self.add(fields, details: details, to: runs, from: caller)()
-        }
-    }
-
-    private func offer(_ words: [String], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
-        guard caller.spot.triggers.picks else {
-            return { CommandAnswer(errors: "`openspot attachment offer` shows a chip that attachment.pick fills, so it needs \"attachment.pick\" = true in [on].\n", code: 2) }
-        }
-        var app: String?
-        var icon: Icon?
-        for word in words {
-            switch word.split(separator: "=", maxSplits: 1).map(String.init) {
-            case let pair where pair.count == 2 && pair[0] == "app": app = pair[1]
-            case let pair where pair.count == 2 && pair[0] == "icon": icon = Icon(text: pair[1])
-            default: return { CommandAnswer(errors: "`openspot attachment offer` does not take \(word). Write app= or icon=.\n", code: 2) }
-            }
-        }
-        let hold = AttachmentHold(app: app, icon: icon)
-        return {
-            _ = await runs.take(SpotEffect.hold(hold), from: caller)
-            return CommandAnswer()
         }
     }
 

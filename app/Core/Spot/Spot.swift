@@ -300,8 +300,8 @@ public struct Spot: Equatable, Sendable {
         self.triggers.drop.takesAny
     }
 
-    func runsOnOpen(over front: String?, browsers: [Browser], feedsAttachment: Bool) -> Bool {
-        self.triggers.opens(over: front, browsers: browsers) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
+    public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
+        self.triggers.opens(over: front) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
     }
 
     public var isCard: Bool {

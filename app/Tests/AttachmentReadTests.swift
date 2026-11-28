@@ -35,7 +35,6 @@ final class AttachmentReadTests: AttachmentCase {
     private func refuse() async throws {
         try refuseSafari()
         await open()
-        try await wait("the chip") { self.chips.map(\.state) == [.unread] }
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the refusal") { self.chips.map(\.state) == [.failed("Openspot can't read Safari. Allow it in Openspot's settings.")] }
     }
@@ -47,9 +46,9 @@ final class AttachmentReadTests: AttachmentCase {
 
         await open()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
-        try await wait("the chip") { self.chips.map(\.state) == [.unread] }
 
         XCTAssertEqual(chips.map(\.source), ["tab"])
+        XCTAssertEqual(chips.map(\.state), [.unread])
         XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
         XCTAssertEqual(log("tab-log"), [])
     }
@@ -206,7 +205,7 @@ final class AttachmentReadTests: AttachmentCase {
         model.runs.pickAttachment("tab", over: "com.apple.Safari") { _ in }
 
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
-        try await wait("the end of the replaced read") { self.model.runs.usage.counts["tab"]?.runs == 2 }
+        try await wait("the end of the replaced read") { self.model.runs.usage.counts["tab"]?.runs == 1 }
         unblock()
         try await wait("the value of the second read") { self.shown == ["keep"] }
         try await wait("the end of the second read") { self.log("done") == ["0"] }
@@ -267,7 +266,7 @@ final class AttachmentReadTests: AttachmentCase {
         model.panelDidHide()
         model.panelWillShow()
 
-        try await wait("the chip of the reopen") { self.chips.map(\.state) == [.unread] }
+        XCTAssertEqual(chips.map(\.state), [.unread])
         XCTAssertNil(model.details)
         try await wait("the stop of the read") { !self.isReading }
         unblock()

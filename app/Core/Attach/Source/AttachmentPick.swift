@@ -1,6 +1,6 @@
 import Foundation
 
-public enum AppMatch: Equatable, Sendable {
+public enum AttachmentPick: Equatable, Sendable {
     case pattern(AnswerPattern)
     case browsers
 

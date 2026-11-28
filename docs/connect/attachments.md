@@ -97,15 +97,16 @@ A spot with an action in the list does not show again for `drop`. The list holds
 
 ## Give a value
 
-A source has `attachment` in its `uses`. It is a spot like any other: it wakes on an event, such as `"panel.open"`, and
-puts a value in the field with `openspot attachment add` when it has one. `"panel.open" = true` runs `show` each time the
-panel opens, and `"panel.open"` with a regular expression of the bundle ID of the front app, or `"browsers"`, runs it only
-over a matching app. `"browsers"` matches each browser that Openspot reads, with those that people add in
-[config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot).
+A source has `attachment` in its `uses`, and puts one value in the field with `openspot attachment add`. It reads in one of
+two ways:
 
-A read that is slow or that asks the app, such as its front tab, can wait for Tab. `openspot attachment offer` shows a chip
-with no value yet, over the front app, and with `"attachment.pick" = true` Openspot runs `attachment.pick` when Tab first
-picks that chip in an open of the panel. It adds the value there.
+- `"attachment.pick"` takes a regular expression of the bundle ID of the front app, or `"browsers"`, which matches each
+  browser that Openspot reads, with those that people add in
+  [config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot). Its chip shows at once when the panel opens over a
+  matching app, and the source runs `attachment.pick` only when Tab first picks the chip in that open of the
+  panel. Use it for a read that is slow or that asks the app, such as its front tab.
+- `panel.open = true` runs `show` each time the panel opens, and its chip shows when it adds a value. Use it for a read
+  that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with `"attachment.pick"`.
 
 `clock-tab.spot/spot.toml`:
 
@@ -114,8 +115,7 @@ title = "Clock Tab"
 uses = ["attachment"]
 
 [on]
-"panel.open" = "^com\\.apple\\.clock$"
-"attachment.pick" = true
+"attachment.pick" = "^com\\.apple\\.clock$"
 ```
 
 `clock-tab.spot/clock-tab.sh`:
@@ -123,7 +123,6 @@ uses = ["attachment"]
 ```text
 #!/bin/sh
 case "$1" in
-  show) openspot attachment offer ;;
   attachment.pick) openspot attachment add text="$(date +%H:%M)" title="The time" app=com.apple.clock ;;
 esac
 ```
@@ -154,7 +153,7 @@ esac
   `openspot browser tabs <app>` prints each tab of each window. [Commands](../reference/commands.md) lists what each
   one prints.
 
-- Only `openspot front app` reads which app is in front. A source reads it first, then the reader of that app:
+- Only `openspot front app` reads which app is in front. A `panel.open` source reads it first, then the reader of that app:
 
   ```text
   show)
@@ -167,7 +166,7 @@ esac
 - While `attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
   <app>`. When it fails, or gives no answer in 3 seconds, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
   when `openspot browser tab` fails since Openspot may not read it yet. The footer then offers `⏎ Allow`, and Return opens Settings at the source's page, where people allow it, and the next Tab reads again.
-- When `show` of a source fails, its chip shows why, and Return opens its page in Settings.
+- When `show` of a `panel.open` source fails, its chip shows why, and Return opens its page in Settings.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
 - A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or

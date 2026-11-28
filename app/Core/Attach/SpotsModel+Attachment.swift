@@ -8,20 +8,14 @@ extension SpotsModel {
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
         let feeds = !isWarming && entries.contains { !$0.spot.chipActions.isEmpty }
+        let unread = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden && $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers) } : []
         endSpread()
         var next = attachments
-        next.open(over: front)
+        next.open(over: front, unread: unread.map { ($0.id, $0.spot.attachmentLook) })
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }
-        runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, browsers: config.browsers, feedsAttachment: feeds)
-    }
-
-    func holdAttachment(_ hold: AttachmentHold, of id: String) {
-        guard entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { !$0.spot.chipActions.isEmpty }) else { return }
-        var next = attachments
-        next.hold(id, hold, look: entry(id)?.spot.attachmentLook)
-        settle(next, motion: .fade)
+        runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
     }
 
     func takeAttachment(_ value: AttachmentValue, of id: String) {
@@ -80,7 +74,7 @@ extension SpotsModel {
         var next = attachments
         next.spread()
         next.turn(by: step)
-        let read = next.selectedChip.flatMap { !$0.isRead && entry($0.source)?.spot.triggers.picks == true ? $0 : nil }
+        let read = next.selectedChip.flatMap { !$0.isRead && entry($0.source)?.spot.triggers.pick != nil ? $0 : nil }
         if let read { next.mark(read.source, .loading) }
         settle(next, motion: isCycling ? nil : .edit)
         guard let read else { return }

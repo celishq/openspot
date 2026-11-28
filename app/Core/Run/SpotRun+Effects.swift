@@ -24,8 +24,6 @@ extension SpotRun {
             onReport(.move(move))
         case .attachment(let value):
             onReport(.attachment(value))
-        case .hold(let hold):
-            onReport(.hold(hold))
         }
     }
 }

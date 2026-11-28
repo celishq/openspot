@@ -4,5 +4,4 @@ detail = "Hand the front tab to a spot"
 uses = ["attachment", "read"]
 
 [on]
-"panel.open" = "browsers"
-"attachment.pick" = true
+"attachment.pick" = "browsers"
