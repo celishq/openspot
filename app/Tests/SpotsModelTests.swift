@@ -1580,7 +1580,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertFalse(told)
     }
 
-    func testTheHintOfTheGridFadesToTheWordsOfEditSpots() async throws {
+    func testTheHintOfTheGridTurnsToTheWordsOfEditSpotsOnTheEditsMotion() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         await model.reload()
         model.isShown = true
@@ -1590,10 +1590,11 @@ final class SpotsModelTests: XCTestCase {
         model.beginEditing()
 
         try await wait("the words of Edit Spots") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(host.joinedHints.last, .edit)
+        XCTAssertFalse(host.motions.contains(.fade))
     }
 
-    func testThePressThatStartsEditingWritesTheHintInItsOwnUpdate() async throws {
+    func testThePressThatStartsEditingWritesTheHintInTheEditsUpdate() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         await model.reload()
         model.isShown = true
@@ -1604,7 +1605,8 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertNotEqual(model.gridHint, grid)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(host.motions.last, .edit)
+        XCTAssertEqual(host.joinedHints.last, .edit)
     }
 
     func testThePressThatClosesASheetWritesTheHintOfTheGridInItsOwnUpdate() async throws {
@@ -1737,30 +1739,33 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 
-    func testEnteringAndLeavingEditSpotsEachWorkTheHintOutOnceInOneChangeOfItsOwn() async throws {
+    func testEnteringAndLeavingEditSpotsEachWorkTheHintOutOnceInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         let writes = host.hintWrites.count
+        let joined = host.joinedHints.count
 
         let begin = await hintTakes { model.beginEditing() }
         let end = await hintTakes { model.endEditing() }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade, .fade])
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.depth), [0, 0])
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit, .edit])
     }
 
-    func testLeavingEditSpotsWithTheThirdCardSelectedFadesTheHintInOneWrite() async throws {
+    func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         model.beginEditing()
         model.selected = 2
         await hopsEnd()
         let writes = host.hintWrites.count
 
+        let joined = host.joinedHints.count
+
         model.endEditing()
 
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.depth), [0])
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 
