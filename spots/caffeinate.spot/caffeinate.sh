@@ -322,7 +322,7 @@ function shown(p) {
 }
 /^place\t/ { split($0, field, "\t"); folder[field[2]] = field[3]; branch[field[2]] = field[4]; next }
 /^app\t/ { split($0, field, "\t"); docked[++docks] = field[2]; label[field[2]] = field[3]; bundle[field[2]] = field[4]; next }
-/^quiet\t/ { split($0, field, "\t"); if (field[3] != "") written[field[2]] = field[3]; next }
+/^quiet\t/ { split($0, field, "\t"); sub(/^\/dev\//, "", field[2]); if (field[3] != "") written[field[2]] = field[3]; next }
 {
   order[++count] = $1
   parent[$1] = $2; owner[$1] = $3; tty[$1] = $4; elapsed[$1] = $5
@@ -353,23 +353,33 @@ END {
   if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
 }'
 
-# Tells whether git can run, which the stand-in of `/usr/bin/git` cannot until the developer tools are installed.
-has_git() {
-  found=$(command -v git) || return 1
-  [ "$found" != /usr/bin/git ] || xcode-select -p >/dev/null 2>&1
+# Prints the branch of the git repository that holds the folder given, read from its HEAD file with no process, or
+# nothing when no repository holds it or its HEAD names no branch.
+branch_of() {
+  up=$1
+  repository=
+  while [ -n "$up" ]; do
+    if [ -d "$up/.git" ]; then
+      repository=$up/.git
+    elif [ -f "$up/.git" ]; then
+      read -r repository <"$up/.git"
+      repository=${repository#gitdir: }
+      case $repository in /*) ;; *) repository=$up/$repository ;; esac
+    fi
+    [ -z "$repository" ] || break
+    up=${up%/*}
+  done
+  [ -n "$repository" ] && [ -f "$repository/HEAD" ] || return 0
+  read -r head_line <"$repository/HEAD"
+  case $head_line in 'ref: refs/heads/'*) echo "${head_line#ref: refs/heads/}" ;; esac
 }
 
-# Prints a line `place<tab>id<tab>folder<tab>branch` for each process of the ids given, joined by commas, with the
-# branch only when git can read it.
+# Prints a line `place<tab>id<tab>folder<tab>branch` for each process of the ids given, joined by commas.
 places() {
   [ -n "$1" ] || return 0
-  git=
-  ! has_git || git=yes
   lsof -a -d cwd -p "$1" -Fpn 2>/dev/null | awk '/^p/ { id = substr($0, 2) } /^n/ { print id "\t" substr($0, 2) }' |
     while IFS='	' read -r id dir; do
-      branch=
-      [ -z "$git" ] || branch=$(git -C "$dir" branch --show-current 2>/dev/null)
-      printf 'place\t%s\t%s\t%s\n' "$id" "$dir" "$branch"
+      printf 'place\t%s\t%s\t%s\n' "$id" "$dir" "$(branch_of "$dir")"
     done
 }
 
@@ -384,10 +394,8 @@ docked() {
 
 # Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal of the person.
 writes() {
-  printf '%s\n' "$table" | awk -v me="$me" '$3 == me && $4 != "??" { print $4 }' | sort -u |
-    while read -r terminal; do
-      printf 'quiet\t%s\t%s\n' "$terminal" "$(stat -f %m "/dev/$terminal" 2>/dev/null)"
-    done
+  terminals=$(printf '%s\n' "$table" | awk -v me="$me" '$3 == me && $4 != "??" && !seen[$4]++ { print "/dev/" $4 }')
+  [ -z "$terminals" ] || stat -f 'quiet%t%N%t%m' $terminals 2>/dev/null
 }
 
 # Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then

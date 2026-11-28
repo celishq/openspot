@@ -215,7 +215,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("no row") { sheet.list.shown.isEmpty }
     }
 
-    private func runProcesses(git: Bool = true, quiet: [String] = []) throws {
+    private func runProcesses(repositories: Bool = true, quiet: [String] = []) throws {
         let me = getuid()
         try fake("ps", """
             echo "$*" >> '\(folder.path)/ps'
@@ -244,9 +244,18 @@ final class CaffeinateSpotTests: XCTestCase {
               ' 6565     1     0 ??     1-00:00:00 /Applications/Other.app/Contents/MacOS/Other'
             """)
         try fake("lsof", """
-            printf 'p4242\\nfcwd\\nn/work/openspot\\np5151\\nfcwd\\nn/work/other\\n'
+            printf 'p4242\\nfcwd\\nn\(folder.path)/work/openspot\\np5151\\nfcwd\\nn\(folder.path)/work/other/build\\n'
             """)
-        try fake("xcode-select", "exit 1")
+        let work = folder.appendingPathComponent("work")
+        try FileManager.default.createDirectory(at: work.appendingPathComponent("openspot"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: work.appendingPathComponent("other/build"), withIntermediateDirectories: true)
+        if repositories {
+            try FileManager.default.createDirectory(at: work.appendingPathComponent("openspot/.git"), withIntermediateDirectories: true)
+            try "ref: refs/heads/fix-caffeinate\n".write(to: work.appendingPathComponent("openspot/.git/HEAD"), atomically: true, encoding: .utf8)
+            try FileManager.default.createDirectory(at: work.appendingPathComponent("trees/other"), withIntermediateDirectories: true)
+            try "ref: refs/heads/feature\n".write(to: work.appendingPathComponent("trees/other/HEAD"), atomically: true, encoding: .utf8)
+            try "gitdir: ../trees/other\n".write(to: work.appendingPathComponent("other/.git"), atomically: true, encoding: .utf8)
+        }
         try fake("lsappinfo", """
             printf '%s\\n' \\
               ' 1) "Ghostty" ASN:0x0-0x1: (in front) ' \\
@@ -271,19 +280,17 @@ final class CaffeinateSpotTests: XCTestCase {
               '    pid = 6262 token=[sess=1 pid=6262] type="Foreground" flavor=3'
             """)
         try fake("stat", """
-            for file; do :; done
-            case ' \(quiet.joined(separator: " ")) ' in
-              *" ${file#/dev/} "*) echo $(( $(/bin/date +%s) - 720 )) ;;
-              *) /bin/date +%s ;;
-            esac
+            format=$2
+            shift 2
+            for file; do
+              case ' \(quiet.joined(separator: " ")) ' in
+                *" ${file#/dev/} "*) time=$(( $(/bin/date +%s) - 720 )) ;;
+                *) time=$(/bin/date +%s) ;;
+              esac
+              if [ "$format" = %m ]; then echo "$time"; else printf 'quiet\\t%s\\t%s\\n' "$file" "$time"; fi
+            done
             """)
         try fake("sleep", "exec /bin/sleep 0.05")
-        if git {
-            try fake("git", """
-                [ "$2" = /work/openspot ] && [ "$3 $4" = 'branch --show-current' ] || exit 128
-                echo fix-caffeinate
-                """)
-        }
     }
 
     private func processRows(in sheet: SpotRun) async throws -> [SpotItem] {
@@ -344,7 +351,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try runProcesses()
         let rows = try await processRows(in: try sheet())
 
-        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "other"])
+        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "build · feature"])
         XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
     }
 
@@ -367,8 +374,8 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the end of caffeinate") { self.running().isEmpty }
     }
 
-    func testWithNoGitARowShowsItsFolderAlone() async throws {
-        try runProcesses(git: false)
+    func testARowOutsideARepositoryShowsItsFolderAlone() async throws {
+        try runProcesses(repositories: false)
         let rows = try await processRows(in: try sheet())
 
         XCTAssertEqual(rows.first?.title, "openspot")
