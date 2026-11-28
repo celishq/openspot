@@ -145,20 +145,8 @@ final class RecentsSpotTests: SampleSpotsCase {
         if !FileManager.default.fileExists(atPath: tools.appendingPathComponent("mdls").path) {
             try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent("mdls"))
         }
-        let process = Process()
-        let out = Pipe()
-        let stdin = Pipe()
-        process.executableURL = root.appendingPathComponent("spots").spotFile(spot)
-        process.arguments = arguments
-        process.environment = ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": home.path, "OPENSPOT_DATA": home.path, "OPENSPOT_SH": root.appendingPathComponent("app/Shell/openspot.sh").path]
-        process.standardInput = stdin
-        process.standardOutput = out
-        try process.run()
-        stdin.fileHandleForWriting.write(Data(input.utf8))
-        try stdin.fileHandleForWriting.close()
-        let printed = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        XCTAssertEqual(process.terminationStatus, 0, arguments.joined(separator: " "))
-        return output ? printed : ((try? String(contentsOf: log, encoding: .utf8)) ?? "")
+        let ran = try runSpot(root.appendingPathComponent("spots").spotFile(spot), arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": home.path, "OPENSPOT_DATA": home.path, "OPENSPOT_SH": root.appendingPathComponent("app/Shell/openspot.sh").path])
+        XCTAssertEqual(ran.code, 0, arguments.joined(separator: " "))
+        return output ? ran.output : ((try? String(contentsOf: log, encoding: .utf8)) ?? "")
     }
 }
