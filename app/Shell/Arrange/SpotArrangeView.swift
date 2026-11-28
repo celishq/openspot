@@ -11,18 +11,7 @@ struct SpotArrangeView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            SpotTheme.arrangeCover
-                .contentShape(Rectangle())
-            if let desktop {
-                Image(decorative: desktop.image, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: desktop.rect.width, height: desktop.rect.height)
-                    .clipped()
-                    .offset(x: desktop.rect.minX, y: desktop.rect.minY)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
+            SpotArrangeCover(desktop: desktop)
             if let layout = model.shelf.layout {
                 SpotShelf(model: model, layout: layout)
                     .frame(width: size.width, height: layout.band.upperBound - layout.band.lowerBound)
