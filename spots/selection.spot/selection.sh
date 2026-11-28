@@ -3,7 +3,7 @@
 # files selected in Finder, or the text selected in any other app. It reads when the panel opens, and adds nothing when
 # nothing is selected.
 case "$1" in
-  attachment.offer)
+  show)
     app=$(openspot front app | sed -n 's/^app=//p')
     [ -n "$app" ] || exit 0
     picked=$(openspot selection read "$app") || exit 1

@@ -301,15 +301,11 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
-        self.triggers.opens(over: front)
+        self.triggers.opens(over: front) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
     }
 
     public var isCard: Bool {
         !self.isAttachmentSource || self.triggers.opensSheet
-    }
-
-    public func offersOnOpen(feedsAttachment: Bool) -> Bool {
-        self.isAttachmentSource && self.triggers.offers && feedsAttachment && !self.isAttachmentHidden
     }
 
     public func takes(_ value: AttachmentValue) -> Bool {

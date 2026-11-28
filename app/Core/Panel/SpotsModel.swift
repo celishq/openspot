@@ -671,6 +671,8 @@ public final class SpotsModel {
             showPageForm(form, of: id)
         case .attachment(let value):
             takeAttachment(value, of: id)
+        case .attachmentFailed(let text):
+            failAttachment(text, of: id)
         }
     }
 

@@ -25,9 +25,9 @@ class AttachmentCase: PanelCase {
     func source(_ name: String = "tab", waits: Bool = false, adds words: String?) throws {
         let wait = waits ? "while [ ! -f '\(path("release"))' ]; do sleep 0.02; done\n" : ""
         let add = words.map { "'\(client.path)' attachment add \($0) 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'" } ?? "echo 0 >> '\(path("done"))'"
-        try script(name, toml: "title = '\(name)'\nuses = ['attachment']\n\n[on]\n\"attachment.offer\" = true", """
+        try script(name, toml: "title = '\(name)'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
         case "$1" in
-          attachment.offer) echo show >> '\(path("\(name)-log"))'; \(wait)\(add) ;;
+          show) echo show >> '\(path("\(name)-log"))'; \(wait)\(add) ;;
         esac
         """)
     }

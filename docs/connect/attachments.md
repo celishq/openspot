@@ -105,9 +105,8 @@ two ways:
   [config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot). Its chip shows at once when the panel opens over a
   matching app, and the source runs `attachment.pick` only when Tab first picks the chip in that open of the
   panel. Use it for a read that is slow or that asks the app, such as its front tab.
-- `"attachment.offer" = true` runs `attachment.offer` each time the panel opens, and its chip shows when it adds a value.
-  Use it for a read that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with
-  `"attachment.pick"`, and gives no chip from `show`, so `"panel.open"` is a fault in a source.
+- `panel.open = true` runs `show` each time the panel opens, and its chip shows when it adds a value. Use it for a read
+  that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with `"attachment.pick"`.
 
 `clock-tab.spot/spot.toml`:
 
@@ -154,10 +153,10 @@ esac
   `openspot browser tabs <app>` prints each tab of each window. [Commands](../reference/commands.md) lists what each
   one prints.
 
-- Only `openspot front app` reads which app is in front. An `attachment.offer` source reads it first, then the reader of that app:
+- Only `openspot front app` reads which app is in front. A `panel.open` source reads it first, then the reader of that app:
 
   ```text
-  attachment.offer)
+  show)
     app=$(openspot front app | sed -n 's/^app=//p')
     [ -n "$app" ] || exit 0
     { openspot selection read "$app" && echo "title=Selected"; } | openspot attachment add
@@ -167,13 +166,13 @@ esac
 - While `attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
   <app>`. When it fails, or gives no answer in 3 seconds, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
   when `openspot browser tab` fails since Openspot may not read it yet. The footer then offers `⏎ Allow`, and Return opens Settings at the source's page, where people allow it, and the next Tab reads again.
-- When `attachment.offer` fails, its chip shows why, and Return opens its page in Settings.
+- When `show` of a `panel.open` source fails, its chip shows why, and Return opens its page in Settings.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
 - A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
   `"sheet.text"`: then it is also a card, as Recents is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
-  `attachment.pick` and no `attachment.offer`, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
+  `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
   `openspot setting set --spot <id> attachment true` shows it again.
 
 ## Hand on a row

@@ -156,10 +156,6 @@ extension Manifest {
             !events.isEmpty || every != nil || lists
         }
 
-        public var offers: Bool {
-            events.contains(EventName.attachmentOffer)
-        }
-
         public var showsOnPanel: Bool {
             events.contains(EventName.panelOpen)
         }

@@ -262,10 +262,7 @@ public final class SpotRuns {
     public func panelClosed(keepsAnswers: Bool = false) {
         isPanelOpen = false
         sheets.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
-        for sheet in sheets.values where sheet.spot.isAttachmentSource {
-            sheet.stopAttaching(EventName.attachmentOffer)
-            if !sheet.spot.isCard { sheet.stopShows() }
-        }
+        sheets.values.filter { $0.spot.isAttachmentSource && !$0.spot.isCard }.forEach { $0.stopShows() }
         updateClock()
     }
 

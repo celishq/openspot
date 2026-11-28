@@ -12,9 +12,9 @@ final class AttachmentClipboardTests: AttachmentCase {
     }
 
     private func openCopy(uses: String = "'attachment', 'clipboard'") async throws {
-        try script("copy", toml: "title = 'copy'\nuses = [\(uses)]\n\n[on]\n\"attachment.offer\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = [\(uses)]\n\n[on]\n\"panel.open\" = true", """
         case "$1" in
-          attachment.offer) \(cli) attachment add clipboard 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+          show) \(cli) attachment add clipboard 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
         await open()

@@ -118,8 +118,10 @@ screenshot() {
 
 main() {
   case "$1" in
-    attachment.offer) offer ;;
-    show) list "" ;;
+    show)
+      offer
+      list ""
+      ;;
     sheet.text) list "$(value value)" ;;
     press) open "$(value item)" ;;
     reveal) open -R "$(value item)" ;;

@@ -3,22 +3,21 @@ import XCTest
 
 @MainActor
 final class AttachmentSourceTests: AttachmentCase {
-    func testASourceThatReadsOnPanelOpenIsAFaultThatNamesAttachmentOfferAndPick() async throws {
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", "true")
+    func testASourceThatTiesPanelOpenToAnAppIsAFaultThatNamesAttachmentPick() async throws {
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = '^com\\.apple\\.Safari$'", "true")
 
         await model.reload()
 
         let faults = try XCTUnwrap(model.entry("tab")?.spot.fault?.faults)
-        XCTAssertTrue(faults.contains { $0.contains("\"attachment.offer\" = true") && $0.contains("\"attachment.pick\" = \"<regex>\"") }, "\(faults)")
+        XCTAssertTrue(faults.contains { $0.contains("\"attachment.pick\" = \"<regex>\"") }, "\(faults)")
         XCTAssertEqual(chips, [])
     }
 
-    func testASourceWithASheetIsACardThatOffersItsChipOnEachOpen() async throws {
+    func testASourceWithASheetIsACardThatAddsItsChipOnEachOpen() async throws {
         try taker(takes: "'text'")
-        try script("recent", toml: "title = 'Recent'\nuses = ['attachment']\n\n[on]\n\"attachment.offer\" = true\n\"sheet.open\" = true", """
+        try script("recent", toml: "title = 'Recent'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
         case "$1" in
-          attachment.offer) echo offer >> '\(path("recent-log"))'; \(cli) attachment add text=hola 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
-          show) echo show >> '\(path("recent-log"))'; printf 'item=a\\ntitle=A\\n' ;;
+          show) echo show >> '\(path("recent-log"))'; \(cli) attachment add text=hola 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'item=a\\ntitle=A\\n' ;;
         esac
         """)
 
@@ -27,11 +26,10 @@ final class AttachmentSourceTests: AttachmentCase {
         model.panelWillHide()
         model.panelDidHide()
         await open()
-        try await wait("the second offer") { self.log("done").count == 2 }
+        try await wait("the second open") { self.log("done").count == 2 }
 
         XCTAssertEqual(model.entry("recent")?.spot.isOnGrid, true)
         XCTAssertEqual(model.entry("recent")?.spot.isFound, true)
-        XCTAssertEqual(log("recent-log").filter { $0 == "offer" }.count, 2)
         XCTAssertEqual(log("errors"), [])
     }
 
@@ -204,9 +202,9 @@ final class AttachmentSourceTests: AttachmentCase {
     }
 
     private func detailsSource(_ details: String) throws {
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"attachment.offer\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
         case "$1" in
-          attachment.offer) printf 'url=https://example.com/a\\ntitle=A\\n\\n\(details)' | \(cli) attachment add 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+          show) printf 'url=https://example.com/a\\ntitle=A\\n\\n\(details)' | \(cli) attachment add 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
     }
@@ -254,9 +252,9 @@ final class AttachmentSourceTests: AttachmentCase {
     func testASourceWhoseReadFailsAtTheOpenShowsAFailedChipThatOpensItsSettings() async throws {
         let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
         try taker(takes: "'text'")
-        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"attachment.offer\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
         case "$1" in
-          attachment.offer) echo "\(refusal)" >&2; exit 1 ;;
+          show) echo "\(refusal)" >&2; exit 1 ;;
         esac
         """)
 

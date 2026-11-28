@@ -18,6 +18,6 @@ offers = ["attachments"]
 inputs.file = { type = "file", required = true }
 
 [on]
-"attachment.offer" = true
+"panel.open" = true
 "sheet.open" = true
 "sheet.text" = true

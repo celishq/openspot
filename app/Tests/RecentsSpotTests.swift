@@ -22,7 +22,7 @@ final class RecentsSpotTests: SampleSpotsCase {
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -100), .modificationDate: Date(timeIntervalSinceNow: -100)], ofItemAtPath: edge.path)
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600), .modificationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("recents", ["attachment.offer"], input: "setting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
+        let said = try run("recents", ["show"], input: "setting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "attachment add file=\(fresh.path) file=\(edge.path) title=2 new files\n")
     }
@@ -35,7 +35,7 @@ final class RecentsSpotTests: SampleSpotsCase {
         FileManager.default.createFile(atPath: old.path, contents: Data())
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("recents", ["attachment.offer"], input: "setting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
+        let said = try run("recents", ["show"], input: "setting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "")
     }
@@ -52,7 +52,7 @@ final class RecentsSpotTests: SampleSpotsCase {
             try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -Double(index * 10))], ofItemAtPath: file.path)
         }
 
-        let said = try run("recents", ["attachment.offer"], input: "setting.within=120\n", home: home)
+        let said = try run("recents", ["show"], input: "setting.within=120\n", home: home)
 
         XCTAssertEqual(said, "attachment add " + files.dropLast().map { "file=\($0.path)" }.joined(separator: " ") + " title=4 new files\n")
     }
@@ -140,6 +140,9 @@ final class RecentsSpotTests: SampleSpotsCase {
         let tools = home.appendingPathComponent("tools")
         let log = home.appendingPathComponent("said")
         try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(log.path)'\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        if !FileManager.default.fileExists(atPath: tools.appendingPathComponent("mdls").path) {
+            try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent("mdls"))
+        }
         let process = Process()
         let out = Pipe()
         let stdin = Pipe()

@@ -16,12 +16,6 @@ extension SpotsModel {
         hideAttachments()
         if wasOn { updateVisible() }
         runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
-        for entry in entries where entry.spot.offersOnOpen(feedsAttachment: feeds) {
-            runs.offerAttachment(entry.id, over: front?.bundleID) { [weak self] end in
-                guard case .failed = end else { return }
-                self?.failAttachment(self?.sheets[entry.id]?.failure ?? "", of: entry.id)
-            }
-        }
     }
 
     func takeAttachment(_ value: AttachmentValue, of id: String) {
