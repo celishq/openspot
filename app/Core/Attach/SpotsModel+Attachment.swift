@@ -159,13 +159,9 @@ extension SpotsModel {
 
     private func hand(_ value: AttachmentValue, to id: String, by offer: ChipAction) {
         leaveAttachment()
-        guard offer.isDrop else {
-            if isShown { host.dismiss() }
-            sheets[id]?.run(offer, with: value)
-            return
-        }
+        if !offer.isDrop, isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
-        settleGive(on: id)
+        if offer.isDrop { settleGive(on: id) }
     }
 
     func confirmKey(of entry: Entry) -> GlobalKey? {
