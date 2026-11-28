@@ -33,8 +33,9 @@ final class SnippetsSpotTests: RepoSpotsCase {
                 let output = try await Self.answer(of: snippets, "new", input: input)
                 let form = try XCTUnwrap(ItemForm(output: output), input)
                 XCTAssertEqual(form.title, "New snippet")
-                XCTAssertEqual(form.fields.map(\.label), ["Name", "Text"])
-                XCTAssertEqual(form.fields.map(\.type), [.text, .multiline])
+                XCTAssertEqual(form.fields.map(\.label), ["Text", "Name"])
+                XCTAssertEqual(form.fields.map(\.type), [.multiline, .text])
+                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
                 XCTAssertEqual(FormDraft(form: form).values["content"] ?? "", input.isEmpty ? "" : "hello there")
             }
         }
@@ -84,7 +85,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
 
             let edit = try await action("edit", of: snippets)
             let filled = try await snippets.form(edit, item: item, timeout: 60)
-            XCTAssertEqual(filled.fields.map(\.value), ["Hello", text])
+            XCTAssertEqual(filled.fields.map(\.value), [text, "Hello"])
             var changed = FormDraft(form: filled)
             changed.set("Changed", for: "title")
             _ = try await snippets.submit(edit, item: item, draft: changed, timeout: 60)
@@ -100,6 +101,29 @@ final class SnippetsSpotTests: RepoSpotsCase {
             try await snippets.perform("delete", input: "input.item=\(item.run)\n", timeout: 60)
             let gone = try await snippets.items(timeout: 60).items
             XCTAssertEqual(gone, [])
+        }
+    }
+
+    func testANewSnippetOrAnEditWithNoNameIsNamedByItsFirstLine() async throws {
+        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        try await withPrivateHome { _ in
+            let new = try await self.action("new", of: snippets)
+            var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+            draft.set("\n  Dear Ann,\nthanks", for: "content")
+            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+
+            let saved = try await snippets.items(timeout: 60).items
+            let row = try XCTUnwrap(saved.first)
+            XCTAssertEqual(row.title, "Dear Ann,")
+
+            let edit = try await self.action("edit", of: snippets)
+            var change = FormDraft(form: try await snippets.form(edit, item: row, timeout: 60))
+            change.set("", for: "title")
+            change.set("See you", for: "content")
+            _ = try await snippets.submit(edit, item: row, draft: change, timeout: 60)
+
+            let changed = try await snippets.items(timeout: 60).items
+            XCTAssertEqual(changed.map(\.title), ["See you"])
         }
     }
 
