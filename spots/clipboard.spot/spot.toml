@@ -7,5 +7,5 @@ uses = ["attachment", "clipboard", "timeline"]
 history = { type = "bool", title = "Keep history", default = true }
 
 [on]
-"panel.open" = true
+"attachment.offer" = true
 "clipboard.change" = true

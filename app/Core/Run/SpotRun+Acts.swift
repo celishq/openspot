@@ -173,15 +173,15 @@ extension SpotRun {
         press(offer.message(for: value))
     }
 
-    func pickAttachment(over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
-        let event = ShowEvent.event(EventName.attachmentPick, value: front)
+    func attach(on name: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
+        let event = ShowEvent.event(name, value: front)
         let message = event.message()
-        stopPick()
+        stopAttaching(name)
         send(Call(message: message, key: Self.key(of: message), limit: runs.attachLimit, event: event, purpose: .act(Act(showsAfter: false, ended: ended, started: runs.now(), tells: false))))
     }
 
-    func stopPick() {
-        if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { stop(pick) }
+    func stopAttaching(_ name: String) {
+        if let call = running(Self.key(call: name, item: nil)) { stop(call) }
     }
 
     public func change(_ action: CommandAction) async throws -> CallAnswer {

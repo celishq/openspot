@@ -6,7 +6,7 @@ final class RecentsSpotTests: SampleSpotsCase {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    func testNewFilesAttachesEachFileBornWithinItsSpanAndNoOther() throws {
+    func testRecentsAttachesEachFileBornWithinItsSpanAndNoOther() throws {
         let home = try temporaryFolder()
         let downloads = home.appendingPathComponent("Downloads")
         let shots = home.appendingPathComponent("Shots")
@@ -22,12 +22,12 @@ final class RecentsSpotTests: SampleSpotsCase {
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -100), .modificationDate: Date(timeIntervalSinceNow: -100)], ofItemAtPath: edge.path)
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600), .modificationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("new-files", ["show"], input: "input.event=panel.open\nsetting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
+        let said = try run("recents", ["attachment.offer"], input: "setting.folders=\(downloads.path)\nsetting.folders=\(shots.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "attachment add file=\(fresh.path) file=\(edge.path) title=2 new files\n")
     }
 
-    func testNewFilesAttachesNothingWhenNoFileIsNew() throws {
+    func testRecentsAttachesNothingWhenNoFileIsNew() throws {
         let home = try temporaryFolder()
         let downloads = home.appendingPathComponent("Downloads")
         try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
@@ -35,27 +35,33 @@ final class RecentsSpotTests: SampleSpotsCase {
         FileManager.default.createFile(atPath: old.path, contents: Data())
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: old.path)
 
-        let said = try run("new-files", ["show"], input: "input.event=panel.open\nsetting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
+        let said = try run("recents", ["attachment.offer"], input: "setting.folders=\(downloads.path)\nsetting.within=120\n", home: home)
 
         XCTAssertEqual(said, "")
     }
 
-    func testNewFilesWatchesDownloadsDesktopAndTheCaptureFoldersUntilFoldersAreChosen() throws {
+    func testRecentsWatchesDownloadsDesktopAndTheCaptureFoldersUntilFoldersAreChosen() throws {
         let home = try temporaryFolder()
         let shots = home.appendingPathComponent("Shots")
         let videos = home.appendingPathComponent("Videos")
         try "#!/bin/sh\ncase \"$*\" in *location-screenrecording*) echo '\(videos.path)' ;; *) echo '~/Shots' ;; esac\n".writeScript(to: home.appendingPathComponent("tools/defaults"))
+        let files = ["Downloads/a.zip", "Desktop/b.txt", "Shots/c.png", "Videos/d.mov", "Documents/e.md"].map { home.appendingPathComponent($0) }
+        for (index, file) in files.enumerated() {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: file.path, contents: Data())
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -Double(index * 10))], ofItemAtPath: file.path)
+        }
 
-        let printed = try run("new-files", ["folders"], input: "", home: home, output: true)
+        let said = try run("recents", ["attachment.offer"], input: "setting.within=120\n", home: home)
 
-        XCTAssertEqual(printed, ["Downloads", "Desktop"].map { "out.folders=\(home.path)/\($0)\n" }.joined() + "out.folders=\(shots.path)\nout.folders=\(videos.path)\n")
+        XCTAssertEqual(said, "attachment add " + files.dropLast().map { "file=\($0.path)" }.joined(separator: " ") + " title=4 new files\n")
     }
 
     func testRecentsListsTheFilesOfTheWatchedFoldersByTheirLatestAddOpenOrChange() throws {
         let home = try temporaryFolder()
         let downloads = home.appendingPathComponent("Downloads")
         let desktop = home.appendingPathComponent("Desktop")
-        try "\(downloads.path)\n\(desktop.path)\n".write(to: home.appendingPathComponent("folders"), atomically: true, encoding: .utf8)
+        let watched = "setting.folders=\(downloads.path)\nsetting.folders=\(desktop.path)\n"
         let ages: [(name: String, folder: URL, born: Double, changed: Double, added: Double?, used: Double?)] = [
             ("opened.txt", downloads, 3600, 3600, nil, 70),
             ("added.png", desktop, 300, 300, nil, nil),
@@ -79,8 +85,8 @@ final class RecentsSpotTests: SampleSpotsCase {
         FileManager.default.createFile(atPath: downloads.appendingPathComponent(".DS_Store").path, contents: Data())
         try "#!/bin/sh\nfor file in \"$@\"; do\ncase \"$file\" in\n\(answers)esac\ndone\n".writeScript(to: home.appendingPathComponent("tools/mdls"))
 
-        let all = try run("recents", ["show"], input: "", home: home, output: true)
-        let found = try run("recents", ["sheet.text"], input: "input.value=CHANGED\n", home: home, output: true)
+        let all = try run("recents", ["show"], input: watched, home: home, output: true)
+        let found = try run("recents", ["sheet.text"], input: "input.value=CHANGED\n" + watched, home: home, output: true)
 
         XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "moved.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
         XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
@@ -103,7 +109,6 @@ final class RecentsSpotTests: SampleSpotsCase {
         for made in [images, videos] {
             try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
         }
-        try "\(images.path)\n\(videos.path)\n".write(to: home.appendingPathComponent("folders"), atomically: true, encoding: .utf8)
         let image = images.appendingPathComponent("Screenshot.png")
         let video = videos.appendingPathComponent("Screen Recording.mov")
         let other = images.appendingPathComponent("notes.txt")
@@ -119,7 +124,7 @@ final class RecentsSpotTests: SampleSpotsCase {
             try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: newest.path)
             try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: other.path)
 
-            let said = try run("recents", ["paste-screenshot"], input: "", home: home)
+            let said = try run("recents", ["paste-screenshot"], input: "setting.folders=\(images.path)\nsetting.folders=\(videos.path)\n", home: home)
 
             XCTAssertEqual(said, "clipboard copy \(newest.path)\nclipboard paste\n", newest.lastPathComponent)
         }
@@ -132,7 +137,7 @@ final class RecentsSpotTests: SampleSpotsCase {
     private func run(_ spot: String, _ arguments: [String], input: String, home: URL, output: Bool = false) throws -> String {
         let tools = home.appendingPathComponent("tools")
         let log = home.appendingPathComponent("said")
-        try "#!/bin/sh\ncase \"$1\" in run) cat '\(home.path)/folders' 2>/dev/null ;; *) printf '%s\\n' \"$*\" >> '\(log.path)' ;; esac\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(log.path)'\n".writeScript(to: tools.appendingPathComponent("openspot"))
         let process = Process()
         let out = Pipe()
         let stdin = Pipe()

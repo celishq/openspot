@@ -22,11 +22,15 @@ extension SpotRuns {
     }
 
     func pickAttachment(_ id: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
-        sheets[id]?.pickAttachment(over: front, ended: ended)
+        sheets[id]?.attach(on: EventName.attachmentPick, over: front, ended: ended)
+    }
+
+    func offerAttachment(_ id: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
+        sheets[id]?.attach(on: EventName.attachmentOffer, over: front, ended: ended)
     }
 
     func stopAttach(_ id: String) {
-        sheets[id]?.stopPick()
+        sheets[id]?.stopAttaching(EventName.attachmentPick)
     }
 
     public func launched() {
@@ -180,9 +184,7 @@ extension SpotRuns {
 
     private func showPanel(toEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
         for sheet in sheets.values where sheet.spot.runsOnOpen(over: front, feedsAttachment: feedsAttachment) {
-            if sheet.spot.isAttachmentSource {
-                sheet.show(need: .change, event: .panel)
-            } else if toEnd {
+            if toEnd {
                 sheet.showToEnd(event: .panel)
             } else {
                 sheet.show(need: .moment, event: .panel)

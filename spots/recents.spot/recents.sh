@@ -1,11 +1,43 @@
 #!/bin/sh
-# Lists the files of the folders that New files watches, newest first. A file is as new as the latest of three dates:
+# Lists the files of the watched folders, newest first, and puts each file that arrived within the last 2 minutes in
+# the panel's field, as one chip, where Tab offers it to each spot that takes files. A file is as new as the latest of three dates:
 # when it came into its folder (Spotlight's date added, else its birth), when you last opened it (Spotlight's last used
 # date, which counts only your own opens) and when it last changed. Its row says which one and how long ago.
 . "$OPENSPOT_SH"
 
+capture() {
+  dir=$(defaults read com.apple.screencapture "$1" 2>/dev/null || defaults read com.apple.screencapture location 2>/dev/null || echo "$HOME/Desktop")
+  case "$dir" in "~"*) dir="$HOME${dir#\~}" ;; esac
+  printf '%s\n' "${dir%/}"
+}
+
 folders() {
-  openspot run source.folders --out folders
+  chosen=$(value setting.folders)
+  if [ -n "$chosen" ]; then
+    printf '%s\n' "$chosen"
+  else
+    { printf '%s\n%s\n' "$HOME/Downloads" "$HOME/Desktop"; capture location-screenshot; capture location-screenrecording; } | awk '!seen[$0]++'
+  fi
+}
+
+offer() {
+  within=$(value setting.within)
+  now=$(date +%s)
+  new=$(folders | while IFS= read -r dir; do
+    [ -d "$dir" ] && find "$dir" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name '*.crdownload' ! -name '*.download' ! -name '*.part' -exec stat -f '%B %N' {} + 2>/dev/null
+  done | awk -v since=$((now - ${within:-120})) '$1 >= since' | sort -rn | cut -d ' ' -f 2-)
+  [ -n "$new" ] || return 0
+  set --
+  count=0
+  while IFS= read -r file; do
+    set -- "$@" "file=$file"
+    count=$((count + 1))
+    name=${file##*/}
+  done <<END
+$new
+END
+  [ "$count" -gt 1 ] && name="$count new files"
+  openspot attachment add "$@" "title=$name"
 }
 
 # Prints the 200 files with the latest birth or change, as `birth<TAB>change<TAB>path`, newest first.
@@ -67,6 +99,7 @@ screenshot() {
 
 main() {
   case "$1" in
+    attachment.offer) offer ;;
     show) list "" ;;
     sheet.text) list "$(value value)" ;;
     press) open "$(value item)" ;;

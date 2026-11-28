@@ -4,4 +4,4 @@ detail = "Hand what you selected to a spot"
 uses = ["attachment", "read"]
 
 [on]
-"panel.open" = true
+"attachment.offer" = true
