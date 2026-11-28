@@ -91,6 +91,7 @@ extension SpotRun {
             changeList {
                 $0.take(search: Self.search(of: lines, in: spot))
                 $0.take(perLine: lines.columns)
+                $0.take(hotkeys: lines.hotkeys)
                 $0.answer(lines.items, to: query)
             }
             Task { await prepare(firstScreen(of: lines.items), []) }
@@ -120,6 +121,7 @@ extension SpotRun {
                     $0.take(search: search)
                     $0.take(prompt: lines.searchPrompt)
                     $0.take(perLine: lines.columns)
+                    $0.take(hotkeys: lines.hotkeys)
                     if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
                     if let kept { $0.select(run: kept) }
@@ -143,6 +145,7 @@ extension SpotRun {
             changeList {
                 $0.take(search: Self.search(of: lines, in: spot))
                 $0.take(perLine: lines.columns)
+                $0.take(hotkeys: lines.hotkeys)
                 $0.answer(lines.items, to: query)
             }
         }
