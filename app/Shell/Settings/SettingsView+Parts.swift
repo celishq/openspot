@@ -59,10 +59,12 @@ extension SettingsView {
                     .labelsHidden()
                     .controlSize(.small)
             case .field, .text:
-                TextField("Not set", text: draft(row))
+                TextField(row.default ?? SettingValue.unset.word, text: draft(row))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: SpotTokens.settingsFieldWidth)
                     .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
+            case .files:
+                folders(row)
             case .choice where !row.choices.isEmpty:
                 Picker("", selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) })) {
                     if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
@@ -87,6 +89,28 @@ extension SettingsView {
         }
         .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
         .id(row.item)
+    }
+
+    private func folders(_ row: SettingRow) -> some View {
+        VStack(alignment: .trailing, spacing: SpotTokens.settingsTrailingGap) {
+            ForEach(book.paths(of: row), id: \.self) { path in
+                HStack(spacing: SpotTokens.settingsTrailingGap) {
+                    Text((path as NSString).abbreviatingWithTildeInPath)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button { act { await $0.remove(path, from: row) } } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove \((path as NSString).lastPathComponent)")
+                }
+            }
+            Button("Add Folder…") {
+                Task {
+                    guard let folder = await SpotFolderPick.pick() else { return }
+                    act { await $0.add(folder.path, to: row) }
+                }
+            }
+        }
     }
 
     private func draft(_ row: SettingRow, blank: Bool = false) -> Binding<String> {

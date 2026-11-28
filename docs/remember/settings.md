@@ -42,7 +42,7 @@ People find your settings on your spot's page in Settings, below its keys. Each 
 its value, or Not set.
 
 Openspot asks for a `choice` itself, with a menu of its `options`, and for a `secret` in its own form. A `bool` is a
-switch. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
+switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another; your spot gets one line for each. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
 
 `openspot setting change <name>` runs your script with the setting's name as its word, for a setting that isn't a
 `secret` and has no `options`. Ask there with a form of your own, and keep the answer:

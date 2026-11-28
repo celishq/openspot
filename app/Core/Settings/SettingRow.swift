@@ -2,7 +2,7 @@ import Foundation
 
 public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public enum Kind: String, Encodable, Sendable {
-        case key, field, toggle, choice, secret, text
+        case key, field, toggle, choice, secret, text, files
     }
 
     static let secretValue = "set"
