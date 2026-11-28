@@ -67,7 +67,11 @@ extension SpotsModel {
         let motion: PanelMotion? = isEditing || hintIsForEdit || fieldDrop != nil ? .fade : nil
         hintIsForEdit = isEditing
         let write = { [self] in if onSheet { sheetHint = words } else { gridHint = words } }
-        if pressJoins, pressMoves || motion == nil { host.join(write) } else if let motion { change(motion, write) } else { write() }
+        switch (pressChange, motion) {
+        case (.move, _), (.cut, nil): host.join(write)
+        case (_, let motion?): change(motion, write)
+        case (nil, nil): write()
+        }
     }
 
     var selectedGlyphTitle: String? {
