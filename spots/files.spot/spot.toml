@@ -4,7 +4,7 @@ uses = ["attachment", "clipboard"]
 
 [settings]
 folders = { type = "[file]", title = "Folders", description = "The folders it watches for new files. With none, Downloads, Desktop and the folders of screenshots and screen recordings." }
-within = { type = "duration", title = "New for", description = "How long a file that arrived shows beside the search field, in seconds.", default = 120 }
+within = { type = "duration", title = "Offer new files for", description = "Seconds that a file which just arrived in one of the folders stays beside the search field, where Tab hands it on.", default = 120 }
 
 [actions.paste]
 title = "Paste"

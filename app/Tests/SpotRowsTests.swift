@@ -70,6 +70,14 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\ntitle=Other")
     }
 
+    func testASettingShowsItsDescriptionUnderItsTitle() throws {
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("move"), toml: "title = 'Move'\n\n[settings]\nplace = { type = 'text', title = 'Place', description = 'Where the window goes.' }")
+
+        let rows = try rows(of: "move")
+
+        XCTAssertEqual(rows.first { $0.key == "place" }?.detail, "Where the window goes.")
+    }
+
     func testAListSpotHasARowForEachKeyFieldKeptValueAndPlace() throws {
         let toml = """
         title = 'Shelf'
