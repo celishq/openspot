@@ -263,6 +263,8 @@ extension SpotTokens {
     public static let settingsRecordCorner: CGFloat = 5
     public static let settingsKeyName: CGFloat = 150
     public static let settingsFieldWidth: CGFloat = 220
+    public static let settingsTableHeight: CGFloat = 120
+    public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
     public static let settingsLookHeight: CGFloat = 150
     public static let settingsLookSpots = 6
