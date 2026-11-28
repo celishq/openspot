@@ -61,6 +61,10 @@ extension SpotsModel {
         placeSubmenu()
     }
 
+    func followGridScroll() {
+        if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
+    }
+
     public var menuCard: CGRect? {
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)

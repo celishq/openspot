@@ -21,7 +21,7 @@ extension SpotsModel {
             change(.edit) {
                 editing = session
                 query = ""
-                openArrange()
+                shelf.open()
                 updateVisible()
             }
             hideAttachments()
@@ -95,7 +95,7 @@ extension SpotsModel {
                 pointerMove = nil
                 if lift.offset != .zero { lift.offset = .zero }
                 selected = 0
-                clearArrange()
+                shelf.reset()
                 updateVisible()
             }, completion: { [self] in
                 if wasArranging, !isArranging { host.arrange(false) }

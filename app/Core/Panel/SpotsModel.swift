@@ -256,7 +256,7 @@ public final class SpotsModel {
             }
             let isGrown = menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
-            if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
+            followGridScroll()
             takeShade()
             guard menuSession == nil else { return }
             if menuFrame != nil { menuFrame = nil }
