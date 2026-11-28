@@ -1753,6 +1753,18 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit, .edit])
     }
 
+    func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
+        try await followThreeCards()
+        model.beginEditing()
+        await hopsEnd()
+        let writes = host.hintWrites.count
+
+        model.endEditing(moving: false)
+
+        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
+        XCTAssertEqual(model.gridHint, HintWords(model.hint))
+    }
+
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         model.beginEditing()

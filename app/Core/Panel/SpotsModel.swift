@@ -281,6 +281,7 @@ public final class SpotsModel {
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
     @ObservationIgnored var pressJoins = false
+    @ObservationIgnored var pressMoves = false
     public var form: FormSession? {
         didSet {
             let rect = form.map { SpotTokens.formRect($0.draft.form) }

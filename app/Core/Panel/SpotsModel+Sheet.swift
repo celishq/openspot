@@ -284,11 +284,13 @@ extension SpotsModel {
 
     public func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void = {}) {
         pressJoins = pressDepth > 0
+        pressMoves = motion != nil
         host.change(motion, body, completion: completion)
     }
 
     func snap(_ body: () -> Void) {
         pressJoins = pressDepth > 0
+        pressMoves = false
         host.snap(body)
     }
 
