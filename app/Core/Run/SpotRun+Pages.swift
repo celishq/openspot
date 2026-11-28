@@ -35,6 +35,7 @@ extension SpotRun {
     }
 
     private static let routeInput = "route"
+    private static let forInput = "for"
 
     func holdPageMotion(start: @escaping () -> Void) {
         guard answered == nil else { return start() }
@@ -48,6 +49,7 @@ extension SpotRun {
     func message(of call: Call, values: FieldValues) -> Message {
         var message = call.message
         if let route { message.inputs.append(.init(key: Self.routeInput, value: route)) }
+        if let heldFor { message.inputs.append(.init(key: Self.forInput, value: heldFor)) }
         message.settings = values.settings
         return message
     }

@@ -66,6 +66,10 @@ To see what you can run, print a spot's actions with their inputs and outputs:
 openspot spot actions snooze
 ```
 
+An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
+view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Snooze tells a time
+for Remind me from a press on its own card.
+
 ## Tell other spots what happened
 
 A spot can also send news. Focus declares an event and sends it when a session ends.

@@ -54,9 +54,9 @@ final class SnoozeSpotTests: XCTestCase {
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
         context.evaluateScript("""
         var out = {}
-        handlers.press({ item: "someday" }, { settings: {} }).then((v) => { out.someday = v.until })
-        handlers.press({ item: "2026-11-20T08:00:00+01:00" }, { settings: {} }).then((v) => { out.part = v.until })
-        handlers.press({ item: "date" }, { settings: {} }).then((v) => { out.date = v === undefined })
+        handlers.press({ item: "someday", for: "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
+        handlers.press({ item: "2026-11-20T08:00:00+01:00", for: "asker" }, { settings: {} }).then((v) => { out.part = v.until })
+        handlers.press({ item: "date", for: "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
         handlers.pick({ title: "A tab" }, { settings: {} }).then((v) => { out.pick = written(v).split("\\n\\n")[0] })
         """)
 
@@ -96,9 +96,9 @@ final class SnoozeSpotTests: XCTestCase {
         XCTAssertEqual(try typed("").count, 9)
     }
 
-    func testReturnOnSnoozeTabOpensItsListAndItsKeysSnoozeOrOpenAll() throws {
-        let store = Repo.root.appendingPathComponent("store")
-        let spot = try XCTUnwrap(try SpotsFolder(url: store).scan().spots.first { $0.id == "snooze-tab" })
+    func testReturnOnSnoozeOpensItsListAndItsKeysSnoozeTheTabOrBringAllBack() throws {
+        let folder = Repo.root.appendingPathComponent("spots")
+        let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "snooze" })
 
         XCTAssertEqual(spot.mainAct, .sheet)
         XCTAssertEqual(spot.commands.map(\.id), ["snooze", "wake"])

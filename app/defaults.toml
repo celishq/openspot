@@ -86,10 +86,5 @@ grid = false
 search = false
 
 [[spots]]
-id = "snooze"
-grid = false
-search = false
-
-[[spots]]
 id = "system"
 size = "large"

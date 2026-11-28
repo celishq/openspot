@@ -174,14 +174,16 @@ extension SpotRun {
         show(need: need, event: event)
     }
 
-    func hold(_ frame: Frame) async {
+    func hold(_ frame: Frame, for asking: String) async {
         isHeld = true
         heldRoute = route
+        heldFor = asking
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
     }
 
     func release() {
         isHeld = false
+        heldFor = nil
     }
 
     func showOnce() {

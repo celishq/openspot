@@ -5,3 +5,11 @@ uses = ["attachment", "read"]
 
 [on]
 "attachment.pick" = "browsers"
+
+[actions.open]
+inputs.url = { type = "url", required = true, description = "The page to open" }
+inputs.app = { type = "text", description = "The bundle id of the browser, or none for the default browser" }
+
+[actions.close]
+inputs.url = { type = "url", required = true, description = "The page whose tab to close" }
+inputs.app = { type = "text", required = true, description = "The bundle id of the browser" }
