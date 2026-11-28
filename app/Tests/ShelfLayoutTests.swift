@@ -69,7 +69,7 @@ final class ShelfLayoutTests: XCTestCase {
 
     func testTheCardsInSightHoldEachCardTheBandShowsAndNoneFarBelowIt() {
         let layout = ShelfLayout(screen: screen, panel: panel(x: 300), sizes: Array(repeating: .square, count: 120))
-        let room = layout.band.upperBound - layout.band.lowerBound
+        let room = layout.room
         XCTAssertGreaterThan(layout.height, 4 * room)
 
         for scroll in [0, 300, layout.height - room] as [CGFloat] {

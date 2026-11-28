@@ -20,7 +20,7 @@ struct SpotShelf: View {
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
             model.shelf.scrolled(to: offset)
         })
-        .mask(ShelfFade(height: layout.band.upperBound - layout.band.lowerBound))
+        .mask(ShelfFade(height: layout.room))
     }
 
     private func cards(of spots: [SpotsModel.Entry]) -> [(index: Int, id: String)] {

@@ -14,7 +14,7 @@ struct SpotArrangeView: View {
             SpotArrangeCover(desktop: desktop)
             if let layout = model.shelf.layout {
                 SpotShelf(model: model, layout: layout, width: size.width)
-                    .frame(width: size.width, height: layout.band.upperBound - layout.band.lowerBound)
+                    .frame(width: size.width, height: layout.room)
                     .offset(y: layout.band.lowerBound)
             }
             if let panel = model.shelf.layout?.panel {

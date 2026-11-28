@@ -106,7 +106,7 @@ final class ArrangeTests: PanelCase {
         let off = (0..<60).map { "spot\($0)" }
         try await arrangeWithOff(off, on: ["a"])
         let layout = try XCTUnwrap(model.shelf.layout)
-        let bottom = layout.height + 2 * SpotTokens.scrollFadeLength - layout.band.upperBound + layout.band.lowerBound
+        let bottom = layout.lastScroll
         XCTAssertGreaterThan(bottom, 0)
         model.shelf.scrolled(to: bottom)
 

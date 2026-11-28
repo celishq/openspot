@@ -19,8 +19,16 @@ public struct ShelfLayout: Equatable, Sendable {
     private let columns: [Column]
     private let top: CGFloat
 
-    public static var chunkPitch: CGFloat {
+    private static var sightStep: CGFloat {
         SpotTokens.height(rows: 2) + SpotTokens.rowGap
+    }
+
+    public var room: CGFloat {
+        band.upperBound - band.lowerBound
+    }
+
+    public var lastScroll: CGFloat {
+        max(height + 2 * SpotTokens.scrollFadeLength - room, 0)
     }
 
     public subscript(side: ShelfSide) -> Column {
@@ -79,9 +87,9 @@ public struct ShelfLayout: Equatable, Sendable {
     }
 
     public func inSight(scroll: CGFloat) -> [Int] {
-        let pitch = Self.chunkPitch
-        let top = (((scroll - SpotTokens.scrollFadeLength) / pitch).rounded(.down) - 1) * pitch
-        let bottom = top + band.upperBound - band.lowerBound + 3 * pitch
+        let step = Self.sightStep
+        let top = (((scroll - SpotTokens.scrollFadeLength) / step).rounded(.down) - 1) * step
+        let bottom = top + room + 3 * step
         return rects.indices.filter { rects[$0].maxY > top && rects[$0].minY < bottom }
     }
 
