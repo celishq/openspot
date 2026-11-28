@@ -33,7 +33,7 @@ private struct ScreenBackdropView: View {
 
     var body: some View {
         ZStack {
-            if !model.isArranging {
+            if model.showsBackdrop {
                 switch SpotTokens.backdrop.style {
                 case .blur: SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
                 case .tint: SpotTheme.backdropTint

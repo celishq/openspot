@@ -1744,6 +1744,17 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit, .edit])
     }
 
+    func testThePanelShowsNoBackdropWhileItArrangesTheGrid() async throws {
+        try await followThreeCards()
+        XCTAssertTrue(model.showsBackdrop)
+
+        model.beginEditing()
+        XCTAssertFalse(model.showsBackdrop)
+        model.endEditing()
+
+        XCTAssertTrue(model.showsBackdrop)
+    }
+
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
         try await followThreeCards()
         model.beginEditing()

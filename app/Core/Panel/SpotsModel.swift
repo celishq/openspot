@@ -309,6 +309,7 @@ public final class SpotsModel {
     }
     public var isEditing: Bool { editing != nil }
     public var isArranging: Bool { editing == .arrange }
+    public var showsBackdrop: Bool { !isArranging }
     public let shelf = Shelf()
     @ObservationIgnored var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
