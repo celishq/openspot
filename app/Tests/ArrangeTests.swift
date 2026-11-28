@@ -28,6 +28,12 @@ final class ArrangeTests: PanelCase {
         return CGSize(width: target.x - start.x, height: target.y - start.y)
     }
 
+    private func cards(_ indices: [Int]?) -> [ShelfCard] {
+        guard let layout = model.shelf.layout else { return [] }
+        let spots = model.shelf.spots
+        return (indices ?? []).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0]) }
+    }
+
     private func spots(_ names: [String], title: (String) -> String = { $0.capitalized }) async throws {
         for name in names { try script(name, toml: "title = '\(title(name))'", "") }
         await model.reload()
@@ -78,7 +84,7 @@ final class ArrangeTests: PanelCase {
         let off = (0..<60).map { "spot\($0)" }
         try await arrangeWithOff(off, on: ["a"])
         let layout = try XCTUnwrap(model.shelf.layout)
-        XCTAssertEqual(model.shelf.inSight, layout.inSight(scroll: 0))
+        XCTAssertEqual(model.shelf.inSight, cards(layout.inSight(scroll: 0)))
         XCTAssertLessThan(model.shelf.inSight.count, off.count)
         nonisolated(unsafe) var changed = false
         withObservationTracking { _ = model.shelf.inSight } onChange: { changed = true }
@@ -88,7 +94,7 @@ final class ArrangeTests: PanelCase {
 
         model.shelf.scrolled(to: layout.height)
         XCTAssertTrue(changed)
-        XCTAssertEqual(model.shelf.inSight, layout.inSight(scroll: layout.height))
+        XCTAssertEqual(model.shelf.inSight, cards(layout.inSight(scroll: layout.height)))
     }
 
     func testASearchThatShortensTheShelfShowsItsCardsWithNoScrollOfItsOwn() async throws {
@@ -99,7 +105,7 @@ final class ArrangeTests: PanelCase {
         model.searchShelf("spot1")
 
         XCTAssertFalse(model.shelf.spots.isEmpty)
-        XCTAssertEqual(model.shelf.inSight, Array(model.shelf.spots.indices))
+        XCTAssertEqual(model.shelf.inSight, cards(Array(model.shelf.spots.indices)))
     }
 
     func testEditSpotsThatEndsKeepsTheCardsInSightWhereTheShelfWasAndOpensAtItsTop() async throws {
@@ -112,11 +118,11 @@ final class ArrangeTests: PanelCase {
 
         model.endEditing(moving: false)
         XCTAssertEqual(model.shelf.scroll, bottom)
-        XCTAssertEqual(model.shelf.inSight, model.shelf.layout?.inSight(scroll: bottom))
+        XCTAssertEqual(model.shelf.inSight, cards(model.shelf.layout?.inSight(scroll: bottom)))
 
         model.beginEditing()
         XCTAssertEqual(model.shelf.scroll, 0)
-        XCTAssertEqual(model.shelf.inSight, model.shelf.layout?.inSight(scroll: 0))
+        XCTAssertEqual(model.shelf.inSight, cards(model.shelf.layout?.inSight(scroll: 0)))
     }
 
     func testArrangeOpensFromGridEditAndEscapeEndsIt() async throws {

@@ -7,11 +7,10 @@ struct SpotShelf: View {
     let width: CGFloat
 
     var body: some View {
-        let spots = model.shelf.spots
         ScrollView(showsIndicators: false) {
             ZStack(alignment: .topLeading) {
-                ForEach(cards(of: spots), id: \.id) { card in
-                    ShelfCard(model: model, entry: spots[card.index], size: layout.sizes[card.index], rect: layout.rects[card.index])
+                ForEach(model.shelf.inSight, id: \.entry.id) { card in
+                    ShelfCardView(model: model, card: card)
                 }
             }
             .frame(width: width, height: layout.height, alignment: .topLeading)
@@ -22,24 +21,18 @@ struct SpotShelf: View {
         })
         .mask(ShelfFade(height: layout.room))
     }
-
-    private func cards(of spots: [SpotsModel.Entry]) -> [(index: Int, id: String)] {
-        model.shelf.inSight.filter { spots.indices.contains($0) && layout.rects.indices.contains($0) }.map { ($0, spots[$0].id) }
-    }
 }
 
-private struct ShelfCard: View {
+private struct ShelfCardView: View {
     let model: SpotsModel
-    let entry: SpotsModel.Entry
-    let size: SpotSize
-    let rect: CGRect
+    let card: ShelfCard
 
     var body: some View {
-        SpotCardView(entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
+        SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
             .equatable()
-            .modifier(ShelfCarry(model: model, id: entry.id))
-            .offset(x: rect.minX, y: rect.minY)
-            .gesture(drag(of: entry.id))
+            .modifier(ShelfCarry(model: model, id: card.entry.id))
+            .offset(x: card.rect.minX, y: card.rect.minY)
+            .gesture(drag(of: card.entry.id))
     }
 
     private func drag(of id: String) -> some Gesture {

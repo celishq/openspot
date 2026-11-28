@@ -8,7 +8,7 @@ public final class Shelf {
     public private(set) var spots: [SpotsModel.Entry] = []
     public private(set) var query = ""
     public private(set) var layout: ShelfLayout?
-    public private(set) var inSight: [Int] = []
+    public private(set) var inSight: [ShelfCard] = []
     @ObservationIgnored public private(set) var scroll: CGFloat = 0
     @ObservationIgnored private var room: (screen: CGSize, panelOrigin: CGPoint)?
     @ObservationIgnored private var slots: [String: ShelfSlot] = [:]
@@ -74,7 +74,8 @@ public final class Shelf {
     }
 
     private func see() {
-        let next = layout?.inSight(scroll: scroll) ?? []
+        guard let layout else { return }
+        let next = layout.inSight(scroll: scroll).filter(spots.indices.contains).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0]) }
         if next != inSight { inSight = next }
     }
 
