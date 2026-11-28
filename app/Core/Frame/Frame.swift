@@ -216,7 +216,7 @@ public struct Frame: Equatable, Sendable {
     }
 
     public var placesSearch: Bool {
-        tree.isWritten && searchField != nil
+        tree.isWritten && searchField != nil && !parts.isEmpty
     }
 
     public var perLine: Int? {
