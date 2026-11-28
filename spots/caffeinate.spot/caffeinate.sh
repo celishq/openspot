@@ -226,10 +226,11 @@ release() {
   held=
 }
 
-# Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch` before them, and prints, as `mode`
-# asks, the ids of the rows, or a section for each terminal app with a row for each program that one of its shells
-# started. A row shows the program and how long it has run, over its folder and its branch, or over its command, cut in
-# the middle to keep its start and its end.
+# Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch` and `quiet<tab>terminal<tab>time`
+# before them, and prints, as `mode` asks, the ids of the rows, or a section for each terminal app with a row for each
+# program that one of its shells started, and a section of the apps that run. A row shows its folder and its branch,
+# or its command cut in the middle to keep its start and its end, over its program and how long it has run or been
+# quiet. An app's row shows its icon and how long it has run.
 process_awk='
 function base(path) { sub(/ .*/, "", path); sub(/.*\//, "", path); sub(/^-/, "", path); return path }
 function shell(name) { return name ~ /^(zsh|bash|sh|fish|dash|ksh|tcsh|login|tmux|screen)$/ }
@@ -251,9 +252,10 @@ function since(time,  days, parts, n, h, m, s) {
   if (m) return m "m"
   return s "s"
 }
+function bundle(args) { return match(args, /[.]app\//) ? substr(args, 1, RSTART + 3) : "" }
 function age(p,  quiet) {
   quiet = (tty[p] in written) ? now - written[tty[p]] : 0
-  return quiet >= 60 ? "quiet " since(int(quiet / 60) ":00") : since(elapsed[p])
+  return quiet >= 60 ? "quiet " since(int(quiet / 60) ":00") : "running " since(elapsed[p])
 }
 function middle(text,  head) {
   if (length(text) <= width) return text
@@ -291,7 +293,7 @@ function shown(p) {
 END {
   for (i = 1; i <= count; i++) {
     p = order[i]
-    if (mode != "ids" && opened(p) && !seen[app(command[p])]++) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s · %s\nkeywords=%s\n\n", p, app(command[p]), since(elapsed[p]), words(command[p]))
+    if (mode != "ids" && opened(p) && !seen[app(command[p])]++) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, app(command[p]), since(elapsed[p]), bundle(command[p]), words(command[p]))
     if (!shown(p)) continue
     if (mode == "ids") { ids = ids (ids == "" ? "" : ",") p; continue }
     group = terminal(parent[p])
@@ -299,7 +301,7 @@ END {
     if (!(group in section)) { section[group] = ++groups; title[groups] = group }
     line = command[p]
     sub(/^[^ ]*\//, "", line)
-    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s · %s\ndetail=%s\nkeywords=%s\n\n", p, section[group], name[p], age(p), middle(p in folder ? place(p) : line), words(line))
+    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s\ndetail=%s · %s\nkeywords=%s\n\n", p, section[group], middle(p in folder ? place(p) : line), name[p], age(p), words(line))
   }
   if (mode == "ids") { print ids; exit }
   printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"

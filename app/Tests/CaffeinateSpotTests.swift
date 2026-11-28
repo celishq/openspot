@@ -245,11 +245,13 @@ final class CaffeinateSpotTests: XCTestCase {
         return sheet.list.all.filter { $0.section == "Apps" }
     }
 
-    func testTheProcessPageListsEachAppThatRunsWithItsRunTime() async throws {
+    func testTheProcessPageListsEachAppThatRunsWithItsIconAndRunTime() async throws {
         try runProcesses()
         let rows = try await appRows(in: try sheet())
 
-        XCTAssertEqual(rows.map(\.title), ["Ghostty · 3d 0h", "Terminal · 3d 0h", "Xcode · 2h 3m"])
+        XCTAssertEqual(rows.map(\.title), ["Ghostty", "Terminal", "Xcode"])
+        XCTAssertEqual(rows.map(\.subtitle), ["running 3d 0h", "running 3d 0h", "running 2h 3m"])
+        XCTAssertEqual(rows.map(\.iconFile), ["/Applications/Ghostty.app", "/System/Applications/Utilities/Terminal.app", "/Applications/Xcode.app"])
         XCTAssertEqual(rows.map(\.run), ["pid.50", "pid.60", "pid.6262"])
     }
 
@@ -268,15 +270,15 @@ final class CaffeinateSpotTests: XCTestCase {
         try runProcesses()
         let rows = try await processRows(in: try sheet())
 
-        XCTAssertEqual(rows.map(\.title), ["claude · 1h 2m", "make · 42s", "node · 3d 4h"])
+        XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
         XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
     }
 
-    func testARowShowsItsFolderAndItsBranchAndIsFoundByItsCommand() async throws {
+    func testARowIsTitledByItsFolderAndItsBranchAndIsFoundByItsCommand() async throws {
         try runProcesses()
         let rows = try await processRows(in: try sheet())
 
-        XCTAssertEqual(rows.prefix(2).map(\.subtitle), ["openspot · fix-caffeinate", "other"])
+        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "other"])
         XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
     }
 
@@ -284,7 +286,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try runProcesses(quiet: ["ttys001"])
         let rows = try await processRows(in: try sheet())
 
-        XCTAssertEqual(rows.map(\.title), ["claude · quiet 12m", "make · 42s", "node · 3d 4h"])
+        XCTAssertEqual(rows.map(\.subtitle), ["claude · quiet 12m", "make · running 42s", "node · running 3d 4h"])
     }
 
     func testAHoldOnAProcessEndsWhenItsTerminalStaysQuietForTenMinutes() async throws {
@@ -303,14 +305,14 @@ final class CaffeinateSpotTests: XCTestCase {
         try runProcesses(git: false)
         let rows = try await processRows(in: try sheet())
 
-        XCTAssertEqual(rows.first?.subtitle, "openspot")
+        XCTAssertEqual(rows.first?.title, "openspot")
     }
 
-    func testARowWithNoFolderShowsItsCommandWithItsStartAndItsEnd() async throws {
+    func testARowWithNoFolderIsTitledByItsCommandWithItsStartAndItsEnd() async throws {
         try runProcesses()
         let rows = try await processRows(in: try sheet())
 
-        let detail = try XCTUnwrap(rows.last?.subtitle)
+        let detail = try XCTUnwrap(rows.last?.title)
         XCTAssertTrue(detail.hasPrefix("node /very/lo"), detail)
         XCTAssertTrue(detail.hasSuffix(".js --flag"), detail)
         XCTAssertTrue(detail.contains("…"), detail)
