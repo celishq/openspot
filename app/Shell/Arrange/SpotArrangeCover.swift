@@ -9,11 +9,8 @@ struct SpotArrangeCover: View {
             SpotTheme.arrangeCover
                 .contentShape(Rectangle())
             if let desktop {
-                Image(decorative: desktop.image, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
+                DesktopLayer(image: desktop.image)
                     .frame(width: desktop.rect.width, height: desktop.rect.height)
-                    .clipped()
                     .offset(x: desktop.rect.minX, y: desktop.rect.minY)
                     .allowsHitTesting(false)
                     .transition(.opacity)
