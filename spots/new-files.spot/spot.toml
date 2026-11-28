@@ -1,0 +1,14 @@
+title = "New files"
+icon = "tray.and.arrow.down"
+detail = "Hand a file that just arrived to a spot"
+uses = ["attachment"]
+
+[settings]
+folders = { type = "[file]", title = "Folders", description = "The folders it watches. With none, Downloads, Desktop and the folders of screenshots and screen recordings." }
+within = { type = "duration", title = "New for", description = "How long a file stays new, in seconds.", default = 120 }
+
+[actions.folders]
+outputs.folders = "[file]"
+
+[on]
+"panel.open" = true
