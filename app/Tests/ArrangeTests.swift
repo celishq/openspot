@@ -103,7 +103,7 @@ final class ArrangeTests: PanelCase {
     }
 
     func testEditSpotsThatEndsKeepsTheCardsInSightWhereTheShelfWasAndOpensAtItsTop() async throws {
-        let off = (0..<60).map { "spot\($0)" }
+        let off = (0..<120).map { "spot\($0)" }
         try await arrangeWithOff(off, on: ["a"])
         let layout = try XCTUnwrap(model.shelf.layout)
         let bottom = layout.lastScroll
