@@ -6,7 +6,7 @@ final class SnoozeSpotTests: XCTestCase {
     private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
 
     private func times(at now: String, choices: String? = nil) throws -> [String: String] {
-        let file = Repo.root.appendingPathComponent("spots/openspot.spot/snooze.js")
+        let file = Repo.root.appendingPathComponent("spots/snooze.spot/snooze.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
         let script = """
@@ -23,7 +23,7 @@ final class SnoozeSpotTests: XCTestCase {
     }
 
     private func frame(_ call: String) throws -> [TextBlock] {
-        let file = Repo.root.appendingPathComponent("spots/openspot.spot/snooze.js")
+        let file = Repo.root.appendingPathComponent("spots/snooze.spot/snooze.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
@@ -48,7 +48,7 @@ final class SnoozeSpotTests: XCTestCase {
     }
 
     func testAPressOfATileGivesItsMomentAsUntilAndPickTitlesTheSheet() throws {
-        let file = Repo.root.appendingPathComponent("spots/openspot.spot/snooze.js")
+        let file = Repo.root.appendingPathComponent("spots/snooze.spot/snooze.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
@@ -63,6 +63,37 @@ final class SnoozeSpotTests: XCTestCase {
         XCTAssertNil(context.exception)
         let out = try XCTUnwrap(context.evaluateScript("JSON.stringify(out)")?.toString())
         XCTAssertEqual(out, #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00","date":true,"pick":"frame=\ntitle=A tab"}"#)
+    }
+
+    private func typed(_ text: String) throws -> [TextBlock] {
+        let file = Repo.root.appendingPathComponent("spots/snooze.spot/snooze.js")
+        let context = try XCTUnwrap(JSContext())
+        context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
+        context.evaluateScript("""
+        var openspot = { call: (words) => ({ stdout: { "2h": "item=2026-11-18 16:20\\ntime=true\\n", "next christmas": "item=2026-12-25\\ntime=false\\n", "monday": "item=2026-11-16\\ntime=false\\n" }[words[2]] || "" }) }
+        """)
+        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
+        let text = try XCTUnwrap(context.evaluateScript("written(sheet(new Date(2026, 10, 18, 14, 20), \(defaults), '', '\(text)'))")?.toString())
+        XCTAssertNil(context.exception)
+        return TextBlock.blocks(in: text).filter { $0.value("parent") == "tiles" }
+    }
+
+    func testATypedTimeIsTheFirstTileAndADayWithNoTimeTakesTheMorning() throws {
+        let hours = try typed("2h")
+        let christmas = try typed("next christmas")
+
+        XCTAssertEqual(hours.first?.value("item")?.prefix(16), "2026-11-18T16:20")
+        XCTAssertEqual(hours.first?.value("title"), "Today")
+        XCTAssertEqual(hours.first?.value("detail"), "16:20")
+        XCTAssertEqual(christmas.first?.value("item")?.prefix(16), "2026-12-25T08:00")
+        XCTAssertEqual(christmas.first?.value("title"), "Dec 25")
+    }
+
+    func testTypedWordsKeepOnlyTheTilesTheyNameAndATimeGoneByShowsNoTile() throws {
+        XCTAssertEqual(try typed("tom").compactMap { $0.value("title") }, ["Tomorrow"])
+        XCTAssertEqual(try typed("monday").count, 0)
+        XCTAssertEqual(try typed("xyz").count, 0)
+        XCTAssertEqual(try typed("").count, 9)
     }
 
     func testReturnOnSnoozeTabOpensItsListAndItsKeysSnoozeOrOpenAll() throws {

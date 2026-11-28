@@ -86,7 +86,7 @@ grid = false
 search = false
 
 [[spots]]
-id = "openspot/snooze"
+id = "snooze"
 grid = false
 search = false
 

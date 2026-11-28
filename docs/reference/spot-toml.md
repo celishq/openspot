@@ -126,7 +126,7 @@ An input, an output or a value of an event takes a type alone, such as `url = "u
 ## [bindings]
 
 `name = { spot = "<id>" }` names one spot that your spot runs or listens to, such as
-`picker = { spot = "openspot/snooze" }`. A name holds no space and no dot.
+`picker = { spot = "snooze" }`. A name holds no space and no dot.
 
 ## [events.\<name\>]
 

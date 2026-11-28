@@ -37,7 +37,7 @@ inputs.url = { type = "url", required = true, description = "The page to open ag
 inputs.title = "text"
 
 [bindings]
-picker = { spot = "openspot/snooze" }
+picker = { spot = "snooze" }
 
 [on]
 "sheet.open" = true

@@ -1,0 +1,3 @@
+Picks a time for later. Its tiles offer In an Hour, Later, Evening, Tomorrow, Weekend, Next Week, In a Month, Someday and Pick Date, each with the time it stands for. Or type a time, such as `2h`, `1h30`, `fri 9am`, `251226`, `next christmas` or `morgen 15:00` in a language of your Mac, and press Return on the first tile, which shows when it comes. A day with no time comes at your morning.
+
+Its Settings set the morning, the evening, how long Later waits and which day starts the weekend. Another spot asks it for a time through its `pick` action, as [Use another spot](../../docs/connect/other-spots.md) shows.

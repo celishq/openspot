@@ -1,7 +1,7 @@
 # Use another spot
 
 You'll build Remind me, which asks when to remind you and then does. It doesn't draw its own time picker. It borrows
-Snooze, one of Openspot's own spots.
+Snooze, a spot that comes with Openspot.
 
 ## Make the spot
 
@@ -13,7 +13,7 @@ icon = "bell"
 uses = ["timer"]
 
 [bindings]
-picker = { spot = "openspot/snooze" }
+picker = { spot = "snooze" }
 
 [actions.remind]
 inputs.words = { type = "text", required = true }
@@ -40,7 +40,7 @@ message says Look at this again.
 ## How it works
 
 `[bindings]` gives another spot a name in your spot, here `picker`. People approve each binding when they add your
-spot. Openspot's own spots have ids such as `openspot/snooze`. Any other spot's id is the name of its folder.
+spot. A spot's id is the name of its folder, such as `snooze`, and the spots of the app have ids such as `openspot/timeline`.
 
 `openspot run picker.pick` runs the action `pick` of Snooze and waits. Its tiles show over your sheet. When people
 pick one, it prints the time:
@@ -63,7 +63,7 @@ The `case $?` line reads how the run ended:
 To see what you can run, print a spot's actions with their inputs and outputs:
 
 ```text
-openspot spot actions openspot/snooze
+openspot spot actions snooze
 ```
 
 ## Tell other spots what happened

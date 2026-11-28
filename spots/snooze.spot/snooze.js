@@ -78,12 +78,32 @@ function words(date, now) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
+/** The moment that typed words name, as `openspot date read` reads them, at the morning of the person for a day with
+ * no time, or nil when they name no moment still to come. */
+function typed(text, now, choices) {
+  const words = text.trim()
+  if (!words) return null
+  const found = /^item=(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/m.exec(openspot.call(["date", "read", words]).stdout || "")
+  if (!found) return null
+  const [year, month, day] = [Number(found[1]), Number(found[2]) - 1, Number(found[3])]
+  const moment = found[4] === undefined ? new Date(year, month, day, ...choices.morning) : new Date(year, month, day, Number(found[4]), Number(found[5]))
+  return moment > now ? moment : null
+}
+
 /** The sheet: a grid of tiles, three in a row, each with its icon, its title and the time it stands for, under a title
- * when one is given. Pick Date opens the page where the person types a time. */
-function sheet(now, choices, title) {
+ * when one is given. Pick Date opens the page where the person types a time. Typed text keeps the tiles whose title
+ * holds it, after a first tile of the moment it names. */
+function sheet(now, choices, title, text = "") {
   const moments = times(now, choices)
   const blocks = [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }]
+  const query = text.trim().toLowerCase()
+  const moment = typed(text, now, choices)
+  const shown = new Set(Object.values(moments).map(iso))
+  if (moment && !shown.has(iso(moment))) {
+    blocks.push({ item: iso(moment), parent: "tiles", title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" })
+  }
   for (const [id, title, icon, none] of tiles) {
+    if (query && !title.toLowerCase().includes(query)) continue
     const moment = moments[id]
     const tile = { item: id, parent: "tiles", title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
     if (id === "date") tile.route = "date"
@@ -138,15 +158,21 @@ function hours(route, now, choices) {
   return blocks
 }
 
-/** Shows the sheet or a page of Pick Date; pick shows the sheet under the title of what is snoozed; at gives the moment
- * of a tile as `until` with no sheet; a press of a tile, or of a part of a picked day, gives its moment or `someday` as
- * `until`. */
+/** Shows the sheet or a page of Pick Date; typed text narrows the sheet and names a moment of its own; pick shows the
+ * sheet under the title of what is snoozed; at gives the moment of a tile as `until` with no sheet; a press of a tile, or
+ * of a part of a picked day, gives its moment or `someday` as `until`. */
 export default {
   async show({ route = "" }, env) {
     const now = new Date()
     if (route === "date") return days(now, choices(env.settings))
     if (route.startsWith("date/")) return hours(route, now, choices(env.settings))
     return sheet(now, choices(env.settings))
+  },
+  async "sheet.text"({ value = "", route = "" }, env) {
+    const now = new Date()
+    if (route === "date") return days(now, choices(env.settings))
+    if (route.startsWith("date/")) return hours(route, now, choices(env.settings))
+    return sheet(now, choices(env.settings), "", value)
   },
   async pick({ title }, env) {
     return sheet(new Date(), choices(env.settings), title)
