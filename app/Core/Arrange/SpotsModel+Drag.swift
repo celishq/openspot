@@ -129,6 +129,7 @@ extension SpotsModel {
     public func gridScrolled(to offset: CGFloat) {
         guard gridScroll != offset else { return }
         gridScroll = offset
+        if menuSession != nil, menuScroll != offset { menuScroll = offset }
         if tip != nil { tip = nil }
     }
 

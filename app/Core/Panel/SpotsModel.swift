@@ -256,6 +256,7 @@ public final class SpotsModel {
             }
             let isGrown = menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
+            if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
             takeShade()
             guard menuSession == nil else { return }
             if menuFrame != nil { menuFrame = nil }
@@ -326,6 +327,7 @@ public final class SpotsModel {
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: GridCell?
     @ObservationIgnored public internal(set) var gridScroll: CGFloat = 0
+    var menuScroll: CGFloat = 0
     public internal(set) var cardScroll: CGFloat = 0
     @ObservationIgnored var dragWait: Task<Void, Never>?
     @ObservationIgnored var pointerMove: CGSize?

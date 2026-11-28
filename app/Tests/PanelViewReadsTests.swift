@@ -115,14 +115,36 @@ final class PanelViewReadsTests: XCTestCase {
     }
     func testTheActionsMenuOfTheGridTakesTheSelectedCardsFrameAndNoCardWhileASheetShows() async throws {
         let cards = try await showTwoCards()
-        model.gridScrolled(to: 30)
         let placement = try XCTUnwrap(model.placements.first { $0.index == cards.list })
-        let origin = SpotTokens.gridOrigin(scrollOffset: 30)
+        let origin = SpotTokens.gridOrigin(scrollOffset: 0)
 
         XCTAssertEqual(model.menuCardFrame, placement.rect.offsetBy(dx: origin.x, dy: origin.y))
 
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
         XCTAssertNil(model.menuCardFrame)
+    }
+    func testAScrollTellsTheReaderOfTheMenusCardFrameOnlyWhileTheMenuShows() async throws {
+        try TestSpot(toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[on]\n\"sheet.open\" = true", body: ":").write(to: spots.spotFile("weather"))
+        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "weather") }
+        await model.reload()
+        model.isShown = true
+        let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selected = index
+        let placement = try XCTUnwrap(model.placements.first { $0.index == index })
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.menuCardFrame } onChange: { changed = true }
+        model.gridScrolled(to: 10)
+        XCTAssertFalse(changed)
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertTrue(model.isMenuOpen)
+        changed = false
+        withObservationTracking { _ = model.menuCardFrame } onChange: { changed = true }
+        model.gridScrolled(to: 40)
+
+        XCTAssertTrue(changed)
+        let origin = SpotTokens.gridOrigin(scrollOffset: 40)
+        XCTAssertEqual(model.menuCardFrame, placement.rect.offsetBy(dx: origin.x, dy: origin.y))
     }
 }

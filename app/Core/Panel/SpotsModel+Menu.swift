@@ -63,7 +63,7 @@ extension SpotsModel {
 
     public var menuCardFrame: CGRect? {
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
-        let origin = SpotTokens.gridOrigin(scrollOffset: gridScroll)
+        let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
         return placement.rect.offsetBy(dx: origin.x, dy: origin.y)
     }
 
