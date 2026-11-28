@@ -66,34 +66,30 @@ final class RecentsSpotTests: SampleSpotsCase {
             ("opened.txt", downloads, 3600, 3600, 70),
             ("added.png", desktop, 300, 300, nil),
             ("changed.md", downloads, 7200, 130, nil),
-            ("gone.txt", downloads, 10, 10, nil),
             ("fresh.zip", downloads, 30, 30, nil),
             ("old.pdf", desktop, 864_000, 864_000, nil)
         ]
-        let stamp = DateFormatter()
-        stamp.locale = Locale(identifier: "en_US_POSIX")
-        stamp.timeZone = TimeZone(identifier: "UTC")
-        stamp.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
-        let line = { (age: Double?) in age.map { stamp.string(from: Date(timeIntervalSinceNow: -$0)) } ?? "" }
-        var answers = ""
-        for file in ages {
-            try FileManager.default.createDirectory(at: file.folder, withIntermediateDirectories: true)
-            let url = file.folder.appendingPathComponent(file.name)
-            FileManager.default.createFile(atPath: url.path, contents: Data())
-            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -file.born), .modificationDate: Date(timeIntervalSinceNow: -file.changed)], ofItemAtPath: url.path)
-            answers += file.name == "gone.txt" ? "  */gone.txt) echo 'could not find it' >&2 ;;\n" : "  */\(file.name)) [ -z \"$sep\" ] || printf '\\0'; printf '%s' '\(line(file.used))'; sep=1 ;;\n"
-        }
+        try files(ages, in: home)
         FileManager.default.createFile(atPath: downloads.appendingPathComponent(".DS_Store").path, contents: Data())
-        try "#!/bin/sh\nsep=\nfor file in \"$@\"; do\ncase \"$file\" in\n\(answers)esac\ndone\n".writeScript(to: home.appendingPathComponent("tools/mdls"))
 
         let all = try run("recents", ["show"], input: watched, home: home, output: true)
         let found = try run("recents", ["sheet.text"], input: "input.value=CHANGED\n" + watched, home: home, output: true)
 
-        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "gone.txt", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
-        XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
+        XCTAssertEqual(lines("title", in: all), ["Show in Finder", "Copy path", "fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
+        XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
         XCTAssertEqual(lines("shortcut", in: all), ["cmd+r", "cmd+shift+c"])
-        XCTAssertEqual(lines("file", in: all).first, downloads.appendingPathComponent("gone.txt").path)
+        XCTAssertEqual(lines("file", in: all).first, downloads.appendingPathComponent("fresh.zip").path)
         XCTAssertEqual(lines("title", in: found), ["Show in Finder", "Copy path", "changed.md"])
+    }
+
+    func testRecentsListsNoOpenedDateWhenSpotlightMissesAFile() throws {
+        let home = try temporaryFolder()
+        let downloads = home.appendingPathComponent("Downloads")
+        try files([("opened.txt", downloads, 3600, 3600, 70), ("gone.txt", downloads, 10, 10, nil)], in: home, gone: "gone.txt")
+
+        let all = try run("recents", ["show"], input: "setting.folders=\(downloads.path)\n", home: home, output: true)
+
+        XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Added 1 h ago · ~/Downloads"])
     }
 
     func testRecentsPastesTheFileOfAChip() throws {
@@ -132,6 +128,23 @@ final class RecentsSpotTests: SampleSpotsCase {
 
             XCTAssertEqual(said, "clipboard copy \(newest.path)\nclipboard paste\n", newest.lastPathComponent)
         }
+    }
+
+    private func files(_ ages: [(name: String, folder: URL, born: Double, changed: Double, used: Double?)], in home: URL, gone: String? = nil) throws {
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.timeZone = TimeZone(identifier: "UTC")
+        stamp.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        var answers = ""
+        for file in ages {
+            try FileManager.default.createDirectory(at: file.folder, withIntermediateDirectories: true)
+            let url = file.folder.appendingPathComponent(file.name)
+            FileManager.default.createFile(atPath: url.path, contents: Data())
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -file.born), .modificationDate: Date(timeIntervalSinceNow: -file.changed)], ofItemAtPath: url.path)
+            let used = file.used.map { stamp.string(from: Date(timeIntervalSinceNow: -$0)) } ?? ""
+            answers += file.name == gone ? "  */\(file.name)) echo 'could not find it' >&2 ;;\n" : "  */\(file.name)) [ -z \"$sep\" ] || printf '\\0'; printf '%s' '\(used)'; sep=1 ;;\n"
+        }
+        try "#!/bin/sh\nsep=\nfor file in \"$@\"; do\ncase \"$file\" in\n\(answers)esac\ndone\n".writeScript(to: home.appendingPathComponent("tools/mdls"))
     }
 
     private func lines(_ key: String, in text: String) -> [String] {

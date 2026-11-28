@@ -46,20 +46,12 @@ END
 }
 
 # Prints the last time you opened each file whose path comes on stdin, one line each, empty when Spotlight has none. It
-# reads them in one call, and file by file when that call gave a line too few, such as for a file gone since.
+# reads them in one call, and gives none when that call missed a file, such as one gone since, so no line is out of place.
 used() {
   paths=$(cat)
-  count=$(printf '%s\n' "$paths" | wc -l)
   dates=$(printf '%s\n' "$paths" | tr '\n' '\0' | xargs -0 mdls -raw -nullMarker '' -name kMDItemLastUsedDate 2>/dev/null | tr '\0' '\n'; echo x)
   dates=${dates%x}
-  if [ "$(printf '%s\n' "$dates" | wc -l)" -eq "$count" ]; then
-    printf '%s\n' "$dates"
-  else
-    printf '%s\n' "$paths" | while IFS= read -r path; do
-      mdls -raw -nullMarker '' -name kMDItemLastUsedDate "$path" 2>/dev/null
-      echo
-    done
-  fi
+  [ "$(printf '%s\n' "$dates" | wc -l)" -eq "$(printf '%s\n' "$paths" | wc -l)" ] && printf '%s\n' "$dates"
 }
 
 # Prints the 200 entries with the latest arrival or change, newest first.
