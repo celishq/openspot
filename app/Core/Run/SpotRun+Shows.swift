@@ -42,10 +42,10 @@ extension SpotRun {
     public func search(_ text: String) {
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
         if list.search == .local { return find(text) }
-        let isInline = spot.mode == .inline
-        guard list.search(text, narrows: !isInline), list.search == .script else { return }
+        let answersAtOnce = spot.mode == .inline || script.keepsState
+        guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
         if let older = running(Self.searchKey) { stop(older) }
-        if isInline || script.keepsState { return ask() }
+        if answersAtOnce { return ask() }
         after(Self.textPause, key: Self.searchKey) { [weak self] in self?.ask() }
     }
 
