@@ -158,6 +158,16 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertTrue(lines("toasts").allSatisfy { !$0.contains("lid") })
     }
 
+    func testTheCardShowsAHoldAsSoonAsItStarts() async throws {
+        runs.quit()
+        runs = SpotRuns(environment: environment, clock: FakeClock().value, stopPause: 0.2)
+        let sheet = try sheet()
+
+        try await pick("0", in: sheet)
+
+        try await wait("the card") { sheet.shownState.subtitle == "Until off" }
+    }
+
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {
         let sheet = try sheet()
 
