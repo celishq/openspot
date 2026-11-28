@@ -205,6 +205,20 @@ public final class SettingsBook {
         await set(row, to: String(isOn))
     }
 
+    public func paths(of row: SettingRow) -> [String] {
+        value(of: row).paths
+    }
+
+    public func add(_ path: String, to row: SettingRow) async {
+        let paths = paths(of: row)
+        guard !paths.contains(path) else { return }
+        await set(row, to: (paths + [path]).joined(separator: "\n"))
+    }
+
+    public func remove(_ path: String, from row: SettingRow) async {
+        await set(row, to: paths(of: row).filter { $0 != path }.joined(separator: "\n"))
+    }
+
     public func remove(_ row: SettingRow) async {
         pending[row.item] = ""
         await run(SettingCall.removing(row.spot, row.key), as: "setting remove")

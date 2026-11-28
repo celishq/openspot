@@ -24,22 +24,11 @@ final class LinksSpotTests: RepoSpotsCase {
         for (script, arguments, fix, message) in [
             ("windows.sh", ["left"], accessibility, refusal + "\n")
         ] {
-            let process = Process()
-            let out = Pipe()
-            let errors = Pipe()
-            process.executableURL = spots.appendingPathComponent(script.inSpotFolder)
-            process.arguments = arguments
-            process.environment = ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path, "OPENSPOT_DATA": folder.path]
-            process.standardOutput = out
-            process.standardError = errors
-            try process.run()
-            process.waitUntilExit()
-            let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            let said = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            let ran = try runSpot(spots.appendingPathComponent(script.inSpotFolder), arguments, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path, "OPENSPOT_DATA": folder.path])
 
-            XCTAssertEqual(process.terminationStatus, 1, script)
-            XCTAssertEqual(text, fix, script)
-            XCTAssertEqual(said, message, script)
+            XCTAssertEqual(ran.code, 1, script)
+            XCTAssertEqual(ran.output, fix, script)
+            XCTAssertEqual(ran.errors, message, script)
         }
     }
 

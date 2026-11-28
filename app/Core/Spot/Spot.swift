@@ -58,12 +58,13 @@ public struct Spot: Equatable, Sendable {
         starts: SpotStart? = nil
     ) {
         let isAttachmentSource = uses.contains(.attachment)
+        let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
-            isFound: isFound && !isAttachmentSource, isAttachmentSource: isAttachmentSource, order: order,
+            isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnGrid: isOnGrid && !isAttachmentSource, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
+            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords, sample: sample,
             editsSpots: editsSpots, starts: starts
         ))
@@ -301,6 +302,14 @@ public struct Spot: Equatable, Sendable {
 
     public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
         self.triggers.opens(over: front) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
+    }
+
+    public var isCard: Bool {
+        Self.isCard(uses: self.uses, triggers: self.triggers)
+    }
+
+    static func isCard(uses: Set<SpotUse>, triggers: Manifest.Triggers) -> Bool {
+        !uses.contains(.attachment) || triggers.opensSheet
     }
 
     public func takes(_ value: AttachmentValue) -> Bool {

@@ -44,6 +44,26 @@ class RepoSpotsCase: XCTestCase {
         }
     }
 
+    func runSpot(_ script: URL, _ arguments: [String], input: String = "", environment: [String: String]) throws -> (code: Int32, output: String, errors: String) {
+        let process = Process()
+        let out = Pipe()
+        let errors = Pipe()
+        let stdin = Pipe()
+        process.executableURL = script
+        process.arguments = arguments
+        process.environment = environment
+        process.standardInput = stdin
+        process.standardOutput = out
+        process.standardError = errors
+        try process.run()
+        stdin.fileHandleForWriting.write(Data(input.utf8))
+        try stdin.fileHandleForWriting.close()
+        let output = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let said = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        return (process.terminationStatus, output, said)
+    }
+
     func windowCall(_ slot: String) throws -> String {
         let folder = try temporaryFolder()
         try "#!/bin/sh\nprintf '%s\\n' \"$@\"\n".writeScript(to: folder.appendingPathComponent("openspot"))

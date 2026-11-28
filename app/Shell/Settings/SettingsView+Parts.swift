@@ -47,6 +47,21 @@ extension SettingsView {
     }
 
     func settingLine(_ row: SettingRow) -> some View {
+        Group {
+            if row.kind == .files {
+                VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
+                    titled(row.title, row.detail ?? "")
+                    SettingsFolderTable(row: row, book: book)
+                }
+            } else {
+                valueLine(row)
+            }
+        }
+        .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
+        .id(row.item)
+    }
+
+    private func valueLine(_ row: SettingRow) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
             titled(row.title, row.detail ?? "")
             Spacer(minLength: SpotTokens.settingsValueGap)
@@ -59,7 +74,8 @@ extension SettingsView {
                     .labelsHidden()
                     .controlSize(.small)
             case .field, .text:
-                TextField("Not set", text: draft(row))
+                TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
+                    .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .frame(width: SpotTokens.settingsFieldWidth)
                     .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
@@ -85,8 +101,6 @@ extension SettingsView {
                 Text(book.value(of: row).word).foregroundStyle(.secondary)
             }
         }
-        .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
-        .id(row.item)
     }
 
     private func draft(_ row: SettingRow, blank: Bool = false) -> Binding<String> {
