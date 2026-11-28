@@ -104,12 +104,7 @@ final class SpotsPanel: NSPanel {
         desktopRead?.cancel()
         desktopRead = Task { @MainActor [weak self] in
             guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
-            withAnimation(SpotMotion.fade(isShown: true), completionCriteria: .logicallyComplete) {
-                place.desktop = picture
-            } completion: { [weak self] in
-                guard self?.place.desktop?.screen == picture.screen else { return }
-                self?.place.coversDesktop = true
-            }
+            withAnimation(SpotMotion.fade(isShown: true)) { place.desktop = picture }
         }
     }
 
@@ -185,7 +180,6 @@ final class SpotsPanel: NSPanel {
             desktopRead?.cancel()
             desktopRead = nil
             place.desktop = nil
-            place.coversDesktop = false
             resize(to: rest)
         }
     }

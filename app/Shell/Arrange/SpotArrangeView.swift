@@ -7,18 +7,11 @@ struct SpotArrangeView: View {
     let model: SpotsModel
     let size: CGSize
     let panelOrigin: CGPoint
-    var drawsCover = true
     var desktop: DesktopPicture?
-    var coversDesktop = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if drawsCover, !coversDesktop {
-                SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
-                    .allowsHitTesting(false)
-            }
             SpotTheme.arrangeCover
-                .opacity(coversDesktop ? MotionTokens.hiddenOpacity : 1)
                 .contentShape(Rectangle())
             if let desktop {
                 Image(decorative: desktop.image, scale: 1)

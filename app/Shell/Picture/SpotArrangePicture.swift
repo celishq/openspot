@@ -26,7 +26,7 @@ enum SpotArrangePicture {
             let picture = ZStack(alignment: .topLeading) {
                 SpotWallpaper(seed: seed)
                 SpotWallpaper.blurred(seed: seed, size: screen)
-                SpotArrangeView(model: model, size: screen, panelOrigin: origin, drawsCover: false)
+                SpotArrangeView(model: model, size: screen, panelOrigin: origin)
                 SpotsView(model: model)
                     .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
                     .offset(x: origin.x, y: origin.y)

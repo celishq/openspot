@@ -33,12 +33,14 @@ private struct ScreenBackdropView: View {
 
     var body: some View {
         ZStack {
-            switch SpotTokens.backdrop.style {
-            case .blur: SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
-            case .tint: SpotTheme.backdropTint
-            case .veil:
-                SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
-                SpotTheme.backdropTint
+            if !model.isArranging {
+                switch SpotTokens.backdrop.style {
+                case .blur: SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
+                case .tint: SpotTheme.backdropTint
+                case .veil:
+                    SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
+                    SpotTheme.backdropTint
+                }
             }
         }
         .modifier(SpotShownFade(isShown: model.isShown))
