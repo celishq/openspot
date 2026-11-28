@@ -45,7 +45,7 @@ extension SpotRun {
         let isInline = spot.mode == .inline
         guard list.search(text, narrows: !isInline), list.search == .script else { return }
         if let older = running(Self.searchKey) { stop(older) }
-        if isInline { return ask() }
+        if isInline || script.keepsState { return ask() }
         after(Self.textPause, key: Self.searchKey) { [weak self] in self?.ask() }
     }
 

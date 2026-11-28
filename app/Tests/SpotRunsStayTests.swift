@@ -359,6 +359,20 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertEqual(log().count, 1)
     }
 
+    func testASearchReachesAStayingScriptWithNoPause() async throws {
+        runs.quit()
+        runs = SpotRuns(clock: FakeClock().value, stopPause: 0.2)
+        try staying(toml: "stay = true\n[on]\n\"sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.search("rep")
+
+        try await wait("the search") { self.reads() == ["arg=show", "arg=sheet.text\ninput.value=rep"] }
+    }
+
     private var answering: String {
         """
         while IFS= read -r line; do
