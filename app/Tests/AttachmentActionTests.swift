@@ -194,6 +194,45 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertTrue(spot.chipActions.contains { $0.fits(AttachmentValue(files: FileKinds(["/a/b.pdf"]))) })
     }
 
+    private func takes(_ extra: String) async throws -> Spot {
+        try actionSpot("later", title: "Later", actions: [("keep", "Keep", "offers = ['attachments']\n\(extra)")])
+        await open()
+        return try XCTUnwrap(model.sheets["later"]?.spot)
+    }
+
+    private func image(_ name: String = "/a/shot.png") -> AttachmentValue {
+        AttachmentValue(files: FileKinds([name]))
+    }
+
+    func testAnActionThatTakesImagesFitsOnlyAnImage() async throws {
+        let spot = try await takes("takes = ['image']\ninputs.value = { type = 'attachment', required = true }")
+
+        XCTAssertTrue(spot.offers(image()))
+        XCTAssertFalse(spot.offers(image("/a/notes.pdf")))
+        XCTAssertFalse(spot.offers(AttachmentValue(text: "words")))
+    }
+
+    func testAFileInputTakesEveryFileTypeAndATakesNarrowsIt() async throws {
+        let any = try await takes("inputs.file = { type = 'file', required = true }")
+        XCTAssertTrue(any.offers(image()))
+        XCTAssertTrue(any.offers(AttachmentValue(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+
+        let spots = try await takes("takes = ['spot']\ninputs.file = { type = 'file', required = true }")
+        XCTAssertFalse(spots.offers(image()))
+        XCTAssertTrue(spots.offers(AttachmentValue(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+    }
+
+    func testATextInputTakesNoLinkAndNoColourUnlessItSaysSo() async throws {
+        let text = try await takes("inputs.text = { type = 'text', required = true }")
+        XCTAssertTrue(text.offers(AttachmentValue(text: "words")))
+        XCTAssertFalse(text.offers(AttachmentValue(text: "#ff8800")))
+        XCTAssertFalse(text.offers(AttachmentValue(url: pull)))
+
+        let colors = try await takes("takes = ['color']\ninputs.text = { type = 'text', required = true }")
+        XCTAssertTrue(colors.offers(AttachmentValue(text: "#ff8800")))
+        XCTAssertFalse(colors.offers(AttachmentValue(text: "words")))
+    }
+
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
         try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
         case "$1" in

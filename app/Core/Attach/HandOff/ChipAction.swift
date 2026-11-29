@@ -9,12 +9,16 @@ struct ChipAction: Equatable, Sendable {
     let confirm: String?
     let keepsPanel: Bool
     private let input: Manifest.Parameter
+    private let types: [AttachmentValue.ContentType]
     private let takesTitle: Bool
     private let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String, takes kind: AttachmentValue.Kind) {
         let required = action.inputs.filter(\.isRequired)
         guard let title = action.title, required.count == 1, let input = required.first, Self.type(input.type, takes: kind) else { return nil }
+        let types = (action.takes ?? Self.types(of: input.type)).filter { $0.kind == kind }
+        guard !types.isEmpty else { return nil }
+        self.types = types
         name = action.id
         self.kind = kind
         self.title = title
@@ -37,6 +41,7 @@ struct ChipAction: Equatable, Sendable {
         confirm = nil
         keepsPanel = false
         self.input = input
+        types = [.file]
         takesTitle = false
         drop = kinds
     }
@@ -50,7 +55,7 @@ struct ChipAction: Equatable, Sendable {
     }
 
     func fits(_ value: AttachmentValue) -> Bool {
-        guard value.kind == kind else { return false }
+        guard value.kind == kind, types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
@@ -61,6 +66,15 @@ struct ChipAction: Equatable, Sendable {
     }
 
     private static let title = "title"
+
+    private static func types(of type: ValueType) -> [AttachmentValue.ContentType] {
+        switch type.kind {
+        case .url: [.link]
+        case .text: [.text]
+        case .file: [.file]
+        default: AttachmentValue.ContentType.allCases
+        }
+    }
 
     private static func type(_ type: ValueType, takes kind: AttachmentValue.Kind) -> Bool {
         if type.kind == .attachment { return !type.isList }
