@@ -125,7 +125,7 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testAnActionThatAsksWithAFormOpensTheSpotInThePanel() async throws {
+    func testAnActionThatAsksWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
         try await floatList()
         let rename = try XCTUnwrap(model.sheets["list"]?.spot.frameActions.first { $0.id == "rename" })
         let entry = try XCTUnwrap(model.cards.first { $0.id == "list" })
@@ -133,7 +133,7 @@ final class SpotFloatTests: XCTestCase {
         model.run(rename, on: (entry, model.sheets["list"]?.list.selectedItem), in: .float)
 
         XCTAssertEqual(host.shows, 1)
-        try await wait("the sheet in the panel") { model.openSheetID == "list" }
+        try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
     }
 
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {

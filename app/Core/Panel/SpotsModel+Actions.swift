@@ -106,9 +106,12 @@ extension SpotsModel {
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {
-            let asks = (try? target.entry.spot.action(action.callName))?.lacksInput == true || action.confirm != nil
+            let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
+            let asks = declared != nil || action.confirm != nil
             if asks, place == .window {
                 toast(.failure("\(action.title) asks with a form or a second press, which a window does not show yet."))
+            } else if let declared, action.confirm == nil {
+                showInPanel(declared, of: action, on: target)
             } else if asks {
                 press(target.entry.id)
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
@@ -117,7 +120,7 @@ extension SpotsModel {
                     if place == .window {
                         toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
                     } else {
-                        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
+                        showInPanel(form, of: action, on: target)
                     }
                 }
             } else {
@@ -142,6 +145,10 @@ extension SpotsModel {
             hidePanel(after: action.after)
             perform(action, on: target)
         }
+    }
+
+    func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
+        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
     func hidePanel(after: CommandAction.After) {

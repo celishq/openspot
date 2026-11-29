@@ -399,7 +399,7 @@ extension SpotsModel {
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
-                    case .float: afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: press, on: (entry, item), prefill: "") }
+                    case .float: showInPanel(form, of: press, on: (entry, item))
                     case .panel: if isShown { show(.form(form), of: press, on: (entry, item), prefill: "") }
                     }
                 }
