@@ -5,6 +5,7 @@ struct SpotFloatView: View {
     let model: SpotsModel
     let id: String
     var fills = false
+    var isHung = false
     let onSize: (CGSize) -> Void
 
     private var place: SheetPlace {
@@ -80,7 +81,7 @@ struct SpotFloatView: View {
                 .modifier(SpotFileDragSource(items: run.list.shown, hasFiles: run.list.hasFiles, onDrop: { model.dragOut($0, of: id) }))
             SpotSheetTitle(title: entry.shownState.title, subtitle: entry.shownState.subtitle)
             Spacer(minLength: 0)
-            SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) }
+            if !isHung { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
         }
     }
 
