@@ -52,13 +52,15 @@ final class FailureEntryTests: PanelCase {
         XCTAssertEqual(found.first?.values("tag"), ["failure"])
         XCTAssertTrue(found.first?.value("text")?.contains("exit 127") == true, found.first?.value("text") ?? "")
         XCTAssertTrue(found.first?.value("text")?.contains("stderr:\njq: command not found") == true)
+        XCTAssertEqual(PeekAct.actions(of: Array(found.dropFirst())).map(\.title), ["Copy prompt for AI", "Edit"])
+        XCTAssertEqual(found.dropFirst().flatMap { $0.values("action") }, ["spot prompt broken", "spot edit broken"])
         let plain = try await listed([])
         let about = try await listed(["--about", "broken"])
         clock.advance(by: 7200)
         let folded = try await listed(["--fold", "1h"])
         XCTAssertFalse(plain.contains { $0.value("spot") == "broken" })
         XCTAssertFalse(folded.contains { $0.value("spot") == "broken" || $0.value("count") != nil })
-        XCTAssertEqual(about.map { $0.value("title") }, ["Broken failed"])
+        XCTAssertEqual(about.filter { $0.value("item") != nil }.map { $0.value("title") }, ["Broken failed"])
     }
 
     func testAShowThatPrintsNothingButStderrFails() async throws {
