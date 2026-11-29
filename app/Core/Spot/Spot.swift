@@ -14,8 +14,6 @@ public struct Spot: Equatable, Sendable {
         }
     }
 
-    public static let newKey = ActionKey(text: "cmd+n")
-
     @usableFromInline private(set) var header: Header
     public private(set) var kind: SpotKind
     public private(set) var pick: ItemPick
@@ -331,7 +329,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var newAction: CommandAction? {
-        frameActions.first { $0.scope == .spot && $0.key == Self.newKey }
+        frameActions.first { $0.scope == .spot && $0.key == CommandAction.newKey }
     }
 
     public func taking(_ output: Frame) -> Spot {
