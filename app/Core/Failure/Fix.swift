@@ -6,8 +6,8 @@ public enum Fix: Equatable, Sendable {
     case schedule(String)
     case unhide(HiddenRow)
 
-    var verb: String {
-        if case .unhide = self { "undo" } else { "fix" }
+    func sentence(pressing key: Shortcut) -> String {
+        if case .unhide = self { "Press `\(key.label)` to undo it." } else { "Press `\(key.label)` to fix it." }
     }
 
     public var title: String {

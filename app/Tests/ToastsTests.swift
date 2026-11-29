@@ -230,8 +230,8 @@ final class ToastsTests: XCTestCase {
     func testTheFixKeyPassesToTheNewestToastWithAFix() async throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
         var fixes: [String] = []
-        toasts.add(.failure("first"), press: { fixes.append("first") }, fixKey: key)
-        toasts.add(.failure("second"), press: { fixes.append("second") }, fixKey: key)
+        toasts.add(.failure("first", fix: .settings(.general)), press: { fixes.append("first") }, fixKey: key)
+        toasts.add(.failure("second", fix: .settings(.general)), press: { fixes.append("second") }, fixKey: key)
         XCTAssertEqual(toasts.queue.first?.lines, ToastLines("second", detail: "Press `\(key.label)` to fix it."))
 
         window.fixPress?()
@@ -250,7 +250,7 @@ final class ToastsTests: XCTestCase {
     func testAToastThatCoversAFailureTakesItsFixKeyUntilItLeaves() async throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
         var fixes = 0
-        toasts.add(.failure("failed"), press: { fixes += 1 }, fixKey: key)
+        toasts.add(.failure("failed", fix: .settings(.general)), press: { fixes += 1 }, fixKey: key)
         try await wait("the failure shows", until: { front?.hasPrefix("failed") == true })
         XCTAssertNotNil(window.fixPress)
 

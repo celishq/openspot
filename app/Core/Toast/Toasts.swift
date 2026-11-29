@@ -32,7 +32,7 @@ public final class Toasts {
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
         let held = isFront ? key.flatMap { holdFixKey(id, key: $0) } : nil
-        let sentence = held.map { "Press `\($0.label)` to \(note.fix?.verb ?? "fix") it." }
+        let sentence = held.flatMap { note.fix?.sentence(pressing: $0) }
         let lines = note.lines.adding(sentence)
         let mark = mark ?? ToastMark(of: note, from: nil)
         let toast = existing ?? Toast(id: id, note: note, lines: lines, mark: mark)

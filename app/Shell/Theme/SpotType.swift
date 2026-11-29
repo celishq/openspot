@@ -38,6 +38,10 @@ enum SpotType {
         Faces.font(part, of: faces.sizes)
     }
 
+    static func toastMark(_ side: CGFloat) -> Font {
+        Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
+    }
+
     static var titleSize: CGFloat { faces.sizes.title }
     static var detailSize: CGFloat { faces.sizes.detail }
     static var title: Font { faces.title }
@@ -70,10 +74,6 @@ enum SpotType {
     static let cornerFault = Font.system(size: 10, weight: .semibold)
     static let number = Font.system(size: 24, weight: .semibold, design: .rounded).monospacedDigit()
     static let lineGap: CGFloat = 1
-
-    static func toastMark(_ side: CGFloat) -> Font {
-        Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
-    }
     static let barLineGap: CGFloat = lineGap + 2
     static let ringValue = Font.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit()
     static var titleLine: CGFloat { faces.sizes.title + 3 }
