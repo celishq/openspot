@@ -76,7 +76,7 @@ extension SpotsModel {
         let isStill = !next.turn(by: step) && isCycling
         let read = next.selectedChip.flatMap { !$0.isRead && entry($0.source)?.spot.triggers.pick != nil ? $0 : nil }
         if let read { next.mark(read.source, .loading) }
-        settle(next, motion: isStill ? nil : .move)
+        settle(next, motion: isStill ? nil : .grow(isOpen: true))
         guard let read else { return }
         runs.pickAttachment(read.source, over: read.app) { [weak self] end in self?.endAttachment(of: read.source, end) }
     }
@@ -87,7 +87,7 @@ extension SpotsModel {
         let reading = next.chips.filter(\.isLoading).map(\.source)
         reading.forEach { next.mark($0, .unread) }
         next.leave()
-        settle(next, motion: .move)
+        settle(next, motion: .grow(isOpen: false))
         reading.forEach(runs.stopAttach)
     }
 
@@ -186,7 +186,7 @@ extension SpotsModel {
         next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)
         next.spread()
-        settle(next, motion: .move)
+        settle(next, motion: .grow(isOpen: true))
         return true
     }
 
