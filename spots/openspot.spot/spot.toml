@@ -61,7 +61,7 @@ uses = ["spots"]
 
 [scripts.icon.on]
 "sheet.open" = true
-drop = ["png", "jpg", "jpeg", "heic", "gif", "tiff", "svg", "pdf", "icns"]
+drop = ["image", "svg", "pdf", "icns"]
 
 [scripts.icon.actions.draw]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to draw" }

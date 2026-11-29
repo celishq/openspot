@@ -10,7 +10,10 @@ public struct DropKinds: Equatable, Sendable {
         let words = Set(words.map { $0.lowercased() })
         anyFile = words.contains("*")
         folders = words.contains("folder")
-        extensions = words.subtracting(["", "*", "folder"])
+        extensions = words.subtracting(["", "*", "folder"]).reduce(into: []) { endings, word in
+            let named = Subject.ContentType(rawValue: word)?.endings ?? []
+            endings.formUnion(named.isEmpty ? [word] : named)
+        }
         isDeclared = !words.isEmpty
     }
 

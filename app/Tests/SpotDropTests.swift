@@ -546,4 +546,12 @@ final class SpotDropTests: XCTestCase {
 
         try await wait("the read after the call") { self.log() == ["drop \(file)", "show"] }
     }
+
+    func testADropListTakesTheNameOfATypeForEachOfItsEndings() {
+        let kinds = DropKinds(["image", "svg"])
+
+        XCTAssertTrue(kinds.takes(path: "/a/shot.heic", kind: .file))
+        XCTAssertTrue(kinds.takes(path: "/a/logo.svg", kind: .file))
+        XCTAssertFalse(kinds.takes(path: "/a/clip.mov", kind: .file))
+    }
 }
