@@ -11,7 +11,7 @@ final class FakeToastWindow: ToastWindow {
 
     func measure(_ toast: Toast) -> CGSize {
         measured.append(toast.copy)
-        return CGSize(width: 100 + CGFloat(toast.words.count), height: 40)
+        return CGSize(width: 100 + CGFloat(toast.note.words.count), height: 40)
     }
 
     var reached: [CGFloat] = []

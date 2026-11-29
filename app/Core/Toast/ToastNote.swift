@@ -6,10 +6,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
 
     public let id: String?
     public let words: String
-    public let detail: String?
-    public let icon: Icon?
+    public let face: Face
     public let action: String?
-    public let tree: ViewTree?
     public let kind: ToastKind
     public let fix: Fix?
     private let source: Source?
@@ -17,12 +15,10 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil) {
         id = nil
         self.words = words
-        detail = nil
-        icon = nil
+        face = .message(ToastLines(words, detail: nil), icon: nil)
         self.kind = kind
         self.fix = fix
         action = nil
-        tree = nil
         source = nil
     }
 
@@ -65,13 +61,16 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         let id = head.value(Self.head) ?? ""
         self.id = id.isEmpty ? nil : id
         self.words = words
-        detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
-        icon = Icon(text: head.value("icon"))
+        let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
+        face = tree.map(Face.view) ?? .message(ToastLines(words, detail: detail), icon: Icon(text: head.value("icon")))
         action = head.value("action").flatMap { $0.isEmpty ? nil : $0 }
-        self.tree = tree
         kind = .confirm
         fix = nil
         self.source = source
+    }
+
+    public var lines: ToastLines {
+        if case .message(let lines, _) = face { lines } else { ToastLines(words, detail: nil) }
     }
 
     func hiding(_ values: FieldValues) -> ToastNote {

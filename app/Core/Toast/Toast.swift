@@ -7,34 +7,26 @@ import Observation
 public final class Toast: Identifiable {
     public let id: ToastID
     public internal(set) var note: ToastNote
-    public internal(set) var words: String
-    public internal(set) var title: String
-    public internal(set) var detail: String
-    public internal(set) var icon: Icon?
+    public internal(set) var lines: ToastLines
+    public internal(set) var mark: ToastMark
     @ObservationIgnored public internal(set) var size = CGSize.zero
     @ObservationIgnored var press: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored var fixKey: Shortcut?
-    @ObservationIgnored private var sentence: String?
 
-    public init(id: ToastID, note: ToastNote, adding sentence: String? = nil, icon: Icon? = nil) {
+    init(id: ToastID, note: ToastNote, lines: ToastLines, mark: ToastMark) {
         self.id = id
         self.note = note
-        self.sentence = sentence
-        self.icon = icon
-        (words, title, detail) = Self.lines(of: note, adding: sentence)
+        self.lines = lines
+        self.mark = mark
     }
 
-    func take(_ note: ToastNote, adding sentence: String?, icon: Icon?) {
-        let (words, title, detail) = Self.lines(of: note, adding: sentence)
-        self.sentence = sentence
+    func take(_ note: ToastNote, lines: ToastLines, mark: ToastMark) {
         if note != self.note { self.note = note }
-        if words != self.words { self.words = words }
-        if title != self.title { self.title = title }
-        if detail != self.detail { self.detail = detail }
-        if icon != self.icon { self.icon = icon }
+        if lines != self.lines { self.lines = lines }
+        if mark != self.mark { self.mark = mark }
     }
 
     public var copy: Toast {
-        Toast(id: id, note: note, adding: sentence, icon: icon)
+        Toast(id: id, note: note, lines: lines, mark: mark)
     }
 }

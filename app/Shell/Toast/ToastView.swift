@@ -5,7 +5,8 @@ struct ToastView: View {
     let toast: Toast
 
     var body: some View {
-        if let tree = toast.note.tree {
+        switch toast.note.face {
+        case .view(let tree):
             NodeTree(tree: tree, pictureTimes: [:])
                 .environment(\.spotSurfaceEdge, SurfaceEdge(radius: SpotTokens.toastRadius).inner(by: SpotTokens.toastPaddingY))
                 .environment(\.spotNode, NodeContext(variants: [.toast]))
@@ -13,18 +14,18 @@ struct ToastView: View {
                 .allowsHitTesting(false)
                 .padding(.horizontal, SpotTokens.toastMargin)
                 .padding(.vertical, SpotTokens.toastPaddingY)
-        } else {
+        case .message:
             HStack(spacing: SpotTokens.toastGlyphGap) {
                 mark
                     .font(SpotType.toastMark(side))
                     .modifier(SpotInk())
                     .frame(width: side, height: side)
                 VStack(alignment: .leading, spacing: SpotType.lineGap) {
-                    line(toast.title)
+                    line(toast.lines.title)
                         .font(SpotType.title)
                         .modifier(SpotInk())
-                    if !toast.detail.isEmpty {
-                        line(toast.detail)
+                    if !toast.lines.detail.isEmpty {
+                        line(toast.lines.detail)
                             .font(SpotType.detail)
                             .modifier(SpotSecondaryText())
                     }
@@ -37,18 +38,16 @@ struct ToastView: View {
     }
 
     private var side: CGFloat {
-        let text = toast.detail.isEmpty ? SpotType.titleLine : SpotType.titleLine + SpotType.lineGap + SpotType.detailLine
+        let text = toast.lines.detail.isEmpty ? SpotType.titleLine : SpotType.titleLine + SpotType.lineGap + SpotType.detailLine
         return text + 2 * (SpotTokens.toastPaddingY - SpotTokens.toastIconInset)
     }
 
     @ViewBuilder
     private var mark: some View {
-        if let icon = toast.icon {
-            NodeIcon(icon: icon, side: side)
-        } else if toast.note.kind == .work {
-            SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
-        } else if let symbol = toast.note.kind.symbol {
-            Image(systemName: symbol)
+        switch toast.mark {
+        case .icon(let icon): NodeIcon(icon: icon, side: side)
+        case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
+        case .symbol(let name): Image(systemName: name)
         }
     }
 

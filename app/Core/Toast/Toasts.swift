@@ -27,14 +27,16 @@ public final class Toasts {
         self.clock = clock
     }
 
-    public func add(_ note: ToastNote, spot: String = "", icon: Icon? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil) {
+    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil) {
         let id = ToastID(spot: spot, name: note.id.map(ToastID.Name.given) ?? .made(nextMade()))
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
         let held = isFront ? key.flatMap { holdFixKey(id, key: $0) } : nil
         let sentence = held.map { "Press `\($0.label)` to \(note.fix?.verb ?? "fix") it." }
-        let toast = existing ?? Toast(id: id, note: note, adding: sentence, icon: icon)
-        existing?.take(note, adding: sentence, icon: icon)
+        let lines = note.lines.adding(sentence)
+        let mark = mark ?? ToastMark(of: note, from: nil)
+        let toast = existing ?? Toast(id: id, note: note, lines: lines, mark: mark)
+        existing?.take(note, lines: lines, mark: mark)
         toast.press = press
         toast.fixKey = key
         toast.size = window?.measure(toast) ?? .zero

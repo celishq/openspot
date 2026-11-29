@@ -2,14 +2,8 @@ import Foundation
 
 extension SpotsModel {
     public func toast(_ note: ToastNote, of spot: String = "") {
-        toasts.add(note, spot: spot, icon: icon(of: note, from: spot), press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey)
+        toasts.add(note, spot: spot, mark: ToastMark(of: note, from: entry(spot)?.spot), press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey)
         host.toast(note, of: spot)
-    }
-
-    private func icon(of note: ToastNote, from id: String) -> Icon? {
-        guard let spot = entry(id)?.spot else { return note.icon }
-        if let icon = note.icon { return SpotFile.placed(icon, beside: spot.url) }
-        return note.kind == .confirm ? spot.icon ?? .symbol(spot.symbol) : nil
     }
 
     private func press(fixing note: ToastNote, of spot: String) -> @MainActor @Sendable () -> Void {

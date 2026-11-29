@@ -9,7 +9,7 @@ final class ToastIconTests: PanelCase {
 
         model.toast(ToastNote(words: "Uploaded"), of: "upload")
 
-        XCTAssertEqual(model.toasts.queue.first?.icon, .symbol("tray"))
+        XCTAssertEqual(model.toasts.queue.first?.mark, .icon(.symbol("tray")))
     }
 
     func testAToastKeepsItsOwnIcon() async throws {
@@ -18,7 +18,7 @@ final class ToastIconTests: PanelCase {
 
         model.toast(try ToastNote(.init(words: "Uploaded", icon: "📦")), of: "upload")
 
-        XCTAssertEqual(model.toasts.queue.first?.icon, .glyph("📦"))
+        XCTAssertEqual(model.toasts.queue.first?.mark, .icon(.glyph("📦")))
     }
 
     func testAPictureOfAToastIsAFileOfItsSpot() async throws {
@@ -27,21 +27,30 @@ final class ToastIconTests: PanelCase {
 
         model.toast(try ToastNote(.init(words: "Uploaded", icon: "box.png")), of: "upload")
 
-        XCTAssertEqual(model.toasts.queue.first?.icon, .image(spots.spotFile("upload").deletingLastPathComponent().appendingPathComponent("box.png").path))
+        XCTAssertEqual(model.toasts.queue.first?.mark, .icon(.image(spots.spotFile("upload").deletingLastPathComponent().appendingPathComponent("box.png").path)))
     }
 
-    func testAFailureShowsItsMarkInPlaceOfTheSpotsIcon() async throws {
+    func testAFailureShowsTheWarningInPlaceOfTheSpotsIcon() async throws {
         try script("upload", toml: "icon = 'tray'", "true")
         await model.reload()
 
         model.toast(.failure("Upload failed."), of: "upload")
 
-        XCTAssertNil(model.toasts.queue.first?.icon)
+        XCTAssertEqual(model.toasts.queue.first?.mark, .symbol("exclamationmark.triangle.fill"))
     }
 
-    func testAToastOfOpenspotItselfHasNoIcon() {
+    func testWorkShowsItsSpinnerInPlaceOfTheSpotsIcon() async throws {
+        try script("upload", toml: "icon = 'tray'", "true")
+        await model.reload()
+
+        model.toast(.work("Uploading."), of: "upload")
+
+        XCTAssertEqual(model.toasts.queue.first?.mark, .work)
+    }
+
+    func testAToastOfOpenspotItselfShowsTheCheck() {
         model.toast(ToastNote(words: "Copied the link."))
 
-        XCTAssertNil(model.toasts.queue.first?.icon)
+        XCTAssertEqual(model.toasts.queue.first?.mark, .symbol("checkmark.circle.fill"))
     }
 }
