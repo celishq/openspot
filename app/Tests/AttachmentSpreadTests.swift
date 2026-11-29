@@ -32,6 +32,20 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(escape))
     }
 
+    func testEachOpenOrdersTheChipsByWhenTheirSpotWasAddedNewestFirst() async throws {
+        try taker("keep", takes: "'url'")
+        for (name, day) in [("old", 1.0), ("new", 3.0), ("mid", 2.0)] {
+            try source(name, adds: "url=https://example.com/\(name)")
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: day * 86_400)], ofItemAtPath: spots.spotFile(name).path)
+        }
+        try model.files.config.change { $0.arrangement.arrange(["old", "mid", "new"]) }
+        await open()
+        try await wait("three values") { self.chips.count == 3 && self.chips.allSatisfy { $0.value != nil } }
+
+        XCTAssertEqual(model.entries.map(\.id).filter { ["old", "mid", "new"].contains($0) }, ["old", "mid", "new"])
+        XCTAssertEqual(chips.map(\.source), ["new", "mid", "old"])
+    }
+
     func testEachChipKeepsThePlaceWhereItFirstShowsWhicheverValueArrivesFirst() {
         let safari = FrontApp(bundleID: "com.apple.Safari")
         for late in [["x", "y"], ["y", "x"]] {

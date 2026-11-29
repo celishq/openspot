@@ -8,10 +8,11 @@ extension SpotsModel {
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
         let feeds = !isWarming && entries.contains { !$0.spot.chipActions.isEmpty }
-        let unread = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden && $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers) } : []
+        let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.sorted { $0.spot.order < $1.spot.order } : []
+        let unread = sources.filter { $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers) }
         endSpread()
         var next = attachments
-        next.open(over: front, unread: unread.map { ($0.id, $0.spot.attachmentLook) })
+        next.open(over: front, unread: unread.map { ($0.id, $0.spot.attachmentLook) }, rank: sources.map(\.id))
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }

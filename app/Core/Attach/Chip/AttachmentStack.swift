@@ -18,6 +18,7 @@ public struct AttachmentStack: Equatable, Sendable {
     var isMoving = false
     private var front: FrontApp?
     private var lead: String?
+    private var rank: [String] = []
 
     public init(fit: Int = SpotTokens.attachmentFit) {
         self.fit = fit
@@ -31,8 +32,9 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)]) {
+    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)], rank: [String] = []) {
         self.front = front
+        self.rank = rank
         selected = nil
         lead = nil
         spreads = false
@@ -47,13 +49,13 @@ public struct AttachmentStack: Equatable, Sendable {
         let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
         let chip = AttachmentChip(source: source, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { chips.append(chip) }
+        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { insert(chip) }
         settle()
     }
 
     mutating func fail(_ source: String, _ failure: Failure, look own: AttachmentChip.Look?) {
         guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(failure)) }
-        chips.append(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
+        insert(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
         settle()
     }
 
@@ -112,6 +114,12 @@ public struct AttachmentStack: Equatable, Sendable {
         if let own, !own.isSymbol { return own }
         if app != nil, app == front?.bundleID, let path = front?.path { return .file(FileIcon(path: path)) }
         return own ?? .symbol(value?.kind.symbol ?? AttachmentChip.loadingSymbol)
+    }
+
+    private mutating func insert(_ chip: AttachmentChip) {
+        let place = rank.firstIndex(of: chip.source) ?? rank.count
+        let index = chips.firstIndex { (rank.firstIndex(of: $0.source) ?? rank.count) > place } ?? chips.endIndex
+        chips.insert(chip, at: index)
     }
 
     private mutating func reveal(forward: Bool) {
