@@ -147,7 +147,7 @@ final class StoreTests: XCTestCase {
     func testARemovedSourceLeavesTheHistory() async throws {
         let friends = try friends()
         await store.read()
-        await store.addSource(friends)
+        await store.addSource(friends.path)
         store.choose(.mine)
         XCTAssertTrue(store.back.contains { $0.place.source?.url.path == friends.path })
 
@@ -546,7 +546,7 @@ final class StoreTests: XCTestCase {
         let friends = try friends()
         await store.read()
 
-        await store.addSource(friends)
+        await store.addSource(friends.path)
 
         XCTAssertEqual(places.config.read().stores.map(\.url.path), [friends.path])
         XCTAssertEqual(store.place, .source(StoreSource(url: friends)))
@@ -573,6 +573,18 @@ final class StoreTests: XCTestCase {
 
         XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
         XCTAssertNil(ports)
+    }
+
+    func testAFolderWithNoSpotIsRefusedWithItsReasonAndNoToast() async throws {
+        let empty = root.appendingPathComponent("empty", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        await store.read()
+
+        let failure = await store.addSource(empty.path)
+
+        XCTAssertEqual(failure, "empty has no spot folder, so it cannot be a store. Pick a folder that holds a folder such as weather.spot.")
+        XCTAssertEqual(toasts, [])
+        XCTAssertEqual(places.config.read().stores, [])
     }
 
     func testAGoneSourceIsMarkedMissing() async throws {

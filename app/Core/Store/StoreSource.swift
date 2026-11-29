@@ -149,42 +149,38 @@ public enum StoreSource: Hashable, Sendable {
         spots().first { $0.id == id }?.spots.first?.url.deletingLastPathComponent()
     }
 
-    public static func add(_ url: URL, to config: ConfigFile) throws -> String {
-        let source = StoreSource(url: url)
-        guard source.exists() else { throw SpotError.failed(1, "Openspot cannot find \(source.url.path).") }
-        let count = source.spots().count
-        guard count > 0 else {
-            throw SpotError.failed(1, "\(source.name) has no spot folder, so it cannot be a store. Pick a folder that holds a folder such as weather.spot.")
+    public static func read(_ text: String, keptIn kept: URL, fetch: Fetch) async throws -> StoreSource {
+        let expanded = (text as NSString).expandingTildeInPath
+        guard !expanded.hasPrefix("/") else {
+            let source = StoreSource(url: URL(fileURLWithPath: expanded))
+            guard source.exists() else { throw SpotError.failed(1, "Openspot cannot find \(source.url.path).") }
+            return source
         }
-        _ = try config.change { $0.add(store: source) }
-        return "Added the store \(source.name) with \(count) \(count == 1 ? "spot" : "spots").\n"
-    }
-
-    public static func add(link text: String, to config: ConfigFile, fetch: Fetch, now: Date) async throws -> String {
         let link = try await GitHubCopy.resolve(text, fetch: fetch)
-        let source = StoreSource.github(link, folder: config.keptStores.appendingPathComponent(link.folderName, isDirectory: true))
-        try await source.copy(fetch: fetch)?.refresh(now: now, force: true)
-        let count = source.spots().count
-        guard count > 0 else {
-            throw SpotError.failed(1, "\(link.text) has no spot folder, so it cannot be a store. Give a link to a folder that holds a folder such as weather.spot.")
-        }
-        _ = try config.change { $0.add(store: source) }
-        return "Added the store \(source.name) with \(count) \(count == 1 ? "spot" : "spots").\n"
+        return .github(link, folder: kept.appendingPathComponent(link.folderName, isDirectory: true))
     }
 
-    public static func remove(link text: String, from config: ConfigFile) throws -> String {
+    public static func named(_ text: String, in stores: [StoreSource]) -> StoreSource? {
+        let expanded = (text as NSString).expandingTildeInPath
+        if expanded.hasPrefix("/") { return stores.first { $0 == StoreSource(url: URL(fileURLWithPath: expanded)) } }
         let readings = Set(GitHubLink.readings(of: text))
-        guard let source = config.read().stores.first(where: { store in store.link.map { readings.contains($0) || $0.address == text } == true }) else {
-            throw SpotError.failed(1, "\(text) is not a store. Run `openspot store folders` to see each one.")
-        }
-        _ = try config.change { $0.remove(store: source) }
-        return "Removed the store \(source.name).\n"
+        return stores.first { store in store.link.map { readings.contains($0) || $0.address == text } == true }
     }
 
-    public static func remove(_ url: URL, from config: ConfigFile) throws -> String {
-        let source = StoreSource(url: url)
-        guard config.read().stores.contains(source) else {
-            throw SpotError.failed(1, "\(source.url.path) is not a store. Run `openspot store folders` to see each one.")
+    public func add(to config: ConfigFile, fetch: Fetch, now: Date) async throws -> String {
+        try await copy(fetch: fetch)?.refresh(now: now, force: true)
+        let count = spots().count
+        guard count > 0 else {
+            let fix = link == nil ? "Pick a folder" : "Give a link to a folder"
+            throw SpotError.failed(1, "\(link?.text ?? name) has no spot folder, so it cannot be a store. \(fix) that holds a folder such as weather.spot.")
+        }
+        _ = try config.change { $0.add(store: self) }
+        return "Added the store \(name) with \(count) \(count == 1 ? "spot" : "spots").\n"
+    }
+
+    public static func remove(_ text: String, from config: ConfigFile) throws -> String {
+        guard let source = named(text, in: config.read().stores) else {
+            throw SpotError.failed(1, "\(text) is not a store. Run `openspot store folders` to see each one.")
         }
         _ = try config.change { $0.remove(store: source) }
         return "Removed the store \(source.name).\n"

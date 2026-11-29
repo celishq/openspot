@@ -101,6 +101,11 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertNil(CommandLineCall(arguments: ["render", "panel", "--swap", "clock", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(CommandLineCall(arguments: ["render", "store", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: nil, review: nil))
         XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--add", "github", "--link", "a/b", "a.png"])?.value as? RenderCall,
+            .store("a.png", place: nil, spot: nil, review: nil, add: "github", link: "a/b")
+        )
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--add", "relay", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--try", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isTrying: true)
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--try", "a.png"])?.value as? RenderCall)

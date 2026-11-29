@@ -52,6 +52,10 @@ public struct GitHubLink: Hashable, Sendable {
         ["\(owner)/\(repo)", ref.map { "tree/\($0)" }, path.isEmpty ? nil : path].compactMap { $0 }.joined(separator: "/")
     }
 
+    public var summary: String {
+        (["\(owner)/\(repo)"] + (path.isEmpty ? [] : [path]) + [ref.map { "branch \($0)" } ?? "default branch"]).joined(separator: " · ")
+    }
+
     public var address: String {
         "https://github.com/" + (ref == nil && !path.isEmpty ? "\(owner)/\(repo)/tree/HEAD/\(path)" : text)
     }

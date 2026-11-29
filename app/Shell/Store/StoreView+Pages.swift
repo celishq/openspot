@@ -26,8 +26,7 @@ extension StoreView {
                     Button("Locate…") {
                         Task {
                             guard let folder = await SpotFolderPick.pick() else { return }
-                            await store.addSource(folder)
-                            await store.removeSource(source)
+                            await store.locate(source, at: folder)
                         }
                     }
                     .buttonStyle(.borderedProminent)

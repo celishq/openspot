@@ -206,25 +206,39 @@ public final class Store {
         if ask != nil { ask = nil }
     }
 
-    public func addSource(_ url: URL) async {
-        let config = places.config
-        await act { try StoreSource.add(url, to: config) }
-        let added = StoreSource(url: url).url
-        if let source = sources.first(where: { $0.url == added }) { choose(.source(source)) }
-    }
-
-    public func addSource(link: String) async {
+    @discardableResult
+    public func addSource(_ text: String) async -> String? {
         let config = places.config
         let fetch = places.fetch
         let now = clock.now()
-        await act { try await StoreSource.add(link: link, to: config, fetch: fetch, now: now) }
-        let readings = Set(GitHubLink.readings(of: link))
-        if let source = sources.first(where: { $0.link.map(readings.contains) == true }) { choose(.source(source)) }
+        let added = await Self.run {
+            let source = try await StoreSource.read(text, keptIn: config.keptStores, fetch: fetch)
+            return (source: source, said: try await source.add(to: config, fetch: fetch, now: now))
+        }
+        switch added {
+        case .failure(let error):
+            return SpotsModel.reason(error)
+        case .success(let added):
+            await changed()
+            await read()
+            if let source = sources.first(where: { $0 == added.source }) { choose(.source(source)) }
+            toast(ToastNote(words: added.said.trimmingCharacters(in: .newlines)))
+            return nil
+        }
+    }
+
+    public func locate(_ source: StoreSource, at folder: URL) async {
+        if let failure = await addSource(folder.path) {
+            toast(.failure(failure))
+            return
+        }
+        await removeSource(source)
     }
 
     public func removeSource(_ source: StoreSource) async {
         let config = places.config
-        await act { try source.link == nil ? StoreSource.remove(source.url, from: config) : StoreSource.remove(link: source.address, from: config) }
+        let address = source.address
+        await act { try StoreSource.remove(address, from: config) }
     }
 
     public func retry(_ source: StoreSource) async {

@@ -24,10 +24,8 @@ struct StoreCalls {
 
     func add(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let expanded = (path as NSString).expandingTildeInPath
-            let said = expanded.hasPrefix("/")
-                ? try StoreSource.add(URL(fileURLWithPath: expanded), to: places.config)
-                : try await StoreSource.add(link: path, to: places.config, fetch: places.fetch, now: RunClock().now())
+            let source = try await StoreSource.read(path, keptIn: places.config.keptStores, fetch: places.fetch)
+            let said = try await source.add(to: places.config, fetch: places.fetch, now: RunClock().now())
             await app?.spotsChanged()
             return said
         }
@@ -35,10 +33,7 @@ struct StoreCalls {
 
     func remove(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let expanded = (path as NSString).expandingTildeInPath
-            let said = expanded.hasPrefix("/")
-                ? try StoreSource.remove(URL(fileURLWithPath: expanded), from: places.config)
-                : try StoreSource.remove(link: path, from: places.config)
+            let said = try StoreSource.remove(path, from: places.config)
             await app?.spotsChanged()
             return said
         }

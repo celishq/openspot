@@ -77,6 +77,21 @@ final class GitHubStoreTests: XCTestCase {
         XCTAssertEqual(GitHubLink.readings(of: "openspot"), [])
     }
 
+    func testASummaryNamesTheRepositoryItsFolderAndItsBranch() {
+        XCTAssertEqual(GitHubLink.readings(of: "github.com/celishq/openspot/tree/main/examples").first?.summary, "celishq/openspot · examples · branch main")
+        XCTAssertEqual(GitHubLink.readings(of: "celishq/openspot").first?.summary, "celishq/openspot · default branch")
+    }
+
+    func testAnUnknownBranchIsRefusedWithItsReasonFromTheWindow() async throws {
+        branch("nope", at: nil)
+        let store = Store(places: places)
+
+        let failure = await store.addSource("https://github.com/\(owner)/spots/tree/nope")
+
+        XCTAssertEqual(failure, "GitHub has no public repository or branch at https://github.com/\(owner)/spots/tree/nope.")
+        XCTAssertEqual(places.config.read().stores, [])
+    }
+
     func testARepositoryStoreListsEachSpotAtAnyDepthAndNothingInsideASpot() async throws {
         branch("HEAD", at: first)
         try await publish([
@@ -253,7 +268,7 @@ final class GitHubStoreTests: XCTestCase {
         let store = Store(places: places)
         await store.read()
 
-        await store.addSource(link: "https://github.com/\(owner)/spots/tree/main/examples")
+        await store.addSource("https://github.com/\(owner)/spots/tree/main/examples")
 
         let source = try XCTUnwrap(store.sources.first { $0.link != nil })
         XCTAssertEqual(store.place, .source(source))

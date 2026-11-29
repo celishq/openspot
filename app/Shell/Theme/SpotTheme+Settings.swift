@@ -29,8 +29,18 @@ extension SpotTheme {
     static let storeMine = Color.blue
     static let storeDropFill = 0.25
 
+    static let storeFolder = Color.gray
+    static let storeGitHub = Color(white: 0.15)
+
     static func storeSource(_ source: StoreSource) -> Color {
-        source.isBuiltIn ? .purple : .gray
+        source.isBuiltIn ? .purple : source.link == nil ? storeFolder : storeGitHub
+    }
+
+    static func store(_ kind: StoreAddKind) -> Color {
+        switch kind {
+        case .folder: storeFolder
+        case .github: storeGitHub
+        }
     }
 
     static func settingsSpot(_ id: String) -> Color {
