@@ -215,7 +215,9 @@ private struct FailureMark: View {
         if let failure = model.failure(of: entry) {
             SpotCornerMark(symbol: "exclamationmark.triangle.fill", size: size)
                 .accessibilityLabel("Last run failed")
+                .accessibilityAddTraits(.isButton)
                 .modifier(SpotFailureTip(model: model, id: entry.id, text: failure))
+                .onTapGesture { model.run(.failures(entry.spot.id)) }
         }
     }
 }

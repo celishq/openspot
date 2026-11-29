@@ -119,7 +119,7 @@ class SpotRunsCase: XCTestCase {
     func toldSheet() throws -> (sheet: SpotRun, told: () -> [String]) {
         let sheet = runs.sheet(for: try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first))
         var failures: [String] = []
-        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
+        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(sheet.spot.id) { failures.append(note.words) } }
         return (sheet, { failures })
     }
 }

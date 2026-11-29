@@ -65,6 +65,7 @@ openspot spot log weather
 ```
 
 It prints the last calls that Openspot made to your spot, each with its stdin, its stdout, its stderr and its exit code.
+The Timeline keeps each call that failed, under `spot:weather tag:failure`, and the warning sign on the card opens it.
 
 ## Check it
 
