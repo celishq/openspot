@@ -143,8 +143,9 @@ function row(entry, parent, when) {
   const picture = kind === "file" && showsItself(value) && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
   const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `kind=${kind}`]
-  if (kind === "url" || (kind === "text" && !entry["text.file"])) lines.push(`${kind}=${start(value)}`)
-  if (kind === "text" && entry["text.file"]) lines.push(`file=${entry["text.file"]}`)
+  if (kind === "url" || kind === "text") lines.push(`${kind}=${start(value)}`)
+  if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
+  if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
   if (kind === "file") lines.push(`file=${value}`)
   lines.push("open.title=Copy")
@@ -234,7 +235,7 @@ function list(text, count, after) {
   if (!boxes.size) {
     const words = text.trim().split(/\s+/).filter((word) => word !== "")
     const copies = words.length === 1 && words[0] === "spot:clipboard"
-    blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=copy\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=copy\nhides=forget")
+    blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget")
   }
   return blocks.join("\n\n") + "\n"
 }

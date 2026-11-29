@@ -3,14 +3,19 @@ import Foundation
 extension AttachmentValue {
     init?(row item: SpotItem) {
         let value = { (key: String) in item.fields.first { $0.key == key && !$0.value.isEmpty }?.value }
-        if let url = value("url") {
-            self.init(url: url, title: item.title)
-        } else if let text = value("text") {
-            self.init(text: text, title: item.title)
-        } else if let file = item.file {
-            self.init(files: FileKinds([file], kinds: [file: .file]), title: item.title)
-        } else {
-            return nil
+        let type = value("type").flatMap(ContentType.init(rawValue:))
+        let url = value("url").map(Payload.url)
+        let text = value("text").map(Payload.text)
+        let file = item.file.map { Payload.files(FileKinds([$0], kinds: [$0: type == .folder || type == .spot ? .folder : .file])) }
+        let declared: Payload? = switch type?.kind {
+        case .url: url
+        case .text: text
+        case .file: file
+        case nil: nil
         }
+        let ordered = [declared, url, text, file]
+        guard let payload = ordered.lazy.compactMap({ $0 }).first else { return nil }
+        let textFile = if case .text = payload { value("text.file") } else { String?.none }
+        self.init(payload, type: type, title: item.title, app: value("app"), icon: item.picture, textFile: textFile)
     }
 }

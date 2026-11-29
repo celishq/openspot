@@ -465,7 +465,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["cafe 3", "cafe 2", "cafe 1"])
         XCTAssertEqual(rows.first?.subtitle?.hasPrefix("Timeline · "), true)
         XCTAssertEqual(rows.first?.subtitle?.hasSuffix(" · 2 lines"), true)
-        XCTAssertEqual(rows.first.flatMap(AttachmentValue.init(row:)), AttachmentValue(text: "cafe 3\nsecond line", title: "cafe 3"))
+        XCTAssertEqual(rows.first.flatMap(AttachmentValue.init(row:)), AttachmentValue(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
         XCTAssertEqual(rows.first?.openTitle, "Copy")
     }
 

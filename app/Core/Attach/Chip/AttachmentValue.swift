@@ -14,23 +14,27 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 
     public let payload: Payload
+    public let type: ContentType
     public let title: String?
     public let app: String?
     public let icon: Icon?
     let details: [TextBlock]
     let wholeCopy: ClipboardCopy?
+    let textFile: String?
 
-    public init(_ payload: Payload, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = []) {
-        self.init(payload, title: title, app: app, icon: icon, details: details, wholeCopy: nil)
+    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = []) {
+        self.init(payload, type: type, title: title, app: app, icon: icon, details: details, wholeCopy: nil)
     }
 
-    init(_ payload: Payload, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = [], wholeCopy: ClipboardCopy?) {
+    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = [], wholeCopy: ClipboardCopy? = nil, textFile: String? = nil) {
         self.payload = payload
+        self.type = type.flatMap { $0.kind == Self.kind(of: payload) ? $0 : nil } ?? ContentType(of: payload)
         self.title = title
         self.app = app
         self.icon = icon
         self.details = details
         self.wholeCopy = wholeCopy
+        self.textFile = textFile
     }
 
     public init(url: String, title: String? = nil, app: String? = nil, icon: Icon? = nil) {
@@ -46,10 +50,14 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 
     var isWhole: Bool {
-        wholeCopy == nil
+        wholeCopy == nil && textFile == nil
     }
 
     func whole(from board: (any MacClipboard)?) throws -> AttachmentValue {
+        if let textFile {
+            guard let text = try? String(contentsOfFile: textFile, encoding: .utf8) else { throw SpotError.fault("Openspot cannot find the whole text. Copy it again.") }
+            return AttachmentValue(.text(text), type: type, title: title, app: app, icon: icon, details: details)
+        }
         guard let wholeCopy else { return self }
         guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
         guard let whole = try Clipboard(board: board).whole(of: self, copy: wholeCopy) else { throw SpotError.fault(Clipboard.changed) }
@@ -57,6 +65,10 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 
     public var kind: Kind {
+        Self.kind(of: payload)
+    }
+
+    private static func kind(of payload: Payload) -> Kind {
         switch payload {
         case .files: .file
         case .url: .url

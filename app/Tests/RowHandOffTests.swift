@@ -57,4 +57,38 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertEqual(model.openSheetID, "history")
         XCTAssertFalse(model.attachments.isOn)
     }
+    func testTabOnARowOfAPictureHandsAnImageWithTheAppItCameFrom() async throws {
+        try taker(takes: "'png'")
+        try await openHistory("item=a\\ntitle=Shot\\nfile=/x/Shot.png\\napp=com.figma.Desktop\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .image)
+        XCTAssertEqual(model.attachments.selectedChip?.value?.app, "com.figma.Desktop")
+    }
+
+    func testARowsDeclaredTypeWinsOverWhatItsValueLooksLike() async throws {
+        try taker(takes: "'text'")
+        try await openHistory("item=a\\ntitle=Code\\ntype=text\\ntext=#ff8800\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .text)
+    }
+
+    func testTabOnARowWhoseTextIsCutHandsTheWholeTextOfItsFile() async throws {
+        let whole = path("whole.txt")
+        try "the start and the rest".write(toFile: whole, atomically: true, encoding: .utf8)
+        try taker(takes: "'text'")
+        try await openHistory("item=a\\ntitle=Long\\ntext=the start\\ntext.file=\(whole)\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        model.runSelected()
+
+        try await wait("the hand-off") { self.log("keep-drops").count == 2 }
+        XCTAssertEqual(log("keep-drops").first, "input.text=the start and the rest")
+    }
 }

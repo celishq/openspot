@@ -427,6 +427,18 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(missing.errors, "The timeline has no entry `nothing` that this spot can reach. `openspot timeline list` prints its entries.\n")
     }
 
+    func testATextLongerThanARowKeepsItsWholeTextInAFileThatItsListNames() async throws {
+        let text = String(repeating: "b", count: Timeline.rowText + 1)
+        _ = try await add(["text=\(text)"])
+        _ = try await add(["text=short"])
+
+        let listed = try await listed([])
+        let file = try XCTUnwrap(listed.first { $0.value("text") == text }?.value("text.file"))
+
+        XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), text)
+        XCTAssertNil(listed.first { $0.value("text") == "short" }?.value("text.file"))
+    }
+
     func testASpotReadsOnlyItsOwnTimelineAndAnotherNeedsRead() async throws {
         _ = try await add(["text=mine"])
         _ = try await add(["text=theirs"], of: "other")

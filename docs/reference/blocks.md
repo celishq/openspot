@@ -121,6 +121,9 @@ of the sheet's list, selected, so Return runs it.
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. |
+| `type`          | What the value is: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder` or `spot`. Without it, Openspot works it out from the value. |
+| `text.file`     | A file that holds the whole `text`, when the row shows only its start. Tab hands the whole text. |
+| `app`           | The bundle ID of the app the value came from. Tab hands it with the value. |
 | `close`         | `false` keeps the panel open after a press.                               |
 | `shake`         | `true` lets a shake be the key the row records.                           |
 | `open.title`    | The words of Return on this row.                                          |
