@@ -189,7 +189,7 @@ function front() {
   const picked = readOf(["selection", "read", app.app])
   if (picked?.file) {
     const files = [].concat(picked.file)
-    return { ...from, kind: "file", values: files, title: files.length === 1 ? base(files[0]) : `${files.length} files` }
+    return { ...from, kind: "file", values: files, title: files.map(base).join(", ") }
   }
   if (picked?.text) return { ...from, kind: "text", values: [picked.text], title: picked.text.split("\n")[0] }
   return from
@@ -202,7 +202,7 @@ function subjectOf(input) {
   const values = [].concat(input[kind])
   const app = frontApp()
   const from = app && (!input.app || input.app === app.app) ? { app: app.app, name: app.name, path: app.path } : { app: input.app || "" }
-  return { ...from, kind, values, title: input.title || (kind === "file" ? base(values[0]) : values[0].split("\n")[0]) }
+  return { ...from, kind, values, title: kind === "file" ? values.map(base).join(", ") : input.title || values[0].split("\n")[0] }
 }
 
 /** The last part of a path. */
