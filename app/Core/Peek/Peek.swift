@@ -22,22 +22,22 @@ public struct Peek: Equatable, Sendable {
     public let caption: String?
 
     public init?(item: SpotItem) {
-        let value = { (key: String) in item.fields.first { $0.key == key && !$0.value.isEmpty }?.value }
+        let value = AttachmentValue(row: item)
         let look: Look
         if let tree = Self.tree(of: item.peek) {
             look = .blocks(tree)
-        } else if let url = value("url") {
+        } else if case .url(let url) = value?.payload {
             look = .link(url, host: URL(string: url)?.host())
         } else if let color = item.color {
             look = .color(color)
-        } else if let file = value("text") == nil ? item.file : nil {
-            look = switch AttachmentValue.ContentType(ofPath: file) {
+        } else if case .text(let text) = value?.payload {
+            look = .text(String(text.prefix(Self.textLimit)))
+        } else if let value, case .files(let files) = value.payload, let file = files.paths.first {
+            look = switch value.type {
             case .image: .picture(file)
             case .video: .video(file)
             default: .file(file)
             }
-        } else if let text = value("text") {
-            look = .text(String(text.prefix(Self.textLimit)))
         } else {
             return nil
         }
