@@ -15,13 +15,12 @@ public struct HiddenRow: Hashable, Identifiable, Sendable {
         spot + "\n" + run
     }
 
-    static let tableName = "search-hidden"
-
-    var table: ConfigDocument.Table {
-        ConfigDocument.Table(Self.tableName, [("spot", .string(spot)), ("run", .string(run)), ("title", .string(title))])
+    public static func == (left: HiddenRow, right: HiddenRow) -> Bool {
+        left.spot == right.spot && left.run == right.run
     }
 
-    func names(_ other: HiddenRow) -> Bool {
-        spot == other.spot && run == other.run
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(spot)
+        hasher.combine(run)
     }
 }

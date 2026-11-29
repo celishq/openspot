@@ -117,25 +117,9 @@ struct SpotRunningApp: RunningApp {
         await model.searchSources
     }
 
-    func orderSearch(_ ids: [String]) async -> [SearchSource] {
-        await model.orderSearch(ids)
+    func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+        await model.changeSearch(change)
         return await model.searchSources
-    }
-
-    func setSearch(_ isOn: Bool, of id: String) async {
-        await model.setSearch(isOn, of: id)
-    }
-
-    func hiddenRows() async -> [HiddenRow] {
-        await model.hiddenRows
-    }
-
-    func hideFromSearch(_ run: String, of spot: String) async -> HiddenRow {
-        await model.hideFromSearch(run, of: spot)
-    }
-
-    func showInSearch(_ row: HiddenRow) async {
-        await model.showInSearch(row)
     }
 
     func openStore(_ id: String?, search: String?) async -> Bool {

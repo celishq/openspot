@@ -66,7 +66,7 @@ final class PanelSearchTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        model.orderSearch(["links", "*"])
+        model.changeSearch(.order(["links", "*"]))
 
         model.query = "dow"
 
@@ -90,15 +90,15 @@ final class PanelSearchTests: PanelCase {
         model.panelWillShow()
         let rows = { self.shown.filter { $0.hasPrefix("apps\n") || $0.hasPrefix("links\n") }.map { String($0.prefix { $0 != "\n" }) } }
 
-        model.orderSearch(["links", "apps"])
+        model.changeSearch(.order(["links", "apps"]))
         model.query = "openspot"
         try await wait("both rows") { rows().count == 2 }
         XCTAssertEqual(rows(), ["links", "apps"])
         XCTAssertEqual(model.searchSources.map(\.id), ["links", "apps", "openspot/spots", "openspot/settings"])
 
-        model.orderSearch(["apps", "links"])
+        model.changeSearch(.order(["apps", "links"]))
         try await wait("the new order") { rows() == ["apps", "links"] }
-        XCTAssertEqual(model.files.config.read().searchOrder, ["apps", "links"])
+        XCTAssertEqual(model.files.config.read().search.order, ["apps", "links"])
     }
 
     func testTheSearchCommandListsOrdersAndSwitchesTheSources() async throws {
@@ -158,7 +158,7 @@ final class PanelSearchTests: PanelCase {
         model.query = "openspot"
         try await wait("the row") { self.shown.contains { $0.hasPrefix("apps\n") } }
 
-        model.setSearch(false, of: "apps")
+        model.changeSearch(.turn("apps", isOn: false))
 
         try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
@@ -175,15 +175,15 @@ final class PanelSearchTests: PanelCase {
         let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
         let name = HiddenRow(spot: SpotsModel.spotNames.id, run: "openers", title: "Openers")
 
-        model.hideFromSearch(row)
-        model.hideFromSearch(name)
+        model.changeSearch(.hide(spot: row.spot, run: row.run))
+        model.changeSearch(.hide(spot: name.spot, run: name.run))
 
         try await wait("no hidden row") { !self.shown.contains("apps\napp") && !self.shown.contains("openers") }
         XCTAssertTrue(shown.contains("apps\nother"))
         XCTAssertEqual(model.sheets["apps"]?.list.all.map(\.run), ["app", "other"])
-        XCTAssertEqual(model.files.config.read().hiddenRows, [row, name])
+        XCTAssertEqual(model.files.config.read().search.hidden, [row, name])
 
-        model.showInSearch(row)
+        model.changeSearch(.unhide(spot: row.spot, run: row.run))
 
         try await wait("the row again") { self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenRows, [name])

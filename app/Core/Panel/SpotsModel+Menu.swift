@@ -130,7 +130,7 @@ extension SpotsModel {
             let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek)
         }
-        let hides: [CommandAction] = hiddenRow(of: target) == nil ? [] : [.hide]
+        let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
         guard openSheetID == nil, target.item == nil else { return hides }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []

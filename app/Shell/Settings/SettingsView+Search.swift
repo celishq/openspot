@@ -12,7 +12,7 @@ extension SettingsView {
                         SettingsSpotIcon(spot: source.spot, side: SpotTokens.settingsRowTile)
                         titled(source.name, "")
                         Spacer(minLength: SpotTokens.settingsTrailingGap)
-                        Toggle("", isOn: Binding(get: { source.isOn }, set: { model.setSearch($0, of: source.id) }))
+                        Toggle("", isOn: Binding(get: { source.isOn }, set: { model.changeSearch(.turn(source.id, isOn: $0)) }))
                             .toggleStyle(.switch)
                             .labelsHidden()
                             .controlSize(.small)
@@ -27,7 +27,7 @@ extension SettingsView {
                 .onMove { from, to in
                     var ids = sources.map(\.id)
                     ids.move(fromOffsets: from, toOffset: to)
-                    model.orderSearch(ids)
+                    model.changeSearch(.order(ids))
                 }
             }
             if !model.hiddenRows.isEmpty {
@@ -38,7 +38,7 @@ extension SettingsView {
                             if let source { SettingsSpotIcon(spot: source.spot, side: SpotTokens.settingsRowTile) }
                             titled(row.title, source?.name ?? row.spot)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            Button("Show in Search") { model.showInSearch(row) }
+                            Button("Show in Search") { model.changeSearch(.unhide(spot: row.spot, run: row.run)) }
                                 .controlSize(.small)
                         }
                     }

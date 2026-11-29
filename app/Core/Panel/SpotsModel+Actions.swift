@@ -104,7 +104,7 @@ extension SpotsModel {
         } else if case .group = action.kind {
             return
         } else if action == .hide {
-            hide(target)
+            hideSelectedRow()
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {

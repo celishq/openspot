@@ -365,7 +365,7 @@ public final class SpotsModel {
         self.files = files
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
-        defaultSearchOrder = defaults.searchOrder ?? []
+        defaultSearchOrder = defaults.search.order ?? []
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },

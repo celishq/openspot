@@ -4,7 +4,7 @@ extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
         if next != searchSources { searchSources = next }
-        if config.hiddenRows != hiddenRows { hiddenRows = config.hiddenRows }
+        if config.search.hidden != hiddenRows { hiddenRows = config.search.hidden }
     }
 
     static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnGrid: false)
@@ -13,7 +13,7 @@ extension SpotsModel {
         let spots = [Self.spotNames] + entries.filter { $0.item == nil && $0.spot.places.contains(.search) }.map(\.spot) + [SettingsBook.searchSpot]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
-            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id))
+            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(of: $0.id))
         }
     }
 
@@ -26,7 +26,7 @@ extension SpotsModel {
     }
 
     var searchOrder: [String] {
-        config.searchOrder ?? defaultSearchOrder
+        config.search.order ?? defaultSearchOrder
     }
 
     func isInSearch(_ id: String) -> Bool {
@@ -41,12 +41,23 @@ extension SpotsModel {
         return order[..<split].filter(ids.contains) + rest + order[split...].filter(ids.contains)
     }
 
-    public func orderSearch(_ ids: [String]) {
+    public func changeSearch(_ change: SearchChange) {
         asOnePress {
             do {
-                try write(.search) { $0.set(searchOrder: ids) }
+                switch change {
+                case .order(let ids):
+                    try write(.search) { $0.change { $0.order(ids) } }
+                case .turn(let id, let isOn):
+                    try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
+                    rebuildEntries()
+                case .hide(let spot, let run):
+                    let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))
+                    try write(.search) { $0.change { $0.hide(row) } }
+                case .unhide(let spot, let run):
+                    try write(.search) { $0.change { $0.unhide(HiddenRow(spot: spot, run: run, title: run)) } }
+                }
             } catch {
-                return toast(.failure("Openspot could not save the order of the search. \(Self.reason(error))"))
+                return toast(.failure("Openspot could not save the search. \(Self.reason(error))"))
             }
             takeSearchSources()
             searchRowsChanged()
@@ -58,67 +69,24 @@ extension SpotsModel {
             var ids = searchSources.map(\.id)
             guard let from = ids.firstIndex(of: id), ids.indices.contains(from + step) else { return }
             ids.swapAt(from, from + step)
-            orderSearch(ids)
+            changeSearch(.order(ids))
         }
     }
 
-    public func hideFromSearch(_ row: HiddenRow) {
-        asOnePress {
-            do {
-                try write(.search) { $0.hide(row) }
-            } catch {
-                return toast(.failure("Openspot could not hide the row from the search. \(Self.reason(error))"))
-            }
-            searchRowsChanged()
-        }
+    private func title(ofRow run: String, in spot: String) -> String {
+        if spot == Self.spotNames.id { return entry(run)?.state.title ?? run }
+        return searchSources.first { $0.id == spot }.flatMap { list(of: $0).all.first { $0.run == run }?.title } ?? run
     }
 
-    public func showInSearch(_ row: HiddenRow) {
-        asOnePress {
-            do {
-                try write(.search) { $0.show(row) }
-            } catch {
-                return toast(.failure("Openspot could not show the row in the search again. \(Self.reason(error))"))
-            }
-            searchRowsChanged()
-        }
+    func searchRow(of entry: Entry?) -> (spot: String, run: String)? {
+        guard openSheetID == nil, content == .search, let entry, entry.role == .card || entry.role == .item, entry.item?.isNewRow != true else { return nil }
+        return entry.item.map { (entry.spot.id, $0.run) } ?? (Self.spotNames.id, entry.id)
     }
 
-    public func hideFromSearch(_ run: String, of spot: String) -> HiddenRow {
-        let title = spot == Self.spotNames.id ? entry(run)?.state.title : searchSources.first { $0.id == spot }.flatMap { list(of: $0).all.first { $0.run == run }?.title }
-        let row = HiddenRow(spot: spot, run: run, title: title ?? run)
-        hideFromSearch(row)
-        return row
-    }
-
-    func hiddenRow(of target: Target) -> HiddenRow? {
-        let row = target.item ?? target.entry.item
-        guard openSheetID == nil, content == .search, row?.isNewRow != true else { return nil }
-        let found = foundSpots.first { found in
-            guard let row else { return found.item == nil && found.id == target.entry.id }
-            return found.spot.id == target.entry.spot.id && found.item?.run == row.run
-        }
-        guard let found else { return nil }
-        guard let item = found.item else { return HiddenRow(spot: Self.spotNames.id, run: found.id, title: found.state.title) }
-        return HiddenRow(spot: found.spot.id, run: item.run, title: item.title)
-    }
-
-    func hide(_ target: Target) {
-        guard let row = hiddenRow(of: target) else { return }
-        hideFromSearch(row)
-        guard hiddenRows.contains(row) else { return }
+    func hideSelectedRow() {
+        guard let (spot, run) = searchRow(of: selectedEntry) else { return }
+        changeSearch(.hide(spot: spot, run: run))
+        guard let row = config.search.hidden.first(where: { $0.spot == spot && $0.run == run }) else { return }
         toast(ToastNote(words: "\(row.title) is hidden from the search.", fix: .showInSearch(row)))
-    }
-
-    public func setSearch(_ isOn: Bool, of id: String) {
-        asOnePress {
-            do {
-                try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
-            } catch {
-                return toast(.failure("Openspot could not save the search of the spot. \(Self.reason(error))"))
-            }
-            rebuildEntries()
-            searchRowsChanged()
-        }
     }
 }

@@ -62,7 +62,7 @@ extension SpotsModel {
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
         let shownSources = searchSources.filter(\.isOn)
-        let hidden = Dictionary(grouping: config.hiddenRows, by: \.spot).mapValues { Set($0.map(\.run)) }
+        let hidden = Dictionary(grouping: config.search.hidden, by: \.spot).mapValues { Set($0.map(\.run)) }
         let ask = SearchAsk(
             query: runs.search(of: text),
             sources: shownSources.map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0)) },
