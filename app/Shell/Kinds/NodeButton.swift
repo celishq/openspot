@@ -149,14 +149,10 @@ private struct ButtonDrawing: View {
         if let key = part.key {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: SpotTokens.placeGap / 2) {
-                    SpotButtonKey(label: key.label).hidden()
-                    title.frame(maxWidth: .infinity)
+                    title
                     SpotButtonKey(label: key.label)
                 }
-                HStack(spacing: SpotTokens.placeGap / 2) {
-                    title.frame(maxWidth: .infinity)
-                    SpotButtonKey(label: key.label)
-                }
+                .frame(maxWidth: .infinity)
                 title.frame(maxWidth: .infinity)
             }
         } else {

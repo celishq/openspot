@@ -13,15 +13,9 @@ struct SpotKeyLabel: View {
     }
 
     var body: some View {
-        let shape = SpotRoundShape(radius: SpotTokens.keyLabelCorner)
         Text(words)
-            .font(SpotType.action)
+            .font(SpotType.detail.monospacedDigit())
             .modifier(SpotSecondaryText())
-            .padding(.horizontal, SpotTokens.padding)
-            .padding(.vertical, SpotTokens.chipPaddingY)
             .fixedSize()
-            .background(SpotTheme.capFace, in: shape)
-            .overlay(shape.strokeBorder(SpotTheme.capRim, lineWidth: SpotTokens.keyLabelRim))
-            .contentShape(shape)
     }
 }
