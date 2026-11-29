@@ -144,16 +144,6 @@ title=Name
 value=\($v.title | esc)"'
 }
 
-# Succeeds when the call came from the form, which sends each of its fields, even an empty one.
-from_form() {
-  case "
-$(openspot_input)" in
-    *"
-input.title="*) return 0 ;;
-  esac
-  return 1
-}
-
 prepare
 
 item=$(value item)
@@ -187,7 +177,7 @@ case "$1" in
     ;;
   new)
     # Asks with its own form, filled with what the call gave, until the form sends a link.
-    if ! from_form || [ -z "$(value input.url)" ]; then
+    if ! openspot_has title || [ -z "$(value input.url)" ]; then
       form "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
       exit 0
     fi

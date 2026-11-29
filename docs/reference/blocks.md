@@ -173,6 +173,7 @@ lines, then your settings as `setting.<name>=` lines.
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | `value <name>`                               | Prints each value of an input, such as `value item`, or of a line, such as `value setting.city`. |
 | `openspot_input`                             | Prints stdin as it came.                                                      |
+| `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as each field of a form comes. |
 | `esc <text>`                                 | Prints a text as one value, with `\n` and `\\`.                               |
 | `openspot_kv <key> <value>`                  | Prints one line, with its value escaped.                                      |
 | `openspot_item <id> <title> [detail] [icon]` | Prints a blank line, then one `item` block.                                   |

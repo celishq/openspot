@@ -41,16 +41,6 @@ first_line() {
   printf '%s' "$1" | sed -n '/[^[:space:]]/{s/^[[:space:]]*//;p;q;}' | cut -c 1-40
 }
 
-# Succeeds when the call came from the form, which sends each of its fields, even an empty one.
-from_form() {
-  case "
-$(openspot_input)" in
-    *"
-input.title="*) return 0 ;;
-  esac
-  return 1
-}
-
 item=$(value item)
 
 case "$1" in
@@ -67,7 +57,7 @@ case "$1" in
     title=$(value input.title)
     text=$(value input.content; printf x)
     # Asks with its own form, filled with what the call gave, until the form sends a text.
-    if ! from_form || [ -z "${text%x}" ]; then
+    if ! openspot_has title || [ -z "${text%x}" ]; then
       form "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
       exit 0
     fi
