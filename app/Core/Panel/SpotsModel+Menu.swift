@@ -115,6 +115,9 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
+        if let value = chipValue(of: target) {
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max))
+        }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
             spot: target.entry.spot,
@@ -140,9 +143,12 @@ extension SpotsModel {
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        guard let value = AttachmentValue(row: item) else { return [] }
+        AttachmentValue(row: item).map { takes(of: $0, from: id, limit: Self.chipActionLimit) } ?? []
+    }
+
+    private func takes(of value: AttachmentValue, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
-        return commands.chipActions(of: value, matching: nil, limit: Self.chipActionLimit + 1).filter { $0.spot != id }.prefix(Self.chipActionLimit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.chipActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

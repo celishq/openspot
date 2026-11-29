@@ -208,11 +208,22 @@ extension SpotsModel {
         settle(next, motion: .grow(isOpen: true))
     }
 
+    var chipTarget: Target? {
+        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, chip.value != nil, let source = entry(chip.source) else { return nil }
+        return (source, nil)
+    }
+
+    func chipValue(of target: Target) -> AttachmentValue? {
+        guard target.item == nil, content == .attachment, let chip = attachments.selectedChip, chip.source == target.entry.id else { return nil }
+        return chip.value
+    }
+
     var attachmentHint: String? {
         guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return nil }
         guard attachments.isOn else { return attachments.layout.isQuiet ? "⇥ Attach" : nil }
         let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" }
-        return [run, "⇥ Next", "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+        let actions = chipTarget == nil ? nil : "\(ActionMenu.key) Actions"
+        return [run, "⇥ Next", "⌘⏎ Settings", actions, "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
     }
 
     func hideAttachments() {

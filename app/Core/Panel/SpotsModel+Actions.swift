@@ -106,8 +106,12 @@ extension SpotsModel {
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind {
-            guard let item = target.item, let value = AttachmentValue(row: item), let offer = entry(spot)?.spot.chipActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
-            give(value, to: spot, by: offer) { [weak self] failure in self?.toast(.failure(failure)) }
+            let chip = chipValue(of: target).map { _ in target.entry.id }
+            guard let value = target.item.flatMap(AttachmentValue.init(row:)) ?? chipValue(of: target),
+                  let offer = entry(spot)?.spot.chipActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
+            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.source == chip }) { [weak self] failure in
+                if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
+            }
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {

@@ -58,7 +58,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     static func take(_ action: ChipAction, by spot: String) -> CommandAction {
-        CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, scope: .item, after: .close)
+        CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, scope: .item, after: .close, confirm: action.confirm)
     }
 
     static func secret(_ key: String, title: String) -> CommandAction {

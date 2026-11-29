@@ -54,7 +54,7 @@ input.title=Example
 ```
 
 The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts. A row of the panel's search
-works the same, and Tab on it hands its value.
+works the same, and Tab on it hands its value. `⌘K` on the chip lists every action that takes its value.
 
 `input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
 the action sends goes to the app in front.

@@ -299,7 +299,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
-        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   ⌘K Actions   Esc Leave")
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("review-log"), [])
 
@@ -347,14 +347,27 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testCommandKOnAnActionRowOpensNoMenu() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
+    func testCommandKOnAChipListsEveryActionThatTakesItsValueAndNoActOfItsSource() async throws {
+        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url()), ("pin", "Pin page", url()), ("note", "Note", "inputs.text = { type = 'text', required = true }")])
         try await openPull()
+        XCTAssertTrue(model.attachmentHint?.contains("⌘K Actions") == true)
 
-        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
-        XCTAssertNil(model.menu)
+        XCTAssertEqual(Set(model.menu?.shown.map(\.title) ?? []), ["Save page", "Pin page"])
         XCTAssertTrue(model.attachments.isOn)
+    }
+
+    func testAnActionOfTheMenuOnAChipRunsWithTheChipsValue() async throws {
+        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url(more: "inputs.title = 'text'"))])
+        try await openPull()
+        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Save page" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the action") { self.log("pages-log").count == 3 }
+        XCTAssertEqual(log("pages-log"), ["save", "input.url=\(pull)", "input.title=Fix"])
     }
 
     func testAReopenShowsTheGridAndNoActionRows() async throws {
