@@ -9,7 +9,7 @@ final class FailureFixTests: SpotRunsCase {
         }
 
         func move(_ move: WindowMove) async throws {
-            throw SpotError.failedWithFix(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", URL(string: "x-apple.systempreferences:accessibility")!)
+            throw SpotError.failed(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", fix: URL(string: "x-apple.systempreferences:accessibility")!)
         }
     }
 

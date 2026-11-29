@@ -10,7 +10,7 @@ public struct Failure: Equatable, Sendable {
     }
 
     init(_ line: String, error: Error) {
-        let fix: Fix? = if case .failedWithFix(_, _, let link) = error as? SpotError { .url(link) } else { nil }
+        let fix: Fix? = if case .failed(_, _, let link?) = error as? SpotError { .url(link) } else { nil }
         self.init(line, fix: fix)
     }
 }

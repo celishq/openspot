@@ -18,7 +18,7 @@ public struct CommandAnswer: Equatable, Sendable {
     }
 
     init(failure error: Error) {
-        let fix: URL? = if case SpotError.failedWithFix(_, _, let link) = error { link } else { (error as? ReadRefusal)?.access.pane }
+        let fix: URL? = if case SpotError.failed(_, _, let link?) = error { link } else { nil }
         self.init(output: fix.map { "link=\($0.absoluteString)\n" } ?? "", errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 1, fix: fix)
     }
 }
