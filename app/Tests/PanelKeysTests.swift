@@ -107,9 +107,9 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.editing, .held)
         let rows = model.keyRows(of: .edit)
 
-        XCTAssertEqual(KeyRow.hint(of: rows), "S Size   ⇧ Arrows Move   Esc Done")
+        XCTAssertEqual(KeyRow.hint(of: rows), "⇧ Arrows Move   Esc Done")
         let added = rows + [KeyRow("x", words: "Extra") { _ in true }]
-        XCTAssertEqual(KeyRow.hint(of: added), "S Size   ⇧ Arrows Move   Esc Done   X Extra")
+        XCTAssertEqual(KeyRow.hint(of: added), "⇧ Arrows Move   Esc Done   X Extra")
     }
 
     func testOnTheGridEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {

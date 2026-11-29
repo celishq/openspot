@@ -117,18 +117,6 @@ extension SpotsModel {
         saveLayout(layout, selecting: id)
     }
 
-    func stepSelectedSize() {
-        guard let entry = selectedEntry, placements.indices.contains(selected) else { return }
-        let choices = sizes(of: entry)
-        let here = placements[selected]
-        let start = choices.firstIndex(of: here.size) ?? -1
-        let next = (1..<max(choices.count, 1)).lazy
-            .map { choices[(start + $0 + choices.count) % choices.count] }
-            .compactMap { self.grid.moved(self.selected, to: here.cell, size: $0, in: self.placements) }
-            .first
-        if let next { saveLayout(next, selecting: entry.id) }
-    }
-
     public func prefer(_ size: SpotSize, for id: String) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = grid.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
