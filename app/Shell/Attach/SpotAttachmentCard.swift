@@ -67,14 +67,7 @@ struct SpotAttachmentCard: View, Equatable {
     @ViewBuilder
     private var kindMark: some View {
         if let badge {
-            let leaf = SpotLeafShape(radius: SpotTokens.attachmentIconRadius)
-            glyph(of: badge)
-                .font(SpotType.attachmentBadge)
-                .modifier(SpotSecondaryText())
-                .offset(x: SpotTokens.attachmentBadgeNudge, y: SpotTokens.attachmentBadgeNudge)
-                .frame(width: SpotTokens.attachmentBadge, height: SpotTokens.attachmentBadge)
-                .background(leaf.fill(SpotTheme.attachmentBadgeFace))
-                .overlay(alignment: .topLeading) { SpotLeafShape(radius: SpotTokens.attachmentIconRadius, isSeam: true).stroke(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder) }
+            SpotLeafBadge(side: SpotTokens.badge(on: SpotTokens.attachmentCard), radius: SpotTokens.attachmentIconRadius, font: SpotType.attachmentBadge) { glyph(of: badge) }
                 .padding(SpotTokens.attachmentInset)
                 .transition(.opacity)
         }

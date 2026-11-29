@@ -56,11 +56,9 @@ extension SpotTokens {
     public static let attachmentCardFade = 0.3
     public static var attachmentSpreadGap: CGFloat { attachmentCard * 0.42 }
     public static var attachmentPitch: CGFloat { attachmentCard + attachmentSpreadGap }
-    public static var attachmentBadge: CGFloat { (attachmentCard * attachmentCard / 6).squareRoot() }
-    public static var attachmentBadgeGlyph: CGFloat { attachmentBadge * 0.72 }
-    public static let attachmentBadgeNudge: CGFloat = 0.5
-    public static var rowBadge: CGFloat { (listIconSize * listIconSize / 6).squareRoot() }
-    public static var rowBadgeGlyph: CGFloat { rowBadge * 0.72 }
+    public static func badge(on tile: CGFloat) -> CGFloat { (tile * tile / 6).squareRoot() }
+    public static func badgeGlyph(on tile: CGFloat) -> CGFloat { badge(on: tile) * 0.72 }
+    public static let badgeNudge: CGFloat = 0.5
     public static var rowBadgeRadius: CGFloat { listIconSize * IconBody.corner }
     public static let attachmentNearShadowRadius: CGFloat = 2.5
     public static let attachmentNearShadowDrop: CGFloat = 2
