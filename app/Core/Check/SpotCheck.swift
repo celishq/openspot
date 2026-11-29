@@ -123,16 +123,20 @@ public struct SpotCheck: Sendable {
     }
 
     public func notes() throws -> [String] {
-        try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.compactMap { script in
-            let ways = [
-                script.url.pathExtension == "js" ? "JavaScript" : nil,
-                script.url.pathExtension == "swift" ? "Swift" : nil,
-                script.views.isEmpty ? nil : "its own view",
-                script.mode.stays ? "stay = true" : nil
-            ].compactMap { $0 }
-            guard !ways.isEmpty else { return nil }
-            return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."
+        try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
+            script.notes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
+    }
+
+    private static func wayNote(of script: Spot) -> String? {
+        let ways = [
+            script.url.pathExtension == "js" ? "JavaScript" : nil,
+            script.url.pathExtension == "swift" ? "Swift" : nil,
+            script.views.isEmpty ? nil : "its own view",
+            script.mode.stays ? "stay = true" : nil
+        ].compactMap { $0 }
+        guard !ways.isEmpty else { return nil }
+        return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."
     }
 
     private static func each<Item: Sendable, Answer: Sendable>(_ items: [Item], _ work: @escaping @Sendable (Item) async -> Answer) async -> [Answer?] {

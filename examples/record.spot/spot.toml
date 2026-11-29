@@ -2,6 +2,7 @@ title = "Record"
 icon = "record.circle"
 detail = "Record the screen, again to stop"
 uses = ["screen", "clipboard"]
+places = ["grid"]
 
 [actions.record]
 title = "Record"

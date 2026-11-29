@@ -61,6 +61,18 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(shown.filter { $0.hasPrefix("apps") || $0.hasPrefix("links") }.map { String($0.prefix(4)) }, ["link", "apps"])
     }
 
+    func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
+        try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnGrid, false)
+        XCTAssertFalse(model.gridSpots().contains { $0.id == "panes" })
+        model.query = "wi-fi"
+        try await wait("the row") { self.shown.contains { $0.hasPrefix("panes\n") } }
+    }
+
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnTheGrid() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")

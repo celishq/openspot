@@ -2,6 +2,7 @@ icon = "text.quote"
 detail = "Copy text"
 uses = ["clipboard"]
 rows = "personal"
+places = ["grid", "search"]
 
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
@@ -14,4 +15,3 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 
 [on]
 "panel.open" = true
-search = true

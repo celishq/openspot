@@ -1,6 +1,6 @@
 icon = "/System/Applications/Apps.app"
 detail = "Open app"
+places = ["grid", "search"]
 
 [on]
 "panel.open" = true
-search = true

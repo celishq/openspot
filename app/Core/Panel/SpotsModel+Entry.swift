@@ -82,7 +82,7 @@ extension SpotsModel {
         }
 
         @MainActor public var isOnGrid: Bool {
-            gridChoice ?? state.isOnGrid
+            spot.takesGrid && (gridChoice ?? state.isOnGrid)
         }
 
         @MainActor public var kind: SpotKind {

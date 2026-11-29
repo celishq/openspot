@@ -38,6 +38,20 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testAnOldSearchKeyAndAPlaceThatTheAuthorCannotChooseGetANoteAndNoFault() async throws {
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("links"), toml: "[on]\nsearch = true")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'menubar']")
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        let findings = await check.findings()
+
+        XCTAssertEqual(findings, [])
+        XCTAssertEqual(try check.notes(), [
+            "links: [on] search = true is old. Write places = [\"grid\", \"search\"] at the top of spot.toml instead.",
+            "tray: places takes \"grid\" and \"search\", so Openspot leaves out \"menubar\". The person chooses it in Settings."
+        ])
+    }
+
     func testTheTestsOfASpotAreNotCheckedAsASpot() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("notes"), toml: "")
         try "#!/bin/sh\nexit 1\n".writeScript(to: folder.appendingPathComponent("notes.spot/tests/run.sh"), toml: "answers = 'huge'")

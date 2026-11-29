@@ -5,6 +5,9 @@ public struct SpotFile: Equatable, Sendable {
     static let editsSpots = "spots"
     static let draft = "draft"
     static let personalRows = "personal"
+    static let gridPlace = "grid"
+    static let searchPlace = "search"
+    static let places: Set<String> = [gridPlace, searchPlace]
 
     public let id: String
     public let spots: [Spot]
@@ -56,10 +59,11 @@ public struct SpotFile: Equatable, Sendable {
         guard manifest.rows == nil || manifest.rows == Self.personalRows else {
             throw SpotError.fault("\(name) has an unknown rows: \(manifest.rows ?? ""). Use rows = \"\(Self.personalRows)\"")
         }
-        guard manifest.rows == nil || manifest.triggers.lists else {
+        guard manifest.rows == nil || manifest.triggers.lists || manifest.places?.contains(SpotFile.searchPlace) == true else {
             throw SpotError.fault("\(name) has rows = \"\(manifest.rows ?? "")\", which needs search = true in its [on]")
         }
-        let triggers = manifest.triggers.answering(order, isPersonal: manifest.rows == Self.personalRows)
+        let places = manifest.places.map { Set($0).intersection(SpotFile.places) }
+        let triggers = manifest.triggers.answering(order, lists: places?.contains(SpotFile.searchPlace) ?? manifest.triggers.lists, isPersonal: manifest.rows == Self.personalRows)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
@@ -101,7 +105,7 @@ public struct SpotFile: Equatable, Sendable {
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
-            isOnGrid: isFound && commands.isEmpty && triggers.every == nil,
+            isOnGrid: isFound && (places.map { $0.contains(SpotFile.gridPlace) } ?? (commands.isEmpty && triggers.every == nil)),
             commands: isDraft ? [] : commands,
             offeredActions: isDraft ? [] : offeredActions,
             settings: manifest.settings,
@@ -119,7 +123,19 @@ public struct SpotFile: Equatable, Sendable {
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.isDraft = isDraft
+        command.takesGrid = places?.contains(SpotFile.gridPlace) ?? true
+        command.notes = Self.notes(of: manifest, isOnGrid: isFound && commands.isEmpty && triggers.every == nil)
         self.init(id: id, spots: [command])
+    }
+
+    private static func notes(of manifest: Manifest, isOnGrid: Bool) -> [String] {
+        let old = manifest.places == nil && manifest.triggers.lists
+            ? ["[on] search = true is old. Write places = [\((isOnGrid ? [gridPlace, searchPlace] : [searchPlace]).map { "\"\($0)\"" }.joined(separator: ", "))] at the top of spot.toml instead."]
+            : []
+        let left = (manifest.places ?? []).filter { !places.contains($0) }.map {
+            "places takes \"\(gridPlace)\" and \"\(searchPlace)\", so Openspot leaves out \"\($0)\". The person chooses it in Settings."
+        }
+        return old + left
     }
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {

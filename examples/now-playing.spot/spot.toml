@@ -1,6 +1,7 @@
 title = "Now playing"
 icon = "music.note"
 detail = "The song in Music, with its controls"
+places = ["grid"]
 
 [on]
 "panel.open" = true

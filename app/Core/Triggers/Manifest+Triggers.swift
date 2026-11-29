@@ -198,7 +198,7 @@ extension Manifest {
             search != nil && events.isEmpty && every == nil
         }
 
-        func answering(_ order: String?, isPersonal: Bool) -> Triggers {
+        func answering(_ order: String?, lists: Bool, isPersonal: Bool) -> Triggers {
             let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
             return Triggers(events: events, every: every, search: ordered, lists: lists, isPersonal: isPersonal, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }

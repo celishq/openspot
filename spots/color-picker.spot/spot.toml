@@ -1,6 +1,7 @@
 icon = "eyedropper"
 detail = "Copy a color"
 uses = ["screen", "clipboard"]
+places = ["grid"]
 
 [actions.pick]
 title = "Pick a color"

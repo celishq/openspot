@@ -3,6 +3,7 @@ icon = "party.popper"
 detail = "Celebrate on each screen"
 stay = true
 source = ["confetti"]
+places = ["grid"]
 
 [actions.play]
 title = "Play"

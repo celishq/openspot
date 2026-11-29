@@ -66,7 +66,7 @@ A command word starts with a letter, and holds only letters, digits, `-` and `_`
 
 ## Put your rows in the search
 
-`search = true` adds the rows of your `show` to the panel's search. With it, Ports from
+`places = ["grid", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. With it, Ports from
 [your first spot](../first-spot.md) finds `:3000` when you type `node`, with no regular expression and no `search`
 script.
 
@@ -80,7 +80,8 @@ Your answers show first. `answers = "last"` at the top of `spot.toml` puts them 
 
 | Key       | Table   | Is                                                                       |
 | --------- | ------- | ------------------------------------------------------------------------ |
-| `search`  | `[on]`  | `true` to add your rows, or a regular expression of the texts you answer. |
+| `search`  | `[on]`  | A regular expression of the texts you answer.                            |
+| `places`  | the top | `["grid", "search"]` to add your rows to the search.                     |
 | `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
 | `answers` | the top | `"last"` to show your answers under the others.                          |
 | `rows`    | the top | `"personal"` when the person makes your rows, such as links.             |

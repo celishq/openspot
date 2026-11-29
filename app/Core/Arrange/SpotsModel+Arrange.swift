@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func arranges(_ entry: Entry) -> Bool {
-        takesOffGrid(entry) && entry.spot.isCard
+        takesOffGrid(entry) && entry.spot.isCard && entry.spot.takesGrid
     }
 
     public func searchShelf(_ text: String) {

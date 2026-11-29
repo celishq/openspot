@@ -54,6 +54,16 @@ final class CoreSpotsTests: XCTestCase {
         XCTAssertEqual(scan.refused, [])
     }
 
+    func testEachShippedSpotThatIsNotACardOnlyNamesItsPlaces() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let spots = try ["store", "examples"].flatMap { try SpotsFolder(url: repo.appendingPathComponent($0)).scan().spots }
+            + SpotsFolder(url: folder, core: repo.appendingPathComponent("spots")).scan().spots
+
+        for spot in spots where try Manifest(beside: spot.url).script(spot.url).places == nil {
+            XCTAssertTrue(!spot.triggers.lists && spot.isOnGrid == spot.isFound, "\(spot.id) leaves its places to a rule; give it places = […]")
+        }
+    }
+
     func testEachSpotOfTheDefaultConfigIsASpotThatShips() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let config = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))

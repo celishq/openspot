@@ -4,6 +4,7 @@ detail = "Drag over a grid to place the front window"
 uses = ["screen"]
 stay = true
 source = ["grid"]
+places = ["grid"]
 
 [actions.place]
 title = "Place window"
