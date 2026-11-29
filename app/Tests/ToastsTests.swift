@@ -214,7 +214,7 @@ final class ToastsTests: XCTestCase {
     func testTheFixKeyOfAnUndoSaysItUndoes() throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
 
-        toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .showInSearch(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
+        toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .unhide(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
 
         XCTAssertEqual(toasts.queue.first?.words, "Openspot is hidden from the search. Press `\(key.label)` to undo it.")
     }

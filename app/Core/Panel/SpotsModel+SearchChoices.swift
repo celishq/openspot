@@ -88,6 +88,6 @@ extension SpotsModel {
         guard let (spot, run) = searchRow(of: selectedEntry) else { return }
         changeSearch(.hide(spot: spot, run: run))
         guard let row = config.search.hidden.first(where: { $0.spot == spot && $0.run == run }) else { return }
-        toast(ToastNote(words: "\(row.title) is hidden from the search.", fix: .showInSearch(row)))
+        toast(ToastNote(words: "\(row.title) is hidden from the search.", fix: .unhide(row)))
     }
 }

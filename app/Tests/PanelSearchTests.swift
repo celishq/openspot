@@ -218,7 +218,7 @@ final class PanelSearchTests: PanelCase {
         let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
         try await wait("no row") { !self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [row])
-        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .showInSearch(row) })
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .unhide(row) })
         XCTAssertEqual(toast.note.words, "Openspot is hidden from the search.")
         model.toasts.press(toast.id)
         try await wait("the row again") { self.shown.contains("apps\napp") }
