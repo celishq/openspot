@@ -26,7 +26,7 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list"])?.value as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query()))
         XCTAssertEqual(
             CommandLineCall(arguments: ["timeline", "list", "--all", "--within", "1d", "--search", "cafe", "--after", "ab12", "--limit", "5"])?.value as? TimelineCall,
-            .list(spot: nil, all: true, query: Timeline.Query(within: 86_400, text: "cafe", after: "ab12", limit: 5))
+            .list(spot: nil, all: true, query: Timeline.Query(text: "since:1d cafe", after: "ab12", limit: 5))
         )
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--spot", "clipboard"])?.value as? TimelineCall, .list(spot: "clipboard", all: false, query: Timeline.Query()))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--all", "--about", "notes"])?.value as? TimelineCall, .list(spot: nil, all: true, query: Timeline.Query(about: "notes")))

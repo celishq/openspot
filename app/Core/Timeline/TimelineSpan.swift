@@ -5,6 +5,14 @@ struct TimelineSpan: Hashable, Sendable {
         case hour
         case day
         case week
+
+        var unit: Calendar.Component {
+            switch self {
+            case .hour: .hour
+            case .day: .day
+            case .week: .weekOfYear
+            }
+        }
     }
 
     let size: Size
@@ -19,11 +27,7 @@ struct TimelineSpan: Hashable, Sendable {
     init(size: Size, holding time: Date) {
         let calendar = Self.calendar
         self.size = size
-        switch size {
-        case .hour: start = calendar.dateInterval(of: .hour, for: time)?.start ?? time
-        case .day: start = calendar.startOfDay(for: time)
-        case .week: start = calendar.dateInterval(of: .weekOfYear, for: time)?.start ?? time
-        }
+        start = calendar.dateInterval(of: size.unit, for: time)?.start ?? time
     }
 
     init?(text: String) {
@@ -46,12 +50,7 @@ struct TimelineSpan: Hashable, Sendable {
     }
 
     var interval: DateInterval? {
-        let unit: Calendar.Component = switch size {
-        case .hour: .hour
-        case .day: .day
-        case .week: .weekOfYear
-        }
-        guard let end = Self.calendar.date(byAdding: unit, value: 1, to: start) else { return nil }
+        guard let end = Self.calendar.date(byAdding: size.unit, value: 1, to: start) else { return nil }
         return DateInterval(start: start, end: end)
     }
 

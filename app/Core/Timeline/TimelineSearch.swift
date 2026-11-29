@@ -18,10 +18,10 @@ struct TimelineSearch: Sendable {
             let value = String(word[word.index(after: colon)...])
             switch word[..<colon].lowercased() {
             case "spot": if !value.isEmpty { query.about = value }
-            case "since": if !value.isEmpty { query.within = try Self.age(value, at: now) }
+            case "since": if !value.isEmpty { query.narrow(to: DateInterval(start: try Self.start(value, at: now), end: .distantFuture)) }
             case "sort": if !value.isEmpty { query.order = try Self.order(value) }
             case "is": if !value.isEmpty { query.isSession = try Self.isSession(value) }
-            case "on": if !value.isEmpty { query.span = try Self.span(value) }
+            case "on": if !value.isEmpty { query.narrow(to: try Self.span(value)) }
             default: words.append(word)
             }
         }
@@ -29,12 +29,12 @@ struct TimelineSearch: Sendable {
         return query
     }
 
-    private static func age(_ value: String, at now: Date) throws(Fault) -> TimeInterval {
-        if value.lowercased() == "today" { return max(1, now.timeIntervalSince(Calendar.current.startOfDay(for: now))) }
+    private static func start(_ value: String, at now: Date) throws(Fault) -> Date {
+        if value.lowercased() == "today" { return TimelineSpan(size: .day, holding: now).start }
         guard let age = Manifest.Triggers.age(orSeconds: value), age > 0 else {
             throw Fault(message: "since: takes an age, such as 30m, 2h or 7d, or today.")
         }
-        return age
+        return now.addingTimeInterval(-age)
     }
 
     private static func isSession(_ value: String) throws(Fault) -> Bool {

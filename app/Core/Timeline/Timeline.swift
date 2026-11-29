@@ -41,7 +41,6 @@ final class Timeline: Sendable {
 
     struct Query: Equatable, Sendable {
         var spots: Set<String>?
-        var within: TimeInterval?
         var text: String?
         var after: String?
         var limit: Int?
@@ -51,7 +50,11 @@ final class Timeline: Sendable {
         var span: DateInterval?
 
         var folds: Bool {
-            text == nil && order == nil && within == nil && span == nil
+            text == nil && order == nil && span == nil
+        }
+
+        mutating func narrow(to window: DateInterval) {
+            span = span.map { $0.intersection(with: window) ?? DateInterval(start: window.start, duration: 0) } ?? window
         }
     }
 
@@ -153,12 +156,10 @@ final class Timeline: Sendable {
         kept.withLock { kept in
             read(&kept)
             cut(&kept, at: now)
-            let since = query.within.map { now.addingTimeInterval(-$0) }
             let found = kept.entries.filter { entry in
                 entry.forgotten == nil
                     && query.spots.map { $0.contains(entry.spot) } != false
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
-                    && since.map { entry.at >= $0 } != false
                     && query.isSession.map { $0 == (entry.session != nil) } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
             }
