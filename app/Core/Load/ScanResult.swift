@@ -18,8 +18,7 @@ public struct ScanResult: Equatable, Sendable {
     }
 
     public var spots: [Spot] {
-        files.flatMap(\.spots).enumerated()
-            .sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }.map(\.element)
+        files.flatMap(\.spots).stablySorted(by: \.order)
     }
 
     public var scripts: [Spot] {

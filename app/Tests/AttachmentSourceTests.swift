@@ -137,6 +137,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'text', 'url'")
         try pickSource("tab", waits: true, runs: "\(cli) attachment add url=https://example.com/a")
         try source("copy", adds: "text=hola")
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 86_400)], ofItemAtPath: spots.spotFile("copy").path)
 
         await open()
 

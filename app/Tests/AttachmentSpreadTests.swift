@@ -32,11 +32,25 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(escape))
     }
 
+    func testEachOpenOrdersTheChipsByWhenTheirSpotWasAddedNewestFirst() async throws {
+        try taker("keep", takes: "'url'")
+        for (name, day) in [("old", 1.0), ("new", 3.0), ("mid", 2.0)] {
+            try source(name, adds: "url=https://example.com/\(name)")
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: day * 86_400)], ofItemAtPath: spots.spotFile(name).path)
+        }
+        try model.files.config.change { $0.arrangement.arrange(["old", "mid", "new"]) }
+        await open()
+        try await wait("three values") { self.chips.count == 3 && self.chips.allSatisfy { $0.value != nil } }
+
+        XCTAssertEqual(model.entries.map(\.id).filter { ["old", "mid", "new"].contains($0) }, ["old", "mid", "new"])
+        XCTAssertEqual(chips.map(\.source), ["new", "mid", "old"])
+    }
+
     func testEachChipKeepsThePlaceWhereItFirstShowsWhicheverValueArrivesFirst() {
         let safari = FrontApp(bundleID: "com.apple.Safari")
         for late in [["x", "y"], ["y", "x"]] {
             var stack = AttachmentStack(fit: 6)
-            stack.open(over: safari, unread: [("a", nil), ("b", nil)])
+            stack.open(over: safari, sources: [("a", nil, true), ("b", nil, true)])
             let values = ["a": AttachmentValue(url: "https://a.com"), "b": AttachmentValue(text: "b", app: "com.apple.Safari"), "x": AttachmentValue(url: "https://x.com"), "y": AttachmentValue(text: "y", app: "com.apple.Safari")]
             for source in ["b", "a"] + late { stack.fill(source, with: values[source]!, look: nil) }
             let order = ["a", "b"] + late
@@ -228,7 +242,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     func testARowNarrowerThanTheChipsShiftsOnlyWhenTheRingLeavesIt() {
         let sources = ["a", "b", "c", "d", "e"]
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: sources.map { ($0, .symbol("doc")) })
+        stack.open(over: nil, sources: sources.map { ($0, .symbol("doc"), true) })
         for source in sources { stack.fill(source, with: AttachmentValue(text: source), look: .symbol("doc")) }
         let row = { stack.layout.places.filter { $0.depth == 0 }.sorted { $0.x < $1.x }.map(\.chip.source) }
 
@@ -249,7 +263,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testAStackWithNoChoiceShowsOnlyItsFrontIconQuietly() {
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: ["a", "b", "c"].map { ($0, .symbol("doc")) })
+        stack.open(over: nil, sources: ["a", "b", "c"].map { ($0, .symbol("doc"), true) })
 
         XCTAssertTrue(stack.layout.isQuiet)
         XCTAssertEqual(stack.layout.places.map(\.x), [0, 0, 0])
@@ -265,7 +279,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testAChipThatOnlyChangesItsScaleKeepsItsPlace() {
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: [("a", .symbol("doc"))])
+        stack.open(over: nil, sources: [("a", .symbol("doc"), true)])
         let quiet = stack.layout.places[0]
 
         stack.turn(by: 1)
@@ -278,7 +292,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testTheIconsSitAsFarFromTheFieldsRightEdgeAsFromItsTopAndBottom() {
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: [("a", .symbol("doc"))])
+        stack.open(over: nil, sources: [("a", .symbol("doc"), true)])
         let quiet = stack.layout.places[0]
         let quietRight = SpotTokens.attachmentEdge + (SpotTokens.attachmentCard - SpotTokens.attachmentIcon * quiet.scale) / 2 - quiet.x
 
@@ -289,7 +303,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     func testAChipThatReadsShowsTheIconOfItsApp() {
         let safari = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: safari, unread: [("lazy", .symbol("globe"))])
+        stack.open(over: safari, sources: [("lazy", .symbol("globe"), true)])
         stack.mark("lazy", .loading)
 
         XCTAssertEqual(stack.chips.map(\.isLoading), [true])
@@ -299,7 +313,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     func testAStackAtRestPilesItsCardsSmallerAndFurtherRightBehindTheFront() {
         let sources = ["a", "b", "c", "d"]
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: sources.map { ($0, .symbol("doc")) })
+        stack.open(over: nil, sources: sources.map { ($0, .symbol("doc"), true) })
         stack.turn(by: 1)
         stack.fold()
         stack.place()
@@ -318,7 +332,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     func testASpreadRowLaysItsCardsOnePitchApartWithTheRestBehindItsLast() {
         let sources = ["a", "b", "c", "d", "e"]
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, unread: sources.map { ($0, .symbol("doc")) })
+        stack.open(over: nil, sources: sources.map { ($0, .symbol("doc"), true) })
         stack.turn(by: 1)
         stack.spread()
         stack.place()
@@ -336,7 +350,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testTabMovesOnlyTheRingAndTheFoldBringsTheChosenChipToTheFront() {
         var stack = AttachmentStack(fit: 6)
-        stack.open(over: nil, unread: ["a", "b", "c", "d"].map { ($0, .symbol("doc")) })
+        stack.open(over: nil, sources: ["a", "b", "c", "d"].map { ($0, .symbol("doc"), true) })
         let row = { stack.layout.places.sorted { $0.x < $1.x }.map(\.chip.source) }
         let press = { (step: Int) in
             stack.turn(by: step)
