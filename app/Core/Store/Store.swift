@@ -237,11 +237,12 @@ public final class Store {
     }
 
     public func retry(_ source: StoreSource) async {
-        guard let copy = source.copy(fetch: places.fetch) else { return }
+        guard let github = source.github else { return }
+        let fetch = places.fetch
         let now = clock.now()
         let name = source.name
         await act {
-            try await copy.refresh(now: now, force: true)
+            try await github.refresh(fetch: fetch, now: now, force: true)
             return "Fetched \(name) from GitHub."
         }
     }

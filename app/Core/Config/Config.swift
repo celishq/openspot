@@ -202,7 +202,7 @@ public struct Config: Equatable, Sendable {
                 return nil
             }
             let link = GitHubLink(owner: parts[0], repo: parts[1], ref: ref, path: path)
-            return .github(link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true))
+            return .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)))
         }
         guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
             return unread(table, "config.toml: a store needs the full path of its folder.")

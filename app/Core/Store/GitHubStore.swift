@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GitHubCopy: Sendable {
+public struct GitHubStore: Hashable, Sendable {
     struct Record: Codable, Equatable {
         let commit: String
         let checked: Date
@@ -10,14 +10,12 @@ public struct GitHubCopy: Sendable {
     static let archiveLimit = 200 << 20
     private static let tar = URL(fileURLWithPath: "/usr/bin/tar")
 
-    let link: GitHubLink
-    let folder: URL
-    let fetch: Fetch
+    public let link: GitHubLink
+    public let folder: URL
 
-    init(link: GitHubLink, folder: URL, fetch: Fetch) {
+    public init(link: GitHubLink, folder: URL) {
         self.link = link
         self.folder = folder
-        self.fetch = fetch
     }
 
     public static func resolve(_ text: String, fetch: Fetch) async throws -> GitHubLink {
@@ -70,7 +68,7 @@ public struct GitHubCopy: Sendable {
     }
 
     @discardableResult
-    public func refresh(now: Date, force: Bool = false) async throws -> Bool {
+    public func refresh(fetch: Fetch, now: Date, force: Bool = false) async throws -> Bool {
         let record = readRecord()
         if !force, isKept(), let record, now.timeIntervalSince(record.checked) < Self.checkEvery { return false }
         let session = fetch.session()
@@ -82,18 +80,18 @@ public struct GitHubCopy: Sendable {
             try write(Record(commit: commit, checked: now))
             return false
         }
-        try await take(commit, in: session)
+        try await take(commit, fetch: fetch, in: session)
         try write(Record(commit: commit, checked: now))
         return true
     }
 
-    private func take(_ commit: String, in session: URLSession) async throws {
+    private func take(_ commit: String, fetch: Fetch, in session: URLSession) async throws {
         let parent = folder.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: parent, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
         let archive = work.appendingPathComponent("archive.tar.gz")
-        try await download(link.archiveAddress(at: commit), to: archive, in: session)
+        try await download(link.archiveAddress(at: commit), to: archive, wait: fetch.wait, in: session)
         let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
         do {
@@ -115,8 +113,8 @@ public struct GitHubCopy: Sendable {
         try FileManager.default.moveItem(at: kept, to: folder)
     }
 
-    private func download(_ address: URL, to file: URL, in session: URLSession) async throws {
-        let request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: fetch.wait)
+    private func download(_ address: URL, to file: URL, wait: TimeInterval, in session: URLSession) async throws {
+        let request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: wait)
         let saved: URL
         let response: URLResponse
         do {

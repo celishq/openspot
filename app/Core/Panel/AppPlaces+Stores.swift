@@ -9,7 +9,7 @@ extension AppPlaces {
     @discardableResult
     public func refreshStores(now: Date) async -> Bool {
         var changed = false
-        for store in foundStores(in: config.read()) where (try? await store.copy(fetch: fetch)?.refresh(now: now)) == true {
+        for store in foundStores(in: config.read()) where (try? await store.github?.refresh(fetch: fetch, now: now)) == true {
             changed = true
         }
         return changed

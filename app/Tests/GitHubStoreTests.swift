@@ -150,7 +150,7 @@ final class GitHubStoreTests: XCTestCase {
         let source = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil })
 
         do {
-            try await source.copy(fetch: places.fetch)?.refresh(now: Date(timeIntervalSince1970: 0), force: true)
+            try await source.github?.refresh(fetch: places.fetch, now: Date(timeIntervalSince1970: 0), force: true)
             XCTFail("a fetch with no archive took its place")
         } catch {}
 
@@ -230,11 +230,11 @@ final class GitHubStoreTests: XCTestCase {
         try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)
         _ = try await run(["store", "add", "\(owner)/spots"])
         let source = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil })
-        let copy = try XCTUnwrap(source.copy(fetch: places.fetch))
+        let copy = try XCTUnwrap(source.github)
         let checked = try XCTUnwrap(copy.readRecord()?.checked)
 
-        let soon = try await copy.refresh(now: checked.addingTimeInterval(60))
-        let later = try await copy.refresh(now: checked.addingTimeInterval(2 * 3600))
+        let soon = try await copy.refresh(fetch: places.fetch, now: checked.addingTimeInterval(60))
+        let later = try await copy.refresh(fetch: places.fetch, now: checked.addingTimeInterval(2 * 3600))
 
         XCTAssertFalse(soon)
         XCTAssertFalse(later)
@@ -282,7 +282,7 @@ final class GitHubStoreTests: XCTestCase {
 
     func testAStoreNeverFetchedIsMissingUntilTryAgainFetchesIt() async throws {
         let link = GitHubLink(owner: owner, repo: "spots")
-        _ = try places.config.change { $0.add(store: .github(link, folder: places.config.keptStores.appendingPathComponent(link.folderName, isDirectory: true))) }
+        _ = try places.config.change { $0.add(store: .github(GitHubStore(link: link, folder: places.config.keptStores.appendingPathComponent(link.folderName, isDirectory: true)))) }
         answer(commits, 503)
         let store = Store(places: places)
         await store.read()

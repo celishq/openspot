@@ -4,7 +4,7 @@ public enum StoreSource: Hashable, Sendable {
     case builtIn(URL)
     case folder(URL)
     case file(URL, hash: String)
-    case github(GitHubLink, folder: URL)
+    case github(GitHubStore)
 
     public init(url: URL) {
         self = .folder(Self.standard(url))
@@ -37,13 +37,15 @@ public enum StoreSource: Hashable, Sendable {
 
     public var url: URL {
         switch self {
-        case .builtIn(let url), .folder(let url), .file(let url, _), .github(_, let url): url
+        case .builtIn(let url), .folder(let url), .file(let url, _): url
+        case .github(let store): store.folder
         }
     }
 
     private var folder: URL {
         switch self {
-        case .builtIn(let url), .folder(let url), .github(_, let url): url
+        case .builtIn(let url), .folder(let url): url
+        case .github(let store): store.folder
         case .file(_, let hash): Self.staged(hash)
         }
     }
@@ -68,23 +70,27 @@ public enum StoreSource: Hashable, Sendable {
         switch self {
         case .builtIn: "Openspot"
         case .folder(let url), .file(let url, _): url.lastPathComponent
-        case .github(let link, _): link.name
+        case .github(let store): store.link.name
         }
     }
 
     public var from: String {
-        if case .github(let link, _) = self { return "\(link.owner)/\(link.repo)" }
+        if case .github(let store) = self { return "\(store.link.owner)/\(store.link.repo)" }
         return name
     }
 
     public var address: String {
-        if case .github(let link, _) = self { return link.address }
+        if case .github(let store) = self { return store.link.address }
         return url.path
     }
 
-    public var link: GitHubLink? {
-        if case .github(let link, _) = self { return link }
+    public var github: GitHubStore? {
+        if case .github(let store) = self { return store }
         return nil
+    }
+
+    public var link: GitHubLink? {
+        github?.link
     }
 
     public var isBuiltIn: Bool {
@@ -99,15 +105,10 @@ public enum StoreSource: Hashable, Sendable {
     }
 
     var table: ConfigDocument.Table {
-        guard case .github(let link, _) = self else { return ConfigDocument.Table("stores", [("path", .string(url.path))]) }
+        guard let link else { return ConfigDocument.Table("stores", [("path", .string(url.path))]) }
         return ConfigDocument.Table("stores", [
             ("github", .string("\(link.owner)/\(link.repo)")), ("ref", link.ref.map { .string($0) }), ("path", link.path.isEmpty ? nil : .string(link.path)),
         ])
-    }
-
-    func copy(fetch: Fetch) -> GitHubCopy? {
-        guard case .github(let link, let folder) = self else { return nil }
-        return GitHubCopy(link: link, folder: folder, fetch: fetch)
     }
 
     public func exists() -> Bool {
@@ -144,8 +145,8 @@ public enum StoreSource: Hashable, Sendable {
             guard source.exists() else { throw SpotError.failed(1, "Openspot cannot find \(source.url.path).") }
             return source
         }
-        let link = try await GitHubCopy.resolve(text, fetch: fetch)
-        return .github(link, folder: kept.appendingPathComponent(link.folderName, isDirectory: true))
+        let link = try await GitHubStore.resolve(text, fetch: fetch)
+        return .github(GitHubStore(link: link, folder: kept.appendingPathComponent(link.folderName, isDirectory: true)))
     }
 
     public static func named(_ text: String, in stores: [StoreSource]) -> StoreSource? {
@@ -156,7 +157,7 @@ public enum StoreSource: Hashable, Sendable {
     }
 
     public func add(to config: ConfigFile, fetch: Fetch, now: Date) async throws -> String {
-        try await copy(fetch: fetch)?.refresh(now: now, force: true)
+        try await github?.refresh(fetch: fetch, now: now, force: true)
         let count = spots().count
         guard count > 0 else {
             let fix = link == nil ? "Pick a folder" : "Give a link to a folder"
