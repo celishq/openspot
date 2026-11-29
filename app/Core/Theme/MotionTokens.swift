@@ -20,6 +20,8 @@ public enum MotionTokens {
     public static var fadeIn: Double { SpotTokens.layout.motion.fadeIn * slow }
     public static var fadeOut: Double { SpotTokens.layout.motion.fadeOut * slow }
     public static var press: Double { SpotTokens.layout.motion.press * slow }
+    public static var growBounce: Double { SpotTokens.layout.motion.growBounce }
+    public static var moveBounce: Double { SpotTokens.layout.motion.moveBounce }
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }
     public static var shake: Double { 0.25 * slow }
     public static let shakeReach = 6.0

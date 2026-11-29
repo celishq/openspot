@@ -16,10 +16,10 @@ extension EnvironmentValues {
 
 enum SpotMotion {
     static func grow(isOpen: Bool) -> Animation {
-        isOpen ? spring(duration: MotionTokens.grow, bounce: 0) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
+        isOpen ? spring(duration: MotionTokens.grow, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
     }
 
-    static var move: Animation { spring(duration: MotionTokens.move, bounce: 0) }
+    static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
     static func fade(isShown: Bool) -> Animation {
         .easeOut(duration: isShown ? MotionTokens.fadeIn : MotionTokens.fadeOut)
