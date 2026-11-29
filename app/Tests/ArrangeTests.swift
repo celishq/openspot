@@ -401,6 +401,18 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.shelf.size(of: "zeta"), .wide)
     }
 
+    func testAShelfResizeTellsNoReaderOfTheGridsGesture() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a"])
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = (model.drag, model.resize, model.pin) } onChange: { changed = true }
+
+        model.resizeSpot("zeta", by: CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap))
+        model.dropResize()
+
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .square)
+        XCTAssertFalse(changed)
+    }
+
     func testEscDuringAShelfResizePutsTheSizeBackAndKeepsArrange() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
 

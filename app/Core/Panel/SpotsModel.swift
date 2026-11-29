@@ -318,10 +318,16 @@ public final class SpotsModel {
     public var tip: SpotTip?
     public internal(set) var pointedCard: String?
     var shakes: [String: Int] = [:]
-    public internal(set) var gesture: SpotGesture?
-    public var drag: SpotDrag? { gesture?.drag }
-    public var resize: SpotResize? { gesture?.resize }
-    public var pin: SpotPin? { gesture?.pin }
+    @ObservationIgnored public internal(set) var gesture: SpotGesture? {
+        didSet {
+            if gesture?.drag != drag { drag = gesture?.drag }
+            if gesture?.resize != resize { resize = gesture?.resize }
+            if gesture?.pin != pin { pin = gesture?.pin }
+        }
+    }
+    public private(set) var drag: SpotDrag?
+    public private(set) var resize: SpotResize?
+    public private(set) var pin: SpotPin?
     var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
