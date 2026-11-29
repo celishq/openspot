@@ -27,7 +27,7 @@ struct PanelSearch: Sendable {
     private(set) var rankedCount = 0
     private(set) var indexBuilds = 0
 
-    mutating func matching(_ query: SearchQuery, in lists: [ItemList], groups: [Int] = [], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    mutating func matching(_ query: SearchQuery, in lists: [ItemList], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         rankedCount = 0
         let last = kept
         kept = []
@@ -47,17 +47,12 @@ struct PanelSearch: Sendable {
                 let room = count - staying.count
                 let rest = places.isEmpty ? matches : matches.filter { places[$0.offset] == nil }
                 let fresh = room > 0 ? SearchQuery.best(rest, count: room) : []
-                return (staying + fresh).map { (list: index, match: $0, group: groups.indices.contains(index) ? groups[index] : 0, place: places[$0.offset] ?? .max) }
+                return (staying + fresh).map { SearchRank(list: index, match: $0, place: places[$0.offset]) }
             }
-            .sorted { first, second in
-                let one = first.match, two = second.match
-                let lead = (SearchQuery.depth(of: one.rank), first.group, first.place), next = (SearchQuery.depth(of: two.rank), second.group, second.place)
-                return lead != next ? lead < next : (one.rank, -one.weight, first.list, one.offset) < (two.rank, -two.weight, second.list, two.offset)
-            }
+            .sorted()
             .prefix(limit)
-            .map { (list: $0.list, offset: $0.match.offset, item: lists[$0.list].all[$0.match.offset]) }
-        shown = (query.text, found.map { Row(list: $0.list, offset: $0.offset, run: $0.item.run, title: $0.item.title) })
-        return found.map { (list: $0.list, item: $0.item) }
+        shown = (query.text, found.map { Row(list: $0.list, offset: $0.offset, run: lists[$0.list].all[$0.offset].run, title: lists[$0.list].all[$0.offset].title) })
+        return found.map { (list: $0.list, item: lists[$0.list].all[$0.offset]) }
     }
 
     private mutating func texts(of list: ItemList, before: Kept?) -> SearchIndex {

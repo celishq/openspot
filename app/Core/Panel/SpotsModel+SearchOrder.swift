@@ -14,6 +14,10 @@ extension SpotsModel {
         }
     }
 
+    func list(of source: SearchSource) -> ItemList {
+        source.id == SettingsBook.searchSpot.id ? settingsBook.searchRows : sheets[source.id]?.list ?? ItemList()
+    }
+
     var searchOrder: [String] {
         config.searchOrder ?? defaultSearchOrder
     }

@@ -52,9 +52,9 @@ public struct SearchQuery: Equatable, Sendable {
         return next.forms.allSatisfy { form in forms.contains { form.hasPrefix($0) } }
     }
 
-    public func matching(in lists: [ItemList], groups: [Int] = [], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    public func matching(in lists: [ItemList], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         var search = PanelSearch()
-        return search.matching(self, in: lists, groups: groups, unpickedLimit: unpickedLimit, limit: limit)
+        return search.matching(self, in: lists, unpickedLimit: unpickedLimit, limit: limit)
     }
 
     typealias Ranked = (rank: Int, weight: Double, offset: Int)
@@ -79,8 +79,8 @@ public struct SearchQuery: Equatable, Sendable {
         return kept
     }
 
-    static func depth(of rank: Int) -> Int {
-        rank / 2 < keywordRank ? 0 : 1
+    static func isInTitle(_ rank: Int) -> Bool {
+        rank / 2 < keywordRank
     }
 
     private static let keywordRank = 5

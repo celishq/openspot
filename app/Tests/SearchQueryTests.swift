@@ -152,18 +152,12 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(found("d", in: [list(["Docs"]), list(["Dictionary"])]), ["Docs", "Dictionary"])
     }
 
-    func testABetterMatchBeatsAnEarlierList() {
-        XCTAssertEqual(found("note", in: [list(["Keynote"]), list(["Notes"])]), ["Notes", "Keynote"])
+    func testAnEarlierListWinsATitleMatchOverABetterOneOfALaterList() {
+        XCTAssertEqual(found("note", in: [list(["Keynote"]), list(["Notes"])]), ["Keynote", "Notes"])
     }
 
-    func testARecentPickBeatsAnEarlierList() {
-        XCTAssertEqual(found("s", in: [list(["Site"]), list(["Safari"], recent: ["Safari"])]), ["Safari", "Site"])
-    }
-
-    func testMorePicksWinAcrossListsAndEachPickBeatsAnEarlierList() {
-        let lists = [list(["Site", "Sun"], recent: ["Sun"]), list(["Safari"], recent: ["Safari", "Safari"])]
-
-        XCTAssertEqual(found("s", in: lists), ["Safari", "Sun", "Site"])
+    func testAPickDoesNotLiftARowAboveAnEarlierList() {
+        XCTAssertEqual(found("s", in: [list(["Site"]), list(["Safari"], recent: ["Safari"])]), ["Site", "Safari"])
     }
 
     func testALatePickOutweighsManyOldOnes() {
@@ -175,7 +169,7 @@ final class SearchQueryTests: XCTestCase {
     func testAListAfterTheFirstWithNoPickGivesAtMostItsLimit() {
         let lists = [list(["Spot", "Star", "Stop"]), list(["Sa", "Sb", "Sc"]), list(["Sd", "Se", "Sf"], recent: ["Sf"])]
 
-        XCTAssertEqual(SearchQuery(text: "s").matching(in: lists, unpickedLimit: 2).map(\.item.title), ["Sf", "Spot", "Star", "Stop", "Sa", "Sb", "Sd", "Se"])
+        XCTAssertEqual(SearchQuery(text: "s").matching(in: lists, unpickedLimit: 2).map(\.item.title), ["Spot", "Star", "Stop", "Sa", "Sb", "Sf", "Sd", "Se"])
     }
 
     func testALimitKeepsTheBestMatchesOfAllLists() {
@@ -201,22 +195,16 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(found("", in: [list(["Docs"]), list(["Apps"])]), ["Docs", "Apps"])
     }
 
-    func testATitleMatchOfThePersonsListBeatsABetterTitleMatchOfALaterGroup() {
-        let lists = [list(["Openspot"]), list(["Openspot: github"]), list(["Open"])]
-
-        XCTAssertEqual(SearchQuery(text: "open").matching(in: lists, groups: [1, 0, 2]).map(\.item.title), ["Openspot: github", "Openspot", "Open"])
-    }
-
-    func testATitleMatchOfALaterGroupBeatsADetailsMatchOfThePersonsList() {
+    func testATitleMatchOfALaterListBeatsADetailsMatchOfAnEarlierOne() {
         let lists = [ItemList(items: [item("GitHub", subtitle: "openspot.ai")]), list(["Openspot"])]
 
-        XCTAssertEqual(SearchQuery(text: "openspot").matching(in: lists, groups: [0, 1]).map(\.item.title), ["Openspot", "GitHub"])
+        XCTAssertEqual(SearchQuery(text: "openspot").matching(in: lists).map(\.item.title), ["Openspot", "GitHub"])
     }
 
     func testTypingOnKeepsTheOrderOfTheRowsOnScreen() {
         var search = PanelSearch()
         let lists = [list(["Openspot: github"]), list(["Open Openspot", "Open a fix", "Open"])]
-        let shown = { (text: String) in search.matching(SearchQuery(text: text), in: lists, groups: [0, 2], unpickedLimit: 2).map(\.item.title) }
+        let shown = { (text: String) in search.matching(SearchQuery(text: text), in: lists, unpickedLimit: 2).map(\.item.title) }
 
         XCTAssertEqual(shown("ope"), ["Openspot: github", "Open Openspot", "Open a fix"])
         XCTAssertEqual(shown("open"), ["Openspot: github", "Open Openspot", "Open a fix"])

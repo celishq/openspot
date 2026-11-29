@@ -9,18 +9,16 @@ extension SpotsModel {
 
     struct SearchAsk {
         let query: SearchQuery
-        let lists: [ItemList]
-        let groups: [Int]
+        let sources: [(spot: Spot?, list: ItemList)]
         let search: PanelSearch
         let limit: Int
         let answers: [Entry]
-        let sources: [Spot]
         let isWhole: Bool
 
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: lists, groups: groups, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: sources.map(\.list), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
@@ -62,18 +60,12 @@ extension SpotsModel {
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
-        let order = Self.ordered(entries.filter { $0.spot.places.contains(.search) }.map(\.id) + [SettingsBook.searchSpot.id], by: searchOrder)
-        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
-        let sources = entries.filter { $0.spot.places.contains(.search) && isSearched($0.id) }
-        let appRank = rank[SettingsBook.searchSpot.id] ?? order.count
         let ask = SearchAsk(
             query: runs.search(of: text),
-            lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [isSearched(SettingsBook.searchSpot.id) ? settingsBook.searchRows : ItemList()],
-            groups: [-1] + sources.map { rank[$0.id] ?? appRank } + [appRank],
+            sources: [(spot: nil, list: spotList)] + searchSources.filter(\.isOn).map { (spot: $0.spot, list: list(of: $0)) },
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),
-            sources: sources.map(\.spot) + [SettingsBook.searchSpot],
             isWhole: !answering.contains { sheets[$0.id]?.isAnswering == true }
         )
         takeFound(ask)
@@ -97,7 +89,7 @@ extension SpotsModel {
         let ids = Set(ask.answers.map(\.id))
         let spots = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         foundSpots = found.matches.compactMap { match in
-            match.list == 0 ? spots[match.item.run] : Entry(spot: ask.sources[match.list - 1], item: match.item)
+            ask.sources[match.list].spot.map { Entry(spot: $0, item: match.item) } ?? spots[match.item.run]
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
         let answers = ask.answers.filter { $0.spot.triggers.search?.isLast != true || !named.contains($0.spot.id) }
