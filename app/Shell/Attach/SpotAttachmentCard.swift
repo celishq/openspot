@@ -5,6 +5,7 @@ struct SpotAttachmentCard: View, Equatable {
     let look: AttachmentChip.Look
     var badge: AttachmentValue.Kind.Badge? = nil
     var isQuiet = false
+    var scale: CGFloat = 1
 
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.attachmentCardRadius)
@@ -20,7 +21,7 @@ struct SpotAttachmentCard: View, Equatable {
                 .shadow(color: SpotTheme.attachmentNearShadow.color, radius: SpotTokens.attachmentNearShadowRadius, y: SpotTokens.attachmentNearShadowDrop)
                 .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
         }
-        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder).padding(-SpotTokens.attachmentBorder).opacity(isQuiet ? MotionTokens.hiddenOpacity : 1))
+        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).opacity(isQuiet ? MotionTokens.hiddenOpacity : 1))
         .overlay(alignment: .bottomTrailing) { kindMark }
     }
 
@@ -29,8 +30,8 @@ struct SpotAttachmentCard: View, Equatable {
         switch look {
         case .file(.file(let path)):
             SpotNativeIcon(path: path, size: SpotTokens.attachmentIcon / IconBody.share)
-                .frame(width: SpotTokens.attachmentCard, height: SpotTokens.attachmentCard)
-                .clipShape(SpotRoundShape(radius: SpotTokens.attachmentCardRadius))
+                .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
+                .clipShape(SpotRoundShape(radius: SpotTokens.attachmentIconRadius))
                 .grayscale(isQuiet ? 1 : 0)
                 .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
         case .file(let file):
@@ -72,7 +73,7 @@ struct SpotAttachmentCard: View, Equatable {
                 .modifier(SpotSecondaryText())
                 .offset(x: SpotTokens.attachmentBadgeNudge, y: SpotTokens.attachmentBadgeNudge)
                 .frame(width: SpotTokens.attachmentBadge, height: SpotTokens.attachmentBadge)
-                .background(leaf.fill(SpotTheme.attachmentFace))
+                .background(leaf.fill(SpotTheme.attachmentBadgeFace))
                 .overlay(alignment: .topLeading) { SpotLeafShape(radius: SpotTokens.attachmentIconRadius, isSeam: true).stroke(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder) }
                 .padding(SpotTokens.attachmentInset)
                 .transition(.opacity)
