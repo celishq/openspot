@@ -61,6 +61,32 @@ extension SpotsModel {
         }
     }
 
+    public var hiddenRows: [HiddenRow] {
+        config.hiddenRows
+    }
+
+    public func hideFromSearch(_ row: HiddenRow) {
+        asOnePress {
+            do {
+                try write(.search) { $0.hide(row) }
+            } catch {
+                return toast(.failure("Openspot could not hide the row from the search. \(Self.reason(error))"))
+            }
+            searchRowsChanged()
+        }
+    }
+
+    public func showInSearch(_ row: HiddenRow) {
+        asOnePress {
+            do {
+                try write(.search) { $0.show(row) }
+            } catch {
+                return toast(.failure("Openspot could not show the row in the search again. \(Self.reason(error))"))
+            }
+            searchRowsChanged()
+        }
+    }
+
     public func setSearch(_ isOn: Bool, of id: String) {
         asOnePress {
             do {

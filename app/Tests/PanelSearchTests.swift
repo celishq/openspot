@@ -136,6 +136,31 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
     }
 
+    func testAHiddenRowLeavesTheSearchStaysInItsSpotAndComesBackWhenShown() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n\\nitem=other\\ntitle=Openspot Nightly\\n'")
+        try script("openers", toml: "title = 'Openers'", "true")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "ope"
+        try await wait("the rows") { self.shown.contains("apps\napp") && self.shown.contains("openers") }
+        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
+        let name = HiddenRow(spot: SpotsModel.spotNames.id, run: "openers", title: "Openers")
+
+        model.hideFromSearch(row)
+        model.hideFromSearch(name)
+
+        try await wait("no hidden row") { !self.shown.contains("apps\napp") && !self.shown.contains("openers") }
+        XCTAssertTrue(shown.contains("apps\nother"))
+        XCTAssertEqual(model.sheets["apps"]?.list.all.map(\.run), ["app", "other"])
+        XCTAssertEqual(model.files.config.read().hiddenRows, [row, name])
+
+        model.showInSearch(row)
+
+        try await wait("the row again") { self.shown.contains("apps\napp") }
+        XCTAssertEqual(model.hiddenRows, [name])
+    }
+
     func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
         try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
         await model.reload()

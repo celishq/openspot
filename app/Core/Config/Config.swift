@@ -21,6 +21,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var grid = GridLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var searchOrder: [String]?
+    public private(set) var hiddenRows: [HiddenRow] = []
     private(set) var browsers = Browser.builtIn
     public private(set) var isReadable = true
     private var kept = ConfigDocument()
@@ -47,7 +48,7 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", "stores"]
+        let known = ["spots", "keys", "settings", "stores", HiddenRow.tableName]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", Self.searchOrderKey] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
@@ -56,6 +57,7 @@ public struct Config: Equatable, Sendable {
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
         stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
+        hiddenRows = document.tables(named: HiddenRow.tableName).compactMap { hiddenRow(of: $0) }
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document.values["panel-key"], named: "panel-key", or: .standard)
         fixKey = shortcut(document.values["fix-key"], named: "fix-key", or: .fix)
@@ -97,7 +99,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + hiddenRows.map(\.table) + kept.tables
         return document.text
     }
 
@@ -108,7 +110,7 @@ public struct Config: Equatable, Sendable {
         if arrangement != other.arrangement { sections.insert(.spots) }
         if settings != other.settings { sections.insert(.settings) }
         if grid != other.grid { sections.insert(.columns) }
-        if searchOrder != other.searchOrder { sections.insert(.search) }
+        if searchOrder != other.searchOrder || hiddenRows != other.hiddenRows { sections.insert(.search) }
         same.panelKey = panelKey
         same.fixKey = fixKey
         same.keys = keys
@@ -117,6 +119,7 @@ public struct Config: Equatable, Sendable {
         same.theme = theme
         same.grid = grid
         same.searchOrder = searchOrder
+        same.hiddenRows = hiddenRows
         same.kept = kept
         same.kept.tables = other.kept.tables
         if same != self { sections.insert(.rest) }
@@ -153,6 +156,15 @@ public struct Config: Equatable, Sendable {
     public mutating func set(searchOrder ids: [String]) {
         searchOrder = ids
         kept.set(Self.searchOrderKey, to: .strings(ids))
+    }
+
+    public mutating func hide(_ row: HiddenRow) {
+        hiddenRows.removeAll { $0.names(row) }
+        hiddenRows.append(row)
+    }
+
+    public mutating func show(_ row: HiddenRow) {
+        hiddenRows.removeAll { $0.names(row) }
     }
 
     public mutating func set(columns: Int) {
@@ -205,6 +217,14 @@ public struct Config: Equatable, Sendable {
             return unread(table, "config.toml: a setting needs a spot, a key and a value.")
         }
         return KeptSetting(spot: spot, key: key, value: value)
+    }
+
+    private mutating func hiddenRow(of table: ConfigDocument.Table) -> HiddenRow? {
+        guard case .string(let spot)? = table["spot"], case .string(let run)? = table["run"] else {
+            return unread(table, "config.toml: a row hidden from the search needs a spot and a run.")
+        }
+        let title: String = if case .string(let title)? = table["title"] { title } else { run }
+        return HiddenRow(spot: spot, run: run, title: title)
     }
 
     private mutating func store(of table: ConfigDocument.Table, keptIn keptStores: URL?) -> StoreSource? {
