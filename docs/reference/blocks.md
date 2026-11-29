@@ -90,6 +90,9 @@ A button is a row of the ⌘K menu when it has a `scope`, sits inside the `items
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the
 footer.
 
+A button with `scope=spot` and `shortcut=cmd+n` makes a new item. While the search is empty, it is also the first row
+of the sheet's list, selected, so Return runs it.
+
 ## Keys of every block
 
 | Key      | Is                                                                    |

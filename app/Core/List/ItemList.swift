@@ -32,6 +32,7 @@ public struct ItemList: Equatable, Sendable {
     private var narrowings: [Narrowing] = []
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
+    private var lead: SpotItem?
 
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
@@ -58,7 +59,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func findsSameRows(as other: ItemList) -> Bool {
-        all == other.all && recent == other.recent && search == other.search
+        all == other.all && recent == other.recent && search == other.search && lead == other.lead
     }
 
     public var lineCount: Int {
@@ -158,6 +159,13 @@ public struct ItemList: Equatable, Sendable {
         refresh()
         awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
+    }
+
+    public mutating func take(lead: SpotItem?) {
+        guard lead != self.lead else { return }
+        let rows = shown.filter { $0.run != self.lead?.run }
+        self.lead = lead
+        show(Shown(items: rows, hasFiles: hasFiles))
     }
 
     public mutating func take(prompt: String?) {
@@ -404,6 +412,7 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func show(_ rows: Shown) {
         shown = rows.items
+        if let lead, query.isEmpty { shown.insert(lead, at: min(pinnedAbove.count, shown.count)) }
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = pinnedAbove.count
         bottomCount = pinnedBelow.count

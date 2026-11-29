@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return (entry, openSheet?.selectedItem)
+            return (entry, openSheet?.selectedItem.flatMap { $0.run == SpotItem.newRun ? nil : $0 })
         }
         guard content != .attachment, let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return (list, item) }
@@ -113,8 +113,12 @@ extension SpotsModel {
                 press(target.entry.id)
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
                 Task { [weak self] in
-                    guard case .form = await sheet.answer(to: action, item: target.item), let self else { return }
-                    if place == .window { toast(.failure("\(action.title) asks with a form, which a window does not show yet.")) } else { press(target.entry.id) }
+                    guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }
+                    if place == .window {
+                        toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
+                    } else {
+                        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
+                    }
                 }
             } else {
                 sheets[target.entry.id]?.run(action, item: target.item)

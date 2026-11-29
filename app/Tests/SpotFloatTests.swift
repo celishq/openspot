@@ -153,6 +153,23 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.shows, 1)
     }
 
+    func testReturnOnTheNewRowOfAFloatOpensTheSpotInThePanelWithItsForm() async throws {
+        try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
+        case "$1" in
+          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.press(try key("list"))
+        try await wait("the floating list") { model.sheets["list"]?.list.shown.count == 2 }
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "list"))
+
+        try await wait("the form in the panel") { model.form?.draft.form.title == "New link" && model.openSheetID == "list" }
+        XCTAssertEqual(host.shows, 1)
+    }
+
     func testAFloatOfPartsKeepsItsValuesWhenThePanelClosesAndDropsThemWhenItCloses() async throws {
         try script("note", toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=note\\nvalue=hi\\n'")
         await model.reload()

@@ -14,6 +14,8 @@ public struct Spot: Equatable, Sendable {
         }
     }
 
+    public static let newKey = ActionKey(text: "cmd+n")
+
     @usableFromInline private(set) var header: Header
     public private(set) var kind: SpotKind
     public private(set) var pick: ItemPick
@@ -326,6 +328,14 @@ public struct Spot: Equatable, Sendable {
 
     func offers(_ value: AttachmentValue) -> Bool {
         self.chipActions.contains { $0.fits(value) }
+    }
+
+    public var newAction: CommandAction? {
+        frameActions.first { $0.scope == .spot && $0.key == Self.newKey }
+    }
+
+    public var newRow: SpotItem? {
+        newAction.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: Self.newKey?.text) }
     }
 
     public func taking(_ output: Frame) -> Spot {

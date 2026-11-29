@@ -31,6 +31,8 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
+    public static let newRun = "openspot.new"
+
     public let title: String
     public let subtitle: String?
     public let run: String
