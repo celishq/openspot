@@ -27,12 +27,22 @@ struct ToastView: View {
                         .font(SpotType.strong)
                         .foregroundStyle(SpotTheme.ink)
                 }
-                KeyFill.text(toast.words)
-                    .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
-                    .font(SpotType.body)
-                    .foregroundStyle(SpotTheme.ink)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: SpotType.lineGap) {
+                    KeyFill.text(toast.title)
+                        .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
+                        .font(SpotType.body)
+                        .foregroundStyle(SpotTheme.ink)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !toast.detail.isEmpty {
+                        KeyFill.text(toast.detail)
+                            .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
     }

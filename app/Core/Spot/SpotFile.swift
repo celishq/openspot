@@ -143,7 +143,7 @@ public struct SpotFile: Equatable, Sendable {
         return try? FileManager.default.attributesOfItem(atPath: view)[.modificationDate] as? Date
     }
 
-    private static func placed(_ icon: Icon, beside url: URL) -> Icon {
+    static func placed(_ icon: Icon, beside url: URL) -> Icon {
         switch icon {
         case .file(let path): .file(Self.path(path, beside: url))
         case .image(let path): .image(Self.path(path, beside: url))

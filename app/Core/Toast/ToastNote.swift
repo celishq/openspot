@@ -2,10 +2,12 @@ import Foundation
 
 public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     static let head = "toast"
-    private static let keys: Set = [head, "title", "action", ViewNode.classKey]
+    private static let keys: Set = [head, "title", "detail", "icon", "action", ViewNode.classKey]
 
     public let id: String?
     public let words: String
+    public let detail: String?
+    public let icon: Icon?
     public let action: String?
     public let tree: ViewTree?
     public let kind: ToastKind
@@ -15,6 +17,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil) {
         id = nil
         self.words = words
+        detail = nil
+        icon = nil
         self.kind = kind
         self.fix = fix
         action = nil
@@ -44,7 +48,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
             given = first.fields
             blocks.removeFirst()
         }
-        let flags: [(String, String?)] = [(Self.head, source.id), ("title", source.words), ("action", source.action), (ViewNode.classKey, source.classes)]
+        let flags: [(String, String?)] = [(Self.head, source.id), ("title", source.words), ("detail", source.detail), ("icon", source.icon), ("action", source.action), (ViewNode.classKey, source.classes)]
         for (key, value) in flags {
             guard let value else { continue }
             given.removeAll { $0.key == key }
@@ -61,6 +65,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         let id = head.value(Self.head) ?? ""
         self.id = id.isEmpty ? nil : id
         self.words = words
+        detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
+        icon = Icon(text: head.value("icon"))
         action = head.value("action").flatMap { $0.isEmpty ? nil : $0 }
         self.tree = tree
         kind = .confirm

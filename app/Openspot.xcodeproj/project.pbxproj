@@ -1068,6 +1068,7 @@
 		C8FE4BD039C223902E25BD51 /* SpotColorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C387D3F42D00284C238F537 /* SpotColorBar.swift */; };
 		C9128208FE5A6A1BE717D2F5 /* PanelSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D60A67961EA840AA7C90653 /* PanelSearchTests.swift */; };
 		C93FF777882698EC87B827DB /* CalendarShowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 513307403E69A6E0F4CAD083 /* CalendarShowTests.swift */; };
+		C96F8EFCA5EDE20AFFDB86A2 /* ToastIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69A80D702F2FD450B5D08C3A /* ToastIconTests.swift */; };
 		C97113471DB68E756ED3EBB5 /* ConfigChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903E1B1889B116F3E4F2E048 /* ConfigChange.swift */; };
 		C973622035D0DD13615B2902 /* SheetFrames.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32F84592CF07CB4815689AF /* SheetFrames.swift */; };
 		C9A09A1E0FE9C1BCC30E80F5 /* SpotType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294A74AF4031C73049C758A4 /* SpotType.swift */; };
@@ -1375,6 +1376,7 @@
 		FC45395B43BBEB726E6FAF0A /* AttachmentValue+Fields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96461E9917B70F4E878E012B /* AttachmentValue+Fields.swift */; };
 		FC682E1AF5091566BE06CA9E /* P256K in Frameworks */ = {isa = PBXBuildFile; productRef = 176130F2F64BE01111A0C0B6 /* P256K */; };
 		FC6A1E6F88A65E66D9EBDD13 /* ViewVariantRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA1D2E0CC08A8727DA4186A /* ViewVariantRunTests.swift */; };
+		FC6AA64AB559F56282E1E5D1 /* Toast+Lines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 965ACFB3B3CE42449A88F0F5 /* Toast+Lines.swift */; };
 		FC9167F9E45F64550D5C5C38 /* NumberReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33B870754A4AAEE3540D5E9 /* NumberReading.swift */; };
 		FCCB900141A41DE4F63DC19E /* FocusRingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FFFA8A104BBE3A6BB8748DB /* FocusRingTests.swift */; };
 		FCDF7828A2901BB7E6555788 /* PointerShakeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F7A0C925D690B8DF7148EB /* PointerShakeTests.swift */; };
@@ -2007,6 +2009,7 @@
 		6916BF58BB7B209E090B9B95 /* SpotStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotStateTests.swift; sourceTree = "<group>"; };
 		696CE3B66D0AFF9FF8AE7BB6 /* PageTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTitle.swift; sourceTree = "<group>"; };
 		697C869DF7414CEF7A0BC9CB /* ViewNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewNode.swift; sourceTree = "<group>"; };
+		69A80D702F2FD450B5D08C3A /* ToastIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastIconTests.swift; sourceTree = "<group>"; };
 		69B154A94F9139203E6E2E14 /* PromptCalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptCalls.swift; sourceTree = "<group>"; };
 		6A24B017BE3E9498BE963068 /* CallLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallLogTests.swift; sourceTree = "<group>"; };
 		6A3CD211E7A161AFEA0D8866 /* SpotsModel+Attachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Attachment.swift"; sourceTree = "<group>"; };
@@ -2265,6 +2268,7 @@
 		95D3082EE5B8FE118CCECB3D /* SpotPeekLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPeekLayer.swift; sourceTree = "<group>"; };
 		9618CD1FA6F8327355032398 /* SpringEnd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpringEnd.swift; sourceTree = "<group>"; };
 		96461E9917B70F4E878E012B /* AttachmentValue+Fields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AttachmentValue+Fields.swift"; sourceTree = "<group>"; };
+		965ACFB3B3CE42449A88F0F5 /* Toast+Lines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Toast+Lines.swift"; sourceTree = "<group>"; };
 		9695F9488E327A0052C9C685 /* EventName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventName.swift; sourceTree = "<group>"; };
 		96997A67D01A45DDF4D97F54 /* PlaygroundPlaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundPlaceTests.swift; sourceTree = "<group>"; };
 		96A0C2ADB45A1AC609587E65 /* SpotEventTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotEventTests.swift; sourceTree = "<group>"; };
@@ -3029,6 +3033,7 @@
 			children = (
 				EA1A579B29B6D804B33A7783 /* SpotsModel+Toast.swift */,
 				4EDC6DAD424B1913130FCD7B /* Toast.swift */,
+				965ACFB3B3CE42449A88F0F5 /* Toast+Lines.swift */,
 				5F07B92CA85D9EF0E7247DB0 /* Toast+Size.swift */,
 				68B3990479EF2DFF1DD88EEA /* ToastCall.swift */,
 				1C9F812903AF337B12E46FEB /* ToastID.swift */,
@@ -4025,6 +4030,7 @@
 				61A7DE8B0D7A6C8385032724 /* TimelineSpotTests.swift */,
 				6672D7C4A11F8A2A0087F05A /* TimelineTests.swift */,
 				E5BD1950F2854291BD2F37B1 /* TimerActionTests.swift */,
+				69A80D702F2FD450B5D08C3A /* ToastIconTests.swift */,
 				C8554B2C90CA514EDFB6D877 /* ToastNoteTests.swift */,
 				51D492DAC2FDD2CF0356DB71 /* ToastSizeTests.swift */,
 				FE08641CCBC80B74CB776211 /* ToastsTests.swift */,
@@ -6057,6 +6063,7 @@
 				D58E13BCF4EDDA929CE0757C /* TimelineEntry.swift in Sources */,
 				B62811856F4F0CEDE66E3425 /* TimelineSearch.swift in Sources */,
 				0A4917F2E3DD459EAEC076BC /* TimerCall.swift in Sources */,
+				FC6AA64AB559F56282E1E5D1 /* Toast+Lines.swift in Sources */,
 				CB752C826DECA77664F3B2B1 /* Toast+Size.swift in Sources */,
 				D4D68F7370ADDF05705926E9 /* Toast.swift in Sources */,
 				B4A2A183C4AF8CA2A8DA1057 /* ToastAnchor.swift in Sources */,
@@ -6816,6 +6823,7 @@
 				0F96EB0C57D1A3262511DD6D /* TimelineSpotTests.swift in Sources */,
 				C1D4E7286D35881777BF8A36 /* TimelineTests.swift in Sources */,
 				4170068576B76CEB0B942FED /* TimerActionTests.swift in Sources */,
+				C96F8EFCA5EDE20AFFDB86A2 /* ToastIconTests.swift in Sources */,
 				1400DB43B9A6085DDCD83CD8 /* ToastNoteTests.swift in Sources */,
 				139BC79F728EA8B128F11FF4 /* ToastSizeTests.swift in Sources */,
 				739F79AD471CA0753E5F49E3 /* ToastsTests.swift in Sources */,

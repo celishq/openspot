@@ -219,6 +219,44 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.queue.first?.words, "Openspot is hidden from the search. Press `\(key.label)` to undo it.")
     }
 
+    func testTheFirstSentenceIsTheTitleAndTheRestTheDetail() {
+        toasts.add(ToastNote(words: "Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility."))
+
+        XCTAssertEqual(toasts.queue.first?.title, "Copied, but Openspot cannot paste.")
+        XCTAssertEqual(toasts.queue.first?.detail, "Press `⌘V`, or allow Openspot in Accessibility.")
+    }
+
+    func testASentenceInsideAKeyStaysInTheTitle() {
+        toasts.add(ToastNote(words: "Saved `a. b.txt` to Downloads."))
+
+        XCTAssertEqual(toasts.queue.first?.title, "Saved `a. b.txt` to Downloads.")
+        XCTAssertEqual(toasts.queue.first?.detail, "")
+    }
+
+    func testAGivenDetailKeepsTheWordsWholeAsTheTitle() throws {
+        toasts.add(try note("toast=up\ntitle=Uploaded. All of them\ndetail=3 files\n"))
+
+        XCTAssertEqual(toasts.queue.first?.title, "Uploaded. All of them")
+        XCTAssertEqual(toasts.queue.first?.detail, "3 files")
+    }
+
+    func testTheFixKeyGoesToTheDetail() throws {
+        let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
+
+        toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .unhide(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
+
+        XCTAssertEqual(toasts.queue.first?.title, "Openspot is hidden from the search.")
+        XCTAssertEqual(toasts.queue.first?.detail, "Press `\(key.label)` to undo it.")
+    }
+
+    func testAToastKeepsItsIconAndItsCopyToo() {
+        toasts.add(ToastNote(words: "Saved"), icon: .symbol("tray"))
+
+        XCTAssertEqual(toasts.queue.first?.icon, .symbol("tray"))
+        XCTAssertEqual(toasts.queue.first?.copy.icon, .symbol("tray"))
+        XCTAssertEqual(window.measured.last?.icon, .symbol("tray"))
+    }
+
     func testTheFixKeyPassesToTheNewestToastWithAFix() async throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
         var fixes: [String] = []

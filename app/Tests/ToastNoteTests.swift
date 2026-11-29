@@ -44,6 +44,26 @@ final class ToastNoteTests: XCTestCase {
         XCTAssertThrowsError(try ToastNote(.init(view: "toast=up\n\nweek=w\ntitle=This week\n")))
     }
 
+    func testTheHeadBlockGivesTheDetailAndTheIcon() throws {
+        let note = try ToastNote(.init(view: "toast=upload\ntitle=Uploaded\ndetail=3 files\nicon=tray\n"))
+
+        XCTAssertEqual(note.words, "Uploaded")
+        XCTAssertEqual(note.detail, "3 files")
+        XCTAssertEqual(note.icon, .symbol("tray"))
+    }
+
+    func testTheFlagsGiveTheDetailAndTheIcon() throws {
+        let note = try ToastNote(.init(words: "Uploaded", detail: "3 files", icon: "📦"))
+
+        XCTAssertEqual(note.detail, "3 files")
+        XCTAssertEqual(note.icon, .glyph("📦"))
+    }
+
+    func testWordsAloneHaveNoDetailAndNoIcon() {
+        XCTAssertNil(ToastNote(words: "Saved").detail)
+        XCTAssertNil(ToastNote(words: "Saved").icon)
+    }
+
     func testAToastClassTakesTheToastPlace() throws {
         let note = try ToastNote(.init(view: "toast=up\n\ntext=a\ntitle=A\nclass=hidden toast:flex\n"))
 

@@ -270,4 +270,15 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(host.toasts.first?.note.id, "backup")
         XCTAssertEqual(host.toasts.first?.note.tree?.children, ["words"])
     }
+
+    func testAToastTakesADetailAndAnIconFromItsFlags() async throws {
+        try await openFlow()
+
+        let toast = try await call(["toast", "--detail", "3 files", "--icon", "tray", "Uploaded"])
+
+        XCTAssertEqual(toast.code, 0)
+        XCTAssertEqual(host.toasts.first?.note.words, "Uploaded")
+        XCTAssertEqual(host.toasts.first?.note.detail, "3 files")
+        XCTAssertEqual(host.toasts.first?.note.icon, .symbol("tray"))
+    }
 }
