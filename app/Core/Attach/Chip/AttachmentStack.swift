@@ -32,14 +32,14 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)], sourceOrder: [String] = []) {
+    mutating func open(over front: FrontApp?, sources: [(source: String, look: AttachmentChip.Look?, picks: Bool)]) {
         self.front = front
-        self.sourceOrder = sourceOrder
+        sourceOrder = sources.map(\.source)
         selected = nil
         lead = nil
         spreads = false
         isMoving = false
-        chips = unread.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
+        chips = sources.filter(\.picks).map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
         settle()
         place()
     }
