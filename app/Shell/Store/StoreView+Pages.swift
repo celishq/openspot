@@ -7,17 +7,27 @@ extension StoreView {
     var placePage: some View {
         let source = store.place.source
         title(.heading, EmptyView(), store.title, placeLine(source)) {}
-        if let source, store.missing.contains(source.url.path) {
+        if let source, source.link != nil, store.missing.contains(source.url.path) {
+            group(nil) {
+                plain("Openspot cannot reach GitHub for \(source.name) yet. Try again, or remove the store.")
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Remove") { Task { await store.removeSource(source) } }
+                    Button("Try Again") { Task { await store.retry(source) } }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        } else if let source, store.missing.contains(source.url.path) {
             group(nil) {
                 plain("Openspot cannot find \(source.url.path). Locate the folder, or remove the store. The spots you got from it stay.")
                 HStack {
                     Spacer(minLength: 0)
-                    Button("Remove") { Task { await store.removeSource(source.url) } }
+                    Button("Remove") { Task { await store.removeSource(source) } }
                     Button("Locate…") {
                         Task {
                             guard let folder = await SpotFolderPick.pick() else { return }
                             await store.addSource(folder)
-                            await store.removeSource(source.url)
+                            await store.removeSource(source)
                         }
                     }
                     .buttonStyle(.borderedProminent)
@@ -45,7 +55,7 @@ extension StoreView {
 
     private func placeLine(_ source: StoreSource?) -> String {
         guard let source else { return store.summary }
-        return source.isBuiltIn ? "Spots made to show what Openspot can do." : source.url.path
+        return source.isBuiltIn ? "Spots made to show what Openspot can do." : source.address
     }
 
     private func cardLine(_ card: StoreCard) -> some View {

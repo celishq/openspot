@@ -20,14 +20,17 @@ public final class Store {
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
+    @ObservationIgnored private let swift: SwiftProgram
     @ObservationIgnored private let changed: @MainActor () async -> Void
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
 
     public init(
-        places: AppPlaces, clock: RunClock = RunClock(), changed: @escaping @MainActor () async -> Void = {}, toast: @escaping @MainActor (ToastNote) -> Void = { _ in }
+        places: AppPlaces, clock: RunClock = RunClock(), swift: SwiftProgram = SwiftProgram(), changed: @escaping @MainActor () async -> Void = {},
+        toast: @escaping @MainActor (ToastNote) -> Void = { _ in }
     ) {
         self.places = places
         self.clock = clock
+        self.swift = swift
         self.changed = changed
         self.toast = toast
     }
@@ -133,7 +136,7 @@ public final class Store {
 
     func load(_ id: String) async {
         opening = id
-        let next = await Self.page(id, at: place, places, opened: opened, now: clock.now())
+        let next = await Self.page(id, at: place, places, opened: opened, swift: swift, now: clock.now())
         guard opening == id else { return }
         opening = nil
         page = next
@@ -210,9 +213,28 @@ public final class Store {
         if let source = sources.first(where: { $0.url == added }) { choose(.source(source)) }
     }
 
-    public func removeSource(_ url: URL) async {
+    public func addSource(link: String) async {
         let config = places.config
-        await act { try StoreSource.remove(url, from: config) }
+        let fetch = places.fetch
+        let now = clock.now()
+        await act { try await StoreSource.add(link: link, to: config, fetch: fetch, now: now) }
+        let readings = Set(GitHubLink.readings(of: link))
+        if let source = sources.first(where: { $0.link.map(readings.contains) == true }) { choose(.source(source)) }
+    }
+
+    public func removeSource(_ source: StoreSource) async {
+        let config = places.config
+        await act { try source.link == nil ? StoreSource.remove(source.url, from: config) : StoreSource.remove(link: source.address, from: config) }
+    }
+
+    public func retry(_ source: StoreSource) async {
+        guard let copy = source.copy(fetch: places.fetch) else { return }
+        let now = clock.now()
+        let name = source.name
+        await act {
+            try await copy.refresh(now: now, force: true)
+            return "Fetched \(name) from GitHub."
+        }
     }
 
     private func act(_ work: @escaping @Sendable () async throws -> String) async {
@@ -262,7 +284,7 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func page(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, now: Date) async -> StorePage? {
+    private nonisolated static func page(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> StorePage? {
         let config = places.config.read()
         let folder = places.spots
         let own = SpotCatalog(places: places, config: config, stores: []).items.first { $0.id == id && $0.isAdded }
@@ -287,13 +309,20 @@ public final class Store {
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core
             )
             let text = readme(beside: spot)
+            let lacksTools = !source.isBuiltIn && builds(spot) ? !(await swift.hasTools()) : false
+            let needs = lacksTools
+                ? [ReviewLine(title: ReviewLine.needsTitle, words: ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])] : []
             return StorePage(
-                id: id, spot: spot, from: "From \(source.name)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
-                readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: uses(of: spot), button: button == .locked ? .installed : button,
+                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
+                readme: text.lines, shown: text.shown, trust: needs + (review?.lines ?? []), uses: uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
                 files: files(review?.lines, beside: spot)
             )
         }
+    }
+
+    private nonisolated static func builds(_ spot: Spot) -> Bool {
+        ([spot.url.path] + spot.views.values + spot.sources).contains { ($0 as NSString).pathExtension == SwiftProgram.sourceExtension }
     }
 
     private nonisolated static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

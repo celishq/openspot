@@ -151,7 +151,7 @@ final class StoreTests: XCTestCase {
         store.choose(.mine)
         XCTAssertTrue(store.back.contains { $0.place.source?.url.path == friends.path })
 
-        await store.removeSource(friends)
+        await store.removeSource(StoreSource(url: friends))
 
         XCTAssertFalse(store.back.contains { $0.place.source?.url.path == friends.path })
         XCTAssertFalse(store.forward.contains { $0.place.source?.url.path == friends.path })
@@ -551,9 +551,28 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(places.config.read().stores.map(\.url.path), [friends.path])
         XCTAssertEqual(store.place, .source(StoreSource(url: friends)))
         XCTAssertEqual(marks, ["ports"])
-        await store.removeSource(friends)
+        await store.removeSource(StoreSource(url: friends))
         XCTAssertEqual(places.config.read().stores, [])
         XCTAssertEqual(store.place, .mine)
+    }
+
+    func testASwiftSpotOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
+        let friends = root.appendingPathComponent("friends", isDirectory: true)
+        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("dial.spot/dial.sh"), toml: "title = 'Dial'\nviews = ['dial.swift']")
+        try "import SwiftUI\n".write(to: friends.appendingPathComponent("dial.spot/dial.swift"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("ports.spot/ports.sh"), toml: "title = 'Ports'")
+        _ = try places.config.change { $0.add(store: StoreSource(url: friends)) }
+        let store = Store(places: places, swift: SwiftProgram(tools: root.appendingPathComponent("no-tools", isDirectory: true)))
+        await store.read()
+        store.choose(.source(StoreSource(url: friends)))
+
+        await store.open("dial")
+        let dial = store.page?.trust.first { $0.title == "Needs" }?.words
+        await store.open("ports")
+        let ports = store.page?.trust.first { $0.title == "Needs" }
+
+        XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
+        XCTAssertNil(ports)
     }
 
     func testAGoneSourceIsMarkedMissing() async throws {

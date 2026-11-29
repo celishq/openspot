@@ -72,6 +72,11 @@ public enum StoreSource: Hashable, Sendable {
         }
     }
 
+    public var from: String {
+        if case .github(let link, _) = self { return "\(link.owner)/\(link.repo)" }
+        return name
+    }
+
     public var address: String {
         if case .github(let link, _) = self { return link.address }
         return url.path

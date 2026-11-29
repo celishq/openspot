@@ -18,9 +18,13 @@ struct StoreSidebar: View {
                         .tag(StorePlace.source(source))
                         .simultaneousGesture(TapGesture().onEnded { leavePage(at: .source(source)) })
                         .contextMenu {
-                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([source.url]) }
+                            if let link = source.link, let address = URL(string: link.address) {
+                                Button("Open on GitHub") { NSWorkspace.shared.open(address) }
+                            } else {
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([source.url]) }
+                            }
                             if source.canRemove {
-                                Button("Remove Store") { Task { await store.removeSource(source.url) } }
+                                Button("Remove Store") { Task { await store.removeSource(source) } }
                             }
                         }
                 }
@@ -52,10 +56,10 @@ struct StoreSidebar: View {
     private func sourceRow(_ source: StoreSource) -> some View {
         let isMissing = store.missing.contains(source.url.path)
         return PageSidebarRow(title: source.name) {
-            SettingsTile(symbol: isMissing ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
+            SettingsTile(symbol: isMissing && source.link == nil ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
         } trailing: {
             if isMissing {
-                Text("Not Found")
+                Text(source.link == nil ? "Not Found" : "Not Fetched")
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
             }

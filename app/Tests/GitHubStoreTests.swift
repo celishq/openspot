@@ -1,6 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
+@MainActor
 final class GitHubStoreTests: XCTestCase {
     private var root: URL!
     private var places: AppPlaces!
@@ -8,7 +9,7 @@ final class GitHubStoreTests: XCTestCase {
     private let first = String(repeating: "a", count: 40)
     private let second = String(repeating: "b", count: 40)
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         root = try temporaryFolder()
         owner = "friend\(UUID().uuidString.prefix(8).lowercased())"
         let trash = root.appendingPathComponent("trash", isDirectory: true)
@@ -244,5 +245,41 @@ final class GitHubStoreTests: XCTestCase {
 
         XCTAssertEqual(restored.code, 0, restored.errors)
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot/clock.sh").path))
+    }
+
+    func testAddSourceTakesALinkAndShowsTheStoreByItsRepository() async throws {
+        branch("main", at: first)
+        try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)
+        let store = Store(places: places)
+        await store.read()
+
+        await store.addSource(link: "https://github.com/\(owner)/spots/tree/main/examples")
+
+        let source = try XCTUnwrap(store.sources.first { $0.link != nil })
+        XCTAssertEqual(store.place, .source(source))
+        XCTAssertEqual(source.name, "spots · examples")
+        XCTAssertEqual(store.cards.map(\.id), ["clock"])
+        await store.open("clock")
+        XCTAssertEqual(store.page?.from, "From \(owner)/spots")
+        await store.removeSource(source)
+        XCTAssertEqual(places.config.read().stores, [])
+    }
+
+    func testAStoreNeverFetchedIsMissingUntilTryAgainFetchesIt() async throws {
+        let link = GitHubLink(owner: owner, repo: "spots")
+        _ = try places.config.change { $0.add(store: .github(link, folder: places.config.keptStores.appendingPathComponent(link.folderName, isDirectory: true))) }
+        answer(commits, 503)
+        let store = Store(places: places)
+        await store.read()
+        let source = try XCTUnwrap(store.sources.first { $0.link != nil })
+        XCTAssertEqual(store.missing, [source.url.path])
+        branch("HEAD", at: first)
+        try await publish(["clock.spot": "title = 'Clock'"], at: first)
+
+        await store.retry(source)
+
+        XCTAssertEqual(store.missing, [])
+        store.choose(.source(source))
+        XCTAssertEqual(store.cards.map(\.id), ["clock"])
     }
 }
