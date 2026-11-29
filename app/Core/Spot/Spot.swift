@@ -328,6 +328,10 @@ public struct Spot: Equatable, Sendable {
         self.chipActions.contains { $0.fits(value) }
     }
 
+    public var newAction: CommandAction? {
+        frameActions.first { $0.scope == .spot && $0.key == CommandAction.newKey }
+    }
+
     public func taking(_ output: Frame) -> Spot {
         var command = self
         command.frameActions = output.actions

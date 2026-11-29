@@ -14,12 +14,8 @@ struct SpotKeyLabel: View {
 
     var body: some View {
         Text(words)
-            .font(SpotType.action)
-            .foregroundStyle(SpotTheme.ink)
-            .padding(.horizontal, SpotTokens.padding)
-            .padding(.vertical, SpotTokens.chipPaddingY)
+            .font(SpotType.detail.monospacedDigit())
+            .modifier(SpotSecondaryText())
             .fixedSize()
-            .background(SpotTheme.highlight.opacity(SpotTheme.selectedFill), in: Capsule())
-            .contentShape(Capsule())
     }
 }

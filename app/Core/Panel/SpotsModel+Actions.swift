@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return (entry, openSheet?.selectedItem)
+            return (entry, openSheet?.targetItem)
         }
         guard content != .attachment, let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return (list, item) }
@@ -106,15 +106,22 @@ extension SpotsModel {
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {
-            let asks = (try? target.entry.spot.action(action.callName))?.lacksInput == true || action.confirm != nil
+            let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
+            let asks = declared != nil || action.confirm != nil
             if asks, place == .window {
                 toast(.failure("\(action.title) asks with a form or a second press, which a window does not show yet."))
+            } else if let declared, action.confirm == nil {
+                showInPanel(declared, of: action, on: target)
             } else if asks {
                 press(target.entry.id)
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
                 Task { [weak self] in
-                    guard case .form = await sheet.answer(to: action, item: target.item), let self else { return }
-                    if place == .window { toast(.failure("\(action.title) asks with a form, which a window does not show yet.")) } else { press(target.entry.id) }
+                    guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }
+                    if place == .window {
+                        toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
+                    } else {
+                        showInPanel(form, of: action, on: target)
+                    }
                 }
             } else {
                 sheets[target.entry.id]?.run(action, item: target.item)
@@ -138,6 +145,10 @@ extension SpotsModel {
             hidePanel(after: action.after)
             perform(action, on: target)
         }
+    }
+
+    func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
+        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
     func hidePanel(after: CommandAction.After) {

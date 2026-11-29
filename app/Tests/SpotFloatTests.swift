@@ -125,7 +125,7 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testAnActionThatAsksWithAFormOpensTheSpotInThePanel() async throws {
+    func testAnActionThatAsksWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
         try await floatList()
         let rename = try XCTUnwrap(model.sheets["list"]?.spot.frameActions.first { $0.id == "rename" })
         let entry = try XCTUnwrap(model.cards.first { $0.id == "list" })
@@ -133,7 +133,7 @@ final class SpotFloatTests: XCTestCase {
         model.run(rename, on: (entry, model.sheets["list"]?.list.selectedItem), in: .float)
 
         XCTAssertEqual(host.shows, 1)
-        try await wait("the sheet in the panel") { model.openSheetID == "list" }
+        try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
     }
 
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
@@ -150,6 +150,23 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "list"))
 
         try await wait("the form in the panel") { model.form?.draft.form.title == "Minutes" && model.openSheetID == "list" }
+        XCTAssertEqual(host.shows, 1)
+    }
+
+    func testReturnOnTheNewRowOfAFloatOpensTheSpotInThePanelWithItsForm() async throws {
+        try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
+        case "$1" in
+          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.press(try key("list"))
+        try await wait("the floating list") { model.sheets["list"]?.list.shown.count == 2 }
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "list"))
+
+        try await wait("the form in the panel") { model.form?.draft.form.title == "New link" && model.openSheetID == "list" }
         XCTAssertEqual(host.shows, 1)
     }
 

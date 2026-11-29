@@ -35,6 +35,7 @@ public struct ItemList: Equatable, Sendable {
     private var narrowings: [Narrowing] = []
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
+    private var newRow: SpotItem?
 
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
@@ -61,7 +62,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func findsSameRows(as other: ItemList) -> Bool {
-        all == other.all && recent == other.recent && search == other.search
+        all == other.all && recent == other.recent && search == other.search && newRow == other.newRow
     }
 
     public var lineCount: Int {
@@ -161,6 +162,14 @@ public struct ItemList: Equatable, Sendable {
         refresh()
         awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
+    }
+
+    public mutating func take(new action: CommandAction?) {
+        let newRow = action.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: $0.key?.text) }
+        guard newRow != self.newRow else { return }
+        let rows = shown.filter { !$0.isNewRow }
+        self.newRow = newRow
+        show(Shown(items: rows, hasFiles: hasFiles))
     }
 
     public mutating func take(prompt: String?) {
@@ -321,7 +330,7 @@ public struct ItemList: Equatable, Sendable {
     public mutating func take(hotkeys: Bool) {
         guard hotkeys != hasHotkeys else { return }
         hasHotkeys = hotkeys
-        number(shown)
+        number(shown.filter { !$0.isNewRow })
     }
 
     public func number(of run: String) -> Int? {
@@ -432,6 +441,7 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func show(_ rows: Shown) {
         shown = rows.items
+        if let newRow, query.isEmpty { shown.insert(newRow, at: min(pinnedAbove.count, shown.count)) }
         number(rows.items)
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = pinnedAbove.count
