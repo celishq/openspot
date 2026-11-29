@@ -13,6 +13,17 @@ final class AttachmentDetailsTests: XCTestCase {
         XCTAssertEqual(node("caption", of: AttachmentDetails(state: chip))?.title, "Reading…")
     }
 
+    @MainActor
+    func testALongFailureWrapsToTwoLinesAndTheRoomGrowsToHoldThem() {
+        let long = "Openspot can't read the selected text. Allow it in Openspot's settings."
+        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure(long))))
+        let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
+
+        XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, SpotTokens.detailsCaptionLineLimit)
+        XCTAssertGreaterThan(failed?.room ?? 0, short?.room ?? 0)
+        XCTAssertEqual(short?.room, SpotTokens.detailsHeight(lines: 0))
+    }
+
     func testALinkShowsItsTitleUnderItsHost() {
         let details = AttachmentDetails(AttachmentValue(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
 
@@ -59,7 +70,7 @@ final class AttachmentDetailsTests: XCTestCase {
         let picture = AttachmentDetails(AttachmentValue(files: FileKinds(["/a/shot.png"])))
         let words = AttachmentDetails(AttachmentValue(text: "shot.png"))
 
-        XCTAssertEqual(picture.lines, words.lines)
+        XCTAssertEqual(picture.room, words.room)
     }
 
     func testWordsBesideAPictureWrapSooner() {

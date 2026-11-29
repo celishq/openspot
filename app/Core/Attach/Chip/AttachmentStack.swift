@@ -51,9 +51,9 @@ public struct AttachmentStack: Equatable, Sendable {
         settle()
     }
 
-    mutating func fail(_ source: String, _ text: String, look own: AttachmentChip.Look?) {
-        guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(text)) }
-        chips.append(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(text)))
+    mutating func fail(_ source: String, _ failure: Failure, look own: AttachmentChip.Look?) {
+        guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(failure)) }
+        chips.append(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
         settle()
     }
 

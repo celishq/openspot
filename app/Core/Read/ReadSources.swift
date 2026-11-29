@@ -70,7 +70,7 @@ struct ReadSources: Sendable {
 
     func selection(of bundleID: String, asks: Bool) async throws -> [TextBlock] {
         guard bundleID != Self.finder.bundleID else { return try await finder(asks: asks) }
-        guard mac.accessibility(asks: asks) == .allowed else { throw ReadRefusal(reader: "the selected text") }
+        guard mac.accessibility(asks: asks) == .allowed else { throw ReadRefusal(reader: "the selected text", access: .accessibility).error }
         guard let text = await mac.selectedText(of: bundleID).map(Self.cut), !text.allSatisfy(\.isWhitespace) else { return [] }
         return [Self.record([("text", text), ("app", bundleID)])]
     }
@@ -100,7 +100,7 @@ struct ReadSources: Sendable {
         switch await mac.access(to: bundleID, asks: asks) {
         case .allowed: true
         case .unknown: false
-        case .denied, .unasked: throw ReadRefusal(reader: name)
+        case .denied, .unasked: throw ReadRefusal(reader: name, access: .automation).error
         }
     }
 

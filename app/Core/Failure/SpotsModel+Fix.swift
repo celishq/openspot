@@ -1,0 +1,13 @@
+import Foundation
+
+extension SpotsModel {
+    func run(_ fix: Fix) {
+        switch fix {
+        case .url(let url):
+            if let access = MacAccess(pane: url), openSettings(at: .accessOf(access)) { return }
+            host.open(url)
+        case .settings(let place): _ = openSettings(at: place)
+        case .schedule(let id): runs.allowSchedule(of: id)
+        }
+    }
+}

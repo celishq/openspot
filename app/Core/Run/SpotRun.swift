@@ -18,7 +18,7 @@ public final class SpotRun {
         case done
         case form(ItemForm)
         case attachment(AttachmentValue)
-        case attachmentFailed(String)
+        case attachmentFailed(Failure)
     }
 
     public enum ShowNeed: Sendable {

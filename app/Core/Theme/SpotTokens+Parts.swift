@@ -64,6 +64,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
+    public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9
     public static var detailsFoot: CGFloat { padding + glyphInset }
@@ -76,15 +77,21 @@ extension SpotTokens {
     public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
     public static let detailsPictureGap: CGFloat = 8
 
-    public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
-        guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        let width = CGFloat(text.count) * CGFloat(layout.type.body) * glyphWidthShare
-        let room = detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)
-        return min(detailsLineLimit, max(1, Int((width / room).rounded(.up))))
+    static func lines(of text: String, size: Double, room: CGFloat) -> Int {
+        max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
     }
 
-    public static func detailsHeight(lines: Int) -> CGFloat {
-        let caption = CGFloat(layout.type.detail) * lineShare
+    public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
+        guard !text.isEmpty else { return besidePicture ? 1 : 0 }
+        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)))
+    }
+
+    public static func detailsCaptionLines(of text: String) -> Int {
+        lines(of: text, size: layout.type.detail, room: detailsWidth - 2 * CGFloat(layout.type.detail))
+    }
+
+    public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {
+        let caption = CGFloat(captionLines) * CGFloat(layout.type.detail) * lineShare
         let body = lines == 0 ? 0 : detailsLineGap + CGFloat(lines) * CGFloat(layout.type.body) * lineShare
         return (detailsTop + detailsFoot + caption + body).rounded(.up)
     }

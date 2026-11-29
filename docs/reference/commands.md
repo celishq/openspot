@@ -112,6 +112,9 @@ In JavaScript, `env.toast("Uploading 3 files.", { id: "upload", action: "open-up
 A toast or a failure line tells people what happened and what to do next. Say what still worked, and the step that
 fixes the rest, in one or two calm sentences. Put each key in backticks.
 
+A failure line of an attachment source shows under the field in three short lines at most, so keep it under 90
+characters. Openspot cuts a longer one.
+
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
 - Instead of `Error 1: osascript failed.`, write ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in
   Accessibility.``
