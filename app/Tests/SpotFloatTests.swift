@@ -130,7 +130,7 @@ final class SpotFloatTests: XCTestCase {
         let rename = try XCTUnwrap(model.sheets["list"]?.spot.frameActions.first { $0.id == "rename" })
         let entry = try XCTUnwrap(model.cards.first { $0.id == "list" })
 
-        model.run(rename, on: (entry, model.sheets["list"]?.list.selectedItem), in: .float)
+        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["list"]?.list.selectedItem), in: .float)
 
         XCTAssertEqual(host.shows, 1)
         try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
@@ -306,7 +306,7 @@ final class SpotFloatTests: XCTestCase {
         let entry = try XCTUnwrap(model.cards.first { $0.id == "store" })
         let rename = CommandAction(id: "rename", title: "Rename")
 
-        model.run(rename, on: (entry, model.sheets["store"]?.list.shown.first), in: .window)
+        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["store"]?.list.shown.first), in: .window)
 
         XCTAssertEqual(host.notes, ["Rename asks with a form or a second press, which a window does not show yet."])
         XCTAssertEqual(host.shows, 0)

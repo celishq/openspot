@@ -3,11 +3,11 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return (entry, openSheet?.targetItem)
+            return Target(entry: entry, item: openSheet?.targetItem)
         }
         guard content != .attachment, let entry = selectedEntry else { return nil }
-        if let item = entry.item, let list = self.entry(entry.spot.id) { return (list, item) }
-        return (entry, nil)
+        if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
+        return Target(entry: entry, item: nil)
     }
 
     func openSheet(on key: ActionKey) -> Bool {
@@ -106,8 +106,8 @@ extension SpotsModel {
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind {
-            let chip = chipValue(of: target).map { _ in target.entry.id }
-            guard let value = target.item.flatMap(AttachmentValue.init(row:)) ?? chipValue(of: target),
+            let chip = target.chip.map { _ in target.entry.id }
+            guard let value = target.item.flatMap(AttachmentValue.init(row:)) ?? target.chip,
                   let offer = entry(spot)?.spot.chipActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
             give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.source == chip }) { [weak self] failure in
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
@@ -229,7 +229,7 @@ extension SpotsModel {
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .close)
-        ask(action, on: (entry, nil), whileShown: true) { try await sheet.change(action) }
+        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(action) }
         return true
     }
 

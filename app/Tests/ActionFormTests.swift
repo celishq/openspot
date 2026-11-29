@@ -20,10 +20,10 @@ final class ActionFormTests: PanelCase {
         let entry = try XCTUnwrap(model.entries.first { $0.spot.name == "Tidy" })
         let command = { (id: String) in try XCTUnwrap(entry.spot.commands.first { $0.id == id }) }
 
-        model.run(CommandAction.command(try command("stay")), on: (entry, nil))
+        model.run(CommandAction.command(try command("stay")), on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(host.dismissals, 0)
 
-        model.run(CommandAction.command(try command("go")), on: (entry, nil))
+        model.run(CommandAction.command(try command("go")), on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(host.dismissals, 1)
     }
 
@@ -73,7 +73,7 @@ final class ActionFormTests: PanelCase {
         let entry = try XCTUnwrap(model.entry("snooze"))
         let offer = try XCTUnwrap(entry.spot.commands.first { $0.id == "snooze" })
 
-        model.run(CommandAction.command(offer), on: (entry, nil))
+        model.run(CommandAction.command(offer), on: SpotsModel.Target(entry: entry, item: nil))
 
         try await wait("the form") { self.model.form != nil }
         let form = try XCTUnwrap(model.form?.draft.form)

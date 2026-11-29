@@ -209,13 +209,8 @@ extension SpotsModel {
     }
 
     var chipTarget: Target? {
-        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, chip.value != nil, let source = entry(chip.source) else { return nil }
-        return (source, nil)
-    }
-
-    func chipValue(of target: Target) -> AttachmentValue? {
-        guard target.item == nil, content == .attachment, let chip = attachments.selectedChip, chip.source == target.entry.id else { return nil }
-        return chip.value
+        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, let value = chip.value, let source = entry(chip.source) else { return nil }
+        return Target(entry: source, chip: value)
     }
 
     var attachmentHint: String? {

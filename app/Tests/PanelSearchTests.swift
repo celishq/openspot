@@ -234,7 +234,7 @@ final class PanelSearchTests: PanelCase {
         try await wait("the sheet") { self.model.openSheetID == "apps" }
         let entry = try XCTUnwrap(model.entry("apps"))
 
-        let menu = model.actionMenu(on: (entry, SpotItem(title: "Openspot", run: "app")))
+        let menu = model.actionMenu(on: SpotsModel.Target(entry: entry, item: SpotItem(title: "Openspot", run: "app")))
 
         XCTAssertFalse(menu?.rows.contains { $0.title == CommandAction.hide.title } ?? false)
     }

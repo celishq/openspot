@@ -14,8 +14,6 @@ public final class SpotsModel {
         public var route: String? = nil
     }
 
-    public typealias Target = (entry: Entry, item: SpotItem?)
-
     static let searchLimit = 8
     public static let dragWatchPause: Duration = .milliseconds(16)
     private static let loadLimit: Duration = .seconds(2)

@@ -115,7 +115,7 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
-        if let value = chipValue(of: target) {
+        if let value = target.chip {
             return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max))
         }
         let isOpenList = openSheetID == target.entry.id
