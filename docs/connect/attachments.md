@@ -115,7 +115,7 @@ A timer of such an action takes the same lines, such as `openspot timer add <tim
 
 With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
-action would. Use it for an action that needs a choice from people first, such as when to snooze.
+action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
 
 ```toml
 [actions.snooze]

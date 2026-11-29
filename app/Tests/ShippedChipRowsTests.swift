@@ -21,12 +21,12 @@ final class ShippedChipRowsTests: AttachmentCase {
     func testALinkChipOffersTheVerbsOfLinksAndSnooze() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
-        XCTAssertEqual(shown, ["Add to Links · Links", "Snooze until tomorrow · Snooze", "Snooze until the weekend · Snooze", "Snooze until next week · Snooze"])
+        XCTAssertEqual(shown, ["Add to Links · Links", "Snooze… · Snooze", "Snooze for an hour · Snooze"])
     }
 
     func testATextChipOffersSaveAsASnippetAndSnooze() async throws {
         let shown = try await rows(of: "text=Dear\\ Ann title=Selected")
 
-        XCTAssertEqual(shown, ["Save as a snippet · Snippets", "Snooze until tomorrow · Snooze", "Snooze until the weekend · Snooze", "Snooze until next week · Snooze"])
+        XCTAssertEqual(shown, ["Save as a snippet · Snippets", "Snooze… · Snooze", "Snooze for an hour · Snooze"])
     }
 }

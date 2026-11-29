@@ -93,7 +93,7 @@ extension Manifest {
         }
 
         func fault(in values: [String]) -> String? {
-            if !type.isList, values.count > 1 { return "\(name) takes one value, and got \(values.count)" }
+            if !type.isList, type.kind != .attachment, values.count > 1 { return "\(name) takes one value, and got \(values.count)" }
             if let wrong = values.first(where: { !type.accepts($0, options: options) }) {
                 return "\(name) takes \(type.article), and got \(wrong.isEmpty ? "an empty text" : wrong)"
             }

@@ -48,7 +48,7 @@ final class DateReadTests: XCTestCase {
             .read("tomorrow", TimeChoices(morning: 570, evening: 1080, later: 2, weekend: 1))
         )
         XCTAssertNil(CommandLineCall(arguments: ["date", "read", "--morning", "noon", "tomorrow"], spot: "own")?.value as? DateCall)
-        XCTAssertNil(CommandLineCall(arguments: ["date", "read"], spot: "own")?.value as? DateCall)
+        XCTAssertEqual(CommandLineCall(arguments: ["date", "read"], spot: "own")?.value as? DateCall, .read(nil, TimeChoices()))
     }
 
     func testALengthFromNowNamesATimeAndALengthOfDaysNamesADay() {
@@ -135,5 +135,11 @@ final class DateReadTests: XCTestCase {
         XCTAssertEqual(read("last week"), "item=2026-11-02\ntime=false\n")
         XCTAssertEqual(read("last month"), "item=2026-10-01\ntime=false\n")
         XCTAssertEqual(read("last year"), "item=2025-01-01\ntime=false\n")
+    }
+
+    func testWithNoWordsEachLineOfStdinGetsABlockOfItsOwn() {
+        let text = DateCall.blocks(of: "tomorrow\nbuy milk\n2h\n", now: now, zone: berlin, languages: ["en"], locale: Locale(identifier: "en_US"))
+
+        XCTAssertEqual(text, "words=tomorrow\nitem=2026-11-12\ntime=false\nat=2026-11-12T08:00:00+01:00\n\nwords=buy milk\n\nwords=2h\nitem=2026-11-11 16:05\ntime=true\nat=2026-11-11T16:05:00+01:00\n")
     }
 }

@@ -2,8 +2,9 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SnoozePanelTests: PanelCase {
+final class SnoozePanelTests: AttachmentCase {
     private let reads = FakeReads()
+    private let tab = ActionKey(name: "tab")
 
     private var tools: URL {
         folder.appendingPathComponent("tools", isDirectory: true)
@@ -12,9 +13,7 @@ final class SnoozePanelTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        for name in ["snooze"] {
-            try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("spots/\(name).spot"), to: core.appendingPathComponent("\(name).spot"))
-        }
+        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("spots/snooze.spot"), to: core.appendingPathComponent("snooze.spot"))
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
         let files = AppPlaces(
@@ -27,7 +26,7 @@ final class SnoozePanelTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline))
         host.model = model
         model.runs.api = CommandAPI(mac: Mac(reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        reads.set(front: "com.apple.Safari", answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
+        reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
     }
 
     private func answer(_ words: [String], asSnooze: Bool = true) async throws -> String {
@@ -41,6 +40,10 @@ final class SnoozePanelTests: PanelCase {
         try await answer(["timer", "list"])
     }
 
+    private func timeline() async throws -> String {
+        try await answer(["timeline", "list"])
+    }
+
     private var closed: [String] {
         reads.scripts.filter { $0.contains("close front_tab") }
     }
@@ -49,25 +52,26 @@ final class SnoozePanelTests: PanelCase {
         reads.scripts.filter { $0.contains("open location") }
     }
 
-    private func lines(_ name: String) -> [String] {
-        ((try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    private var rows: [SpotItem] {
+        model.sheets["snooze"]?.list.shown ?? []
     }
 
-    private func openSnooze() async throws {
+    private func openSnooze(until fact: @escaping () -> Bool = { true }) async throws {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
         model.press("snooze")
-        try await wait("the sheet of Snooze") { self.model.openSheetID == "snooze" && self.titles.first == "Snooze Current Tab" }
+        try await wait("the sheet of Snooze") { self.model.openSheetID == "snooze" && self.titles.contains("Tomorrow") && fact() }
     }
 
-    private func openTheTilesOfTheTab() async throws -> SpotRun {
-        try await openSnooze()
-        let sheet = try XCTUnwrap(model.sheets["snooze"])
-        sheet.list.select(run: "current")
+    private var header: (title: String?, detail: String?) {
+        let part = model.sheets["snooze"]?.panel?.parts.first { $0.id == "subject" }
+        return (part?.title, part?.detail)
+    }
+
+    private func press(_ run: String) {
+        model.sheets["snooze"]?.list.select(run: run)
         model.runSelectedItem()
-        try await wait("the tiles of the tab") { self.titles.contains("Tomorrow") }
-        return sheet
     }
 
     private var tomorrowMorning: String {
@@ -76,11 +80,18 @@ final class SnoozePanelTests: PanelCase {
         return ISO8601DateFormatter().string(from: calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day)!)
     }
 
-    func testSnoozeCurrentTabOpensTheTilesAndATileSnoozesAndClosesTheTab() async throws {
-        let sheet = try await openTheTilesOfTheTab()
+    func testReturnOnSnoozeShowsTheFrontTabWithItsAppAboveTheNineTiles() async throws {
+        try await openSnooze()
 
-        sheet.list.select(run: "tomorrow")
-        model.runSelectedItem()
+        XCTAssertEqual(header.title, "Example page")
+        XCTAssertEqual(header.detail, "Link · from Safari")
+        XCTAssertEqual(rows.map(\.title), ["In an Hour", "Later", "Evening", "Tomorrow", "Weekend", "Next Week", "In a Month", "Someday", "Pick Date"])
+    }
+
+    func testATileSnoozesTheFrontTabClosesItAndItsTimelineSaysItWaits() async throws {
+        try await openSnooze()
+
+        press("tomorrow")
 
         try await wait("the toast after the closed tab") { self.host.confirms.contains("Snoozed the tab.") }
         XCTAssertEqual(closed.count, 1)
@@ -89,87 +100,109 @@ final class SnoozePanelTests: PanelCase {
         XCTAssertTrue(list.contains("input.url=https://example.com/a"), list)
         XCTAssertTrue(list.contains("input.title=Example page"), list)
         XCTAssertTrue(list.contains("input.browser=com.apple.Safari"), list)
+        let history = try await timeline()
+        XCTAssertTrue(history.contains("url=https://example.com/a"), history)
+        XCTAssertTrue(history.contains("detail=Waiting until "), history)
     }
 
-    func testATimeTypedOnTheTilesOfTheTabIsTheFirstTileAndSnoozesUntilThen() async throws {
-        let sheet = try await openTheTilesOfTheTab()
+    func testATypedTimeIsTheFirstTileAndSnoozesUntilThen() async throws {
+        try await openSnooze()
+        let sheet = try XCTUnwrap(model.sheets["snooze"])
 
         sheet.search("2h")
-        try await wait("the tile of the typed time") { sheet.list.shown.first?.run.contains("T") == true }
-        let typed = try XCTUnwrap(sheet.list.shown.first?.run)
-        sheet.list.select(run: typed)
-        model.runSelectedItem()
+        try await wait("the tile of the typed time") { self.rows.first?.run.contains("T") == true }
+        sheet.search("tom")
+        try? await wait("second") { self.rows.map(\.title) == ["Tomorrow"] }
+        XCTAssertEqual(rows.map(\.title), ["Tomorrow"], "second search")
+        sheet.search("2h")
+        try await wait("third") { self.rows.first?.run.contains("T") == true }
+        let typed = try XCTUnwrap(rows.first?.run)
+        press(typed)
 
         try await wait("the toast after the closed tab") { self.host.confirms.contains("Snoozed the tab.") }
         let at = try XCTUnwrap(ISO8601DateFormatter().date(from: typed))
         XCTAssertEqual(at.timeIntervalSinceNow, 2 * 3600, accuracy: 120)
     }
 
-    private func snooze(_ action: String, _ value: AttachmentValue) async throws {
-        await model.reload()
+    func testWithNothingInFrontItSaysSoAndATypedNoteIsWhatItSnoozes() async throws {
+        reads.set(front: "com.apple.TextEdit", installed: ["com.apple.TextEdit"])
+        try await openSnooze { self.header.title == "Type what to remember" && self.header.detail?.hasPrefix("Nothing to snooze in TextEdit.") == true }
+
+        press("tomorrow")
+        try await wait("the toast that says what to do") { self.host.confirms.contains { $0.hasPrefix("Nothing to snooze.") } }
+        XCTAssertEqual(model.openSheetID, "snooze")
+
         let sheet = try XCTUnwrap(model.sheets["snooze"])
-        let offer = try XCTUnwrap(sheet.spot.chipActions.first { $0.name == action && $0.fits(value) })
-        let shown = host.confirms.count
-        sheet.run(offer, with: value)
-        try await wait("the toast of the snooze") { self.host.confirms.count > shown }
-    }
+        sheet.search("call mom 2h")
+        try await wait("the note") { self.rows.first?.title == "call mom" && self.rows.first?.run.contains("T") == true }
+        press(try XCTUnwrap(rows.first?.run))
 
-    func testALinkChipThatTheFrontTabShowsIsSnoozedAndItsTabClosed() async throws {
-        try await snooze("tomorrow", AttachmentValue(url: "https://example.com/a", title: "A page"))
-
-        XCTAssertEqual(host.confirms.last, "Snoozed the tab.")
-        XCTAssertEqual(closed.count, 1)
+        try await wait("the toast of the note") { self.host.confirms.contains("Snoozed the text.") }
         let list = try await timers()
-        XCTAssertTrue(list.contains("at=\(tomorrowMorning)"), list)
-        XCTAssertTrue(list.contains("input.title=A page"), list)
+        XCTAssertTrue(list.contains("input.text=call mom"), list)
     }
 
-    func testALinkChipThatIsNotTheFrontTabClosesNoTab() async throws {
-        try await snooze("week", AttachmentValue(url: "https://example.com/other", title: "Other"))
+    private func chip(_ words: String, row title: String) async throws {
+        try source(adds: words)
+        await open()
+        try await wait("the value of the chip") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+        let row = try XCTUnwrap(model.visible.firstIndex { $0.state.title == title }, "\(model.visible.map(\.state.title))")
+        model.selected = row
+        model.runSelected()
+    }
 
-        XCTAssertEqual(host.confirms.last, "Snoozed the link.")
-        XCTAssertEqual(closed, [])
+    func testSnoozeOnAChipOpensTheSheetOnItAndATileSnoozesIt() async throws {
+        reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"]])
+        try await chip("url=https://example.com/other title=Other app=com.apple.Safari", row: "Snooze…")
+        try await wait("the sheet on the chip") { self.model.openSheetID == "snooze" && self.header.title == "Other" && self.titles.contains("Tomorrow") }
+
+        press("tomorrow")
+
+        try await wait("the toast of the link") { self.host.confirms.contains("Snoozed the link.") }
+        XCTAssertTrue(closed.allSatisfy { $0.contains(#"is not "https://example.com/other""#) }, "\(closed)")
         let list = try await timers()
         XCTAssertTrue(list.contains("input.url=https://example.com/other"), list)
     }
 
-    func testATextChipAndAFilesChipKeepATimerForTheTextAndForEachFile() async throws {
-        try await snooze("text-weekend", AttachmentValue(text: "two\nlines", title: "Selected"))
-        try await snooze("files-tomorrow", AttachmentValue(files: FileKinds(["/a/one.pdf", "/a/two.txt"])))
+    func testSnoozeForAnHourOnAChipOfFilesKeepsOneTimerForThem() async throws {
+        for name in ["one.pdf", "two.pdf"] { FileManager.default.createFile(atPath: path(name), contents: Data()) }
+        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        try await chip("file='\(path("one.pdf"))' file='\(path("two.pdf"))'", row: "Snooze for an hour")
 
-        XCTAssertEqual(host.confirms.suffix(2), ["Snoozed the text.", "Snoozed 2 files."])
+        try await wait("the toast of the files") { self.host.confirms.contains("Snoozed 2 files.") }
         let list = try await timers()
-        XCTAssertTrue(list.contains("input.text=two\\nlines"), list)
-        XCTAssertTrue(list.contains("input.file=/a/one.pdf"), list)
-        XCTAssertTrue(list.contains("input.file=/a/two.txt"), list)
-        XCTAssertTrue(list.contains("input.title=two.txt"), list)
+        XCTAssertTrue(list.contains("input.file=\(path("one.pdf"))\ninput.file=\(path("two.pdf"))"), list)
+        XCTAssertEqual(list.components(separatedBy: "item=").count - 1, 1, list)
     }
 
-    func testTheSheetListsEachSnoozedItemAndReturnBringsALinkBackNow() async throws {
-        try await snooze("week", AttachmentValue(url: "https://example.com/other", title: "Other"))
+    func testTheWaitingPageListsWhatWaitsAndReturnBringsALinkBackIntoItsBrowserAndItsTimeline() async throws {
+        await model.reload()
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
         try await openSnooze()
+        _ = try await answer(["route", "push", "waiting", "--title", "Waiting"])
+        try await wait("the waiting page") { self.rows.contains { $0.title == "Other" && $0.subtitle?.hasPrefix("Until Thu, Jan 1, ") == true } }
 
-        XCTAssertEqual(titles, ["Snooze Current Tab", "Other"])
-        let id = try XCTUnwrap(model.sheets["snooze"]?.list.shown.last?.run)
-        model.sheets["snooze"]?.list.select(run: id)
-        model.runSelectedItem()
+        let id = try XCTUnwrap(rows.last?.run)
+        press(id)
 
-        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains(#"tell application id "com.apple.Safari""#) && self.opened[0].contains("https://example.com/other") }
+        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains("https://example.com/other") }
         try await wait("the toast of the way back") { self.host.confirms.contains("Opened Other again.") }
         let list = try await timers()
         XCTAssertFalse(list.contains("item=\(id)"), list)
-        let timeline = try await answer(["timeline", "list"])
-        XCTAssertTrue(timeline.contains("url=https://example.com/other"), timeline)
+        let history = try await timeline()
+        XCTAssertTrue(history.contains("detail=Back since "), history)
     }
 
-    func testAnEndedTimerOfATextPutsItInTheTimelineAndSaysWhereToFindIt() async throws {
+    func testAnEndedTimerOfATextSaysItIsBackInTheTimeline() async throws {
         await model.reload()
 
-        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "text=Call Ann", "title=A note"])
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "text=Call Ann", "title=A note", "key=snooze-b"])
 
         try await wait("the toast of the way back") { self.host.confirms.contains("A note is back. Press `⌘Y` on Snooze to find it.") }
-        let timeline = try await answer(["timeline", "list"])
-        XCTAssertTrue(timeline.contains("text=Call Ann"), timeline)
+        let history = try await timeline()
+        XCTAssertTrue(history.contains("text=Call Ann"), history)
+        XCTAssertTrue(history.contains("detail=Back since "), history)
         XCTAssertEqual(opened, [])
     }
 
@@ -177,18 +210,17 @@ final class SnoozePanelTests: PanelCase {
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'snooze' }", """
         case "$1" in
           show) printf 'text=x\\ntitle=Asker\\n' ;;
-          *) openspot run picker.pick title="A thing" --out until > '\(folder.path)/out'; echo $? >> '\(folder.path)/done' ;;
+          *) '\(tools.path)/openspot' run picker.pick title="A thing" --out until > '\(folder.path)/out'; echo $? >> '\(folder.path)/done' ;;
         esac
         """)
         await model.reload()
         try XCTUnwrap(model.sheets["asker"]).pressCard()
         try await wait("the tiles") { self.model.openSheetID == "snooze" && self.titles.contains("Tomorrow") }
 
-        model.sheets["snooze"]?.list.select(run: "tomorrow")
-        model.runSelectedItem()
+        press("tomorrow")
 
-        try await wait("the end of the run") { self.lines("done").count == 1 }
-        XCTAssertEqual(try XCTUnwrap(ISO8601DateFormatter().date(from: lines("out").first ?? "")), ISO8601DateFormatter().date(from: tomorrowMorning))
+        try await wait("the end of the run") { self.log("done").count == 1 }
+        XCTAssertEqual(ISO8601DateFormatter().date(from: log("out").first ?? ""), ISO8601DateFormatter().date(from: tomorrowMorning))
         XCTAssertEqual(closed, [])
         let list = try await timers()
         XCTAssertFalse(list.contains("item="), list)

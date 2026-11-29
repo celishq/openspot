@@ -1,15 +1,19 @@
-/** The tiles of the snooze sheet in reading order: id, title, icon, and the words of a tile with no moment. */
+/** The tiles of the snooze sheet in reading order: id, title, icon, the words of the time language that it stands
+ * for, and the words of a tile with no moment. */
 const tiles = [
-  ["hour", "In an Hour", "clock.fill"],
-  ["later", "Later", "cup.and.saucer.fill"],
-  ["evening", "Evening", "moon.stars.fill"],
-  ["tomorrow", "Tomorrow", "sunrise.fill"],
-  ["weekend", "Weekend", "sofa.fill"],
-  ["week", "Next Week", "briefcase.fill"],
-  ["month", "In a Month", "calendar"],
-  ["someday", "Someday", "sparkles", "No date"],
-  ["date", "Pick Date", "calendar.badge.clock", "Choose…"],
+  ["hour", "In an Hour", "clock.fill", "in an hour"],
+  ["later", "Later", "cup.and.saucer.fill", "later"],
+  ["evening", "Evening", "moon.stars.fill", "evening"],
+  ["tomorrow", "Tomorrow", "sunrise.fill", "tomorrow"],
+  ["weekend", "Weekend", "sofa.fill", "weekend"],
+  ["week", "Next Week", "briefcase.fill", "next week"],
+  ["month", "In a Month", "calendar", "in a month"],
+  ["someday", "Someday", "sparkles", null, "No date"],
+  ["date", "Pick Date", "calendar.badge.clock", null, "Choose…"],
 ]
+
+/** The kinds of a value, as a chip, a row, a timer and a timeline entry write them. */
+const kinds = ["url", "text", "file"]
 
 /** The hour and minute of a setting such as `8:30`, or the fallback. */
 function clock(text, fallback) {
@@ -28,37 +32,14 @@ function choices(settings) {
   }
 }
 
-/** The day `days` after `from`, at the hour and minute. */
-function at(from, days, [hour, minute]) {
-  return new Date(from.getFullYear(), from.getMonth(), from.getDate() + days, hour, minute)
-}
-
-/** The moment each tile stands for at `now`, by its id, or nil for one with no moment. */
-function times(now, choices) {
-  const minutes = now.getHours() * 60 + now.getMinutes()
-  const morning = choices.morning[0] * 60 + choices.morning[1]
-  const evening = choices.evening[0] * 60 + choices.evening[1]
-  const later = new Date(now.getTime() + choices.later * 3600 * 1000)
-  const weekday = now.getDay()
-  const isWeekend = weekday === 6 || weekday === 0
-  const toWeekend = isWeekend ? (choices.weekend - weekday + 7) % 7 || 7 : (choices.weekend - weekday + 7) % 7
-  const month = new Date(now.getFullYear(), now.getMonth() + 1, 1, ...choices.morning)
-  const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-  month.setDate(Math.min(now.getDate(), lastDay))
-  return {
-    hour: new Date(now.getTime() + 3600 * 1000),
-    later: minutes < morning ? at(now, 0, choices.morning) : minutes >= evening ? at(now, 1, choices.morning) : later,
-    evening: minutes >= evening ? at(now, 1, choices.evening) : at(now, 0, choices.evening),
-    tomorrow: at(now, 1, choices.morning),
-    weekend: at(now, toWeekend === 0 ? 7 : toWeekend, choices.morning),
-    week: at(now, (8 - weekday) % 7 || 7, choices.morning),
-    month,
-  }
-}
-
 /** Two digits. */
 function two(number) {
   return String(number).padStart(2, "0")
+}
+
+/** The day `days` after `from`, at the hour and minute. */
+function at(from, days, [hour, minute]) {
+  return new Date(from.getFullYear(), from.getMonth(), from.getDate() + days, hour, minute)
 }
 
 /** A moment as ISO 8601 in the Mac's own zone, such as `2026-11-20T08:00:00+01:00`. */
@@ -69,6 +50,29 @@ function iso(date) {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}:00${zone}`
 }
 
+/** The words that `openspot date read` takes for the choices of the person. */
+function flags(choices) {
+  const time = ([hour, minute]) => `${hour}:${two(minute)}`
+  return ["--morning", time(choices.morning), "--evening", time(choices.evening), "--later", String(choices.later), "--weekend", choices.weekend === 0 ? "sunday" : "saturday"]
+}
+
+/** The moment of each phrase that names one still to come, by phrase, as `openspot date read` reads them all in one
+ * call, at the morning for a day with no time. */
+function momentsOf(phrases, now, choices) {
+  const asked = [...new Set(phrases.filter((phrase) => phrase.trim()))]
+  if (!asked.length) return {}
+  const read = openspot.call(["date", "read", ...flags(choices)], asked.join("\n"))
+  const moments = {}
+  for (const block of openspot.blocks(read.stdout || "")) {
+    const moment = block.at ? new Date(block.at) : null
+    if (moment && moment > now) moments[block.words] = moment
+  }
+  return moments
+}
+
+/** The words of each tile that names a moment. */
+const tileWords = tiles.map(([, , , said]) => said).filter(Boolean)
+
 /** The words under a tile: the time today, the weekday and time within a week, else the date. */
 function words(date, now) {
   const time = `${date.getHours()}:${two(date.getMinutes())}`
@@ -78,38 +82,182 @@ function words(date, now) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
-/** The moment that typed words name, as `openspot date read` reads them, at the morning of the person for a day with
- * no time, or nil when they name no moment still to come. */
-function typed(text, now, choices) {
-  const words = text.trim()
-  if (!words) return null
-  const found = /^item=(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/m.exec(openspot.call(["date", "read", words]).stdout || "")
-  if (!found) return null
-  const [year, month, day] = [Number(found[1]), Number(found[2]) - 1, Number(found[3])]
-  const moment = found[4] === undefined ? new Date(year, month, day, ...choices.morning) : new Date(year, month, day, Number(found[4]), Number(found[5]))
-  return moment > now ? moment : null
+/** The words of a day under its weekday: Today, Tomorrow, or its date. */
+function dayWords(day, now) {
+  const days = Math.round((at(day, 0, [0, 0]) - at(now, 0, [0, 0])) / 86400000)
+  if (days === 0) return "Today"
+  if (days === 1) return "Tomorrow"
+  return day.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
-/** The sheet: a grid of tiles, three in a row, each with its icon, its title and the time it stands for, under a title
- * when one is given. Pick Date opens the page of days under the route base. Typed text keeps the tiles whose title
- * holds it, after a first tile of the moment it names. */
-function sheet(now, choices, title, text = "", base = "") {
-  const moments = times(now, choices)
-  const blocks = [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }]
-  const query = text.trim().toLowerCase()
-  const moment = typed(text, now, choices)
-  const shown = new Set(Object.values(moments).map(iso))
-  if (moment && !shown.has(iso(moment))) {
-    blocks.push({ item: iso(moment), parent: "tiles", title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" })
+/** The words of a moment, such as Fri, Dec 4, 9:00, or Someday. */
+function when(moment) {
+  if (moment === "someday") return "Someday"
+  const date = new Date(moment)
+  if (isNaN(date)) return moment
+  return `${date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}, ${date.getHours()}:${two(date.getMinutes())}`
+}
+
+/** The phrases of typed text that may name its moment: the whole text, and with nothing to snooze each end of it. */
+function typedPhrases(text, hasSubject) {
+  const typed = text.trim()
+  if (!typed || hasSubject) return [typed]
+  const parts = typed.split(/\s+/)
+  return [typed, ...parts.slice(1).map((_, at) => parts.slice(at + 1).join(" "))]
+}
+
+/** What typed text names: a moment, and a note to remember when Snooze has nothing else, such as `call mom 2h`, whose
+ * time is the longest end of its words that names a moment. */
+function typedParts(text, moments, hasSubject) {
+  const typed = text.trim()
+  if (!typed) return {}
+  if (moments[typed]) return { moment: moments[typed] }
+  if (hasSubject) return {}
+  const parts = typed.split(/\s+/)
+  for (let start = 1; start < parts.length; start++) {
+    const moment = moments[parts.slice(start).join(" ")]
+    if (moment) return { moment, note: parts.slice(0, start).join(" ") }
   }
-  for (const [id, title, icon, none] of tiles) {
+  return { note: typed }
+}
+
+/** The tiles, three in a row, after a first tile of a typed moment: only those whose title holds the typed text when
+ * it names nothing, each with the note it snoozes. Pick Date opens the page of days. */
+function tileBlocks(now, moments, text, parts, list = "list", isEmpty = false) {
+  const blocks = []
+  const tile = (block) => blocks.push({ ...block, parent: list, ...(parts.note ? { note: parts.note } : isEmpty ? { close: "false" } : {}) })
+  if (parts.moment && !tileWords.some((said) => moments[said] && iso(moments[said]) === iso(parts.moment))) {
+    const time = `${parts.moment.getHours()}:${two(parts.moment.getMinutes())}`
+    const title = parts.note || dayWords(parts.moment, now)
+    tile({ item: iso(parts.moment), title, detail: parts.note ? `${dayWords(parts.moment, now)} ${time}` : time, icon: parts.note ? "note.text" : "clock.fill", class: "bg-tile" })
+  }
+  const query = parts.moment || parts.note ? "" : text.trim().toLowerCase()
+  for (const [id, title, icon, said, none] of tiles) {
     if (query && !title.toLowerCase().includes(query)) continue
-    const moment = moments[id]
-    const tile = { item: id, parent: "tiles", title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
-    if (id === "date") tile.route = `${base}date`
-    blocks.push(tile)
+    const moment = said ? moments[said] : null
+    if (said && !moment) continue
+    const block = { item: id, parent: "tiles", title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
+    if (id === "date") block.route = "date"
+    tile(block)
   }
   return blocks
+}
+
+/** The words of a kind of value, such as Link or 2 files. */
+function kindWords(subject) {
+  if (subject.kind === "url") return "Link"
+  if (subject.kind === "text") return "Text"
+  return subject.values.length === 1 ? "File" : `${subject.values.length} files`
+}
+
+/** The icon of what is snoozed: the favicon of a link, the file itself, or the app it is from. */
+function iconOf(subject) {
+  const site = subject.kind === "url" ? /^(https?:\/\/[^/]+)/.exec(subject.values[0]) : null
+  if (site) return `${site[1]}/favicon.ico`
+  if (subject.kind === "file" && subject.values.length === 1) return subject.values[0]
+  return subject.path || (subject.kind === "text" ? "text.quote" : "doc.on.doc")
+}
+
+/** The part above the tiles that names what Return snoozes, with its kind and its app, or that asks for a note to
+ * remember when nothing can be snoozed. */
+function subjectPart(subject) {
+  const part = { text: "subject", class: "col-span-3" }
+  if (subject.kind) return { ...part, title: subject.title, detail: [kindWords(subject), subject.name ? `from ${subject.name}` : ""].filter(Boolean).join(" · "), icon: iconOf(subject) }
+  const nothing = subject.name ? `Nothing to snooze in ${subject.name}` : "Nothing to snooze"
+  return { ...part, title: "Type what to remember", detail: `${nothing}. Select a tab, files or a text, or type a note and when`, icon: "note.text" }
+}
+
+/** The app in front of Openspot, as its id, its name and its path, or nil. */
+function frontApp() {
+  const app = openspot.blocks(openspot.call(["front", "app"]).stdout || "")[0]
+  return app?.app ? app : null
+}
+
+/** The answer of a read, as its first block, or nil when it failed or read nothing. */
+function readOf(words) {
+  const read = openspot.call(words)
+  return read.code === 0 ? openspot.blocks(read.stdout || "")[0] ?? null : null
+}
+
+/** What is in front: the front tab of a browser, the files selected in Finder, or the selected text, with its app. */
+function front() {
+  const app = frontApp()
+  if (!app) return {}
+  const from = { app: app.app, name: app.name, path: app.path }
+  const tab = readOf(["browser", "tab", app.app])
+  if (tab?.url) return { ...from, kind: "url", values: [tab.url], title: tab.title || tab.url }
+  const picked = readOf(["selection", "read", app.app])
+  if (picked?.file) {
+    const files = [].concat(picked.file)
+    return { ...from, kind: "file", values: files, title: files.length === 1 ? base(files[0]) : `${files.length} files` }
+  }
+  if (picked?.text) return { ...from, kind: "text", values: [picked.text], title: picked.text.split("\n")[0] }
+  return from
+}
+
+/** What Snooze snoozes: the value it opened on, with the app it came from, else what is in front. */
+function subjectOf(input) {
+  const kind = kinds.find((kind) => input[kind] !== undefined)
+  if (!kind) return front()
+  const values = [].concat(input[kind])
+  const app = frontApp()
+  const from = app && (!input.app || input.app === app.app) ? { app: app.app, name: app.name, path: app.path } : { app: input.app || "" }
+  return { ...from, kind, values, title: input.title || (kind === "file" ? base(values[0]) : values[0].split("\n")[0]) }
+}
+
+/** The last part of a path. */
+function base(path) {
+  return path.split("/").filter(Boolean).pop() || path
+}
+
+/** Each snoozed item, from the timers of the spot: its id, its time or someday, its kind and values, its title, its
+ * browser, its app and the key of its timeline entry. */
+function snoozed() {
+  return openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item).map((block) => {
+    const kind = kinds.find((kind) => block[`input.${kind}`] !== undefined) || "text"
+    return {
+      id: block.item, at: block.at, kind, values: [].concat(block[`input.${kind}`] ?? ""),
+      title: block["input.title"] || "", browser: block["input.browser"] || "", app: block["input.app"] || "", key: block["input.key"] || "",
+    }
+  })
+}
+
+/** The row of a snoozed item, which hands its value on with Tab. */
+function waitingRow(item) {
+  const row = { item: item.id, title: item.title || item.values[0], detail: item.at === "someday" ? "Someday" : `Until ${when(item.at)}`, icon: iconOf(item) }
+  row[item.kind] = item.values
+  return row
+}
+
+/** The Waiting page: each snoozed item with the time it comes back, which Return brings back now. */
+function waitingPage() {
+  const rows = snoozed().map(waitingRow)
+  const buttons = [{ button: "remove", title: "Remove", shortcut: "cmd+backspace" }, { button: "copy", title: "Copy" }, { button: "wake", title: "Bring All Back", scope: "spot" }]
+  return rows.length ? [...buttons, ...rows] : [{ item: "none", title: "Nothing waits", detail: "What you snooze waits here until its time" }]
+}
+
+/** The sheet: what Return snoozes, the tiles and what waits; for another spot, only the tiles under its title. */
+function sheet(now, choices, input, text = "") {
+  if (input.for) return pickSheet(now, choices, "", text)
+  const subject = subjectOf(input)
+  const moments = momentsOf([...typedPhrases(text, Boolean(subject.kind)), ...tileWords], now, choices)
+  const parts = typedParts(text, moments, Boolean(subject.kind))
+  const blocks = [
+    { frame: "" },
+    subjectPart(subject),
+    { field: "search", type: "search", placeholder: subject.kind ? "Type a time, such as 2h or fri 9am" : "Type what to remember, and when" },
+    { items: "list", class: "grid grid-cols-3" },
+    { button: "waiting", parent: "list", title: "Show Waiting", scope: "spot" },
+    ...tileBlocks(now, moments, text, parts, "list", !subject.kind),
+  ]
+  return blocks
+}
+
+/** The tiles alone, under the title of what another spot asks a time for. */
+function pickSheet(now, choices, title, text = "") {
+  const moments = momentsOf([text.trim(), ...tileWords], now, choices)
+  const parts = typedParts(text, moments, true)
+  return [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, parts, "tiles")]
 }
 
 /** The parts of the day that a picked day offers: title, icon, and its hour and minute, from the person's choices for
@@ -124,22 +272,14 @@ function dayParts(choices) {
   ]
 }
 
-/** The words of a day under its weekday: Today, Tomorrow, or its date. */
-function dayWords(day, now) {
-  const days = Math.round((at(day, 0, [0, 0]) - at(now, 0, [0, 0])) / 86400000)
-  if (days === 0) return "Today"
-  if (days === 1) return "Tomorrow"
-  return day.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-}
-
-/** The Pick Date page: the next twelve days as tiles, each with its weekday and its date, under the route base. A day is
- * offered while one of its parts is still to come. */
-function days(now, choices, base = "") {
+/** The Pick Date page: the next twelve days as tiles, each with its weekday and its date. A day is offered while one
+ * of its parts is still to come. */
+function days(now, choices) {
   const blocks = [{ frame: "" }, { items: "days", class: "grid grid-cols-3" }]
   const last = dayParts(choices).map(([, , hour]) => hour).reduce((a, b) => (a[0] * 60 + a[1] > b[0] * 60 + b[1] ? a : b))
   for (let offset = at(now, 0, last) > now ? 0 : 1, count = 0; count < 12; offset++, count++) {
     const day = at(now, offset, [0, 0])
-    const route = `${base}date/${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+    const route = `date/${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
     const weekday = day.toLocaleDateString("en-US", { weekday: "long" })
     blocks.push({ item: route, parent: "days", title: weekday, detail: dayWords(day, now), icon: "calendar", class: "bg-tile", route, "route.title": `${weekday}, ${day.toLocaleDateString("en-US", { month: "long", day: "numeric" })}` })
   }
@@ -148,7 +288,7 @@ function days(now, choices, base = "") {
 
 /** The page of one day: its parts still to come, each with the time it stands for. */
 function hours(route, now, choices) {
-  const [year, month, date] = route.slice(route.lastIndexOf("date/") + "date/".length).split("-").map(Number)
+  const [year, month, date] = route.slice("date/".length).split("-").map(Number)
   const blocks = [{ frame: "" }, { items: "hours", class: "grid grid-cols-3" }]
   for (const [title, icon, [hour, minute]] of dayParts(choices)) {
     const moment = new Date(year, month - 1, date, hour, minute)
@@ -158,192 +298,129 @@ function hours(route, now, choices) {
   return blocks
 }
 
-
-/** The page that a route names, or nil for the first page: the tiles of the front tab, Pick Date or one of its days,
- * under the base `tab/` while the front tab is snoozed. */
+/** The page that a route names, or nil for the first page. */
 function page(route, now, choices) {
-  const base = route.startsWith("tab") ? "tab/" : ""
-  const rest = route.slice(base.length)
-  if (rest === "date") return days(now, choices, base)
-  if (rest.startsWith("date/")) return hours(route, now, choices)
-  if (route === "tab") return sheet(now, choices, frontTab()?.title || "The front tab", "", base)
+  if (route === "waiting") return waitingPage()
+  if (route === "date") return days(now, choices)
+  if (route.startsWith("date/")) return hours(route, now, choices)
   return null
 }
 
-/** The value of the first line `key=` of an answer, unescaped. */
-function field(text, key) {
-  const line = (text || "").split("\n").find((line) => line.startsWith(`${key}=`))
-  return line === undefined ? "" : unescaped(line.slice(key.length + 1))
-}
-
-/** A value of a block with each `\n` and `\\` read back. */
-function unescaped(value) {
-  return value.replace(/\\(n|\\)/g, (_, mark) => (mark === "n" ? "\n" : "\\"))
-}
-
-/** The front tab of the browser in front, as its app, url and title, or nil when no browser that Openspot reads is in
- * front. */
-function frontTab() {
-  const app = field(openspot.call(["front", "app"]).stdout, "app")
-  if (!app) return null
-  const read = openspot.call(["browser", "tab", app])
-  const url = read.code === 0 ? field(read.stdout, "url") : ""
-  return url ? { app, url, title: field(read.stdout, "title") } : null
-}
-
-/** Each snoozed item, from the timers of the spot: its id, its time or someday, and the inputs of its way back. */
-function snoozed() {
-  const text = openspot.call(["timer", "list"]).stdout || ""
-  return text.split("\n\n").filter((block) => block.startsWith("item=")).map((block) => {
-    const item = { id: field(block, "item"), at: field(block, "at") }
-    for (const key of ["url", "text", "file", "title", "browser"]) item[key] = field(block, `input.${key}`)
-    return item
-  })
-}
-
-/** The words of a snoozed item's time, such as Thu Nov 26, 9:00, or Someday. */
-function when(at) {
-  if (at === "someday") return "Someday"
-  const date = new Date(at)
-  if (isNaN(date)) return at
-  return `${date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}, ${date.getHours()}:${two(date.getMinutes())}`
-}
-
-/** The last part of a path. */
-function base(path) {
-  return path.split("/").filter(Boolean).pop() || path
-}
-
-/** The words that name an item: its title, else its link, the first line of its text or the name of its file. */
-function named(item) {
-  return item.title || item.url || (item.text ? item.text.split("\n")[0] : "") || base(item.file)
-}
-
-/** The row of a snoozed item, which hands its value on with Tab. */
-function row(item) {
-  const row = { item: item.id, title: named(item), detail: when(item.at) }
-  if (item.url) {
-    row.url = item.url
-    const site = /^(https?:\/\/[^/]+)/.exec(item.url)
-    row.icon = site ? `${site[1]}/favicon.ico` : "link"
-  } else if (item.file) {
-    row.file = item.file
-    row.icon = "doc"
-  } else {
-    row.text = item.text
-    row.icon = "text.quote"
-  }
-  return row
-}
-
-/** The first page: Snooze Current Tab, pinned, while a browser is in front, then each snoozed item. */
-function list(text = "") {
-  const blocks = [{ button: "remove", title: "Remove", shortcut: "cmd+backspace" }, { button: "copy", title: "Copy" }]
-  const tab = frontTab()
-  if (tab) blocks.push({ item: "current", title: "Snooze Current Tab", detail: tab.title || tab.url, icon: "moon.zzz", pin: "top", hides: "remove", route: "tab", "route.title": tab.title || "The front tab" })
-  const query = text.trim().toLowerCase()
-  for (const item of snoozed()) {
-    const shown = row(item)
-    if (query && !`${shown.title} ${shown.detail}`.toLowerCase().includes(query)) continue
-    blocks.push(shown)
-  }
-  return blocks
-}
-
 /** The moment of a pressed tile or part of a day, or someday. */
-function untilOf(item, choices) {
+function untilOf(item, now, choices) {
   if (item.includes("T") || item === "someday") return item
-  const moment = times(new Date(), choices)[item]
+  const said = tiles.find(([id]) => id === item)?.[3]
+  const moment = said ? momentsOf([said], now, choices)[said] : null
   if (!moment) throw new Error(`Snooze has no tile ${item}. Use hour, later, evening, tomorrow, weekend, week or month.`)
   return iso(moment)
 }
 
-/** Adds a timer that brings the inputs back at the moment. */
-function remember(until, inputs) {
-  const words = ["timer", "add", until, "back"]
-  for (const [key, value] of Object.entries(inputs)) if (value) words.push(`${key}=${value}`)
-  const added = openspot.call(words)
-  if (added.code !== 0) throw new Error((added.stderr || "").trim() || "Snooze could not keep the time.")
+/** Runs a command, and fails with what it said when it fails. */
+function run(words, failure) {
+  const ran = openspot.call(words)
+  if (ran.code !== 0) throw new Error((ran.stderr || "").trim() || failure)
+  return ran.stdout || ""
 }
 
-/** Snoozes a link until the moment, and closes the front tab when it shows the link. */
-async function snoozeLink(until, url, title, env) {
-  const tab = frontTab()
-  remember(until, { url, title, browser: tab?.app })
-  if (tab?.url !== url) return env.toast("Snoozed the link.")
-  openspot.call(["browser", "close", tab.app, "--url", url])
-  await env.toast("Snoozed the tab.")
+/** The lines of a value, such as `url=…`, or one `file=` for each file. */
+function valueWords(item) {
+  return item.values.map((value) => `${item.kind}=${value}`)
 }
 
-/** Snoozes each file until the moment, each with a timer of its own. */
-async function snoozeFiles(until, files, env) {
-  const paths = [].concat(files).filter(Boolean)
-  for (const file of paths) remember(until, { file, title: base(file) })
-  await env.toast(paths.length === 1 ? "Snoozed the file." : `Snoozed ${paths.length} files.`)
+/** Writes the status of an item in Snooze's timeline, under the key that its later statuses replace. */
+function status(item, detail) {
+  const words = ["timeline", "add", ...valueWords(item), `title=${item.title}`, `detail=${detail}`, `key=${item.key}`]
+  if (item.app) words.push(`app=${item.app}`)
+  openspot.call(words)
 }
 
-/** Brings an item back: into Snooze's timeline, and a link into its browser too. */
-async function bringBack(item, env) {
-  const kind = item.url ? "url" : item.file ? "file" : "text"
-  openspot.call(["timeline", "add", `${kind}=${item[kind]}`, `title=${named(item)}`])
-  if (kind === "url") {
-    openspot.call(["browser", "open", item.url, ...(item.browser ? ["--app", item.browser] : [])])
-    return env.toast(`Opened ${named(item)} again.`)
+/** Snoozes what Snooze shows until the moment: a timer brings it back, its timeline entry says it waits, and the front
+ * tab closes when it shows the link. */
+async function snooze(subject, until, env) {
+  const item = { ...subject, key: `snooze-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` }
+  const isTab = item.kind === "url" && Boolean(item.app) && readOf(["browser", "tab", item.app]) !== null
+  const words = ["timer", "add", until, "back", ...valueWords(item), `title=${item.title}`, `key=${item.key}`]
+  if (item.app) words.push(`app=${item.app}`)
+  if (isTab) words.push(`browser=${item.app}`)
+  run(words, "Snooze could not keep the time.")
+  status(item, until === "someday" ? "Waiting · someday" : `Waiting until ${when(until)}`)
+  if (isTab) {
+    const closed = openspot.blocks(openspot.call(["browser", "close", item.app, "--url", item.values[0]]).stdout || "")[0]
+    if (closed?.closed === "true") return env.toast("Snoozed the tab.")
   }
-  await env.toast(`${named(item)} is back. Press \`⌘Y\` on Snooze to find it.`)
+  if (item.kind === "url") return env.toast("Snoozed the link.")
+  if (item.kind === "text") return env.toast("Snoozed the text.")
+  await env.toast(item.values.length === 1 ? "Snoozed the file." : `Snoozed ${item.values.length} files.`)
 }
 
-/** Brings the snoozed item with the id back now, and forgets its timer. */
-async function bringBackNow(id, env) {
-  const item = snoozed().find((item) => item.id === id)
-  if (!item) return
-  openspot.call(["timer", "remove", id])
-  await bringBack(item, env)
+/** Brings an item back: its timeline entry says it is back, and a link opens again in its browser. */
+async function bringBack(item, env) {
+  status(item, `Back since ${when(new Date().toISOString())}`)
+  const name = item.title || item.values[0]
+  if (item.kind === "url") {
+    openspot.call(["browser", "open", item.values[0], ...(item.browser ? ["--app", item.browser] : [])])
+    return env.toast(`Opened ${name} again.`)
+  }
+  await env.toast(`${name} is back. Press \`⌘Y\` on Snooze to find it.`)
 }
 
-/** Shows the list of snoozed items or a page; typed text narrows the list, or the tiles while the sheet answers another
- * spot or the front tab; pick shows the tiles under the title of what is snoozed; at gives the moment of a tile as
- * `until` with no sheet. A press of a tile or a part of a day gives its moment or `someday` as `until` to the spot that
- * asked, or snoozes the front tab until then; a press of an item brings it back now. Each chip action snoozes its link,
- * text or files until its tile; back brings an item back when its timer ends. */
+/** The snoozed item of a timer id, or nil. */
+function waiting(id) {
+  return snoozed().find((item) => item.id === id) ?? null
+}
+
+/** Shows what Snooze snoozes, its tiles and what waits, or a page of Pick Date; typed text names a moment, or a note
+ * to remember when there is nothing to snooze; pick shows the tiles under the title of what another spot snoozes, and
+ * a press there gives the moment as `until`; at gives the moment of a tile with no sheet. A press of a tile snoozes,
+ * and a press of what waits brings it back now. Snooze… opens the sheet on a chip, and Snooze for an hour snoozes it
+ * at once; back brings an item back when its timer ends. */
 export default {
-  async show({ route = "", for: asking = "" }, env) {
+  async show(input, env) {
     const now = new Date()
-    return page(route, now, choices(env.settings)) ?? (asking ? sheet(now, choices(env.settings)) : list())
+    return page(input.route || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input)
   },
-  async "sheet.text"({ value = "", route = "", for: asking = "" }, env) {
+  async "sheet.text"(input, env) {
     const now = new Date()
-    if (route === "tab" || (asking && !route)) return sheet(now, choices(env.settings), "", value, route ? "tab/" : "")
-    return page(route, now, choices(env.settings)) ?? list(value)
+    return page(input.route || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input, input.value || "")
   },
   async pick({ title }, env) {
-    return sheet(new Date(), choices(env.settings), title)
+    return pickSheet(new Date(), choices(env.settings), title)
   },
   async at({ tile }, env) {
-    const moment = times(new Date(), choices(env.settings))[tile]
-    if (!moment) throw new Error(`Snooze has no tile ${tile}. Use hour, later, evening, tomorrow, weekend, week or month.`)
-    return { until: iso(moment) }
+    return { until: untilOf(tile, new Date(), choices(env.settings)) }
   },
-  async press({ item, route = "", for: asking = "" }, env) {
-    if (!item || item === "current" || item === "date" || item.startsWith("date/") || item.startsWith("tab/")) return
-    if (asking) return { until: untilOf(item, choices(env.settings)) }
-    if (!route.startsWith("tab")) return bringBackNow(item, env)
-    const tab = frontTab()
-    if (!tab) throw new Error("No browser tab is in front. Open the panel over Safari, Chrome or Arc, and snooze the tab again.")
-    remember(untilOf(item, choices(env.settings)), { url: tab.url, title: tab.title, browser: tab.app })
-    openspot.call(["browser", "close", tab.app, "--url", tab.url])
-    await env.toast("Snoozed the tab.")
+  async press(input, env) {
+    const item = input.item
+    if (!item || item === "none" || item === "date" || item.startsWith("date/")) return
+    const now = new Date()
+    if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
+    const kept = waiting(item)
+    if (kept) {
+      openspot.call(["timer", "remove", kept.id])
+      return bringBack(kept, env)
+    }
+    const subject = subjectOf(input)
+    const note = input["item.note"]
+    const what = subject.kind ? subject : note ? { kind: "text", values: [note], title: note, app: subject.app, name: subject.name } : null
+    if (!what) return env.toast("Nothing to snooze. Type what to remember, or open Snooze over a tab, files or a text.")
+    await snooze(what, untilOf(item, now, choices(env.settings)), env)
   },
-  async snooze(_, env) {
-    openspot.call(["spot", "push", "snooze", "tab"])
+  async waiting() {
+    run(["route", "push", "waiting", "--title", "Waiting"], "Snooze could not show what waits.")
+  },
+  async hour(input, env) {
+    await snooze(subjectOf(input), untilOf("hour", new Date(), choices(env.settings)), env)
   },
   async remove({ item }) {
-    if (item && item !== "current") openspot.call(["timer", "remove", item])
+    const kept = item ? waiting(item) : null
+    if (!kept) return
+    openspot.call(["timer", "remove", kept.id])
+    status(kept, "Removed")
   },
   async copy({ item }, env) {
-    const found = snoozed().find((snoozed) => snoozed.id === item)
-    if (!found) return
-    const copied = openspot.call(["clipboard", "copy"], found.url || found.text || found.file)
+    const kept = item ? waiting(item) : null
+    if (!kept) return
+    const copied = kept.kind === "file" ? openspot.call(["clipboard", "copy", ...kept.values]) : openspot.call(["clipboard", "copy"], kept.values[0])
     if (copied.code !== 0) throw new Error((copied.stderr || "").trim() || "Snooze could not copy it.")
     await env.toast("Copied.")
   },
@@ -354,36 +431,7 @@ export default {
     }
   },
   async back(input, env) {
-    await bringBack(input, env)
-  },
-  async tomorrow({ url, title }, env) {
-    await snoozeLink(untilOf("tomorrow", choices(env.settings)), url, title, env)
-  },
-  async weekend({ url, title }, env) {
-    await snoozeLink(untilOf("weekend", choices(env.settings)), url, title, env)
-  },
-  async week({ url, title }, env) {
-    await snoozeLink(untilOf("week", choices(env.settings)), url, title, env)
-  },
-  async "text-tomorrow"({ text, title }, env) {
-    remember(untilOf("tomorrow", choices(env.settings)), { text, title })
-    await env.toast("Snoozed the text.")
-  },
-  async "text-weekend"({ text, title }, env) {
-    remember(untilOf("weekend", choices(env.settings)), { text, title })
-    await env.toast("Snoozed the text.")
-  },
-  async "text-week"({ text, title }, env) {
-    remember(untilOf("week", choices(env.settings)), { text, title })
-    await env.toast("Snoozed the text.")
-  },
-  async "files-tomorrow"({ file }, env) {
-    await snoozeFiles(untilOf("tomorrow", choices(env.settings)), file, env)
-  },
-  async "files-weekend"({ file }, env) {
-    await snoozeFiles(untilOf("weekend", choices(env.settings)), file, env)
-  },
-  async "files-week"({ file }, env) {
-    await snoozeFiles(untilOf("week", choices(env.settings)), file, env)
+    const kind = kinds.find((kind) => input[kind] !== undefined) || "text"
+    await bringBack({ kind, values: [].concat(input[kind] ?? ""), title: input.title || "", browser: input.browser || "", app: input.app || "", key: input.key || "" }, env)
   },
 }

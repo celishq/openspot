@@ -2,88 +2,33 @@ title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
 uses = ["timer", "timeline", "read", "browser", "clipboard"]
-pages = ["tab", "tab/date", "tab/date/*", "date", "date/*"]
+pages = ["date", "date/*", "waiting"]
 
 [on]
 "sheet.open" = true
 "sheet.text" = true
 
 [actions.snooze]
-title = "Snooze Tab"
+title = "Snooze…"
+icon = "moon.zzz"
+offers = ["attachments"]
+close = false
+inputs.value = { type = "attachment", required = true, description = "What to snooze" }
+inputs.title = "text"
 
-[actions.wake]
-title = "Bring All Back"
-icon = "arrow.uturn.backward"
+[actions.hour]
+title = "Snooze for an hour"
+icon = "clock.fill"
+offers = ["attachments"]
+inputs.value = { type = "attachment", required = true, description = "What to snooze" }
+inputs.title = "text"
 
 [actions.back]
-inputs.url = { type = "url", description = "The link to open again" }
-inputs.text = { type = "text", description = "The text to bring back" }
-inputs.file = { type = "file", description = "The file to bring back" }
-inputs.title = { type = "text", description = "What comes back" }
-inputs.browser = { type = "text", description = "The bundle id of the browser of the link, or none for the default browser" }
-
-[actions.tomorrow]
-title = "Snooze until tomorrow"
-icon = "sunrise.fill"
-offers = ["attachments"]
-inputs.url = { type = "url", required = true, description = "The page to open again" }
-inputs.title = "text"
-
-[actions.weekend]
-title = "Snooze until the weekend"
-icon = "sofa.fill"
-offers = ["attachments"]
-inputs.url = { type = "url", required = true, description = "The page to open again" }
-inputs.title = "text"
-
-[actions.week]
-title = "Snooze until next week"
-icon = "briefcase.fill"
-offers = ["attachments"]
-inputs.url = { type = "url", required = true, description = "The page to open again" }
-inputs.title = "text"
-
-[actions.text-tomorrow]
-title = "Snooze until tomorrow"
-icon = "sunrise.fill"
-offers = ["attachments"]
-inputs.text = { type = "text", required = true, description = "The text to bring back" }
-inputs.title = "text"
-
-[actions.text-weekend]
-title = "Snooze until the weekend"
-icon = "sofa.fill"
-offers = ["attachments"]
-inputs.text = { type = "text", required = true, description = "The text to bring back" }
-inputs.title = "text"
-
-[actions.text-week]
-title = "Snooze until next week"
-icon = "briefcase.fill"
-offers = ["attachments"]
-inputs.text = { type = "text", required = true, description = "The text to bring back" }
-inputs.title = "text"
-
-[actions.files-tomorrow]
-title = "Snooze until tomorrow"
-icon = "sunrise.fill"
-offers = ["attachments"]
-inputs.file = { type = "[file]", required = true, description = "The files to bring back" }
-inputs.title = "text"
-
-[actions.files-weekend]
-title = "Snooze until the weekend"
-icon = "sofa.fill"
-offers = ["attachments"]
-inputs.file = { type = "[file]", required = true, description = "The files to bring back" }
-inputs.title = "text"
-
-[actions.files-week]
-title = "Snooze until next week"
-icon = "briefcase.fill"
-offers = ["attachments"]
-inputs.file = { type = "[file]", required = true, description = "The files to bring back" }
-inputs.title = "text"
+inputs.value = { type = "attachment", required = true, description = "What comes back" }
+inputs.title = { type = "text", description = "What comes back, in words" }
+inputs.browser = { type = "text", description = "The bundle id of the browser of a link, or none for the default browser" }
+inputs.app = { type = "text", description = "The bundle id of the app it came from" }
+inputs.key = { type = "text", description = "The key of its entry in Snooze's timeline" }
 
 [actions.pick]
 inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }

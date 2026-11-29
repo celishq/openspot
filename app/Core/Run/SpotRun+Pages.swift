@@ -37,6 +37,7 @@ extension SpotRun {
     private static let routeInput = "route"
     private static let forInput = "for"
     private static let titleInput = "title"
+    private static let appInput = "app"
 
     func holdPageMotion(start: @escaping () -> Void) {
         guard answered == nil else { return start() }
@@ -54,6 +55,7 @@ extension SpotRun {
         if let subject {
             message.inputs += subject.texts.map { .init(key: subject.kind.rawValue, value: $0) }
             if let title = subject.title { message.inputs.append(.init(key: Self.titleInput, value: title)) }
+            if let app = subject.app { message.inputs.append(.init(key: Self.appInput, value: app)) }
         }
         message.settings = values.settings
         return message
