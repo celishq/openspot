@@ -180,6 +180,7 @@ extension SpotsModel {
         if handRow() { return true }
         guard openSheetID == nil, !isEditing else { return nil }
         if slash != nil { return completeSlash() }
+        if handSearchRow() { return true }
         guard !attachments.chips.isEmpty else { return nil }
         turnAttachment(by: back ? -1 : 1)
         return true
@@ -188,12 +189,23 @@ extension SpotsModel {
     private func handRow() -> Bool {
         guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(AttachmentValue.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
         closeSheet(moving: true)
+        attach(value, of: id)
+        return true
+    }
+
+    private func handSearchRow() -> Bool {
+        guard let entry = selectedEntry, searchRow(of: entry) != nil, let value = entry.item.flatMap(AttachmentValue.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        query = ""
+        attach(value, of: entry.spot.id)
+        return true
+    }
+
+    private func attach(_ value: AttachmentValue, of id: String) {
         var next = attachments
         next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)
         next.spread()
         settle(next, motion: .grow(isOpen: true))
-        return true
     }
 
     var attachmentHint: String? {

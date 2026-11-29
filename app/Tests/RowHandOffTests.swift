@@ -126,4 +126,32 @@ final class RowHandOffTests: AttachmentCase {
 
         XCTAssertFalse(try menuOnTheRow().contains("keep"))
     }
+    private func searchLinks() async throws {
+        try taker(takes: "'url'")
+        try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")
+        await open()
+        model.query = "apple"
+        try await wait("the row") { self.model.visible.contains { $0.id == "links\na" } }
+        model.selected = model.visible.firstIndex { $0.id == "links\na" } ?? 0
+    }
+
+    func testTabOnASearchRowHandsItsValueAndEmptiesTheField() async throws {
+        try await searchLinks()
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.payload, .url("https://apple.com"))
+        XCTAssertEqual(model.query, "")
+        XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
+    }
+
+    func testCommandKOnASearchRowListsTheActionsThatTakeItsValue() async throws {
+        try await searchLinks()
+        let entry = try XCTUnwrap(model.target)
+
+        model.openMenu(on: entry)
+
+        XCTAssertEqual(model.menu?.shown.last?.title, "keep")
+    }
 }

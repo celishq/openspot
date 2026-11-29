@@ -131,7 +131,7 @@ extension SpotsModel {
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id)
         }
         let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
-        guard openSheetID == nil, target.item == nil else { return hides }
+        guard openSheetID == nil, target.item == nil else { return hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
