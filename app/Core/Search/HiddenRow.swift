@@ -1,6 +1,6 @@
 import Foundation
 
-public struct HiddenRow: Hashable, Sendable {
+public struct HiddenRow: Hashable, Identifiable, Sendable {
     public let spot: String
     public let run: String
     public let title: String
@@ -9,6 +9,10 @@ public struct HiddenRow: Hashable, Sendable {
         self.spot = spot
         self.run = run
         self.title = title
+    }
+
+    public var id: String {
+        spot + "\n" + run
     }
 
     static let tableName = "search-hidden"

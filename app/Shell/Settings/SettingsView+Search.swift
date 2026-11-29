@@ -30,6 +30,20 @@ extension SettingsView {
                     model.orderSearch(ids)
                 }
             }
+            if !model.hiddenRows.isEmpty {
+                group("Hidden") {
+                    ForEach(model.hiddenRows) { row in
+                        let source = sources.first { $0.id == row.spot }
+                        HStack(spacing: SpotTokens.settingsRowGap) {
+                            if let source { SettingsSpotIcon(spot: source.spot, side: SpotTokens.settingsRowTile) }
+                            titled(row.title, source?.name ?? row.spot)
+                            Spacer(minLength: SpotTokens.settingsTrailingGap)
+                            Button("Show in Search") { model.showInSearch(row) }
+                                .controlSize(.small)
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -336,6 +336,7 @@ public final class SpotsModel {
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var hiddenRows: [HiddenRow] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored var flashWatch: Task<Void, Never>?
