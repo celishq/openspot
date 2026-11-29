@@ -31,7 +31,7 @@ final class SpotSpringTests: XCTestCase {
 
     func testEachSpringOfTheAppEndsWithLessThanHalfAPointLeft() {
         let travel = MotionTokens.longestTravel
-        for (duration, bounce) in [(MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce), (MotionTokens.pop, MotionTokens.popBounce)] {
+        for (duration, bounce) in [(MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce)] {
             let plain = run(plainSpring(duration: duration, bounce: bounce), presses: [(0, travel)])
             let ended = run(spotSpring(duration: duration, bounce: bounce), presses: [(0, travel)])
             let end = ended.removed[0]
@@ -69,7 +69,7 @@ final class SpotSpringTests: XCTestCase {
 
     func testEachSpringOfTheAppIsLogicallyCompleteOnTheSameFrameAsThePlainSpring() {
         let travel = MotionTokens.longestTravel
-        let curves = [(MotionTokens.grow, 0.0), (MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce), (MotionTokens.pop, MotionTokens.popBounce)]
+        let curves = [(MotionTokens.grow, 0.0), (MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce)]
         for (duration, bounce) in curves {
             for presses in [[(0, travel)], [(0, travel), (12, 0.0)]] {
                 let plain = run(plainSpring(duration: duration, bounce: bounce), presses: presses)

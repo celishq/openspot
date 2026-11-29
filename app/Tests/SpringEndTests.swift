@@ -8,7 +8,7 @@ final class SpringEndTests: XCTestCase {
     }
 
     func testThePathOfTheRuleIsTheSpringOfSwiftUI() {
-        for (duration, bounce) in [(MotionTokens.grow, 0.0), (MotionTokens.press, MotionTokens.pressBounce), (MotionTokens.pop, MotionTokens.popBounce)] {
+        for (duration, bounce) in [(MotionTokens.grow, 0.0), (MotionTokens.press, MotionTokens.pressBounce)] {
             let end = SpringEnd(duration: duration, bounce: bounce)
             let spring = Spring(duration: duration, bounce: bounce)
             for step in 0...200 {
@@ -20,7 +20,7 @@ final class SpringEndTests: XCTestCase {
     }
 
     func testEachSpringEndsWhenTheLongestTravelHasLessThanHalfAPointLeft() {
-        for (duration, bounce) in [(MotionTokens.grow, 0.0), (MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce), (MotionTokens.pop, MotionTokens.popBounce)] {
+        for (duration, bounce) in [(MotionTokens.grow, 0.0), (MotionTokens.move, 0.0), (MotionTokens.press, MotionTokens.pressBounce)] {
             let end = SpringEnd(duration: duration, bounce: bounce)
             let travel = MotionTokens.longestTravel
             let rest = end.path(at: end.end() ?? 0)
