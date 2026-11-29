@@ -325,6 +325,8 @@ public final class SpotsModel {
     public let lift = SpotLift()
     public internal(set) var landing: String?
     public internal(set) var carry: SpotCarry?
+    @ObservationIgnored var shelfResize: SpotResize?
+    public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: GridCell?
     @ObservationIgnored public internal(set) var gridScroll: CGFloat = 0

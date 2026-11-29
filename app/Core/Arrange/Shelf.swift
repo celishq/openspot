@@ -12,6 +12,8 @@ public final class Shelf {
     @ObservationIgnored public private(set) var scroll: CGFloat = 0
     @ObservationIgnored private var room: (screen: CGSize, panelOrigin: CGPoint)?
     @ObservationIgnored private var slots: [String: ShelfSlot] = [:]
+    @ObservationIgnored private var resized: [String: SpotSize] = [:]
+    @ObservationIgnored private var growing: String?
 
     public init() {}
 
@@ -47,6 +49,8 @@ public final class Shelf {
     func reset() {
         if !query.isEmpty { query = "" }
         slots = [:]
+        resized = [:]
+        growing = nil
         match()
     }
 
@@ -63,9 +67,9 @@ public final class Shelf {
         let next = ShelfLayout(
             screen: room.screen,
             panel: panel,
-            sizes: spots.map(\.size),
+            sizes: spots.map { resized[$0.id] ?? $0.size },
             slots: isFull ? ids.map { $0 == drop?.id ? drop?.slot : slots[$0] } : [],
-            first: isFull ? ids.firstIndex { $0 == drop?.id } : nil
+            first: isFull ? ids.firstIndex { $0 == (drop?.id ?? growing) } : nil
         )
         if isFull { slots = Dictionary(uniqueKeysWithValues: zip(ids, next.slots)) }
         if next != layout { layout = next }
@@ -75,7 +79,7 @@ public final class Shelf {
 
     private func see() {
         guard let layout else { return }
-        let next = layout.inSight(scroll: scroll).filter(spots.indices.contains).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0]) }
+        let next = layout.inSight(scroll: scroll).filter(spots.indices.contains).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0], sizes: layout.sizes(at: $0)) }
         if next != inSight { inSight = next }
     }
 
@@ -93,6 +97,18 @@ public final class Shelf {
     private var inPanel: CGSize? {
         guard let layout, let room else { return nil }
         return CGSize(width: -room.panelOrigin.x, height: layout.band.lowerBound + SpotTokens.scrollFadeLength - scroll - room.panelOrigin.y)
+    }
+
+    func resize(_ id: String, to size: SpotSize?) {
+        guard resized[id] != size else { return }
+        resized[id] = size
+        growing = size == nil ? nil : id
+        lay()
+    }
+
+    func choices(of id: String) -> [SpotSize] {
+        guard let layout, let index = spots.firstIndex(where: { $0.id == id }) else { return [] }
+        return layout.sizes(at: index)
     }
 
     func size(of id: String) -> SpotSize? {

@@ -92,6 +92,8 @@ extension SpotsModel {
                 gesture = nil
                 landing = nil
                 carry = nil
+                shelfResize = nil
+                resizedShelfCard = nil
                 pointerMove = nil
                 if lift.offset != .zero { lift.offset = .zero }
                 selected = 0
@@ -163,7 +165,7 @@ extension SpotsModel {
     }
 
     @discardableResult
-    private func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
+    func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
         do {
             try write(.spots) { edit(&$0.arrangement) }
             return true

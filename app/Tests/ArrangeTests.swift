@@ -31,7 +31,7 @@ final class ArrangeTests: PanelCase {
     private func cards(_ indices: [Int]?) -> [ShelfCard] {
         guard let layout = model.shelf.layout else { return [] }
         let spots = model.shelf.spots
-        return (indices ?? []).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0]) }
+        return (indices ?? []).map { ShelfCard(entry: spots[$0], size: layout.sizes[$0], rect: layout.rects[$0], sizes: layout.sizes(at: $0)) }
     }
 
     private func spots(_ names: [String], title: (String) -> String = { $0.capitalized }) async throws {
@@ -368,6 +368,50 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.pin)
         XCTAssertEqual(model.shelf.origin(of: "zeta"), alpha)
         XCTAssertNotEqual(model.shelf.origin(of: "alpha"), alpha)
+    }
+
+    func testAShelfCardResizesInItsSlotAndKeepsTheSizeOnTheGrid() async throws {
+        try await arrangeWithOff(["alpha", "zeta"], on: ["a"])
+        let zeta = try XCTUnwrap(model.shelf.origin(of: "zeta"))
+        let down = CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap)
+
+        model.resizeSpot("zeta", by: down)
+        XCTAssertEqual(model.resizeSize, .square)
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .square)
+
+        model.dropResize()
+
+        XCTAssertNil(model.resizeSize)
+        XCTAssertEqual(model.shelf.origin(of: "zeta"), zeta)
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .square)
+        XCTAssertEqual(model.files.config.read().arrangement.size(of: "zeta"), .square)
+        XCTAssertEqual(order, ["a"])
+    }
+
+    func testAShelfCardGrowsNoWiderThanItsColumn() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a"])
+        let layout = try XCTUnwrap(model.shelf.layout)
+        let columns = layout[layout.slots[0].side].columns
+
+        model.resizeSpot("zeta", by: CGSize(width: 10_000, height: 10_000))
+
+        XCTAssertLessThanOrEqual(try XCTUnwrap(model.resizeSize).columns, columns)
+        XCTAssertEqual(model.shelf.inSight.first?.sizes.allSatisfy { $0.columns <= columns }, true)
+        model.cancelResize()
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .wide)
+    }
+
+    func testEscDuringAShelfResizePutsTheSizeBackAndKeepsArrange() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a"])
+
+        model.resizeSpot("zeta", by: CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap))
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .square)
+
+        XCTAssertTrue(model.handleKey(escape))
+
+        XCTAssertTrue(model.isArranging)
+        XCTAssertNil(model.resizedShelfCard)
+        XCTAssertEqual(model.shelf.size(of: "zeta"), .wide)
     }
 
     func testReopeningArrangePacksTheShelfByNameAgain() async throws {

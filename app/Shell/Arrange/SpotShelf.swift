@@ -26,10 +26,17 @@ struct SpotShelf: View {
 private struct ShelfCardView: View {
     let model: SpotsModel
     let card: ShelfCard
+    @State private var isPointed = false
 
     var body: some View {
         SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
             .equatable()
+            .overlay(alignment: .bottomTrailing) {
+                if card.sizes.count > 1 {
+                    ShelfHandle(model: model, id: card.entry.id, size: card.size, sizes: card.sizes, isPointed: isPointed)
+                }
+            }
+            .onHover { isPointed = $0 }
             .modifier(ShelfCarry(model: model, id: card.entry.id))
             .offset(x: card.rect.minX, y: card.rect.minY)
             .gesture(drag(of: card.entry.id))
@@ -43,6 +50,22 @@ private struct ShelfCardView: View {
                 withTransaction(still) { model.dragShelfSpot(id, by: value.translation) }
             }
             .onEnded { model.dropShelfSpot(by: $0.translation) }
+    }
+}
+
+private struct ShelfHandle: View {
+    let model: SpotsModel
+    let id: String
+    let size: SpotSize
+    let sizes: [SpotSize]
+    let isPointed: Bool
+
+    var body: some View {
+        let showsHandle = isPointed || model.resizedShelfCard == id
+        SpotResizeHandle(size: size)
+            .opacity(showsHandle ? 1 : MotionTokens.hiddenOpacity)
+            .animation(SpotMotion.fade(isShown: showsHandle), value: showsHandle)
+            .background(SpotHandleArea(model: model, id: id, size: size, sizes: sizes))
     }
 }
 
