@@ -195,6 +195,19 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.last?.peek, [])
     }
 
+    func testAFailureOffersAPromptAndAnEditOfItsSpotInItsMenu() async throws {
+        var draft = Timeline.Draft(kind: .text, values: ["== log"], title: "Broken failed", detail: "boom")
+        draft.tags = [Timeline.failureTag]
+        _ = try runs.timeline.add(draft, of: "broken", at: Date())
+
+        let rows = try await timeline.answer("sheet.text", input: "input.value=tag:failure\n", timeout: 60).items
+        let actions = rows.first.map { PeekAct.actions(of: $0.peek) } ?? []
+
+        XCTAssertEqual(rows.map(\.title), ["Broken failed"])
+        XCTAssertEqual(actions.map(\.title), ["Copy prompt for AI", "Edit"])
+        XCTAssertEqual(rows.first?.peek.dropFirst().flatMap { $0.values("action") }, ["spot prompt broken", "spot edit broken"])
+    }
+
     func testTheSpotIsTitledTimelineAndNotByItsNewestEntry() async throws {
         try add(.text, "newest")
 

@@ -286,6 +286,6 @@ extension SpotRun {
         if failedItem != item { failedItem = item }
         runs.usage.failed(spot, fault: text, at: runs.now())
         guard tells else { return Self.appLog.info("\(text, privacy: .public)") }
-        onReport(.toast(.failure(text, fix: Failure(text, error: error).fix)))
+        onReport(.toast(.failure(text, fix: Failure(text, error: error).fix ?? (keepsFailures ? .failures(spot.id) : nil))))
     }
 }

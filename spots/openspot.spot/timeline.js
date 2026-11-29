@@ -2,8 +2,8 @@
  * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. With no word but `spot:`
  * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
- * `since:<age>`, `is:session` or `is:entry`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind or a span, and list them by
- * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
+ * `since:<age>`, `is:session` or `is:entry`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
+ * time. A failure of a spot offers a prompt to fix it and its Edit in its menu. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */
 
@@ -151,6 +151,17 @@ function row(entry, parent, when) {
   return lines.join("\n")
 }
 
+/** The peek of a failure that Openspot kept, which draws its log and whose menu copies a prompt to fix its spot or
+ * edits it. */
+function fixes(entry) {
+  const peek = `${entry.item}-fix`
+  return [
+    `peek=${peek}\nparent=${entry.item}`,
+    `button=${peek}-prompt\nparent=${peek}\ntitle=Copy prompt for AI\naction=spot prompt ${entry.spot}`,
+    `button=${peek}-edit\nparent=${peek}\ntitle=Edit\naction=spot edit ${entry.spot}`,
+  ]
+}
+
 /** The title of a group: its hours, such as `08:00 – 09:00`, its day, or its week, such as `Week of November 16`. */
 function groupTitle(group, now) {
   const at = group.at || ""
@@ -219,7 +230,7 @@ function list(text, count, after) {
     boxes.add(id)
     return id
   }
-  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, mixed, when) : row(entry, parent, when), ...entry.peek)
+  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, mixed, when) : row(entry, parent, when), ...(entry.tag === "failure" ? fixes(entry) : entry.peek))
   for (const entry of found) {
     const day = (entry.at || "").slice(0, 10)
     place(entry, box(`day-${day}`, dayTitle(day, now)), time)

@@ -224,7 +224,8 @@ entry by its words, the best match first inside each day.
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
 - Tab on an entry hands it to a spot that takes it, such as Translate for a text.
 - When a spot fails, the Timeline keeps the failure: its stdin, stdout, stderr and exit code. Failures show only under
-  `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry.
+  `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry. Click the warning sign
+  on a card, or its failure message, to see them. `⌘K` on one copies a prompt for AI to fix the spot, or edits it.
 - The Timeline also lists your sessions, each with a back arrow in the corner of its icon. Return on one opens it again as it was, with its pages and its text, and
   `⇧⌘[` goes back from there. A session of the same page moves up instead of showing twice.
 - Turn off Keep history in the Settings of Clipboard to keep no copy.

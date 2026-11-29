@@ -71,6 +71,17 @@ final class FailureEntryTests: PanelCase {
         try await wait("the failure entry") { self.failures().first?.detail == "no token in config" }
     }
 
+    func testTheToastOfAFailureOpensTheFailuresOfItsSpot() async throws {
+        try script("broken", toml: "title = 'Broken'", "echo 'boom' >&2\nexit 1")
+        await model.reload()
+
+        try await show("broken")
+        let note = try XCTUnwrap(host.toasts.last { $0.spot == "broken" || $0.note.kind == .failure }?.note)
+
+        XCTAssertEqual(note.fix, .failures("broken"))
+        XCTAssertEqual(note.fix?.title, "Show in Timeline")
+    }
+
     func testTheSameFailureAgainKeepsOneEntry() async throws {
         try script("broken", toml: "title = 'Broken'", "echo 'boom' >&2\nexit 1")
         await model.reload()

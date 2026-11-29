@@ -108,6 +108,10 @@ extension SpotRun {
         await takeAnswer((call.pushed ?? call.lastHead)?.withoutEffects() ?? .empty, frame: "", to: ask)
     }
 
+    var keepsFailures: Bool {
+        !script.answersInApp && runs.recordsCalls && !spot.reachesAccountKey
+    }
+
     private static func silentFailure(of call: OpenCall, _ end: ScriptCall.End, errors: String) -> SpotError? {
         guard case .ended = end, case .ask(.show) = call.request.purpose, call.answered == nil else { return nil }
         return errors.split(whereSeparator: \.isNewline).last { !$0.allSatisfy(\.isWhitespace) }.map { SpotError.failed(0, String($0)) }

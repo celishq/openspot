@@ -8,6 +8,10 @@ extension SpotsModel {
         present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) "))
     }
 
+    public func showFailures(of id: String) {
+        asOnePress { present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) tag:\(Timeline.failureTag) ")) }
+    }
+
     public func endSession() {
         park.state = .ended
         host.dismiss()
