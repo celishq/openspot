@@ -56,8 +56,8 @@ public struct AttachmentDetails: Hashable, Sendable {
 
     private init(caption: String, symbol: String) {
         label = caption
-        captionLines = SpotTokens.detailsCaptionLines(of: caption)
-        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, captionClass: "line-clamp-\(SpotTokens.detailsLineLimit)")
+        captionLines = min(SpotTokens.detailsCaptionLineLimit, SpotTokens.detailsCaptionLines(of: caption))
+        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, captionClass: "line-clamp-\(SpotTokens.detailsCaptionLineLimit)")
         tree = Self.tree(of: blocks).tree
         lines = 0
     }

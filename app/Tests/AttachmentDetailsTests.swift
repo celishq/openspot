@@ -19,7 +19,7 @@ final class AttachmentDetailsTests: XCTestCase {
         let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(long)))
         let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed("No answer")))
 
-        XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, 2)
+        XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, SpotTokens.detailsCaptionLineLimit)
         XCTAssertGreaterThan(SpotsModel.room(of: failed), SpotsModel.room(of: short))
         XCTAssertEqual(SpotsModel.room(of: short), SpotTokens.detailsHeight(lines: 0))
     }

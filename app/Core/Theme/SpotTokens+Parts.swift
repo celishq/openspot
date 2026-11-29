@@ -64,6 +64,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
+    public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9
     public static var detailsFoot: CGFloat { padding + glyphInset }
@@ -86,7 +87,7 @@ extension SpotTokens {
     public static func detailsCaptionLines(of text: String) -> Int {
         let width = CGFloat(text.count) * CGFloat(layout.type.detail) * glyphWidthShare
         let room = detailsWidth - 2 * CGFloat(layout.type.detail)
-        return min(detailsLineLimit, max(1, Int((width / room).rounded(.up))))
+        return max(1, Int((width / room).rounded(.up)))
     }
 
     public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {
