@@ -307,8 +307,8 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testReturnCopiesAnEntryOfEachKind() async throws {
-        try await timeline.perform("press", input: "input.item=a\ninput.item.kind=text\ninput.item.text=two\\nlines\n", timeout: 60)
-        try await timeline.perform("press", input: "input.item=c\ninput.item.kind=file\ninput.item.file=/tmp/kept.txt\n", timeout: 60)
+        try await timeline.perform("press", input: "input.item=a\ninput.item.type=text\ninput.item.text=two\\nlines\n", timeout: 60)
+        try await timeline.perform("press", input: "input.item=c\ninput.item.type=file\ninput.item.file=/tmp/kept.txt\n", timeout: 60)
         try await timeline.perform("press", input: "input.item=empty\n", timeout: 60)
 
         XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied.", "clipboard copy /tmp/kept.txt|", "toast Copied."])
@@ -489,7 +489,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testReturnOnARowOfTheSearchCopiesItsEntry() async throws {
-        try await finder.perform("press", input: "input.item=a\ninput.item.kind=text\n", timeout: 60)
+        try await finder.perform("press", input: "input.item=a\ninput.item.type=text\n", timeout: 60)
 
         XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied."])
     }

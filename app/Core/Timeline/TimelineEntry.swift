@@ -25,7 +25,7 @@ struct TimelineEntry: Codable, Equatable, Sendable {
     var forgotten: Date?
 
     var block: String {
-        var fields = [TextBlock.Field(key: "item", value: id), .init(key: "title", value: title), .init(key: "spot", value: spot), .init(key: "at", value: Self.format(at)), .init(key: "kind", value: kind.rawValue)]
+        var fields = [TextBlock.Field(key: "item", value: id), .init(key: "title", value: title), .init(key: "spot", value: spot), .init(key: "at", value: Self.format(at)), .init(key: "kind", value: kind.rawValue), .init(key: "type", value: type.rawValue)]
         fields += kind.fields(kind == .file ? files.map(\.path) : [value])
         if let textFile { fields.append(.init(key: "text.file", value: textFile)) }
         if let app { fields.append(.init(key: "app", value: app)) }
@@ -40,6 +40,14 @@ struct TimelineEntry: Codable, Equatable, Sendable {
             if !session.query.isEmpty { fields.append(.init(key: "session.text", value: session.query)) }
         }
         return TextBlock(fields: fields).text
+    }
+
+    var type: AttachmentValue.ContentType {
+        switch kind {
+        case .file: AttachmentValue(files: FileKinds(files.map(\.path))).type
+        case .url: .link
+        case .text: AttachmentValue(text: value).type
+        }
     }
 
     nonisolated(unsafe) private static let formatter: ISO8601DateFormatter = {
