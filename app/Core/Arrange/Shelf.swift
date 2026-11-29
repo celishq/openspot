@@ -104,7 +104,7 @@ public final class Shelf {
         lay()
     }
 
-    func choices(of id: String) -> [SpotSize] {
+    func sizes(of id: String) -> [SpotSize] {
         guard let layout, let index = spots.firstIndex(where: { $0.id == id }) else { return [] }
         return layout.sizes(at: index)
     }

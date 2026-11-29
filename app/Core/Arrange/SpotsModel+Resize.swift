@@ -24,7 +24,7 @@ extension SpotsModel {
         guard isArranging, pin == nil else { return }
         if shelfResize?.id != id {
             guard let size = shelf.size(of: id) else { return }
-            gesture = .shelfSize(SizeChoice(id: id, start: size, choices: shelf.choices(of: id)))
+            gesture = .shelfSize(SizeChoice(id: id, start: size, choices: shelf.sizes(of: id)))
             resizedShelfCard = id
             resizeGrip = grip
         }
