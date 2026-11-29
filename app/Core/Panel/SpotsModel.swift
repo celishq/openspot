@@ -336,6 +336,7 @@ public final class SpotsModel {
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored var flashWatch: Task<Void, Never>?
@@ -364,7 +365,7 @@ public final class SpotsModel {
         self.files = files
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
-        defaultSearchOrder = defaults.searchOrder ?? []
+        defaultSearchOrder = defaults.search.order ?? []
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },

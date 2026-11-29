@@ -153,6 +153,10 @@ such as System Settings, shows its rows and not itself. Drag a row to move it, o
 menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
 `openspot search off <id>` turns a spot off.
 
+To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
+spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
+Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 
 ## Hand what you work on to a spot

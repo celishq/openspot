@@ -27,7 +27,7 @@ struct PanelSearch: Sendable {
     private(set) var rankedCount = 0
     private(set) var indexBuilds = 0
 
-    mutating func matching(_ query: SearchQuery, in lists: [ItemList], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    mutating func matching(_ query: SearchQuery, in lists: [ItemList], hiding hidden: [Set<String>] = [], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         rankedCount = 0
         let last = kept
         kept = []
@@ -40,8 +40,10 @@ struct PanelSearch: Sendable {
                 let among = before?.matches(of: query, in: list)
                 let offsets = list.search == .off ? [] : among ?? Array(list.all.indices)
                 rankedCount += offsets.count
-                let matches = query.ranked(texts, among: offsets) { list.weights.weight(of: list.all[$0].run) }
-                kept.append(Kept(query: query, items: list.all, texts: texts, search: list.search, recent: list.recent, matches: matches.map(\.offset)))
+                let ranked = query.ranked(texts, among: offsets) { list.weights.weight(of: list.all[$0].run) }
+                kept.append(Kept(query: query, items: list.all, texts: texts, search: list.search, recent: list.recent, matches: ranked.map(\.offset)))
+                let hides = hidden.indices.contains(index) ? hidden[index] : []
+                let matches = hides.isEmpty ? ranked : ranked.filter { !hides.contains(list.all[$0.offset].run) }
                 let places = Dictionary(held.enumerated().filter { $1.list == index && list.all.indices.contains($1.offset) && list.all[$1.offset].run == $1.run && list.all[$1.offset].title == $1.title }.map { ($1.offset, $0) }, uniquingKeysWith: min)
                 let staying = places.isEmpty ? [] : matches.filter { places[$0.offset] != nil }
                 let room = count - staying.count

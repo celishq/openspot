@@ -9,7 +9,7 @@ extension SpotsModel {
 
     struct SearchAsk {
         let query: SearchQuery
-        let sources: [(spot: Spot?, list: ItemList)]
+        let sources: [(spot: Spot?, list: ItemList, hidden: Set<String>)]
         let search: PanelSearch
         let limit: Int
         let answers: [Entry]
@@ -18,7 +18,7 @@ extension SpotsModel {
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: sources.map(\.list), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: sources.map(\.list), hiding: sources.map(\.hidden), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
@@ -62,7 +62,7 @@ extension SpotsModel {
             .prefix(Self.searchLimit)
         let ask = SearchAsk(
             query: runs.search(of: text),
-            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0)) },
+            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns) },
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),
