@@ -22,6 +22,7 @@ public protocol SpotsHost: AnyObject {
     func reach(_ rect: CGRect?)
     func readAhead(_ looks: [Peek.Look])
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
+    func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
     func window(_ entry: SpotsModel.Entry)
     func focusWindow(_ id: String)
@@ -47,6 +48,10 @@ public protocol SpotsHost: AnyObject {
 
 extension SpotsHost {
     public func focusWindow(_ id: String) {}
+
+    public func hang(_ entry: SpotsModel.Entry) {
+        float(entry, followsDrag: false)
+    }
 
     public func showSettings() {}
 
