@@ -4,8 +4,8 @@ import Observation
 extension SpotsModel {
     public var hint: String {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
-        if isArranging { return arrangeHint }
-        if isEditing { return [offGridCount, KeyRow.hint(of: keyRows(of: .edit))].compactMap { $0 }.joined(separator: "   ") }
+        if isArranging { return [arrangeHint, KeyRow.hint(of: keyRows(of: .edit))].joined(separator: "   ") }
+        if isEditing { return offGridCount ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
