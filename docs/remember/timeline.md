@@ -46,6 +46,9 @@ prints the kept peek right after its entry.
 
 `key=` names the entry. An add with the key of an entry the spot kept moves that entry to the top with the new value.
 
+`tag=` adds a tag, once for each tag, such as `tag=work`. `tag:work` in a search keeps the entries of that tag, and
+`-tag:work` leaves them out.
+
 `at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
 takes the time of the add.
 
@@ -65,7 +68,7 @@ text=good
 key=2026-11-26-good
 ```
 
-`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` or `is:entry` keeps the sessions or the other entries, and `on:2026-11-26`, `on:2026-11-26T14` or `on:2026-W48` the entries of a day, an hour or a week, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
+`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` or `is:entry` keeps the sessions or the other entries, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26T14` or `on:2026-W48` the entries of a day, an hour or a week, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
 five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
 `text.file=`.
 

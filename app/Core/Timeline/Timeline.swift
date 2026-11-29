@@ -25,6 +25,7 @@ final class Timeline: Sendable {
         var at: Date?
         var peek: [TextBlock]
         var session: SessionPlace?
+        var tags: [String] = []
 
         init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
             self.kind = kind
@@ -48,6 +49,8 @@ final class Timeline: Sendable {
         var order: Order?
         var isSession: Bool?
         var span: DateInterval?
+        var tags: Set<String> = []
+        var untags: Set<String> = []
 
         var folds: Bool {
             text == nil && order == nil && span == nil
@@ -162,6 +165,8 @@ final class Timeline: Sendable {
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
                     && query.isSession.map { $0 == (entry.session != nil) } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
+                    && query.tags.isSubset(of: entry.tags ?? [])
+                    && query.untags.isDisjoint(with: entry.tags ?? [])
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
@@ -281,7 +286,7 @@ final class Timeline: Sendable {
         }
         return TimelineEntry(
             id: id, spot: spot, at: at, kind: draft.kind, value: value, textFile: textFile, files: files, title: draft.title ?? Self.title(of: draft),
-            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil
+            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil, tags: draft.tags.isEmpty ? nil : draft.tags
         )
     }
 
