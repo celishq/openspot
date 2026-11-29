@@ -135,7 +135,7 @@ public final class Store {
 
     func load(_ id: String) async {
         opening = id
-        let next = await Self.page(id, at: place, places, opened: opened, swift: swift, now: clock.now())
+        let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
         guard opening == id else { return }
         opening = nil
         page = next
@@ -277,7 +277,7 @@ public final class Store {
         do { return .success(try await work()) } catch { return .failure(error) }
     }
 
-    private nonisolated static func sources(in places: AppPlaces, config: Config, opened: StoreSource?) -> [StoreSource] {
+    nonisolated static func sources(in places: AppPlaces, config: Config, opened: StoreSource?) -> [StoreSource] {
         places.foundStores(in: config) + [opened].compactMap { $0 }
     }
 
@@ -295,65 +295,6 @@ public final class Store {
             }.sorted { $0.spot.comesBefore($1.spot) }
         }
         return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), cards: cards, tookUpdates: tookUpdates)
-    }
-
-    @concurrent
-    private nonisolated static func page(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> StorePage? {
-        let config = places.config.read()
-        let folder = places.spots
-        let own = SpotCatalog(places: places, config: config, stores: []).items.first { $0.id == id && $0.isAdded }
-        let button = StoreButton(of: own)
-        switch place {
-        case .mine:
-            guard let own else { return nil }
-            let review = (try? folder.scan()).flatMap { try? ReviewSpot(spot: SpotPackage(sharing: own.spot, from: $0), folder: folder.url, core: folder.core) }
-            let entry = own.origin == .core ? nil : (try? places.lock.entries())?.first { $0.holds(id) }
-            let from = own.origin == .core ? "From Openspot" : entry.map { "From \(name(ofSource: $0, in: places, config: config))" } ?? "Yours"
-            let text = readme(beside: own.spot)
-            return StorePage(
-                id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
-                trust: review?.lines ?? [], uses: uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: files(review?.lines, beside: own.spot)
-            )
-        case .source(let chosen):
-            guard let source = sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
-                  let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
-            let spotFolder = spot.url.deletingLastPathComponent()
-            let lacksTools = source.isBuiltIn ? false : !(await swift.hasTools())
-            let review = try? ReviewSpot(
-                spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
-                lacksTools: lacksTools
-            )
-            let text = readme(beside: spot)
-            return StorePage(
-                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
-                readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: uses(of: spot), button: button == .locked ? .installed : button,
-                hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: files(review?.lines, beside: spot)
-            )
-        }
-    }
-
-    private nonisolated static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {
-        SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: [:], last: [:], refused: [:]).uses
-    }
-
-    private nonisolated static func files(_ lines: [ReviewLine]?, beside spot: Spot) -> [StoreFile] {
-        StoreFile.read(lines?.first(where: \.isFiles)?.words ?? [], in: spot.url.deletingLastPathComponent().deletingLastPathComponent())
-    }
-
-    private nonisolated static func readme(beside spot: Spot) -> (lines: [String], shown: [StoreReadmeLine]) {
-        let lines = SpotReadme.lines(at: SpotReadme.url(beside: spot.url))
-        let shown = StoreReadmeLine.paragraphs(lines)
-        return (lines, shown.first == .heading(level: 1, text: spot.name) ? Array(shown.dropFirst()) : shown)
-    }
-
-    private nonisolated static func name(ofSource entry: SpotLock.Entry, in places: AppPlaces, config: Config) -> String {
-        let origin = places.lock.origin(of: entry)
-        if origin.isBuiltIn, let builtIn = places.builtInStore { return builtIn.name }
-        if case .github(let store, _) = origin { return StoreSource.github(store).name }
-        let folder = URL(fileURLWithPath: entry.source).standardizedFileURL.deletingLastPathComponent()
-        return places.foundStores(in: config).first { $0.url.path == folder.path }?.name ?? folder.lastPathComponent
     }
 
     @concurrent
