@@ -96,8 +96,9 @@ function row(entry, day) {
   const time = (entry.at || "").slice(11, 16)
   let detail = `${time} · ${entry.detail || what(entry)}`
   if (entry.spot !== "clipboard") detail += ` · ${source(entry.spot)}`
-  const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : "textformat"
-  const icon = entry.icon || (kind === "url" ? "link" : kind === "file" ? (showsItself(value) && entry.files.length === 1 ? value : "doc") : color)
+  const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
+  const picture = kind === "file" && showsItself(value) && entry.files.length === 1 ? value : ""
+  const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
   const lines = [`item=${entry.item}`, `parent=day-${day}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `kind=${kind}`]
   if (kind === "url" || (kind === "text" && !entry["text.file"])) lines.push(`${kind}=${start(value)}`)
   if (kind === "text" && entry["text.file"]) lines.push(`file=${entry["text.file"]}`)

@@ -103,6 +103,18 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(row.subtitle?.drop { $0 != "·" }, "· Pull request #12 · Pulls")
     }
 
+    func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
+        let safari = "/Applications/Safari.app"
+        for (at, kind, value) in [(0.0, AttachmentValue.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
+            try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
+        }
+
+        let rows = try await rows()
+
+        XCTAssertEqual(rows.map(\.color), ["#ff3b30", nil, nil])
+        XCTAssertEqual(rows.dropFirst().map(\.picture), [.image("/tmp/shot.png"), .file(safari)])
+    }
+
     func testAColourShowsAsASquareOfItself() async throws {
         try add(.text, "#FF3B30")
         try add(.text, "#ff3b30 is red", at: Date().addingTimeInterval(1))

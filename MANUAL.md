@@ -211,7 +211,8 @@ entry by its words, the best match first inside each day.
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
-- A copied colour, such as `#ff3b30`, shows as a square of itself in its row.
+- A copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as
+  `#ff3b30`, a square of itself.
 - Timeline's Settings set Keep for, and Show in search, which adds the three newest entries that hold your words under
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
 - Tab on an entry hands it to a spot that takes it, such as Translate for a text.
