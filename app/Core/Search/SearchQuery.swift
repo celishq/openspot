@@ -52,9 +52,9 @@ public struct SearchQuery: Equatable, Sendable {
         return next.forms.allSatisfy { form in forms.contains { form.hasPrefix($0) } }
     }
 
-    public func matching(in lists: [ItemList], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    public func matching(in lists: [ItemList], appLists: Int = 0, unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         var search = PanelSearch()
-        return search.matching(self, in: lists, unpickedLimit: unpickedLimit, limit: limit)
+        return search.matching(self, in: lists, appLists: appLists, unpickedLimit: unpickedLimit, limit: limit)
     }
 
     typealias Ranked = (rank: Int, weight: Double, offset: Int)

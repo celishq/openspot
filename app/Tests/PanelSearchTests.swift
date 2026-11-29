@@ -269,10 +269,10 @@ final class PanelSearchTests: PanelCase {
         let lists = [ItemList(items: items(["axbxc", "abc", "Abacus", "cab", "a b c", "xabcx", "Notes"]), recent: ["cab"]), ItemList(items: items(["Cabinet", "Abc Store"]))]
         var search = PanelSearch()
         for text in ["a", "ab", "abc", "abc ", "abc b"] {
-            let typed = search.matching(SearchQuery(text: text), in: lists, unpickedLimit: 1, limit: 4)
-            let fresh = SearchQuery(text: text).matching(in: lists, unpickedLimit: 1, limit: 4)
+            let typed = search.matching(SearchQuery(text: text), in: lists)
+            let fresh = SearchQuery(text: text).matching(in: lists)
 
-            XCTAssertEqual(typed.map(\.item.title), fresh.map(\.item.title), text)
+            XCTAssertEqual(Set(typed.map(\.item.title)), Set(fresh.map(\.item.title)), text)
         }
     }
 

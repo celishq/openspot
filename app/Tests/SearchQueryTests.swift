@@ -201,6 +201,29 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(found("", in: [list(["Docs"]), list(["Apps"])]), ["Docs", "Apps"])
     }
 
+    func testAMatchOfThePersonsListsBeatsABetterMatchOfTheAppsOwnList() {
+        let lists = [list(["Openspot: github"]), list(["Open"])]
+
+        XCTAssertEqual(SearchQuery(text: "open").matching(in: lists, appLists: 1).map(\.item.title), ["Openspot: github", "Open"])
+    }
+
+    func testTypingOnKeepsTheOrderOfTheRowsOnScreen() {
+        var search = PanelSearch()
+        let lists = [list(["Openspot: github"]), list(["Open Openspot", "Open a fix", "Open"])]
+        let shown = { (text: String) in search.matching(SearchQuery(text: text), in: lists, appLists: 1, unpickedLimit: 2).map(\.item.title) }
+
+        XCTAssertEqual(shown("ope"), ["Openspot: github", "Open Openspot", "Open a fix"])
+        XCTAssertEqual(shown("open"), ["Openspot: github", "Open Openspot", "Open a fix"])
+    }
+
+    func testDeletingALetterRanksTheRowsAfresh() {
+        var search = PanelSearch()
+        let lists = [list(["Open Openspot", "Open"])]
+
+        XCTAssertEqual(search.matching(SearchQuery(text: "open"), in: lists).map(\.item.title), ["Open", "Open Openspot"])
+        XCTAssertEqual(search.matching(SearchQuery(text: "ope"), in: lists).map(\.item.title), ["Open Openspot", "Open"])
+    }
+
     func testAKeywordFindsItsItem() {
         let items = [SpotItem(title: "grinning face", run: "a", keywords: ["happy", "smile"]), item("Notes")]
 

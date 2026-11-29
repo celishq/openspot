@@ -19,7 +19,7 @@ extension SpotsModel {
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: lists, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: lists, appLists: 1, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
