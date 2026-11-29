@@ -208,13 +208,14 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAScriptThatLeavesTheFolderLosesItsSheetAndItsRead() async throws {
-        let url = try script(toml: "", "sleep 0.2\ntouch '\(path("went-on"))'")
+        let url = try script(toml: "", "sleep 3\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         sheet.show()
+        try await wait("the start of the script") { self.exists("pids") }
 
         try FileManager.default.removeItem(at: url)
         _ = try scanned()
-        try await pause(0.35)
+        try await allEnded()
 
         XCTAssertNil(runs.sheets["script"])
         XCTAssertFalse(exists("went-on"))
