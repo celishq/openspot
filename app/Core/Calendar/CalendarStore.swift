@@ -12,7 +12,7 @@ extension CalendarStore {
             guard !isInShow else { return false }
             access = await ask()
         }
-        guard access == .allowed else { throw SpotError.failedWithFix(1, refusal, pane) }
+        guard access == .allowed else { throw SpotError.failed(1, refusal, fix: pane) }
         return true
     }
 }

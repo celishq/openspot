@@ -378,7 +378,7 @@ public final class ScriptProcess: @unchecked Sendable {
             let last = reader.finish()
             lock.withLock { unended = last }
             let fix = last.flatMap { FrameRoot(text: $0).link }.flatMap(URL.init(string:)) ?? given
-            finish(throwing: fix.map { SpotError.failedWithFix(exitCode, line, $0) } ?? SpotError.failed(exitCode, line))
+            finish(throwing: SpotError.failed(exitCode, line, fix: fix))
             return
         }
         if let frame = reader.finish() { yield(frame) }

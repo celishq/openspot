@@ -3,8 +3,7 @@ import Foundation
 public enum SpotError: Error, Equatable, Sendable {
     case timedOut
     case tooLarge
-    case failed(Int32, String)
-    case failedWithFix(Int32, String, URL)
+    case failed(Int32, String, fix: URL? = nil)
     case badState
     case badForm
     case badMetric
@@ -14,9 +13,8 @@ public enum SpotError: Error, Equatable, Sendable {
         switch self {
         case .timedOut: "It took too long."
         case .tooLarge: "It printed more than 32 MB in one frame."
-        case .failed(let code, ""): "It stopped with code \(code)."
-        case .failed(_, let message): message
-        case .failedWithFix(let code, let message, _): SpotError.failed(code, message).reason
+        case .failed(let code, "", _): "It stopped with code \(code)."
+        case .failed(_, let message, _): message
         case .badState: "It sent a state Openspot cannot read."
         case .badForm: "It sent a form Openspot cannot read."
         case .badMetric: "It sent a metric Openspot cannot read."

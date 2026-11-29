@@ -16,7 +16,7 @@ struct SpotWindow {
         let owner = AXUIElementCreateApplication(app.processIdentifier)
         guard let window = attribute(owner, kAXFocusedWindowAttribute) ?? attribute(owner, kAXMainWindowAttribute) else {
             guard AXIsProcessTrusted() else {
-                throw SpotError.failedWithFix(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", URL(string: SpotClipboard.accessibility)!)
+                throw SpotError.failed(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", fix: URL(string: SpotClipboard.accessibility)!)
             }
             throw SpotError.fault("Openspot cannot find a window of \(app.localizedName ?? "the front app").")
         }

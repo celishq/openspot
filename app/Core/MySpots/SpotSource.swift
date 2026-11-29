@@ -220,7 +220,7 @@ public enum SpotSource: Equatable, Sendable {
         let printed: String
         do {
             printed = try await ScriptProcess.output(url: git, arguments: arguments, base: base.merging(["GIT_TERMINAL_PROMPT": "0"]) { _, new in new })
-        } catch SpotError.failed(let code, let line) {
+        } catch SpotError.failed(let code, let line, _) {
             throw SpotError.fault(line.isEmpty ? "git stopped with code \(code)." : line)
         } catch is CocoaError {
             throw SpotError.fault("Openspot cannot start git. Run `xcode-select --install`, then try again.")

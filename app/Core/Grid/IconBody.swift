@@ -3,6 +3,7 @@ import Foundation
 
 public struct IconBody: Equatable, Sendable {
     public static let share: CGFloat = 412 / 512
+    public static let corner: CGFloat = 0.224
     private static let threshold: UInt8 = 32
 
     public let bounds: CGRect?

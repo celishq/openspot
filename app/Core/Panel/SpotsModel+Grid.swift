@@ -104,17 +104,14 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard let entry = selectedEntry else {
-            if content == .attachment, isChipRefused { openSourceSettings() }
-            return
-        }
+        guard let entry = selectedEntry else { return }
         runShown(entry)
     }
 
     private func runShown(_ entry: Entry) {
         if openWaiting(entry.spot.id) { return }
         switch content {
-        case .attachment: give(to: entry)
+        case .attachment: entry.role == .fix ? runChipFix() : give(to: entry)
         case .slash: launch(entry, with: slash?.text ?? "")
         case .cards, .search: run(seen: entry)
         }

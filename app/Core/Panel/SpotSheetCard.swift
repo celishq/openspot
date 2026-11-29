@@ -5,7 +5,7 @@ public struct SpotSheetCard {
     public let placement: SpotPlacement
     public let kind: SpotKind
     public let look: SpotsModel.Entry?
-    public var state: SpotState?
+    public var state: SpotState
 
     @MainActor
     public static func of(_ sheetID: String?, in model: SpotsModel) -> SpotSheetCard? {
@@ -18,7 +18,7 @@ public struct SpotSheetCard {
         let entry = visible[index]
         let face = entry.state.face
         let isDrawn = entry.item == nil && face.draws(on: placement.size)
-        return SpotSheetCard(id: entry.id, placement: placement, kind: entry.kind, look: isDrawn ? entry : nil, state: entry.id == sheetID ? nil : entry.shownState)
+        return SpotSheetCard(id: entry.id, placement: placement, kind: entry.kind, look: isDrawn ? entry : nil, state: entry.shownState)
     }
 
     public func frame(scrollOffset: CGFloat) -> CGRect {

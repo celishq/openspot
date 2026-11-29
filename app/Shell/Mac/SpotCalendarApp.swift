@@ -34,7 +34,7 @@ struct SpotCalendarApp: MacCalendar {
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
-            throw SpotError.failedWithFix(1, "Openspot cannot open Calendar. Allow Openspot to control Calendar in Privacy & Security › Automation, then try again.", Self.automation)
+            throw SpotError.failed(1, "Openspot cannot open Calendar. Allow Openspot to control Calendar in Privacy & Security › Automation, then try again.", fix: Self.automation)
         }
     }
 }

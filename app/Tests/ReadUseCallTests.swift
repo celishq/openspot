@@ -221,6 +221,7 @@ final class ReadUseCallTests: XCTestCase {
             "Openspot can't read Finder. Allow it in Openspot's settings.\n",
             "Openspot can't read the selected text. Allow it in Openspot's settings.\n"
         ])
+        XCTAssertEqual(answers.map(\.output), [MacAccess.automation, .automation, .automation, .accessibility].map { "link=\($0.pane?.absoluteString ?? "")\n" })
         XCTAssertEqual(reads.scripts, [])
     }
 

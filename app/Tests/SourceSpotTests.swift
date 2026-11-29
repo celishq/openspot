@@ -47,7 +47,7 @@ final class SourceSpotTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the refusal") { self.state(of: "browser-tab") == .failed("Openspot can't read Safari. Allow it in Openspot's settings.") }
+        try await wait("the refusal") { self.state(of: "browser-tab") == .failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url))) }
         XCTAssertEqual(host.notes, [])
         XCTAssertEqual(reads.asks, ["com.apple.Safari false"])
     }
@@ -83,7 +83,7 @@ final class SourceSpotTests: AttachmentCase {
 
         await open()
 
-        try await wait("the refusal") { self.state(of: "selection") == .failed("Openspot can't read the selected text. Allow it in Openspot's settings.") }
+        try await wait("the refusal") { self.state(of: "selection") == .failed(Failure("Openspot can't read the selected text. Allow it in Openspot's settings.", fix: MacAccess.accessibility.pane.map(Fix.url))) }
         XCTAssertEqual(host.notes, [])
     }
 

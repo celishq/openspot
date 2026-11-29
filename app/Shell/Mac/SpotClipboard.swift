@@ -43,7 +43,7 @@ struct SpotClipboard: MacClipboard {
 
     func paste() throws {
         guard AXIsProcessTrusted() else {
-            throw SpotError.failedWithFix(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", URL(string: Self.accessibility)!)
+            throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
         let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: "v") } }
         let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? Self.vKey

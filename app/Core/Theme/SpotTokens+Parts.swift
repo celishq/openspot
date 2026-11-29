@@ -38,12 +38,12 @@ extension SpotTokens {
     public static let toastKeySpace: CGFloat = 2
 
     public static let attachmentCard: CGFloat = 28
-    public static var attachmentCardRadius: CGFloat { min(attachmentCard * 0.25 * cardRadius / builtIn.radius.card, attachmentCard / 2) }
+    public static var attachmentCardRadius: CGFloat { attachmentIconRadius + attachmentInset }
     public static let attachmentInset: CGFloat = 1.5
     public static var attachmentIcon: CGFloat { attachmentCard - 2 * attachmentInset }
-    public static var attachmentIconRadius: CGFloat { min(attachmentIcon * 0.224 * cardRadius / builtIn.radius.card, attachmentIcon / 2) }
+    public static var attachmentIconRadius: CGFloat { attachmentIcon * IconBody.corner }
     public static var attachmentSymbol: CGFloat { attachmentIcon * 0.5 }
-    public static let attachmentBorder: CGFloat = 1
+    public static let attachmentBorder: CGFloat = 0.5
     public static var attachmentStep: CGFloat { attachmentCard * 0.25 }
     public static let attachmentShrink: CGFloat = 0.1
     public static let attachmentQuietIcon: CGFloat = 20
@@ -64,6 +64,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
+    public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9
     public static var detailsFoot: CGFloat { padding + glyphInset }
@@ -71,20 +72,25 @@ extension SpotTokens {
     static let lineShare: CGFloat = 1.25
     static let glyphWidthShare: CGFloat = 0.55
 
-    public static var detailsWidth: CGFloat { gridWidth - 2 * (padding + glyphInset) }
+    public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
     public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
-    public static let detailsPictureGap: CGFloat = 8
+
+    static func lines(of text: String, size: Double, room: CGFloat) -> Int {
+        max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
+    }
 
     public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
         guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        let width = CGFloat(text.count) * CGFloat(layout.type.body) * glyphWidthShare
-        let room = detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)
-        return min(detailsLineLimit, max(1, Int((width / room).rounded(.up))))
+        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - glyph - fieldTextGap))
     }
 
-    public static func detailsHeight(lines: Int) -> CGFloat {
-        let caption = CGFloat(layout.type.detail) * lineShare
+    public static func detailsCaptionLines(of text: String) -> Int {
+        lines(of: text, size: layout.type.detail, room: detailsWidth - glyph - fieldTextGap)
+    }
+
+    public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {
+        let caption = CGFloat(captionLines) * CGFloat(layout.type.detail) * lineShare
         let body = lines == 0 ? 0 : detailsLineGap + CGFloat(lines) * CGFloat(layout.type.body) * lineShare
         return (detailsTop + detailsFoot + caption + body).rounded(.up)
     }

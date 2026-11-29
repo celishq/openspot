@@ -36,7 +36,7 @@ final class AttachmentReadTests: AttachmentCase {
         try refuseSafari()
         await open()
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the refusal") { self.chips.map(\.state) == [.failed("Openspot can't read Safari. Allow it in Openspot's settings.")] }
+        try await wait("the refusal") { self.chips.map(\.state) == [.failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url)))] }
     }
 
     func testAnAttachSourceShowsItsChipUnreadAtTheOpenAndRunsNothingUntilTab() async throws {
@@ -133,7 +133,7 @@ final class AttachmentReadTests: AttachmentCase {
         await open()
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the failure") { self.chips.map(\.state) == [.failed("Safari didn't answer")] }
+        try await wait("the failure") { self.chips.map(\.state) == [.failed(Failure("Safari didn't answer", fix: .settings(.spotOf("tab"))))] }
         XCTAssertEqual(model.details?.label, "Safari didn't answer")
         XCTAssertFalse(isReading)
         XCTAssertEqual(log("done"), [])
@@ -155,8 +155,8 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the failure") { if case .failed = self.chips.first?.state { true } else { false } }
         let line = try XCTUnwrap(model.details?.label)
         XCTAssertTrue(line.contains("The tab is gone."), line)
-        XCTAssertEqual(chips.map(\.state), [.failed(line)])
-        XCTAssertEqual(shown, [])
+        XCTAssertEqual(chips.map(\.state), [.failed(Failure(line, fix: .settings(.spotOf("tab"))))])
+        XCTAssertEqual(shown, ["Open Settings"])
         XCTAssertEqual(host.notes, [])
     }
 
@@ -211,17 +211,17 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the end of the second read") { self.log("done") == ["0"] }
     }
 
-    func testARefusedReadOffersAllowAndReturnOpensTheSettingsOfItsSource() async throws {
+    func testARefusedReadOffersItsFixAsARowAndReturnOpensTheAccessInSettings() async throws {
         try await refuse()
 
         XCTAssertEqual(model.details?.label, "Openspot can't read Safari. Allow it in Openspot's settings.")
-        XCTAssertEqual(model.attachmentHint, "⏎ Allow   ⇥ Next   ⌘⏎ Settings   Esc Leave")
-        XCTAssertEqual(shown, [])
+        XCTAssertEqual(model.attachmentHint, "⏎ Allow Automation   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(shown, ["Allow Automation"])
         XCTAssertEqual(host.notes, [])
         model.runSelected()
 
         XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.automation))
         XCTAssertNil(model.openSheetID)
     }
 
@@ -275,15 +275,15 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(log("tab-log"), ["pick", "pick"])
     }
 
-    func testATakerThatArrivesAfterARefusalShowsNoRow() async throws {
+    func testATakerThatArrivesAfterARefusalShowsOnlyTheFixRow() async throws {
         try await refuse()
 
         try taker("save", takes: "'url'")
         await model.reload()
 
-        XCTAssertEqual(chips.map(\.state), [.failed("Openspot can't read Safari. Allow it in Openspot's settings.")])
+        XCTAssertEqual(chips.map(\.state), [.failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url)))])
         XCTAssertEqual(model.details?.label, "Openspot can't read Safari. Allow it in Openspot's settings.")
-        XCTAssertEqual(shown, [])
+        XCTAssertEqual(shown, ["Allow Automation"])
     }
 
     func testTypingHidesTheUnreadChipAsBefore() async throws {

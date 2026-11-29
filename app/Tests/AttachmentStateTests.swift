@@ -303,7 +303,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.moveSelection(dx: 0, dy: -1)
 
-        XCTAssertEqual(model.details?.lines, 1)
+        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: 1))
         XCTAssertEqual(model.placements.map(\.rect.minY), [model.detailsRoom])
         XCTAssertLessThan(model.detailsRoom, SpotTokens.cell + SpotTokens.rowGap)
         XCTAssertEqual(model.selected, 0)

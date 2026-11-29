@@ -93,7 +93,7 @@ final class DoomExampleTests: RepoSpotsCase {
                 frames.append(frame)
                 onFrame(frame)
             }
-        } catch SpotError.failed(_, let line) {
+        } catch SpotError.failed(_, let line, _) {
             return (frames, line)
         } catch {
             return (frames, "\(error)")
