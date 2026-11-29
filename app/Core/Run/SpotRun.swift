@@ -234,6 +234,7 @@ public final class SpotRun {
     @ObservationIgnored var isHeld = false
     @ObservationIgnored var heldRoute: String?
     @ObservationIgnored var heldFor: String?
+    @ObservationIgnored var subject: AttachmentValue?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.detail != oldValue.first?.detail { settle() } }
     }

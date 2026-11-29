@@ -41,7 +41,7 @@ title of the tab.
 ## How it takes it
 
 An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
-or `file` or `[file]` for files. Its other inputs are optional. The row shows the action's title, with your spot's title
+or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional. The row shows the action's title, with your spot's title
 under it. When people pick it, Openspot runs the action with the value and the chip's title on stdin:
 
 ```ini
@@ -94,6 +94,37 @@ press, since the action has `confirm`. Then Openspot runs `approve` with the val
 
 The actions whose `pattern` matches come first, then the other actions, then the spots that take the files with `drop`.
 A spot with an action in the list does not show again for `drop`. The list holds five rows at most.
+
+## Take any kind
+
+An input of type `attachment` takes a link, a text or files, so one action shows for every chip. It comes as the
+lines of the chip's kind, `input.url=`, `input.text=` or `input.file=` once for each file, with `input.title=` when
+the action has a `title` input:
+
+```toml
+[actions.keep]
+title = "Keep for later"
+offers = ["attachments"]
+inputs.value = { type = "attachment", required = true }
+inputs.title = "text"
+```
+
+A timer of such an action takes the same lines, such as `openspot timer add <time> keep url=https://example.com`.
+
+## Open your sheet on the value
+
+With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
+action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
+action would. Use it for an action that needs a choice from people first, such as when to snooze.
+
+```toml
+[actions.snooze]
+title = "Snooze…"
+offers = ["attachments"]
+close = false
+inputs.value = { type = "attachment", required = true }
+inputs.title = "text"
+```
 
 ## Give a value
 

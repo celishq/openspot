@@ -2,10 +2,11 @@ import Foundation
 
 public struct ValueType: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case text, number, bool, date, duration, url, file, secret, choice
+        case text, number, bool, date, duration, url, file, secret, choice, attachment
     }
 
     public static let names = Kind.allCases.map(\.rawValue).joined(separator: ", ")
+    static let settingNames = Kind.allCases.filter { $0 != .attachment }.map(\.rawValue).joined(separator: ", ")
 
     public let kind: Kind
     public let isList: Bool
@@ -27,7 +28,7 @@ public struct ValueType: Equatable, Sendable {
 
     public func accepts(_ value: String, options: [String] = []) -> Bool {
         switch kind {
-        case .text, .secret: true
+        case .text, .secret, .attachment: true
         case .number: Double(value)?.isFinite == true
         case .bool: value == "true" || value == "false"
         case .date: Self.date(value) != nil
@@ -49,12 +50,13 @@ public struct ValueType: Equatable, Sendable {
         case .file: "a path that starts with /"
         case .secret: "a secret"
         case .choice: "one of its options"
+        case .attachment: "a link, a text or files"
         }
     }
 
     func schema(options: [String]) -> [String: Any] {
         switch kind {
-        case .text, .secret: ["type": "string"]
+        case .text, .secret, .attachment: ["type": "string"]
         case .number: ["type": "number"]
         case .bool: ["type": "boolean"]
         case .date: ["type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"]

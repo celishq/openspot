@@ -12,7 +12,7 @@ final class TimerActionTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try relaunch()
-        try script("snooze", toml: "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }", """
+        try script("snooze", toml: "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.' | tr '\\n' ' ')" >> '\(folder.appendingPathComponent("calls").path)'
         """)
         await model.reload()
@@ -39,6 +39,19 @@ final class TimerActionTests: PanelCase {
 
     private func time(in seconds: TimeInterval) -> String {
         ISO8601DateFormatter().string(from: clock.time.addingTimeInterval(seconds))
+    }
+
+    func testATimerOfAnAttachmentInputTakesALinkATextOrFilesAndNeedsOne() async throws {
+        let link = try await call(["timer", "add", time(in: 60), "back", "url=https://a.com", "title=A"])
+        let files = try await call(["timer", "add", time(in: 60), "back", "file=/a/one.pdf", "file=/a/two.pdf"])
+        let none = try await call(["timer", "add", time(in: 60), "back", "title=A"])
+
+        XCTAssertEqual([link.code, files.code], [0, 0], link.errors + files.errors)
+        XCTAssertEqual(none.code, 2)
+        XCTAssertTrue(none.errors.contains("needs value, which is a link, a text or files"), none.errors)
+        let listed = try await call(["timer", "list"])
+        XCTAssertTrue(listed.output.contains("input.url=https://a.com\ninput.title=A"), listed.output)
+        XCTAssertTrue(listed.output.contains("input.file=/a/one.pdf\ninput.file=/a/two.pdf"), listed.output)
     }
 
     func testATimerWithAWrongInputFailsWhenItIsAdded() async throws {

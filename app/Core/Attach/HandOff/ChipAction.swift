@@ -7,6 +7,7 @@ struct ChipAction: Equatable, Sendable {
     let detail: String?
     let icon: String?
     let confirm: String?
+    let keepsPanel: Bool
     private let input: Manifest.Parameter
     private let takesTitle: Bool
     private let drop: DropKinds?
@@ -20,6 +21,7 @@ struct ChipAction: Equatable, Sendable {
         detail = spot
         icon = action.icon
         confirm = action.confirm
+        keepsPanel = !action.closes
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
         drop = nil
@@ -33,6 +35,7 @@ struct ChipAction: Equatable, Sendable {
         self.detail = detail
         icon = nil
         confirm = nil
+        keepsPanel = false
         self.input = input
         takesTitle = false
         drop = kinds
@@ -53,13 +56,15 @@ struct ChipAction: Equatable, Sendable {
 
     func message(for value: AttachmentValue) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
-        return Message(name, inputs: value.texts.map { TextBlock.Field(key: input.name, value: $0) } + title)
+        let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
+        return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }
 
     private static let title = "title"
 
     private static func type(_ type: ValueType, takes kind: AttachmentValue.Kind) -> Bool {
-        switch kind {
+        if type.kind == .attachment { return !type.isList }
+        return switch kind {
         case .url: type == ValueType(.url)
         case .text: type == ValueType(.text)
         case .file: type.kind == .file

@@ -77,6 +77,7 @@ Each setting, input, output and value of an event takes one of these types.
 | `file`     | A path that starts with `/`.                                        |
 | `secret`   | A text that Openspot keeps in the Keychain. Its form asks for 8 characters or more. |
 | `choice`   | One of its `options`.                                               |
+| `attachment` | A link, a text or files, for an input: it comes as the lines of its kind, `url=`, `text=` or `file=` once for each file, as a row, a timeline entry and a chip write them. |
 | `[<type>]` | A list of values of that type, such as `[file]`, one line for each. |
 
 ## [settings]
@@ -178,4 +179,4 @@ An event reaches your spot only while it shows, except `app.launch` and `app.upd
 ## The app's own keys
 
 `edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut`, `close` and `when` in an action, work only in
-Openspot's own spots; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).
+Openspot's own spots, except `offers = ["attachments"]` and, with it, `close = false`; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).

@@ -159,6 +159,11 @@ extension SpotsModel {
 
     private func hand(_ value: AttachmentValue, to id: String, by offer: ChipAction) {
         leaveAttachment()
+        if offer.keepsPanel {
+            sheets[id]?.subject = value
+            presentSheet(of: id) { showPanel() }
+            return
+        }
         if !offer.isDrop, isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
         if offer.isDrop { settleGive(on: id) }
