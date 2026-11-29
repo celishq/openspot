@@ -590,7 +590,7 @@ public final class SpotsModel {
     }
 
     private func ordered() -> [Spot] {
-        let sorted = scanned.enumerated().sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }.map(\.element)
+        let sorted = scanned.stablySorted(by: \.order)
         return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft }
     }
 
