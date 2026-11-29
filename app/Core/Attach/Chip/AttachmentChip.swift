@@ -27,7 +27,7 @@ public struct AttachmentChip: Equatable, Sendable {
         case loading
         case ready(AttachmentValue)
         case empty(String)
-        case failed(String)
+        case failed(String, fix: URL? = nil)
     }
 
     public static let loadingSymbol = "ellipsis"

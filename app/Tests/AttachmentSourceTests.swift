@@ -267,4 +267,24 @@ final class AttachmentSourceTests: AttachmentCase {
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("copy"))
     }
+
+    func testAFailureWithAFixShowsTheFixAsTheFirstRowAndReturnRunsIt() async throws {
+        let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
+        let pane = MacAccess.accessibility.pane?.absoluteString ?? ""
+        try taker(takes: "'text'")
+        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) echo "link=\(pane)"; echo "\(refusal)" >&2; exit 1 ;;
+        esac
+        """)
+
+        await open()
+
+        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal, fix: MacAccess.accessibility.pane)] }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        try await wait("the fix row") { self.model.visible.map(\.state.title) == ["Allow Accessibility"] }
+        model.runSelected()
+
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.accessibility))
+    }
 }

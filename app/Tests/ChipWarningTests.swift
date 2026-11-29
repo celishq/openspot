@@ -5,8 +5,8 @@ final class ChipWarningTests: XCTestCase {
     func testEachWarningThatOpenspotWritesOnAChipFitsTheLinesUnderTheField() {
         let longestApp = Browser.builtIn.compactMap(\.name).max { $0.count < $1.count } ?? ""
         let warnings = [
-            ReadRefusal(reader: "the selected text").errorDescription ?? "",
-            ReadRefusal(reader: longestApp).errorDescription ?? "",
+            ReadRefusal(reader: "the selected text", access: .accessibility).errorDescription ?? "",
+            ReadRefusal(reader: longestApp, access: .automation).errorDescription ?? "",
             "\(longestApp) didn't answer",
             "Reading \(longestApp)…"
         ]
