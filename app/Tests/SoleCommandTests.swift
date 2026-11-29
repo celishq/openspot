@@ -146,7 +146,7 @@ final class SoleCommandTests: XCTestCase {
         XCTAssertEqual(model.hint, "⏎ Dictate   ⌘⏎ Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.rows.map(\.title), ["Dictate", "Open"])
+        XCTAssertEqual(menu.rows.map(\.title), ["Dictate", "Open", "Hide from Search"])
         model.closeMenu()
 
         model.run(.open, on: SpotsModel.Target(entry: try entry("dictate"), item: nil))

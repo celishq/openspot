@@ -19,6 +19,7 @@ public struct CommandAction: Equatable, Sendable {
         case group(String)
         case playback
         case open
+        case hide
         case secret(String)
         case option(String)
     }
@@ -44,6 +45,8 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     public static let open = CommandAction(kind: .open, title: "Open", scope: .spot, after: .stay)
+
+    public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
 
     public static func command(_ offer: Manifest.Action) -> CommandAction {
         CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.closes ? .close : .stay, confirm: offer.confirm)
@@ -109,6 +112,7 @@ public struct CommandAction: Equatable, Sendable {
         case .act(_, let name), .group(let name): "openspot.act." + name
         case .playback: "openspot.playback"
         case .open: "openspot.open"
+        case .hide: "openspot.hide"
         case .secret(let key): "openspot.secret." + key
         case .option(let key): "openspot.option." + key
         }

@@ -130,12 +130,13 @@ extension SpotsModel {
             let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek)
         }
-        guard openSheetID == nil, target.item == nil else { return [] }
+        let hides: [CommandAction] = hiddenRow(of: target) == nil ? [] : [.hide]
+        guard openSheetID == nil, target.item == nil else { return hides }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
-        return opens + history + commands
+        return opens + history + commands + hides
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

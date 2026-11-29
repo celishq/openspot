@@ -161,6 +161,56 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.hiddenRows, [name])
     }
 
+    private func menuTitles(at id: String) throws -> [String] {
+        model.selected = try XCTUnwrap(shown.firstIndex(of: id))
+        guard model.handleKey(ActionKey(name: "k", isCommand: true)) else { return [] }
+        let titles = model.menu?.rows.map(\.title) ?? []
+        model.closeMenu()
+        return titles
+    }
+
+    func testTheMenuOfARowOfTheSearchHidesItAndItsToastUndoesTheHide() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("openers", toml: "title = 'Openers'", "true")
+        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "ope"
+        try await wait("the rows") { ["apps\napp", "openers", "make\nope"].allSatisfy(self.shown.contains) }
+
+        XCTAssertTrue(try menuTitles(at: "openers").contains(CommandAction.hide.title))
+        XCTAssertFalse(try menuTitles(at: "make\nope").contains(CommandAction.hide.title))
+        XCTAssertTrue(try menuTitles(at: "apps\napp").contains(CommandAction.hide.title))
+
+        model.selected = try XCTUnwrap(shown.firstIndex(of: "apps\napp"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == CommandAction.hide.title }))
+
+        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
+        try await wait("no row") { !self.shown.contains("apps\napp") }
+        XCTAssertEqual(model.hiddenRows, [row])
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .showInSearch(row) })
+        XCTAssertEqual(toast.note.words, "Openspot is hidden from the search.")
+        model.toasts.press(toast.id)
+        try await wait("the row again") { self.shown.contains("apps\napp") }
+        XCTAssertEqual(model.hiddenRows, [])
+    }
+
+    func testARowOfAnOpenSheetOffersNoHide() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.presentSheet(of: "apps")
+        try await wait("the sheet") { self.model.openSheetID == "apps" }
+        let entry = try XCTUnwrap(model.entry("apps"))
+
+        let menu = model.actionMenu(on: (entry, SpotItem(title: "Openspot", run: "app")))
+
+        XCTAssertFalse(menu?.rows.contains { $0.title == CommandAction.hide.title } ?? false)
+    }
+
     func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
         try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
         await model.reload()

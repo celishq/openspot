@@ -8,6 +8,7 @@ extension SpotsModel {
             host.open(url)
         case .settings(let place): _ = openSettings(at: place)
         case .schedule(let id): runs.allowSchedule(of: id)
+        case .showInSearch(let row): showInSearch(row)
         }
     }
 }
