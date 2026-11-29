@@ -85,7 +85,6 @@ public final class SpotRuns {
     @ObservationIgnored public var api: CommandAPI?
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
-    @ObservationIgnored let failureWrites = DispatchQueue(label: "openspot.failures")
     @ObservationIgnored var frameWaits = 0
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
     @ObservationIgnored private let swift: SwiftProgram

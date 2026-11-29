@@ -85,6 +85,7 @@ final class Timeline: Sendable {
     private let folder: URL
     private let byteLimit: Int64
     private let kept = Mutex(Kept())
+    private let writes = DispatchQueue(label: "openspot.timeline")
 
     init(folder: URL, byteLimit: Int64 = Timeline.byteLimit) {
         self.folder = folder
@@ -155,6 +156,12 @@ final class Timeline: Sendable {
             append(entry)
             cut(&kept, at: now)
             return entry
+        }
+    }
+
+    func add(_ draft: Draft, of spot: String, at now: Date, then done: @escaping @Sendable (TimelineEntry) -> Void) {
+        writes.async { [self] in
+            if let entry = try? add(draft, of: spot, at: now) { done(entry) }
         }
     }
 
