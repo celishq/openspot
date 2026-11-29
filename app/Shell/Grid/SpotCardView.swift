@@ -217,7 +217,7 @@ private struct FailureMark: View {
                 .accessibilityLabel("Last run failed")
                 .accessibilityAddTraits(.isButton)
                 .modifier(SpotFailureTip(model: model, id: entry.id, text: failure))
-                .onTapGesture { model.showFailures(of: entry.spot.id) }
+                .onTapGesture { model.run(.failures(entry.spot.id)) }
         }
     }
 }

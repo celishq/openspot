@@ -4,12 +4,8 @@ extension SpotsModel {
     public static let sessionsSpot = "openspot"
     public static let timelineSpot = "openspot/timeline"
 
-    func showTimeline(about id: String) {
-        present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) "))
-    }
-
-    public func showFailures(of id: String) {
-        asOnePress { present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) tag:\(Timeline.failureTag) ")) }
+    func showTimeline(about id: String, tag: String? = nil) {
+        present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) " + (tag.map { "tag:\($0) " } ?? "")))
     }
 
     public func endSession() {
