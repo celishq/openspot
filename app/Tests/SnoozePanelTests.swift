@@ -65,8 +65,7 @@ final class SnoozePanelTests: AttachmentCase {
     }
 
     private var header: (title: String?, detail: String?) {
-        let part = model.sheets["snooze"]?.panel?.parts.first { $0.id == "subject" }
-        return (part?.title, part?.detail)
+        (model.sheets["snooze"]?.sheetState.title, model.sheets["snooze"]?.sheetState.subtitle)
     }
 
     private func press(_ run: String) {
@@ -85,6 +84,8 @@ final class SnoozePanelTests: AttachmentCase {
 
         XCTAssertEqual(header.title, "Example page")
         XCTAssertEqual(header.detail, "Link · from Safari")
+        XCTAssertNil(model.sheets["snooze"]?.partsRect)
+        XCTAssertEqual(model.sheets["snooze"]?.sheetRect.height, SpotTokens.sheetRect(rows: 9, perLine: 3).height)
         XCTAssertEqual(rows.map(\.title), ["In an Hour", "Later", "Evening", "Tomorrow", "Weekend", "Next Week", "In a Month", "Someday", "Pick Date"])
     }
 
@@ -126,7 +127,7 @@ final class SnoozePanelTests: AttachmentCase {
 
     func testWithNothingInFrontItSaysSoAndATypedNoteIsWhatItSnoozes() async throws {
         reads.set(front: "com.apple.TextEdit", installed: ["com.apple.TextEdit"])
-        try await openSnooze { self.header.title == "Type what to remember" && self.header.detail?.hasPrefix("Nothing to snooze in TextEdit.") == true }
+        try await openSnooze { self.header.title == "Type what to remember" && self.header.detail == "Nothing to snooze in TextEdit" }
 
         press("tomorrow")
         try await wait("the toast that says what to do") { self.host.confirms.contains { $0.hasPrefix("Nothing to snooze.") } }
@@ -134,7 +135,7 @@ final class SnoozePanelTests: AttachmentCase {
 
         let sheet = try XCTUnwrap(model.sheets["snooze"])
         sheet.search("call mom 2h")
-        try await wait("the note") { self.rows.first?.title == "call mom" && self.rows.first?.run.contains("T") == true }
+        try await wait("the note") { self.header.title == "call mom" && self.rows.count == 1 && self.rows.first?.run.contains("T") == true }
         press(try XCTUnwrap(rows.first?.run))
 
         try await wait("the toast of the note") { self.host.confirms.contains("Snoozed the text.") }

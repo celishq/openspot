@@ -88,6 +88,7 @@ extension SpotRun {
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {
+            if !spot.showsState { takeHeader(lines) }
             changeList {
                 $0.take(search: Self.search(of: lines, in: spot))
                 $0.take(perLine: lines.columns)

@@ -121,22 +121,21 @@ function typedParts(text, moments, hasSubject) {
   return { note: typed }
 }
 
-/** The tiles, three in a row, after a first tile of a typed moment: only those whose title holds the typed text when
- * it names nothing, each with the note it snoozes. Pick Date opens the page of days. */
+/** The tiles, three in a row, each with the note it snoozes: the one tile of a typed moment alone, else those whose
+ * title holds the typed text. Pick Date opens the page of days. */
 function tileBlocks(now, moments, text, parts, list = "list", isEmpty = false) {
   const blocks = []
   const tile = (block) => blocks.push({ ...block, parent: list, ...(parts.note ? { note: parts.note } : isEmpty ? { close: "false" } : {}) })
-  if (parts.moment && !tileWords.some((said) => moments[said] && iso(moments[said]) === iso(parts.moment))) {
-    const time = `${parts.moment.getHours()}:${two(parts.moment.getMinutes())}`
-    const title = parts.note || dayWords(parts.moment, now)
-    tile({ item: iso(parts.moment), title, detail: parts.note ? `${dayWords(parts.moment, now)} ${time}` : time, icon: parts.note ? "note.text" : "clock.fill", class: "bg-tile" })
+  if (parts.moment) {
+    tile({ item: iso(parts.moment), title: dayWords(parts.moment, now), detail: `${parts.moment.getHours()}:${two(parts.moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" })
+    return blocks
   }
-  const query = parts.moment || parts.note ? "" : text.trim().toLowerCase()
+  const query = parts.note ? "" : text.trim().toLowerCase()
   for (const [id, title, icon, said, none] of tiles) {
     if (query && !title.toLowerCase().includes(query)) continue
     const moment = said ? moments[said] : null
     if (said && !moment) continue
-    const block = { item: id, parent: "tiles", title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
+    const block = { item: id, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
     if (id === "date") block.route = "date"
     tile(block)
   }
@@ -158,13 +157,14 @@ function iconOf(subject) {
   return subject.path || (subject.kind === "text" ? "text.quote" : "doc.on.doc")
 }
 
-/** The part above the tiles that names what Return snoozes, with its kind and its app, or that asks for a note to
- * remember when nothing can be snoozed. */
-function subjectPart(subject) {
-  const part = { text: "subject", class: "col-span-3" }
-  if (subject.kind) return { ...part, title: subject.title, detail: [kindWords(subject), subject.name ? `from ${subject.name}` : ""].filter(Boolean).join(" · "), icon: iconOf(subject) }
+/** The header of the sheet: what Return snoozes, with its kind, its app and what waits, a note typed when nothing can
+ * be snoozed, or a line that asks for one, short enough for one line. */
+function header(subject, note, waiting) {
+  const waits = waiting ? `${waiting} waiting` : ""
+  if (subject.kind) return { frame: "", title: subject.title, detail: [kindWords(subject), subject.name ? `from ${subject.name}` : "", waits].filter(Boolean).join(" · ") }
+  if (note) return { frame: "", title: note, detail: "A note to remember" }
   const nothing = subject.name ? `Nothing to snooze in ${subject.name}` : "Nothing to snooze"
-  return { ...part, title: "Type what to remember", detail: `${nothing}. Select a tab, files or a text, or type a note and when`, icon: "note.text" }
+  return { frame: "", title: "Type what to remember", detail: nothing }
 }
 
 /** The app in front of Openspot, as its id, its name and its path, or nil. */
@@ -242,15 +242,12 @@ function sheet(now, choices, input, text = "") {
   const subject = subjectOf(input)
   const moments = momentsOf([...typedPhrases(text, Boolean(subject.kind)), ...tileWords], now, choices)
   const parts = typedParts(text, moments, Boolean(subject.kind))
-  const blocks = [
-    { frame: "" },
-    subjectPart(subject),
-    { field: "search", type: "search", placeholder: subject.kind ? "Type a time, such as 2h or fri 9am" : "Type what to remember, and when" },
+  return [
+    header(subject, parts.note, text.trim() ? 0 : snoozed().length),
     { items: "list", class: "grid grid-cols-3" },
     { button: "waiting", parent: "list", title: "Show Waiting", scope: "spot" },
     ...tileBlocks(now, moments, text, parts, "list", !subject.kind),
   ]
-  return blocks
 }
 
 /** The tiles alone, under the title of what another spot asks a time for. */
