@@ -59,7 +59,7 @@ enum SpotTheme {
     @MainActor static var attachmentTileBottom: SpotColor { loaded.attachmentTileBottom }
     @MainActor static var attachmentTileInk: SpotColor { loaded.attachmentTileInk }
     @MainActor static var attachmentFace: SpotColor { loaded.attachmentFace }
-    @MainActor static var attachmentBadgeFace: SpotColor { loaded.attachmentBadgeFace }
+    @MainActor static var badgeFace: SpotColor { loaded.badgeFace }
     static let attachmentNearShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     static let attachmentFarShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     @MainActor static var fill: Double { current.fill }

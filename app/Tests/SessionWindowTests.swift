@@ -134,6 +134,40 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
+    func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
+        try script("kept", toml: "title = 'Kept'\nquery = 'spot:kept '", "printf 'item=k\\ntitle=Kept\\n'")
+        await model.reload()
+
+        model.pushFirst("kept", moving: true)
+        try await wait("the words of kept") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "spot:kept " }
+        XCTAssertNil(model.flow.current?.query)
+        model.closeSheet(moving: false)
+        let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        try await wait("the words of the opener") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "is:session " }
+        XCTAssertNil(model.flow.current?.query)
+    }
+
+    func testSlashTimelineAndReturnOpensTheTimelineAndKeepsThePanel() async throws {
+        let core = folder.appendingPathComponent("core", isDirectory: true)
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("spots/openspot.spot"))
+        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        await model.reload()
+
+        model.query = "/timeline"
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
+
+        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:clipboard " }
+        try await wait("the rows of the timeline") { self.model.sheets[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertNotNil(model.openSheetID)
+    }
+
     func testTimeOnTheGridAfterAQuickLookDoesNotKeepIt() async throws {
         try await visit("other", for: 0.5)
         clock.advance(by: 3)

@@ -171,11 +171,13 @@ extension SpotsModel {
     func ask(_ action: CommandAction, on target: Target, prefill: String = "", whileShown: Bool = false, _ call: @escaping @MainActor () async throws -> CallAnswer?) {
         let ask = UUID()
         pendingAsk = ask
+        let shownSheet = openSheetID
         Task {
             do {
                 guard let answer = try await call(), pendingAsk == ask else { return }
                 pendingAsk = nil
                 if whileShown, !isShown, case .form = answer { return }
+                if answer.ends, let opened = openSheetID, opened != shownSheet { return }
                 show(answer, of: action, on: target, prefill: prefill)
             } catch {
                 if pendingAsk == ask { pendingAsk = nil }

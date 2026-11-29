@@ -10,6 +10,9 @@ extension SpotTokens {
     public static let peekGap: CGFloat = 12
     public static let peekWidth: CGFloat = 340
     public static let peekHeight: CGFloat = 380
+    public static let peekBackdropSide: CGFloat = 96
+    public static let peekBackdropBlur: CGFloat = 6
+    public static let peekBackdropStrength = 0.55
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
@@ -54,9 +57,10 @@ extension SpotTokens {
     public static let attachmentCardFade = 0.3
     public static var attachmentSpreadGap: CGFloat { attachmentCard * 0.42 }
     public static var attachmentPitch: CGFloat { attachmentCard + attachmentSpreadGap }
-    public static var attachmentBadge: CGFloat { (attachmentCard * attachmentCard / 6).squareRoot() }
-    public static var attachmentBadgeGlyph: CGFloat { attachmentBadge * 0.72 }
-    public static let attachmentBadgeNudge: CGFloat = 0.5
+    public static func badge(on tile: CGFloat) -> CGFloat { (tile * tile / 6).squareRoot() }
+    public static func badgeGlyph(on tile: CGFloat) -> CGFloat { badge(on: tile) * 0.72 }
+    public static let badgeNudge: CGFloat = 0.5
+    public static var listCardScale: CGFloat { listIconSize / attachmentCard }
     public static let attachmentNearShadowRadius: CGFloat = 2.5
     public static let attachmentNearShadowDrop: CGFloat = 2
     public static let attachmentFarShadowRadius: CGFloat = 7

@@ -34,6 +34,10 @@ final class SpotMac: MacEvents {
         SpotClipboard().count()
     }
 
+    var frontApp: FrontApp? {
+        NSWorkspace.shared.frontmostApplication.flatMap(FrontApp.init)
+    }
+
     var idleSeconds: TimeInterval {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
     }

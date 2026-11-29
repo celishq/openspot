@@ -345,7 +345,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
     private func processRows(in sheet: SpotRun) async throws -> [SpotItem] {
         try await wait("the process row") { self.row("process", in: sheet) != nil }
-        guard case .push(_, let route?, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
+        guard case .push(_, let route?, _, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
         try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
         return sheet.list.all.filter { $0.section != "Apps" }

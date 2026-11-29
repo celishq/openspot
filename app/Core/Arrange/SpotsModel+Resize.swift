@@ -33,7 +33,7 @@ extension SpotsModel {
         let target = next.nearest(to: next.corner(movedBy: translation))
         guard target != next.size else { return }
         next.size = target
-        change(.edit) {
+        change(.move) {
             gesture = .shelfSize(next)
             shelf.resize(id, to: target)
         }
@@ -64,7 +64,7 @@ extension SpotsModel {
         pointerMove = nil
         guard resize.size != resize.start else { return cancelResize() }
         save { $0.set(size: resize.size, of: resize.id) }
-        change(.edit) {
+        change(.move) {
             gesture = nil
             resizedShelfCard = nil
             rebuildEntries()
@@ -75,7 +75,7 @@ extension SpotsModel {
     public func cancelResize() {
         if let shelved = shelfResize {
             pointerMove = nil
-            return change(.edit) {
+            return change(.move) {
                 gesture = nil
                 resizedShelfCard = nil
                 shelf.resize(shelved.id, to: nil)

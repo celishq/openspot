@@ -181,6 +181,8 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
+query = "spot:clipboard "
+pages = ["span"]
 uses = ["timeline", "read", "clipboard"]
 
 [scripts.timeline.on]
@@ -188,6 +190,16 @@ uses = ["timeline", "read", "clipboard"]
 "sheet.text" = true
 "sheet.more" = true
 command = ["timeline"]
+
+[scripts.timeline.actions.copies]
+title = "Clipboard History"
+icon = "doc.on.clipboard"
+close = false
+
+[scripts.timeline.actions.sessions]
+title = "Recent Sessions"
+icon = "clock"
+close = false
 
 [scripts.timeline.actions.pause]
 title = "Pause Timeline for an Hour"

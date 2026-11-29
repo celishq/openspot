@@ -1,7 +1,7 @@
 import Foundation
 
 public enum FlowMove: Equatable, Sendable {
-    case push(spot: String?, route: String?, title: String?, replace: Bool)
+    case push(spot: String?, route: String?, title: String?, replace: Bool, query: String? = nil)
     case pop(all: Bool)
     case close
     case session(String)
@@ -12,6 +12,6 @@ public enum FlowMove: Equatable, Sendable {
             return
         }
         guard let route = block.value(ItemKey.route) else { return nil }
-        self = .push(spot: nil, route: route, title: block.value(ItemKey.routeTitle), replace: block.flag(ItemKey.routeReplace) == true)
+        self = .push(spot: nil, route: route, title: block.value(ItemKey.routeTitle), replace: block.flag(ItemKey.routeReplace) == true, query: block.value(ItemKey.routeQuery))
     }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import CoreImage
 import ImageIO
 import OpenspotCore
 
@@ -25,6 +26,7 @@ final class SpotPictureStore {
 
     private let bitmaps = NSCache<NSString, AnyObject>()
     private var loads: [Key: Task<CGImage?, Never>] = [:]
+    private var softLoads: [Key: Task<CGImage?, Never>] = [:]
     private var frameLoads: [Key: Task<PictureFrames?, Never>] = [:]
 
     private init() {
@@ -66,6 +68,35 @@ final class SpotPictureStore {
         loads[key] = nil
         if let image { bitmaps.setObject(Bitmap(image), forKey: Self.name(of: key), cost: image.bytesPerRow * image.height) }
         return image
+    }
+
+    func cachedFitted(_ key: Key) -> (image: CGImage, backdrop: CGImage)? {
+        guard let image = cached(key), let backdrop = (bitmaps.object(forKey: Self.softName(of: key)) as? Bitmap)?.image else { return nil }
+        return (image, backdrop)
+    }
+
+    func fitted(_ key: Key) async -> (image: CGImage, backdrop: CGImage)? {
+        if let fitted = cachedFitted(key) { return fitted }
+        guard let image = await image(key) else { return nil }
+        if let fitted = cachedFitted(key) { return fitted }
+        let load = softLoads[key] ?? Task.detached(priority: .userInitiated) { Self.softened(image) }
+        softLoads[key] = load
+        let backdrop = await load.value
+        softLoads[key] = nil
+        guard let backdrop else { return nil }
+        bitmaps.setObject(Bitmap(backdrop), forKey: Self.softName(of: key), cost: backdrop.bytesPerRow * backdrop.height)
+        return (image, backdrop)
+    }
+
+    private nonisolated static func softened(_ image: CGImage) -> CGImage? {
+        let scale = SpotTokens.peekBackdropSide / CGFloat(max(image.width, image.height, 1))
+        let small = CIImage(cgImage: image).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let soft = small.clampedToExtent().applyingGaussianBlur(sigma: SpotTokens.peekBackdropBlur).cropped(to: small.extent)
+        return CIContext(options: [.cacheIntermediates: false]).createCGImage(soft, from: soft.extent)
+    }
+
+    private static func softName(of key: Key) -> NSString {
+        "soft|" + (name(of: key) as String) as NSString
     }
 
     private static func name(of key: Key) -> NSString {

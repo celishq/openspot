@@ -72,7 +72,7 @@ private struct PeekFace: View {
     private var look: some View {
         switch peek.look {
         case .picture(let path):
-            SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil))
+            SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil), fits: true)
                 .clipShape(inner)
         case .file(let path):
             SpotPeekThumbnail(path: path)

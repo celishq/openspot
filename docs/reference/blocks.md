@@ -113,6 +113,7 @@ of the sheet's list, selected, so Return runs it.
 | `title`         | The first line of the row, the id by default.                             |
 | `detail`        | The line under the title.                                                 |
 | `icon`, `tone`  | The icon of the row, and a dot of its colour.                             |
+| `badge`         | An SF Symbol in the corner of the icon, such as the kind of the row.      |
 | `value`         | `true` shows a checkmark.                                                 |
 | `keywords`      | Words that find the row but don't show, split by commas.                  |
 | `place`         | Where the row sits in your spot, which the panel's search shows.          |
@@ -126,6 +127,7 @@ of the sheet's list, selected, so Return runs it.
 | `route`         | The page a press opens, with no run of `press`.                           |
 | `route.title`   | The title of that page, the row's title by default.                       |
 | `route.replace` | `true` replaces the sheet that shows.                                     |
+| `route.query`   | The text the field holds on that page, such as `on:2026-11-26 `.          |
 | `session`       | The id of a session in the timeline. A press opens it again, with no run of `press`, and keeps the panel open. |
 
 Any other key, such as `path=`, is the row's own, and comes back as `input.item.path=` when people press it.

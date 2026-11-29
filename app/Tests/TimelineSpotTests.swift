@@ -50,7 +50,7 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.url, "https://a.com", at: now.addingTimeInterval(-60))
         try add(.text, "fresh", at: now)
 
-        let rows = try await rows()
+        let rows = try await timeline.answer("sheet.text", input: "input.value=sort:newest\n", timeout: 60).items
 
         XCTAssertEqual(rows.map(\.title), ["fresh", "https://a.com", "old"])
         XCTAssertEqual(rows.prefix(2).map(\.section), ["Today", "Today"])
@@ -62,13 +62,70 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map { $0.subtitle?.drop { $0 != "·" } }, ["· 5 characters", "· a.com", "· 2 lines"])
     }
 
+    private var weekAgo: (at: Date, word: String, title: String) {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = .current
+        let at = calendar.startOfDay(for: Date().addingTimeInterval(-20 * 86_400)).addingTimeInterval(12 * 3_600)
+        let parts = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: at)
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "MMMM d"
+        let monday = calendar.dateInterval(of: .weekOfYear, for: at)!.start
+        return (at, String(format: "%d-W%02d", parts.yearForWeekOfYear!, parts.weekOfYear!), "Week of \(format.string(from: monday))")
+    }
+
+    func testTheOlderPastFoldsIntoARowForItsWeekWhosePeekListsItsEntriesAndReturnOpensThem() async throws {
+        let week = weekAgo
+        for minute in 0..<5 { try add(.text, "tea \(minute)", at: week.at.addingTimeInterval(Double(minute) * 60)) }
+        try add(.text, "fresh")
+
+        let rows = try await rows()
+        let fold = try XCTUnwrap(rows.last)
+        let peek = fold.peek.compactMap { $0.value("title") }
+
+        XCTAssertEqual(rows.map(\.title), ["fresh", week.title])
+        XCTAssertEqual(rows.map(\.section), ["Today", "Earlier"])
+        XCTAssertEqual(fold.subtitle, "5 copies")
+        XCTAssertEqual(peek.first, "\(week.title) · 5 entries")
+        XCTAssertEqual(peek.count, 6)
+        XCTAssertEqual(fold.move, .push(spot: nil, route: "span", title: week.title, replace: false, query: "on:\(week.word) "))
+    }
+
+    func testAGroupOfThreeOrFewerShowsItsRowsAndASearchOrASpanListsEachEntry() async throws {
+        let week = weekAgo
+        for minute in 0..<2 { try add(.text, "tea \(minute)", at: week.at.addingTimeInterval(Double(minute) * 60)) }
+        for minute in 2..<6 { try add(.text, "cake \(minute)", at: week.at.addingTimeInterval(Double(minute) * 60)) }
+        try add(.text, "fresh")
+
+        let folded = try await timeline.answer("sheet.text", input: "input.value=spot:clipboard \n", timeout: 60).items
+        let searched = try await timeline.answer("sheet.text", input: "input.value=tea\n", timeout: 60).items
+        let span = try await timeline.answer("sheet.text", input: "input.value=on:\(week.word) \n", timeout: 60).items
+
+        XCTAssertEqual(folded.map(\.title), ["fresh", week.title])
+        XCTAssertEqual(searched.map(\.title), ["tea 1", "tea 0"])
+        XCTAssertEqual(span.count, 6)
+        XCTAssertEqual(span.first?.section?.isEmpty, false)
+        try add(.text, "pie", at: week.at.addingTimeInterval(-86_400 * 7))
+        let small = try await rows()
+        XCTAssertEqual(small.last?.title, "pie")
+        XCTAssertEqual(small.last?.section, "Earlier")
+        XCTAssertEqual(small.last?.subtitle?.hasPrefix(Self.short(week.at.addingTimeInterval(-86_400 * 7))), true)
+    }
+
+    private static func short(_ date: Date) -> String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "MMM d"
+        return format.string(from: date)
+    }
+
     func testTheTitlesOfPastDaysStartNoProcessForEachDay() async throws {
         let calls = root.appendingPathComponent("dates")
         try fake("date", "echo date >> '\(calls.path)'\nexec /bin/date \"$@\"")
         let now = Date()
         for days in 2...5 { try add(.text, "day \(days)", at: now.addingTimeInterval(Double(-days) * 86_400)) }
 
-        let rows = try await rows()
+        let rows = try await timeline.answer("sheet.text", input: "input.value=sort:newest\n", timeout: 60).items
 
         XCTAssertEqual(Set(rows.compactMap(\.section)).count, 4)
         XCTAssertEqual(((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").count, 0)
@@ -101,6 +158,18 @@ final class TimelineSpotTests: BuiltInCase {
 
         XCTAssertEqual(row.picture, .symbol("arrow.triangle.pull"))
         XCTAssertEqual(row.subtitle?.drop { $0 != "·" }, "· Pull request #12 · Pulls")
+    }
+
+    func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
+        let safari = "/Applications/Safari.app"
+        for (at, kind, value) in [(0.0, AttachmentValue.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
+            try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
+        }
+
+        let rows = try await rows()
+
+        XCTAssertEqual(rows.map(\.color), ["#ff3b30", nil, nil])
+        XCTAssertEqual(rows.dropFirst().map(\.picture), [.image("/tmp/shot.png"), .file(safari)])
     }
 
     func testAColourShowsAsASquareOfItself() async throws {
@@ -272,6 +341,17 @@ final class TimelineSpotTests: BuiltInCase {
         return try XCTUnwrap(try runs.timeline.add(draft, of: SpotsModel.sessionsSpot, at: Date())).id
     }
 
+    func testASessionCarriesABadgeOnlyWhileTheListMixesItWithOtherEntries() async throws {
+        try add(.text, "hello", at: Date().addingTimeInterval(-60))
+        try session(of: "weather")
+
+        let mixed = try await rows()
+        let sessions = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
+
+        XCTAssertEqual(mixed.map(\.badge), ["arrow.uturn.backward", nil])
+        XCTAssertEqual(sessions.map(\.badge), [nil])
+    }
+
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
         let id = try session(of: "weather")
 
@@ -323,6 +403,21 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["spot open openspot/timeline"])
     }
 
+    func testTheSheetOpensOnTheCopiesAndItsShortcutsOpenTheCopiesOrTheSessions() async throws {
+        try await timeline.perform("copies", input: "input.name=copies\n", timeout: 60)
+        try await timeline.perform("sessions", input: "input.name=sessions\n", timeout: 60)
+
+        XCTAssertEqual(try timeline.query, "spot:clipboard ")
+        XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Clipboard History", "Recent Sessions"])
+        XCTAssertEqual(effects, ["spot open openspot/timeline --query spot:clipboard ", "spot open openspot/timeline --query is:session "])
+    }
+
+    func testNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
+        let rows = try await timeline.answer("sheet.text", input: "input.value=spot:clipboard \n", timeout: 60).items
+
+        XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
+    }
+
     private var finder: Spot {
         get throws {
             try spot("timeline-search")
@@ -356,7 +451,7 @@ final class TimelineSpotTests: BuiltInCase {
 
         _ = try await finder.items(query: "cafe", timeout: 60)
 
-        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --search cafe"), "\(programs())")
+        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --search cafe"), "\(programs())")
     }
 
     func testTheSearchShowsTheThreeNewestEntriesThatHoldTheWords() async throws {

@@ -49,6 +49,10 @@ prints the kept peek right after its entry.
 `at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
 takes the time of the add.
 
+`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each hour
+of today, each day of this week and each week before, each with its count, its spots, its most common icons and its
+newest entries, as the Timeline folds them.
+
 `openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:
 
 ```ini
@@ -61,7 +65,7 @@ text=good
 key=2026-11-26-good
 ```
 
-`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
+`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` or `is:entry` keeps the sessions or the other entries, and `on:2026-11-26`, `on:2026-11-26T14` or `on:2026-W48` the entries of a day, an hour or a week, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
 five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
 `text.file=`.
 

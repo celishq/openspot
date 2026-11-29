@@ -163,6 +163,13 @@ final class ItemsTests: PanelCase {
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part find has an unknown key: filter"])
     }
 
+    func testAnItemRowTakesTheSymbolOfItsBadge() async throws {
+        try await open("item=visit\ntitle=Notes\nicon=note.text\nbadge=arrow.uturn.backward\n\nitem=plain\ntitle=Plain\n")
+
+        XCTAssertEqual(try item("visit").badge, "arrow.uturn.backward")
+        XCTAssertNil(try item("plain").badge)
+    }
+
     func testAnItemRowTakesItsKeysAndItsPressSendsPress() async throws {
         try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ntone=good\nopen.title=Show\nclose=false\nhides=reveal\n")
         let entry = try XCTUnwrap(model.openEntry)

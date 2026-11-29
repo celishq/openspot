@@ -120,7 +120,7 @@ extension SpotRuns {
     }
 
     func keep(_ value: AttachmentValue?, of count: Int) {
-        if seenCopy?.count != count { seenCopy = SeenCopy(count: count, at: now()) }
+        if seenCopy?.count != count { seenCopy = seen(count, at: now()) }
         seenCopy?.value = value
         seenCopy?.isRead = true
     }
@@ -145,7 +145,7 @@ extension SpotRuns {
                 guard !Task.isCancelled, let self, let source else { return }
                 let next = source.clipboardCount
                 guard next != seenCopy?.count else { continue }
-                seenCopy = SeenCopy(count: next, at: now())
+                seenCopy = seen(next, at: now())
                 raise(.named(EventName.clipboard, value: nil))
             }
         }
@@ -155,8 +155,17 @@ extension SpotRuns {
         guard let source else { return nil }
         let count = source.clipboardCount
         let time = now()
-        if seenCopy?.count != count { seenCopy = SeenCopy(count: count, at: time) }
+        if seenCopy?.count != count { seenCopy = seen(count, at: time) }
         return seenCopy.map { time.timeIntervalSince($0.at) }
+    }
+
+    func copyApp() -> FrontApp? {
+        _ = copyAge()
+        return seenCopy?.app
+    }
+
+    private func seen(_ count: Int, at time: Date) -> SeenCopy {
+        SeenCopy(count: count, at: time, app: isPanelOpen ? nil : source?.frontApp)
     }
 
     func isCopy(within limit: TimeInterval) -> Bool {

@@ -46,7 +46,7 @@ extension Theme {
         public let backdropTint: ThemeColor
         public let cardShadow: ThemeColor
         public let attachmentFace: ThemeColor
-        public let attachmentBadgeFace: ThemeColor
+        public let badgeFace: ThemeColor
         public let attachmentTileTop: ThemeColor
         public let attachmentTileBottom: ThemeColor
         public let attachmentTileInk: ThemeColor
@@ -101,7 +101,7 @@ extension Theme {
             backdropTint = exact("backdrop-tint") ?? background.with(alpha: isDark ? 0.6 : 0.5)
             cardShadow = exact("card-shadow") ?? ThemeColor.hex(HexColor(red: 0, green: 0, blue: 0)).with(alpha: isDark ? 0.15 : 0.04)
             attachmentFace = isDark ? ink.with(alpha: 0.22) : background
-            attachmentBadgeFace = background.mixed(with: ink, by: isDark ? 0.23 : 0)
+            badgeFace = background.mixed(with: ink, by: isDark ? 0.23 : 0)
             attachmentTileTop = background.mixed(with: ink, by: isDark ? 0.5 : 0.04)
             attachmentTileBottom = background.mixed(with: ink, by: isDark ? 0.36 : 0.15)
             attachmentTileInk = background.mixed(with: ink, by: isDark ? 0.95 : 0.62)

@@ -118,7 +118,7 @@ extension SpotsModel {
         }
         if place(ofSheet: id) == .window { return openWindow(id) }
         if openSheetID == nil { endFlow() }
-        let page = FlowSheet(spot: id, title: title, source: source, query: query)
+        let page = FlowSheet(spot: id, title: title, source: source, query: query ?? sheets[id]?.spot.query)
         flow.push(page.kept)
         sheets[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
@@ -371,8 +371,8 @@ extension SpotsModel {
                 Task { await openSession(session) }
                 return
             }
-            if action == nil, case .push(let spot, let route, let title, let replace)? = item.move, spot.map(opensSheet) ?? true {
-                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title)), replace: replace)
+            if action == nil, case .push(let spot, let route, let title, let replace, let query)? = item.move, spot.map(opensSheet) ?? true {
+                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title), query: query), replace: replace)
                 return
             }
             noteRun()

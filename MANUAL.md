@@ -193,8 +193,11 @@ browser that Openspot already reads changes its family.
 
 ## Find what you copied
 
-Type `/timeline`, or search for Timeline, and press Return. It lists what you copied, newest first, under a heading
-for each day. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
+Type `/timeline`, or search for Timeline or Clipboard History, and press Return. It opens with `spot:clipboard` typed,
+so it lists what you copied, newest first. The last six hours show one entry a row. Older entries fold into a row for
+each hour of today, each day of this week and each week before, with how many copies and sessions it holds and the
+apps they came from. `⌘P` on such a row lists its newest entries, and Return opens them all. A search lists every entry
+that matches, one a row. Delete the word to see every entry, or search for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
 entry by its words, the best match first inside each day.
 
 | Word                         | Keeps                                                          |
@@ -202,6 +205,8 @@ entry by its words, the best match first inside each day.
 | `spot:notes`                 | The entries of one spot, and your sessions in it.              |
 | `since:2h`                   | The entries of the age, such as `30m`, `2h` or `7d`, or today.  |
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
+| `is:session`, `is:entry`     | Your sessions, or the entries that spots kept.                  |
+| `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
 | Key        | Does                                                                  |
 | ---------- | --------------------------------------------------------------------- |
@@ -212,11 +217,12 @@ entry by its words, the best match first inside each day.
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
-- A copied colour, such as `#ff3b30`, shows as a square of itself in its row.
+- A copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as
+  `#ff3b30`, a square of itself.
 - Timeline's Settings set Keep for, and Show in search, which adds the three newest entries that hold your words under
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
 - Tab on an entry hands it to a spot that takes it, such as Translate for a text.
-- The Timeline also lists your sessions. Return on one opens it again as it was, with its pages and its text, and
+- The Timeline also lists your sessions, each with a back arrow in the corner of its icon. Return on one opens it again as it was, with its pages and its text, and
   `⇧⌘[` goes back from there. A session of the same page moves up instead of showing twice.
 - Turn off Keep history in the Settings of Clipboard to keep no copy.
 

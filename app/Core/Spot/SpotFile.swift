@@ -112,6 +112,7 @@ public struct SpotFile: Equatable, Sendable {
         command.actions = isDraft ? [] : manifest.actions
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
+        command.query = manifest.query
         command.isDraft = isDraft
         command.places = places
         command.manifestNotes = Self.manifestNotes(of: manifest)

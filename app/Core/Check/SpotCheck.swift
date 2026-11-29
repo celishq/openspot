@@ -163,7 +163,7 @@ public struct SpotCheck: Sendable {
     static func moveFaults(of output: Frame, in script: Spot) -> [String] {
         var faults: [String] = []
         for item in output.items {
-            guard case .push(_, let page?, _, _)? = item.move, !script.takes(route: page) else { continue }
+            guard case .push(_, let page?, _, _, _)? = item.move, !script.takes(route: page) else { continue }
             let pattern = page.firstIndex(of: ":").map { "\(page[..<$0]):*" } ?? page
             faults.append("the row \(item.run) pushes the page \(page) of \(script.id), which takes no such page. Add pages = [\"\(pattern)\"] to \(script.id)")
         }
