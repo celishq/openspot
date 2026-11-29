@@ -63,7 +63,7 @@ struct Clipboard {
         case .image(let kind):
             let file = images.appendingPathComponent("Copied image \(count).\(kind)")
             let thumbnail = autoreleasepool { board.image().flatMap(Self.thumbnail) }.flatMap { Self.save($0, as: images.appendingPathComponent("Copied image \(count) preview.png")) }
-            return AttachmentValue(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", wholeCopy: ClipboardCopy(count: count, image: file, thumbnail: thumbnail))
+            return AttachmentValue(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
         case .text:
             return autoreleasepool { Self.held(board.text(), count: count) }
         }
@@ -79,6 +79,6 @@ struct Clipboard {
         guard text.utf8.count > heldLength else {
             return link(in: text).map { AttachmentValue(url: $0) } ?? AttachmentValue(text: text, title: "Copied text")
         }
-        return AttachmentValue(.text(String(text.prefix(heldLength))), title: "Copied text", wholeCopy: ClipboardCopy(count: count, image: nil))
+        return AttachmentValue(.text(String(text.prefix(heldLength))), title: "Copied text", rest: .clipboard(ClipboardCopy(count: count, image: nil)))
     }
 }

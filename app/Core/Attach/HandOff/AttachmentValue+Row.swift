@@ -15,7 +15,7 @@ extension AttachmentValue {
         }
         let ordered = [declared, url, text, file]
         guard let payload = ordered.lazy.compactMap({ $0 }).first else { return nil }
-        let textFile = if case .text = payload { value("text.file") } else { String?.none }
-        self.init(payload, type: type, title: item.title, app: value("app"), icon: item.picture, textFile: textFile)
+        let rest = if case .text = payload { value("text.file").map(Rest.file) } else { Rest?.none }
+        self.init(payload, type: type, title: item.title, app: value("app"), icon: item.picture, rest: rest)
     }
 }
