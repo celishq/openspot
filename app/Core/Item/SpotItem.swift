@@ -75,6 +75,15 @@ public struct SpotItem: Equatable, Sendable {
     public var number: NumberReading? { extras?.number }
     public var badge: String? { extras?.badge }
 
+    public var cardLook: AttachmentChip.Look? {
+        guard let picture else { return nil }
+        switch picture {
+        case .image: return AttachmentChip.Look(picture)
+        case .file(let path) where (path as NSString).pathExtension.lowercased() == "app": return AttachmentChip.Look(picture)
+        default: return badge == nil ? nil : AttachmentChip.Look(picture)
+        }
+    }
+
     public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, staysOnPick: Bool = false, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
         self.title = title
         self.subtitle = subtitle

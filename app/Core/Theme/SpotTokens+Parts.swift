@@ -60,7 +60,7 @@ extension SpotTokens {
     public static func badge(on tile: CGFloat) -> CGFloat { (tile * tile / 6).squareRoot() }
     public static func badgeGlyph(on tile: CGFloat) -> CGFloat { badge(on: tile) * 0.72 }
     public static let badgeNudge: CGFloat = 0.5
-    public static var rowBadgeRadius: CGFloat { listIconSize * IconBody.corner }
+    public static var listCardScale: CGFloat { listIconSize / attachmentCard }
     public static let attachmentNearShadowRadius: CGFloat = 2.5
     public static let attachmentNearShadowDrop: CGFloat = 2
     public static let attachmentFarShadowRadius: CGFloat = 7

@@ -67,7 +67,6 @@ enum SpotType {
     static let glyph = Font.system(size: 17, weight: .semibold)
     static let mark = Font.system(size: 9, weight: .semibold)
     static let attachmentBadge = Font.system(size: SpotTokens.badgeGlyph(on: SpotTokens.attachmentCard), weight: .medium)
-    static let rowBadge = Font.system(size: SpotTokens.badgeGlyph(on: SpotTokens.listIconSize), weight: .bold)
     static let attachmentTile = Font.system(size: SpotTokens.attachmentSymbol, weight: .medium)
     static let code = Font.system(size: 12, design: .monospaced)
     static let chevron = Font.system(size: 12, weight: .semibold)
