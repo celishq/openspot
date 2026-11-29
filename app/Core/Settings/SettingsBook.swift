@@ -21,6 +21,8 @@ public final class SettingsBook {
     private var pending: [String: String] = [:]
     public internal(set) var grant: AccessGrant?
     public private(set) var isOpen = false
+    public private(set) var waitingAccesses: Set<MacAccess> = []
+    public private(set) var waitingRows: Set<String> = []
     @ObservationIgnored weak var model: SpotsModel?
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
@@ -101,15 +103,32 @@ public final class SettingsBook {
 
     private func takeKept() {
         guard let model, let api = model.runs.api else { return }
-        take(api.settingsFacts(of: model.lastScan, config: model.config, fresh: fresh ?? SettingsFacts.Fresh(statuses: api.access.statuses)))
+        let fresh = fresh(of: api)
+        take(api.settingsFacts(of: model.lastScan, config: model.config, fresh: fresh))
+        let accesses = Set(MacAccess.allCases).subtracting(fresh.read)
+        if accesses != waitingAccesses { waitingAccesses = accesses }
+        let unread = Set(api.unreadFlags(in: fresh).map(\.rawValue))
+        let rows = Set(rows.rows(of: ReservedSetting.appSpot).filter { unread.contains($0.key) }.map(\.item))
+        if rows != waitingRows { waitingRows = rows }
+    }
+
+    private func fresh(of api: CommandAPI) -> SettingsFacts.Fresh {
+        fresh ?? SettingsFacts.Fresh(statuses: api.access.statuses, read: Set(api.access.statuses.keys))
     }
 
     private func readFacts() async {
         guard let api = model?.runs.api else { return }
-        let next = await api.freshSettingsFacts()
-        guard !Task.isCancelled, let model else { return }
-        fresh = next
-        take(api.settingsFacts(of: model.lastScan, config: model.config, fresh: next))
+        await withTaskGroup(of: SettingsFacts.Part.self) { group in
+            for read in api.settingsReads() { group.addTask(operation: read) }
+            for await part in group {
+                guard !Task.isCancelled else { return }
+                var next = fresh(of: api)
+                next.take(part)
+                fresh = next
+                takeKept()
+            }
+        }
+        guard !Task.isCancelled else { return }
         if !pending.isEmpty { pending = [:] }
         if let place = landing {
             landing = nil

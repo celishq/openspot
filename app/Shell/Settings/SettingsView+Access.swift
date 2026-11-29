@@ -15,7 +15,9 @@ extension SettingsView {
                             Text(access.id.title)
                                 .lineLimit(1)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            if !access.isAllowed {
+                            if book.waitingAccesses.contains(access.id) {
+                                waitMark
+                            } else if !access.isAllowed {
                                 Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
                             }
                             chevron
@@ -85,7 +87,9 @@ extension SettingsView {
             Text(access.id.title)
                 .lineLimit(1)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            if access.isAllowed {
+            if book.waitingAccesses.contains(access.id) {
+                waitMark
+            } else if access.isAllowed {
                 Text(access.status.word).foregroundStyle(.secondary)
             } else {
                 Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))

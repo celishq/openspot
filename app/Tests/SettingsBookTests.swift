@@ -106,6 +106,29 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.all.filter { $0.spot != ReservedSetting.appSpot }, rows)
     }
 
+    func testASlowAccessReadHoldsBackOnlyItsOwnMarkWhileTheOtherFactsLand() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        accesses.hold(.screen)
+        accesses.set(.camera, to: .denied)
+        await model.reload()
+
+        model.openSettings()
+
+        XCTAssertTrue(book.waitingAccesses.contains(.screen))
+        XCTAssertTrue(book.waitingRows.contains("openspot/login"))
+        try await wait("the camera and the login land while the screen read waits") {
+            book.access.access(.camera)?.status == .denied && !book.waitingRows.contains("openspot/login") && book.looks.contains { $0.isUsed }
+        }
+        XCTAssertTrue(book.waitingAccesses.contains(.screen))
+        XCTAssertEqual(book.rows.row("openspot/login")?.value, "false")
+
+        accesses.release(.screen)
+
+        try await wait("the screen lands") { !book.waitingAccesses.contains(.screen) }
+        XCTAssertEqual(book.access.access(.screen)?.status, .allowed)
+        XCTAssertEqual(book.spots.standing("cups")?.readiness, .ready)
+    }
+
     func testTheSearchFindsAccessesSpotsAndRowsByTheirFoldedWords() async throws {
         try script("cups", toml: "title = 'Café Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

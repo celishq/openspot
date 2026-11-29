@@ -28,17 +28,26 @@ extension CommandAPI {
         return await work()
     }
 
-    func freshSettingsFacts() async -> SettingsFacts.Fresh {
-        let config = places.config.read()
-        let statuses = await access.read(from: mac, browsers: config.browsers).statuses
-        let refused = Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused
-        let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
-        let themes = ThemeFolder(config: places.config, builtIn: mac.theme)
-        return SettingsFacts.Fresh(
-            statuses: statuses, refused: refused,
-            flags: flags.compactMapValues { $0.map(String.init) }.merging([.theme: themes.readInUse()]) { flag, _ in flag },
-            looks: ThemeCall.listed(themes), account: try? (account ?? Account(store: places.account, allows: { _ in false })).status()
-        )
+    func settingsReads() -> [@Sendable () async -> SettingsFacts.Part] {
+        let accesses: [@Sendable () async -> SettingsFacts.Part] = MacAccess.allCases.filter { $0 != .automation }.map { access in
+            { [self] in .statuses(await self.access.read([access], from: mac, browsers: [])) }
+        }
+        return accesses + [
+            { [self] in .statuses(await access.read([.automation], from: mac, browsers: places.config.read().browsers)) },
+            { [self] in .refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused) },
+            { [self] in
+                let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
+                let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
+                return .flags(flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag })
+            },
+            { [self] in .looks(ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme))) },
+            { [self] in .account(try? (account ?? Account(store: places.account, allows: { _ in false })).status()) }
+        ]
+    }
+
+    func unreadFlags(in fresh: SettingsFacts.Fresh) -> Set<AppSetting> {
+        let known: [AppSetting: Bool] = [.slow: app != nil, .login: mac.login() != nil, .link: mac.link() != nil, .theme: true]
+        return Set(known.filter { $0.value && fresh.flags[$0.key] == nil }.keys)
     }
 
     func settingsFacts(of scan: ScanResult, config: Config, fresh: SettingsFacts.Fresh) -> SettingsFacts {
@@ -47,7 +56,8 @@ extension CommandAPI {
         let loaded = scripts.map { spot in
             SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused[spot.id] ?? [:])
         }
-        let rows = SettingCalls.appRows(config, flags: fresh.flags) + ((try? settingCalls.rows(of: scripts, in: config)) ?? [])
+        let flags = fresh.flags.merging(unreadFlags(in: fresh).map { ($0, "") }) { flag, _ in flag }
+        let rows = SettingCalls.appRows(config, flags: flags) + ((try? settingCalls.rows(of: scripts, in: config)) ?? [])
         return SettingsFacts(accesses: AccessList(statuses: fresh.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: fresh.looks, account: fresh.account)
     }
 
