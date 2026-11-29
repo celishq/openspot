@@ -2,7 +2,12 @@ import XCTest
 @testable import OpenspotCore
 
 final class AgendaExampleTests: RepoSpotsCase {
-    private let now = Date()
+    private var now = Date()
+
+    override func setUp() async throws {
+        try await super.setUp()
+        now = Date()
+    }
 
     private func iso(_ seconds: TimeInterval) -> String {
         let format = ISO8601DateFormatter()

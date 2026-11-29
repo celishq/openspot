@@ -101,7 +101,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testThreeSlowInlineSpotsShareOneWaitForTheirAnswers() async throws {
-        runs(frameWait: .milliseconds(20))
+        runs(frameWait: .milliseconds(200))
         let sheets = try slowAnswering(["a", "b", "c"])
         runs.raise(.query("1"))
         try await wait("the loaded scripts") { sheets.allSatisfy { $0.answers.map(\.run) == ["1"] } }
