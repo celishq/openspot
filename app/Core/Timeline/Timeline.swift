@@ -47,6 +47,8 @@ final class Timeline: Sendable {
         var limit: Int?
         var about: String?
         var order: Order?
+        var isSession: Bool?
+        var span: DateInterval?
     }
 
     enum Order: String, Sendable {
@@ -153,6 +155,8 @@ final class Timeline: Sendable {
                     && query.spots.map { $0.contains(entry.spot) } != false
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
                     && since.map { entry.at >= $0 } != false
+                    && query.isSession.map { $0 == (entry.session != nil) } != false
+                    && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")

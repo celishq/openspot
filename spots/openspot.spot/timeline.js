@@ -1,6 +1,6 @@
 /** The timeline of every spot, newest first, under a heading for each day, a page of 60 entries at a time: the newest
  * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. The words `spot:<id>`,
- * `since:<age>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot or an age, and list them by
+ * `since:<age>`, `is:session` or `is:entry`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind or a span, and list them by
  * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */

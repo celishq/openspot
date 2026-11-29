@@ -288,6 +288,44 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(sort.code, 2)
     }
 
+    func testIsKeepsTheSessionsOrTheEntriesOfTheSpots() throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
+        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
+        visit.session = SessionPlace(flow: Flow(), query: "tea")
+        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
+
+        let found = try ["is:session", "is:entry"].map { word in
+            try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found.map { Set($0) }, [["Notes"], ["copied", "kept"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "is:note").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session or entry.")
+        }
+    }
+
+    func testOnKeepsTheEntriesOfOneHourDayOrWeekOfTheMacsCalendar() throws {
+        let timeline = Timeline(folder: store)
+        let calendar = Calendar(identifier: .iso8601)
+        let day = calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: 26, hour: 0))!
+        let now = day.addingTimeInterval(2 * 86_400)
+        for (title, hours) in [("two", 14.2), ("three", 15.5), ("before", -14.0), ("last week", -24.0 * 8)] {
+            _ = try timeline.add(Timeline.Draft(kind: .text, values: [title]), of: "notes", at: day.addingTimeInterval(hours * 3_600))
+        }
+
+        let found = try ["on:2026-11-26", "on:2026-11-26T14", "on:2026-W48", "on:2026-W47"].map { word in
+            try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found, [["three", "two"], ["two"], ["three", "two", "before"], ["last week"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "on:soon").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
+        }
+    }
+
     func testTheEntriesLastThroughARelaunch() throws {
         let now = Date()
         _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)

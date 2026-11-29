@@ -20,6 +20,8 @@ struct TimelineSearch: Sendable {
             case "spot": if !value.isEmpty { query.about = value }
             case "since": if !value.isEmpty { query.within = try Self.age(value, at: now) }
             case "sort": if !value.isEmpty { query.order = try Self.order(value) }
+            case "is": if !value.isEmpty { query.isSession = try Self.isSession(value) }
+            case "on": if !value.isEmpty { query.span = try Self.span(value) }
             default: words.append(word)
             }
         }
@@ -33,6 +35,21 @@ struct TimelineSearch: Sendable {
             throw Fault(message: "since: takes an age, such as 30m, 2h or 7d, or today.")
         }
         return age
+    }
+
+    private static func isSession(_ value: String) throws(Fault) -> Bool {
+        switch value.lowercased() {
+        case "session": return true
+        case "entry": return false
+        default: throw Fault(message: "is: takes session or entry.")
+        }
+    }
+
+    private static func span(_ value: String) throws(Fault) -> DateInterval {
+        guard let span = TimelineSpan(text: value)?.interval else {
+            throw Fault(message: "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
+        }
+        return span
     }
 
     private static func order(_ value: String) throws(Fault) -> Timeline.Order {
