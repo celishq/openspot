@@ -26,7 +26,6 @@ protocol NodeHost {
     var rows: [[String]] { get }
     var answers: Int { get }
     var isSettled: Bool { get }
-    var showsHotkeys: Bool { get }
     func isSame(as other: any NodeHost) -> Bool
 }
 
@@ -54,7 +53,6 @@ extension NodeHost {
     var rows: [[String]] { [] }
     var answers: Int { 0 }
     var isSettled: Bool { true }
-    var showsHotkeys: Bool { false }
     func isSame(as other: any NodeHost) -> Bool { false }
 }
 

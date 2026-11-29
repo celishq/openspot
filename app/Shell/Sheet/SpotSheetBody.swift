@@ -21,7 +21,6 @@ struct SpotSheetBody: View {
     var tips: SpotsModel?
     var shakes: (String) -> Int = { _ in 0 }
     var room = SpotTokens.listRoom
-    var showsHotkeys: () -> Bool = { false }
 
     static func size(of panel: SheetParts?, list: ItemList) -> CGSize {
         panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0).size : nil } ?? SpotTokens.floatSize(list: list)
@@ -33,7 +32,7 @@ struct SpotSheetBody: View {
             SheetPartsView(panel: panel, host: host ?? SampleHost(panel: panel, items: list, onSet: onSet, onPress: onPress, onPick: onPick, picked: selection))
                 .environment(\.spotSearchTitle, search ?? searchTitle)
         } else {
-            SpotItemsView(list: list, recording: isHeld ? nil : recording, recordingWords: recordingWords, keys: keys, onRun: onPick, onPoint: onPoint, selection: selection, onDragOut: onDragOut, failure: failure, tips: tips, shakes: shakes, onNearEnd: { host?.nearsEnd() }, showsHotkeys: showsHotkeys, room: room)
+            SpotItemsView(list: list, recording: isHeld ? nil : recording, recordingWords: recordingWords, keys: keys, onRun: onPick, onPoint: onPoint, selection: selection, onDragOut: onDragOut, failure: failure, tips: tips, shakes: shakes, onNearEnd: { host?.nearsEnd() }, room: room)
         }
     }
 }
