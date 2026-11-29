@@ -249,7 +249,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             do {
                 try await shortcuts.handle(row, timeout: 60)
                 XCTFail("A failed run passed")
-            } catch SpotError.failedWithFix(_, let message, let link) {
+            } catch SpotError.failed(_, let message, fix: let link?) {
                 XCTAssertEqual(message, "Take a break stopped before it finished. Open it in Shortcuts to see which step failed.")
                 XCTAssertEqual(link.absoluteString, "shortcuts://open-shortcut?name=Take%20a%20break")
             }

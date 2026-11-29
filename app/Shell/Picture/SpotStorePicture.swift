@@ -7,7 +7,7 @@ enum SpotStorePicture {
     private static let settle = 1.5
     private static let far = CGPoint(x: -9000, y: -9000)
 
-    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool) -> Never {
+    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool, add: String?, link: String?) -> Never {
         SpotPicture.start()
         let store = Store(places: .standard)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
@@ -27,7 +27,10 @@ enum SpotStorePicture {
                 await store.install(review)
                 guard store.ask != nil else { fail("Openspot has no review of \(review) to show.") }
             }
-            if isTrying {
+            if let add {
+                let kind = StoreAddKind.allCases.first { "\($0)" == add }
+                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path)
+            } else if isTrying {
                 guard let page = store.page, let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs) else {
                     fail("\(spot ?? "") has no sample data to try.")
                 }

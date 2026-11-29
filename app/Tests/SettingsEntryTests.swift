@@ -75,7 +75,7 @@ final class SettingsEntryTests: PanelCase {
     func testAFixOfAKeyOpensSettingsAtGeneral() async throws {
         await model.reload()
 
-        model.toast(.failure("Openspot cannot use `ctrl+space` to open, because another app uses it. Choose another key.", fix: .settings))
+        model.toast(.failure("Openspot cannot use `ctrl+space` to open, because another app uses it. Choose another key.", fix: .settings(.general)))
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
 
         try await wait("Settings at General") { self.book.page == .general }

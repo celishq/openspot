@@ -97,7 +97,7 @@ struct SpotPower: MacPower {
             return
         case .requiresApproval:
             SMAppService.openSystemSettingsLoginItems()
-            throw SpotError.failedWithFix(1, "Openspot needs your approval for its power helper. Turn on Openspot in Login Items & Extensions, then try again.", loginItems)
+            throw SpotError.failed(1, "Openspot needs your approval for its power helper. Turn on Openspot in Login Items & Extensions, then try again.", fix: loginItems)
         default:
             throw SpotError.fault(noAnswer)
         }

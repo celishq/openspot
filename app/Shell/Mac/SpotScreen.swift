@@ -62,7 +62,7 @@ struct SpotScreen: MacScreen {
         } catch {
             guard !CGPreflightScreenCaptureAccess() else { throw error }
             CGRequestScreenCaptureAccess()
-            throw SpotError.failedWithFix(1, "Openspot cannot see the screen. Allow Openspot in Screen Recording, then try again.", URL(string: screenRecording)!)
+            throw SpotError.failed(1, "Openspot cannot see the screen. Allow Openspot in Screen Recording, then try again.", fix: URL(string: screenRecording)!)
         }
     }
 

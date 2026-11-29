@@ -34,8 +34,7 @@ struct FieldValues: Equatable, Sendable {
     func hiding(_ error: Error) -> Error {
         guard !secrets.isEmpty else { return error }
         return switch error as? SpotError {
-        case .failed(let code, let message): SpotError.failed(code, hiding(message))
-        case .failedWithFix(let code, let message, let fix): SpotError.failedWithFix(code, hiding(message), fix)
+        case .failed(let code, let message, let fix): SpotError.failed(code, hiding(message), fix: fix)
         case .fault(let message): SpotError.fault(hiding(message))
         case let error?: error
         case nil: SpotError.fault(hiding(error.localizedDescription))

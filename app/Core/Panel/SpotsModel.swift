@@ -82,7 +82,7 @@ public final class SpotsModel {
     public private(set) var promptWord = SearchPrompt.grid
     public internal(set) var details: AttachmentDetails? {
         didSet {
-            let room = Self.room(of: details)
+            let room = details?.room ?? 0
             if detailsRoom != room { detailsRoom = room }
             if let details, heldDetails != details { heldDetails = details }
         }
@@ -681,8 +681,8 @@ public final class SpotsModel {
             showPageForm(form, of: id)
         case .attachment(let value):
             takeAttachment(value, of: id)
-        case .attachmentFailed(let text):
-            failAttachment(text, of: id)
+        case .attachmentFailed(let failure):
+            failAttachment(failure, of: id)
         }
     }
 

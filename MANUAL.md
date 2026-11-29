@@ -58,8 +58,8 @@ The Store is the window that shows which spots you have and where they come from
 with "Look in the Store" at the end of a search, or with `openspot store open`.
 
 1. Look at the sidebar. My spots holds each spot you have, under Updates, Yours and Comes with Openspot. Under
-   Stores come Openspot, the spots that ship with the app, then each folder you added with Add Store…. A store
-   shows each spot as its card, drawn from its sample data, or as its icon when it draws no card.
+   Stores come Openspot, the spots that ship with the app, then each folder or GitHub link you added with Add Store….
+   A store shows each spot as its card, drawn from its sample data, or as its icon when it draws no card.
 2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do, before you
    install it. Try shows its card at each size, from 1×1 to 4×2, beside its open sheet. Show Files lists its files,
    and a click on one shows it in Finder.
@@ -73,6 +73,10 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
   adds. Revert asks before it moves your copy to the Trash.
 - The search at the top of the sidebar keeps only the spots of the chosen place that match. Back and forward step
   through the places and pages you opened, as in Settings.
+- Add Store… takes a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
+  The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
+  names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
+  works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
 - Each act of the Store is also a command, so an agent can do it: `openspot store list`, `store get`, `store update`,
   `store revert`, `store add`, `store remove` and `store open`.
 

@@ -55,20 +55,20 @@ enum SpotRecording {
         let answer = String(decoding: try capability.call(Data(request.text.utf8)), as: UTF8.self)
         let block = TextBlock.blocks(in: answer).first ?? TextBlock(fields: [])
         guard let fault = block.value("fault") else { return block }
-        if let link = block.value("link").flatMap(URL.init(string:)) { throw SpotError.failedWithFix(1, fault, link) }
+        if let link = block.value("link").flatMap(URL.init(string:)) { throw SpotError.failed(1, fault, fix: link) }
         throw SpotError.fault(fault)
     }
 
     nonisolated private static func allow(_ media: AVMediaType, _ fault: String, _ pane: String) async throws {
         guard AVCaptureDevice.authorizationStatus(for: media) != .authorized else { return }
-        guard await AVCaptureDevice.requestAccess(for: media) else { throw SpotError.failedWithFix(1, fault, URL(string: pane)!) }
+        guard await AVCaptureDevice.requestAccess(for: media) else { throw SpotError.failed(1, fault, fix: URL(string: pane)!) }
     }
 
     private static func answer(to text: String) async -> Data {
         let block: TextBlock
         do {
             block = try await respond(to: RecordingRequest(text: text))
-        } catch let SpotError.failedWithFix(_, fault, link) {
+        } catch let SpotError.failed(_, fault, fix: link?) {
             block = TextBlock(fields: [.init(key: "fault", value: fault), .init(key: "link", value: link.absoluteString)])
         } catch {
             block = TextBlock(fields: [.init(key: "fault", value: (error as? SpotError)?.reason ?? error.localizedDescription)])

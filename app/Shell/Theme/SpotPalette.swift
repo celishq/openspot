@@ -18,6 +18,7 @@ final class SpotPalette: Sendable {
     let backdropTint: SpotColor
     let cardShadow: SpotColor
     let attachmentFace: SpotColor
+    let attachmentBadgeFace: SpotColor
     let attachmentTileTop: SpotColor
     let attachmentTileBottom: SpotColor
     let attachmentTileInk: SpotColor
@@ -47,6 +48,7 @@ final class SpotPalette: Sendable {
         backdropTint = color(\.backdropTint)
         cardShadow = color(\.cardShadow)
         attachmentFace = color(\.attachmentFace)
+        attachmentBadgeFace = color(\.attachmentBadgeFace)
         attachmentTileTop = color(\.attachmentTileTop)
         attachmentTileBottom = color(\.attachmentTileBottom)
         attachmentTileInk = color(\.attachmentTileInk)

@@ -1,9 +1,10 @@
 import Foundation
 
-struct ReadRefusal: LocalizedError, Equatable {
+struct ReadRefusal: Equatable {
     let reader: String
+    let access: MacAccess
 
-    var errorDescription: String? {
-        "Openspot can't read \(reader). Allow it in Openspot's settings."
+    var error: SpotError {
+        .failed(1, "Openspot can't read \(reader). Allow it in Openspot's settings.", fix: access.pane)
     }
 }

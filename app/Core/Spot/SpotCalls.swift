@@ -42,6 +42,7 @@ struct SpotCalls {
     func restore(isConfirmed: Bool) -> CommandAPI.Work {
         { [places, app] in
             do {
+                await places.refreshStores(now: RunClock().now())
                 let answer = try await places.lock.restore(to: places.spots.url, isConfirmed: isConfirmed)
                 await app?.spotsChanged()
                 return answer

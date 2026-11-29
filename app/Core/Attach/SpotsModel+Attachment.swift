@@ -45,10 +45,10 @@ extension SpotsModel {
         settle(held.reduce(attachments) { filled($0, with: $1.value, of: $1.id) }, motion: .fade)
     }
 
-    func failAttachment(_ text: String, of id: String) {
+    func failAttachment(_ failure: Failure, of id: String) {
         guard entry(id)?.spot.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, text, look: entry(id)?.spot.attachmentLook)
+        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(id))), look: entry(id)?.spot.attachmentLook)
         settle(next, motion: .fade)
     }
 
@@ -61,8 +61,8 @@ extension SpotsModel {
     func endAttachment(of id: String, _ end: ScriptCall.End) {
         guard let chip = attachments.chips.first(where: { $0.source == id }), chip.isLoading else { return }
         switch end {
-        case .failed(SpotError.timedOut): failAttachment(chip.appName.map { "\($0) didn't answer" } ?? "No answer", of: id)
-        case .failed: failAttachment(sheets[id]?.failure ?? "", of: id)
+        case .failed(SpotError.timedOut): failAttachment(Failure(chip.appName.map { "\($0) didn't answer" } ?? "No answer"), of: id)
+        case .failed(let error): failAttachment(Failure(sheets[id]?.failure ?? "", error: error), of: id)
         case .ended: mark(id, .empty(chip.appName.map { "Nothing to attach from \($0)" } ?? "Nothing to attach"))
         case .stopped: break
         }
@@ -95,10 +95,6 @@ extension SpotsModel {
     func openSourceSettings() -> Bool {
         guard attachments.isOn, openSheetID == nil, let source = attachments.selectedChip?.source else { return false }
         return openSettings(at: .spotOf(source))
-    }
-
-    var isChipRefused: Bool {
-        if case .failed = attachments.selectedChip?.state { true } else { false }
     }
 
     private func mark(_ id: String, _ state: AttachmentChip.State) {
@@ -151,7 +147,7 @@ extension SpotsModel {
                 guard attachments.selectedChip?.source == chip.source else { return }
                 switch whole {
                 case .success(let whole): hand(whole, to: entry.spot.id, by: offer)
-                case .failure(let error): mark(chip.source, .failed((error as? SpotError)?.reason ?? error.localizedDescription))
+                case .failure(let error): failAttachment(Failure((error as? SpotError)?.reason ?? error.localizedDescription), of: chip.source)
                 }
             }
         }
@@ -197,7 +193,7 @@ extension SpotsModel {
     var attachmentHint: String? {
         guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return nil }
         guard attachments.isOn else { return attachments.layout.isQuiet ? "⇥ Attach" : nil }
-        let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" } ?? (isChipRefused ? "⏎ Allow" : nil)
+        let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" }
         return [run, "⇥ Next", "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
     }
 
@@ -216,8 +212,11 @@ extension SpotsModel {
     }
 
     func attachmentRows() -> [Entry] {
-        guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let text = query.trimmingCharacters(in: .whitespaces)
+        if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.source) {
+            return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: "", picture: .symbol("gearshape")), role: .fix)]
+        }
+        guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
         return commands.chipActions(of: value, matching: search, limit: Self.chipActionLimit).compactMap { row in
             entry(row.spot).map { Entry(spot: $0.spot, item: SpotItem(title: row.action.title, run: row.action.name, picture: Icon(text: row.action.icon)), role: .action, detail: row.action.detail) }
@@ -225,6 +224,11 @@ extension SpotsModel {
     }
 
     static let chipActionLimit = 5
+
+    func runChipFix() {
+        guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }
+        run(fix)
+    }
 
     func spreadAttachment() {
         attachmentWatch?.cancel()

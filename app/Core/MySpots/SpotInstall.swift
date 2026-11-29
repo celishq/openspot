@@ -17,8 +17,8 @@ public struct SpotInstall: Equatable, Sendable {
         one.id == other.id && one.source == other.source && one.origin == other.origin && one.expecting == other.expecting && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config
     }
 
-    public func review() throws -> ReviewSpot {
-        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core)
+    public func review(lacksTools: Bool = false) throws -> ReviewSpot {
+        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools)
     }
 
     public func clashes() -> Bool {
@@ -48,7 +48,7 @@ public struct SpotInstall: Equatable, Sendable {
     private func free() -> String {
         let base = SpotID(path: target).name
         let taken = { (name: String) in ([spots] + (core.map { [$0] } ?? [])).contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } }
-        return (2...).lazy.map { SpotID("\(base)-\($0)").folderName }.first { !taken($0) } ?? base
+        return SpotID(SpotID.free(after: base) { taken(SpotID($0).folderName) }).folderName
     }
 
     private func leaveOffGrid(_ folder: String) throws {
