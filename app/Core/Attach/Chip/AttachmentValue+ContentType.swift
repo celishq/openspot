@@ -18,6 +18,22 @@ extension AttachmentValue {
 
         private static let files: Set<ContentType> = [.image, .video, .audio, .folder, .spot]
 
+        private static let endings: [ContentType: Set<String>] = [
+            .image: ["png", "jpg", "jpeg", "gif", "heic", "tiff", "webp", "bmp"],
+            .video: ["mov", "mp4", "m4v"],
+            .audio: ["mp3", "m4a", "wav", "aif", "aiff", "flac", "aac", "ogg", "opus", "caf"],
+        ]
+
+        public var endings: Set<String> {
+            Self.endings[self] ?? []
+        }
+
+        public init?(ofPath path: String) {
+            let ending = (path as NSString).pathExtension.lowercased()
+            guard let type = Self.endings.first(where: { $0.value.contains(ending) })?.key else { return nil }
+            self = type
+        }
+
         init(of payload: Payload) {
             switch payload {
             case .url: self = .link
@@ -29,13 +45,9 @@ extension AttachmentValue {
         }
 
         private init(path: String, kind: FileKinds.Kind?) {
-            let ending = (path as NSString).pathExtension.lowercased()
-            self = if ending == "spot" { .spot }
+            self = if (path as NSString).pathExtension.lowercased() == "spot" { .spot }
                 else if kind == .folder { .folder }
-                else if Peek.pictureKinds.contains(ending) { .image }
-                else if Icon.videos.contains(ending) { .video }
-                else if AttachmentDetails.audioKinds.contains(ending) { .audio }
-                else { .file }
+                else { Self(ofPath: path) ?? .file }
         }
 
         var kind: Kind {

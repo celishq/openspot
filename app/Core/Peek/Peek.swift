@@ -15,7 +15,6 @@ public struct Peek: Equatable, Sendable {
     static let words = Set((kinds + [.box]).map(\.word))
     public static let variants: Set<Style.Variant> = [.peek]
     static let textLimit = 2000
-    static let pictureKinds: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tiff", "webp", "bmp"]
 
     public let run: String
     public let look: Look
@@ -32,8 +31,11 @@ public struct Peek: Equatable, Sendable {
         } else if let color = item.color {
             look = .color(color)
         } else if let file = value("text") == nil ? item.file : nil {
-            let kind = (file as NSString).pathExtension.lowercased()
-            look = Self.pictureKinds.contains(kind) ? .picture(file) : Icon.videos.contains(kind) ? .video(file) : .file(file)
+            look = switch AttachmentValue.ContentType(ofPath: file) {
+            case .image: .picture(file)
+            case .video: .video(file)
+            default: .file(file)
+            }
         } else if let text = value("text") {
             look = .text(String(text.prefix(Self.textLimit)))
         } else {

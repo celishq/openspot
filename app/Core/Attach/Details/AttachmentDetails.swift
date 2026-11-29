@@ -2,7 +2,6 @@ import Foundation
 
 public struct AttachmentDetails: Hashable, Sendable {
     static let excerptLimit = 280
-    static let audioKinds: Set<String> = ["mp3", "m4a", "wav", "aif", "aiff", "flac", "aac", "ogg", "opus", "caf"]
     static let audioSymbol = "waveform"
     static let emptySymbol = "tray"
     static let failedSymbol = "exclamationmark.triangle"
@@ -80,7 +79,7 @@ public struct AttachmentDetails: Hashable, Sendable {
     private static func picture(of value: AttachmentValue) -> String? {
         if let thumbnail = value.copy?.thumbnail { return thumbnail.path }
         guard case .files(let files) = value.payload, let path = files.paths.first, value.copy == nil else { return nil }
-        return audioKinds.contains((path as NSString).pathExtension.lowercased()) ? audioSymbol : path
+        return AttachmentValue.ContentType(ofPath: path) == .audio ? audioSymbol : path
     }
 
     private static func blocks(text: String, caption: String, symbol: String, picture: String?, wraps: Bool = false) -> [TextBlock] {
