@@ -77,9 +77,9 @@ actor FakeRunningApp: RunningApp {
         opened.append((["settings"] + (place.map { ["at", $0.place] } ?? [])).joined(separator: " "))
     }
 
-    func open(_ id: String, query: String?) -> Bool {
-        opened.append((["open", id] + (query.map { ["query", $0] } ?? [])).joined(separator: " "))
-        return id != "gone"
+    func open(_ page: FlowSheet) -> Bool {
+        opened.append((["open", page.spot] + (page.query.map { ["query", $0] } ?? [])).joined(separator: " "))
+        return page.spot != "gone"
     }
 
     func push(_ id: String, route: String?, title: String?, replace: Bool) -> Bool {
