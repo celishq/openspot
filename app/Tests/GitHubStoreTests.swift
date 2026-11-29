@@ -82,6 +82,16 @@ final class GitHubStoreTests: XCTestCase {
         XCTAssertEqual(GitHubLink.readings(of: "celishq/openspot").first?.summary, "celishq/openspot · default branch")
     }
 
+    func testAFolderNarrowsALinkWithinItsOwnFolder() throws {
+        let repo = try XCTUnwrap(GitHubLink.readings(of: "celishq/openspot").first)
+        let branch = try XCTUnwrap(GitHubLink.readings(of: "github.com/celishq/openspot/tree/main/examples").first)
+
+        XCTAssertEqual(repo.narrowed(to: " /examples/ "), GitHubLink(owner: "celishq", repo: "openspot", path: "examples"))
+        XCTAssertEqual(repo.narrowed(to: ""), repo)
+        XCTAssertEqual(branch.narrowed(to: "clock.spot/clock.sh"), GitHubLink(owner: "celishq", repo: "openspot", ref: "main", path: "examples/clock.spot"))
+        XCTAssertEqual(GitHubLink.readings(of: repo.narrowed(to: "examples").text).first?.path, "examples")
+    }
+
     func testAnUnknownBranchIsRefusedWithItsReasonFromTheWindow() async throws {
         branch("nope", at: nil)
         let store = Store(places: places)

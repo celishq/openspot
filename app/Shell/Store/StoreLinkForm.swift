@@ -6,6 +6,7 @@ struct StoreLinkForm: View {
     @Binding var isShown: Bool
     let back: () -> Void
     @State private var link: String
+    @State private var folder = ""
     @State private var reading: GitHubLink?
     @State private var isFetching = false
     @State private var failure: String?
@@ -19,8 +20,12 @@ struct StoreLinkForm: View {
     }
 
     var body: some View {
-        StoreSheet(title: "Add a GitHub repository", line: "Openspot lists each .spot folder of the repository, or of the folder the link names, and checks it for a new commit once an hour.") {
+        StoreSheet(title: "Add a GitHub repository", line: "Openspot lists each .spot folder of the repository, or only those in the folder you give, and checks it for a new commit once an hour.") {
             TextField("github.com/celishq/openspot/tree/main/examples", text: Binding(get: { link }, set: { read($0) }))
+                .textFieldStyle(.roundedBorder)
+                .disabled(isFetching)
+                .onSubmit(add)
+            TextField("Folder in it, such as examples (optional)", text: Binding(get: { folder }, set: { narrow($0) }))
                 .textFieldStyle(.roundedBorder)
                 .disabled(isFetching)
                 .onSubmit(add)
@@ -61,16 +66,25 @@ struct StoreLinkForm: View {
 
     private func read(_ text: String) {
         link = text
-        let next = GitHubLink.readings(of: text).first
+        update()
+    }
+
+    private func narrow(_ text: String) {
+        folder = text
+        update()
+    }
+
+    private func update() {
+        let next = GitHubLink.readings(of: link).first?.narrowed(to: folder)
         if next != reading { reading = next }
         if failure != nil { failure = nil }
     }
 
     private func add() {
-        guard reading != nil, !isFetching else { return }
+        guard let reading, !isFetching else { return }
         isFetching = true
         failure = nil
-        let text = link
+        let text = reading.text
         Task {
             failure = await store.addSource(text)
             isFetching = false

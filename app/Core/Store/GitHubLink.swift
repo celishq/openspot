@@ -73,6 +73,11 @@ public struct GitHubLink: Hashable, Sendable {
         "\(owner)/\(repo)" + (ref.map { "@\($0)" } ?? "") + (path.isEmpty ? "" : ":\(path)")
     }
 
+    public func narrowed(to folder: String) -> GitHubLink {
+        let parts = (path + "/" + folder.trimmingCharacters(in: .whitespacesAndNewlines)).split(separator: "/").map(String.init)
+        return GitHubLink(owner: owner, repo: repo, ref: ref, path: Self.path(parts))
+    }
+
     public var summary: String {
         (["\(owner)/\(repo)"] + (path.isEmpty ? [] : [path]) + [ref.map { "branch \($0)" } ?? "default branch"]).joined(separator: " · ")
     }
