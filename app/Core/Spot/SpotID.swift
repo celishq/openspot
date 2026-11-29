@@ -24,6 +24,10 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
         script == name ? name : "\(name)/\(script)"
     }
 
+    static func free(after base: String, isTaken: (String) -> Bool) -> String {
+        (2...).lazy.map { "\(base)-\($0)" }.first { !isTaken($0) } ?? base
+    }
+
     public var folderName: String {
         name + "." + SpotPackage.fileExtension
     }

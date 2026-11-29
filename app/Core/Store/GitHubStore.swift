@@ -153,12 +153,7 @@ public struct GitHubStore: Hashable, Sendable {
         var taken = Set<String>()
         for spot in spots {
             let stem = SpotID(path: spot.lastPathComponent).name
-            var name = stem
-            var number = 2
-            while taken.contains(name) {
-                name = "\(stem)-\(number)"
-                number += 1
-            }
+            let name = taken.contains(stem) ? SpotID.free(after: stem, isTaken: taken.contains) : stem
             taken.insert(name)
             let target = kept.appendingPathComponent(SpotID(path: name).folderName, isDirectory: true)
             try FileManager.default.moveItem(at: spot, to: target)

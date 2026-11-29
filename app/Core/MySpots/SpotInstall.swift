@@ -48,7 +48,7 @@ public struct SpotInstall: Equatable, Sendable {
     private func free() -> String {
         let base = SpotID(path: target).name
         let taken = { (name: String) in ([spots] + (core.map { [$0] } ?? [])).contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } }
-        return (2...).lazy.map { SpotID("\(base)-\($0)").folderName }.first { !taken($0) } ?? base
+        return SpotID(SpotID.free(after: base) { taken(SpotID($0).folderName) }).folderName
     }
 
     private func leaveOffGrid(_ folder: String) throws {
