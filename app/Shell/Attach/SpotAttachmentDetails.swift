@@ -18,7 +18,7 @@ struct SpotAttachmentDetails: View {
                 }
             }
             .morph(isOpen ? 1 : 0, opacity: { SheetMorph.contentOpacity(at: $0, isOpen: isOpen) })
-            .padding(.horizontal, SpotTokens.padding + SpotTokens.glyphInset)
+            .padding(.horizontal, SpotTokens.padding)
             .padding(.top, SpotTokens.detailsTop)
             .padding(.bottom, SpotTokens.detailsFoot)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
