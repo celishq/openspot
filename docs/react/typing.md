@@ -70,6 +70,10 @@ A command word starts with a letter, and holds only letters, digits, `-` and `_`
 [your first spot](../first-spot.md) finds `:3000` when you type `node`, with no regular expression and no `search`
 script.
 
+A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
+spot whose items the person makes, with a [new item button](../reference/blocks.md#kinds-of-block), show above
+the rest, and the rows of Openspot's own Settings show last.
+
 Your answers show first. `answers = "last"` at the top of `spot.toml` puts them under the others.
 
 ## The keys

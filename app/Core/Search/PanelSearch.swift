@@ -27,12 +27,11 @@ struct PanelSearch: Sendable {
     private(set) var rankedCount = 0
     private(set) var indexBuilds = 0
 
-    mutating func matching(_ query: SearchQuery, in lists: [ItemList], appLists: Int = 0, unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    mutating func matching(_ query: SearchQuery, in lists: [ItemList], groups: [Int] = [], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         rankedCount = 0
         let last = kept
         kept = []
         let held = shown.query.isEmpty || !query.text.hasPrefix(shown.query) ? [] : shown.rows
-        let firstApp = lists.count - appLists
         let found = lists.enumerated()
             .flatMap { index, list in
                 let before = last.indices.contains(index) ? last[index] : nil
@@ -48,11 +47,12 @@ struct PanelSearch: Sendable {
                 let room = count - staying.count
                 let rest = places.isEmpty ? matches : matches.filter { places[$0.offset] == nil }
                 let fresh = room > 0 ? SearchQuery.best(rest, count: room) : []
-                return (staying + fresh).map { (list: index, match: $0, group: index < firstApp ? 0 : 1, place: places[$0.offset] ?? .max) }
+                return (staying + fresh).map { (list: index, match: $0, group: groups.indices.contains(index) ? groups[index] : 0, place: places[$0.offset] ?? .max) }
             }
             .sorted { first, second in
                 let one = first.match, two = second.match
-                return (first.group, first.place, one.rank, -one.weight, first.list, one.offset) < (second.group, second.place, two.rank, -two.weight, second.list, two.offset)
+                let lead = (SearchQuery.depth(of: one.rank), first.group, first.place), next = (SearchQuery.depth(of: two.rank), second.group, second.place)
+                return lead != next ? lead < next : (one.rank, -one.weight, first.list, one.offset) < (two.rank, -two.weight, second.list, two.offset)
             }
             .prefix(limit)
             .map { (list: $0.list, offset: $0.match.offset, item: lists[$0.list].all[$0.match.offset]) }

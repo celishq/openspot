@@ -201,16 +201,22 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(found("", in: [list(["Docs"]), list(["Apps"])]), ["Docs", "Apps"])
     }
 
-    func testAMatchOfThePersonsListsBeatsABetterMatchOfTheAppsOwnList() {
-        let lists = [list(["Openspot: github"]), list(["Open"])]
+    func testATitleMatchOfThePersonsListBeatsABetterTitleMatchOfALaterGroup() {
+        let lists = [list(["Openspot"]), list(["Openspot: github"]), list(["Open"])]
 
-        XCTAssertEqual(SearchQuery(text: "open").matching(in: lists, appLists: 1).map(\.item.title), ["Openspot: github", "Open"])
+        XCTAssertEqual(SearchQuery(text: "open").matching(in: lists, groups: [1, 0, 2]).map(\.item.title), ["Openspot: github", "Openspot", "Open"])
+    }
+
+    func testATitleMatchOfALaterGroupBeatsADetailsMatchOfThePersonsList() {
+        let lists = [ItemList(items: [item("GitHub", subtitle: "openspot.ai")]), list(["Openspot"])]
+
+        XCTAssertEqual(SearchQuery(text: "openspot").matching(in: lists, groups: [0, 1]).map(\.item.title), ["Openspot", "GitHub"])
     }
 
     func testTypingOnKeepsTheOrderOfTheRowsOnScreen() {
         var search = PanelSearch()
         let lists = [list(["Openspot: github"]), list(["Open Openspot", "Open a fix", "Open"])]
-        let shown = { (text: String) in search.matching(SearchQuery(text: text), in: lists, appLists: 1, unpickedLimit: 2).map(\.item.title) }
+        let shown = { (text: String) in search.matching(SearchQuery(text: text), in: lists, groups: [0, 2], unpickedLimit: 2).map(\.item.title) }
 
         XCTAssertEqual(shown("ope"), ["Openspot: github", "Open Openspot", "Open a fix"])
         XCTAssertEqual(shown("open"), ["Openspot: github", "Open Openspot", "Open a fix"])

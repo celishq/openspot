@@ -10,6 +10,7 @@ extension SpotsModel {
     struct SearchAsk {
         let query: SearchQuery
         let lists: [ItemList]
+        let groups: [Int]
         let search: PanelSearch
         let limit: Int
         let answers: [Entry]
@@ -19,7 +20,7 @@ extension SpotsModel {
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: lists, appLists: 1, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: lists, groups: groups, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
@@ -65,6 +66,7 @@ extension SpotsModel {
         let ask = SearchAsk(
             query: runs.search(of: text),
             lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [settingsBook.searchRows],
+            groups: [1] + sources.map { $0.spot.newAction == nil ? 1 : 0 } + [2],
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),

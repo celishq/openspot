@@ -52,9 +52,9 @@ public struct SearchQuery: Equatable, Sendable {
         return next.forms.allSatisfy { form in forms.contains { form.hasPrefix($0) } }
     }
 
-    public func matching(in lists: [ItemList], appLists: Int = 0, unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
+    public func matching(in lists: [ItemList], groups: [Int] = [], unpickedLimit: Int = .max, limit: Int = .max) -> [(list: Int, item: SpotItem)] {
         var search = PanelSearch()
-        return search.matching(self, in: lists, appLists: appLists, unpickedLimit: unpickedLimit, limit: limit)
+        return search.matching(self, in: lists, groups: groups, unpickedLimit: unpickedLimit, limit: limit)
     }
 
     typealias Ranked = (rank: Int, weight: Double, offset: Int)
@@ -78,6 +78,12 @@ public struct SearchQuery: Equatable, Sendable {
         }
         return kept
     }
+
+    static func depth(of rank: Int) -> Int {
+        rank / 2 < keywordRank ? 0 : 1
+    }
+
+    private static let keywordRank = 5
 
     private func match(_ item: FoldedItem) -> Int? {
         guard !typed.words.isEmpty else { return 0 }
@@ -107,7 +113,7 @@ public struct SearchQuery: Equatable, Sendable {
         if inTitle == .wordStart { return 2 }
         if title.spellsAtWordStarts(word) || title.spellsAcrossGaps(word) { return 3 }
         if inTitle == .inside { return 4 }
-        if keywords.contains(where: { $0.letters.starts(with: word) }) { return 5 }
+        if keywords.contains(where: { $0.letters.starts(with: word) }) { return keywordRank }
         switch subtitle?.place(of: word) {
         case .wordStart: return 6
         case .inside: return 7
