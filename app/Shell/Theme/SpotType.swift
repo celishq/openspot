@@ -38,6 +38,10 @@ enum SpotType {
         Faces.font(part, of: faces.sizes)
     }
 
+    static func toastMark(_ side: CGFloat) -> Font {
+        Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
+    }
+
     static var titleSize: CGFloat { faces.sizes.title }
     static var detailSize: CGFloat { faces.sizes.detail }
     static var title: Font { faces.title }

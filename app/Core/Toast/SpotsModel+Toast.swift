@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func toast(_ note: ToastNote, of spot: String = "") {
-        toasts.add(note, spot: spot, press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey)
+        toasts.add(note, spot: spot, mark: ToastMark(of: note, from: entry(spot)?.spot), press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey)
         host.toast(note, of: spot)
     }
 

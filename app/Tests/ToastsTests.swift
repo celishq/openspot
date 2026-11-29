@@ -15,7 +15,7 @@ final class ToastsTests: XCTestCase {
     }
 
     private var front: String? {
-        toasts.isShown ? toasts.front?.words : nil
+        toasts.isShown ? toasts.front?.note.words : nil
     }
 
     private func show(_ words: String, kind: ToastKind = .confirm, spot: String = "", press: (@MainActor @Sendable () -> Void)? = nil) async throws {
@@ -38,7 +38,7 @@ final class ToastsTests: XCTestCase {
 
         try await show("b")
 
-        XCTAssertEqual(toasts.front?.words, "b")
+        XCTAssertEqual(toasts.front?.note.words, "b")
         XCTAssertEqual(toasts.count, 2)
         XCTAssertEqual(window.fronts, 1)
     }
@@ -67,7 +67,7 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(front, "\(Toasts.limit)")
         XCTAssertEqual(toasts.queue.count, Toasts.limit)
         XCTAssertEqual(toasts.count, Toasts.limit)
-        XCTAssertFalse(toasts.queue.contains { $0.words == "0" })
+        XCTAssertFalse(toasts.queue.contains { $0.note.words == "0" })
     }
 
     func testANewToastCutsInWithNoFade() async throws {
@@ -76,7 +76,7 @@ final class ToastsTests: XCTestCase {
         toasts.add("b")
 
         XCTAssertTrue(toasts.isShown)
-        XCTAssertEqual(toasts.front?.words, "b")
+        XCTAssertEqual(toasts.front?.note.words, "b")
     }
 
     func testAWorkToastGivesWayToTheNextToastOfItsSpot() async throws {
@@ -98,7 +98,7 @@ final class ToastsTests: XCTestCase {
 
         toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
 
-        XCTAssertEqual(toasts.queue.map(\.words), ["other", "Uploaded"])
+        XCTAssertEqual(toasts.queue.map(\.note.words), ["other", "Uploaded"])
         try await pass(1, sleeps: 1, due: 1)
         try await wait("the upload steps in", until: { front == "Uploaded" })
         try await pass(5, sleeps: 1, due: 5)
@@ -151,7 +151,7 @@ final class ToastsTests: XCTestCase {
         toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
 
         try await wait("the new upload shows", until: { front == "Uploaded" })
-        XCTAssertEqual(toasts.queue.map(\.words), ["Uploaded"])
+        XCTAssertEqual(toasts.queue.map(\.note.words), ["Uploaded"])
         try await wait("only its own time runs, no fade", until: { clock.sleepCount == 1 && clock.isSleeping(for: 5) })
         XCTAssertEqual(window.putAways, 0)
     }
@@ -216,15 +216,23 @@ final class ToastsTests: XCTestCase {
 
         toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .unhide(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
 
-        XCTAssertEqual(toasts.queue.first?.words, "Openspot is hidden from the search. Press `\(key.label)` to undo it.")
+        XCTAssertEqual(toasts.queue.first?.lines.detail, "Press `\(key.label)` to undo it.")
+    }
+
+    func testAToastKeepsItsMarkAndItsCopyToo() {
+        toasts.add(ToastNote(words: "Saved"), mark: .icon(.symbol("tray")))
+
+        XCTAssertEqual(toasts.queue.first?.mark, .icon(.symbol("tray")))
+        XCTAssertEqual(toasts.queue.first?.copy.mark, .icon(.symbol("tray")))
+        XCTAssertEqual(window.measured.last?.mark, .icon(.symbol("tray")))
     }
 
     func testTheFixKeyPassesToTheNewestToastWithAFix() async throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
         var fixes: [String] = []
-        toasts.add(.failure("first"), press: { fixes.append("first") }, fixKey: key)
-        toasts.add(.failure("second"), press: { fixes.append("second") }, fixKey: key)
-        XCTAssertEqual(toasts.queue.first?.words, "second Press `\(key.label)` to fix it.")
+        toasts.add(.failure("first", fix: .settings(.general)), press: { fixes.append("first") }, fixKey: key)
+        toasts.add(.failure("second", fix: .settings(.general)), press: { fixes.append("second") }, fixKey: key)
+        XCTAssertEqual(toasts.queue.first?.lines, ToastLines("second", detail: "Press `\(key.label)` to fix it."))
 
         window.fixPress?()
         window.fixPress?()
@@ -242,7 +250,7 @@ final class ToastsTests: XCTestCase {
     func testAToastThatCoversAFailureTakesItsFixKeyUntilItLeaves() async throws {
         let key = try XCTUnwrap(Shortcut(text: "cmd+shift+f"))
         var fixes = 0
-        toasts.add(.failure("failed"), press: { fixes += 1 }, fixKey: key)
+        toasts.add(.failure("failed", fix: .settings(.general)), press: { fixes += 1 }, fixKey: key)
         try await wait("the failure shows", until: { front?.hasPrefix("failed") == true })
         XCTAssertNotNil(window.fixPress)
 

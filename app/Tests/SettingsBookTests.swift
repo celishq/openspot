@@ -294,7 +294,7 @@ final class SettingsBookTests: PanelCase {
         await book.keep(secret: "abc", of: try row("weather/token"))
         await book.keep(secret: "tok-123456", of: try row("weather/token"))
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), ["Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), ["Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."])
         XCTAssertEqual(try model.files.secrets.read()["weather"]?["token"], "tok-123456")
         XCTAssertEqual(try row("weather/token").value, SettingRow.secretValue)
     }
@@ -342,7 +342,7 @@ final class SettingsBookTests: PanelCase {
         await book.delete(theme: copy.id)
 
         XCTAssertFalse(book.looks.contains { $0.id == copy.id })
-        XCTAssertEqual(model.toasts.queue.last?.words, "Moved the theme \(copy.id) to the Trash, and switched to the theme Openspot.")
+        XCTAssertEqual(model.toasts.queue.last?.note.words, "Moved the theme \(copy.id) to the Trash, and switched to the theme Openspot.")
     }
 
     func testAThemePromptAsksForTheWordsOverTheThemeInUse() async throws {
@@ -369,7 +369,7 @@ final class SettingsBookTests: PanelCase {
 
         await book.use(theme: "Gone")
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), ["There is no theme named Gone. Run `openspot theme list` to see each one."])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), ["There is no theme named Gone. Run `openspot theme list` to see each one."])
         XCTAssertFalse(book.looks.isEmpty)
     }
 
@@ -417,7 +417,7 @@ final class SettingsBookTests: PanelCase {
 
         await book.makeAccount(handle: "T")
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), [AccountHandle.rule])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), [AccountHandle.rule])
         XCTAssertNil(try model.files.account.key())
     }
 

@@ -34,7 +34,7 @@ public struct SpotFile: Equatable, Sendable {
         if let action = manifest.actions.first(where: { !isApp && $0.appKey != nil }) {
             throw SpotError.fault("\(name) has an unknown key in \(action.section): \(action.appKey ?? "")")
         }
-        let icon = Icon(text: manifest.icon).map { Self.placed($0, beside: url) }
+        let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let uses = try SpotUse.set(manifest.uses, of: name)
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
@@ -143,15 +143,7 @@ public struct SpotFile: Equatable, Sendable {
         return try? FileManager.default.attributesOfItem(atPath: view)[.modificationDate] as? Date
     }
 
-    private static func placed(_ icon: Icon, beside url: URL) -> Icon {
-        switch icon {
-        case .file(let path): .file(Self.path(path, beside: url))
-        case .image(let path): .image(Self.path(path, beside: url))
-        case .symbol, .glyph, .color: icon
-        }
-    }
-
-    private static func path(_ text: String, beside url: URL) -> String {
+    static func path(_ text: String, beside url: URL) -> String {
         text.hasPrefix("/") || WebPictures.isWeb(text) ? text : url.deletingLastPathComponent().appendingPathComponent(text).path
     }
 
