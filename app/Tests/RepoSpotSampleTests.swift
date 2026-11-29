@@ -22,6 +22,16 @@ final class RepoSpotSampleTests: XCTestCase {
         XCTAssertEqual(missing.sorted(), [])
     }
 
+    func testEachSpotFolderListsInAStore() throws {
+        let unlisted = try folders.flatMap { folder in
+            let listed = Set(StoreSource(url: folder).spots().map(\.id))
+            return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "spot" && !listed.contains($0.deletingPathExtension().lastPathComponent) }.map(\.lastPathComponent)
+        }
+
+        XCTAssertEqual(unlisted, [], "Name the main script of each such spot after its folder.")
+    }
+
     func testEachKeptSampleIsWhatItsScriptPrints() async throws {
         let root = folders[0].deletingLastPathComponent()
         let spots = try folders.flatMap { try SpotsFolder(url: $0).scan().files.compactMap(\.spots.first) }
