@@ -144,6 +144,15 @@ title=Name
 value=\($v.title | esc)"'
 }
 
+# Keeps the link of the call as a new one, and selects it.
+keep_link() {
+  keep_values=$(checked) || exit 1
+  keep_id=$(uuidgen)
+  load | jq -c --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
+  fetch_missing "$keep_values" >/dev/null 2>&1 </dev/null
+  openspot select "$keep_id"
+}
+
 prepare
 
 item=$(value item)
@@ -168,12 +177,7 @@ case "$1" in
         end' "$data" --args "$@"
     ;;
   add)
-    # Keeps the link that was handed to it, named by its title, or by the link when it has none.
-    values=$(checked) || exit 1
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --argjson v "$values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
-    fetch_missing "$values" >/dev/null 2>&1 </dev/null
-    openspot select "$id"
+    keep_link
     ;;
   new)
     # Asks with its own form, filled with what the call gave, until the form sends a link.
@@ -181,11 +185,7 @@ case "$1" in
       form "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
       exit 0
     fi
-    id=$(uuidgen)
-    values=$(checked) || exit 1
-    load | jq -c --arg id "$id" --argjson v "$values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
-    fetch_missing "$values" >/dev/null 2>&1 </dev/null
-    openspot select "$id"
+    keep_link
     ;;
   edit)
     if [ -z "$(value input.title)$(value input.url)" ]; then

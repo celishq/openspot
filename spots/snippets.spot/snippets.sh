@@ -41,6 +41,13 @@ first_line() {
   printf '%s' "$1" | sed -n '/[^[:space:]]/{s/^[[:space:]]*//;p;q;}' | cut -c 1-40
 }
 
+# Keeps the text as a new snippet under the title, and selects it.
+keep_snippet() {
+  keep_id=$(uuidgen)
+  load | jq -c --arg id "$keep_id" --arg title "$1" --arg content "$2" '. + [{id: $id, title: $title, content: $content}]' | store
+  openspot select "$keep_id"
+}
+
 item=$(value item)
 
 case "$1" in
@@ -62,18 +69,14 @@ case "$1" in
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --arg title "$title" --arg content "${text%x}" '. + [{id: $id, title: $title, content: $content}]' | store
-    openspot select "$id"
+    keep_snippet "$title" "${text%x}"
     ;;
   save)
     # Keeps the text that was handed to it, named by its first line.
     text=$(value input.text; printf x)
     title=$(first_line "${text%x}")
     [ -n "$title" ] || exit 0
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --arg title "$title" --arg content "${text%x}" '. + [{id: $id, title: $title, content: $content}]' | store
-    openspot select "$id"
+    keep_snippet "$title" "${text%x}"
     ;;
   edit)
     title=$(value input.title)
