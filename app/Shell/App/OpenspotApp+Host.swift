@@ -51,6 +51,10 @@ extension OpenspotApp: SpotsHost {
         windows.float(entry, followsDrag: followsDrag)
     }
 
+    func hang(_ entry: SpotsModel.Entry) {
+        windows.float(entry, followsDrag: false, under: menuBar?.frame(of: entry.id))
+    }
+
     func land(_ id: String) {
         windows.land(id)
     }

@@ -45,7 +45,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
     )
     private(set) lazy var windows = DetachedWindows(model: model)
-    private var menuBar: SpotMenuBar?
+    private(set) var menuBar: SpotMenuBar?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS

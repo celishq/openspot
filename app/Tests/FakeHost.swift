@@ -157,6 +157,12 @@ final class FakeHost: SpotsHost {
         floatsFollowingDrag.append(followsDrag)
     }
 
+    var hangs: [String] = []
+
+    func hang(_ entry: SpotsModel.Entry) {
+        hangs.append(entry.id)
+    }
+
     func land(_ id: String) {
         landings.append(id)
     }

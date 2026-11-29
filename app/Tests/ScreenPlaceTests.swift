@@ -22,6 +22,15 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(place.origin(of: float, under: CGPoint(x: -2550, y: -280)), CGPoint(x: -2560, y: -288))
     }
 
+    func testADropdownHangsUnderItsMenuBarItemFromItsLeftEdge() {
+        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 200), under: item), CGPoint(x: 1000, y: 733))
+    }
+
+    func testADropdownNearTheEdgeStaysWholeOnTheScreenOfItsItem() {
+        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 200), under: CGRect(x: 1450, y: 938, width: 33, height: 29)), CGPoint(x: 1207, y: 733))
+        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 900), under: item), CGPoint(x: 1000, y: 86))
+    }
+
     func testAToastHangsCentredUnderTheMenuBarItemAsHighAsTheSystemHUD() {
         XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: item, window: nil, pointer: pointer), CGPoint(x: 916, y: 876))
     }

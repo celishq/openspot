@@ -2,17 +2,21 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
+        float(id, isHung: false)
+    }
+
+    func float(_ id: String, isHung: Bool) {
         guard let entry = cards.first(where: { $0.id == id }) else { return }
-        if runs.floating.contains(id), !host.isMouseDown {
+        if runs.floating.contains(id), isHung || !host.isMouseDown {
             land(id)
             return
         }
         if let sheet = sheets[id], sheet.awaitsAnswer, !runs.floating.contains(id) {
-            sheet.afterAnswer { [weak self] in self?.float(id) }
+            sheet.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
             return
         }
         runs.float(id)
-        host.float(entry, followsDrag: host.isMouseDown)
+        if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
     }
 
     func detachedPlace(of id: String) -> SheetPlace {

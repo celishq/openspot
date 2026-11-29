@@ -12,13 +12,14 @@ final class DetachedWindows {
         self.model = model
     }
 
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
+    func float(_ entry: SpotsModel.Entry, followsDrag: Bool, under item: NSRect? = nil) {
         let pointer = NSEvent.mouseLocation
         if let shown = floats[entry.id] {
+            shown.item = item
             shown.show(at: pointer, isDragging: followsDrag)
             return
         }
-        let window = SpotFloatPanel.make(model: model, id: entry.id)
+        let window = SpotFloatPanel.make(model: model, id: entry.id, under: item)
         floats[entry.id] = window
         Task { @MainActor [model] in
             let end = ContinuousClock.now + .seconds(model.runs.opening.answerPause)

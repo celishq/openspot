@@ -116,6 +116,15 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertFalse(model.handleFloatKey(ActionKey(name: "k"), in: "list"))
     }
 
+    func testTheRowUnderThePointerOfAFloatIsTheSelectedRow() async throws {
+        try await floatList()
+        let row = try XCTUnwrap(model.sheets["list"]?.list.shown.first { $0.run == "b" })
+
+        model.point(at: .floatItem("list", row))
+
+        XCTAssertEqual(model.sheets["list"]?.list.selectedItem?.run, "b")
+    }
+
     func testTheShortcutOfAnActionRunsOnTheSelectedRowOfAFloat() async throws {
         try await floatList()
 
