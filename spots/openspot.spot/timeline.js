@@ -122,7 +122,7 @@ function list(text, count, after) {
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
-      blocks.push("items=list")
+      blocks.push("items=list\nhotkeys=true")
     }
     const day = (entry.at || "").slice(0, 10)
     if (day !== last) {

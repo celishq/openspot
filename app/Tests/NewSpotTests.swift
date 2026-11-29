@@ -374,12 +374,18 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.subtitle), ["time in kyiv"])
     }
 
-    func testAPickOfMakeASpotCopiesThePromptThatBuildsTheTypedWords() async throws {
-        try await newSpot().perform("press", input: "input.item=time in kyiv\n", timeout: 60)
+    func testAPickOfMakeASpotOpensTheSheetWithTheTypedWords() async throws {
+        let spot = try newSpot()
+        let inner = tools.appendingPathComponent("openspot-inner")
+        try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: inner)
+        try fake("openspot", "[ \"$1 $2\" = 'spot open' ] && { echo \"$*\" > '\(root.path)/opened'; exit 0; }\nexec '\(inner.path)' \"$@\"")
 
-        XCTAssertEqual(effects(), ["toast \(SpotPrompt.copied)"])
-        let prompt = try saved("clipboard")
-        XCTAssertTrue(prompt.hasSuffix("<request>\ntime in kyiv\n</request>"), prompt)
+        try await spot.perform("press", input: "input.item=time in kyiv\n", timeout: 60)
+
+        XCTAssertEqual(try saved("opened"), "spot open \(spot.id)\n")
+        XCTAssertEqual(effects(), [])
+        let sheet = try await spot.answer(ScriptEntry.show.name, timeout: 60)
+        XCTAssertEqual(sheet.parts.first?.value, "time in kyiv")
     }
 
     func testAfterACopyTheNextOpenStartsEmpty() async throws {

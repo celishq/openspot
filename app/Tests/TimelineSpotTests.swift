@@ -150,6 +150,21 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
     }
 
+    func testTheListNumbersItsEntriesAndNotTheRowThatSaysItIsEmpty() async throws {
+        let empty = try await timeline.items(input: keptDays, timeout: 60)
+        var none = ItemList(items: empty.items)
+        none.take(hotkeys: empty.hotkeys)
+        XCTAssertNil(none.item(numbered: 1))
+
+        try add(.text, "older", at: Date().addingTimeInterval(-60))
+        try add(.text, "fresh")
+        let full = try await timeline.items(input: keptDays, timeout: 60)
+        var list = ItemList(items: full.items)
+        list.take(hotkeys: full.hotkeys)
+
+        XCTAssertEqual([1, 2].map { list.item(numbered: $0)?.title }, ["fresh", "older"])
+    }
+
     func testTheSheetShowsAPageAndATypedWordFindsAnEntryPastIt() async throws {
         let now = Date()
         try add(.text, "needle", at: now.addingTimeInterval(-3_600))

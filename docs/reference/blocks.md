@@ -67,7 +67,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | Kind      | Is                                     | Its own keys                                                         |
 | --------- | -------------------------------------- | -------------------------------------------------------------------- |
 | `item`    | A row of the list. A press runs `press`. | See [Items](#items).                                                |
-| `items`   | The list itself, in a frame with a layout. | none                                                             |
+| `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
 | `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |

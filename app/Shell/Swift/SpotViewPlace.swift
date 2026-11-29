@@ -14,6 +14,11 @@ struct SpotViewPlace: @MainActor Equatable {
         lhs.model === rhs.model && lhs.place == rhs.place
     }
 
+    var showsHotkeys: Bool {
+        guard case .sheet = place else { return false }
+        return model?.showsHotkeys ?? false
+    }
+
     func plays(isShown: Bool, moves: Bool) -> Bool {
         isShown && moves && (place != .card || model?.cardsPlay ?? true)
     }
