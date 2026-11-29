@@ -92,6 +92,7 @@ extension SpotsModel {
                 gesture = nil
                 landing = nil
                 carry = nil
+                resizedShelfCard = nil
                 pointerMove = nil
                 if lift.offset != .zero { lift.offset = .zero }
                 selected = 0
@@ -114,18 +115,6 @@ extension SpotsModel {
               let layout = grid.moved(index, to: cell, size: placements[index].size, in: placements),
               layout != placements else { return }
         saveLayout(layout, selecting: id)
-    }
-
-    func stepSelectedSize() {
-        guard let entry = selectedEntry, placements.indices.contains(selected) else { return }
-        let choices = sizes(of: entry)
-        let here = placements[selected]
-        let start = choices.firstIndex(of: here.size) ?? -1
-        let next = (1..<max(choices.count, 1)).lazy
-            .map { choices[(start + $0 + choices.count) % choices.count] }
-            .compactMap { self.grid.moved(self.selected, to: here.cell, size: $0, in: self.placements) }
-            .first
-        if let next { saveLayout(next, selecting: entry.id) }
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
@@ -163,7 +152,7 @@ extension SpotsModel {
     }
 
     @discardableResult
-    private func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
+    func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
         do {
             try write(.spots) { edit(&$0.arrangement) }
             return true
