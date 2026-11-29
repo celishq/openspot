@@ -18,7 +18,7 @@ public struct AttachmentStack: Equatable, Sendable {
     var isMoving = false
     private var front: FrontApp?
     private var lead: String?
-    private var rank: [String] = []
+    private var sourceOrder: [String] = []
 
     public init(fit: Int = SpotTokens.attachmentFit) {
         self.fit = fit
@@ -32,9 +32,9 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)], rank: [String] = []) {
+    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)], sourceOrder: [String] = []) {
         self.front = front
-        self.rank = rank
+        self.sourceOrder = sourceOrder
         selected = nil
         lead = nil
         spreads = false
@@ -117,8 +117,8 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     private mutating func insert(_ chip: AttachmentChip) {
-        let place = rank.firstIndex(of: chip.source) ?? rank.count
-        let index = chips.firstIndex { (rank.firstIndex(of: $0.source) ?? rank.count) > place } ?? chips.endIndex
+        let place = sourceOrder.firstIndex(of: chip.source) ?? sourceOrder.count
+        let index = chips.firstIndex { (sourceOrder.firstIndex(of: $0.source) ?? sourceOrder.count) > place } ?? chips.endIndex
         chips.insert(chip, at: index)
     }
 

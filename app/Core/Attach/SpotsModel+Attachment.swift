@@ -12,7 +12,7 @@ extension SpotsModel {
         let unread = sources.filter { $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers) }
         endSpread()
         var next = attachments
-        next.open(over: front, unread: unread.map { ($0.id, $0.spot.attachmentLook) }, rank: sources.map(\.id))
+        next.open(over: front, unread: unread.map { ($0.id, $0.spot.attachmentLook) }, sourceOrder: sources.map(\.id))
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }
