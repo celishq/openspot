@@ -48,6 +48,19 @@ final class PanelSearchTests: PanelCase {
         try await wait("the next want") { wants() == 2 }
     }
 
+    func testTheRowsOfASpotOfPersonalRowsShowAboveABetterTitleMatchOfAnotherSpot() async throws {
+        try script("apps", toml: "title = 'Apps'\n[on]\nsearch = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("links", toml: "title = 'Links'\nrows = 'personal'\n[on]\nsearch = true", "printf 'item=link\\ntitle=Openspot: github\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.query = "openspot"
+        try await wait("both rows") { self.shown.filter { $0.hasPrefix("apps") || $0.hasPrefix("links") }.count == 2 }
+
+        XCTAssertEqual(shown.filter { $0.hasPrefix("apps") || $0.hasPrefix("links") }.map { String($0.prefix(4)) }, ["link", "apps"])
+    }
+
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnTheGrid() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")

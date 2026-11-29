@@ -66,7 +66,7 @@ extension SpotsModel {
         let ask = SearchAsk(
             query: runs.search(of: text),
             lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [settingsBook.searchRows],
-            groups: [1] + sources.map { $0.spot.newAction == nil ? 1 : 0 } + [2],
+            groups: [1] + sources.map { $0.spot.triggers.isPersonal ? 0 : 1 } + [2],
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),

@@ -4,6 +4,7 @@ public struct SpotFile: Equatable, Sendable {
     public static let inlineExtension = "js"
     static let editsSpots = "spots"
     static let draft = "draft"
+    static let personalRows = "personal"
 
     public let id: String
     public let spots: [Spot]
@@ -52,7 +53,13 @@ public struct SpotFile: Equatable, Sendable {
         guard order == nil || manifest.triggers.search != nil else {
             throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
         }
-        let triggers = manifest.triggers.answering(order)
+        guard manifest.rows == nil || manifest.rows == Self.personalRows else {
+            throw SpotError.fault("\(name) has an unknown rows: \(manifest.rows ?? ""). Use rows = \"\(Self.personalRows)\"")
+        }
+        guard manifest.rows == nil || manifest.triggers.lists else {
+            throw SpotError.fault("\(name) has rows = \"\(manifest.rows ?? "")\", which needs search = true in its [on]")
+        }
+        let triggers = manifest.triggers.answering(order, isPersonal: manifest.rows == Self.personalRows)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }

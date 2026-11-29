@@ -71,8 +71,8 @@ A command word starts with a letter, and holds only letters, digits, `-` and `_`
 script.
 
 A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot whose items the person makes, with a [new item button](../reference/blocks.md#kinds-of-block), show above
-the rest, and the rows of Openspot's own Settings show last.
+spot with `rows = "personal"`, whose rows the person makes, show above the rest, and the rows of Openspot's own Settings
+show last.
 
 Your answers show first. `answers = "last"` at the top of `spot.toml` puts them under the others.
 
@@ -83,6 +83,7 @@ Your answers show first. `answers = "last"` at the top of `spot.toml` puts them 
 | `search`  | `[on]`  | `true` to add your rows, or a regular expression of the texts you answer. |
 | `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
 | `answers` | the top | `"last"` to show your answers under the others.                          |
+| `rows`    | the top | `"personal"` when the person makes your rows, such as links.             |
 
 ## Next
 

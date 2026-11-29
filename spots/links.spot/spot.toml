@@ -1,6 +1,7 @@
 icon = "link"
 detail = "Open a link"
 uses = ["network", "clipboard"]
+rows = "personal"
 
 [actions.new]
 inputs.url = { type = "text", description = "example.com or ~/Downloads" }

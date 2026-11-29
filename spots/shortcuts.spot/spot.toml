@@ -1,6 +1,7 @@
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
 uses = ["clipboard"]
+rows = "personal"
 
 [on]
 "panel.open" = true

@@ -1,6 +1,7 @@
 icon = "text.quote"
 detail = "Copy text"
 uses = ["clipboard"]
+rows = "personal"
 
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
