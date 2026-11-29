@@ -13,13 +13,15 @@ struct SpotKeyLabel: View {
     }
 
     var body: some View {
+        let shape = SpotRoundShape(radius: SpotTokens.keyLabelCorner)
         Text(words)
             .font(SpotType.action)
-            .foregroundStyle(SpotTheme.ink)
+            .modifier(SpotSecondaryText())
             .padding(.horizontal, SpotTokens.padding)
             .padding(.vertical, SpotTokens.chipPaddingY)
             .fixedSize()
-            .background(SpotTheme.highlight.opacity(SpotTheme.selectedFill), in: Capsule())
-            .contentShape(Capsule())
+            .background(SpotTheme.capFace, in: shape)
+            .overlay(shape.strokeBorder(SpotTheme.capRim, lineWidth: SpotTokens.keyLabelRim))
+            .contentShape(shape)
     }
 }
