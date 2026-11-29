@@ -78,7 +78,7 @@ final class PanelSearchTests: PanelCase {
         }
 
         let order = try await call(["search", "order", "links", "apps"])
-        XCTAssertEqual(order.output, "The search shows Links, Apps, Settings in this order.\n")
+        XCTAssertEqual(order.output, "The search shows Links, Apps, Openspot in this order.\n")
         let off = try await call(["search", "off", "apps"])
         XCTAssertEqual(off.output, "Apps is out of the search.\n")
         let list = try await call(["search", "list"])
