@@ -273,8 +273,8 @@ extension SpotRun {
         }
     }
 
-    static func fix(of error: Error) -> URL? {
-        if case .failedWithFix(_, _, let fix) = error as? SpotError { fix } else { nil }
+    static func fix(of error: Error) -> Fix? {
+        if case .failedWithFix(_, _, let fix) = error as? SpotError { .url(fix) } else { nil }
     }
 
     func fail(_ error: Error, tells: Bool = true, item: String? = nil) {

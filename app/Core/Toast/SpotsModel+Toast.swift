@@ -7,17 +7,8 @@ extension SpotsModel {
     }
 
     private func press(fixing note: ToastNote, of spot: String) -> @MainActor @Sendable () -> Void {
-        switch note.fix {
-        case .url(let url): { [weak self] in self?.openFix(url) }
-        case .schedule(let id): { [weak self] in self?.runs.allowSchedule(of: id) }
-        case .settings: { [weak self] in self?.openSettings(at: .general) }
-        case nil: { [weak self] in self?.press(note, of: spot) }
-        }
-    }
-
-    func openFix(_ url: URL) {
-        if let access = MacAccess(pane: url), openSettings(at: .accessOf(access)) { return }
-        host.open(url)
+        if let fix = note.fix { return { [weak self] in self?.run(fix) } }
+        return { [weak self] in self?.press(note, of: spot) }
     }
 
     public func press(_ note: ToastNote, of spot: String) {

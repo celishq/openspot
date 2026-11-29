@@ -42,7 +42,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private(set) var previous = PreviousApp<NSRunningApplication>()
     private(set) lazy var keys = GlobalKeys(
         model: model, toggle: { [weak self] in self?.togglePanel() },
-        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings)) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
+        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
     )
     private(set) lazy var windows = DetachedWindows(model: model)
     private var menuBar: SpotMenuBar?

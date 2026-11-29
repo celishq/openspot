@@ -9,10 +9,10 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let action: String?
     public let tree: ViewTree?
     public let kind: ToastKind
-    public let fix: ToastFix?
+    public let fix: Fix?
     private let source: Source?
 
-    public init(words: String, kind: ToastKind = .confirm, fix: ToastFix? = nil) {
+    public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil) {
         id = nil
         self.words = words
         self.kind = kind
@@ -22,7 +22,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         source = nil
     }
 
-    public static func failure(_ words: String, fix: ToastFix? = nil) -> ToastNote {
+    public static func failure(_ words: String, fix: Fix? = nil) -> ToastNote {
         ToastNote(words: words, kind: .failure, fix: fix)
     }
 

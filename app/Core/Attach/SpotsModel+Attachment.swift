@@ -45,7 +45,7 @@ extension SpotsModel {
         settle(held.reduce(attachments) { filled($0, with: $1.value, of: $1.id) }, motion: .fade)
     }
 
-    func failAttachment(_ text: String, fix: URL? = nil, of id: String) {
+    func failAttachment(_ text: String, fix: Fix? = nil, of id: String) {
         guard entry(id)?.spot.isAttachmentHidden != true else { return }
         var next = attachments
         next.fail(id, text, fix: fix, look: entry(id)?.spot.attachmentLook)
@@ -218,7 +218,7 @@ extension SpotsModel {
     func attachmentRows() -> [Entry] {
         let text = query.trimmingCharacters(in: .whitespaces)
         if let chip = attachments.selectedChip, case .failed(_, let fix?) = chip.state, text.isEmpty, let source = entry(chip.source) {
-            return [Entry(spot: source.spot, item: SpotItem(title: Self.title(ofFix: fix), run: Self.fixRun, picture: .symbol("gearshape")), role: .action)]
+            return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: Self.fixRun, picture: .symbol("gearshape")), role: .action)]
         }
         guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
@@ -230,13 +230,9 @@ extension SpotsModel {
     static let chipActionLimit = 5
     static let fixRun = "openspot.fix"
 
-    static func title(ofFix fix: URL) -> String {
-        MacAccess(pane: fix).map { "Allow \($0.title)" } ?? "Open \(fix.host() ?? fix.absoluteString)"
-    }
-
     func runChipFix() {
         guard case .failed(_, let fix?) = attachments.selectedChip?.state else { return }
-        openFix(fix)
+        run(fix)
     }
 
     func spreadAttachment() {

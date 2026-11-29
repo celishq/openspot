@@ -280,7 +280,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
         await open()
 
-        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal, fix: MacAccess.accessibility.pane)] }
+        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal, fix: MacAccess.accessibility.pane.map(Fix.url))] }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         try await wait("the fix row") { self.model.visible.map(\.state.title) == ["Allow Accessibility"] }
         model.runSelected()
