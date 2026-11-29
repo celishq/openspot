@@ -165,7 +165,7 @@ public enum SpotSource: Equatable, Sendable {
         }
     }
 
-    private static func rename(_ folder: URL, from old: String) throws {
+    static func rename(_ folder: URL, from old: String) throws {
         let new = SpotID(path: folder.lastPathComponent).name
         guard new != old else { return }
         for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where (name as NSString).deletingPathExtension == old {

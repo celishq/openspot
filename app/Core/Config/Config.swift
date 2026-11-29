@@ -25,9 +25,9 @@ public struct Config: Equatable, Sendable {
 
     public init() {}
 
-    public init(text: String) {
+    public init(text: String, keptStores: URL? = nil) {
         do {
-            self.init(document: try ConfigDocument(text: text))
+            self.init(document: try ConfigDocument(text: text), keptStores: keptStores)
         } catch {
             self.init(unreadable: (error as? SpotError)?.reason ?? String(describing: error))
         }
@@ -41,7 +41,7 @@ public struct Config: Equatable, Sendable {
 
     private static let gone = ["left_panel", "right_panel"]
 
-    public init(document: ConfigDocument) {
+    public init(document: ConfigDocument, keptStores: URL? = nil) {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
@@ -53,7 +53,7 @@ public struct Config: Equatable, Sendable {
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0) }
+        stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document.values["panel-key"], named: "panel-key", or: .standard)
         fixKey = shortcut(document.values["fix-key"], named: "fix-key", or: .fix)
@@ -191,7 +191,19 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func store(of table: ConfigDocument.Table) -> StoreSource? {
+    private mutating func store(of table: ConfigDocument.Table, keptIn keptStores: URL?) -> StoreSource? {
+        if case .string(let name)? = table["github"] {
+            let parts = name.split(separator: "/").map(String.init)
+            let ref: String? = if case .string(let ref)? = table["ref"] { ref } else { nil }
+            let path: String = if case .string(let path)? = table["path"] { path } else { "" }
+            guard parts.count == 2 else { return unread(table, "config.toml: a GitHub store names its repository as owner/repo.") }
+            guard let keptStores else {
+                kept.tables.append(table)
+                return nil
+            }
+            let link = GitHubLink(owner: parts[0], repo: parts[1], ref: ref, path: path)
+            return .github(link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true))
+        }
         guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
             return unread(table, "config.toml: a store needs the full path of its folder.")
         }

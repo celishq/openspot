@@ -21,8 +21,9 @@ struct StoreCalls {
     func add(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
             let expanded = (path as NSString).expandingTildeInPath
-            guard expanded.hasPrefix("/") else { throw SpotError.failed(1, "Give the full path of the folder, such as `~/Spots`.") }
-            let said = try StoreSource.add(URL(fileURLWithPath: expanded), to: places.config)
+            let said = expanded.hasPrefix("/")
+                ? try StoreSource.add(URL(fileURLWithPath: expanded), to: places.config)
+                : try await StoreSource.add(link: path, to: places.config, fetch: places.fetch, now: RunClock().now())
             await app?.spotsChanged()
             return said
         }
@@ -30,7 +31,10 @@ struct StoreCalls {
 
     func remove(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let said = try StoreSource.remove(URL(fileURLWithPath: (path as NSString).expandingTildeInPath), from: places.config)
+            let expanded = (path as NSString).expandingTildeInPath
+            let said = expanded.hasPrefix("/")
+                ? try StoreSource.remove(URL(fileURLWithPath: expanded), from: places.config)
+                : try StoreSource.remove(link: path, from: places.config)
             await app?.spotsChanged()
             return said
         }
@@ -39,7 +43,7 @@ struct StoreCalls {
     func folders(_ form: PrintForm) -> CommandAPI.Work {
         CommandAnswer.work { [places] in
             let stores = places.foundStores(in: places.config.read())
-            return try form.text(of: stores.map { PrintedFolder(store: $0.url.path, name: $0.name, found: $0.exists(), builtin: $0.isBuiltIn) })
+            return try form.text(of: stores.map { PrintedFolder(store: $0.address, name: $0.name, found: $0.exists(), builtin: $0.isBuiltIn) })
         }
     }
 
