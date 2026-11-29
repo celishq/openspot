@@ -26,11 +26,12 @@ extension SpotsModel {
         (arrangement.isFound(of: id) ?? defaultArrangement.isFound(of: id)) != false
     }
 
+    static let otherSources = "*"
+
     static func ordered(_ ids: [String], by order: [String]) -> [String] {
-        let last = SettingsBook.searchSpot.id
-        let named = order.filter(ids.contains)
-        let rest = ids.filter { !named.contains($0) && $0 != last }
-        return named + rest + (named.contains(last) || !ids.contains(last) ? [] : [last])
+        let rest = ids.filter { !order.contains($0) }
+        let split = order.firstIndex(of: otherSources) ?? order.endIndex
+        return order[..<split].filter(ids.contains) + rest + order[split...].filter(ids.contains)
     }
 
     public func orderSearch(_ ids: [String]) {

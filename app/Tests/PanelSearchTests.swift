@@ -48,6 +48,13 @@ final class PanelSearchTests: PanelCase {
         try await wait("the next want") { wants() == 2 }
     }
 
+    func testAStarInTheSearchOrderStandsForEachSourceItDoesNotName() {
+        let ids = ["apps", "links", "pulls", "openspot/settings"]
+
+        XCTAssertEqual(SpotsModel.ordered(ids, by: ["links", "*", "openspot/settings"]), ["links", "apps", "pulls", "openspot/settings"])
+        XCTAssertEqual(SpotsModel.ordered(ids, by: ["openspot/settings", "links"]), ["openspot/settings", "links", "apps", "pulls"])
+    }
+
     func testTheSearchOrderPutsTheRowsOfAnEarlierSourceAboveABetterTitleMatchOfALaterOne() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("links", toml: "title = 'Links'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=link\\ntitle=Openspot: github\\n'")
