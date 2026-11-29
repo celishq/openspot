@@ -9,7 +9,7 @@ public struct Spot: Equatable, Sendable {
 
         init(_ facts: SpotFacts) {
             self.facts = facts
-            let actions = Subject.Kind.allCases.flatMap { kind in facts.actions.compactMap { HandOff($0, of: facts.name, takes: kind) } }
+            let actions = facts.actions.compactMap { HandOff($0, of: facts.name) }
             handOffs = actions + [HandOff(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
         }
     }

@@ -6,7 +6,7 @@ struct CommandIndex {
     private var buttons: [String: CommandAction] = [:]
     private var items: [String: SpotItem] = [:]
     private var spots: [String: Spot] = [:]
-    private var handOffs: [Subject.Kind: ItemList] = [:]
+    private var handOffs = ItemList()
     private var handOffRows: [String: (spot: String, action: HandOff)] = [:]
     private var fitting: (value: Subject, runs: Set<String>)?
     private(set) var fits = 0
@@ -37,22 +37,20 @@ struct CommandIndex {
             }
         }
         list.replace(rows)
-        var chipRows: [Subject.Kind: [SpotItem]] = [:]
+        var chipRows: [SpotItem] = []
         for card in cards where card.spot.fault == nil {
             for action in card.spot.handOffs {
-                let run = "\(card.id)\n\(action.name)\n\(action.kind.rawValue)"
+                let run = "\(card.id)\n\(action.name)"
                 handOffRows[run] = (card.id, action)
                 let keywords = action.isDrop ? card.spot.keywords : [card.spot.name] + card.spot.keywords
-                chipRows[action.kind, default: []].append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))
+                chipRows.append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))
             }
         }
-        for kind in Subject.Kind.allCases {
-            handOffs[kind, default: ItemList()].replace(chipRows[kind] ?? [])
-        }
+        handOffs.replace(chipRows)
     }
 
     mutating func handOffs(of value: Subject, matching query: SearchQuery?, limit: Int) -> [(spot: String, action: HandOff)] {
-        guard let list = handOffs[value.kind] else { return [] }
+        let list = handOffs
         if fitting?.value != value {
             fits += 1
             fitting = (value, Set(handOffRows.filter { $0.value.action.fits(value) }.keys))

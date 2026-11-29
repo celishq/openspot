@@ -2,7 +2,6 @@ import Foundation
 
 struct HandOff: Equatable, Sendable {
     let name: String
-    let kind: Subject.Kind
     let title: String
     let detail: String?
     let icon: String?
@@ -13,14 +12,13 @@ struct HandOff: Equatable, Sendable {
     private let takesTitle: Bool
     private let drop: DropKinds?
 
-    init?(_ action: Manifest.Action, of spot: String, takes kind: Subject.Kind) {
+    init?(_ action: Manifest.Action, of spot: String) {
         let required = action.inputs.filter(\.isRequired)
-        guard let title = action.title, required.count == 1, let input = required.first, Self.type(input.type, takes: kind) else { return nil }
-        let types = (action.takes ?? Self.types(of: input.type)).filter { $0.kind == kind }
+        guard let title = action.title, required.count == 1, let input = required.first else { return nil }
+        let types = (action.takes ?? Self.types(of: input.type)).filter { Self.type(input.type, takes: $0.kind) }
         guard !types.isEmpty else { return nil }
         self.types = types
         name = action.id
-        self.kind = kind
         self.title = title
         detail = spot
         icon = action.icon
@@ -34,7 +32,6 @@ struct HandOff: Equatable, Sendable {
     init?(drop kinds: DropKinds, title: String, detail: String?) {
         guard kinds.takesAny, let input = ScriptEntry.drop.inputs.first else { return nil }
         name = ScriptEntry.drop.name
-        kind = .file
         self.title = title
         self.detail = detail
         icon = nil
@@ -55,7 +52,7 @@ struct HandOff: Equatable, Sendable {
     }
 
     func fits(_ value: Subject) -> Bool {
-        guard value.kind == kind, types.contains(where: value.type.counts(as:)) else { return false }
+        guard types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
