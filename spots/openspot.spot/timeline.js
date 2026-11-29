@@ -83,10 +83,12 @@ function start(value) {
   return cut.endsWith("\\") && !cut.endsWith("\\\\") ? cut.slice(0, -1) : cut
 }
 
-/** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
-function session(entry, day) {
+/** The lines of the row of a session that Openspot kept, whose Return opens the place again, with a badge when other
+ * entries share the list. */
+function session(entry, day, mixed) {
   const time = (entry.at || "").slice(11, 16)
-  return [`item=${entry.item}`, `parent=day-${day}`, `title=${entry.title}`, `detail=${time} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+  const badge = mixed ? ["badge=arrow.uturn.backward"] : []
+  return [`item=${entry.item}`, `parent=day-${day}`, `title=${entry.title}`, `detail=${time} · Session`, `icon=${entry.icon || "clock"}`, ...badge, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
 }
 
 /** The lines of one row. */
@@ -117,7 +119,9 @@ function list(text, count, after) {
   const now = new Date()
   const blocks = ["frame=\nrecents=false"]
   let last = ""
-  for (const entry of entries(listed)) {
+  const found = entries(listed)
+  const mixed = found.some((entry) => !entry.session)
+  for (const entry of found) {
     if (blocks.length === 1) {
       blocks[0] += "\ntitle=Timeline"
       blocks.push("button=press\ntitle=Copy\nscope=item")
@@ -130,7 +134,7 @@ function list(text, count, after) {
       blocks.push(`box=day-${day}\nparent=list\ntitle=${dayTitle(day, now)}`)
       last = day
     }
-    blocks.push(entry.session ? session(entry, day) : row(entry, day), ...entry.peek)
+    blocks.push(entry.session ? session(entry, day, mixed) : row(entry, day), ...entry.peek)
   }
   if (!last && after) return ""
   if (!last) {

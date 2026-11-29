@@ -284,6 +284,17 @@ final class TimelineSpotTests: BuiltInCase {
         return try XCTUnwrap(try runs.timeline.add(draft, of: SpotsModel.sessionsSpot, at: Date())).id
     }
 
+    func testASessionCarriesABadgeOnlyWhileTheListMixesItWithOtherEntries() async throws {
+        try add(.text, "hello", at: Date().addingTimeInterval(-60))
+        try session(of: "weather")
+
+        let mixed = try await rows()
+        let sessions = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
+
+        XCTAssertEqual(mixed.map(\.badge), ["arrow.uturn.backward", nil])
+        XCTAssertEqual(sessions.map(\.badge), [nil])
+    }
+
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
         let id = try session(of: "weather")
 

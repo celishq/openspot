@@ -56,6 +56,9 @@ extension SpotTokens {
     public static var attachmentBadge: CGFloat { (attachmentCard * attachmentCard / 6).squareRoot() }
     public static var attachmentBadgeGlyph: CGFloat { attachmentBadge * 0.72 }
     public static let attachmentBadgeNudge: CGFloat = 0.5
+    public static var rowBadge: CGFloat { (listIconSize * listIconSize / 6).squareRoot() }
+    public static var rowBadgeGlyph: CGFloat { rowBadge * 0.72 }
+    public static var rowBadgeRadius: CGFloat { listIconSize * IconBody.corner }
     public static let attachmentNearShadowRadius: CGFloat = 2.5
     public static let attachmentNearShadowDrop: CGFloat = 2
     public static let attachmentFarShadowRadius: CGFloat = 7

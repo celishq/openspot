@@ -11,9 +11,10 @@ public struct SpotItem: Equatable, Sendable {
         let move: FlowMove?
         let peek: [TextBlock]
         let number: NumberReading?
+        let badge: String?
 
-        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?) {
-            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || move != nil || !peek.isEmpty || number != nil else { return nil }
+        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?) {
+            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || move != nil || !peek.isEmpty || number != nil || badge != nil else { return nil }
             self.hides = hides
             self.shortcut = shortcut
             self.file = file
@@ -23,11 +24,12 @@ public struct SpotItem: Equatable, Sendable {
             self.move = move
             self.peek = peek
             self.number = number
+            self.badge = badge
         }
 
         static func == (left: Extras, right: Extras) -> Bool {
             left === right || left.hides == right.hides && left.shortcut == right.shortcut && left.file == right.file && left.fields == right.fields
-                && left.card == right.card && left.openTitle == right.openTitle && left.move == right.move && left.peek == right.peek && left.number == right.number
+                && left.card == right.card && left.openTitle == right.openTitle && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge
         }
     }
 
@@ -71,8 +73,9 @@ public struct SpotItem: Equatable, Sendable {
     public var move: FlowMove? { extras?.move }
     public var peek: [TextBlock] { extras?.peek ?? [] }
     public var number: NumberReading? { extras?.number }
+    public var badge: String? { extras?.badge }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, staysOnPick: Bool = false, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, staysOnPick: Bool = false, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -88,7 +91,7 @@ public struct SpotItem: Equatable, Sendable {
         self.staysOnPick = staysOnPick
         self.section = section
         self.showsWords = showsWords
-        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, move: move, peek: peek, number: number)
+        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, move: move, peek: peek, number: number, badge: badge)
     }
 
     var carried: [TextBlock.Field] {
@@ -115,6 +118,7 @@ public struct SpotItem: Equatable, Sendable {
             isOn: !records && block.flag(ItemKey.value) == true,
             isToggle: kind == .toggle,
             tone: block.value(ItemKey.tone).flatMap(MetricValue.Tone.init),
+            badge: block.value(ItemKey.badge),
             file: block.value(ItemKey.file).flatMap { $0.hasPrefix("/") ? $0 : nil },
             fields: Self.fields(of: block),
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),

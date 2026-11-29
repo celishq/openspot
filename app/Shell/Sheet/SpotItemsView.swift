@@ -146,6 +146,7 @@ struct SpotItemsView: View {
         HStack(spacing: SpotTokens.wordsGap) {
             SpotItemIcon(item: item, size: SpotTokens.listIconSize)
                 .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
+                .overlay(alignment: .bottomTrailing) { SpotRowBadge(symbol: item.badge) }
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
                 Text(item.title)
                     .font(SpotType.body)

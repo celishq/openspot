@@ -113,6 +113,7 @@ of the sheet's list, selected, so Return runs it.
 | `title`         | The first line of the row, the id by default.                             |
 | `detail`        | The line under the title.                                                 |
 | `icon`, `tone`  | The icon of the row, and a dot of its colour.                             |
+| `badge`         | An SF Symbol in the corner of the icon, such as the kind of the row.      |
 | `value`         | `true` shows a checkmark.                                                 |
 | `keywords`      | Words that find the row but don't show, split by commas.                  |
 | `place`         | Where the row sits in your spot, which the panel's search shows.          |
