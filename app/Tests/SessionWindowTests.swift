@@ -151,6 +151,23 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
+    func testSlashTimelineAndReturnOpensTheTimelineAndKeepsThePanel() async throws {
+        let core = folder.appendingPathComponent("core", isDirectory: true)
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("spots/openspot.spot"))
+        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        await model.reload()
+
+        model.query = "/timeline"
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
+
+        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:clipboard " }
+        try await wait("the rows of the timeline") { self.model.sheets[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertNotNil(model.openSheetID)
+    }
+
     func testTimeOnTheGridAfterAQuickLookDoesNotKeepIt() async throws {
         try await visit("other", for: 0.5)
         clock.advance(by: 3)

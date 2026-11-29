@@ -194,10 +194,12 @@ command = ["timeline"]
 [scripts.timeline.actions.copies]
 title = "Clipboard History"
 icon = "doc.on.clipboard"
+close = false
 
 [scripts.timeline.actions.sessions]
 title = "Recent Sessions"
 icon = "clock"
+close = false
 
 [scripts.timeline.actions.pause]
 title = "Pause Timeline for an Hour"

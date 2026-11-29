@@ -6,3 +6,9 @@ public enum CallAnswer: Equatable, Sendable {
     case done
     case stopped
 }
+
+extension CallAnswer {
+    var ends: Bool {
+        self == .shown || self == .done
+    }
+}
