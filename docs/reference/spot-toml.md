@@ -54,6 +54,7 @@ is missing fails, and Openspot tells people once a day.
 | `timeline`  | Add to its own timeline and read it back, and run on its events also while the panel is closed. Only the person can pause the timeline or change how long it keeps; see [Keep a timeline](../remember/timeline.md). |
 | `attachment` | Put a value in the panel's field when the panel opens or Tab picks its chip; see [Attach what people work on](../connect/attachments.md). |
 | `read`      | Read what people work on: the front tab, the files selected in Finder and the selected text. |
+| `browser`   | Open a page in a browser, and close the front tab of a browser.                      |
 | `network`   | Reach the network, such as with `env.fetch`.                                         |
 | `files`     | Write outside its data folder. No command needs it.                                  |
 

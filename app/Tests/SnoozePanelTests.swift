@@ -12,15 +12,10 @@ final class SnoozePanelTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        for name in ["snooze", "browser-tab"] {
+        for name in ["snooze"] {
             try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("spots/\(name).spot"), to: core.appendingPathComponent("\(name).spot"))
         }
-        for (name, body) in [
-            ("osascript", "case \"$*\" in *close*) echo \"$*\" >> '\(folder.path)/closed' ;; esac"),
-            ("open", "echo \"$*\" >> '\(folder.path)/opened'"),
-        ] {
-            try "#!/bin/sh\n\(body)\n".writeScript(to: tools.appendingPathComponent(name))
-        }
+        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
         let files = AppPlaces(
             environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
@@ -32,7 +27,7 @@ final class SnoozePanelTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline))
         host.model = model
         model.runs.api = CommandAPI(mac: Mac(reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        reads.set(front: "com.apple.Safari", answers: ["current tab": ["https://example.com/a", "Example page"]])
+        reads.set(front: "com.apple.Safari", answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
     }
 
     private func answer(_ words: [String], asSnooze: Bool = true) async throws -> String {
@@ -44,6 +39,14 @@ final class SnoozePanelTests: PanelCase {
 
     private func timers() async throws -> String {
         try await answer(["timer", "list"])
+    }
+
+    private var closed: [String] {
+        reads.scripts.filter { $0.contains("close front_tab") }
+    }
+
+    private var opened: [String] {
+        reads.scripts.filter { $0.contains("open location") }
     }
 
     private func lines(_ name: String) -> [String] {
@@ -80,7 +83,7 @@ final class SnoozePanelTests: PanelCase {
         model.runSelectedItem()
 
         try await wait("the toast after the closed tab") { self.host.confirms.contains("Snoozed the tab.") }
-        XCTAssertEqual(lines("closed").count, 1)
+        XCTAssertEqual(closed.count, 1)
         let list = try await timers()
         XCTAssertTrue(list.contains("at=\(tomorrowMorning)"), list)
         XCTAssertTrue(list.contains("input.url=https://example.com/a"), list)
@@ -115,7 +118,7 @@ final class SnoozePanelTests: PanelCase {
         try await snooze("tomorrow", AttachmentValue(url: "https://example.com/a", title: "A page"))
 
         XCTAssertEqual(host.confirms.last, "Snoozed the tab.")
-        XCTAssertEqual(lines("closed").count, 1)
+        XCTAssertEqual(closed.count, 1)
         let list = try await timers()
         XCTAssertTrue(list.contains("at=\(tomorrowMorning)"), list)
         XCTAssertTrue(list.contains("input.title=A page"), list)
@@ -125,7 +128,7 @@ final class SnoozePanelTests: PanelCase {
         try await snooze("week", AttachmentValue(url: "https://example.com/other", title: "Other"))
 
         XCTAssertEqual(host.confirms.last, "Snoozed the link.")
-        XCTAssertEqual(lines("closed"), [])
+        XCTAssertEqual(closed, [])
         let list = try await timers()
         XCTAssertTrue(list.contains("input.url=https://example.com/other"), list)
     }
@@ -151,7 +154,7 @@ final class SnoozePanelTests: PanelCase {
         model.sheets["snooze"]?.list.select(run: id)
         model.runSelectedItem()
 
-        try await wait("the link opened again") { self.lines("opened") == ["-b com.apple.Safari https://example.com/other"] }
+        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains(#"tell application id "com.apple.Safari""#) && self.opened[0].contains("https://example.com/other") }
         try await wait("the toast of the way back") { self.host.confirms.contains("Opened Other again.") }
         let list = try await timers()
         XCTAssertFalse(list.contains("item=\(id)"), list)
@@ -167,7 +170,7 @@ final class SnoozePanelTests: PanelCase {
         try await wait("the toast of the way back") { self.host.confirms.contains("A note is back. Press `⌘Y` on Snooze to find it.") }
         let timeline = try await answer(["timeline", "list"])
         XCTAssertTrue(timeline.contains("text=Call Ann"), timeline)
-        XCTAssertEqual(lines("opened"), [])
+        XCTAssertEqual(opened, [])
     }
 
     func testAPickForAnotherSpotGivesItTheTimeAndSnoozesNothing() async throws {
@@ -186,7 +189,7 @@ final class SnoozePanelTests: PanelCase {
 
         try await wait("the end of the run") { self.lines("done").count == 1 }
         XCTAssertEqual(try XCTUnwrap(ISO8601DateFormatter().date(from: lines("out").first ?? "")), ISO8601DateFormatter().date(from: tomorrowMorning))
-        XCTAssertEqual(lines("closed"), [])
+        XCTAssertEqual(closed, [])
         let list = try await timers()
         XCTAssertFalse(list.contains("item="), list)
     }

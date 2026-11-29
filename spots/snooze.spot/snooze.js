@@ -271,7 +271,7 @@ async function snoozeLink(until, url, title, env) {
   const tab = frontTab()
   remember(until, { url, title, browser: tab?.app })
   if (tab?.url !== url) return env.toast("Snoozed the link.")
-  await env.browser.close({ app: tab.app, url })
+  openspot.call(["browser", "close", tab.app, "--url", url])
   await env.toast("Snoozed the tab.")
 }
 
@@ -287,7 +287,7 @@ async function bringBack(item, env) {
   const kind = item.url ? "url" : item.file ? "file" : "text"
   openspot.call(["timeline", "add", `${kind}=${item[kind]}`, `title=${named(item)}`])
   if (kind === "url") {
-    await env.browser.open({ url: item.url, app: item.browser || "" })
+    openspot.call(["browser", "open", item.url, ...(item.browser ? ["--app", item.browser] : [])])
     return env.toast(`Opened ${named(item)} again.`)
   }
   await env.toast(`${named(item)} is back. Press \`⌘Y\` on Snooze to find it.`)
@@ -331,7 +331,7 @@ export default {
     const tab = frontTab()
     if (!tab) throw new Error("No browser tab is in front. Open the panel over Safari, Chrome or Arc, and snooze the tab again.")
     remember(untilOf(item, choices(env.settings)), { url: tab.url, title: tab.title, browser: tab.app })
-    await env.browser.close({ app: tab.app, url: tab.url })
+    openspot.call(["browser", "close", tab.app, "--url", tab.url])
     await env.toast("Snoozed the tab.")
   },
   async snooze(_, env) {

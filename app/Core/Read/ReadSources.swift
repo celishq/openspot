@@ -39,6 +39,22 @@ struct ReadSources: Sendable {
         return [Self.record([("url", url)] + (title.map { [("title", $0)] } ?? []) + [("app", browser.bundleID)])]
     }
 
+    func close(of bundleID: String, url: String?, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
+        let browser = try find(bundleID, in: browsers)
+        guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [Self.record([("closed", "false")])] }
+        let answer = await mac.run(browser.closing(url))
+        return [Self.record([("closed", answer?.first == "true" ? "true" : "false")])]
+    }
+
+    func open(_ url: String, in bundleID: String?, browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
+        if let bundleID {
+            let browser = try find(bundleID, in: browsers)
+            guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [] }
+        }
+        _ = await mac.run(Browser.opening(url, in: bundleID))
+        return []
+    }
+
     func tabs(of bundleID: String, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
         let browser = try find(bundleID, in: browsers)
         guard try await allows(browser.bundleID, named: name(of: browser), asks: asks),

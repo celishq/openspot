@@ -1,11 +1,8 @@
 title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
-uses = ["timer", "timeline", "read", "clipboard"]
+uses = ["timer", "timeline", "read", "browser", "clipboard"]
 pages = ["tab", "tab/date", "tab/date/*", "date", "date/*"]
-
-[bindings]
-browser = { spot = "browser-tab" }
 
 [on]
 "sheet.open" = true

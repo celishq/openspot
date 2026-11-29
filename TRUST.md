@@ -33,6 +33,7 @@ it declares.
 | `timer`     | each call of `timer`                                                                                                                                            |
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the grid unless it has a sheet.                                             |
 | `read`      | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
+| `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network.                                                                                                                          |
 | `files`     | No call. The spot writes outside its data folder.                                                                                                               |
 | `account`   | `account new`, `account sign-out` and `account sync`. Only a spot of `spots/openspot.spot` can have it; see [The account](#the-account). |
