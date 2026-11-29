@@ -114,11 +114,11 @@ public struct SpotFile: Equatable, Sendable {
         command.events = manifest.events
         command.isDraft = isDraft
         command.places = places
-        command.notes = Self.notes(of: manifest)
+        command.manifestNotes = Self.manifestNotes(of: manifest)
         self.init(id: id, spots: [command])
     }
 
-    private static func notes(of manifest: Manifest) -> [String] {
+    private static func manifestNotes(of manifest: Manifest) -> [String] {
         let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }.joined(separator: " and ")
         return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.key == word } }.map {
             "places takes \(authored), so Openspot leaves out \"\($0)\". The person chooses it in Settings."

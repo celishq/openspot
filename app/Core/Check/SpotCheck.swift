@@ -124,7 +124,7 @@ public struct SpotCheck: Sendable {
 
     public func notes() throws -> [String] {
         try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
-            script.notes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
     }
 
