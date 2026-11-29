@@ -9,7 +9,11 @@ final class ShippedChipRowsTests: AttachmentCase {
 
     private func rows(of words: String) async throws -> [String] {
         for path in ["spots/links.spot", "spots/snippets.spot", "spots/snooze.spot"] {
-            try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent))
+            let copy = spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
+            try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: copy)
+            for name in try FileManager.default.contentsOfDirectory(atPath: copy.path) {
+                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: copy.appendingPathComponent(name).path)
+            }
         }
         try source(adds: words)
         await open()
