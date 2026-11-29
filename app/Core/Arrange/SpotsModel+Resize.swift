@@ -24,10 +24,7 @@ extension SpotsModel {
         guard isArranging, pin == nil else { return }
         if shelfResize?.id != id {
             guard let size = shelf.size(of: id) else { return }
-            let choices = shelf.choices(of: id)
-            let columns = choices.map(\.columns).max() ?? size.columns
-            let grid = GridLayout(columns: columns, rows: SpotSize.all.map(\.rows).max() ?? size.rows)
-            shelfResize = SpotResize(id: id, index: 0, placements: [SpotPlacement(index: 0, row: 0, column: 0, size: size)], choices: choices, grid: grid)
+            shelfResize = SizeChoice(id: id, start: size, choices: shelf.choices(of: id))
             resizedShelfCard = id
             resizeGrip = grip
         }
@@ -45,8 +42,8 @@ extension SpotsModel {
     }
 
     public var resizePointer: CGPoint? {
-        guard let resize = resize ?? shelfResize, let move = pointerMove, let rect = resize.placement(of: resize.size)?.rect else { return nil }
-        let pointer = resize.corner(movedBy: move)
+        guard let choice = resize?.choice ?? shelfResize, let move = pointerMove, let rect = choice.rect(of: choice.size) else { return nil }
+        let pointer = choice.corner(movedBy: move)
         return CGPoint(x: pointer.x - rect.maxX + resizeGrip.x, y: pointer.y - rect.maxY + resizeGrip.y)
     }
 
