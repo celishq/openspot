@@ -313,6 +313,12 @@ public struct ItemList: Equatable, Sendable {
         self.perLine = max(perLine, 1)
     }
 
+    public mutating func take(_ shape: ListShape) {
+        take(search: shape.search)
+        take(perLine: shape.perLine)
+        take(hotkeys: shape.hotkeys)
+    }
+
     public mutating func take(hotkeys: Bool) {
         guard hotkeys != hasHotkeys else { return }
         hasHotkeys = hotkeys
