@@ -31,7 +31,7 @@ Each key of the top level, before the first table.
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
 | `uses`     | [text] | What it needs from the Mac; see [Uses](#uses).                                             |
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
-| `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, and `"search"`, its rows in the panel's search. With no `places`, it is `["grid"]`; `places = []` keeps it off the grid and out of Arrange, and search still finds it by its name. People can still take it out of each place in Settings. |
+| `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, and `"search"`, its rows in the panel's search. With no `places`, it is `["grid"]`; A spot with no `"grid"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
