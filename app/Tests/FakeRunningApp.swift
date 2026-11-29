@@ -126,6 +126,11 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
+    func openStore(file: URL) -> Bool {
+        opened.append("store file \(file.path)")
+        return true
+    }
+
 
     func reveal(_ id: String) -> Bool {
         opened.append("reveal \(id)")

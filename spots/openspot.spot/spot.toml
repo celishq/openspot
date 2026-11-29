@@ -142,6 +142,12 @@ search = "\\S"
 [scripts.store.actions.open]
 title = "Open Store"
 
+[scripts.store.actions.review]
+title = "Open in Store"
+offers = ["attachments"]
+takes = ["spot"]
+inputs.file = { type = "file", required = true, description = "The spot folder to review and install" }
+
 [scripts.themes]
 title = "Themes"
 icon = "paintpalette"
