@@ -1,5 +1,7 @@
 /** The timeline of every spot, newest first, under a heading for each day, a page of 60 entries at a time: the newest
- * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. The words `spot:<id>`,
+ * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. With no word but `spot:`
+ * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
+ * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
  * `since:<age>`, `is:session` or `is:entry`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind or a span, and list them by
  * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
@@ -7,21 +9,50 @@
 
 const limit = 60
 const heldText = 2000
+const recent = "6h"
+const shownGroup = 3
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 /** The entries that `openspot timeline list` printed, each as its keys with their values still escaped, its files, and
  * the blocks of its kept peek, which follow it as they are. */
 function entries(text) {
-  const listed = []
+  return groups(text).flatMap((group) => group.entries)
+}
+
+/** The groups that `openspot timeline groups` printed, each as its keys and lines and the entries under it; the entries
+ * of `timeline list` sit in one group with no keys. */
+function groups(text) {
+  const found = [{ entries: [] }]
   for (const block of text.split("\n\n").filter((block) => block.trim() !== "")) {
-    if (!block.startsWith("item=")) {
-      if (listed.length) listed[listed.length - 1].peek.push(block)
-      continue
+    const last = found[found.length - 1]
+    if (block.startsWith("group=")) {
+      found.push({ ...keysOf(block), entries: [] })
+    } else if (block.startsWith("item=")) {
+      last.entries.push(entry(block))
+    } else if (last.entries.length) {
+      last.entries[last.entries.length - 1].peek.push(block)
     }
-    listed.push(entry(block))
   }
-  return listed
+  return found.filter((group) => group.group || group.entries.length)
+}
+
+/** The keys of a block, with each line of a key that repeats, such as `spot`, in a list. */
+function keysOf(block) {
+  const keys = { spot: [], icon: [] }
+  for (const line of block.split("\n")) {
+    const at = line.indexOf("=")
+    if (at <= 0) continue
+    const key = line.slice(0, at)
+    if (Array.isArray(keys[key])) keys[key].push(line.slice(at + 1))
+    else if (!(key in keys)) keys[key] = line.slice(at + 1)
+  }
+  return keys
+}
+
+/** Whether the words of the sheet only pick a spot or a kind, so the older past folds into groups. */
+function folds(text) {
+  return text.trim().split(/\s+/).filter((word) => word !== "").every((word) => /^(spot|is):/i.test(word))
 }
 
 /** One entry block, as its keys, its files and room for its peek. */
@@ -85,23 +116,38 @@ function start(value) {
 
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again, with a badge when other
  * entries share the list. */
-function session(entry, day, mixed) {
-  const time = (entry.at || "").slice(11, 16)
+function session(entry, parent, mixed, when) {
   const badge = mixed ? ["badge=arrow.uturn.backward"] : []
-  return [`item=${entry.item}`, `parent=day-${day}`, `title=${entry.title}`, `detail=${time} · Session`, `icon=${entry.icon || "clock"}`, ...badge, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, ...badge, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+}
+
+/** The time of an entry, such as `10:12`. */
+function time(entry) {
+  return (entry.at || "").slice(11, 16)
+}
+
+/** The weekday and time of an entry, such as `Tue 10:12`. */
+function weekdayTime(entry) {
+  const [year, month, date] = (entry.at || "").slice(0, 10).split("-").map(Number)
+  return `${weekdays[new Date(year, month - 1, date).getDay()].slice(0, 3)} ${time(entry)}`
+}
+
+/** The date of an entry, such as `Nov 17`. */
+function shortDate(entry) {
+  const [, month, date] = (entry.at || "").slice(0, 10).split("-").map(Number)
+  return `${months[month - 1].slice(0, 3)} ${date}`
 }
 
 /** The lines of one row. */
-function row(entry, day) {
+function row(entry, parent, when) {
   const kind = entry.kind
   const value = entry[kind] || ""
-  const time = (entry.at || "").slice(11, 16)
-  let detail = `${time} · ${entry.detail || what(entry)}`
+  let detail = `${when(entry)} · ${entry.detail || what(entry)}`
   if (entry.spot !== "clipboard") detail += ` · ${source(entry.spot)}`
   const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
   const picture = kind === "file" && showsItself(value) && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `parent=day-${day}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `kind=${kind}`]
+  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `kind=${kind}`]
   if (kind === "url" || (kind === "text" && !entry["text.file"])) lines.push(`${kind}=${start(value)}`)
   if (kind === "text" && entry["text.file"]) lines.push(`file=${entry["text.file"]}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
@@ -110,18 +156,72 @@ function row(entry, day) {
   return lines.join("\n")
 }
 
+/** The title of a group: its hours, such as `08:00 – 09:00`, its day, or its week, such as `Week of November 16`. */
+function groupTitle(group, now) {
+  const at = group.at || ""
+  const [year, month, date] = at.slice(0, 10).split("-").map(Number)
+  if (group.size === "hour") {
+    const hour = Number(at.slice(11, 13))
+    const two = (number) => String(number % 24).padStart(2, "0")
+    return `${two(hour)}:00 – ${two(hour + 1)}:00`
+  }
+  if (group.size === "day") return dayTitle(at.slice(0, 10), now)
+  return `Week of ${months[month - 1]} ${date}`
+}
+
+/** The line under a group's title: its copies, its sessions, the other spots and the apps it holds most. */
+function groupDetail(group) {
+  const parts = []
+  const counts = group.spot.map((line) => ({ spot: line.slice(0, line.lastIndexOf(":")), count: Number(line.slice(line.lastIndexOf(":") + 1)) }))
+  const copies = counts.find((count) => count.spot === "clipboard")?.count || 0
+  const sessions = Number(group.sessions || 0)
+  if (copies) parts.push(`${copies} ${copies === 1 ? "copy" : "copies"}`)
+  if (sessions) parts.push(`${sessions} ${sessions === 1 ? "session" : "sessions"}`)
+  for (const count of counts.filter((count) => count.spot !== "clipboard" && count.spot !== "openspot").slice(0, 2)) {
+    parts.push(`${count.count} from ${source(count.spot)}`)
+  }
+  const apps = group.icon.filter((icon) => icon.endsWith(".app")).map((icon) => icon.replace(/.*\//, "").replace(/\.app$/, ""))
+  if (apps.length) parts.push(apps.join(", "))
+  return parts.join(" · ")
+}
+
+/** The lines of a group's row, whose Return lists its entries on a page of their own, and of its peek, which lists its
+ * newest entries. */
+function summary(group, parent, now) {
+  const id = `group-${group.group}`
+  const title = groupTitle(group, now)
+  const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget"].join("\n")
+  const when = group.size === "week" ? weekdayTime : time
+  const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
+  const more = Number(group.count) - group.entries.length
+  if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\ntitle=and ${more} more`)
+  return [head, `peek=${id}-peek\nparent=${id}\nclass=flex-col gap-part`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
+}
+
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
- * ones, after the entry of `after` for a next page. */
+ * ones, after the entry of `after` for a next page. With only filter words, the entries of the last six hours show one
+ * by one, and the older ones in a row for each hour of today, each day of this week and each week before. */
 function list(text, count, after) {
+  const folded = folds(text)
   const search = text.trim() ? ["--search", text] : []
   const next = after ? ["--after", after] : []
-  const listed = run(["timeline", "list", "--all", "--limit", String(count || limit), ...search, ...next])
+  const words = ["timeline", "list", "--all", "--limit", String(count || limit), ...(folded ? ["--within", recent] : []), ...search, ...next]
+  let listed
+  if (folded && after) {
+    const ran = openspot.call(words)
+    if (ran.code !== 0) return ""
+    listed = ran.stdout
+  } else {
+    listed = run(words)
+  }
   const now = new Date()
-  const blocks = ["frame=\nrecents=false"]
-  let last = ""
   const found = entries(listed)
-  const mixed = found.some((entry) => !entry.session)
-  for (const entry of found) {
+  const older = folded && found.length < (count || limit) ? groups(run(["timeline", "groups", "--all", ...search])) : []
+  const mixed = [...found, ...older.flatMap((group) => group.entries)].some((entry) => !entry.session)
+  const blocks = ["frame=\nrecents=false"]
+  const boxes = new Set()
+  const box = (id, title) => {
     if (blocks.length === 1) {
       blocks[0] += "\ntitle=Timeline"
       blocks.push("button=press\ntitle=Copy\nscope=item")
@@ -129,15 +229,23 @@ function list(text, count, after) {
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
       blocks.push("items=list\nhotkeys=true")
     }
-    const day = (entry.at || "").slice(0, 10)
-    if (day !== last) {
-      blocks.push(`box=day-${day}\nparent=list\ntitle=${dayTitle(day, now)}`)
-      last = day
-    }
-    blocks.push(entry.session ? session(entry, day, mixed) : row(entry, day), ...entry.peek)
+    if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
+    boxes.add(id)
+    return id
   }
-  if (!last && after) return ""
-  if (!last) {
+  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, mixed, when) : row(entry, parent, when), ...entry.peek)
+  for (const entry of found) {
+    const day = (entry.at || "").slice(0, 10)
+    place(entry, box(`day-${day}`, dayTitle(day, now)), time)
+  }
+  for (const group of older) {
+    const parent = group.size === "hour" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
+    const when = group.size === "hour" ? time : group.size === "day" ? weekdayTime : shortDate
+    if (Number(group.count) <= shownGroup) group.entries.forEach((entry) => place(entry, parent, when))
+    else blocks.push(...summary(group, parent, now))
+  }
+  if (!boxes.size && after) return ""
+  if (!boxes.size) {
     const words = text.trim().split(/\s+/).filter((word) => word !== "")
     const copies = words.length === 1 && words[0] === "spot:clipboard"
     blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=copy\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=copy\nhides=forget")
@@ -181,12 +289,12 @@ export default {
     run(["spot", "open", "openspot/timeline", "--query", "is:session "])
   },
   press(input) {
-    if (!input.item || input.item === "empty") return
+    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
     copy(input)
     run(["toast", "Copied."])
   },
   paste(input) {
-    if (!input.item || input.item === "empty") return
+    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
     copy(input)
     run(["clipboard", "paste"])
   },

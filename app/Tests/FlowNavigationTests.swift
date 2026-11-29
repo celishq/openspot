@@ -379,4 +379,28 @@ final class FlowNavigationTests: PanelCase {
         let said = try String(contentsOf: calls, encoding: .utf8).split(separator: "\n")
         XCTAssertEqual(said, ["show", "show", "show"])
     }
+
+    func testAnItemWithTheWordsOfItsRouteOpensThePageWithThemTypedAndBackKeepsNone() async throws {
+        try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"sheet.text\" = true", """
+        input=$(cat)
+        page=$(printf '%s' "$input" | sed -n 's/^input\\.route=//p')
+        text=$(printf '%s' "$input" | sed -n 's/^input\\.value=//p')
+        case "$page" in
+          '') printf 'item=a\\ntitle=A\\nroute=span\\nroute.query=on:2026-11-26 \\n' ;;
+          *) printf 'item=x\\ntitle=Span %s\\n' "$text" ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("words")
+        try await wait("the first sheet") { self.titles == ["A"] }
+
+        model.runSelectedItem()
+
+        try await wait("the span") { self.titles == ["Span on:2026-11-26"] && self.model.searchText == "on:2026-11-26 " }
+        XCTAssertEqual(model.flow.current, FlowSheet(spot: "words", route: "span"))
+        XCTAssertNil(model.flow.current?.query)
+        XCTAssertNil(model.flow.pages.first?.query)
+    }
 }

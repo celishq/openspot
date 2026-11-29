@@ -371,8 +371,8 @@ extension SpotsModel {
                 Task { await openSession(session) }
                 return
             }
-            if action == nil, case .push(let spot, let route, let title, let replace)? = item.move, spot.map(opensSheet) ?? true {
-                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title)), replace: replace)
+            if action == nil, case .push(let spot, let route, let title, let replace, let query)? = item.move, spot.map(opensSheet) ?? true {
+                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title), query: query), replace: replace)
                 return
             }
             noteRun()

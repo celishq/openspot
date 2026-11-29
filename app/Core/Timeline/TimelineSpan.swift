@@ -1,7 +1,7 @@
 import Foundation
 
-struct TimelineSpan: Equatable, Sendable {
-    enum Size: Sendable {
+struct TimelineSpan: Hashable, Sendable {
+    enum Size: Hashable, Sendable {
         case hour
         case day
         case week
@@ -53,5 +53,16 @@ struct TimelineSpan: Equatable, Sendable {
         }
         guard let end = Self.calendar.date(byAdding: unit, value: 1, to: start) else { return nil }
         return DateInterval(start: start, end: end)
+    }
+
+    var word: String {
+        let parts = Self.calendar.dateComponents([.year, .month, .day, .hour, .weekOfYear, .yearForWeekOfYear], from: start)
+        let two = { (number: Int?) in String(format: "%02d", number ?? 0) }
+        let day = "\(parts.year ?? 0)-\(two(parts.month))-\(two(parts.day))"
+        return switch size {
+        case .hour: "\(day)T\(two(parts.hour))"
+        case .day: day
+        case .week: "\(parts.yearForWeekOfYear ?? 0)-W\(two(parts.weekOfYear))"
+        }
     }
 }

@@ -182,6 +182,7 @@ icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
 query = "spot:clipboard "
+pages = ["span"]
 uses = ["timeline", "read", "clipboard"]
 
 [scripts.timeline.on]

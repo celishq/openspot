@@ -3,6 +3,7 @@ import Foundation
 enum TimelineCall: NounCall {
     case add([String])
     case list(spot: String?, all: Bool, query: Timeline.Query)
+    case groups(spot: String?, all: Bool, query: Timeline.Query, older: TimeInterval, each: Int)
     case get(String)
     case forget(String)
     case restore(String)
@@ -13,6 +14,9 @@ enum TimelineCall: NounCall {
     private static let keys = AttachmentValue.Kind.allCases.map(\.rawValue) + notes
     private static let notes = ["title", "detail", "app", "icon", "key", "at"]
     private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n]"
+    private static let groupsForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--older age] [--each n]"
+    private static let older: TimeInterval = 6 * 3_600
+    private static let each = 8
 
     static let noun = CommandNoun("timeline", group: .build, verbs: [
         CommandVerb(
@@ -32,6 +36,19 @@ enum TimelineCall: NounCall {
             let query = Timeline.Query(within: within ?? nil, text: fit.value("--search"), after: fit.value("--after"), limit: fit.value("--limit").flatMap { Int($0) }, about: fit.value("--about"), order: order ?? nil)
             return Self.list(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), query: query)
         },
+        CommandVerb(
+            "groups", groupsForm,
+            "Prints the entries older than --older, 6h by default, in groups, newest first: an hour each for today, a day each for the days before it this week, and a week each before that. Each group is a block `group=` with its span as `on:` takes it, `size` hour, day or week, `at` its start, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and an `icon=` line for each of its three most common icons, followed by its newest entries, up to --each, 8 by default, as list prints them. The other words pick the entries as list does.",
+            rule: CallRule(use: .timeline, used: "read its timeline")
+        ) { words in
+            guard let fit = words.fit, fit.rest.isEmpty else { return nil }
+            let within = fit.value("--within").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 > 0 ? $0 : nil } }
+            let older = fit.value("--older").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 >= 0 ? $0 : nil } }
+            let each = fit.value("--each").map { Int($0).flatMap { $0 >= 0 ? $0 : nil } }
+            guard within != .some(nil), older != .some(nil), each != .some(nil) else { return nil }
+            let query = Timeline.Query(within: within ?? nil, text: fit.value("--search"), about: fit.value("--about"))
+            return Self.groups(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), query: query, older: (older ?? nil) ?? Self.older, each: (each ?? nil) ?? Self.each)
+        },
         CommandVerb("get", "<id>", "Prints the whole value of the entry: its text, its link, or the path of each file on a line. Pipe it into `clipboard copy` to copy a text or a link.", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },
         CommandVerb("forget", "<id>", "Takes the entry out of the timeline. `openspot timeline restore` brings it back for 10 minutes.", rule: CallRule(use: .timeline, used: "forgot an entry")) { $0.one.map(Self.forget) },
         CommandVerb("restore", "<id>", "Brings back an entry that `openspot timeline forget` took out.", rule: CallRule(use: .timeline, used: "restored an entry")) { $0.one.map(Self.restore) },
@@ -49,6 +66,8 @@ enum TimelineCall: NounCall {
         case .add(let words) where words.isEmpty: rule.flags.insert(.readsInput)
         case .list(let other?, _, _) where other != spot: rule.use = .read
         case .list(_, true, _): rule.use = .read
+        case .groups(let other?, _, _, _, _) where other != spot: rule.use = .read
+        case .groups(_, true, _, _, _): rule.use = .read
         default: break
         }
         return rule
@@ -108,6 +127,30 @@ enum TimelineCall: NounCall {
                 return CommandAnswer(output: entries.map { entry in
                     let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
                     return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
+                }.joined(separator: "\n"))
+            }
+        case .groups(let other, let all, var query, let older, let each):
+            let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
+            query.spots = spots
+            let reader = caller?.id
+            return { [query] in
+                if let reader { timeline.note(reader: reader, of: spots) }
+                let now = runs.clock.now()
+                var searched: Timeline.Query
+                do throws(TimelineSearch.Fault) {
+                    searched = try TimelineSearch(text: query.text ?? "").query(from: query, at: now)
+                } catch {
+                    return CommandAnswer(errors: error.message + "\n", code: 2)
+                }
+                let end = now.addingTimeInterval(-older)
+                let span = searched.span ?? DateInterval(start: .distantPast, end: end)
+                searched.span = span.intersection(with: DateInterval(start: .distantPast, end: end)) ?? DateInterval(start: end, duration: 0)
+                let groups = TimelineGroup.groups(of: timeline.list(searched, at: now) ?? [], at: now, each: each)
+                return CommandAnswer(output: groups.map { group in
+                    ([group.block] + group.entries.map { entry in
+                        let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+                        return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
+                    }).joined(separator: "\n")
                 }.joined(separator: "\n"))
             }
         case .keep(let text):
