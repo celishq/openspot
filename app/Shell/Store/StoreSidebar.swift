@@ -54,12 +54,12 @@ struct StoreSidebar: View {
     }
 
     private func sourceRow(_ source: StoreSource) -> some View {
-        let isMissing = store.missing.contains(source.url.path)
+        let state = store.state(of: source)
         return PageSidebarRow(title: source.name) {
-            SettingsTile(symbol: isMissing && source.link == nil ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
+            SettingsTile(symbol: state == .gone ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
         } trailing: {
-            if isMissing {
-                Text(source.link == nil ? "Not Found" : "Not Fetched")
+            if let mark = state.mark {
+                Text(mark)
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
             }

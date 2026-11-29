@@ -7,7 +7,7 @@ extension StoreView {
     var placePage: some View {
         let source = store.place.source
         title(.heading, EmptyView(), store.title, placeLine(source)) {}
-        if let source, source.link != nil, store.missing.contains(source.url.path) {
+        if let source, store.state(of: source) == .unfetched {
             group(nil) {
                 plain("Openspot cannot reach GitHub for \(source.name) yet. Try again, or remove the store.")
                 HStack {
@@ -17,7 +17,7 @@ extension StoreView {
                         .buttonStyle(.borderedProminent)
                 }
             }
-        } else if let source, store.missing.contains(source.url.path) {
+        } else if let source, store.state(of: source) == .gone {
             group(nil) {
                 plain("Openspot cannot find \(source.url.path). Locate the folder, or remove the store. The spots you got from it stay.")
                 HStack {

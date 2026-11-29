@@ -111,6 +111,11 @@ public enum StoreSource: Hashable, Sendable {
         ])
     }
 
+    public func readState() -> StoreState {
+        guard canRemove, !exists() else { return .ready }
+        return link == nil ? .gone : .unfetched
+    }
+
     public func exists() -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue

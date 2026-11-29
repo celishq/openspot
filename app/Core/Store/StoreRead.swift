@@ -2,7 +2,7 @@ import Foundation
 
 struct StoreRead: Sendable {
     let sources: [StoreSource]
-    let missing: Set<String>
+    let states: [StoreSource: StoreState]
     let cards: [StorePlace: [StoreCard]]
     let tookUpdates: Bool
 }

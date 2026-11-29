@@ -593,7 +593,7 @@ final class StoreTests: XCTestCase {
 
         await store.read()
 
-        XCTAssertEqual(store.missing, [gone.standardizedFileURL.path])
+        XCTAssertEqual(store.state(of: StoreSource(url: gone)), .gone)
     }
 
     func testStoreOpenAsksTheRunningAppToShowIt() async throws {

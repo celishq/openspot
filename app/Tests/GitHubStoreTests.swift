@@ -287,13 +287,13 @@ final class GitHubStoreTests: XCTestCase {
         let store = Store(places: places)
         await store.read()
         let source = try XCTUnwrap(store.sources.first { $0.link != nil })
-        XCTAssertEqual(store.missing, [source.url.path])
+        XCTAssertEqual(store.state(of: source), .unfetched)
         branch("HEAD", at: first)
         try await publish(["clock.spot": "title = 'Clock'"], at: first)
 
         await store.retry(source)
 
-        XCTAssertEqual(store.missing, [])
+        XCTAssertEqual(store.state(of: source), .ready)
         store.choose(.source(source))
         XCTAssertEqual(store.cards.map(\.id), ["clock"])
     }
