@@ -83,17 +83,22 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.account?.signedIn, false)
     }
 
-    func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsBeforeAnyRead() async throws {
+    func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsWhileTheSystemReadsWait() async throws {
         try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        accesses.hold(.screen)
         await model.reload()
 
         model.openSettings()
 
-        XCTAssertEqual(book.spots.standing("cups")?.title, "Cups")
+        try await wait("the spots and rows show") { book.spots.standing("cups") != nil }
+        XCTAssertTrue(book.waitingAccesses.contains(.screen))
+        XCTAssertTrue(book.waitingSpots.contains("cups"))
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
         XCTAssertEqual(try row("cups/key.fill").title, "Fill")
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
+        accesses.release(.screen)
+        try await wait("the spot's status lands") { !book.waitingSpots.contains("cups") }
     }
 
     func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
@@ -101,6 +106,7 @@ final class SettingsBookTests: PanelCase {
         try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
         await model.reload()
         model.openSettings()
+        try await wait("the spots show") { book.spots.standing("tab") != nil }
         let ids = book.spots.all.map(\.id)
         let rows = book.rows.all.filter { $0.spot != ReservedSetting.appSpot }
 
@@ -118,8 +124,6 @@ final class SettingsBookTests: PanelCase {
 
         model.openSettings()
 
-        XCTAssertTrue(book.waitingAccesses.contains(.screen))
-        XCTAssertTrue(book.waitingRows.contains("openspot/login"))
         try await wait("the camera and the login land while the screen read waits") {
             book.access.access(.camera)?.status == .denied && !book.waitingRows.contains("openspot/login") && book.looks.contains { $0.isUsed }
         }
@@ -133,23 +137,60 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .ready)
     }
 
-    func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsOnlyThePermissions() async throws {
+    func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
         await model.waitingRead?.value
         let before = accesses.reads.filter { $0 == .screen }.count
         model.openSettings()
-        book.refreshAccess()
+        book.refreshMac()
         try await wait("the open's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 1)
         XCTAssertEqual(login.reads, 1)
         accesses.set(.screen, to: .denied)
 
-        book.refreshAccess()
+        book.refreshMac()
 
         try await wait("the focus's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 2)
-        XCTAssertEqual(book.access.access(.screen)?.status, .denied)
-        XCTAssertEqual(login.reads, 1)
+        XCTAssertEqual(login.reads, 2)
+        try await wait("the new status shows") { book.access.access(.screen)?.status == .denied }
+    }
+
+    func testAKeySetFromOutsideWhileSettingsIsOpenShowsWithNoRead() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
+        await model.reload()
+        model.openSettings()
+        try await wait("the open's read ends") { !book.isReading }
+
+        let answer = await model.runs.api?.answer(SettingCall.setting("cups", "key.fill", to: "cmd+j"), as: "setting set")
+
+        XCTAssertEqual(answer?.code, 0)
+        try await wait("the new key shows") { (try? self.row("cups/key.fill"))?.value == "cmd+j" }
+    }
+
+    func testTheOpensReadLeavesThePageThePersonWentTo() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
+        await model.reload()
+        await model.waitingRead?.value
+        model.openSettings(at: .page(.spotOf("cups")))
+        try await wait("the spots show") { book.spots.standing("cups") != nil }
+        book.go(.top(.look))
+
+        try await wait("the open's read ends") { !book.isReading }
+
+        XCTAssertEqual(book.page, .top(.look))
+    }
+
+    func testAKeptPlaceTimeStaysAfterTheReadThatFollowsIt() async throws {
+        await model.reload()
+        model.openSettings()
+        try await wait("the open's read ends") { !book.isReading }
+        let next = try XCTUnwrap(Config.restoreTimes.map(\.name).last { $0 != config.restoreWithin })
+
+        await book.set(try row("openspot/restore-within"), to: next)
+
+        XCTAssertEqual(try row("openspot/restore-within").value, next)
+        XCTAssertEqual(book.value(of: try row("openspot/restore-within")).text, next)
     }
 
     func testTheSearchFindsAccessesSpotsAndRowsByTheirFoldedWords() async throws {

@@ -153,8 +153,9 @@ public enum SettingCall: NounCall {
         case .link(let isOn): apps.link(isOn)
         case .slow(let isOn): apps.slow(isOn)
         case .theme(let name): ThemeCall.use(name).work(in: context)
-        case .restore(let name): CommandAnswer.work { [places = context.places] in
-            _ = try places.config.change { $0.set(restoreWithin: name) }
+        case .restore(let name): CommandAnswer.work { [places = context.places, app = context.app] in
+            let config = try places.config.change { $0.set(restoreWithin: name) }
+            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
             return ""
         }
         }

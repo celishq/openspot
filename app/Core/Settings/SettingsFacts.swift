@@ -11,7 +11,7 @@ public struct SettingsFacts: Sendable {
 
     struct Fresh: Sendable {
         var statuses: [MacAccess: AccessStatus]
-        var refused: [String: [SpotUse: Date]] = [:]
+        var refused: [String: [SpotUse: Date]]?
         var flags: [AppSetting: String] = [:]
         var looks: [ListedTheme] = []
         var account: AccountStatus?

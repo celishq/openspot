@@ -555,6 +555,7 @@ public final class SpotsModel {
         }
         kept = next
         takeSearchSources()
+        settingsBook.rebuild()
         return true
     }
 

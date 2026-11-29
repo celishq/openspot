@@ -28,7 +28,11 @@ extension CommandAPI {
         return await work()
     }
 
-    func accessReads() -> [@Sendable () async -> SettingsFacts.Part] {
+    func macReads() -> [@Sendable () async -> SettingsFacts.Part] {
+        accessReads() + [flagsRead]
+    }
+
+    private func accessReads() -> [@Sendable () async -> SettingsFacts.Part] {
         let accesses: [@Sendable () async -> SettingsFacts.Part] = MacAccess.allCases.filter { $0 != .automation }.map { access in
             { [self] in .statuses(await self.access.read([access], from: mac, browsers: [])) }
         }
@@ -38,14 +42,18 @@ extension CommandAPI {
     func settingsReads() -> [@Sendable () async -> SettingsFacts.Part] {
         accessReads() + [
             { [self] in .refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused) },
-            { [self] in
-                let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
-                let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
-                return .flags(flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag })
-            },
+            flagsRead,
             { [self] in .looks(ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme))) },
             { [self] in .account(try? (account ?? Account(store: places.account, allows: { _ in false })).status()) }
         ]
+    }
+
+    private var flagsRead: @Sendable () async -> SettingsFacts.Part {
+        { [self] in
+            let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
+            let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
+            return .flags(flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag })
+        }
     }
 
     func unreadFlags(in fresh: SettingsFacts.Fresh) -> Set<AppSetting> {
@@ -53,11 +61,10 @@ extension CommandAPI {
         return Set(known.filter { $0.value && fresh.flags[$0.key] == nil }.keys)
     }
 
-    func settingsFacts(of scan: ScanResult, config: Config, fresh: SettingsFacts.Fresh) -> SettingsFacts {
+    func settingsFacts(of scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SettingsFacts.Fresh) -> SettingsFacts {
         let scripts = scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
-        let lastUses = runs?.usage.lastUses ?? [:]
         let loaded = scripts.map { spot in
-            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused[spot.id] ?? [:])
+            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused?[spot.id] ?? [:])
         }
         let flags = fresh.flags.merging(unreadFlags(in: fresh).map { ($0, "") }) { flag, _ in flag }
         let rows = SettingCalls.appRows(config, flags: flags) + ((try? settingCalls.rows(of: scripts, in: config)) ?? [])
