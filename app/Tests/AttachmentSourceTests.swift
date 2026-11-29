@@ -249,7 +249,7 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(log("finder-log"), [])
     }
 
-    func testASourceWhoseReadFailsAtTheOpenShowsAFailedChipThatOpensItsSettings() async throws {
+    func testASourceWhoseReadFailsWithNoFixOffersItsSettingsAsTheFixRow() async throws {
         let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
         try taker(takes: "'text'")
         try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
@@ -260,9 +260,10 @@ final class AttachmentSourceTests: AttachmentCase {
 
         await open()
 
-        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal)] }
+        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal, fix: .settings(.spotOf("copy")))] }
         XCTAssertEqual(host.notes, [])
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        XCTAssertEqual(model.visible.map(\.state.title), ["Open Settings"])
         model.runSelected()
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("copy"))

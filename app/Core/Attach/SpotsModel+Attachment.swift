@@ -48,7 +48,7 @@ extension SpotsModel {
     func failAttachment(_ text: String, fix: Fix? = nil, of id: String) {
         guard entry(id)?.spot.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, text, fix: fix, look: entry(id)?.spot.attachmentLook)
+        next.fail(id, text, fix: fix ?? .settings(.spotOf(id)), look: entry(id)?.spot.attachmentLook)
         settle(next, motion: .fade)
     }
 
@@ -95,10 +95,6 @@ extension SpotsModel {
     func openSourceSettings() -> Bool {
         guard attachments.isOn, openSheetID == nil, let source = attachments.selectedChip?.source else { return false }
         return openSettings(at: .spotOf(source))
-    }
-
-    var isChipRefused: Bool {
-        if case .failed = attachments.selectedChip?.state { true } else { false }
     }
 
     private func mark(_ id: String, _ state: AttachmentChip.State) {
@@ -197,7 +193,7 @@ extension SpotsModel {
     var attachmentHint: String? {
         guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return nil }
         guard attachments.isOn else { return attachments.layout.isQuiet ? "⇥ Attach" : nil }
-        let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" } ?? (isChipRefused ? "⏎ Allow" : nil)
+        let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" }
         return [run, "⇥ Next", "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
     }
 

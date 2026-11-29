@@ -133,7 +133,7 @@ final class AttachmentReadTests: AttachmentCase {
         await open()
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the failure") { self.chips.map(\.state) == [.failed("Safari didn't answer")] }
+        try await wait("the failure") { self.chips.map(\.state) == [.failed("Safari didn't answer", fix: .settings(.spotOf("tab")))] }
         XCTAssertEqual(model.details?.label, "Safari didn't answer")
         XCTAssertFalse(isReading)
         XCTAssertEqual(log("done"), [])
@@ -155,8 +155,8 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the failure") { if case .failed = self.chips.first?.state { true } else { false } }
         let line = try XCTUnwrap(model.details?.label)
         XCTAssertTrue(line.contains("The tab is gone."), line)
-        XCTAssertEqual(chips.map(\.state), [.failed(line)])
-        XCTAssertEqual(shown, [])
+        XCTAssertEqual(chips.map(\.state), [.failed(line, fix: .settings(.spotOf("tab")))])
+        XCTAssertEqual(shown, ["Open Settings"])
         XCTAssertEqual(host.notes, [])
     }
 

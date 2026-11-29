@@ -104,10 +104,7 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard let entry = selectedEntry else {
-            if content == .attachment, isChipRefused { openSourceSettings() }
-            return
-        }
+        guard let entry = selectedEntry else { return }
         runShown(entry)
     }
 
