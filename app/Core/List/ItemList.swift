@@ -16,7 +16,6 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var selected = 0
     public private(set) var perLine = 1
     private var hasHotkeys = false
-    private var keyed: [SpotItem] = []
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWaiting = false
@@ -330,11 +329,11 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func item(numbered number: Int) -> SpotItem? {
-        keyed.indices.contains(number - 1) ? keyed[number - 1] : nil
+        shown.first { numbers[$0.run] == number }
     }
 
     private mutating func number(_ items: [SpotItem]) {
-        keyed = hasHotkeys ? Array(items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount)) : []
+        let keyed = hasHotkeys ? items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
         numbers = Dictionary(uniqueKeysWithValues: keyed.enumerated().map { ($1.run, $0 + 1) })
     }
 
