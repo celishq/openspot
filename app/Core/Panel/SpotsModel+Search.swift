@@ -94,7 +94,9 @@ extension SpotsModel {
         foundSpots = found.matches.compactMap { match in
             match.list == 0 ? spots[match.item.run] : Entry(spot: ask.sources[match.list - 1], item: match.item)
         }
-        let next = Self.placed(ask.answers, around: foundSpots.filter { !ids.contains($0.id) })
+        let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
+        let answers = ask.answers.filter { $0.spot.triggers.search?.isLast != true || !named.contains($0.spot.id) }
+        let next = Self.placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             holdsRows = true
             return

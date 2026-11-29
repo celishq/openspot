@@ -1243,6 +1243,18 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.visible.map(\.id), ["settings", "settings\nsound"])
     }
 
+    func testASpotFoundByItsNameShowsNoRowOfItsOwnUnderTheResults() async throws {
+        try await showAnswers()
+        try script("new", toml: "title = 'New spot'\nanswers = 'last'\n[on]\nsearch = '.'\n[actions.open]\ntitle = 'Open'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make a spot\n' "$t""#)
+        try script("store", toml: "title = 'Store'\nanswers = 'last'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Look in the Store\n' "$t""#)
+        await model.reload()
+
+        model.search("new spot")
+        try await wait("the Store's row") { model.visible.contains { $0.id == "store\nnew spot" } }
+
+        XCTAssertEqual(model.visible.map(\.id), ["new", "store\nnew spot"])
+    }
+
     func testASpotThatAnswersEachSearchIsFoundByItsOwnName() async throws {
         try script("store", toml: "title = 'Store'\ndetail = 'Get spots'\nkeywords = ['store', 'get spots']\nanswers = 'last'\n[on]\nsearch = '\\\\S'\n[actions.open]\ntitle = 'Open Store'", "[ \"$1\" = open ] && touch \"\(folder.path)/opened\"; true")
         await model.reload()
