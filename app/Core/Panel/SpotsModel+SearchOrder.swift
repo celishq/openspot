@@ -4,7 +4,8 @@ extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
         if next != searchSources { searchSources = next }
-        if config.search.hidden != hiddenRows { hiddenRows = config.search.hidden }
+        let hiding = next.filter { !$0.hidden.isEmpty }
+        if hiding != hiddenSources { hiddenSources = hiding }
     }
 
     static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnGrid: false)

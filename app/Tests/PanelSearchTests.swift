@@ -186,7 +186,7 @@ final class PanelSearchTests: PanelCase {
         model.changeSearch(.unhide(spot: row.spot, run: row.run))
 
         try await wait("the row again") { self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenRows, [name])
+        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [name])
     }
 
     private func menuTitles(at id: String) throws -> [String] {
@@ -217,12 +217,12 @@ final class PanelSearchTests: PanelCase {
 
         let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
         try await wait("no row") { !self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenRows, [row])
+        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [row])
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .showInSearch(row) })
         XCTAssertEqual(toast.note.words, "Openspot is hidden from the search.")
         model.toasts.press(toast.id)
         try await wait("the row again") { self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenRows, [])
+        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [])
     }
 
     func testARowOfAnOpenSheetOffersNoHide() async throws {

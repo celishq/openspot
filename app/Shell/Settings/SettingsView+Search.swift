@@ -30,16 +30,18 @@ extension SettingsView {
                     model.changeSearch(.order(ids))
                 }
             }
-            if !model.hiddenRows.isEmpty {
+            let hiding = model.hiddenSources
+            if !hiding.isEmpty {
                 group("Hidden") {
-                    ForEach(model.hiddenRows) { row in
-                        let source = sources.first { $0.id == row.spot }
-                        HStack(spacing: SpotTokens.settingsRowGap) {
-                            if let source { SettingsSpotIcon(spot: source.spot, side: SpotTokens.settingsRowTile) }
-                            titled(row.title, source?.name ?? row.spot)
-                            Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            Button("Show in Search") { model.changeSearch(.unhide(spot: row.spot, run: row.run)) }
-                                .controlSize(.small)
+                    ForEach(hiding) { source in
+                        ForEach(source.hidden) { row in
+                            HStack(spacing: SpotTokens.settingsRowGap) {
+                                SettingsSpotIcon(spot: source.spot, side: SpotTokens.settingsRowTile)
+                                titled(row.title, source.name)
+                                Spacer(minLength: SpotTokens.settingsTrailingGap)
+                                Button("Show in Search") { model.changeSearch(.unhide(spot: row.spot, run: row.run)) }
+                                    .controlSize(.small)
+                            }
                         }
                     }
                 }
