@@ -163,6 +163,18 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertNil(SpotSheetCard.of("list", in: model)?.look)
     }
 
+    func testTheCardOfAnOpenSheetKeepsItsOwnWordsWhenTheSheetShowsAHeader() async throws {
+        try script("nap", toml: "title = 'Nap'\ndetail = 'Bring it back later'", "printf 'frame=\\ntitle=Type what to remember\\ndetail=Nothing to nap\\n\\nitem=a\\ntitle=Apple\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("nap")
+        try await wait("the open sheet with its header") { model.openSheetID == "nap" && model.sheets["nap"]?.sheetState.title == "Type what to remember" }
+
+        XCTAssertEqual(SpotSheetCard.of("nap", in: model)?.state.title, "Nap")
+        XCTAssertEqual(SpotSheetCard.of("nap", in: model)?.state.subtitle, "Bring it back later")
+    }
+
     func testTheDefaultConfigOrdersItsSpotsUnderThePersonsOrder() async throws {
         let added = Date(timeIntervalSince1970: 1_700_000_000)
         for name in ["a", "b", "c", "d"] {
