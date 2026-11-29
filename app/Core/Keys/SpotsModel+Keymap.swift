@@ -111,7 +111,7 @@ extension SpotsModel {
         let plain = { [self] (name: String, dx: Int, dy: Int) in
             KeyRow(name, command: nil, shift: false, act: always { self.moveSelection(dx: dx, dy: dy) })
         }
-        let rows: [KeyRow] = [
+        let rows: [KeyRow?] = [
             .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {
@@ -129,8 +129,9 @@ extension SpotsModel {
             KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endEditing() }),
             plain("up", 0, -1),
             plain("down", 0, 1),
+            isArranging ? nil : .any { _ in true },
         ]
-        return rows
+        return rows.compactMap { $0 }
     }
 
     var formRows: [KeyRow] {
