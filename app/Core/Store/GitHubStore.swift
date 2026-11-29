@@ -58,6 +58,12 @@ public struct GitHubStore: Hashable, Sendable {
         folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
     }
 
+    func discard() throws {
+        for url in [folder, recordURL] where FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+
     func readRecord() -> Record? {
         (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
     }

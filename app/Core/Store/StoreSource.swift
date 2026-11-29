@@ -178,6 +178,7 @@ public enum StoreSource: Hashable, Sendable {
             throw SpotError.failed(1, "\(text) is not a store. Run `openspot store folders` to see each one.")
         }
         _ = try config.change { $0.remove(store: source) }
+        try source.github?.discard()
         return "Removed the store \(source.name).\n"
     }
 }

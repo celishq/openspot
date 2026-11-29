@@ -210,6 +210,7 @@ final class GitHubStoreTests: XCTestCase {
         XCTAssertEqual(removed.code, 0, removed.errors)
         XCTAssertEqual(removed.output, "Removed the store spots.\n")
         XCTAssertEqual(listed(), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: places.config.keptStores.path), [], "the kept copy of a removed store stayed on disk")
     }
 
     private func asked(_ url: String) -> Int {
