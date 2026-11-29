@@ -128,7 +128,8 @@ public enum StoreSource: Hashable, Sendable {
     func origin(of spot: URL) -> SpotSource {
         switch self {
         case .builtIn: .builtIn(spot)
-        case .folder, .github: .folder(spot)
+        case .folder: .folder(spot)
+        case .github(let store): .github(store, spot: spot.lastPathComponent)
         case .file(let url, _): .file(url)
         }
     }

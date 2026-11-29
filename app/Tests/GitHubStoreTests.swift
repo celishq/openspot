@@ -141,6 +141,19 @@ final class GitHubStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot/clock.sh").path))
     }
 
+    func testTheLockRecordsTheStoreAndTheFolderOfASpotAndItsPageNamesTheStore() async throws {
+        branch("main", at: first)
+        try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)
+        _ = try await run(["store", "add", "https://github.com/\(owner)/spots/tree/main/examples"])
+
+        _ = try await run(["store", "get", "clock"])
+
+        XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots@main:examples#clock.spot"])
+        let store = Store(places: places)
+        await store.open("clock")
+        XCTAssertEqual(store.page?.from, "From spots · examples")
+    }
+
     func testAFetchThatFailsKeepsTheCopyItHad() async throws {
         branch("HEAD", at: first)
         try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)

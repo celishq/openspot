@@ -5,8 +5,10 @@ public enum SpotSource: Equatable, Sendable {
     case folder(URL)
     case file(URL)
     case builtIn(URL)
+    case github(GitHubStore, spot: String)
 
     private static let builtInPrefix = "openspot:"
+    private static let githubPrefix = "github:"
     private static let git = URL(fileURLWithPath: "/usr/bin/git")
 
     public init(text: String, place: URL) {
@@ -27,7 +29,12 @@ public enum SpotSource: Equatable, Sendable {
         }
     }
 
-    init(recorded text: String, builtIn: StoreSource?) {
+    init(recorded text: String, builtIn: StoreSource?, keptStores: URL) {
+        if text.hasPrefix(Self.githubPrefix), let cut = text.lastIndex(of: "#"),
+           let link = GitHubLink(recorded: String(text[text.index(text.startIndex, offsetBy: Self.githubPrefix.count)..<cut])) {
+            self = .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)), spot: String(text[text.index(after: cut)...]))
+            return
+        }
         guard text.hasPrefix(Self.builtInPrefix), let builtIn else {
             self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
             return
@@ -40,6 +47,19 @@ public enum SpotSource: Equatable, Sendable {
         case .git(let text): text
         case .folder(let url), .file(let url): url.path
         case .builtIn(let url): Self.builtInPrefix + url.lastPathComponent
+        case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
+        }
+    }
+
+    static func folderName(recorded text: String) -> String {
+        text.hasPrefix(githubPrefix) ? String(text[text.index(after: text.lastIndex(of: "#") ?? text.startIndex)...]) : URL(fileURLWithPath: text).lastPathComponent
+    }
+
+    private var local: URL? {
+        switch self {
+        case .folder(let url), .file(let url), .builtIn(let url): url
+        case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
+        case .git: nil
         }
     }
 
@@ -47,18 +67,15 @@ public enum SpotSource: Equatable, Sendable {
         switch self {
         case .git(let text): try? Self.name(of: text)
         case .folder(let url), .builtIn(let url): Self.spotName(url.lastPathComponent)
+        case .github(_, let spot): Self.spotName(spot)
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
         }
     }
 
     func find() -> URL? {
         var isFolder: ObjCBool = false
-        switch self {
-        case .folder(let url), .builtIn(let url), .file(let url):
-            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
-        case .git:
-            return nil
-        }
+        guard let url = local else { return nil }
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
     }
 
     var isBuiltIn: Bool {
@@ -67,14 +84,7 @@ public enum SpotSource: Equatable, Sendable {
     }
 
     func version() throws -> SpotVersion? {
-        var isFolder: ObjCBool = false
-        switch self {
-        case .folder(let url), .file(let url), .builtIn(let url):
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
-            return try SpotVersion(of: url)
-        case .git:
-            return nil
-        }
+        try find().map { try SpotVersion(of: $0) }
     }
 
     func add(
@@ -123,7 +133,8 @@ public enum SpotSource: Equatable, Sendable {
             } catch let error as SpotError {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
-        case .folder(let url), .builtIn(let url):
+        case .folder, .builtIn, .github:
+            guard let url = local else { return (nil, []) }
             let name = naming ?? Self.spotName(url.lastPathComponent)
             try Self.checkFree([name], in: folder, replacing: replacing)
             try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(name))

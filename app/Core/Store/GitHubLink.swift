@@ -52,6 +52,27 @@ public struct GitHubLink: Hashable, Sendable {
         ["\(owner)/\(repo)", ref.map { "tree/\($0)" }, path.isEmpty ? nil : path].compactMap { $0 }.joined(separator: "/")
     }
 
+    public init?(recorded text: String) {
+        var rest = Substring(text)
+        var path = ""
+        if let colon = rest.firstIndex(of: ":") {
+            path = String(rest[rest.index(after: colon)...])
+            rest = rest[..<colon]
+        }
+        var ref: String?
+        if let at = rest.firstIndex(of: "@") {
+            ref = String(rest[rest.index(after: at)...])
+            rest = rest[..<at]
+        }
+        let parts = rest.split(separator: "/").map(String.init)
+        guard parts.count == 2 else { return nil }
+        self.init(owner: parts[0], repo: parts[1], ref: ref, path: path)
+    }
+
+    var recorded: String {
+        "\(owner)/\(repo)" + (ref.map { "@\($0)" } ?? "") + (path.isEmpty ? "" : ":\(path)")
+    }
+
     public var summary: String {
         (["\(owner)/\(repo)"] + (path.isEmpty ? [] : [path]) + [ref.map { "branch \($0)" } ?? "default branch"]).joined(separator: " · ")
     }
