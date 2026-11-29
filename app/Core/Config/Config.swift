@@ -247,9 +247,9 @@ public struct Config: Equatable, Sendable {
             if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
         }
         if case .boolean(let isOnGrid)? = table["grid"] { choice.isOnGrid = isOnGrid }
-        if case .boolean(let isFound)? = table["search"] { choice.isFound = isFound }
+        if case .boolean(let isOn)? = table["search"] { choice.isInSearch = isOn }
         if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
-        if choice.isFound == nil, case .boolean(let isFound)? = table["global"] { choice.isFound = isFound }
+        if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .boolean(let isInMenuBar)? = table["tray"] { choice.isInMenuBar = isInMenuBar }
         if case .boolean(let isWindow)? = table["window"] { choice.isWindow = isWindow }
         if case .string(let text)? = table["key"] {

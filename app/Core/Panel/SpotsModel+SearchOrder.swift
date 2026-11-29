@@ -10,7 +10,7 @@ extension SpotsModel {
         let spots = entries.filter { $0.item == nil && $0.spot.places.contains(.search) }.map(\.spot) + [SettingsBook.searchSpot]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
-            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isSearched($0.id))
+            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id))
         }
     }
 
@@ -22,8 +22,8 @@ extension SpotsModel {
         config.searchOrder ?? defaultSearchOrder
     }
 
-    func isSearched(_ id: String) -> Bool {
-        (arrangement.isFound(of: id) ?? defaultArrangement.isFound(of: id)) != false
+    func isInSearch(_ id: String) -> Bool {
+        (arrangement.isInSearch(of: id) ?? defaultArrangement.isInSearch(of: id)) != false
     }
 
     static let otherSources = "*"
@@ -58,7 +58,7 @@ extension SpotsModel {
     public func setSearch(_ isOn: Bool, of id: String) {
         asOnePress {
             do {
-                try write(.spots) { $0.arrangement.set(isFound: isOn, of: id) }
+                try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
             } catch {
                 return toast(.failure("Openspot could not save the search of the spot. \(Self.reason(error))"))
             }

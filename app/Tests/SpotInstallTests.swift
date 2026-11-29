@@ -68,7 +68,7 @@ final class SpotInstallTests: XCTestCase {
 
         let arrangement = places.config.read().arrangement
         XCTAssertEqual(arrangement.isOnGrid(of: "clock"), false)
-        XCTAssertNotEqual(arrangement.isFound(of: "clock"), false)
+        XCTAssertNotEqual(arrangement.isInSearch(of: "clock"), false)
     }
 
     func testAnInstallKeepsWhereThePersonPutTheSpotBefore() async throws {
