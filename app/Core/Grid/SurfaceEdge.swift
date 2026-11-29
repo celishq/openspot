@@ -16,6 +16,10 @@ public struct SurfaceEdge: Equatable, Sendable {
         self.init(radius: SpotTokens.corner(for: size))
     }
 
+    public init(toast size: CGSize) {
+        self.init(radius: size.height / 2)
+    }
+
     public init(float kind: SpotKind, size: SpotSize) {
         self = kind.opensSheet ? .sheet : SurfaceEdge(card: size)
     }

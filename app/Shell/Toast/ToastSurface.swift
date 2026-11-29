@@ -10,7 +10,7 @@ struct ToastSurface: View {
         let size = toasts.frontSize
         let room = SpotTokens.toastWidest
         let rect = CGRect(x: (room - size.width) / 2 + toasts.frontShift, y: 0, width: size.width, height: size.height)
-        let shape = SpotSurfaceShape(rect: rect, radius: size.height / 2)
+        let shape = SpotSurfaceShape(rect: rect, radius: SurfaceEdge(toast: size).radius)
         ZStack(alignment: .topLeading) {
             SpotCardShadow(shape: shape)
             Color.clear.spotGlass(in: shape)

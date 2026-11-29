@@ -8,7 +8,7 @@ struct ToastView: View {
         switch toast.note.face {
         case .view(let tree):
             NodeTree(tree: tree, pictureTimes: [:])
-                .environment(\.spotSurfaceEdge, SurfaceEdge(radius: SpotTokens.toastRadius).inner(by: SpotTokens.toastPaddingY))
+                .environment(\.spotSurfaceEdge, SurfaceEdge(toast: toast.size).inner(by: SpotTokens.toastPaddingY))
                 .environment(\.spotNode, NodeContext(variants: [.toast]))
                 .fixedSize()
                 .allowsHitTesting(false)
