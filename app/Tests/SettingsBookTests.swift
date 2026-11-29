@@ -5,6 +5,7 @@ import XCTest
 final class SettingsBookTests: PanelCase {
     private final class Login: @unchecked Sendable {
         var isOn = false
+        var reads = 0
     }
 
     private let accesses = FakeAccesses()
@@ -23,7 +24,10 @@ final class SettingsBookTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         let login = login
-        let item = LoginItem(isOn: { login.isOn }, set: { login.isOn = $0 })
+        let item = LoginItem(isOn: {
+            login.reads += 1
+            return login.isOn
+        }, set: { login.isOn = $0 })
         model.runs.api = CommandAPI(mac: Mac(accesses: accesses, login: { item }, theme: Self.builtInTheme), places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
@@ -127,6 +131,25 @@ final class SettingsBookTests: PanelCase {
         try await wait("the screen lands") { !book.waitingAccesses.contains(.screen) }
         XCTAssertEqual(book.access.access(.screen)?.status, .allowed)
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .ready)
+    }
+
+    func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsOnlyThePermissions() async throws {
+        await model.reload()
+        await model.waitingRead?.value
+        let before = accesses.reads.filter { $0 == .screen }.count
+        model.openSettings()
+        book.refreshAccess()
+        try await wait("the open's read ends") { !book.isReading }
+        XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 1)
+        XCTAssertEqual(login.reads, 1)
+        accesses.set(.screen, to: .denied)
+
+        book.refreshAccess()
+
+        try await wait("the focus's read ends") { !book.isReading }
+        XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 2)
+        XCTAssertEqual(book.access.access(.screen)?.status, .denied)
+        XCTAssertEqual(login.reads, 1)
     }
 
     func testTheSearchFindsAccessesSpotsAndRowsByTheirFoldedWords() async throws {

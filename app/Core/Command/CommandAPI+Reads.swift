@@ -28,12 +28,15 @@ extension CommandAPI {
         return await work()
     }
 
-    func settingsReads() -> [@Sendable () async -> SettingsFacts.Part] {
+    func accessReads() -> [@Sendable () async -> SettingsFacts.Part] {
         let accesses: [@Sendable () async -> SettingsFacts.Part] = MacAccess.allCases.filter { $0 != .automation }.map { access in
             { [self] in .statuses(await self.access.read([access], from: mac, browsers: [])) }
         }
-        return accesses + [
-            { [self] in .statuses(await access.read([.automation], from: mac, browsers: places.config.read().browsers)) },
+        return accesses + [{ [self] in .statuses(await access.read([.automation], from: mac, browsers: places.config.read().browsers)) }]
+    }
+
+    func settingsReads() -> [@Sendable () async -> SettingsFacts.Part] {
+        accessReads() + [
             { [self] in .refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused) },
             { [self] in
                 let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]

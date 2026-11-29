@@ -94,6 +94,15 @@ public final class SettingsBook {
         reading = Task { [weak self] in await self?.readFacts() }
     }
 
+    public func refreshAccess() {
+        guard isOpen, !isReading, let api = model?.runs.api else { return }
+        reading = Task { [weak self] in await self?.readFacts(api.accessReads()) }
+    }
+
+    var isReading: Bool {
+        reading != nil
+    }
+
     public func read() async {
         isOpen = true
         reading?.cancel()
@@ -116,10 +125,10 @@ public final class SettingsBook {
         fresh ?? SettingsFacts.Fresh(statuses: api.access.statuses, read: Set(api.access.statuses.keys))
     }
 
-    private func readFacts() async {
+    private func readFacts(_ reads: [@Sendable () async -> SettingsFacts.Part]? = nil) async {
         guard let api = model?.runs.api else { return }
         await withTaskGroup(of: SettingsFacts.Part.self) { group in
-            for read in api.settingsReads() { group.addTask(operation: read) }
+            for read in reads ?? api.settingsReads() { group.addTask(operation: read) }
             for await part in group {
                 guard !Task.isCancelled else { return }
                 var next = fresh(of: api)
@@ -129,6 +138,7 @@ public final class SettingsBook {
             }
         }
         guard !Task.isCancelled else { return }
+        reading = nil
         if !pending.isEmpty { pending = [:] }
         if let place = landing {
             landing = nil
