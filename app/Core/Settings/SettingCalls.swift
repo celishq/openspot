@@ -53,22 +53,30 @@ struct SettingCalls {
         var rows: [SettingRow] = []
         if spot == nil || isApp {
             let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
-            rows += AppSetting.rows(flags.compactMapValues { $0.map(String.init) }.merging([
-                .panelKey: (config.panelKey ?? .standard).text,
-                .fixKey: (config.fixKey ?? .fix).text,
-                .restore: config.restoreWithin,
-                .theme: ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
-            ]) { flag, _ in flag })
+            let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
+            rows += Self.appRows(config, flags: flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag })
         }
         if !isApp {
             var scan = scan
             scan.addSettings(in: places.config, read: config, defaults: places.readDefaultConfig().arrangement)
-            let found = scan.scripts.filter { spot == nil || $0.id == spot }.compactMap(\.rows)
-            if let spot, found.isEmpty { throw SpotError.failed(1, "Openspot cannot find \(spot). Run `openspot spot list` to see each one.") }
-            let kept = try secrets.read()
-            rows += found.flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
+            let found = scan.scripts.filter { spot == nil || $0.id == spot }
+            if let spot, found.compactMap(\.rows).isEmpty { throw SpotError.failed(1, "Openspot cannot find \(spot). Run `openspot spot list` to see each one.") }
+            rows += try self.rows(of: found, in: config)
         }
         return rows
+    }
+
+    static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
+        AppSetting.rows(flags.merging([
+            .panelKey: (config.panelKey ?? .standard).text,
+            .fixKey: (config.fixKey ?? .fix).text,
+            .restore: config.restoreWithin
+        ]) { flag, _ in flag })
+    }
+
+    func rows(of scripts: [Spot], in config: Config) throws -> [SettingRow] {
+        let kept = try secrets.read()
+        return scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
     }
 
     func window(of spot: String, _ isWindow: Bool) -> CommandAPI.Work {

@@ -79,6 +79,33 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.account?.signedIn, false)
     }
 
+    func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsBeforeAnyRead() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        await model.reload()
+
+        model.openSettings()
+
+        XCTAssertEqual(book.spots.standing("cups")?.title, "Cups")
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
+        XCTAssertEqual(try row("cups/key.fill").title, "Fill")
+        XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
+        XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
+    }
+
+    func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        await model.reload()
+        model.openSettings()
+        let ids = book.spots.all.map(\.id)
+        let rows = book.rows.all.filter { $0.spot != ReservedSetting.appSpot }
+
+        await book.read()
+
+        XCTAssertEqual(book.spots.all.map(\.id), ids)
+        XCTAssertEqual(book.rows.all.filter { $0.spot != ReservedSetting.appSpot }, rows)
+    }
+
     func testTheSearchFindsAccessesSpotsAndRowsByTheirFoldedWords() async throws {
         try script("cups", toml: "title = 'Café Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

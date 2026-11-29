@@ -28,16 +28,27 @@ extension CommandAPI {
         return await work()
     }
 
-    func settingsFacts() async -> SettingsFacts {
-        let list = await spotList()
-        let loaded = try? list.loaded()
-        let rows = (try? await settingCalls.rows(of: nil, config: list.config, scan: list.scan.get())) ?? []
-        let looks = ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme))
-        let account = try? (account ?? Account(store: places.account, allows: { _ in false })).status()
-        return SettingsFacts(
-            accesses: loaded.map { AccessList(statuses: list.statuses, standings: $0).entries } ?? [], loaded: loaded ?? [],
-            rows: rows, looks: looks, account: account
+    func freshSettingsFacts() async -> SettingsFacts.Fresh {
+        let config = places.config.read()
+        let statuses = await access.read(from: mac, browsers: config.browsers).statuses
+        let refused = Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused
+        let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
+        let themes = ThemeFolder(config: places.config, builtIn: mac.theme)
+        return SettingsFacts.Fresh(
+            statuses: statuses, refused: refused,
+            flags: flags.compactMapValues { $0.map(String.init) }.merging([.theme: themes.readInUse()]) { flag, _ in flag },
+            looks: ThemeCall.listed(themes), account: try? (account ?? Account(store: places.account, allows: { _ in false })).status()
         )
+    }
+
+    func settingsFacts(of scan: ScanResult, config: Config, fresh: SettingsFacts.Fresh) -> SettingsFacts {
+        let scripts = scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
+        let lastUses = runs?.usage.lastUses ?? [:]
+        let loaded = scripts.map { spot in
+            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused[spot.id] ?? [:])
+        }
+        let rows = SettingCalls.appRows(config, flags: fresh.flags) + ((try? settingCalls.rows(of: scripts, in: config)) ?? [])
+        return SettingsFacts(accesses: AccessList(statuses: fresh.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: fresh.looks, account: fresh.account)
     }
 
     private var settingCalls: SettingCalls {

@@ -26,7 +26,7 @@ public final class SettingsBook {
     @ObservationIgnored var rowsRead: Task<Void, Never>?
     @ObservationIgnored private var landing: SettingsPlace?
     @ObservationIgnored private var reading: Task<Void, Never>?
-    @ObservationIgnored private var hasRead = false
+    @ObservationIgnored private var fresh: SettingsFacts.Fresh?
 
     public init() {}
 
@@ -73,6 +73,7 @@ public final class SettingsBook {
     func open(at place: SettingsPlace?) {
         isOpen = true
         landing = place
+        takeKept()
         if let place { land(place) }
         refresh()
     }
@@ -86,6 +87,7 @@ public final class SettingsBook {
 
     public func refresh() {
         guard isOpen else { return }
+        takeKept()
         reading?.cancel()
         reading = Task { [weak self] in await self?.readFacts() }
     }
@@ -97,12 +99,17 @@ public final class SettingsBook {
         await readFacts()
     }
 
+    private func takeKept() {
+        guard let model, let api = model.runs.api else { return }
+        take(api.settingsFacts(of: model.lastScan, config: model.config, fresh: fresh ?? SettingsFacts.Fresh(statuses: api.access.statuses)))
+    }
+
     private func readFacts() async {
         guard let api = model?.runs.api else { return }
-        let next = await api.settingsFacts()
-        guard !Task.isCancelled else { return }
-        hasRead = true
-        take(next)
+        let next = await api.freshSettingsFacts()
+        guard !Task.isCancelled, let model else { return }
+        fresh = next
+        take(api.settingsFacts(of: model.lastScan, config: model.config, fresh: next))
         if !pending.isEmpty { pending = [:] }
         if let place = landing {
             landing = nil

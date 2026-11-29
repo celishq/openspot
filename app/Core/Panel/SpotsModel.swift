@@ -352,7 +352,7 @@ public final class SpotsModel {
     @ObservationIgnored public weak var store: Store?
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
+    @ObservationIgnored private(set) var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
     @ObservationIgnored private var loaded: (stamp: [String: [Int]], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
