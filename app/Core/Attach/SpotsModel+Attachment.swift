@@ -266,6 +266,6 @@ extension SpotsModel {
         endSpread()
         var next = attachments
         next.fold()
-        placeAttachment(next, .move)
+        placeAttachment(next, .grow(isOpen: false))
     }
 }
