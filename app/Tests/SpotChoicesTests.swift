@@ -60,9 +60,11 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertEqual(config.faults, [])
         XCTAssertEqual(config.arrangement.choices, [
             choice("apps", size: .small),
-            SpotChoices.Choice(id: "files", isOnGrid: false, isGlobal: false)
+            SpotChoices.Choice(id: "files", isOnGrid: false, isFound: false)
         ])
-        XCTAssertEqual(config.arrangement.isGlobal(of: "files"), false)
+        XCTAssertEqual(config.arrangement.isFound(of: "files"), false)
+        XCTAssertFalse(config.text.contains("global"))
+        XCTAssertTrue(config.text.contains("search = false"))
     }
 
     func testASpotKeptOutOfSearchIsReadAndKeptThroughAWrite() throws {

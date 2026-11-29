@@ -62,7 +62,7 @@ extension SpotsModel {
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
-        let sources = entries.filter { $0.spot.triggers.lists && arrangement.isGlobal(of: $0.id) != false }
+        let sources = entries.filter { $0.spot.triggers.lists && (arrangement.isFound(of: $0.id) ?? defaultArrangement.isFound(of: $0.id)) != false }
         let ask = SearchAsk(
             query: runs.search(of: text),
             lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [settingsBook.searchRows],

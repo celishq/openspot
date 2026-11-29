@@ -6,18 +6,17 @@ public struct SpotChoices: Equatable, Sendable {
         public var size: SpotSize?
         public var isOnGrid: Bool?
         public var isFound: Bool?
-        public var isGlobal: Bool?
         public var isInMenuBar: Bool?
         public var isWindow: Bool?
         public var key: ActionKey?
         public var cells: [Int: GridCell]?
         public var commands: [String: String]?
 
-        public init(id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil, isGlobal: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
+        public init(id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil, isFound: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
             self.id = id
             self.size = size
             self.isOnGrid = isOnGrid
-            self.isGlobal = isGlobal
+            self.isFound = isFound
             self.isInMenuBar = isInMenuBar
             self.key = key
         }
@@ -60,10 +59,6 @@ public struct SpotChoices: Equatable, Sendable {
 
     public func cells(of id: String) -> [Int: GridCell]? {
         choice(of: id)?.cells
-    }
-
-    public func isGlobal(of id: String) -> Bool? {
-        choice(of: id)?.isGlobal
     }
 
     public func commands(of id: String) -> [String: String]? {
@@ -129,7 +124,6 @@ public struct SpotChoices: Equatable, Sendable {
                 ("size", (choice.size?.name).map { .string($0) }),
                 ("grid", choice.isOnGrid.map { .boolean($0) }),
                 ("search", choice.isFound.map { .boolean($0) }),
-                ("global", choice.isGlobal.map { .boolean($0) }),
                 ("tray", choice.isInMenuBar.map { .boolean($0) }),
                 ("window", choice.isWindow.map { .boolean($0) }),
                 ("key", (choice.key?.text).map { .string($0) }),
