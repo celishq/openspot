@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "title", "icon", "detail", "keywords", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "rows", "stay", "state"
+        "title", "icon", "detail", "keywords", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
     static let appKeys: Set<String> = ["edits", "starts"]
@@ -45,7 +45,6 @@ public struct Manifest: Equatable, Sendable {
     public let pages: [String]
     public let places: [String]?
     public let answers: String?
-    public let rows: String?
     public let state: String?
     public let settings: [Setting]
     public let actions: [Action]
@@ -102,7 +101,6 @@ public struct Manifest: Equatable, Sendable {
         pages = list("pages")
         places = script.written.contains("places") ? list("places") : nil
         answers = text("answers")
-        rows = text("rows")
         state = text("state")
         settings = script.settings
         actions = script.actions

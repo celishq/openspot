@@ -1,0 +1,64 @@
+import Foundation
+
+extension SpotsModel {
+    func takeSearchSources() {
+        let next = orderedSearchSources()
+        if next != searchSources { searchSources = next }
+    }
+
+    private func orderedSearchSources() -> [SearchSource] {
+        let spots = entries.filter { $0.item == nil && $0.spot.triggers.lists }.map(\.spot) + [SettingsBook.searchSpot]
+        let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
+            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isSearched($0.id))
+        }
+    }
+
+    var searchOrder: [String] {
+        config.searchOrder ?? defaultSearchOrder
+    }
+
+    func isSearched(_ id: String) -> Bool {
+        (arrangement.isFound(of: id) ?? defaultArrangement.isFound(of: id)) != false
+    }
+
+    static func ordered(_ ids: [String], by order: [String]) -> [String] {
+        let last = SettingsBook.searchSpot.id
+        let named = order.filter(ids.contains)
+        let rest = ids.filter { !named.contains($0) && $0 != last }
+        return named + rest + (named.contains(last) || !ids.contains(last) ? [] : [last])
+    }
+
+    public func orderSearch(_ ids: [String]) {
+        asOnePress {
+            do {
+                try write(.search) { $0.set(searchOrder: ids) }
+            } catch {
+                return toast(.failure("Openspot could not save the order of the search. \(Self.reason(error))"))
+            }
+            takeSearchSources()
+            searchRowsChanged()
+        }
+    }
+
+    public func moveSearch(_ id: String, by step: Int) {
+        asOnePress {
+            var ids = searchSources.map(\.id)
+            guard let from = ids.firstIndex(of: id), ids.indices.contains(from + step) else { return }
+            ids.swapAt(from, from + step)
+            orderSearch(ids)
+        }
+    }
+
+    public func setSearch(_ isOn: Bool, of id: String) {
+        asOnePress {
+            do {
+                try write(.spots) { $0.arrangement.set(isFound: isOn, of: id) }
+            } catch {
+                return toast(.failure("Openspot could not save the search of the spot. \(Self.reason(error))"))
+            }
+            rebuildEntries()
+            searchRowsChanged()
+        }
+    }
+}

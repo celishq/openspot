@@ -33,7 +33,6 @@ Each key of the top level, before the first table.
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
 | `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, and `"search"`, its rows in the panel's search. With no `places`, it is a card, which starts off the grid when it has an action with a `title` or `every`. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
-| `rows`     | text   | `"personal"` when the person makes its rows, such as links or shortcuts. Its rows then show above the rows of other spots in the panel's search. It needs `search = true` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `source`   | [text] | More Swift files or folders of a Swift spot.                                               |

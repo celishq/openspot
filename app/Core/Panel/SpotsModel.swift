@@ -334,6 +334,8 @@ public final class SpotsModel {
     @ObservationIgnored var pointerMove: CGSize?
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
+    @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
+    public internal(set) var searchSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored var flashWatch: Task<Void, Never>?
@@ -360,7 +362,9 @@ public final class SpotsModel {
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
         self.files = files
-        defaultArrangement = files.readDefaultArrangement()
+        let defaults = files.readDefaultConfig()
+        defaultArrangement = defaults.arrangement
+        defaultSearchOrder = defaults.searchOrder ?? []
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },
@@ -541,6 +545,7 @@ public final class SpotsModel {
             return false
         }
         kept = next
+        takeSearchSources()
         return true
     }
 
@@ -551,6 +556,7 @@ public final class SpotsModel {
             next.insert(Entry(spot: spot, run: runs.sheets[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot)), at: min(index, next.count))
         }
         if next != entries { entries = next }
+        takeSearchSources()
     }
 
     private func prepareCardGlyphs() {
@@ -567,6 +573,7 @@ public final class SpotsModel {
         let field = next.first { $0.spot.growsFromField }?.id
         if field != fieldSheet { fieldSheet = field }
         if next != entries { entries = next }
+        takeSearchSources()
     }
 
     public func pictured(_ id: String) -> Entry? {

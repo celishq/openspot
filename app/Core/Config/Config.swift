@@ -6,6 +6,7 @@ public struct Config: Equatable, Sendable {
         case spots
         case settings
         case columns
+        case search
         case rest
     }
 
@@ -19,6 +20,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var theme: String?
     public private(set) var grid = GridLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
+    public private(set) var searchOrder: [String]?
     private(set) var browsers = Browser.builtIn
     public private(set) var isReadable = true
     private var kept = ConfigDocument()
@@ -47,7 +49,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores"]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within"] + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", Self.searchOrderKey] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -81,6 +83,11 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: restore-within is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
+        switch document.values[Self.searchOrderKey] {
+        case .strings(let ids)?: searchOrder = ids
+        case nil: break
+        default: faults.append("config.toml: \(Self.searchOrderKey) is a list of spot IDs, such as [\"links\", \"apps\"].")
+        }
         switch document.values["columns"] {
         case .integer(let count)? where GridLayout.widths.contains(count): grid = GridLayout(columns: count)
         case nil: break
@@ -101,6 +108,7 @@ public struct Config: Equatable, Sendable {
         if arrangement != other.arrangement { sections.insert(.spots) }
         if settings != other.settings { sections.insert(.settings) }
         if grid != other.grid { sections.insert(.columns) }
+        if searchOrder != other.searchOrder { sections.insert(.search) }
         same.panelKey = panelKey
         same.fixKey = fixKey
         same.keys = keys
@@ -108,6 +116,7 @@ public struct Config: Equatable, Sendable {
         same.settings = settings
         same.theme = theme
         same.grid = grid
+        same.searchOrder = searchOrder
         same.kept = kept
         same.kept.tables = other.kept.tables
         if same != self { sections.insert(.rest) }
@@ -137,6 +146,13 @@ public struct Config: Equatable, Sendable {
     public mutating func set(restoreWithin name: String) {
         restoreWithin = name
         kept.set("restore-within", to: .string(name))
+    }
+
+    static let searchOrderKey = "search-order"
+
+    public mutating func set(searchOrder ids: [String]) {
+        searchOrder = ids
+        kept.set(Self.searchOrderKey, to: .strings(ids))
     }
 
     public mutating func set(columns: Int) {

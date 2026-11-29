@@ -62,11 +62,14 @@ extension SpotsModel {
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
-        let sources = entries.filter { $0.spot.triggers.lists && (arrangement.isFound(of: $0.id) ?? defaultArrangement.isFound(of: $0.id)) != false }
+        let order = Self.ordered(entries.filter { $0.spot.triggers.lists }.map(\.id) + [SettingsBook.searchSpot.id], by: searchOrder)
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        let sources = entries.filter { $0.spot.triggers.lists && isSearched($0.id) }
+        let appRank = rank[SettingsBook.searchSpot.id] ?? order.count
         let ask = SearchAsk(
             query: runs.search(of: text),
-            lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [settingsBook.searchRows],
-            groups: [1] + sources.map { $0.spot.triggers.isPersonal ? 0 : 1 } + [2],
+            lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [isSearched(SettingsBook.searchSpot.id) ? settingsBook.searchRows : ItemList()],
+            groups: [-1] + sources.map { rank[$0.id] ?? appRank } + [appRank],
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),

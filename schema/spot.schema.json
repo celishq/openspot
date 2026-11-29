@@ -185,11 +185,6 @@
         "places" : {
           "$ref" : "#/$defs/texts"
         },
-        "rows" : {
-          "enum" : [
-            "personal"
-          ]
-        },
         "settings" : {
           "additionalProperties" : {
             "anyOf" : [
@@ -345,11 +340,6 @@
     },
     "places" : {
       "$ref" : "#/$defs/texts"
-    },
-    "rows" : {
-      "enum" : [
-        "personal"
-      ]
     },
     "scripts" : {
       "additionalProperties" : {

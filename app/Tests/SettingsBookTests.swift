@@ -140,7 +140,7 @@ final class SettingsBookTests: PanelCase {
 
     func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
         XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .look, .access, .developer])
+        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .search, .look, .access, .developer])
         XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
         XCTAssertEqual(SettingsPlace(place: "access"), .access)

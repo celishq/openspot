@@ -1,7 +1,6 @@
 icon = "link"
 detail = "Open a link"
 uses = ["network", "clipboard"]
-rows = "personal"
 places = ["grid", "search"]
 
 [actions.new]

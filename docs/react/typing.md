@@ -70,9 +70,8 @@ A command word starts with a letter, and holds only letters, digits, `-` and `_`
 [your first spot](../first-spot.md) finds `:3000` when you type `node`, with no regular expression and no `search`
 script.
 
-A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot with `rows = "personal"`, whose rows the person makes, show above the rest, and the rows of Openspot's own Settings
-show last.
+A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows
+of a spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
 
 Your answers show first. `answers = "last"` at the top of `spot.toml` puts them under the others.
 
@@ -84,7 +83,6 @@ Your answers show first. `answers = "last"` at the top of `spot.toml` puts them 
 | `places`  | the top | `["grid", "search"]` to add your rows to the search.                     |
 | `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
 | `answers` | the top | `"last"` to show your answers under the others.                          |
-| `rows`    | the top | `"personal"` when the person makes your rows, such as links.             |
 
 ## Next
 

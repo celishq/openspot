@@ -104,6 +104,10 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    public mutating func set(isFound: Bool, of id: String) {
+        change(id) { $0.isFound = isFound }
+    }
+
     public mutating func set(isInMenuBar: Bool, of id: String) {
         change(id) { $0.isInMenuBar = isInMenuBar }
     }

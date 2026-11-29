@@ -1,7 +1,6 @@
 icon = "text.quote"
 detail = "Copy text"
 uses = ["clipboard"]
-rows = "personal"
 places = ["grid", "search"]
 
 [actions.new]

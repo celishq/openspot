@@ -19,7 +19,6 @@ extension Manifest {
         public let commands: [String]
         public let search: AnswerPattern?
         public let lists: Bool
-        public let isPersonal: Bool
         public let schedule: [CronLine]
         public let every: Int?
         public let drop: DropKinds
@@ -33,13 +32,12 @@ extension Manifest {
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
-            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, isPersonal: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
+            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:]
         ) {
             self.commands = commands
             self.search = search
             self.lists = lists
-            self.isPersonal = isPersonal
             self.schedule = schedule
             self.every = every
             self.drop = drop
@@ -198,9 +196,9 @@ extension Manifest {
             search != nil && events.isEmpty && every == nil
         }
 
-        func answering(_ order: String?, lists: Bool, isPersonal: Bool) -> Triggers {
+        func answering(_ order: String?, lists: Bool) -> Triggers {
             let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: lists, isPersonal: isPersonal, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            return Triggers(events: events, every: every, search: ordered, lists: lists, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }
 
         var showing: Triggers {
