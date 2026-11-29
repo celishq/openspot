@@ -84,6 +84,13 @@ extension SpotsModel {
         }
     }
 
+    public func hideFromSearch(_ run: String, of spot: String) -> HiddenRow {
+        let title = spot == Self.spotNames.id ? entry(run)?.state.title : searchSources.first { $0.id == spot }.flatMap { list(of: $0).all.first { $0.run == run }?.title }
+        let row = HiddenRow(spot: spot, run: run, title: title ?? run)
+        hideFromSearch(row)
+        return row
+    }
+
     func hiddenRow(of target: Target) -> HiddenRow? {
         let row = target.item ?? target.entry.item
         guard openSheetID == nil, content == .search, row?.isNewRow != true else { return nil }

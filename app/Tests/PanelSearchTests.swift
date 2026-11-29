@@ -122,6 +122,34 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")
     }
 
+    func testTheSearchCommandHidesListsAndUnhidesARow() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        await model.reload()
+        takeCalls()
+        let call = { (arguments: [String]) async throws -> CommandAnswer in
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments), input: { "" }))
+            return await work()
+        }
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "ope"
+        try await wait("the row") { self.shown.contains("apps\napp") }
+
+        let hide = try await call(["search", "hide", "apps", "app"])
+        XCTAssertEqual(hide.output, "Openspot of Apps is out of the search.\n")
+        let hidden = try await call(["search", "hidden"])
+        XCTAssertEqual(hidden.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") || $0.hasPrefix("spot=") }, ["item=app", "spot=apps"])
+        let unhide = try await call(["search", "unhide", "apps", "app"])
+        XCTAssertEqual(unhide.output, "Openspot of Apps is in the search again.\n")
+        try await wait("the row again") { self.shown.contains("apps\napp") }
+        let again = try await call(["search", "unhide", "apps", "app"])
+        XCTAssertEqual(again.code, 1)
+        XCTAssertEqual(again.errors, "No row `app` of `apps` is hidden from the search. Run `openspot search hidden` to see each one.\n")
+        let unknown = try await call(["search", "hide", "nope", "app"])
+        XCTAssertEqual(unknown.code, 1)
+        XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")
+    }
+
     func testASpotSwitchedOutOfTheSearchShowsNoRow() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()

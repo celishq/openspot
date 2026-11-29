@@ -126,6 +126,18 @@ struct SpotRunningApp: RunningApp {
         await model.setSearch(isOn, of: id)
     }
 
+    func hiddenRows() async -> [HiddenRow] {
+        await model.hiddenRows
+    }
+
+    func hideFromSearch(_ run: String, of spot: String) async -> HiddenRow {
+        await model.hideFromSearch(run, of: spot)
+    }
+
+    func showInSearch(_ row: HiddenRow) async {
+        await model.showInSearch(row)
+    }
+
     func openStore(_ id: String?, search: String?) async -> Bool {
         await StoreWindow.show(model: model, id: id, search: search)
     }

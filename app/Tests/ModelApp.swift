@@ -38,6 +38,9 @@ struct ModelApp: RunningApp {
         return await model.searchSources
     }
     func setSearch(_ isOn: Bool, of id: String) async { await model.setSearch(isOn, of: id) }
+    func hiddenRows() async -> [HiddenRow] { await model.hiddenRows }
+    func hideFromSearch(_ run: String, of spot: String) async -> HiddenRow { await model.hideFromSearch(run, of: spot) }
+    func showInSearch(_ row: HiddenRow) async { await model.showInSearch(row) }
     func reveal(_ id: String) async -> Bool { false }
     func playground(_ file: URL?) async {}
     func changeSetting(_ key: String, of spot: String) async -> Bool { false }
