@@ -60,15 +60,10 @@ public final class Store {
         let places = places
         let now = clock.now()
         checking = Task { [weak self] in
-            let changed = await Self.check(places, now: now)
+            let changed = await places.refreshStores(now: now)
             self?.checking = nil
             if changed { await self?.read() }
         }
-    }
-
-    @concurrent
-    private nonisolated static func check(_ places: AppPlaces, now: Date) async -> Bool {
-        await StoreSource.refresh(places.foundStores(in: places.config.read()), fetch: places.fetch, now: now)
     }
 
     public func show(_ id: String?, search text: String?) async -> Bool {

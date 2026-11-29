@@ -93,8 +93,4 @@ public struct AppPlaces: Sendable {
     private static func recentKey(_ id: String) -> String {
         "recent.\(id)"
     }
-
-    public func foundStores(in config: Config) -> [StoreSource] {
-        ([builtInStore].compactMap { $0 }.filter { $0.exists() }) + config.stores
-    }
 }

@@ -9,10 +9,6 @@ struct StoreCalls {
         return SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))
     }
 
-    static func refresh(_ places: AppPlaces) async {
-        _ = await StoreSource.refresh(places.foundStores(in: places.config.read()), fetch: places.fetch, now: RunClock().now())
-    }
-
     private struct PrintedFolder: PrintedRecord {
         let store, name: String
         let found, builtin: Bool
@@ -49,7 +45,7 @@ struct StoreCalls {
     func list(_ form: PrintForm) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
             _ = try places.lock.entries()
-            await Self.refresh(places)
+            await places.refreshStores(now: RunClock().now())
             if await SpotUpdate(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
             return try Self.catalog(in: places).text(form)
         }
@@ -57,7 +53,7 @@ struct StoreCalls {
 
     func update(_ id: String?, isConfirmed: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            await Self.refresh(places)
+            await places.refreshStores(now: RunClock().now())
             let said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
             await app?.spotsChanged()
             return said
