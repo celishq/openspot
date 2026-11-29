@@ -150,12 +150,19 @@ final class OnTableTests: XCTestCase {
         XCTAssertEqual(spot.triggers.search?.isCard, true)
     }
 
-    func testSearchTrueListsTheItemsOfTheSpotInThePanelSearch() throws {
-        let loaded = try load("[on]\nsearch = true")
+    func testThePlaceSearchListsTheItemsOfTheSpotInThePanelSearch() throws {
+        let loaded = try load("places = ['search']")
 
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
-        XCTAssertTrue(spot.triggers.lists)
+        XCTAssertEqual(spot.places, [.search])
         XCTAssertNil(spot.triggers.search)
+    }
+
+    func testSearchTrueIsAFaultThatNamesPlaces() throws {
+        let loaded = try load("[on]\nsearch = true")
+
+        XCTAssertNil(loaded.spot)
+        XCTAssertTrue(loaded.refused.joined().contains("search = true is gone. Write places = [\"grid\", \"search\"]"), loaded.refused.joined())
     }
 
     func testACronLineFindsItsNextTime() throws {

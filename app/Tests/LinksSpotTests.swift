@@ -7,8 +7,8 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         let apps = try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
 
-        XCTAssertTrue(links.triggers.lists)
-        XCTAssertTrue(apps.triggers.lists)
+        XCTAssertTrue(links.places.contains(.search))
+        XCTAssertTrue(apps.places.contains(.search))
     }
 
     func testAFixableFailureLinksItsFix() throws {

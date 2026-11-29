@@ -7,7 +7,7 @@ extension SpotsModel {
     }
 
     private func orderedSearchSources() -> [SearchSource] {
-        let spots = entries.filter { $0.item == nil && $0.spot.triggers.lists }.map(\.spot) + [SettingsBook.searchSpot]
+        let spots = entries.filter { $0.item == nil && $0.spot.places.contains(.search) }.map(\.spot) + [SettingsBook.searchSpot]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
             SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isSearched($0.id))

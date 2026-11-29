@@ -13,6 +13,7 @@ struct SettingsPlacePicture: View {
             case .searchField: field
             case .menuBar: menuBar
             case .window: window
+            case .grid, .search: EmptyView()
             }
         }
         .frame(width: SpotTokens.settingsPlaceWidth, height: SpotTokens.settingsPlaceHeight)

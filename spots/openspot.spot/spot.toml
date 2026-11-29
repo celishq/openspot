@@ -98,7 +98,6 @@ place = { type = "text", title = "App", icon = "macwindow", description = "The a
 command = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
 
 [scripts.playground]
-places = ["grid"]
 title = "Playground"
 icon = "hammer"
 detail = "Try a spot and see each call"
@@ -108,7 +107,6 @@ keywords = ["sandbox"]
 title = "Open Playground"
 
 [scripts.quit]
-places = ["grid"]
 title = "Quit"
 icon = "power"
 detail = "Openspot"
@@ -118,7 +116,6 @@ uses = ["app"]
 title = "Quit"
 
 [scripts.spots]
-places = ["grid"]
 title = "Spots"
 icon = "puzzlepiece.extension"
 detail = "Arrange your spots"
@@ -132,7 +129,6 @@ close = false
 command = ["spots"]
 
 [scripts.store]
-places = ["grid"]
 title = "Store"
 icon = "bag"
 detail = "Get spots"
@@ -158,7 +154,6 @@ pages = ["prompt:*"]
 "sheet.open" = true
 
 [scripts.updates]
-places = ["grid"]
 title = "Updates"
 icon = "arrow.triangle.2.circlepath"
 uses = ["app"]
@@ -182,7 +177,6 @@ pages = ["key", "agent"]
 "sheet.open" = true
 
 [scripts.timeline]
-places = ["grid"]
 title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"

@@ -62,9 +62,9 @@ extension SpotsModel {
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
-        let order = Self.ordered(entries.filter { $0.spot.triggers.lists }.map(\.id) + [SettingsBook.searchSpot.id], by: searchOrder)
+        let order = Self.ordered(entries.filter { $0.spot.places.contains(.search) }.map(\.id) + [SettingsBook.searchSpot.id], by: searchOrder)
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
-        let sources = entries.filter { $0.spot.triggers.lists && isSearched($0.id) }
+        let sources = entries.filter { $0.spot.places.contains(.search) && isSearched($0.id) }
         let appRank = rank[SettingsBook.searchSpot.id] ?? order.count
         let ask = SearchAsk(
             query: runs.search(of: text),
@@ -150,7 +150,7 @@ extension SpotsModel {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return entry.isOnGrid != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
-        return entry.isFound || entry.spot.triggers.lists || entry.spot.triggers.search != nil
+        return entry.isFound || entry.spot.places.contains(.search) || entry.spot.triggers.search != nil
     }
 
     func searchRowsChanged() {

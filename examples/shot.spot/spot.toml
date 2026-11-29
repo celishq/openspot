@@ -4,7 +4,6 @@ detail = "Take a picture of the screen and mark it"
 uses = ["screen", "clipboard"]
 stay = true
 source = ["shot"]
-places = ["grid"]
 
 [actions.shoot]
 title = "Take a shot"

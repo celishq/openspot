@@ -267,14 +267,14 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertFalse(exists("went-on"))
     }
 
-    func testATimedSpotJoinsThePanelSearchWithNoKeyAndStartsOffTheGrid() throws {
-        try script("a", toml: "[on]\nevery = 30\nsearch = true")
-        try script("b", toml: "[on]\n\"panel.open\" = true\nevery = 30\nsearch = true")
+    func testATimedSpotPlacedOnlyInTheSearchJoinsItWithNoKeyAndHasNoCard() throws {
+        try script("a", toml: "places = ['search']\n[on]\nevery = 30")
+        try script("b", toml: "places = ['search']\n[on]\n\"panel.open\" = true\nevery = 30")
 
         let scan = try SpotsFolder(url: folder).scan()
 
         XCTAssertEqual(scan.refused, [])
-        XCTAssertEqual(scan.spots.map(\.triggers.lists), [true, true])
+        XCTAssertEqual(scan.spots.map { $0.places.contains(.search) }, [true, true])
         XCTAssertEqual(scan.spots.map(\.headerState.isOnGrid), [false, false])
     }
 

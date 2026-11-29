@@ -33,7 +33,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isBuiltIn = false
     public internal(set) var isDraft = false
     public internal(set) var notes: [String] = []
-    public internal(set) var takesGrid = true
+    public internal(set) var places: Set<SpotPlace> = [.grid]
     public let keywords: [String]
     public let sample: URL?
     public let editsSpots: Bool
