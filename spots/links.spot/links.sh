@@ -51,10 +51,12 @@ check_path() {
   esac
 }
 
-# Prints the form values as one JSON object, with a full link. A path stays as it is.
+# Prints the form values as one JSON object, with a full link, named by the link when it has no name. A path stays as
+# it is.
 checked() {
   jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url} | .url |= (gsub("^\\s+|\\s+$"; "") | if test("^[/~]") or test("^[a-zA-Z][a-zA-Z0-9+.-]*:") then . else "https://" + . end)
-    | if (.url | test("^[/~]") | not) and (.url | test("\\s")) then error("bad") else . end' 2>/dev/null || {
+    | if (.url | test("^[/~]") | not) and (.url | test("\\s")) then error("bad") else . end
+    | if .title == "" then .title = .url else . end' 2>/dev/null || {
     echo "Enter a link with no spaces, or a path." >&2
     exit 1
   }
@@ -131,16 +133,24 @@ fetch_missing() {
 form() {
   jq -nr --arg title "$1" --argjson v "$2" "$esc"'"frame=\ntype=form\ntitle=\($title)
 
-field=title
-title=Name
-value=\($v.title | esc)
-required=true
-
 field=url
 title=Link
 value=\($v.url | esc)
 required=true
-placeholder=example.com or ~/Downloads"'
+placeholder=example.com or ~/Downloads
+
+field=title
+title=Name
+value=\($v.title | esc)"'
+}
+
+# Keeps the link of the call as a new one, and selects it.
+keep_link() {
+  keep_values=$(checked) || exit 1
+  keep_id=$(uuidgen)
+  load | jq -c --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
+  fetch_missing "$keep_values" >/dev/null 2>&1 </dev/null
+  openspot select "$keep_id"
 }
 
 prepare
@@ -167,25 +177,15 @@ case "$1" in
         end' "$data" --args "$@"
     ;;
   add)
-    # Keeps the link that was handed to it, named by its title, or by the link when it has none.
-    values=$(checked) || exit 1
-    values=$(printf '%s' "$values" | jq -c 'if .title == "" then .title = .url else . end')
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --argjson v "$values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
-    fetch_missing "$values" >/dev/null 2>&1 </dev/null
-    openspot select "$id"
+    keep_link
     ;;
   new)
-    # Asks with its own form, filled with what the call gave, until both the name and the link are given.
-    if [ -z "$(value input.title)" ] || [ -z "$(value input.url)" ]; then
+    # Asks with its own form, filled with what the call gave, until the form sends a link.
+    if ! openspot_has title || [ -z "$(value input.url)" ]; then
       form "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
       exit 0
     fi
-    id=$(uuidgen)
-    values=$(checked) || exit 1
-    load | jq -c --arg id "$id" --argjson v "$values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
-    fetch_missing "$values" >/dev/null 2>&1 </dev/null
-    openspot select "$id"
+    keep_link
     ;;
   edit)
     if [ -z "$(value input.title)$(value input.url)" ]; then

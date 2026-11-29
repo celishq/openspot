@@ -23,10 +23,9 @@ enum SpotArrangePicture {
             model.shelf.place(screen: screen, panelOrigin: origin)
             if let id = scene.swap { lift(id, in: model) }
             let seed = URL(fileURLWithPath: path).lastPathComponent
+            let desktop = SpotWallpaper.picture(seed: seed, size: screen).map { DesktopPicture(image: $0, screen: CGRect(origin: .zero, size: screen), rect: CGRect(origin: .zero, size: screen)) }
             let picture = ZStack(alignment: .topLeading) {
-                SpotWallpaper(seed: seed)
-                SpotWallpaper.blurred(seed: seed, size: screen)
-                SpotArrangeView(model: model, size: screen, panelOrigin: origin, drawsCover: false)
+                SpotArrangeView(model: model, size: screen, panelOrigin: origin, desktop: desktop)
                 SpotsView(model: model)
                     .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
                     .offset(x: origin.x, y: origin.y)

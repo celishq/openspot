@@ -159,7 +159,9 @@ struct SpotItemsView: View {
                 }
             }
             Spacer(minLength: 0)
-            if let number = item.number {
+            if let key = list.number(of: item.run) {
+                RowHotkey(key: key, number: item.number, tone: item.tone)
+            } else if let number = item.number {
                 SpotRowNumber(number: number, tone: item.tone)
             }
             if let shortcut = item.shortcut {
@@ -181,6 +183,21 @@ struct SpotItemsView: View {
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [shakes, run = item.run] in shakes(run) }))
+    }
+}
+
+private struct RowHotkey: View {
+    let key: Int
+    let number: NumberReading?
+    let tone: MetricValue.Tone?
+    @Environment(\.spotViewPlace) private var place
+
+    var body: some View {
+        if place.showsHotkeys {
+            SpotKeyLabel(text: "cmd+\(key)", isRecording: false)
+        } else if let number {
+            SpotRowNumber(number: number, tone: tone)
+        }
     }
 }
 

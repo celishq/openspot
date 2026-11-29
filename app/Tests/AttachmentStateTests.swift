@@ -77,26 +77,29 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(host.motions.count, changes)
     }
 
-    func testTheStackFadesOutOnTypingAndBackOnTabEachInAChangeOfItsOwn() async throws {
+    func testTheStackHidesOnTypingAndShowsOnTabInNoChangeOfItsOwn() async throws {
         try await openWithTab()
         let writes = host.hiddenWrites.count
 
         model.search("k")
+        XCTAssertTrue(model.isAttachmentHidden)
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertFalse(model.isAttachmentHidden)
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.motion), [.fade, .fade])
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.depth), [0, 0])
+        XCTAssertEqual(host.hiddenWrites.count, writes)
     }
 
-    func testTheFadeOfTheStackIsTheFirstChangeOfTheTypedLetter() async throws {
+    func testATypedLetterThatHidesTheStackIsOnePlainUpdate() async throws {
         try await openWithTab()
-        let writes = host.hiddenWrites.count
+        let changes = host.motions.count
+        let joined = host.joinedHints.count
 
         model.search("k")
 
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.query), [""])
+        XCTAssertTrue(model.isAttachmentHidden)
         XCTAssertEqual(model.query, "k")
+        XCTAssertEqual(host.motions.count, changes)
+        XCTAssertEqual(host.joinedHints.count, joined)
     }
 
     func testAWriteOfTheQueryThatLeavesTheChipsMakesNoChangeOfItsOwn() async throws {

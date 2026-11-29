@@ -4,36 +4,35 @@ import SwiftUI
 struct SpotShelf: View {
     let model: SpotsModel
     let layout: ShelfLayout
+    let width: CGFloat
 
     var body: some View {
-        let spots = model.shelf.spots
-        let pitch = ShelfLayout.chunkPitch
         ScrollView(showsIndicators: false) {
-            LazyVStack(spacing: 0) {
-                ForEach(layout.chunks.indices, id: \.self) { chunk in
-                    ZStack(alignment: .topLeading) {
-                        ForEach(cards(in: chunk, of: spots), id: \.id) { index, id in
-                            let rect = layout.rects[index]
-                            SpotCardView(entry: spots[index], size: layout.sizes[index], index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
-                                .equatable()
-                                .modifier(ShelfCarry(model: model, id: id))
-                                .offset(x: rect.minX, y: rect.minY - CGFloat(chunk) * pitch)
-                                .gesture(drag(of: id))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: chunk == layout.chunks.count - 1 ? layout.height - CGFloat(chunk) * pitch : pitch, maxHeight: .infinity, alignment: .topLeading)
+            ZStack(alignment: .topLeading) {
+                ForEach(model.shelf.inSight, id: \.entry.id) { card in
+                    ShelfCardView(model: model, card: card)
                 }
             }
+            .frame(width: width, height: layout.height, alignment: .topLeading)
             .padding(.vertical, SpotTokens.scrollFadeLength)
         }
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
             model.shelf.scrolled(to: offset)
         })
-        .mask(ShelfFade(height: layout.band.upperBound - layout.band.lowerBound))
+        .mask(ShelfFade(height: layout.room))
     }
+}
 
-    private func cards(in chunk: Int, of spots: [SpotsModel.Entry]) -> [(index: Int, id: String)] {
-        layout.chunks[chunk].filter(spots.indices.contains).map { ($0, spots[$0].id) }
+private struct ShelfCardView: View {
+    let model: SpotsModel
+    let card: ShelfCard
+
+    var body: some View {
+        SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
+            .equatable()
+            .modifier(ShelfCarry(model: model, id: card.entry.id))
+            .offset(x: card.rect.minX, y: card.rect.minY)
+            .gesture(drag(of: card.entry.id))
     }
 
     private func drag(of id: String) -> some Gesture {

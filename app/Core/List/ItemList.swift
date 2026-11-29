@@ -15,6 +15,9 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var sectionStarts: [String: String] = [:]
     public private(set) var selected = 0
     public private(set) var perLine = 1
+    private var hasHotkeys = false
+    private var numbers: [String: Int] = [:]
+    public static let hotkeyCount = 9
     public private(set) var isWaiting = false
     public private(set) var isWhole = false
     private var narrowsWhileWaiting = true
@@ -32,6 +35,7 @@ public struct ItemList: Equatable, Sendable {
     private var narrowings: [Narrowing] = []
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
+    private var newRow: SpotItem?
 
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
@@ -58,7 +62,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func findsSameRows(as other: ItemList) -> Bool {
-        all == other.all && recent == other.recent && search == other.search
+        all == other.all && recent == other.recent && search == other.search && newRow == other.newRow
     }
 
     public var lineCount: Int {
@@ -158,6 +162,14 @@ public struct ItemList: Equatable, Sendable {
         refresh()
         awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
+    }
+
+    public mutating func take(new action: CommandAction?) {
+        let newRow = action.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: $0.key?.text) }
+        guard newRow != self.newRow else { return }
+        let rows = shown.filter { !$0.isNewRow }
+        self.newRow = newRow
+        show(Shown(items: rows, hasFiles: hasFiles))
     }
 
     public mutating func take(prompt: String?) {
@@ -309,6 +321,31 @@ public struct ItemList: Equatable, Sendable {
         self.perLine = max(perLine, 1)
     }
 
+    public mutating func take(_ shape: ListShape) {
+        take(search: shape.search)
+        take(perLine: shape.perLine)
+        take(hotkeys: shape.hotkeys)
+    }
+
+    public mutating func take(hotkeys: Bool) {
+        guard hotkeys != hasHotkeys else { return }
+        hasHotkeys = hotkeys
+        number(shown.filter { !$0.isNewRow })
+    }
+
+    public func number(of run: String) -> Int? {
+        numbers[run]
+    }
+
+    public func item(numbered number: Int) -> SpotItem? {
+        shown.first { numbers[$0.run] == number }
+    }
+
+    private mutating func number(_ items: [SpotItem]) {
+        let keyed = hasHotkeys ? items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
+        numbers = Dictionary(uniqueKeysWithValues: keyed.enumerated().map { ($1.run, $0 + 1) })
+    }
+
     public var isOnFirstLine: Bool {
         selected < perLine
     }
@@ -404,6 +441,8 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func show(_ rows: Shown) {
         shown = rows.items
+        if let newRow, query.isEmpty { shown.insert(newRow, at: min(pinnedAbove.count, shown.count)) }
+        number(rows.items)
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = pinnedAbove.count
         bottomCount = pinnedBelow.count

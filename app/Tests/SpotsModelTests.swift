@@ -513,6 +513,53 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the new link") { ((try? String(contentsOfFile: given, encoding: .utf8)) ?? "").contains("input.title=Example") }
     }
 
+    func testAnEmptySearchStartsTheListWithTheNewActionSelectedAndReturnOpensItsForm() async throws {
+        try script("list", toml: "[actions.new]\ninputs.url = 'text'\n[on]\n\"sheet.open\" = true", """
+        case "$1" in
+          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
+
+        XCTAssertEqual(model.openItems?.shown.map(\.title), ["New link", "Apple"])
+        XCTAssertEqual(model.openItems?.shown.first?.shortcut, "cmd+n")
+        XCTAssertEqual(model.openItems?.selectedItem?.title, "New link")
+        XCTAssertNil(model.target?.item)
+
+        model.search("app")
+        try await wait("the search") { model.openItems?.shown.map(\.title) == ["Apple"] }
+        model.search("")
+        try await wait("the empty search") { model.openItems?.shown.map(\.title) == ["New link", "Apple"] }
+
+        model.moveItem(by: 1)
+        XCTAssertEqual(model.openItems?.selectedItem?.title, "Apple")
+        model.moveItem(by: -1)
+        model.runSelectedItem()
+
+        try await wait("the form of the new action") { model.form?.draft.form.title == "New link" && model.form?.action.id == "new" }
+    }
+
+    func testReturnOnASearchThatFindsNothingTakesTheNewActionBeforeAnotherThatTakesText() async throws {
+        try script("list", toml: "[actions.rename]\ninputs.name = 'text'\n[actions.new]\ninputs.url = 'text'\n[on]\n\"sheet.open\" = true", """
+        printf 'button=rename\\ntitle=Rename\\nscope=spot\\n\\nbutton=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\n\\nitem=a\\ntitle=Apple\\n'
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.holdsItems == true }
+
+        model.search("example.com")
+
+        try await wait("the row that makes the action") { model.createAction != nil }
+        XCTAssertEqual(model.createAction?.title, "New link")
+    }
+
     func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("list", toml: "[on]\n\"sheet.open\" = true", """
@@ -1243,6 +1290,18 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.visible.map(\.id), ["settings", "settings\nsound"])
     }
 
+    func testASpotFoundByItsNameShowsNoRowOfItsOwnUnderTheResults() async throws {
+        try await showAnswers()
+        try script("new", toml: "title = 'New spot'\nanswers = 'last'\n[on]\nsearch = '.'\n[actions.open]\ntitle = 'Open'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make a spot\n' "$t""#)
+        try script("store", toml: "title = 'Store'\nanswers = 'last'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Look in the Store\n' "$t""#)
+        await model.reload()
+
+        model.search("new spot")
+        try await wait("the Store's row") { model.visible.contains { $0.id == "store\nnew spot" } }
+
+        XCTAssertEqual(model.visible.map(\.id), ["new", "store\nnew spot"])
+    }
+
     func testASpotThatAnswersEachSearchIsFoundByItsOwnName() async throws {
         try script("store", toml: "title = 'Store'\ndetail = 'Get spots'\nkeywords = ['store', 'get spots']\nanswers = 'last'\n[on]\nsearch = '\\\\S'\n[actions.open]\ntitle = 'Open Store'", "[ \"$1\" = open ] && touch \"\(folder.path)/opened\"; true")
         await model.reload()
@@ -1435,23 +1494,14 @@ final class SpotsModelTests: XCTestCase {
 
     func testTheGrowOfTheFocusedCardMovesNoPlaceOfItsMenu() async throws {
         _ = try await openWeatherMenu()
-        let menu = try XCTUnwrap(model.menu)
-        let size = try XCTUnwrap(model.placements.first { $0.index == model.selected }).size
-        let card = CGRect(x: 16, y: 200, width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
-        let bounds = ActionMenuFrame.bounds(under: SpotTokens.gridTop)
-        func place(at scale: CGFloat) {
-            let grown = card.insetBy(dx: card.width * (1 - scale) / 2, dy: card.height * (1 - scale) / 2)
-            model.placeMenu(ActionMenuFrame(item: model.menuItemAtRest(grown), menu: menu, bounds: bounds))
-        }
-        place(at: 1)
+        let card = try XCTUnwrap(model.menuCard)
         nonisolated(unsafe) var told = 0
-        withObservationTracking { _ = (model.menuFrame, model.menuContentHeight) } onChange: { told += 1 }
+        withObservationTracking { _ = model.menuCard } onChange: { told += 1 }
 
-        for step in 1...8 { place(at: 1 + (MotionTokens.focusedScale - 1) * CGFloat(step) / 8) }
+        try await wait("the grown menu") { model.menuSession?.isGrown == true }
 
         XCTAssertEqual(told, 0)
-        let rest = card.insetBy(dx: -card.width * (MotionTokens.focusedScale - 1) / 2, dy: -card.height * (MotionTokens.focusedScale - 1) / 2)
-        XCTAssertEqual(try XCTUnwrap(model.menuFrame).rect.maxY, ActionMenuFrame(item: rest, menu: menu, bounds: bounds).rect.maxY, accuracy: 1e-9)
+        XCTAssertEqual(model.menuCard, card)
     }
 
     func testTheBackdropUnderTheMenuFallsOnTheCloseMotionItself() async throws {
@@ -1580,7 +1630,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertFalse(told)
     }
 
-    func testTheHintOfTheGridFadesToTheWordsOfEditSpots() async throws {
+    func testTheHintOfTheGridTurnsToTheWordsOfEditSpotsOnTheEditsMotion() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         await model.reload()
         model.isShown = true
@@ -1590,10 +1640,11 @@ final class SpotsModelTests: XCTestCase {
         model.beginEditing()
 
         try await wait("the words of Edit Spots") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(host.joinedHints.last, .edit)
+        XCTAssertFalse(host.motions.contains(.fade))
     }
 
-    func testThePressThatStartsEditingWritesTheHintInItsOwnUpdate() async throws {
+    func testThePressThatStartsEditingWritesTheHintInTheEditsUpdate() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         await model.reload()
         model.isShown = true
@@ -1604,7 +1655,8 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertNotEqual(model.gridHint, grid)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(host.motions.last, .edit)
+        XCTAssertEqual(host.joinedHints.last, .edit)
     }
 
     func testThePressThatClosesASheetWritesTheHintOfTheGridInItsOwnUpdate() async throws {
@@ -1737,30 +1789,56 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 
-    func testEnteringAndLeavingEditSpotsEachWorkTheHintOutOnceInOneChangeOfItsOwn() async throws {
+    func testEnteringAndLeavingEditSpotsEachWorkTheHintOutOnceInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         let writes = host.hintWrites.count
+        let joined = host.joinedHints.count
 
         let begin = await hintTakes { model.beginEditing() }
         let end = await hintTakes { model.endEditing() }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade, .fade])
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.depth), [0, 0])
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit, .edit])
     }
 
-    func testLeavingEditSpotsWithTheThirdCardSelectedFadesTheHintInOneWrite() async throws {
+    func testThePanelShowsNoBackdropWhileItArrangesTheGrid() async throws {
+        try await followThreeCards()
+        XCTAssertTrue(model.showsBackdrop)
+
+        model.beginEditing()
+        XCTAssertFalse(model.showsBackdrop)
+        model.endEditing()
+
+        XCTAssertTrue(model.showsBackdrop)
+    }
+
+    func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
+        try await followThreeCards()
+        model.beginEditing()
+        await hopsEnd()
+        let writes = host.hintWrites.count
+
+        model.endEditing(moving: false)
+
+        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
+        XCTAssertEqual(model.gridHint, HintWords(model.hint))
+    }
+
+    func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         model.beginEditing()
         model.selected = 2
         await hopsEnd()
         let writes = host.hintWrites.count
 
+        let joined = host.joinedHints.count
+
         model.endEditing()
 
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.depth), [0])
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 

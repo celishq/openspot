@@ -13,6 +13,7 @@ Every spot answers the same keys, so you learn them once.
 | `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept and your sessions in it. Delete the word to see every spot. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link.  |
+| `⌘N`       | Makes a new item in a spot that keeps them, such as a link. It is also the first row of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
 
 - A press of a card, its key, a click in the menu bar and its slash command do what Return does.
@@ -188,6 +189,7 @@ entry by its words, the best match first inside each day.
 | Return     | Copies the entry.                                                     |
 | `⌘` Return | Pastes the entry into the app you were in.                            |
 | `⌘⌫`       | Forgets the entry. Click the message that shows to put it back.       |
+| `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.

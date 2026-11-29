@@ -79,6 +79,10 @@ extension SpotRun {
         list.stopLoading()
     }
 
+    func shape(of lines: Frame) -> ListShape {
+        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys)
+    }
+
     static func search(of lines: Frame?, in spot: Spot) -> ItemSearch {
         spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
@@ -90,8 +94,7 @@ extension SpotRun {
         if query == list.query {
             if !spot.showsState { takeHeader(lines) }
             changeList {
-                $0.take(search: Self.search(of: lines, in: spot))
-                $0.take(perLine: lines.columns)
+                $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
             }
             Task { await prepare(firstScreen(of: lines.items), []) }
@@ -115,12 +118,12 @@ extension SpotRun {
             takeValue(lines)
             let kept = selecting
             selecting = nil
-            let search = Self.search(of: lines, in: spot)
+            let shape = shape(of: lines)
             let takeRows = {
                 self.changeList {
-                    $0.take(search: search)
+                    $0.take(shape)
                     $0.take(prompt: lines.searchPrompt)
-                    $0.take(perLine: lines.columns)
+                    $0.take(new: self.spot.newAction)
                     if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
                     if let kept { $0.select(run: kept) }
@@ -143,8 +146,7 @@ extension SpotRun {
             guard query == list.query else { return }
             if !spot.showsState { takeHeader(lines) }
             changeList {
-                $0.take(search: Self.search(of: lines, in: spot))
-                $0.take(perLine: lines.columns)
+                $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
             }
         }

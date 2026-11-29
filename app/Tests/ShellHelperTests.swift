@@ -114,6 +114,16 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
+    func testHasTellsAFieldSentEmptyFromAFieldNotSent() async throws {
+        for shell in ["/bin/sh", "/bin/dash"] {
+            let url = try script("for name in title url item none; do if openspot_has $name; then printf y; else printf n; fi; done", shell: shell)
+
+            let output = try await ScriptProcess.output(url: url, input: "input.url=example.com\ninput.title=\nitem=a\n", limit: 60)
+
+            XCTAssertEqual(output, "yyyn", shell)
+        }
+    }
+
     func testServeKeepsOneProcessForEachCallWhenTheSpotTomlSaysStayTrue() async throws {
         let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", toml: "title = 'Stays'\nstay = true")
 

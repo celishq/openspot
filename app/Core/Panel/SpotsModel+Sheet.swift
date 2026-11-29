@@ -283,12 +283,12 @@ extension SpotsModel {
     }
 
     public func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void = {}) {
-        pressJoins = pressDepth > 0
+        pressChange = pressDepth == 0 ? nil : motion == nil ? .cut : .move
         host.change(motion, body, completion: completion)
     }
 
     func snap(_ body: () -> Void) {
-        pressJoins = pressDepth > 0
+        pressChange = pressDepth == 0 ? nil : .cut
         host.snap(body)
     }
 
@@ -312,10 +312,22 @@ extension SpotsModel {
         runItem(item)
     }
 
+    public var showsHotkeys: Bool {
+        command == .held && mode == .sheet
+    }
+
+    func runNumbered(_ key: ActionKey) -> Bool? {
+        guard key.isCommand, !key.isShift, !isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
+        runItem(item)
+        return true
+    }
+
     public var createAction: CommandAction? {
         guard let list = openItems, !list.query.isEmpty, list.shown.isEmpty, list.search == .local, let spot = openEntry?.spot else { return nil }
-        return spot.frameActions.first { $0.scope == .spot && (try? spot.action($0.callName))?.textInput != nil }
-            ?? spot.commands.map(CommandAction.command).first { (try? spot.action($0.callName))?.textInput != nil }
+        let takesText = { (action: CommandAction) in (try? spot.action(action.callName))?.textInput != nil }
+        return spot.newAction.flatMap { takesText($0) ? $0 : nil }
+            ?? spot.frameActions.first { $0.scope == .spot && takesText($0) }
+            ?? spot.commands.map(CommandAction.command).first(where: takesText)
     }
 
     public func createFromSearch() {
@@ -352,6 +364,9 @@ extension SpotsModel {
 
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
         asOnePress {
+            if action == nil, item.isNewRow, let new = entry.spot.newAction {
+                return run(new, on: (entry, nil), in: place)
+            }
             if action == nil, case .session(let session)? = item.move {
                 Task { await openSession(session) }
                 return
@@ -394,7 +409,7 @@ extension SpotsModel {
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
-                    case .float: afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: press, on: (entry, item), prefill: "") }
+                    case .float: showInPanel(form, of: press, on: (entry, item))
                     case .panel: if isShown { show(.form(form), of: press, on: (entry, item), prefill: "") }
                     }
                 }

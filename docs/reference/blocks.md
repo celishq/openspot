@@ -67,7 +67,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | Kind      | Is                                     | Its own keys                                                         |
 | --------- | -------------------------------------- | -------------------------------------------------------------------- |
 | `item`    | A row of the list. A press runs `press`. | See [Items](#items).                                                |
-| `items`   | The list itself, in a frame with a layout. | none                                                             |
+| `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
 | `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |
@@ -89,6 +89,9 @@ names what the sheet's field searches. A switch or a choice closes the panel onl
 A button is a row of the ⌘K menu when it has a `scope`, sits inside the `items` block, or is in a frame with no
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the
 footer.
+
+A button with `scope=spot` and `shortcut=cmd+n` makes a new item. While the search is empty, it is also the first row
+of the sheet's list, selected, so Return runs it.
 
 ## Keys of every block
 
@@ -170,6 +173,7 @@ lines, then your settings as `setting.<name>=` lines.
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | `value <name>`                               | Prints each value of an input, such as `value item`, or of a line, such as `value setting.city`. |
 | `openspot_input`                             | Prints stdin as it came.                                                      |
+| `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as each field of a form comes. |
 | `esc <text>`                                 | Prints a text as one value, with `\n` and `\\`.                               |
 | `openspot_kv <key> <value>`                  | Prints one line, with its value escaped.                                      |
 | `openspot_item <id> <title> [detail] [icon]` | Prints a blank line, then one `item` block.                                   |

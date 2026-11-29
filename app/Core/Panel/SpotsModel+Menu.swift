@@ -61,11 +61,17 @@ extension SpotsModel {
         placeSubmenu()
     }
 
-    public func menuItemAtRest(_ item: CGRect) -> CGRect {
-        guard isMenuOpen, openSheetID == nil, let size = placements.first(where: { $0.index == selected })?.size else { return item }
-        let width = SpotTokens.width(columns: size.columns) * MotionTokens.focusedScale
-        let height = SpotTokens.height(rows: size.rows) * MotionTokens.focusedScale
-        return CGRect(x: item.midX - width / 2, y: item.midY - height / 2, width: width, height: height)
+    func followGridScroll() {
+        if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
+    }
+
+    public var menuCard: CGRect? {
+        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
+        let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
+        let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
+        let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
+        return CGRect(x: card.midX - width / 2, y: card.midY - height / 2, width: width, height: height)
     }
 
     private func fitMenuContent() {

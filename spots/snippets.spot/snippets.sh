@@ -25,16 +25,27 @@ content() {
 form() {
   jq -nr --arg title "$1" --argjson v "$2" "$esc"'"frame=\ntype=form\ntitle=\($title)
 
-field=title
-title=Name
-value=\($v.title | esc)
-required=true
-
 field=content
 title=Text
 type=multiline
 value=\($v.content | esc)
-required=true"'
+required=true
+
+field=title
+title=Name
+value=\($v.title | esc)"'
+}
+
+# Prints the first line of the text with words, cut to 40 characters.
+first_line() {
+  printf '%s' "$1" | sed -n '/[^[:space:]]/{s/^[[:space:]]*//;p;q;}' | cut -c 1-40
+}
+
+# Keeps the text as a new snippet under the title, and selects it.
+keep_snippet() {
+  keep_id=$(uuidgen)
+  load | jq -c --arg id "$keep_id" --arg title "$1" --arg content "$2" '. + [{id: $id, title: $title, content: $content}]' | store
+  openspot select "$keep_id"
 }
 
 item=$(value item)
@@ -52,23 +63,20 @@ case "$1" in
   new)
     title=$(value input.title)
     text=$(value input.content; printf x)
-    # Asks with its own form, filled with what the call gave, until both the name and the text are given.
-    if [ -z "$title" ] || [ -z "${text%x}" ]; then
+    # Asks with its own form, filled with what the call gave, until the form sends a text.
+    if ! openspot_has title || [ -z "${text%x}" ]; then
       form "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
       exit 0
     fi
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --arg title "$title" --arg content "${text%x}" '. + [{id: $id, title: $title, content: $content}]' | store
-    openspot select "$id"
+    [ -n "$title" ] || title=$(first_line "${text%x}")
+    keep_snippet "$title" "${text%x}"
     ;;
   save)
     # Keeps the text that was handed to it, named by its first line.
     text=$(value input.text; printf x)
-    title=$(printf '%s' "${text%x}" | sed -n '/[^[:space:]]/{s/^[[:space:]]*//;p;q;}' | cut -c 1-40)
+    title=$(first_line "${text%x}")
     [ -n "$title" ] || exit 0
-    id=$(uuidgen)
-    load | jq -c --arg id "$id" --arg title "$title" --arg content "${text%x}" '. + [{id: $id, title: $title, content: $content}]' | store
-    openspot select "$id"
+    keep_snippet "$title" "${text%x}"
     ;;
   edit)
     title=$(value input.title)
@@ -77,6 +85,7 @@ case "$1" in
       form "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
       exit 0
     fi
+    [ -n "$title" ] || title=$(first_line "${text%x}")
     load | jq -c --arg id "$item" --arg title "$title" --arg content "${text%x}" 'map(if .id == $id then .title = $title | .content = $content else . end)' | store
     openspot select "$item"
     ;;

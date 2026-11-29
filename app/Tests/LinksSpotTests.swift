@@ -243,7 +243,8 @@ final class LinksSpotTests: RepoSpotsCase {
                 let output = try await Self.answer(of: links, "new", input: input)
                 let form = try XCTUnwrap(ItemForm(output: output), input)
                 XCTAssertEqual(form.title, "New link")
-                XCTAssertEqual(form.fields.map(\.label), ["Name", "Link"])
+                XCTAssertEqual(form.fields.map(\.label), ["Link", "Name"])
+                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
                 XCTAssertEqual(FormDraft(form: form).values["url"] ?? "", input.isEmpty ? "" : "example.com")
             }
         }
@@ -269,6 +270,29 @@ final class LinksSpotTests: RepoSpotsCase {
             try await links.perform("copy", input: "input.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("clipboard", in: folder), "https://github.com/a/b")
             XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("direct").path))
+        }
+    }
+
+    func testANewLinkOrAnEditWithNoNameIsNamedByItsLink() async throws {
+        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        try await withPrivateHome { _ in
+            let new = try await self.action("new", of: links)
+            var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
+            draft.set("github.com/a/b", for: "url")
+            _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+
+            let saved = try await links.items(timeout: 60).items
+            let row = try XCTUnwrap(saved.last)
+            XCTAssertEqual(row.title, "https://github.com/a/b")
+
+            let edit = try await self.action("edit", of: links)
+            var change = FormDraft(form: try await links.form(edit, item: row, timeout: 60))
+            change.set("", for: "title")
+            change.set("example.com", for: "url")
+            _ = try await links.submit(edit, item: row, draft: change, timeout: 60)
+
+            let changed = try await links.items(timeout: 60).items
+            XCTAssertEqual(changed.last?.title, "https://example.com")
         }
     }
 

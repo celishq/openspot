@@ -144,6 +144,10 @@ public final class SpotRun {
         access(keyPath: \.selection)
         return rows.selectedItem
     }
+
+    public var targetItem: SpotItem? {
+        selectedItem.flatMap { $0.isNewRow ? nil : $0 }
+    }
     @ObservationIgnored private var parts: SheetParts?
     public internal(set) var panel: SheetParts? {
         get {

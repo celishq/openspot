@@ -25,6 +25,8 @@ public struct CommandAction: Equatable, Sendable {
 
     public static let history = CommandAction(kind: .history, title: "Timeline", key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
 
+    public static let newKey = ActionKey(name: "n", isCommand: true)
+
     public static let peek = CommandAction(kind: .peek, title: "Peek", key: ActionKey(text: "cmd+p"), scope: .item, after: .stay)
 
     public static let playback = CommandAction(kind: .playback, title: "Pause", scope: .item, after: .stay)

@@ -50,7 +50,8 @@ extension SpotsModel {
     }
 
     private func floatRows(of sheet: SpotRun, _ id: String) -> [KeyRow] {
-        let item = sheet.selectedItem
+        let selected = sheet.selectedItem
+        let item = sheet.targetItem
         let entry = card(id: id)
         let move = { (step: Int) -> @MainActor (ActionKey) -> Bool? in
             { _ in
@@ -76,8 +77,8 @@ extension SpotsModel {
             KeyRow("up", act: move(-1)),
             KeyRow("down", act: move(1)),
             KeyRow("return") { [self] _ in
-                guard let item, let entry else { return false }
-                pick(item, of: entry, in: detachedPlace(of: id))
+                guard let selected, let entry else { return false }
+                pick(selected, of: entry, in: detachedPlace(of: id))
                 return true
             },
         ]
