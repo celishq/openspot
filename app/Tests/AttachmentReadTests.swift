@@ -36,7 +36,7 @@ final class AttachmentReadTests: AttachmentCase {
         try refuseSafari()
         await open()
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the refusal") { self.chips.map(\.state) == [.failed("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url))] }
+        try await wait("the refusal") { self.chips.map(\.state) == [.failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url)))] }
     }
 
     func testAnAttachSourceShowsItsChipUnreadAtTheOpenAndRunsNothingUntilTab() async throws {
@@ -133,7 +133,7 @@ final class AttachmentReadTests: AttachmentCase {
         await open()
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the failure") { self.chips.map(\.state) == [.failed("Safari didn't answer", fix: .settings(.spotOf("tab")))] }
+        try await wait("the failure") { self.chips.map(\.state) == [.failed(Failure("Safari didn't answer", fix: .settings(.spotOf("tab"))))] }
         XCTAssertEqual(model.details?.label, "Safari didn't answer")
         XCTAssertFalse(isReading)
         XCTAssertEqual(log("done"), [])
@@ -155,7 +155,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the failure") { if case .failed = self.chips.first?.state { true } else { false } }
         let line = try XCTUnwrap(model.details?.label)
         XCTAssertTrue(line.contains("The tab is gone."), line)
-        XCTAssertEqual(chips.map(\.state), [.failed(line, fix: .settings(.spotOf("tab")))])
+        XCTAssertEqual(chips.map(\.state), [.failed(Failure(line, fix: .settings(.spotOf("tab"))))])
         XCTAssertEqual(shown, ["Open Settings"])
         XCTAssertEqual(host.notes, [])
     }
@@ -281,7 +281,7 @@ final class AttachmentReadTests: AttachmentCase {
         try taker("save", takes: "'url'")
         await model.reload()
 
-        XCTAssertEqual(chips.map(\.state), [.failed("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url))])
+        XCTAssertEqual(chips.map(\.state), [.failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url)))])
         XCTAssertEqual(model.details?.label, "Openspot can't read Safari. Allow it in Openspot's settings.")
         XCTAssertEqual(shown, ["Allow Automation"])
     }

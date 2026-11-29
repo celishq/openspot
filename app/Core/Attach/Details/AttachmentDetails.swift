@@ -50,7 +50,7 @@ public struct AttachmentDetails: Hashable, Sendable {
         case .ready: return nil
         case .unread, .loading: self.init(caption: chip.appName.map { "Reading \($0)…" } ?? Self.reading, symbol: AttachmentChip.loadingSymbol)
         case .empty(let words): self.init(caption: words, symbol: Self.emptySymbol)
-        case .failed(let line, _): self.init(caption: line, symbol: Self.failedSymbol)
+        case .failed(let failure): self.init(caption: failure.line, symbol: Self.failedSymbol)
         }
     }
 

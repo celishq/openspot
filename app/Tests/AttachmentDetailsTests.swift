@@ -16,8 +16,8 @@ final class AttachmentDetailsTests: XCTestCase {
     @MainActor
     func testALongFailureWrapsToTwoLinesAndTheRoomGrowsToHoldThem() {
         let long = "Openspot can't read the selected text. Allow it in Openspot's settings."
-        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(long)))
-        let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed("No answer")))
+        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure(long))))
+        let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
 
         XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, SpotTokens.detailsCaptionLineLimit)
         XCTAssertGreaterThan(SpotsModel.room(of: failed), SpotsModel.room(of: short))

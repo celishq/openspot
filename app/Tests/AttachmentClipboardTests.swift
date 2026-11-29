@@ -106,7 +106,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         board.copy("newer")
         try await give()
 
-        try await wait("the chip that says so") { self.chips.first?.state == .failed(Clipboard.changed) }
+        try await wait("the chip that says so") { self.chips.first?.state == .failed(Failure(Clipboard.changed, fix: .settings(.spotOf("copy")))) }
         XCTAssertEqual(log("keep-drops"), [])
         XCTAssertTrue(model.attachments.isOn)
     }

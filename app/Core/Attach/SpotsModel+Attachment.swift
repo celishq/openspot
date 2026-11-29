@@ -45,10 +45,10 @@ extension SpotsModel {
         settle(held.reduce(attachments) { filled($0, with: $1.value, of: $1.id) }, motion: .fade)
     }
 
-    func failAttachment(_ text: String, fix: Fix? = nil, of id: String) {
+    func failAttachment(_ failure: Failure, of id: String) {
         guard entry(id)?.spot.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, text, fix: fix ?? .settings(.spotOf(id)), look: entry(id)?.spot.attachmentLook)
+        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(id))), look: entry(id)?.spot.attachmentLook)
         settle(next, motion: .fade)
     }
 
@@ -61,8 +61,8 @@ extension SpotsModel {
     func endAttachment(of id: String, _ end: ScriptCall.End) {
         guard let chip = attachments.chips.first(where: { $0.source == id }), chip.isLoading else { return }
         switch end {
-        case .failed(SpotError.timedOut): failAttachment(chip.appName.map { "\($0) didn't answer" } ?? "No answer", of: id)
-        case .failed(let error): failAttachment(sheets[id]?.failure ?? "", fix: SpotRun.fix(of: error), of: id)
+        case .failed(SpotError.timedOut): failAttachment(Failure(chip.appName.map { "\($0) didn't answer" } ?? "No answer"), of: id)
+        case .failed(let error): failAttachment(Failure(sheets[id]?.failure ?? "", error: error), of: id)
         case .ended: mark(id, .empty(chip.appName.map { "Nothing to attach from \($0)" } ?? "Nothing to attach"))
         case .stopped: break
         }
@@ -147,7 +147,7 @@ extension SpotsModel {
                 guard attachments.selectedChip?.source == chip.source else { return }
                 switch whole {
                 case .success(let whole): hand(whole, to: entry.spot.id, by: offer)
-                case .failure(let error): mark(chip.source, .failed((error as? SpotError)?.reason ?? error.localizedDescription))
+                case .failure(let error): failAttachment(Failure((error as? SpotError)?.reason ?? error.localizedDescription), of: chip.source)
                 }
             }
         }
@@ -213,7 +213,7 @@ extension SpotsModel {
 
     func attachmentRows() -> [Entry] {
         let text = query.trimmingCharacters(in: .whitespaces)
-        if let chip = attachments.selectedChip, case .failed(_, let fix?) = chip.state, text.isEmpty, let source = entry(chip.source) {
+        if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.source) {
             return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: Self.fixRun, picture: .symbol("gearshape")), role: .action)]
         }
         guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
@@ -227,7 +227,7 @@ extension SpotsModel {
     static let fixRun = "openspot.fix"
 
     func runChipFix() {
-        guard case .failed(_, let fix?) = attachments.selectedChip?.state else { return }
+        guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }
         run(fix)
     }
 

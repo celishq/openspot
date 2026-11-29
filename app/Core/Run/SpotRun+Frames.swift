@@ -56,7 +56,7 @@ extension SpotRun {
             changeReading { $0.markStale() }
             answerArrived()
             if reports { fail(error, tells: tells) }
-            if reports, spot.isAttachmentSource, let failure { onReport(.attachmentFailed(failure, fix: Self.fix(of: error))) }
+            if reports, spot.isAttachmentSource, let failure { onReport(.attachmentFailed(Failure(failure, error: error))) }
         case .answer(let query):
             takeAnswers([], to: query)
         case .search(let query):
@@ -273,10 +273,6 @@ extension SpotRun {
         }
     }
 
-    static func fix(of error: Error) -> Fix? {
-        if case .failedWithFix(_, _, let fix) = error as? SpotError { .url(fix) } else { nil }
-    }
-
     func fail(_ error: Error, tells: Bool = true, item: String? = nil) {
         let said = switch error as? SpotError {
         case .failed(_, let message) where !message.isEmpty, .failedWithFix(_, let message, _) where !message.isEmpty: message
@@ -290,7 +286,6 @@ extension SpotRun {
         if failedItem != item { failedItem = item }
         runs.usage.failed(spot, fault: text, at: runs.now())
         guard tells else { return Self.appLog.info("\(text, privacy: .public)") }
-        if case .failedWithFix(_, _, let fix) = error as? SpotError { return onReport(.toast(.failure(text, fix: .url(fix)))) }
-        onReport(.toast(.failure(text)))
+        onReport(.toast(.failure(text, fix: Failure(text, error: error).fix)))
     }
 }
