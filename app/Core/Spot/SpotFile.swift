@@ -83,7 +83,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
         }
         let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search))
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,

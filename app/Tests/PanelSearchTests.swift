@@ -48,6 +48,33 @@ final class PanelSearchTests: PanelCase {
         try await wait("the next want") { wants() == 2 }
     }
 
+    func testASpotPlacedOnlyInTheSearchIsNotFoundByItsNameButItsRowsAre() async throws {
+        try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.query = "settings"
+
+        try await wait("the row") { self.shown.contains("panes\nsound") }
+        XCTAssertFalse(shown.contains("panes"))
+    }
+
+    func testASourceAheadInTheOrderLeadsASpotFoundByItsName() async throws {
+        try script("windows", toml: "title = 'Windows'", "true")
+        try script("links", toml: "title = 'Links'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=dl\\ntitle=Downloads\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.orderSearch(["links", "*"])
+
+        model.query = "dow"
+
+        try await wait("both") { self.shown.contains("links\ndl") && self.shown.contains("windows") }
+        XCTAssertEqual(shown.filter { $0 == "links\ndl" || $0 == "windows" }, ["links\ndl", "windows"])
+        XCTAssertEqual(model.searchSources.map(\.id), ["links", "openspot/spots", "openspot/settings"])
+    }
+
     func testAStarInTheSearchOrderStandsForEachSourceItDoesNotName() {
         let ids = ["apps", "links", "pulls", "openspot/settings"]
 
@@ -67,7 +94,7 @@ final class PanelSearchTests: PanelCase {
         model.query = "openspot"
         try await wait("both rows") { rows().count == 2 }
         XCTAssertEqual(rows(), ["links", "apps"])
-        XCTAssertEqual(model.searchSources.map(\.id), ["links", "apps", "openspot/settings"])
+        XCTAssertEqual(model.searchSources.map(\.id), ["links", "apps", "openspot/spots", "openspot/settings"])
 
         model.orderSearch(["apps", "links"])
         try await wait("the new order") { rows() == ["apps", "links"] }
@@ -85,11 +112,11 @@ final class PanelSearchTests: PanelCase {
         }
 
         let order = try await call(["search", "order", "links", "apps"])
-        XCTAssertEqual(order.output, "The search shows Links, Apps, Openspot in this order.\n")
+        XCTAssertEqual(order.output, "The search shows Links, Apps, Spots, Openspot in this order.\n")
         let off = try await call(["search", "off", "apps"])
         XCTAssertEqual(off.output, "Apps is out of the search.\n")
         let list = try await call(["search", "list"])
-        XCTAssertEqual(list.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") || $0.hasPrefix("search=") }, ["item=links", "search=true", "item=apps", "search=false", "item=openspot/settings", "search=true"])
+        XCTAssertEqual(list.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") || $0.hasPrefix("search=") }, ["item=links", "search=true", "item=apps", "search=false", "item=openspot/spots", "search=true", "item=openspot/settings", "search=true"])
         let unknown = try await call(["search", "order", "nope"])
         XCTAssertEqual(unknown.code, 1)
         XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")

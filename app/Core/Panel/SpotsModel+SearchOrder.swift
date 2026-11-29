@@ -6,8 +6,10 @@ extension SpotsModel {
         if next != searchSources { searchSources = next }
     }
 
+    static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnGrid: false)
+
     private func orderedSearchSources() -> [SearchSource] {
-        let spots = entries.filter { $0.item == nil && $0.spot.places.contains(.search) }.map(\.spot) + [SettingsBook.searchSpot]
+        let spots = [Self.spotNames] + entries.filter { $0.item == nil && $0.spot.places.contains(.search) }.map(\.spot) + [SettingsBook.searchSpot]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
             SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id))
@@ -15,7 +17,11 @@ extension SpotsModel {
     }
 
     func list(of source: SearchSource) -> ItemList {
-        source.id == SettingsBook.searchSpot.id ? settingsBook.searchRows : sheets[source.id]?.list ?? ItemList()
+        switch source.id {
+        case Self.spotNames.id: spotList
+        case SettingsBook.searchSpot.id: settingsBook.searchRows
+        default: sheets[source.id]?.list ?? ItemList()
+        }
     }
 
     var searchOrder: [String] {

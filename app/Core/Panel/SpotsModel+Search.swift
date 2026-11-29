@@ -62,7 +62,7 @@ extension SpotsModel {
             .prefix(Self.searchLimit)
         let ask = SearchAsk(
             query: runs.search(of: text),
-            sources: [(spot: nil, list: spotList)] + searchSources.filter(\.isOn).map { (spot: $0.spot, list: list(of: $0)) },
+            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0)) },
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),
