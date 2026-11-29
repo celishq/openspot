@@ -349,19 +349,23 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(groups.first?.icons, [safari])
     }
 
-    func testGroupsPrintTheEntriesOlderThanTheAgeAsAGroupThenItsNewestEntries() async throws {
+    func testFoldPrintsTheRecentEntriesThenTheGroupsOfTheOlderOnesUnlessAWordSearches() async throws {
         let older = TimelineEntry.format(clock.time.addingTimeInterval(-7 * 3_600))
         _ = try await add(["text=old", "at=\(older)"])
-        _ = try await add(["text=fresh"])
+        let fresh = try await add(["text=fresh"])
 
-        let answer = try await call(["groups", "--older", "6h", "--each", "3"])
-        let blocks = TextBlock.blocks(in: answer.output)
+        let folded = TextBlock.blocks(in: try await call(["list", "--fold", "6h"]).output)
+        let searched = TextBlock.blocks(in: try await call(["list", "--fold", "6h", "--search", "old"]).output)
+        let next = try await call(["list", "--fold", "6h", "--after", fresh])
+        let past = try await call(["list", "--fold", "6h", "--after", "gone"])
 
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(blocks.map { $0.fields.first?.key }, ["group", "item"])
-        XCTAssertEqual(blocks.first?.value("count"), "1")
-        XCTAssertEqual(blocks.first?.values("spot"), ["notes:1"])
-        XCTAssertEqual(blocks.last?.value("text"), "old")
+        XCTAssertEqual(folded.map { $0.fields.first?.key }, ["item", "group", "item"])
+        XCTAssertEqual(folded.dropFirst().first?.value("count"), "1")
+        XCTAssertEqual(folded.dropFirst().first?.values("spot"), ["notes:1"])
+        XCTAssertEqual(folded.last?.value("text"), "old")
+        XCTAssertEqual(searched.map { $0.value("text") }, ["old"])
+        XCTAssertEqual(TextBlock.blocks(in: next.output).map { $0.fields.first?.key }, ["group", "item"])
+        XCTAssertEqual([past.code, past.output.isEmpty ? 0 : 1], [0, 0])
     }
 
     func testTheEntriesLastThroughARelaunch() throws {

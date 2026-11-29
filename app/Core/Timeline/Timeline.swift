@@ -49,6 +49,10 @@ final class Timeline: Sendable {
         var order: Order?
         var isSession: Bool?
         var span: DateInterval?
+
+        var folds: Bool {
+            text == nil && order == nil && within == nil && span == nil
+        }
     }
 
     enum Order: String, Sendable {

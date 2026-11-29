@@ -20,8 +20,8 @@ function entries(text) {
   return groups(text).flatMap((group) => group.entries)
 }
 
-/** The groups that `openspot timeline groups` printed, each as its keys and lines and the entries under it; the entries
- * of `timeline list` sit in one group with no keys. */
+/** The groups that `openspot timeline list --fold` printed, each as its keys and lines and the entries under it; the
+ * entries before the first group sit in one group with no keys. */
 function groups(text) {
   const found = [{ entries: [] }]
   for (const block of text.split("\n\n").filter((block) => block.trim() !== "")) {
@@ -48,11 +48,6 @@ function keysOf(block) {
     else if (!(key in keys)) keys[key] = line.slice(at + 1)
   }
   return keys
-}
-
-/** Whether the words of the sheet only pick a spot or a kind, so the older past folds into groups. */
-function folds(text) {
-  return text.trim().split(/\s+/).filter((word) => word !== "").every((word) => /^(spot|is):/i.test(word))
 }
 
 /** One entry block, as its keys, its files and room for its peek. */
@@ -200,24 +195,15 @@ function summary(group, parent, now) {
 }
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
- * ones, after the entry of `after` for a next page. With only filter words, the entries of the last six hours show one
- * by one, and the older ones in a row for each hour of today, each day of this week and each week before. */
+ * ones, after the entry of `after` for a next page. When the words only pick a spot or a kind, the list folds: the
+ * entries of the last six hours show one by one, and the older ones in a row for each hour, day and week. */
 function list(text, count, after) {
-  const folded = folds(text)
   const search = text.trim() ? ["--search", text] : []
   const next = after ? ["--after", after] : []
-  const words = ["timeline", "list", "--all", "--limit", String(count || limit), ...(folded ? ["--within", recent] : []), ...search, ...next]
-  let listed
-  if (folded && after) {
-    const ran = openspot.call(words)
-    if (ran.code !== 0) return ""
-    listed = ran.stdout
-  } else {
-    listed = run(words)
-  }
+  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, ...search, ...next]))
   const now = new Date()
-  const found = entries(listed)
-  const older = folded && found.length < (count || limit) ? groups(run(["timeline", "groups", "--all", ...search])) : []
+  const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
+  const older = listed.filter((group) => group.group)
   const mixed = [...found, ...older.flatMap((group) => group.entries)].some((entry) => !entry.session)
   const blocks = ["frame=\nrecents=false"]
   const boxes = new Set()
