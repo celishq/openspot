@@ -544,6 +544,22 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the form of the new action") { model.form?.draft.form.title == "New link" && model.form?.action.id == "new" }
     }
 
+    func testReturnOnASearchThatFindsNothingTakesTheNewActionBeforeAnotherThatTakesText() async throws {
+        try script("list", toml: "[actions.rename]\ninputs.name = 'text'\n[actions.new]\ninputs.url = 'text'\n[on]\n\"sheet.open\" = true", """
+        printf 'button=rename\\ntitle=Rename\\nscope=spot\\n\\nbutton=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\n\\nitem=a\\ntitle=Apple\\n'
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.holdsItems == true }
+
+        model.search("example.com")
+
+        try await wait("the row that makes the action") { model.createAction != nil }
+        XCTAssertEqual(model.createAction?.title, "New link")
+    }
+
     func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("list", toml: "[on]\n\"sheet.open\" = true", """
