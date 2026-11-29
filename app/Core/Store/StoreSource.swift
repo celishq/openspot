@@ -98,10 +98,6 @@ public enum StoreSource: Hashable, Sendable {
         return url.map { .builtIn(standard($0)) }
     }
 
-    public static func all(builtIn: StoreSource?, config: Config) -> [StoreSource] {
-        [builtIn].compactMap { $0 } + config.stores
-    }
-
     var table: ConfigDocument.Table {
         guard case .github(let link, _) = self else { return ConfigDocument.Table("stores", [("path", .string(url.path))]) }
         return ConfigDocument.Table("stores", [

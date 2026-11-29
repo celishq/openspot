@@ -95,6 +95,6 @@ public struct AppPlaces: Sendable {
     }
 
     public func foundStores(in config: Config) -> [StoreSource] {
-        StoreSource.all(builtIn: builtInStore, config: config).filter { !$0.isBuiltIn || $0.exists() }
+        ([builtInStore].compactMap { $0 }.filter { $0.exists() }) + config.stores
     }
 }
