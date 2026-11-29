@@ -222,7 +222,8 @@ entry by its words, the best match first inside each day.
   `#ff3b30`, a square of itself.
 - Timeline's Settings set Keep for, and Show in search, which adds the three newest entries that hold your words under
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
-- Tab on an entry hands it to a spot that takes it, such as Translate for a text.
+- Tab on an entry hands it to a spot that takes it, such as Translate for a text. Its `⌘K` menu lists the same spots after
+  Copy, Paste and Forget.
 - When a spot fails, the Timeline keeps the failure: its stdin, stdout, stderr and exit code. Failures show only under
   `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry. Click the warning sign
   on a card, or its failure message, to see them. `⌘K` on one copies a prompt for AI to fix the spot, or edits it.

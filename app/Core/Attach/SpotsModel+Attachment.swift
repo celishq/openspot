@@ -7,7 +7,7 @@ extension SpotsModel {
         heldArrivals = []
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
-        let feeds = !isWarming && entries.contains { !$0.spot.chipActions.isEmpty }
+        let feeds = !isWarming && entries.contains { !$0.spot.handOffs.isEmpty }
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
@@ -18,7 +18,7 @@ extension SpotsModel {
         runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
     }
 
-    func takeAttachment(_ value: AttachmentValue, of id: String) {
+    func takeAttachment(_ value: Subject, of id: String) {
         guard showMotion == nil else {
             heldArrivals.removeAll { $0.id == id }
             return heldArrivals.append((value, id))
@@ -52,7 +52,7 @@ extension SpotsModel {
         settle(next, motion: .fade)
     }
 
-    private func filled(_ stack: AttachmentStack, with value: AttachmentValue, of id: String) -> AttachmentStack {
+    private func filled(_ stack: AttachmentStack, with value: Subject, of id: String) -> AttachmentStack {
         var next = stack
         if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: entry(id)?.spot.attachmentLook) } else { next.remove(id) }
         return next
@@ -135,25 +135,31 @@ extension SpotsModel {
 
     func give(to entry: Entry) {
         guard let chip = attachments.selectedChip, let value = chip.value, let key = confirmKey(of: entry), let id = entry.item?.run else { return }
-        guard let offer = entry.spot.chipActions.first(where: { $0.name == id && $0.fits(value) }) else { return }
+        guard let offer = entry.spot.handOffs.first(where: { $0.name == id && $0.fits(value) }) else { return }
         if offer.confirm != nil, confirming != key { return confirming = key }
         confirming = nil
-        guard !value.isWhole else { return hand(value, to: entry.spot.id, by: offer) }
+        give(value, to: entry.spot.id, by: offer, while: { [weak self] in self?.attachments.selectedChip?.source == chip.source }) { [weak self] failure in
+            self?.failAttachment(Failure(failure), of: chip.source)
+        }
+    }
+
+    func give(_ value: Subject, to id: String, by offer: HandOff, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
+        guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
             let whole = await Task.detached { Result { try value.whole(from: board) } }.value
             guard let self else { return }
             asOnePress {
-                guard attachments.selectedChip?.source == chip.source else { return }
+                guard holds() else { return }
                 switch whole {
-                case .success(let whole): hand(whole, to: entry.spot.id, by: offer)
-                case .failure(let error): failAttachment(Failure((error as? SpotError)?.reason ?? error.localizedDescription), of: chip.source)
+                case .success(let whole): hand(whole, to: id, by: offer)
+                case .failure(let error): failing((error as? SpotError)?.reason ?? error.localizedDescription)
                 }
             }
         }
     }
 
-    private func hand(_ value: AttachmentValue, to id: String, by offer: ChipAction) {
+    private func hand(_ value: Subject, to id: String, by offer: HandOff) {
         leaveAttachment()
         if offer.keepsPanel {
             sheets[id]?.take(subject: value)
@@ -174,27 +180,45 @@ extension SpotsModel {
         if handRow() { return true }
         guard openSheetID == nil, !isEditing else { return nil }
         if slash != nil { return completeSlash() }
+        if handSearchRow() { return true }
         guard !attachments.chips.isEmpty else { return nil }
         turnAttachment(by: back ? -1 : 1)
         return true
     }
 
     private func handRow() -> Bool {
-        guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(AttachmentValue.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(Subject.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
         closeSheet(moving: true)
+        attach(value, of: id)
+        return true
+    }
+
+    private func handSearchRow() -> Bool {
+        guard let entry = selectedEntry, searchRow(of: entry) != nil, let value = entry.item.flatMap(Subject.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        query = ""
+        attach(value, of: entry.spot.id)
+        return true
+    }
+
+    private func attach(_ value: Subject, of id: String) {
         var next = attachments
         next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)
         next.spread()
         settle(next, motion: .grow(isOpen: true))
-        return true
+    }
+
+    var chipTarget: Target? {
+        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, let value = chip.value, let source = entry(chip.source) else { return nil }
+        return Target(entry: source, chip: value)
     }
 
     var attachmentHint: String? {
         guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return nil }
         guard attachments.isOn else { return attachments.layout.isQuiet ? "⇥ Attach" : nil }
         let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" }
-        return [run, "⇥ Next", "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+        let actions = chipTarget == nil ? nil : "\(ActionMenu.key) Actions"
+        return [run, "⇥ Next", "⌘⏎ Settings", actions, "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
     }
 
     func hideAttachments() {
@@ -218,12 +242,12 @@ extension SpotsModel {
         }
         guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
-        return commands.chipActions(of: value, matching: search, limit: Self.chipActionLimit).compactMap { row in
+        return commands.handOffs(of: value, matching: search, limit: Self.handOffLimit).compactMap { row in
             entry(row.spot).map { Entry(spot: $0.spot, item: SpotItem(title: row.action.title, run: row.action.name, picture: Icon(text: row.action.icon)), role: .action, detail: row.action.detail) }
         }
     }
 
-    static let chipActionLimit = 5
+    static let handOffLimit = 5
 
     func runChipFix() {
         guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }

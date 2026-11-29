@@ -78,19 +78,13 @@ function dayTitle(day, now) {
   return `${weekdays[new Date(year, month - 1, date).getDay()]}, ${months[month - 1]} ${date}`
 }
 
-/** Whether a path is a picture or a video, which shows its own image as its icon. */
-function showsItself(path) {
-  return /\.(png|jpe?g|gif|heic|tiff|webp|bmp|mov|mp4|m4v)$/i.test(path)
-}
-
 /** The words of what an entry holds, such as `github.com`, `3 lines` or `Image`. */
 function what(entry) {
   const value = entry[entry.kind] || ""
   if (entry.kind === "url") return value.replace(/^[a-zA-Z]+:\/\//, "").replace(/[/?#].*/, "")
   if (entry.kind === "file") {
     if (entry.files.length > 1) return `${entry.files.length} files`
-    if (/\.(png|jpe?g|gif|heic|tiff|webp|bmp)$/i.test(value)) return "Image"
-    return /\.(mov|mp4|m4v)$/i.test(value) ? "Video" : "File"
+    return { image: "Image", video: "Video" }[entry.type] || "File"
   }
   if (entry["text.file"]) return "Long text"
   const lines = (value.match(/\\n/g) || []).length + 1
@@ -140,11 +134,12 @@ function row(entry, parent, when) {
   let detail = `${when(entry)} · ${entry.detail || what(entry)}`
   if (entry.spot !== "clipboard") detail += ` · ${source(entry.spot)}`
   const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
-  const picture = kind === "file" && showsItself(value) && entry.files.length === 1 ? value : ""
+  const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `kind=${kind}`]
-  if (kind === "url" || (kind === "text" && !entry["text.file"])) lines.push(`${kind}=${start(value)}`)
-  if (kind === "text" && entry["text.file"]) lines.push(`file=${entry["text.file"]}`)
+  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `type=${entry.type}`]
+  if (kind === "url" || kind === "text") lines.push(`${kind}=${start(value)}`)
+  if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
+  if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
   if (kind === "file") lines.push(`file=${value}`)
   lines.push("open.title=Copy")
@@ -234,7 +229,7 @@ function list(text, count, after) {
   if (!boxes.size) {
     const words = text.trim().split(/\s+/).filter((word) => word !== "")
     const copies = words.length === 1 && words[0] === "spot:clipboard"
-    blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=copy\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=copy\nhides=forget")
+    blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget")
   }
   return blocks.join("\n\n") + "\n"
 }
@@ -248,7 +243,7 @@ function run(words) {
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
 function copy(input) {
-  if (input["item.kind"] === "file") return run(["clipboard", "copy", input["item.file"]])
+  if (input["item.file"] && !input["item.text"]) return run(["clipboard", "copy", input["item.file"]])
   const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input.item]))
   if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Timeline could not copy that entry.")
 }

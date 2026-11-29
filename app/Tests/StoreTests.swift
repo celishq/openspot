@@ -618,4 +618,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(unknown.code, 1)
         XCTAssertEqual(unknown.errors, "`nope` is not a spot of the Store. Run `openspot store list` to see each one.\n")
     }
+
+    func testStoreOpenWithAFileShowsTheReviewOfThatSpotFolder() async throws {
+        let app = FakeRunningApp()
+        let api = CommandAPI(mac: Mac(), places: places, app: app)
+        let spot = root.appendingPathComponent("given/clock.spot")
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path), input: { "" }))()
+        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path), input: { "" }))()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["store file \(spot.path)"])
+        XCTAssertEqual(plain.code, 1)
+        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder. Give the path of a folder whose name ends in .spot.\n")
+    }
 }

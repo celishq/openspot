@@ -33,6 +33,22 @@
         "shortcut" : {
           "type" : "string"
         },
+        "takes" : {
+          "items" : {
+            "enum" : [
+              "image",
+              "video",
+              "audio",
+              "text",
+              "link",
+              "color",
+              "file",
+              "folder",
+              "spot"
+            ]
+          },
+          "type" : "array"
+        },
         "title" : {
           "type" : "string"
         },

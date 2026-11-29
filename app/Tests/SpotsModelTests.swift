@@ -624,7 +624,7 @@ final class SpotsModelTests: XCTestCase {
         let item = try XCTUnwrap(model.openItems?.shown.first)
         let rename = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "rename" })
 
-        model.run(rename, on: (try XCTUnwrap(model.openEntry), item))
+        model.run(rename, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: item))
 
         try await wait("the form") { model.form?.action.id == "rename" }
         model.setFormValue("Pear", for: "name")
@@ -646,7 +646,7 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
         let editor = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "editor" })
 
-        model.run(editor, on: (try XCTUnwrap(model.openEntry), nil))
+        model.run(editor, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
 
         try await wait("the form") { model.form?.action.id == "editor" }
         XCTAssertEqual(host.dismissals, 0)
@@ -663,7 +663,7 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
         let start = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "start" })
 
-        model.run(start, on: (try XCTUnwrap(model.openEntry), nil))
+        model.run(start, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
 
         try await wait("the form") { model.form?.action.id == "start" }
         XCTAssertEqual(model.form?.draft.form.title, "Keep awake for…")
@@ -870,14 +870,14 @@ final class SpotsModelTests: XCTestCase {
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "new" })
         let edit = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "edit" })
-        model.openForm(action, on: (entry, nil))
+        model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form") { model.form != nil }
         model.setFormValue("x", for: "a")
         model.submitForm()
         try await wait("the save") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("saving").path) }
 
         model.cancelForm()
-        model.openForm(edit, on: (entry, nil))
+        model.openForm(edit, on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the new form") { model.form?.action.id == "edit" }
         FileManager.default.createFile(atPath: gate, contents: Data())
 
@@ -968,7 +968,7 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" })
-        model.openForm(action, on: (entry, nil))
+        model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form") { model.form != nil }
         XCTAssertEqual(model.form?.draft.choices?.shown.map(\.isOn), [true, false, false])
         let before = readCount()
@@ -1004,7 +1004,7 @@ final class SpotsModelTests: XCTestCase {
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: (entry, nil))
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form") { model.form != nil }
 
         XCTAssertTrue(model.showsSearch)
@@ -1085,7 +1085,7 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.isEmpty == false }
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "new" })
-        model.openForm(action, on: (entry, nil))
+        model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form call") { model.sheets["list"]?.calls.isEmpty == false }
 
         host.dismiss()
@@ -1358,7 +1358,7 @@ final class SpotsModelTests: XCTestCase {
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: (entry, nil))
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form") { model.form != nil }
         XCTAssertNotNil(model.formRect)
         XCTAssertTrue(model.formHasChoices)
@@ -1430,7 +1430,7 @@ final class SpotsModelTests: XCTestCase {
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: (entry, nil))
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form") { model.form != nil }
         nonisolated(unsafe) var told = false
         trackPanelAndField { told = true }

@@ -129,7 +129,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the copy") { !self.chips.isEmpty }
         XCTAssertEqual(chips.map(\.source), ["copy"])
         XCTAssertEqual(chips.map(\.app), [nil])
-        XCTAssertEqual(chips.map(\.state), [.ready(AttachmentValue(text: "hola"))])
+        XCTAssertEqual(chips.map(\.state), [.ready(Subject(text: "hola"))])
     }
 
     func testAChipOfTheFrontAppShowsTheAppsIconAndAnotherChipItsSpotsSymbol() async throws {

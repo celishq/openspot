@@ -55,6 +55,7 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(blocks.first?.value("item"), id)
         XCTAssertEqual(blocks.first?.value("url"), "https://a.com")
         XCTAssertEqual(blocks.map { $0.value("kind") }, ["url", "text"])
+        XCTAssertEqual(blocks.map { $0.value("type") }, ["link", "text"])
         XCTAssertEqual(blocks.first?.value("detail"), "Pull request #12")
         XCTAssertNil(blocks.last?.value("detail"))
         XCTAssertEqual(blocks.last?.value("text"), "first line\nsecond")
@@ -440,6 +441,18 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(paths.output, "/tmp/one.txt\n/tmp/two.txt")
         XCTAssertEqual(missing.code, 1)
         XCTAssertEqual(missing.errors, "The timeline has no entry `nothing` that this spot can reach. `openspot timeline list` prints its entries.\n")
+    }
+
+    func testATextLongerThanARowKeepsItsWholeTextInAFileThatItsListNames() async throws {
+        let text = String(repeating: "b", count: Timeline.rowText + 1)
+        _ = try await add(["text=\(text)"])
+        _ = try await add(["text=short"])
+
+        let listed = try await listed([])
+        let file = try XCTUnwrap(listed.first { $0.value("text") == text }?.value("text.file"))
+
+        XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), text)
+        XCTAssertNil(listed.first { $0.value("text") == "short" }?.value("text.file"))
     }
 
     func testASpotReadsOnlyItsOwnTimelineAndAnotherNeedsRead() async throws {

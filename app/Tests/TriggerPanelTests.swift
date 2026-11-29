@@ -101,7 +101,7 @@ final class TriggerPanelTests: PanelCase {
         try await wait("the open list") { self.model.openSheetID == "list" && self.model.openItems?.shown.count == 1 }
         let go = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "go" })
 
-        model.run(go, on: (try XCTUnwrap(model.openEntry), nil))
+        model.run(go, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
 
         try await wait("the close") { self.host.dismissals == 1 }
         XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")

@@ -71,7 +71,7 @@ extension SpotsModel {
             },
             .any { [self] key in
                 guard let entry, let action = sheet.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: (entry, item), in: detachedPlace(of: id))
+                run(action, on: Target(entry: entry, item: item), in: detachedPlace(of: id))
                 return true
             },
             KeyRow("escape") { [self] _ in

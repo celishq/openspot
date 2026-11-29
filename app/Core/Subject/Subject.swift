@@ -1,10 +1,15 @@
 import Foundation
 
-public struct AttachmentValue: Equatable, Sendable {
+public struct Subject: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case file
         case url
         case text
+    }
+
+    enum Rest: Equatable, Sendable {
+        case clipboard(ClipboardCopy)
+        case file(String)
     }
 
     public enum Payload: Equatable, Sendable {
@@ -14,23 +19,25 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 
     public let payload: Payload
+    public let type: ContentType
     public let title: String?
     public let app: String?
     public let icon: Icon?
     let details: [TextBlock]
-    let wholeCopy: ClipboardCopy?
+    let rest: Rest?
 
-    public init(_ payload: Payload, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = []) {
-        self.init(payload, title: title, app: app, icon: icon, details: details, wholeCopy: nil)
+    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = []) {
+        self.init(payload, type: type, title: title, app: app, icon: icon, details: details, rest: nil)
     }
 
-    init(_ payload: Payload, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = [], wholeCopy: ClipboardCopy?) {
+    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = [], rest: Rest? = nil) {
         self.payload = payload
+        self.type = type.flatMap { $0.kind == Self.kind(of: payload) ? $0 : nil } ?? ContentType(of: payload)
         self.title = title
         self.app = app
         self.icon = icon
         self.details = details
-        self.wholeCopy = wholeCopy
+        self.rest = rest
     }
 
     public init(url: String, title: String? = nil, app: String? = nil, icon: Icon? = nil) {
@@ -46,17 +53,32 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 
     var isWhole: Bool {
-        wholeCopy == nil
+        rest == nil
     }
 
-    func whole(from board: (any MacClipboard)?) throws -> AttachmentValue {
-        guard let wholeCopy else { return self }
-        guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
-        guard let whole = try Clipboard(board: board).whole(of: self, copy: wholeCopy) else { throw SpotError.fault(Clipboard.changed) }
-        return whole
+    var copy: ClipboardCopy? {
+        if case .clipboard(let copy) = rest { copy } else { nil }
+    }
+
+    func whole(from board: (any MacClipboard)?) throws -> Subject {
+        switch rest {
+        case nil:
+            return self
+        case .file(let file):
+            guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { throw SpotError.fault("Openspot cannot find the whole text. Copy it again.") }
+            return Subject(.text(text), type: type, title: title, app: app, icon: icon, details: details)
+        case .clipboard(let copy):
+            guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
+            guard let whole = try Clipboard(board: board).whole(of: self, copy: copy) else { throw SpotError.fault(Clipboard.changed) }
+            return whole
+        }
     }
 
     public var kind: Kind {
+        Self.kind(of: payload)
+    }
+
+    private static func kind(of payload: Payload) -> Kind {
         switch payload {
         case .files: .file
         case .url: .url
@@ -73,7 +95,7 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 }
 
-extension AttachmentValue.Kind {
+extension Subject.Kind {
     public enum Badge: Hashable, Sendable {
         case symbol(String)
         case letter(String)

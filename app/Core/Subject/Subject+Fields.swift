@@ -1,6 +1,6 @@
 import Foundation
 
-extension AttachmentValue.Kind: Codable {
+extension Subject.Kind: Codable {
     static func value(in fields: [TextBlock.Field]) -> (kind: Self, values: [String])? {
         let kinds = Set(fields.compactMap { Self(rawValue: $0.key) })
         guard kinds.count == 1, let kind = kinds.first else { return nil }

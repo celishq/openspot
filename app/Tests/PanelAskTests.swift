@@ -54,7 +54,7 @@ final class PanelAskTests: PanelCase {
         model.panelWillShow()
         let entry = try XCTUnwrap(model.entry("notes"))
 
-        model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: (entry, nil)) { [sheets = model.sheets] in
+        model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: SpotsModel.Target(entry: entry, item: nil)) { [sheets = model.sheets] in
             try await sheets["notes"]?.change(CommandAction(id: "add", title: "Add", scope: .spot))
         }
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }

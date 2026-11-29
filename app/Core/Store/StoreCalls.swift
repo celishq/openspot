@@ -80,9 +80,17 @@ struct StoreCalls {
         }
     }
 
-    func open(_ id: String?, search: String?) -> CommandAPI.Work {
+    func open(_ id: String?, search: String?, file: String? = nil) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
         return CommandAnswer.work { [places] in
+            if let file {
+                var isFolder: ObjCBool = false
+                guard file.hasSuffix(".spot"), FileManager.default.fileExists(atPath: file, isDirectory: &isFolder), isFolder.boolValue else {
+                    throw SpotError.failed(1, "`\(file)` is not a spot folder. Give the path of a folder whose name ends in .spot.")
+                }
+                guard await app.openStore(file: URL(fileURLWithPath: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return ""
+            }
             if let id {
                 let config = places.config.read()
                 let sources = places.foundStores(in: config)

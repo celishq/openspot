@@ -6,6 +6,7 @@ final class Timeline: Sendable {
     static let byteLimit: Int64 = 2 << 30
     static let entryLimit: Int64 = 25 << 20
     static let heldText = 16 << 10
+    static let rowText = 2000
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
     static let failureTag = "failure"
@@ -17,7 +18,7 @@ final class Timeline: Sendable {
     }()
 
     struct Draft: Equatable, Sendable {
-        let kind: AttachmentValue.Kind
+        let kind: Subject.Kind
         let values: [String]
         var title: String?
         var app: String?
@@ -29,7 +30,7 @@ final class Timeline: Sendable {
         var session: SessionPlace?
         var tags: [String]
 
-        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
+        init(kind: Subject.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
             self.kind = kind
             self.values = values
             self.title = title
@@ -270,15 +271,13 @@ final class Timeline: Sendable {
         case .text, .url:
             let text = draft.values.first ?? ""
             bytes = Int64(text.utf8.count)
-            if text.utf8.count > Self.heldText {
+            if text.utf8.count > Self.rowText {
                 let file = place.appendingPathComponent("text.txt")
                 try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
                 try Data(text.utf8).write(to: file, options: .atomic)
                 textFile = file.path
-                value = String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self)
-            } else {
-                value = text
             }
+            value = text.utf8.count > Self.heldText ? String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self) : text
         case .file:
             for path in draft.values {
                 let file = keep(path, in: place)

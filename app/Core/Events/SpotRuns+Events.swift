@@ -114,12 +114,12 @@ extension SpotRuns {
         clipboardWatch != nil
     }
 
-    func keptValue(of count: Int) -> AttachmentValue?? {
+    func keptValue(of count: Int) -> Subject?? {
         guard let seenCopy, seenCopy.count == count, seenCopy.isRead else { return nil }
         return .some(seenCopy.value)
     }
 
-    func keep(_ value: AttachmentValue?, of count: Int) {
+    func keep(_ value: Subject?, of count: Int) {
         if seenCopy?.count != count { seenCopy = seen(count, at: now()) }
         seenCopy?.value = value
         seenCopy?.isRead = true

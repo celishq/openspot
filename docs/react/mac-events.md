@@ -63,7 +63,7 @@ To answer only some values, give a regular expression instead of `true`:
 
 ## Take a dropped file
 
-`drop` lists the kinds of file people can drop on your card, such as `["png", "jpg"]`, `["folder"]` or `["*"]`:
+`drop` lists the kinds of file people can drop on your card, such as `["png", "jpg"]`, `["folder"]` or `["*"]`. A [type](../reference/blocks.md#items), `image`, `video` or `audio`, stands for each of its endings:
 
 ```toml
 [on]

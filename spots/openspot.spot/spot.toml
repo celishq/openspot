@@ -61,7 +61,7 @@ uses = ["spots"]
 
 [scripts.icon.on]
 "sheet.open" = true
-drop = ["png", "jpg", "jpeg", "heic", "gif", "tiff", "svg", "pdf", "icns"]
+drop = ["image", "svg", "pdf", "icns"]
 
 [scripts.icon.actions.draw]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to draw" }
@@ -141,6 +141,12 @@ search = "\\S"
 
 [scripts.store.actions.open]
 title = "Open Store"
+
+[scripts.store.actions.review]
+title = "Open in Store"
+offers = ["attachments"]
+takes = ["spot"]
+inputs.file = { type = "file", required = true, description = "The spot folder to review and install" }
 
 [scripts.themes]
 title = "Themes"

@@ -10,7 +10,7 @@ enum TimelineCall: NounCall {
     case pause(String)
     case resume
 
-    private static let keys = AttachmentValue.Kind.allCases.map(\.rawValue) + notes
+    private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
     private static let notes = ["title", "detail", "app", "icon", "key", "at", "tag"]
     private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age]"
     private static let each = 8
@@ -197,7 +197,7 @@ enum TimelineCall: NounCall {
 
     private static func add(_ fields: [TextBlock.Field], of spot: String, to runs: SpotRuns, peek: [TextBlock] = []) -> CommandAPI.Work {
         let note = { (key: String) in fields.last { $0.key == key }?.value }
-        guard let (kind, values) = AttachmentValue.Kind.value(in: fields) else {
+        guard let (kind, values) = Subject.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "`openspot timeline add` takes one kind of value: text=, url= or file= once for each file.\n", code: 2) }
         }
         guard values.allSatisfy({ !$0.isEmpty }) else {
