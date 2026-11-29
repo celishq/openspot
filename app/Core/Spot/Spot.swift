@@ -334,10 +334,6 @@ public struct Spot: Equatable, Sendable {
         frameActions.first { $0.scope == .spot && $0.key == Self.newKey }
     }
 
-    public var newRow: SpotItem? {
-        newAction.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: Self.newKey?.text) }
-    }
-
     public func taking(_ output: Frame) -> Spot {
         var command = self
         command.frameActions = output.actions

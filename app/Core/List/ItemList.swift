@@ -161,7 +161,8 @@ public struct ItemList: Equatable, Sendable {
         if !isWaiting { landedSearches += 1 }
     }
 
-    public mutating func take(newRow: SpotItem?) {
+    public mutating func take(new action: CommandAction?) {
+        let newRow = action.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: $0.key?.text) }
         guard newRow != self.newRow else { return }
         let rows = shown.filter { !$0.isNewRow }
         self.newRow = newRow

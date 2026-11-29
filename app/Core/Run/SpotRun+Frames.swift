@@ -119,7 +119,7 @@ extension SpotRun {
                 self.changeList {
                     $0.take(search: search)
                     $0.take(prompt: lines.searchPrompt)
-                    $0.take(newRow: self.spot.newRow)
+                    $0.take(new: self.spot.newAction)
                     $0.take(perLine: lines.columns)
                     if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
