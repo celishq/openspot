@@ -153,6 +153,10 @@ such as System Settings, shows its rows and not itself. Drag a row to move it, o
 menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
 `openspot search off <id>` turns a spot off.
 
+To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
+spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
+Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 
 ## Hand what you work on to a spot
@@ -340,7 +344,8 @@ press-bounce = 0
 | `window-corner`, `media-corner`, `mark-corner`                      | `[advanced]`        | The corners of a window, a picture and a corner mark.  |
 | `title`, `body`, `detail`, `input`                                  | `[advanced]`        | The sizes of the text in points.                       |
 | `grow`, `shrink`, `move`, `fade-in`, `fade-out`, `press`, `settle`  | `[advanced]`        | The time of each motion in seconds.                    |
-| `press-bounce`, `pressed-scale`, `lifted-scale`, `focused-scale`    | `[advanced]`        | The bounce of a press, and the scale of a card in each state. |
+| `grow-bounce`, `move-bounce`, `press-bounce`                        | `[advanced]`        | The bounce of a grow, a move and a press, from 0 to 1. |
+| `pressed-scale`, `lifted-scale`, `focused-scale`                    | `[advanced]`        | The scale of a card in each state.                     |
 | `backdrop-blur`, `halo-size`, `halo-padding`, `card-shadow-size`    | `[advanced]`        | The blur of the backdrop, how far its halo and the shadow reach. |
 | `backdrop-ease`, `halo-roundness`, `halo-inset`                     | `[advanced]`        | How slowly the blur starts across the halo, how fast its corner rounds, and how far under the tiles it reaches full strength. |
 

@@ -16,10 +16,10 @@ extension EnvironmentValues {
 
 enum SpotMotion {
     static func grow(isOpen: Bool) -> Animation {
-        isOpen ? spring(duration: MotionTokens.grow, bounce: 0) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
+        isOpen ? spring(duration: MotionTokens.grow, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
     }
 
-    static var move: Animation { spring(duration: MotionTokens.move, bounce: 0) }
+    static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
     static func fade(isShown: Bool) -> Animation {
         .easeOut(duration: isShown ? MotionTokens.fadeIn : MotionTokens.fadeOut)
@@ -38,7 +38,6 @@ enum SpotMotion {
     }
 
     static var press: Animation { spring(duration: MotionTokens.press, bounce: MotionTokens.pressBounce) }
-    static var pop: Animation { spring(duration: MotionTokens.pop, bounce: MotionTokens.popBounce) }
 
     private static func spring(duration: Double, bounce: Double) -> Animation {
         Animation(SpotSpring(duration: duration, bounce: bounce))
@@ -48,11 +47,9 @@ enum SpotMotion {
 
     static func animation(_ motion: PanelMotion) -> Animation {
         switch motion {
-        case .sheet(let isOpen): grow(isOpen: isOpen)
-        case .edit: move
-        case .flow: grow(isOpen: true)
+        case .grow(let isOpen): grow(isOpen: isOpen)
+        case .move: move
         case .fade: fade(isShown: true)
-        case .layout: move
         }
     }
 }

@@ -9,7 +9,7 @@ extension SpotsModel {
             let lifted = SpotDrag(id: id, index: start, placements: placements, grid: grid, choices: sizes(of: entry))
             stopDragWait()
             tip = nil
-            change(.edit) {
+            change(.move) {
                 gesture = .move(lifted)
                 carry = SpotCarry(entry: entry, size: lifted.start)
                 selected = start
@@ -73,7 +73,7 @@ extension SpotsModel {
         guard let drag else { return }
         stopDragWait()
         pointerMove = nil
-        change(.edit, {
+        change(.move, {
             gesture = nil
             landing = drag.id
             updateVisible()
@@ -120,7 +120,7 @@ extension SpotsModel {
     private func land(at target: GridCell) {
         dragTarget = nil
         guard let next = drag?.moved(to: target) else { return }
-        change(.edit) {
+        change(.move) {
             gesture = .move(next)
             updateVisible()
         }

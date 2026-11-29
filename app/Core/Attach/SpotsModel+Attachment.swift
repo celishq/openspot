@@ -76,7 +76,7 @@ extension SpotsModel {
         let isStill = !next.turn(by: step) && isCycling
         let read = next.selectedChip.flatMap { !$0.isRead && entry($0.source)?.spot.triggers.pick != nil ? $0 : nil }
         if let read { next.mark(read.source, .loading) }
-        settle(next, motion: isStill ? nil : .edit)
+        settle(next, motion: isStill ? nil : .grow(isOpen: true))
         guard let read else { return }
         runs.pickAttachment(read.source, over: read.app) { [weak self] end in self?.endAttachment(of: read.source, end) }
     }
@@ -87,7 +87,7 @@ extension SpotsModel {
         let reading = next.chips.filter(\.isLoading).map(\.source)
         reading.forEach { next.mark($0, .unread) }
         next.leave()
-        settle(next, motion: .edit)
+        settle(next, motion: .grow(isOpen: false))
         reading.forEach(runs.stopAttach)
     }
 
@@ -128,7 +128,7 @@ extension SpotsModel {
         }) { [weak self] in
             guard moves, var landed = self?.attachments else { return }
             landed.isMoving = false
-            self?.placeAttachment(landed, .edit)
+            self?.placeAttachment(landed, .move)
         }
         hideAttachments()
     }
@@ -186,7 +186,7 @@ extension SpotsModel {
         next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)
         next.spread()
-        settle(next, motion: .edit)
+        settle(next, motion: .grow(isOpen: true))
         return true
     }
 
@@ -257,7 +257,7 @@ extension SpotsModel {
         change(motion, { attachments = next }) { [weak self] in
             guard var landed = self?.attachments else { return }
             landed.isMoving = false
-            self?.placeAttachment(landed, .edit)
+            self?.placeAttachment(landed, .move)
         }
         hideAttachments()
     }
@@ -266,6 +266,6 @@ extension SpotsModel {
         endSpread()
         var next = attachments
         next.fold()
-        placeAttachment(next, .edit)
+        placeAttachment(next, .grow(isOpen: false))
     }
 }

@@ -34,7 +34,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `openspot toast [--id <id>] [--action <name>] [--class <classes>] [--view <blocks>] <words>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
+| `openspot toast [--id <id>] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
 | `openspot toast --remove <id>`                      | Takes your toast with the id away.                                       |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field: `file=` once for each file, `url=` or `text=`. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
@@ -84,8 +84,8 @@ starts again when the pointer leaves. A click on a toast closes it.
 
 ```text
 openspot toast Saved.
-openspot toast --id upload --action open-uploads Uploading 3 files.
-openspot toast --id upload Uploaded 2 of 3 files.
+openspot toast --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
+openspot toast --id upload --icon tray Uploaded 2 of 3 files.
 openspot toast --remove upload
 ```
 
@@ -93,12 +93,15 @@ openspot toast --remove upload
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--id <id>`        | Its id. A later toast of your spot with the same id changes it in place.              |
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
+| `--detail <words>` | A second, quieter line under the title.                                               |
+| `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |
 | `--view <blocks>`  | Openspot's own [blocks](blocks.md) to draw in place of the words, such as a ring and a line of words. |
 | `--class <classes>`| The classes of the view's layout, as `class` of a frame's first block.                |
 
-Options come before the words. A block of a view of your spot is a fault. The whole toast is one click, so a button in
+Options come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
+the detail. A failure shows a warning sign in place of your spot's icon. A block of a view of your spot is a fault. The whole toast is one click, so a button in
 it does nothing. A `toast:` class shows a part only in a toast, as `card:` does on a card. A view may start with a block
-of `toast=<id>` and the keys `title`, `action` and `class`, and an option wins over its key.
+of `toast=<id>` and the keys `title`, `detail`, `icon`, `action` and `class`, and an option wins over its key.
 
 ```text
 view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\ntype=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
@@ -110,7 +113,8 @@ In JavaScript, `env.toast("Uploading 3 files.", { id: "upload", action: "open-up
 ## Write a message
 
 A toast or a failure line tells people what happened and what to do next. Say what still worked, and the step that
-fixes the rest, in one or two calm sentences. Put each key in backticks.
+fixes the rest, in one or two calm sentences. Put each key in backticks. The title says what happened, and the detail
+adds one fact or the next step.
 
 A failure line of an attachment source shows under the field in three short lines at most, so keep it under 90
 characters. Openspot cuts a longer one.

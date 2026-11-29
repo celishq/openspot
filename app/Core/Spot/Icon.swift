@@ -41,6 +41,14 @@ public enum Icon: Equatable, Sendable {
         if case .glyph(let text) = self { text } else { nil }
     }
 
+    func placed(beside url: URL) -> Icon {
+        switch self {
+        case .file(let path): .file(SpotFile.path(path, beside: url))
+        case .image(let path): .image(SpotFile.path(path, beside: url))
+        case .symbol, .glyph, .color: self
+        }
+    }
+
     private static func hex(of text: String) -> String? {
         guard text.first == "#", text.dropFirst().allSatisfy(\.isHexDigit) else { return nil }
         switch text.count {

@@ -100,7 +100,7 @@ extension SpotsModel {
         foldMenuFoot()
         host.nextFrame { [weak self] in
             guard let self, menuSession?.phase == .opening else { return }
-            change(.sheet(isOpen: true), {
+            change(.grow(isOpen: true), {
                 self.menuSession?.phase = .open
                 self.fitMenuContent()
             }, completion: { [weak self] in
@@ -130,12 +130,13 @@ extension SpotsModel {
             let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek)
         }
-        guard openSheetID == nil, target.item == nil else { return [] }
+        let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
+        guard openSheetID == nil, target.item == nil else { return hides }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
-        return opens + history + commands
+        return opens + history + commands + hides
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
@@ -206,7 +207,7 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
-            change(.sheet(isOpen: false), {
+            change(.grow(isOpen: false), {
                 menuSession?.phase = .closing
                 if !keepsFoot, menuContentHeight != 0 { menuContentHeight = 0 }
             }, completion: { [weak self] in
@@ -219,7 +220,7 @@ extension SpotsModel {
 
     private func foldMenuFoot() {
         guard menuSession == nil, menuContentHeight != 0 else { return }
-        change(.sheet(isOpen: false), { menuContentHeight = 0 })
+        change(.grow(isOpen: false), { menuContentHeight = 0 })
     }
 
     public func pressMenu(row: Int) {

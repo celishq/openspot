@@ -144,11 +144,9 @@ final class SpotRunsCallTests: SpotRunsCase {
         runs.panelOpened()
         runs.opening.moving = "script"
         sheet.open {}
-        try await allEnded()
-        try await pause(0.2)
+        try await wait("the kind of the held answer") { !sheet.isWaiting }
 
         XCTAssertNil(sheet.panel)
-        XCTAssertFalse(sheet.isWaiting)
         XCTAssertFalse(sheet.showsField)
         runs.opening.moving = nil
         try await wait("the parts") { sheet.panel != nil }

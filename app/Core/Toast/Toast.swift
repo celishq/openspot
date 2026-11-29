@@ -7,23 +7,26 @@ import Observation
 public final class Toast: Identifiable {
     public let id: ToastID
     public internal(set) var note: ToastNote
-    public internal(set) var words: String
+    public internal(set) var lines: ToastLines
+    public internal(set) var mark: ToastMark
     @ObservationIgnored public internal(set) var size = CGSize.zero
     @ObservationIgnored var press: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored var fixKey: Shortcut?
 
-    public init(id: ToastID, note: ToastNote, words: String? = nil) {
+    init(id: ToastID, note: ToastNote, lines: ToastLines, mark: ToastMark) {
         self.id = id
         self.note = note
-        self.words = words ?? note.words
+        self.lines = lines
+        self.mark = mark
     }
 
-    func take(_ note: ToastNote, words: String) {
+    func take(_ note: ToastNote, lines: ToastLines, mark: ToastMark) {
         if note != self.note { self.note = note }
-        if words != self.words { self.words = words }
+        if lines != self.lines { self.lines = lines }
+        if mark != self.mark { self.mark = mark }
     }
 
     public var copy: Toast {
-        Toast(id: id, note: note, words: words)
+        Toast(id: id, note: note, lines: lines, mark: mark)
     }
 }

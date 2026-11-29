@@ -117,13 +117,9 @@ struct SpotRunningApp: RunningApp {
         await model.searchSources
     }
 
-    func orderSearch(_ ids: [String]) async -> [SearchSource] {
-        await model.orderSearch(ids)
+    func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+        await model.changeSearch(change)
         return await model.searchSources
-    }
-
-    func setSearch(_ isOn: Bool, of id: String) async {
-        await model.setSearch(isOn, of: id)
     }
 
     func openStore(_ id: String?, search: String?) async -> Bool {

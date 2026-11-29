@@ -318,13 +318,21 @@ public final class SpotsModel {
     public var tip: SpotTip?
     public internal(set) var pointedCard: String?
     var shakes: [String: Int] = [:]
-    public internal(set) var gesture: SpotGesture?
-    public var drag: SpotDrag? { gesture?.drag }
-    public var resize: SpotResize? { gesture?.resize }
-    public var pin: SpotPin? { gesture?.pin }
+    @ObservationIgnored public internal(set) var gesture: SpotGesture? {
+        didSet {
+            if gesture?.drag != drag { drag = gesture?.drag }
+            if gesture?.resize != resize { resize = gesture?.resize }
+            if gesture?.pin != pin { pin = gesture?.pin }
+        }
+    }
+    public private(set) var drag: SpotDrag?
+    public private(set) var resize: SpotResize?
+    public private(set) var pin: SpotPin?
+    var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
     public internal(set) var carry: SpotCarry?
+    public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: GridCell?
     @ObservationIgnored public internal(set) var gridScroll: CGFloat = 0
@@ -336,6 +344,7 @@ public final class SpotsModel {
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored var flashWatch: Task<Void, Never>?
@@ -364,7 +373,7 @@ public final class SpotsModel {
         self.files = files
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
-        defaultSearchOrder = defaults.searchOrder ?? []
+        defaultSearchOrder = defaults.search.order ?? []
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },
@@ -381,7 +390,7 @@ public final class SpotsModel {
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }
-            if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .layout : nil, bring) }
+            if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .move : nil, bring) }
             bringParts(of: id, bring)
         }
         settingsBook.model = self

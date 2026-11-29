@@ -116,7 +116,7 @@ final class FlowNavigationTests: PanelCase {
         let places = host.edgeChanges.map { $0.edges.edges.first { $0.sheet == list }?.place }
         XCTAssertEqual(places.first, .stand(try XCTUnwrap(host.edgeChanges.first?.edges.from)))
         XCTAssertTrue(places.dropFirst().allSatisfy { $0 == .bar(.behind, 0) })
-        XCTAssertEqual(host.edgeChanges.map(\.motion), [nil, .flow, nil])
+        XCTAssertEqual(host.edgeChanges.map(\.motion), [nil, .grow(isOpen: true), nil])
         XCTAssertEqual(host.edgeChanges.map(\.edges.isMoving), [false, true, false])
     }
 
@@ -177,7 +177,7 @@ final class FlowNavigationTests: PanelCase {
         try await openPage()
 
         try await wait("the step to settle") { self.model.flowEdges.from == nil && self.model.flowEdges.titles(on: .behind) == ["List"] }
-        XCTAssertEqual(host.edgeChanges.first { $0.motion == .flow }?.rows, ["Detail a"])
+        XCTAssertEqual(host.edgeChanges.first { $0.motion == .grow(isOpen: true) }?.rows, ["Detail a"])
     }
 
     func testPressesDuringAStepWaitForItThenMakeOneStepToTheNewestPage() async throws {
@@ -197,7 +197,7 @@ final class FlowNavigationTests: PanelCase {
         ends.forEach { $0() }
         try await wait("one step to the newest page") { self.model.sheets["list"]?.route == nil && self.model.flowEdges.from == nil }
         XCTAssertEqual(model.flowEdges.titles(on: .ahead), ["A"])
-        XCTAssertEqual(host.edgeChanges.filter { $0.motion == .flow }.count, 1)
+        XCTAssertEqual(host.edgeChanges.filter { $0.motion == .grow(isOpen: true) }.count, 1)
     }
 
     func testAPressStartsItsStepOnceTheStepBeforeIsLogicallyCompleteThoughItsAnimationStillRuns() async throws {
@@ -298,7 +298,7 @@ final class FlowNavigationTests: PanelCase {
         let list = FlowSheet(spot: "list")
         let places = host.edgeChanges.compactMap { change in change.edges.edges.first { $0.sheet == list }.map { (change.motion, $0.place) } }
         XCTAssertEqual(places.first?.1, .stand(try XCTUnwrap(host.edgeChanges.first?.edges.from)))
-        XCTAssertEqual(places.dropFirst().first?.0, .flow)
+        XCTAssertEqual(places.dropFirst().first?.0, .grow(isOpen: true))
         XCTAssertEqual(places.last?.1, .bar(.behind, 0))
     }
 
@@ -323,10 +323,10 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.open("hidden"))
         try await wait("the open sheet") { self.model.transition.phase == .open && self.titles == ["Hidden"] }
-        XCTAssertTrue(host.motions.contains(.sheet(isOpen: true)))
+        XCTAssertTrue(host.motions.contains(.grow(isOpen: true)))
 
         model.closeSheet(moving: true)
-        XCTAssertTrue(host.motions.contains(.sheet(isOpen: false)))
+        XCTAssertTrue(host.motions.contains(.grow(isOpen: false)))
     }
 
     func testAnOpenKeyStartsANewFlowWithNothingBehind() async throws {

@@ -40,9 +40,8 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testTheStampChangesWithEachChangeOfAFileAndNotWithAChoice() throws {
-        let outside = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-linked-\(UUID().uuidString).sh")
+        let outside = try temporaryFolder().appendingPathComponent("linked.sh")
         try "#!/bin/sh\n".writeScript(to: outside, toml: "title = 'L'")
-        defer { try? FileManager.default.removeItem(at: outside) }
         let a = try write("a.sh", toml: "title = 'A'")
         try write("home/b.sh", toml: "title = 'B'")
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("linked.sh"), withDestinationURL: outside)

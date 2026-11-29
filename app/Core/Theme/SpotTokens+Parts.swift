@@ -36,7 +36,8 @@ extension SpotTokens {
     public static let toastMargin: CGFloat = 16
     public static let toastMaxWidth: CGFloat = 560
     public static let toastGlyphGap: CGFloat = 8
-    public static let toastMarkSide: CGFloat = 16
+    public static let toastIconInset: CGFloat = 9
+    public static let toastSymbolScale: CGFloat = 0.6
     public static let toastPaddingY: CGFloat = 10
     public static let toastKeySpace: CGFloat = 2
 

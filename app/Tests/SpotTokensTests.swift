@@ -7,6 +7,14 @@ final class SpotTokensTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(SpotTokens.toastRoom, SpotTokens.toastMargin)
     }
 
+    func testATwoLineToastIsAsTallAsTheSystemsToast() {
+        XCTAssertEqual(SpotTokens.toastIconSide(hasDetail: true) + 2 * SpotTokens.toastIconInset, 52, accuracy: 1)
+    }
+
+    func testTheIconOfAOneLineToastIsSmallerThanOfATwoLineToast() {
+        XCTAssertLessThan(SpotTokens.toastIconSide(hasDetail: false), SpotTokens.toastIconSide(hasDetail: true))
+    }
+
     func testTheFieldIsOneRowAndGrowsDownByTheRoomItHolds() {
         let row = SpotTokens.fieldRect(room: 0)
         let held = SpotTokens.fieldRect(room: 40)

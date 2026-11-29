@@ -64,4 +64,12 @@ final class ThemeLayoutTests: XCTestCase {
         XCTAssertEqual(MotionTokens.liftedScale, 1.1)
         XCTAssertEqual(MotionTokens.move, 0.25 * MotionTokens.slow)
     }
+
+    func testACopyWithABounceGivesGrowAndMoveThatBounce() throws {
+        XCTAssertEqual([MotionTokens.growBounce, MotionTokens.moveBounce], [0, 0])
+
+        SpotTokens.take(try read(copy: "[advanced]\ngrow-bounce = 0.2\nmove-bounce = 0.1\n").layout)
+
+        XCTAssertEqual([MotionTokens.growBounce, MotionTokens.moveBounce], [0.2, 0.1])
+    }
 }

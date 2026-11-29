@@ -7,9 +7,11 @@ final class FakeToastWindow: ToastWindow {
     var fronts = 0
     var putAways = 0
     var fixPress: (@MainActor @Sendable () -> Void)?
+    var measured: [Toast] = []
 
     func measure(_ toast: Toast) -> CGSize {
-        return CGSize(width: 100 + CGFloat(toast.words.count), height: 40)
+        measured.append(toast.copy)
+        return CGSize(width: 100 + CGFloat(toast.note.words.count), height: 40)
     }
 
     var reached: [CGFloat] = []

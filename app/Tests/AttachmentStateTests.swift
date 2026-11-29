@@ -132,7 +132,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.search("/")
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: false)])
         XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.depth), [0])
     }
 
@@ -144,7 +144,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.beginEditing()
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: false)])
         XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.depth), [0])
     }
 
@@ -156,8 +156,8 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(Array(host.motions.dropFirst(changes)), [.sheet(isOpen: true)])
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: true)])
+        XCTAssertEqual(Array(host.motions.dropFirst(changes)), [.grow(isOpen: true)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: true)])
         XCTAssertTrue(model.attachments.isMoving)
         XCTAssertEqual(model.details?.label, "A")
     }
@@ -169,8 +169,8 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: true)])
-        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.sheet(isOpen: true)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: true)])
+        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.grow(isOpen: true)])
         XCTAssertEqual(model.placements.first?.drop, model.detailsRoom)
     }
 
@@ -183,8 +183,8 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: false)])
-        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: false)])
+        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.grow(isOpen: false)])
     }
 
     func testATabToAChipOfAnotherHeightGrowsOrShrinksTheFieldOnTheSheetsMotion() async throws {
@@ -201,7 +201,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertNotEqual(model.detailsRoom, room)
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: model.detailsRoom > room)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: model.detailsRoom > room)])
     }
 
     func testEscKeepsTheLookOfThePreviewForItsClose() async throws {

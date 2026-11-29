@@ -513,7 +513,7 @@ final class SpotVerbTests: XCTestCase {
 
         XCTAssertEqual(model.menuSession?.phase, .opening)
         try await wait("the growth") { model.menuSession?.phase != .opening }
-        XCTAssertEqual(host.motions.last, .sheet(isOpen: true))
+        XCTAssertEqual(host.motions.last, .grow(isOpen: true))
         XCTAssertEqual(model.menuSession?.phase, .settled)
         let open = model.menu
         host.heldEnds = []
@@ -521,7 +521,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertNil(model.menu)
         XCTAssertEqual(model.menuSession?.menu, open)
         XCTAssertEqual(model.menuSession?.phase, .closing)
-        XCTAssertEqual(host.motions.last, .sheet(isOpen: false))
+        XCTAssertEqual(host.motions.last, .grow(isOpen: false))
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.menuSession)
     }

@@ -15,7 +15,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
     private func shortLimit() {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 0.5, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
     }
 
@@ -102,10 +102,9 @@ final class BindingEdgesTests: SpotRunsCase {
         sheet.pressKey("go")
         try await wait("the wait in the run") { self.log("picker-log") == ["slow"] }
         sheet.answer("y")
-        try await pause(1)
+        try await wait("the limit of the answer") { !sheet.isAnswering }
 
         XCTAssertEqual(sheet.answers.map(\.title), ["Answer"])
-        XCTAssertFalse(sheet.isAnswering)
         openGate()
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
@@ -119,7 +118,7 @@ final class BindingEdgesTests: SpotRunsCase {
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
-            slow) sleep 1.5; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
+            slow) sleep 4; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
             *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
           esac
         done
@@ -138,7 +137,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
     func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1.5 && echo out.v=late")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && echo out.v=late")
         try script("stayer", toml: "stay = true\n[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac

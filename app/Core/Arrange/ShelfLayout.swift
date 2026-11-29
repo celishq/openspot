@@ -86,6 +86,12 @@ public struct ShelfLayout: Equatable, Sendable {
         height = (rects.map(\.maxY).max() ?? 0) + SpotTokens.rowGap
     }
 
+    public func sizes(at index: Int) -> [SpotSize] {
+        guard slots.indices.contains(index) else { return [] }
+        let columns = self[slots[index].side].columns
+        return SpotSize.all.filter { $0.columns <= columns }
+    }
+
     public func inSight(scroll: CGFloat) -> [Int] {
         let step = Self.sightStep
         let top = (((scroll - SpotTokens.scrollFadeLength) / step).rounded(.down) - 1) * step
