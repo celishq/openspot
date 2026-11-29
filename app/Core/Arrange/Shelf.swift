@@ -12,8 +12,7 @@ public final class Shelf {
     @ObservationIgnored public private(set) var scroll: CGFloat = 0
     @ObservationIgnored private var room: (screen: CGSize, panelOrigin: CGPoint)?
     @ObservationIgnored private var slots: [String: ShelfSlot] = [:]
-    @ObservationIgnored private var resized: [String: SpotSize] = [:]
-    @ObservationIgnored private var growing: String?
+    @ObservationIgnored private var resizing: (id: String, size: SpotSize)?
 
     public init() {}
 
@@ -49,8 +48,7 @@ public final class Shelf {
     func reset() {
         if !query.isEmpty { query = "" }
         slots = [:]
-        resized = [:]
-        growing = nil
+        resizing = nil
         match()
     }
 
@@ -67,9 +65,9 @@ public final class Shelf {
         let next = ShelfLayout(
             screen: room.screen,
             panel: panel,
-            sizes: spots.map { resized[$0.id] ?? $0.size },
+            sizes: spots.map { entry in resizing.flatMap { $0.id == entry.id ? $0.size : nil } ?? entry.size },
             slots: isFull ? ids.map { $0 == drop?.id ? drop?.slot : slots[$0] } : [],
-            first: isFull ? ids.firstIndex { $0 == (drop?.id ?? growing) } : nil
+            first: isFull ? ids.firstIndex { $0 == (drop?.id ?? resizing?.id) } : nil
         )
         if isFull { slots = Dictionary(uniqueKeysWithValues: zip(ids, next.slots)) }
         if next != layout { layout = next }
@@ -100,9 +98,9 @@ public final class Shelf {
     }
 
     func resize(_ id: String, to size: SpotSize?) {
-        guard resized[id] != size else { return }
-        resized[id] = size
-        growing = size == nil ? nil : id
+        let next = size.map { (id: id, size: $0) }
+        guard next?.id != resizing?.id || next?.size != resizing?.size else { return }
+        resizing = next
         lay()
     }
 
