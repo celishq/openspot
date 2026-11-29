@@ -38,8 +38,7 @@ struct ToastView: View {
     }
 
     private var side: CGFloat {
-        let text = toast.lines.detail.isEmpty ? SpotType.titleLine : SpotType.titleLine + SpotType.lineGap + SpotType.detailLine
-        return text + 2 * (SpotTokens.toastPaddingY - SpotTokens.toastIconInset)
+        SpotTokens.toastIconSide(hasDetail: !toast.lines.detail.isEmpty)
     }
 
     @ViewBuilder
