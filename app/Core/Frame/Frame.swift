@@ -39,7 +39,6 @@ public struct Frame: Equatable, Sendable {
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-part")])
     private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items")])
     static let searchType = "search"
-    static let hotkeysKey = "hotkeys"
     static let sheetPlaces: [Set<Style.Variant>] = [Style.Variant.sheet, .float, .window].flatMap { place in [[place, .dark], [place, .light]] }
 
     static func grouping(_ blocks: [TextBlock]) -> [TextBlock] {
@@ -86,7 +85,7 @@ public struct Frame: Equatable, Sendable {
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
         let list = blocks.first { $0.fields.first?.key == BlockKind.items.word }
         let repeated = list?.fields.first?.value
-        hotkeys = list?.value(Self.hotkeysKey) == "true"
+        hotkeys = list?.value(BlockKind.hotkeysKey) == "true"
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }

@@ -17,11 +17,8 @@ public struct FrameCheck: Equatable, Sendable {
         let taken = Self.calls.filter { $0 != "drag" || listed.contains { $0.value(ItemKey.file) != nil } }
         var faults: [String] = []
         for block in blocks {
-            if block.fields.first?.key == BlockKind.items.word, let hotkeys = block.value(Frame.hotkeysKey), hotkeys != "true" {
-                faults.append("the list \(block.fields.first?.value ?? "") has hotkeys=\(hotkeys), which takes only true")
-            }
-            if block.fields.first?.key == BlockKind.box.word {
-                faults += BlockKind.faults(in: block, kind: .box)
+            if let holder = [BlockKind.box, .items].first(where: { $0.word == block.fields.first?.key }) {
+                faults += BlockKind.faults(in: block, kind: holder)
                 continue
             }
             guard let kind = BlockKind.of(block, in: kinds), let id = block.value(kind.word) else { continue }

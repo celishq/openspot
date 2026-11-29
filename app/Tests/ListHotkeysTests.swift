@@ -23,6 +23,10 @@ final class ListHotkeysTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])
     }
 
+    func testAnUnknownKeyOnAListIsReported() {
+        XCTAssertEqual(FrameCheck(text: "items=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: glow"])
+    }
+
     func testTheFirstNineRowsThatPressAreNumberedInTheirOrder() {
         let rows = ["empty"] + (1...10).map { "r\($0)" }
         let numbered = list(Frame(text: text(hotkeys: "true", rows: rows)))
