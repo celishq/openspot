@@ -66,7 +66,7 @@ extension SpotsModel {
                 ids: visible.map { self.takesOffGrid($0) ? $0.id : nil }
             )
             tip = nil
-            change(.edit) {
+            change(.move) {
                 gesture = .pin(lifted)
                 carry = SpotCarry(entry: entry, size: lifted.size)
             }
@@ -87,7 +87,7 @@ extension SpotsModel {
 
     private func show(_ next: SpotPin) {
         guard let pin, next != pin else { return }
-        change(.edit) {
+        change(.move) {
             gesture = .pin(next)
             if carry?.size != next.carriedSize { carry?.size = next.carriedSize }
             if next.layout != pin.layout { updateVisible() }
@@ -129,7 +129,7 @@ extension SpotsModel {
               let slot = shelf.slot(at: CGPoint(x: origin.x + translation.width, y: origin.y + translation.height), size: entry.size) else { return cancelPin() }
         stopDragWait()
         pointerMove = nil
-        change(.edit, {
+        change(.move, {
             gesture = nil
             shelf.lay(placing: (id, slot))
             carryToShelf()
@@ -141,7 +141,7 @@ extension SpotsModel {
         guard pin != nil else { return }
         stopDragWait()
         pointerMove = nil
-        change(.edit) {
+        change(.move) {
             gesture = nil
             carry = nil
             updateVisible()

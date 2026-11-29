@@ -87,7 +87,7 @@ extension SpotsModel {
             guard isShown else { return dropPeek() }
             guard isPeekOpen || isPeekGrowing else { return }
             isPeekGrowing = false
-            change(.sheet(isOpen: false), {
+            change(.grow(isOpen: false), {
                 isPeekOpen = false
                 if isPeekGrown { isPeekGrown = false }
             }, completion: { [weak self] in
@@ -122,7 +122,7 @@ extension SpotsModel {
     }
 
     private func grow() {
-        change(.sheet(isOpen: true), { isPeekOpen = true }, completion: { [weak self] in
+        change(.grow(isOpen: true), { isPeekOpen = true }, completion: { [weak self] in
             guard let self, isPeekOpen, !isPeekGrown else { return }
             isPeekGrown = true
         })

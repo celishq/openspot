@@ -790,7 +790,7 @@ final class SpotsModelTests: XCTestCase {
 
         host.motions = []
         model.closeSheet(moving: true)
-        XCTAssertEqual(host.motions.compactMap { $0 }, [.sheet(isOpen: false)])
+        XCTAssertEqual(host.motions.compactMap { $0 }, [.grow(isOpen: false)])
         model.pushFirst("list", moving: true)
         try await wait("the open list") { model.openSheetID == "list" && model.transition.phase == .open && !self.host.motions.isEmpty }
         host.motions = []
@@ -1117,7 +1117,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.transition.phase, .open)
         XCTAssertFalse(host.phases.contains(.closing))
         XCTAssertFalse(host.phases.contains(.ready))
-        XCTAssertFalse(host.motions.contains(.sheet(isOpen: false)))
+        XCTAssertFalse(host.motions.contains(.grow(isOpen: false)))
     }
 
     func testASpotThatTheAPIOpensOpensInPlaceOfTheListWithNoCollapse() async throws {
@@ -1142,7 +1142,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.transition.phase, .open)
         XCTAssertFalse(host.phases.contains(.closing))
         XCTAssertFalse(host.phases.contains(.ready))
-        XCTAssertFalse(host.motions.contains(.sheet(isOpen: false)))
+        XCTAssertFalse(host.motions.contains(.grow(isOpen: false)))
     }
 
     func testTheGridSearchFindsASpotByItsName() async throws {
@@ -1495,7 +1495,7 @@ final class SpotsModelTests: XCTestCase {
 
         try await wait("the grow") { model.menuSession?.phase != .opening }
 
-        XCTAssertEqual(Array(host.motions.dropFirst(motions)).first, .sheet(isOpen: true))
+        XCTAssertEqual(Array(host.motions.dropFirst(motions)).first, .grow(isOpen: true))
         XCTAssertEqual(model.menuContentHeight, frame.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock)
         let grown = host.motions.count
         let scrolled = ActionMenuFrame(item: CGRect(x: 16, y: 40, width: 80, height: 80), menu: try XCTUnwrap(model.menu), bounds: ActionMenuFrame.bounds(under: SpotTokens.gridTop))
@@ -1526,7 +1526,7 @@ final class SpotsModelTests: XCTestCase {
         model.closeMenu()
 
         XCTAssertEqual(model.menuContentHeight, 0)
-        XCTAssertEqual(Array(host.motions.dropFirst(motions)), [.sheet(isOpen: false)])
+        XCTAssertEqual(Array(host.motions.dropFirst(motions)), [.grow(isOpen: false)])
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.menuFrame)
         XCTAssertEqual(model.menuContentHeight, 0)
@@ -1544,7 +1544,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertNil(model.menu)
         XCTAssertEqual(model.menuContentHeight, 0)
         let shown = try XCTUnwrap(host.phases.dropFirst(motions).firstIndex { $0 != .closed })
-        XCTAssertEqual(host.motions[shown - 1], .sheet(isOpen: false))
+        XCTAssertEqual(host.motions[shown - 1], .grow(isOpen: false))
         XCTAssertNil(host.motions[shown])
     }
 
@@ -1605,7 +1605,7 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertNil(model.menuSession)
         XCTAssertEqual(model.menuContentHeight, 0)
-        XCTAssertEqual(host.menuFootWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.menuFootWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: false)])
         XCTAssertEqual(host.menuFootWrites.dropFirst(writes).map(\.depth), [0])
     }
 
@@ -1652,7 +1652,7 @@ final class SpotsModelTests: XCTestCase {
         model.beginEditing()
 
         try await wait("the words of Edit Spots") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
-        XCTAssertEqual(host.joinedHints.last, .edit)
+        XCTAssertEqual(host.joinedHints.last, .move)
         XCTAssertFalse(host.motions.contains(.fade))
     }
 
@@ -1667,8 +1667,8 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertNotEqual(model.gridHint, grid)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .edit)
-        XCTAssertEqual(host.joinedHints.last, .edit)
+        XCTAssertEqual(host.motions.last, .move)
+        XCTAssertEqual(host.joinedHints.last, .move)
     }
 
     func testThePressThatClosesASheetWritesTheHintOfTheGridInItsOwnUpdate() async throws {
@@ -1812,7 +1812,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit, .edit])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .move])
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesTheGrid() async throws {
@@ -1850,7 +1850,7 @@ final class SpotsModelTests: XCTestCase {
         model.endEditing()
 
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.edit])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 
@@ -1881,7 +1881,7 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.sheet(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.grow(isOpen: false)])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
     }
 
@@ -2254,7 +2254,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.open("list"))
 
         try await wait("the open list") { model.openSheetID == "list" }
-        try await wait("the grow of the sheet") { host.motions.contains(.sheet(isOpen: true)) }
+        try await wait("the grow of the sheet") { host.motions.contains(.grow(isOpen: true)) }
         XCTAssertEqual(host.shows, 1)
     }
 

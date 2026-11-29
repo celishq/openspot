@@ -9,7 +9,7 @@ extension SpotsModel {
 
     func detailsMotion(to shown: AttachmentDetails?, else motion: PanelMotion?) -> PanelMotion? {
         let room = shown?.room ?? 0
-        return room == detailsRoom ? motion : .sheet(isOpen: room > detailsRoom)
+        return room == detailsRoom ? motion : .grow(isOpen: room > detailsRoom)
     }
 
     func takeDetails(_ shown: AttachmentDetails?) {
@@ -22,7 +22,7 @@ extension SpotsModel {
 
     func showDetails(_ shown: AttachmentDetails?, with rest: () -> Void = {}) {
         guard shown != details else { return rest() }
-        change(isShown ? detailsMotion(to: shown, else: .edit) : nil) {
+        change(isShown ? detailsMotion(to: shown, else: .move) : nil) {
             takeDetails(shown)
             rest()
         }

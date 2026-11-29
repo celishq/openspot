@@ -14,7 +14,7 @@ extension SpotsModel {
         let target = resize.nearest(to: resize.corner(movedBy: translation))
         guard target != resize.size else { return }
         resize.size = target
-        change(.edit) {
+        change(.move) {
             gesture = .size(resize)
             updateVisible()
         }
@@ -42,7 +42,7 @@ extension SpotsModel {
     public func cancelResize() {
         guard resize != nil else { return }
         pointerMove = nil
-        change(.edit) {
+        change(.move) {
             gesture = nil
             updateVisible()
         }

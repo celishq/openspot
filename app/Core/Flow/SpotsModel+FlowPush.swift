@@ -49,7 +49,7 @@ extension SpotsModel {
             guard let self else { return }
             host.nextFrame { [weak self] in
                 guard let self, step == edgeStep else { return }
-                host.change(.flow, { moveEdges(to: target) }, completion: { [weak self] in self?.land(step) }, removal: { [weak self] in self?.settleEdges(step) })
+                host.change(.grow(isOpen: true), { moveEdges(to: target) }, completion: { [weak self] in self?.land(step) }, removal: { [weak self] in self?.settleEdges(step) })
             }
         }
         if let loading { loading.holdPageMotion(start: move) } else { move() }

@@ -187,7 +187,7 @@ extension SpotsModel {
                     self?.transition.settle(list)
                 }
                 guard !swapped else { return }
-                change(moving ? .sheet(isOpen: true) : nil, {
+                change(moving ? .grow(isOpen: true) : nil, {
                     transition.show(list, moves: true)
                 }) { [weak self] in
                     self?.snap { self?.transition.settle(list) }
@@ -234,7 +234,7 @@ extension SpotsModel {
 
     private func animate(isOpen: Bool, _ body: () -> Void) {
         var motion = 0
-        change(.sheet(isOpen: isOpen), {
+        change(.grow(isOpen: isOpen), {
             body()
             motion = transition.motion
         }) { [weak self] in
@@ -261,7 +261,7 @@ extension SpotsModel {
     func followSpotDrop(from old: SpotDrop?) {
         guard spotDrop != old else { return }
         if let drop = spotDrop {
-            change(.sheet(isOpen: true)) {
+            change(.grow(isOpen: true)) {
                 fieldDrop = drop
                 showsFieldDrop = true
             }
@@ -271,14 +271,14 @@ extension SpotsModel {
     }
 
     private func hideFieldDrop() {
-        change(.sheet(isOpen: false), { showsFieldDrop = false }) { [weak self] in
+        change(.grow(isOpen: false), { showsFieldDrop = false }) { [weak self] in
             guard let self, !showsFieldDrop else { return }
             fieldDrop = nil
         }
     }
 
     func bringParts(of id: String, _ bring: () -> Void) {
-        change(transition.id == id && transition.isOpen ? PanelMotion.sheet(isOpen: true) : nil, bring)
+        change(transition.id == id && transition.isOpen ? PanelMotion.grow(isOpen: true) : nil, bring)
         if id == openSheetID { recordAskedField() }
     }
 
