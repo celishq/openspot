@@ -70,10 +70,10 @@ final class ListHotkeyPressTests: PanelCase {
         withObservationTracking { _ = model.openItems } onChange: { listTold = true }
 
         model.hold(.command)
-        XCTAssertTrue(model.isCommandHeld)
+        XCTAssertTrue(model.showsHotkeys)
         model.hold([])
 
-        XCTAssertFalse(model.isCommandHeld)
+        XCTAssertFalse(model.showsHotkeys)
         XCTAssertFalse(listTold)
     }
 
@@ -83,6 +83,6 @@ final class ListHotkeyPressTests: PanelCase {
 
         _ = model.handleKey(ActionKey(name: "c", isCommand: true))
 
-        XCTAssertFalse(model.isCommandHeld)
+        XCTAssertFalse(model.showsHotkeys)
     }
 }

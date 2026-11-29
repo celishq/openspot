@@ -313,7 +313,7 @@ extension SpotsModel {
     }
 
     public var showsHotkeys: Bool {
-        isCommandHeld && mode == .sheet
+        command == .held && mode == .sheet
     }
 
     func runNumbered(_ key: ActionKey) -> Bool? {
