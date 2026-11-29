@@ -219,7 +219,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
         XCTAssertEqual(model.details?.tree.node("host")?.title, "example.com")
         XCTAssertNotNil(model.details?.tree.node("views"))
-        XCTAssertEqual(model.details?.lines, SpotTokens.detailsLineLimit)
+        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
         XCTAssertEqual(chips.first?.value?.payload, .url("https://example.com/a"))
     }
 

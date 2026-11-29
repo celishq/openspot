@@ -77,17 +77,17 @@ extension SpotTokens {
     public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
     public static let detailsPictureGap: CGFloat = 8
 
+    static func lines(of text: String, size: Double, room: CGFloat) -> Int {
+        max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
+    }
+
     public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
         guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        let width = CGFloat(text.count) * CGFloat(layout.type.body) * glyphWidthShare
-        let room = detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)
-        return min(detailsLineLimit, max(1, Int((width / room).rounded(.up))))
+        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)))
     }
 
     public static func detailsCaptionLines(of text: String) -> Int {
-        let width = CGFloat(text.count) * CGFloat(layout.type.detail) * glyphWidthShare
-        let room = detailsWidth - 2 * CGFloat(layout.type.detail)
-        return max(1, Int((width / room).rounded(.up)))
+        lines(of: text, size: layout.type.detail, room: detailsWidth - 2 * CGFloat(layout.type.detail))
     }
 
     public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {

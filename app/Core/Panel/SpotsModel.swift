@@ -82,7 +82,7 @@ public final class SpotsModel {
     public private(set) var promptWord = SearchPrompt.grid
     public internal(set) var details: AttachmentDetails? {
         didSet {
-            let room = Self.room(of: details)
+            let room = details?.room ?? 0
             if detailsRoom != room { detailsRoom = room }
             if let details, heldDetails != details { heldDetails = details }
         }

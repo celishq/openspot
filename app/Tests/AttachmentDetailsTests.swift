@@ -20,8 +20,8 @@ final class AttachmentDetailsTests: XCTestCase {
         let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
 
         XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, SpotTokens.detailsCaptionLineLimit)
-        XCTAssertGreaterThan(SpotsModel.room(of: failed), SpotsModel.room(of: short))
-        XCTAssertEqual(SpotsModel.room(of: short), SpotTokens.detailsHeight(lines: 0))
+        XCTAssertGreaterThan(failed?.room ?? 0, short?.room ?? 0)
+        XCTAssertEqual(short?.room, SpotTokens.detailsHeight(lines: 0))
     }
 
     func testALinkShowsItsTitleUnderItsHost() {
@@ -70,7 +70,7 @@ final class AttachmentDetailsTests: XCTestCase {
         let picture = AttachmentDetails(AttachmentValue(files: FileKinds(["/a/shot.png"])))
         let words = AttachmentDetails(AttachmentValue(text: "shot.png"))
 
-        XCTAssertEqual(picture.lines, words.lines)
+        XCTAssertEqual(picture.room, words.room)
     }
 
     func testWordsBesideAPictureWrapSooner() {
