@@ -272,20 +272,4 @@ extension SpotRun {
             onReport(.parts)
         }
     }
-
-    func fail(_ error: Error, tells: Bool = true, item: String? = nil) {
-        let said = switch error as? SpotError {
-        case .failed(_, let message, _) where !message.isEmpty: message
-        case .timedOut: "\(spot.name) took too long, so Openspot stopped it."
-        case .tooLarge: "\(spot.name) printed more than 32 MB in one frame, so Openspot stopped it."
-        case let error?: "\(spot.name) failed. \(error.reason)"
-        case nil: "\(spot.name) failed. \(error.localizedDescription)"
-        }
-        let text = fieldValues.hiding(said)
-        failure = text
-        if failedItem != item { failedItem = item }
-        runs.usage.failed(spot, fault: text, at: runs.now())
-        guard tells else { return Self.appLog.info("\(text, privacy: .public)") }
-        onReport(.toast(.failure(text, fix: Failure(text, error: error).fix)))
-    }
 }

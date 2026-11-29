@@ -22,6 +22,8 @@ struct TimelineSearch: Sendable {
             case "sort": if !value.isEmpty { query.order = try Self.order(value) }
             case "is": if !value.isEmpty { query.isSession = try Self.isSession(value) }
             case "on": if !value.isEmpty { query.narrow(to: try Self.span(value)) }
+            case "tag": if !value.isEmpty { query.tags.insert(value) }
+            case "-tag": if !value.isEmpty { query.untags.insert(value) }
             default: words.append(word)
             }
         }

@@ -35,8 +35,10 @@ A value that comes from data, such as a file name, must not add a line. Print it
 
 `show` has 10 seconds to print its first block, or Openspot stops it. Other runs have no limit.
 
-A run fails when it prints `error=` or exits with a code other than 0. People see the `error` message, or else the last
-line your script wrote to stderr. When `show` prints nothing, the sheet says Nothing here yet.
+A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
+stderr. People see the `error` message, or else the last line your script wrote to stderr. When `show` prints nothing
+and writes nothing to stderr, the sheet says Nothing here yet. The Timeline keeps each failure with the whole run, under
+`spot:<id>` and `tag:failure`.
 
 A program your script starts reads the script's stdin. Close it with `</dev/null`, as in `curl "$url" </dev/null`.
 

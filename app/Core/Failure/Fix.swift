@@ -5,9 +5,14 @@ public enum Fix: Equatable, Sendable {
     case settings(SettingsPlace)
     case schedule(String)
     case unhide(HiddenRow)
+    case failures(String)
 
     func sentence(pressing key: Shortcut) -> String {
-        if case .unhide = self { "Press `\(key.label)` to undo it." } else { "Press `\(key.label)` to fix it." }
+        switch self {
+        case .unhide: "Press `\(key.label)` to undo it."
+        case .failures: "Press `\(key.label)` to see it."
+        default: "Press `\(key.label)` to fix it."
+        }
     }
 
     public var title: String {
@@ -16,6 +21,7 @@ public enum Fix: Equatable, Sendable {
         case .settings: "Open Settings"
         case .schedule: "Allow its schedule"
         case .unhide: "Show in Search"
+        case .failures: "Show in Timeline"
         }
     }
 }

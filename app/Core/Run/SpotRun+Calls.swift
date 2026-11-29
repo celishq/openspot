@@ -116,11 +116,14 @@ extension SpotRun {
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
+        let silent = Self.silentFailure(of: call, end, errors: errors)
+        let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
-            runs.usage.called(spot, call.outcome(end), at: runs.now())
+            runs.usage.called(spot, call.outcome(failed), at: runs.now())
         }
-        log(call, end, errors: errors)
+        log(call, failed, errors: errors)
         ended(call, end)
+        if let silent { fail(silent, tells: false) }
         runs.settlePushed(of: spot.id)
     }
 
@@ -142,12 +145,15 @@ extension SpotRun {
     }
 
     private func log(_ call: OpenCall, _ end: ScriptCall.End, errors: String) {
-        guard !script.answersInApp, runs.recordsCalls else { return }
+        guard isLogged else { return }
         let request = call.request
         let values = fieldValues
         var sent = message(of: request, values: values)
         sent.settings = []
-        runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        guard let record, case .failed(let error) = end else { return }
+        let text = failureText(of: error)
+        if text != failure { runs.keep(failure: text, record, of: spot) }
     }
 
     private func answer(_ waiting: CheckedContinuation<Frame?, Error>, of call: OpenCall, _ end: ScriptCall.End) {

@@ -308,6 +308,21 @@ final class TimelineTests: PanelCase {
         }
     }
 
+    func testTagKeepsTheEntriesOfEachTagAndMinusTagLeavesThemOut() async throws {
+        _ = try await add(["text=plain"])
+        _ = try await add(["text=work", "tag=work"])
+        _ = try await add(["text=both", "tag=work", "tag=pinned"])
+
+        let words = ["tag:work", "-tag:work", "tag:work tag:pinned", "tag:work -tag:pinned"]
+        var found: [[String]] = []
+        for word in words { found.append(try await listed(["--search", word]).compactMap { $0.value("text") }) }
+
+        let pinned = try await listed(["--search", "tag:pinned"])
+
+        XCTAssertEqual(found.map { Set($0) }, [["work", "both"], ["plain"], ["both"], ["work"]])
+        XCTAssertEqual(pinned.first?.values("tag"), ["work", "pinned"])
+    }
+
     func testOnKeepsTheEntriesOfOneHourDayOrWeekOfTheMacsCalendar() throws {
         let timeline = Timeline(folder: store)
         let calendar = Calendar(identifier: .iso8601)
