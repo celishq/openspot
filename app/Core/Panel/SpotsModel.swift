@@ -382,7 +382,7 @@ public final class SpotsModel {
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }
-            if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .layout : nil, bring) }
+            if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .move : nil, bring) }
             bringParts(of: id, bring)
         }
         settingsBook.model = self

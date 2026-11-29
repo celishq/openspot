@@ -125,6 +125,33 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.attachments.isOn)
     }
 
+    func testTheFoldAfterThePauseShrinksAsTheReverseOfTheSpread() async throws {
+        try await openWithTwoChips()
+        model.attachments.pause = .milliseconds(50)
+        XCTAssertTrue(model.handleKey(tab))
+        let changes = host.motions.count
+
+        try await wait("the fold") { !self.spread.isSpread }
+
+        XCTAssertEqual(host.motions.dropFirst(changes).first, .grow(isOpen: false))
+    }
+
+    func testTabsThroughAWideRowGrow() async throws {
+        let count = SpotTokens.attachmentFit + 1
+        try taker("keep", takes: "'url'")
+        for index in 0..<count { try source("link\(index)", adds: "url=https://example.com/\(index) title=Page") }
+        await open()
+        try await wait("every value") { self.model.attachments.chips.filter { $0.value != nil }.count == count }
+        let changes = host.motions.count
+
+        for _ in 0...count { XCTAssertTrue(model.handleKey(tab)) }
+        XCTAssertTrue(model.handleKey(escape))
+
+        let motions = host.motions.dropFirst(changes).compactMap { $0 }
+        XCTAssertFalse(motions.contains(.move))
+        XCTAssertEqual(motions.last, .grow(isOpen: false))
+    }
+
     func testEscFoldsTheRowAtOnce() async throws {
         try await openWithTwoChips()
         XCTAssertTrue(model.handleKey(tab))

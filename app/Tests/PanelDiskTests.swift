@@ -160,7 +160,7 @@ final class PanelDiskTests: PanelCase {
         try await wait("the drop gone") { !self.model.showsFieldDrop }
         host.isMouseDown = false
 
-        XCTAssertEqual(host.fieldDropWrites.map(\.motion), [.sheet(isOpen: true), .sheet(isOpen: false)])
+        XCTAssertEqual(host.fieldDropWrites.map(\.motion), [.grow(isOpen: true), .grow(isOpen: false)])
         XCTAssertEqual(host.fieldDropWrites.map(\.depth), [0, 0])
     }
 

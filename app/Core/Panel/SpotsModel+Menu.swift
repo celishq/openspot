@@ -100,7 +100,7 @@ extension SpotsModel {
         foldMenuFoot()
         host.nextFrame { [weak self] in
             guard let self, menuSession?.phase == .opening else { return }
-            change(.sheet(isOpen: true), {
+            change(.grow(isOpen: true), {
                 self.menuSession?.phase = .open
                 self.fitMenuContent()
             }, completion: { [weak self] in
@@ -207,7 +207,7 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
-            change(.sheet(isOpen: false), {
+            change(.grow(isOpen: false), {
                 menuSession?.phase = .closing
                 if !keepsFoot, menuContentHeight != 0 { menuContentHeight = 0 }
             }, completion: { [weak self] in
@@ -220,7 +220,7 @@ extension SpotsModel {
 
     private func foldMenuFoot() {
         guard menuSession == nil, menuContentHeight != 0 else { return }
-        change(.sheet(isOpen: false), { menuContentHeight = 0 })
+        change(.grow(isOpen: false), { menuContentHeight = 0 })
     }
 
     public func pressMenu(row: Int) {

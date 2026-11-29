@@ -1,9 +1,7 @@
 import Foundation
 
 public enum PanelMotion: Equatable, Sendable {
-    case sheet(isOpen: Bool)
-    case edit
-    case flow
+    case grow(isOpen: Bool)
+    case move
     case fade
-    case layout
 }

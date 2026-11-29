@@ -18,7 +18,7 @@ extension SpotsModel {
             missedSearch.drop()
             showDetails(nil)
             if session == .arrange { host.arrange(true) }
-            change(.edit) {
+            change(.move) {
                 editing = session
                 query = ""
                 shelf.open()
@@ -70,10 +70,10 @@ extension SpotsModel {
             do {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnGrid: false, of: id) }
             } catch {
-                if carry != nil { change(.edit) { carry = nil } }
+                if carry != nil { change(.move) { carry = nil } }
                 return toast(.failure("\(entry.spot.name) stays on the grid. \(Self.reason(error))"))
             }
-            change(.edit, {
+            change(.move, {
                 reload(patching: nil, to: next)
                 if let slot { shelf.lay(placing: (id, slot)) }
                 carryToShelf()
@@ -86,7 +86,7 @@ extension SpotsModel {
             guard isEditing else { return }
             stopDragWait()
             let wasArranging = isArranging
-            change(moving ? .edit : nil, {
+            change(moving ? .move : nil, {
                 editing = nil
                 tip = nil
                 gesture = nil
@@ -174,7 +174,7 @@ extension SpotsModel {
     }
 
     private func land(selecting id: String, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) {
-        change(.edit, {
+        change(.move, {
             ending()
             rebuildEntries()
             if let place = visible.firstIndex(where: { $0.id == id }) { selected = place }
