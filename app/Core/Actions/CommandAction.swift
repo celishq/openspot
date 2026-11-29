@@ -57,7 +57,7 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .word(name), title: word ?? name, scope: .spot, after: .close)
     }
 
-    static func take(_ action: ChipAction, by spot: String) -> CommandAction {
+    static func take(_ action: HandOff, by spot: String) -> CommandAction {
         CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, scope: .item, after: .close, confirm: action.confirm)
     }
 

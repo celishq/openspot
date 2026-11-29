@@ -51,8 +51,8 @@ final class StoreSpotTests: BuiltInCase {
         let spot = try store
         let folder = root.appendingPathComponent("given/clock.spot")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        XCTAssertTrue(spot.offers(AttachmentValue(files: FileKinds([folder.path], kinds: [folder.path: .folder]))))
-        XCTAssertFalse(spot.offers(AttachmentValue(files: FileKinds(["/a/shot.png"]))))
+        XCTAssertTrue(spot.offers(Subject(files: FileKinds([folder.path], kinds: [folder.path: .folder]))))
+        XCTAssertFalse(spot.offers(Subject(files: FileKinds(["/a/shot.png"]))))
 
         try await spot.perform("review", input: "input.file=\(folder.path)\n", timeout: 60)
 

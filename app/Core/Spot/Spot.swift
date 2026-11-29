@@ -5,12 +5,12 @@ public struct Spot: Equatable, Sendable {
     @usableFromInline
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
-        let chipActions: [ChipAction]
+        let handOffs: [HandOff]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
-            let actions = AttachmentValue.Kind.allCases.flatMap { kind in facts.actions.compactMap { ChipAction($0, of: facts.name, takes: kind) } }
-            chipActions = actions + [ChipAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
+            let actions = Subject.Kind.allCases.flatMap { kind in facts.actions.compactMap { HandOff($0, of: facts.name, takes: kind) } }
+            handOffs = actions + [HandOff(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
         }
     }
 
@@ -312,20 +312,20 @@ public struct Spot: Equatable, Sendable {
         !uses.contains(.attachment) || triggers.opensSheet
     }
 
-    public func takes(_ value: AttachmentValue) -> Bool {
+    public func takes(_ value: Subject) -> Bool {
         self.triggers.drop.takes(value)
     }
 
-    var chipActions: [ChipAction] {
-        header.chipActions
+    var handOffs: [HandOff] {
+        header.handOffs
     }
 
     public var attachmentLook: AttachmentChip.Look? {
         fileIcon.map(AttachmentChip.Look.file) ?? (symbol.isEmpty ? nil : .symbol(symbol))
     }
 
-    func offers(_ value: AttachmentValue) -> Bool {
-        self.chipActions.contains { $0.fits(value) }
+    func offers(_ value: Subject) -> Bool {
+        self.handOffs.contains { $0.fits(value) }
     }
 
     public var newAction: CommandAction? {

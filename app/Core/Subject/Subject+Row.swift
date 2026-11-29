@@ -1,6 +1,6 @@
 import Foundation
 
-extension AttachmentValue {
+extension Subject {
     init?(row item: SpotItem) {
         let value = { (key: String) in item.fields.first { $0.key == key && !$0.value.isEmpty }?.value }
         let type = value("type").flatMap(ContentType.init(rawValue:))

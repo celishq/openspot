@@ -5,7 +5,7 @@ extension SpotsModel {
         public enum Place {
             case card
             case row(SpotItem)
-            case chip(AttachmentValue)
+            case chip(Subject)
         }
 
         public let entry: Entry
@@ -16,7 +16,7 @@ extension SpotsModel {
             place = item.map(Place.row) ?? .card
         }
 
-        public init(entry: Entry, chip: AttachmentValue) {
+        public init(entry: Entry, chip: Subject) {
             self.entry = entry
             place = .chip(chip)
         }
@@ -25,7 +25,7 @@ extension SpotsModel {
             if case .row(let item) = place { item } else { nil }
         }
 
-        public var chip: AttachmentValue? {
+        public var chip: Subject? {
             if case .chip(let value) = place { value } else { nil }
         }
     }

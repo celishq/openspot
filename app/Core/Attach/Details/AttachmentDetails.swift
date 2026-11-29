@@ -15,7 +15,7 @@ public struct AttachmentDetails: Hashable, Sendable {
     public let room: CGFloat
     public let label: String
 
-    public init(_ value: AttachmentValue) {
+    public init(_ value: Subject) {
         let text: String
         let caption: String
         switch value.payload {
@@ -76,10 +76,10 @@ public struct AttachmentDetails: Hashable, Sendable {
         hasher.combine(label)
     }
 
-    private static func picture(of value: AttachmentValue) -> String? {
+    private static func picture(of value: Subject) -> String? {
         if let thumbnail = value.copy?.thumbnail { return thumbnail.path }
         guard case .files(let files) = value.payload, let path = files.paths.first, value.copy == nil else { return nil }
-        return AttachmentValue.ContentType(ofPath: path) == .audio ? audioSymbol : path
+        return Subject.ContentType(ofPath: path) == .audio ? audioSymbol : path
     }
 
     private static func blocks(text: String, caption: String, symbol: String, picture: String?, wraps: Bool = false) -> [TextBlock] {

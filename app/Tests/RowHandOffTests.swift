@@ -19,7 +19,7 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, AttachmentValue(url: "https://a.com", title: "A page"))
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(url: "https://a.com", title: "A page"))
         XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
 
         model.runSelected()
@@ -35,7 +35,7 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, AttachmentValue(text: "two\nlines", title: "Note"))
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(text: "two\nlines", title: "Note"))
     }
 
     func testTabOnARowWithNoValueDoesNothingToTheSheet() async throws {

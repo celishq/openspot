@@ -16,7 +16,7 @@ final class Timeline: Sendable {
     }()
 
     struct Draft: Equatable, Sendable {
-        let kind: AttachmentValue.Kind
+        let kind: Subject.Kind
         let values: [String]
         var title: String?
         var app: String?
@@ -27,7 +27,7 @@ final class Timeline: Sendable {
         var peek: [TextBlock]
         var session: SessionPlace?
 
-        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
+        init(kind: Subject.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
             self.kind = kind
             self.values = values
             self.title = title

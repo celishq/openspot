@@ -1,6 +1,6 @@
 import Foundation
 
-public struct AttachmentValue: Equatable, Sendable {
+public struct Subject: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case file
         case url
@@ -60,13 +60,13 @@ public struct AttachmentValue: Equatable, Sendable {
         if case .clipboard(let copy) = rest { copy } else { nil }
     }
 
-    func whole(from board: (any MacClipboard)?) throws -> AttachmentValue {
+    func whole(from board: (any MacClipboard)?) throws -> Subject {
         switch rest {
         case nil:
             return self
         case .file(let file):
             guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { throw SpotError.fault("Openspot cannot find the whole text. Copy it again.") }
-            return AttachmentValue(.text(text), type: type, title: title, app: app, icon: icon, details: details)
+            return Subject(.text(text), type: type, title: title, app: app, icon: icon, details: details)
         case .clipboard(let copy):
             guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
             guard let whole = try Clipboard(board: board).whole(of: self, copy: copy) else { throw SpotError.fault(Clipboard.changed) }
@@ -95,7 +95,7 @@ public struct AttachmentValue: Equatable, Sendable {
     }
 }
 
-extension AttachmentValue.Kind {
+extension Subject.Kind {
     public enum Badge: Hashable, Sendable {
         case symbol(String)
         case letter(String)

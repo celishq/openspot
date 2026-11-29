@@ -76,8 +76,8 @@ final class TranslateSpotTests: RepoSpotsCase {
     func testTranslateOpensOnAHandedTextAndKeepsWhatPeopleTypeAfter() async throws {
         try await withPrivateHome { folder in
             let translate = try self.fakeTranslate(in: folder)
-            XCTAssertTrue(translate.offers(AttachmentValue(text: "hola")))
-            XCTAssertFalse(translate.offers(AttachmentValue(url: "https://a.com")))
+            XCTAssertTrue(translate.offers(Subject(text: "hola")))
+            XCTAssertFalse(translate.offers(Subject(url: "https://a.com")))
 
             let opened = try await Self.answer(of: translate, "show", input: "input.source=ru\ninput.target=en\ninput.text=hola\n")
             let typed = try await Self.answer(of: translate, "input", input: "input.source=ru\ninput.target=en\ninput.input=mine\ninput.text=hola\n")

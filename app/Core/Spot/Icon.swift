@@ -13,7 +13,7 @@ public enum Icon: Equatable, Sendable {
         guard let text, !text.isEmpty else { return nil }
         if let hex = Self.hex(of: text) {
             self = .color(hex)
-        } else if WebPictures.isWeb(text) || Self.pictures.union(AttachmentValue.ContentType.video.endings).contains((text as NSString).pathExtension.lowercased()) {
+        } else if WebPictures.isWeb(text) || Self.pictures.union(Subject.ContentType.video.endings).contains((text as NSString).pathExtension.lowercased()) {
             self = .image(text)
         } else if text.contains("/") || text.hasPrefix("~") {
             self = .file(text)

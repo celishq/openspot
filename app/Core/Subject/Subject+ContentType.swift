@@ -1,6 +1,6 @@
 import Foundation
 
-extension AttachmentValue {
+extension Subject {
     public enum ContentType: String, CaseIterable, Sendable {
         case image
         case video

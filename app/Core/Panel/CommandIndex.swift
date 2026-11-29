@@ -6,9 +6,9 @@ struct CommandIndex {
     private var buttons: [String: CommandAction] = [:]
     private var items: [String: SpotItem] = [:]
     private var spots: [String: Spot] = [:]
-    private var chipActions: [AttachmentValue.Kind: ItemList] = [:]
-    private var chipActionRows: [String: (spot: String, action: ChipAction)] = [:]
-    private var fitting: (value: AttachmentValue, runs: Set<String>)?
+    private var handOffs: [Subject.Kind: ItemList] = [:]
+    private var handOffRows: [String: (spot: String, action: HandOff)] = [:]
+    private var fitting: (value: Subject, runs: Set<String>)?
     private(set) var fits = 0
 
     init() {}
@@ -37,28 +37,28 @@ struct CommandIndex {
             }
         }
         list.replace(rows)
-        var chipRows: [AttachmentValue.Kind: [SpotItem]] = [:]
+        var chipRows: [Subject.Kind: [SpotItem]] = [:]
         for card in cards where card.spot.fault == nil {
-            for action in card.spot.chipActions {
+            for action in card.spot.handOffs {
                 let run = "\(card.id)\n\(action.name)\n\(action.kind.rawValue)"
-                chipActionRows[run] = (card.id, action)
+                handOffRows[run] = (card.id, action)
                 let keywords = action.isDrop ? card.spot.keywords : [card.spot.name] + card.spot.keywords
                 chipRows[action.kind, default: []].append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))
             }
         }
-        for kind in AttachmentValue.Kind.allCases {
-            chipActions[kind, default: ItemList()].replace(chipRows[kind] ?? [])
+        for kind in Subject.Kind.allCases {
+            handOffs[kind, default: ItemList()].replace(chipRows[kind] ?? [])
         }
     }
 
-    mutating func chipActions(of value: AttachmentValue, matching query: SearchQuery?, limit: Int) -> [(spot: String, action: ChipAction)] {
-        guard let list = chipActions[value.kind] else { return [] }
+    mutating func handOffs(of value: Subject, matching query: SearchQuery?, limit: Int) -> [(spot: String, action: HandOff)] {
+        guard let list = handOffs[value.kind] else { return [] }
         if fitting?.value != value {
             fits += 1
-            fitting = (value, Set(chipActionRows.filter { $0.value.action.fits(value) }.keys))
+            fitting = (value, Set(handOffRows.filter { $0.value.action.fits(value) }.keys))
         }
         let runs = fitting?.runs ?? []
-        let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { chipActionRows[$0.run] }
+        let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { handOffRows[$0.run] }
         let actions = rows.filter { !$0.action.isDrop }
         let ranked = (actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }).prefix(limit)
         let spots = Set(ranked.map(\.spot))

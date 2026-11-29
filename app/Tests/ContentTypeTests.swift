@@ -2,8 +2,8 @@ import XCTest
 @testable import OpenspotCore
 
 final class ContentTypeTests: XCTestCase {
-    private func type(of files: [String], folders: Set<String> = []) -> AttachmentValue.ContentType {
-        AttachmentValue(files: FileKinds(files, kinds: Dictionary(uniqueKeysWithValues: files.map { ($0, folders.contains($0) ? .folder : .file) }))).type
+    private func type(of files: [String], folders: Set<String> = []) -> Subject.ContentType {
+        Subject(files: FileKinds(files, kinds: Dictionary(uniqueKeysWithValues: files.map { ($0, folders.contains($0) ? .folder : .file) }))).type
     }
 
     func testAFileIsTypedByWhatItHolds() {
@@ -21,22 +21,22 @@ final class ContentTypeTests: XCTestCase {
     }
 
     func testALinkATextAndAColourAreTypedApart() {
-        XCTAssertEqual(AttachmentValue(url: "https://a.com").type, .link)
-        XCTAssertEqual(AttachmentValue(text: "two words").type, .text)
-        XCTAssertEqual(AttachmentValue(text: "#ff8800").type, .color)
-        XCTAssertEqual(AttachmentValue(text: "rgb(1, 2, 3)").type, .color)
+        XCTAssertEqual(Subject(url: "https://a.com").type, .link)
+        XCTAssertEqual(Subject(text: "two words").type, .text)
+        XCTAssertEqual(Subject(text: "#ff8800").type, .color)
+        XCTAssertEqual(Subject(text: "rgb(1, 2, 3)").type, .color)
     }
 
     func testADeclaredTypeWinsOnlyWhenItFitsTheValue() {
-        XCTAssertEqual(AttachmentValue(.text("#ff8800"), type: .text).type, .text)
-        XCTAssertEqual(AttachmentValue(.text("words"), type: .image).type, .text)
+        XCTAssertEqual(Subject(.text("#ff8800"), type: .text).type, .text)
+        XCTAssertEqual(Subject(.text("words"), type: .image).type, .text)
     }
 
     func testAFileOfAWiderTypeCountsAsAFileAndNothingElseDoes() {
-        XCTAssertTrue(AttachmentValue.ContentType.image.counts(as: .file))
-        XCTAssertTrue(AttachmentValue.ContentType.spot.counts(as: .file))
-        XCTAssertFalse(AttachmentValue.ContentType.file.counts(as: .image))
-        XCTAssertFalse(AttachmentValue.ContentType.link.counts(as: .text))
-        XCTAssertFalse(AttachmentValue.ContentType.color.counts(as: .text))
+        XCTAssertTrue(Subject.ContentType.image.counts(as: .file))
+        XCTAssertTrue(Subject.ContentType.spot.counts(as: .file))
+        XCTAssertFalse(Subject.ContentType.file.counts(as: .image))
+        XCTAssertFalse(Subject.ContentType.link.counts(as: .text))
+        XCTAssertFalse(Subject.ContentType.color.counts(as: .text))
     }
 }

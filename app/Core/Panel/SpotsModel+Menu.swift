@@ -143,12 +143,12 @@ extension SpotsModel {
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        AttachmentValue(row: item).map { takes(of: $0, from: id, limit: Self.chipActionLimit) } ?? []
+        Subject(row: item).map { takes(of: $0, from: id, limit: Self.handOffLimit) } ?? []
     }
 
-    private func takes(of value: AttachmentValue, from id: String, limit: Int) -> [CommandAction] {
+    private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
-        return commands.chipActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

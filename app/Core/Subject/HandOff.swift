@@ -1,19 +1,19 @@
 import Foundation
 
-struct ChipAction: Equatable, Sendable {
+struct HandOff: Equatable, Sendable {
     let name: String
-    let kind: AttachmentValue.Kind
+    let kind: Subject.Kind
     let title: String
     let detail: String?
     let icon: String?
     let confirm: String?
     let keepsPanel: Bool
     private let input: Manifest.Parameter
-    private let types: [AttachmentValue.ContentType]
+    private let types: [Subject.ContentType]
     private let takesTitle: Bool
     private let drop: DropKinds?
 
-    init?(_ action: Manifest.Action, of spot: String, takes kind: AttachmentValue.Kind) {
+    init?(_ action: Manifest.Action, of spot: String, takes kind: Subject.Kind) {
         let required = action.inputs.filter(\.isRequired)
         guard let title = action.title, required.count == 1, let input = required.first, Self.type(input.type, takes: kind) else { return nil }
         let types = (action.takes ?? Self.types(of: input.type)).filter { $0.kind == kind }
@@ -54,12 +54,12 @@ struct ChipAction: Equatable, Sendable {
         input.pattern != nil
     }
 
-    func fits(_ value: AttachmentValue) -> Bool {
+    func fits(_ value: Subject) -> Bool {
         guard value.kind == kind, types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
-    func message(for value: AttachmentValue) -> Message {
+    func message(for value: Subject) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
         let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
@@ -67,16 +67,16 @@ struct ChipAction: Equatable, Sendable {
 
     private static let title = "title"
 
-    private static func types(of type: ValueType) -> [AttachmentValue.ContentType] {
+    private static func types(of type: ValueType) -> [Subject.ContentType] {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
         case .file: [.file]
-        default: AttachmentValue.ContentType.allCases
+        default: Subject.ContentType.allCases
         }
     }
 
-    private static func type(_ type: ValueType, takes kind: AttachmentValue.Kind) -> Bool {
+    private static func type(_ type: ValueType, takes kind: Subject.Kind) -> Bool {
         if type.kind == .attachment { return !type.isList }
         return switch kind {
         case .url: type == ValueType(.url)
