@@ -4,7 +4,7 @@ extension CommandAPI {
     func spotList() async -> SpotList {
         let config = places.config.read()
         var list = SpotList(folder: places.spots, config: config)
-        (list.statuses, list.apps) = await access.read(from: mac, browsers: config.browsers)
+        (list.statuses, list.apps) = await system.read(from: mac, browsers: config.browsers)
         list.lastUses = runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats)
         list.refused = Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused
         list.allowed = (try? places.lock.entries()) ?? []
@@ -28,40 +28,45 @@ extension CommandAPI {
         return await work()
     }
 
-    func macReads() -> [@Sendable () async -> SettingsFacts.Part] {
+    func macReads() -> [@Sendable () async -> SystemFact] {
         accessReads() + [flagsRead]
     }
 
-    private func accessReads() -> [@Sendable () async -> SettingsFacts.Part] {
-        let accesses: [@Sendable () async -> SettingsFacts.Part] = MacAccess.allCases.filter { $0 != .automation }.map { access in
-            { [self] in .statuses(await self.access.read([access], from: mac, browsers: [])) }
+    private func accessReads() -> [@Sendable () async -> SystemFact] {
+        let accesses: [@Sendable () async -> SystemFact] = MacAccess.allCases.filter { $0 != .automation }.map { access in
+            { [self] in .statuses(await system.read([access], from: mac, browsers: [])) }
         }
-        return accesses + [{ [self] in .statuses(await access.read([.automation], from: mac, browsers: places.config.read().browsers)) }]
+        return accesses + [{ [self] in .statuses(await system.read([.automation], from: mac, browsers: places.config.read().browsers)) }]
     }
 
-    func settingsReads() -> [@Sendable () async -> SettingsFacts.Part] {
+    func settingsReads() -> [@Sendable () async -> SystemFact] {
         accessReads() + [
-            { [self] in .refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused) },
+            { [self] in await readRefused() },
             flagsRead,
-            { [self] in .looks(ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme))) },
-            { [self] in .account(try? (account ?? Account(store: places.account, allows: { _ in false })).status()) }
+            { [self] in system.take(.looks(ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme)))) },
+            { [self] in system.take(.account(try? (account ?? Account(store: places.account, allows: { _ in false })).status())) }
         ]
     }
 
-    private var flagsRead: @Sendable () async -> SettingsFacts.Part {
+    @discardableResult
+    func readRefused() async -> SystemFact {
+        system.take(.refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused))
+    }
+
+    private var flagsRead: @Sendable () async -> SystemFact {
         { [self] in
             let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
             let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
-            return .flags(flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag })
+            return system.take(.flags(flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag }))
         }
     }
 
-    func unreadFlags(in fresh: SettingsFacts.Fresh) -> Set<AppSetting> {
+    func unreadFlags(in fresh: SystemFacts) -> Set<AppSetting> {
         let known: [AppSetting: Bool] = [.slow: app != nil, .login: mac.login() != nil, .link: mac.link() != nil, .theme: true]
         return Set(known.filter { $0.value && fresh.flags[$0.key] == nil }.keys)
     }
 
-    func settingsFacts(of scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SettingsFacts.Fresh) -> SettingsFacts {
+    func settingsFacts(of scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) -> SettingsFacts {
         let scripts = scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
         let loaded = scripts.map { spot in
             SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused?[spot.id] ?? [:])

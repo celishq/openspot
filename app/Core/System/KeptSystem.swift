@@ -1,11 +1,21 @@
 import Foundation
 
-final class KeptAccess: @unchecked Sendable {
+final class KeptSystem: @unchecked Sendable {
     private let lock = NSLock()
-    private var kept: [MacAccess: AccessStatus] = [:]
+    private var kept = SystemFacts()
+
+    var facts: SystemFacts {
+        lock.withLock { kept }
+    }
 
     var statuses: [MacAccess: AccessStatus] {
-        lock.withLock { kept }
+        lock.withLock { kept.statuses }
+    }
+
+    @discardableResult
+    func take(_ fact: SystemFact) -> SystemFact {
+        lock.withLock { kept.take(fact) }
+        return fact
     }
 
     func read(from mac: Mac, browsers: [Browser]) async -> (statuses: [MacAccess: AccessStatus], apps: [TextBlock]) {
@@ -14,6 +24,7 @@ final class KeptAccess: @unchecked Sendable {
         return (await read(MacAccess.allCases, from: mac, apps: apps), apps)
     }
 
+    @discardableResult
     func read(_ accesses: [MacAccess], from mac: Mac, browsers: [Browser]) async -> [MacAccess: AccessStatus] {
         var apps: [TextBlock] = []
         if accesses.contains(.automation), let reads = mac.reads { apps = await ReadSources(mac: reads).access(browsers: browsers) }
@@ -30,8 +41,7 @@ final class KeptAccess: @unchecked Sendable {
             default: await mac.accesses?.status(of: access) ?? .unknown
             }
         }
-        let found = read
-        lock.withLock { kept.merge(found) { _, new in new } }
+        take(.statuses(read))
         return read
     }
 

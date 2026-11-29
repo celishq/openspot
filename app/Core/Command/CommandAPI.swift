@@ -4,7 +4,7 @@ public final class CommandAPI: @unchecked Sendable {
     public typealias Work = @Sendable () async -> CommandAnswer
 
     let mac: Mac
-    let access = KeptAccess()
+    let system = KeptSystem()
     private let raise: (@Sendable (AppSignal) async -> Void)?
     let app: (any RunningApp)?
     let places: AppPlaces

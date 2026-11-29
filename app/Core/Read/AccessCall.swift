@@ -43,7 +43,7 @@ enum AccessCall: NounCall {
 
     private func grant(_ id: String, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning("access grant \(id)") }
-        let (places, mac, access, runs) = (context.places, context.mac, context.api.access, context.runs)
+        let (places, mac, access, runs) = (context.places, context.mac, context.api.system, context.runs)
         return CommandAnswer.work {
             let config = places.config.read()
             let found = try places.spots.scan().scripts.first(where: { $0.id == id })

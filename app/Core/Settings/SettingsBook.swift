@@ -31,7 +31,6 @@ public final class SettingsBook {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
     @ObservationIgnored private var building: Task<Void, Never>?
-    @ObservationIgnored private var fresh: SettingsFacts.Fresh?
 
     public init() {}
 
@@ -123,7 +122,7 @@ public final class SettingsBook {
         if !pending.isEmpty { pending = [:] }
     }
 
-    private func startReading(_ reads: [@Sendable () async -> SettingsFacts.Part]) {
+    private func startReading(_ reads: [@Sendable () async -> SystemFact]) {
         reading?.cancel()
         readID += 1
         let id = readID
@@ -134,15 +133,11 @@ public final class SettingsBook {
         }
     }
 
-    private func readFacts(_ reads: [@Sendable () async -> SettingsFacts.Part]) async {
-        guard let api = model?.runs.api else { return }
-        await withTaskGroup(of: SettingsFacts.Part.self) { group in
+    private func readFacts(_ reads: [@Sendable () async -> SystemFact]) async {
+        await withTaskGroup(of: SystemFact.self) { group in
             for read in reads { group.addTask(operation: read) }
-            for await part in group {
+            for await _ in group {
                 guard !Task.isCancelled else { return }
-                var next = fresh(of: api)
-                next.take(part)
-                fresh = next
                 build()
             }
         }
@@ -150,7 +145,7 @@ public final class SettingsBook {
 
     private func build() {
         guard let model, let api = model.runs.api else { return }
-        let fresh = fresh(of: api)
+        let fresh = api.system.facts
         let (scan, config, lastUses) = (model.lastScan, model.config, model.runs.usage.lastUses)
         building?.cancel()
         building = Task { [weak self] in
@@ -166,12 +161,12 @@ public final class SettingsBook {
     }
 
     @concurrent
-    private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SettingsFacts.Fresh) async -> (facts: SettingsFacts, index: SettingsIndex, unread: Set<AppSetting>) {
+    private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) async -> (facts: SettingsFacts, index: SettingsIndex, unread: Set<AppSetting>) {
         let facts = api.settingsFacts(of: scan, config: config, lastUses: lastUses, fresh: fresh)
         return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all), api.unreadFlags(in: fresh))
     }
 
-    private func wait(on fresh: SettingsFacts.Fresh, unread: Set<AppSetting>) {
+    private func wait(on fresh: SystemFacts, unread: Set<AppSetting>) {
         let accesses = Set(MacAccess.allCases).subtracting(fresh.read)
         if accesses != waitingAccesses { waitingAccesses = accesses }
         let keys = Set(unread.map(\.rawValue))
@@ -187,14 +182,6 @@ public final class SettingsBook {
         case .page(.spotOf(let id)): spots.standing(id) == nil
         case .search, .page: false
         }
-    }
-
-    private func fresh(of api: CommandAPI) -> SettingsFacts.Fresh {
-        var kept = fresh ?? SettingsFacts.Fresh(statuses: [:])
-        let statuses = api.access.statuses
-        kept.statuses.merge(statuses) { _, new in new }
-        kept.read.formUnion(statuses.keys)
-        return kept
     }
 
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
