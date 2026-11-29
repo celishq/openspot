@@ -157,7 +157,7 @@ public final class Store {
     }
 
     private func install(_ id: String, shown: [ReviewLine]?) async {
-        switch await Self.review(id, at: place, places, opened: opened, now: clock.now()) {
+        switch await Self.review(id, at: place, places, opened: opened, swift: swift, now: clock.now()) {
         case .success(let review?) where !review.clashes && review.lines == shown:
             await act { try await review.install.run(nil, isConfirmed: true) }
         case .success(let review?): ask = review.clashes ? .clash(review) : .install(review)
@@ -319,24 +319,19 @@ public final class Store {
             guard let source = sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
                   let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
             let spotFolder = spot.url.deletingLastPathComponent()
+            let lacksTools = source.isBuiltIn ? false : !(await swift.hasTools())
             let review = try? ReviewSpot(
-                spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core
+                spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
+                lacksTools: lacksTools
             )
             let text = readme(beside: spot)
-            let lacksTools = !source.isBuiltIn && builds(spot) ? !(await swift.hasTools()) : false
-            let needs = lacksTools
-                ? [ReviewLine(title: ReviewLine.needsTitle, words: ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])] : []
             return StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
-                readme: text.lines, shown: text.shown, trust: needs + (review?.lines ?? []), uses: uses(of: spot), button: button == .locked ? .installed : button,
+                readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
                 files: files(review?.lines, beside: spot)
             )
         }
-    }
-
-    private nonisolated static func builds(_ spot: Spot) -> Bool {
-        ([spot.url.path] + spot.views.values + spot.sources).contains { ($0 as NSString).pathExtension == SwiftProgram.sourceExtension }
     }
 
     private nonisolated static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {
@@ -362,8 +357,9 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, now: Date) async -> Result<StoreReview?, Error> {
-        Result {
+    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> Result<StoreReview?, Error> {
+        let lacksTools = place.source?.isBuiltIn == true ? false : !(await swift.hasTools())
+        return Result {
             let config = places.config.read()
             let sources = sources(in: places, config: config, opened: opened)
             let chosen = place.source.flatMap { place in sources.first { $0 == place } }
@@ -371,7 +367,7 @@ public final class Store {
             let source = chosen ?? sources.first { $0.fetch(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
-                updated: (try? SpotVersion(of: install.source))?.updatedLine(now: now), lines: try install.review().lines, clash: nil, install: install,
+                updated: (try? SpotVersion(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, clash: nil, install: install,
                 clashes: install.clashes()
             )
         }

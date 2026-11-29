@@ -17,8 +17,8 @@ public struct SpotInstall: Equatable, Sendable {
         one.id == other.id && one.source == other.source && one.origin == other.origin && one.expecting == other.expecting && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config
     }
 
-    public func review() throws -> ReviewSpot {
-        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core)
+    public func review(lacksTools: Bool = false) throws -> ReviewSpot {
+        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools)
     }
 
     public func clashes() -> Bool {

@@ -573,6 +573,13 @@ final class StoreTests: XCTestCase {
 
         XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
         XCTAssertNil(ports)
+        await store.install("dial")
+        guard case .install(let review)? = store.ask else { return XCTFail("the install of dial asked no review") }
+        XCTAssertEqual(review.lines.first { $0.title == "Needs" }?.words, dial)
+        store.dismissAsk()
+        await store.open("dial")
+        await store.installPage()
+        XCTAssertNil(store.ask, "an install from the page asked again, as if the page showed another review")
     }
 
     func testAFolderWithNoSpotIsRefusedWithItsReasonAndNoToast() async throws {
