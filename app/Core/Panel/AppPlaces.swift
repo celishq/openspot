@@ -14,6 +14,7 @@ public struct AppPlaces: Sendable {
     public let spots: SpotsFolder
     public let builtInStore: StoreSource?
     public let lock: SpotLock
+    public let fetch: Fetch
     let configFolder: URL
 
     public init(
@@ -23,8 +24,10 @@ public struct AppPlaces: Sendable {
         trash: @escaping @Sendable (URL) throws -> Void = AppPlaces.systemTrash,
         kinds: @escaping @Sendable ([String]) -> FileKinds = { FileKinds.Disk().read($0) },
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
-        disk: any ConfigDisk = LocalDisk()
+        disk: any ConfigDisk = LocalDisk(),
+        fetch: Fetch = Fetch()
     ) {
+        self.fetch = fetch
         self.environment = environment
         self.home = home
         self.defaults = defaults
@@ -89,9 +92,5 @@ public struct AppPlaces: Sendable {
 
     private static func recentKey(_ id: String) -> String {
         "recent.\(id)"
-    }
-
-    public func foundStores(in config: Config) -> [StoreSource] {
-        StoreSource.all(builtIn: builtInStore, config: config).filter { !$0.isBuiltIn || $0.exists() }
     }
 }

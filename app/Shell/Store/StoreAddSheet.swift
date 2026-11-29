@@ -4,38 +4,35 @@ import SwiftUI
 struct StoreAddSheet: View {
     let store: Store
     @Binding var isShown: Bool
+    @State private var kind: StoreAddKind?
+    private let link: String
+
+    init(store: Store, isShown: Binding<Bool>, kind: StoreAddKind? = nil, link: String = "") {
+        self.store = store
+        _isShown = isShown
+        _kind = State(initialValue: kind)
+        self.link = link
+    }
 
     var body: some View {
-        StoreSheet(title: "Add a store", line: "A store is a folder of spots, such as one a friend shares with you. Openspot lists its spots beside your own.") {
+        switch kind {
+        case nil: choice
+        case .folder: StoreFolderForm(store: store, isShown: $isShown) { kind = nil }
+        case .github: StoreLinkForm(store: store, isShown: $isShown, link: link) { kind = nil }
+        }
+    }
+
+    private var choice: some View {
+        StoreSheet(title: "Add a store", line: "Where do its spots come from? Openspot lists them beside your own.") {
             VStack(alignment: .leading, spacing: SpotTokens.settingsRowGap) {
-                fact("Each spot in it is a .spot folder", "folder")
-                fact("Install copies a spot into your spots", "square.and.arrow.down")
-                fact("Your copy never changes under you", "lock")
-                fact("Updates install only when you approve them", "arrow.triangle.2.circlepath")
-                fact("Remove the store, and your spots stay", "trash")
+                ForEach(StoreAddKind.allCases, id: \.self) { kind in
+                    StoreKindRow(kind: kind) { self.kind = kind }
+                }
             }
         } buttons: {
             Spacer(minLength: 0)
             Button("Cancel") { isShown = false }
                 .keyboardShortcut(.cancelAction)
-            Button("Choose Folder…") {
-                Task {
-                    guard let folder = await SpotFolderPick.pick() else { return }
-                    isShown = false
-                    await store.addSource(folder)
-                }
-            }
-            .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    private func fact(_ text: String, _ symbol: String) -> some View {
-        Label {
-            Text(text)
-        } icon: {
-            Image(systemName: symbol)
-                .foregroundStyle(.secondary)
-                .frame(width: SpotTokens.storeMarkerWidth)
         }
     }
 }

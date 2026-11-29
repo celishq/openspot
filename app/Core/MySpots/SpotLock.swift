@@ -232,12 +232,12 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     func origin(of entry: Entry) -> SpotSource {
-        SpotSource(recorded: entry.source, builtIn: StoreSource.builtIn(environment: environment))
+        SpotSource(recorded: entry.source, builtIn: StoreSource.builtIn(environment: environment), keptStores: url.deletingLastPathComponent().appendingPathComponent("stores", isDirectory: true))
     }
 
     public func meant(_ id: String, by caller: String) -> String {
         guard let entry = (try? entries())?.first(where: { $0.holds(caller) }), let copy = entry.paths.first else { return id }
-        let former = SpotID(path: URL(fileURLWithPath: entry.source).lastPathComponent).name
+        let former = SpotID(path: SpotSource.folderName(recorded: entry.source)).name
         let named = SpotID(path: copy).name
         let target = SpotID(id)
         guard former != named, target.name == former else { return id }

@@ -24,9 +24,13 @@ public struct ConfigFile: Equatable, Sendable {
         ConfigFile(url: folder.appendingPathComponent("config.toml"), disk: disk)
     }
 
+    public var keptStores: URL {
+        url.deletingLastPathComponent().appendingPathComponent("stores", isDirectory: true)
+    }
+
     public func read() -> Config {
         do {
-            return Config(text: try disk.read(url) ?? "")
+            return Config(text: try disk.read(url) ?? "", keptStores: keptStores)
         } catch {
             return Config(unreadable: error.localizedDescription)
         }
@@ -47,14 +51,14 @@ public struct ConfigFile: Equatable, Sendable {
             let old = if let kept, kept.config.isReadable, kept.stamp == disk.readStamp(of: url) {
                 kept.config
             } else {
-                Config(document: try ConfigDocument(text: try disk.read(url) ?? ""))
+                Config(document: try ConfigDocument(text: try disk.read(url) ?? ""), keptStores: keptStores)
             }
             var config = old
             try work(&config)
             guard config != old else { return KeptConfig(config: old, stamp: disk.readStamp(of: url)) }
             let text = config.text
             try disk.write(text, to: url)
-            return KeptConfig(config: Config(text: text), stamp: disk.readStamp(of: url))
+            return KeptConfig(config: Config(text: text, keptStores: keptStores), stamp: disk.readStamp(of: url))
         }
     }
 
