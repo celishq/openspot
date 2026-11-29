@@ -58,6 +58,7 @@ struct SpotFloatView: View {
                     list: run.list,
                     host: FloatHost(model: model, run: run, place: place),
                     onPick: { model.pick($0, of: entry, in: place) },
+                    onPoint: { model.point(at: .floatItem(id, $0)) },
                     onDragOut: { model.dragOut($0, of: id) },
                     selection: { run.selection }
                 )
