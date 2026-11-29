@@ -109,6 +109,14 @@ public enum StoreSource: Hashable, Sendable {
         return GitHubCopy(link: link, folder: folder, fetch: fetch)
     }
 
+    public static func refresh(_ stores: [StoreSource], fetch: Fetch, now: Date) async -> Bool {
+        var changed = false
+        for store in stores where (try? await store.copy(fetch: fetch)?.refresh(now: now)) == true {
+            changed = true
+        }
+        return changed
+    }
+
     public func exists() -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue

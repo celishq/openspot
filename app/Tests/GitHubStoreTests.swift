@@ -172,4 +172,77 @@ final class GitHubStoreTests: XCTestCase {
         XCTAssertEqual(removed.output, "Removed the store spots.\n")
         XCTAssertEqual(listed(), [])
     }
+
+    private func asked(_ url: String) -> Int {
+        FakeWeb.asked.withLock { $0.filter { $0.url?.absoluteString == url }.count }
+    }
+
+    private var commits: String { "https://api.github.com/repos/\(owner)/spots/commits/HEAD" }
+
+    private func installedClock() async throws {
+        branch("HEAD", at: first)
+        try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)
+        _ = try await run(["store", "add", "\(owner)/spots"])
+        _ = try await run(["store", "get", "clock"])
+        branch("HEAD", at: second)
+        try await publish(["examples/clock.spot": "title = 'Clock'\ndetail = 'New'"], at: second)
+        let record = places.config.keptStores.appendingPathComponent(".\(owner)-spots.json")
+        try String(contentsOf: record, encoding: .utf8).replacingOccurrences(of: #""checked":[0-9.e+-]+"#, with: #""checked":0"#, options: .regularExpression)
+            .write(to: record, atomically: true, encoding: .utf8)
+    }
+
+    func testAPushedChangeReachesAnInstalledCopyThatYouDidNotEdit() async throws {
+        try await installedClock()
+
+        let updated = try await run(["store", "update", "clock"])
+
+        XCTAssertEqual(updated.code, 0, updated.errors)
+        XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/spot.toml"), encoding: .utf8).contains("New"), updated.output)
+    }
+
+    func testAnEditedCopyTakesNoPushedChange() async throws {
+        try await installedClock()
+        try "title = 'My clock'".write(to: spots.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+
+        _ = try await run(["store", "update", "clock"])
+
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("clock.spot/spot.toml"), encoding: .utf8), "title = 'My clock'")
+    }
+
+    func testAStoreIsCheckedAtMostOnceAnHourAndAnUnchangedCommitDownloadsNothing() async throws {
+        branch("HEAD", at: first)
+        try await publish(["examples/clock.spot": "title = 'Clock'"], at: first)
+        _ = try await run(["store", "add", "\(owner)/spots"])
+        let source = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil })
+        let copy = try XCTUnwrap(source.copy(fetch: places.fetch))
+        let checked = try XCTUnwrap(copy.readRecord()?.checked)
+
+        let soon = try await copy.refresh(now: checked.addingTimeInterval(60))
+        let later = try await copy.refresh(now: checked.addingTimeInterval(2 * 3600))
+
+        XCTAssertFalse(soon)
+        XCTAssertFalse(later)
+        XCTAssertEqual(asked(commits), 3)
+        XCTAssertEqual(asked("https://codeload.github.com/\(owner)/spots/tar.gz/\(first)"), 1)
+    }
+
+    func testListChecksTheStoreAndShowsThePushedSpot() async throws {
+        try await installedClock()
+        try await publish(["examples/clock.spot": "title = 'Clock'", "examples/paste.spot": "title = 'Paste'"], at: second)
+
+        let list = try await run(["store", "list"])
+
+        XCTAssertTrue(list.output.contains("item=paste"), list.output)
+    }
+
+    func testARestoreFetchesTheCopyOfAStoreWhoseCopyIsGone() async throws {
+        try await installedClock()
+        try FileManager.default.removeItem(at: places.config.keptStores)
+        try FileManager.default.removeItem(at: spots.appendingPathComponent("clock.spot"))
+
+        let restored = try await run(["spot", "add", "--yes"])
+
+        XCTAssertEqual(restored.code, 0, restored.errors)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot/clock.sh").path))
+    }
 }

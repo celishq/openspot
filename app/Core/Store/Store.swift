@@ -17,6 +17,7 @@ public final class Store {
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var opening: String?
     @ObservationIgnored private var opened: StoreSource?
+    @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private let changed: @MainActor () async -> Void
@@ -48,6 +49,23 @@ public final class Store {
         }
         trail.keep { shelves[$0.place] != nil }
         match()
+        check()
+    }
+
+    private func check() {
+        guard checking == nil, sources.contains(where: { $0.link != nil }) else { return }
+        let places = places
+        let now = clock.now()
+        checking = Task { [weak self] in
+            let changed = await Self.check(places, now: now)
+            self?.checking = nil
+            if changed { await self?.read() }
+        }
+    }
+
+    @concurrent
+    private nonisolated static func check(_ places: AppPlaces, now: Date) async -> Bool {
+        await StoreSource.refresh(places.foundStores(in: places.config.read()), fetch: places.fetch, now: now)
     }
 
     public func show(_ id: String?, search text: String?) async -> Bool {

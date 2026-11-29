@@ -54,9 +54,9 @@ public enum SpotSource: Equatable, Sendable {
     func find() -> URL? {
         var isFolder: ObjCBool = false
         switch self {
-        case .folder(let url), .builtIn(let url):
+        case .folder(let url), .builtIn(let url), .file(let url):
             return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
-        case .git, .file:
+        case .git:
             return nil
         }
     }
