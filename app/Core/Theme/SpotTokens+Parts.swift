@@ -86,7 +86,7 @@ extension SpotTokens {
     }
 
     public static func detailsCaptionLines(of text: String) -> Int {
-        lines(of: text, size: layout.type.detail, room: detailsWidth - 2 * CGFloat(layout.type.detail))
+        lines(of: text, size: layout.type.detail, room: detailsWidth - glyph - fieldTextGap)
     }
 
     public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {

@@ -29,7 +29,7 @@ final class AttachmentDetailsTests: XCTestCase {
 
         XCTAssertEqual(node("words", of: details)?.title, "SwiftUI")
         XCTAssertEqual(node("caption", of: details)?.title, "developer.apple.com")
-        XCTAssertEqual(node("caption", of: details)?.icon, .symbol("arrow.up.right"))
+        XCTAssertEqual(node("symbol", of: details)?.icon, .symbol("arrow.up.right"))
         XCTAssertEqual(details.label, "SwiftUI")
     }
 
@@ -38,7 +38,7 @@ final class AttachmentDetailsTests: XCTestCase {
 
         XCTAssertEqual(node("words", of: details)?.title, "one two three")
         XCTAssertEqual(node("caption", of: details)?.title, "Selected text")
-        XCTAssertEqual(node("caption", of: details)?.icon, .symbol("textformat"))
+        XCTAssertEqual(node("symbol", of: details)?.icon, .symbol("textformat"))
     }
 
     func testFilesShowTheirNamesAndTheirFolder() {
@@ -67,6 +67,13 @@ final class AttachmentDetailsTests: XCTestCase {
             XCTAssertEqual(style("mark")?.width?.points(of: 0), SpotTokens.glyph)
             XCTAssertEqual(details.tree.style.resolved(for: AttachmentDetails.variants).columnGap?.points(of: 0), SpotTokens.fieldTextGap)
         }
+    }
+
+    func testASymbolWithNoPictureSitsInTheGlyphColumnAndLeavesTheWordsOneEdge() {
+        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
+
+        XCTAssertEqual(node("symbol", of: failed)?.icon, .symbol("exclamationmark.triangle"))
+        XCTAssertNil(node("caption", of: failed)?.icon)
     }
 
     func testAPictureStaysInsideItsTile() {
