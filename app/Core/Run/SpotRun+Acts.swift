@@ -48,7 +48,8 @@ extension SpotRun {
     }
 
     public var sheetState: SpotState {
-        page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
+        if page.route == nil, let answerHeader { return shownState.showing(title: answerHeader.title, detail: answerHeader.detail) }
+        return page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
     }
 
     public func pressCard() {

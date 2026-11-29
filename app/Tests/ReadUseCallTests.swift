@@ -301,4 +301,43 @@ final class ReadUseCallTests: XCTestCase {
         XCTAssertTrue(CommandLineCall(arguments: ["finder", "selection"])?.value is CallFault)
         XCTAssertTrue(CommandLineCall(arguments: ["text", "selected", "com.apple.Notes"])?.value is CallFault)
     }
+
+    func testCloseClosesTheFrontTabOfABrowserOnlyWhileItShowsThePage() async throws {
+        reads.set(answers: ["com.apple.Safari": ["true"]])
+
+        let closed = try await call(["browser", "close", "com.apple.Safari", "--url", "https://a.com/\"x"], from: spot(uses: [.browser]))
+
+        XCTAssertEqual(closed.output, "closed=true\n", closed.errors)
+        XCTAssertTrue(reads.scripts[0].contains("current tab of front window"), reads.scripts[0])
+        XCTAssertTrue(reads.scripts[0].contains(#"is not "https://a.com/\"x""#), reads.scripts[0])
+        XCTAssertTrue(reads.scripts[0].contains("close front_tab"), reads.scripts[0])
+    }
+
+    func testCloseOfAnAppThatIsNoBrowserSaysWhichOnesItReads() async throws {
+        let refused = try await call(["browser", "close", "com.apple.TextEdit"], from: spot(uses: [.browser]))
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertTrue(refused.errors.hasPrefix("Openspot can't read the tabs of com.apple.TextEdit."), refused.errors)
+        XCTAssertEqual(reads.scripts, [])
+    }
+
+    func testOpenOpensAPageInTheBrowserGivenOrInTheDefaultOne() async throws {
+        let named = try await call(["browser", "open", "https://a.com/", "--app", "com.google.Chrome"], from: spot(uses: [.browser]))
+        let plain = try await call(["browser", "open", "https://b.com/"], from: spot(uses: [.browser]))
+
+        XCTAssertEqual([named.code, plain.code], [0, 0], named.errors + plain.errors)
+        XCTAssertTrue(reads.scripts[0].contains(#"tell application id "com.google.Chrome""#) && reads.scripts[0].contains(#"open location "https://a.com/""#), reads.scripts[0])
+        XCTAssertEqual(reads.scripts[1], #"open location "https://b.com/""#)
+    }
+
+    func testOpenAndCloseNeedTheUseBrowserAndCannotRunInAShow() async throws {
+        let unused = try await call(["browser", "open", "https://a.com/"], from: spot(uses: [.read]))
+        let shown = try await call(["browser", "close", "com.apple.Safari"], from: spot(uses: [.browser]), reason: "show")
+
+        XCTAssertNotEqual(unused.code, 0)
+        XCTAssertTrue(unused.errors.contains("browser"), unused.errors)
+        XCTAssertNotEqual(shown.code, 0)
+        XCTAssertTrue(shown.errors.contains("cannot run in a show"), shown.errors)
+        XCTAssertEqual(reads.scripts, [])
+    }
 }

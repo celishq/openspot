@@ -62,4 +62,16 @@ final class CalendarEntryTests: XCTestCase {
         XCTAssertEqual(entry.date, tomorrow(9))
         XCTAssertTrue(entry.hasTime)
     }
+
+    func testWordsThatOnlyTheTimeLanguageReadsFindTheirDate() {
+        let lunch = CalendarEntry(words: "Lunch next christmas")
+        let plants = CalendarEntry(words: "Water the plants 2h")
+
+        XCTAssertEqual(lunch.title, "Lunch")
+        XCTAssertEqual(lunch.date.map { [clock.component(.month, from: $0), clock.component(.day, from: $0)] }, [12, 25])
+        XCTAssertFalse(lunch.hasTime)
+        XCTAssertEqual(plants.title, "Water the plants")
+        XCTAssertTrue(plants.hasTime)
+        XCTAssertEqual(plants.date?.timeIntervalSinceNow ?? 0, 7200, accuracy: 120)
+    }
 }

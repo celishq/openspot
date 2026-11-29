@@ -294,6 +294,19 @@ final class InlineScript: @unchecked Sendable {
         return values
     }
 
+    private static func object(of block: TextBlock) -> [String: Any] {
+        var values: [String: Any] = [:]
+        for field in block.fields {
+            switch values[field.key] {
+            case nil: values[field.key] = field.value
+            case let list as [String]: values[field.key] = list + [field.value]
+            case let one as String: values[field.key] = [one, field.value]
+            default: break
+            }
+        }
+        return values
+    }
+
     private func loaded() throws -> JSContext {
         if let context { return context }
         guard let context = JSContext() else { throw SpotError.failed(1, "Openspot cannot start JavaScript.") }
@@ -329,7 +342,11 @@ final class InlineScript: @unchecked Sendable {
                 return "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value."
             }
         }
+        let blocks: @convention(block) (JSValue) -> [[String: Any]] = { text in
+            TextBlock.blocks(in: text.isString ? text.toString() : "").map(Self.object)
+        }
         let openspot = JSValue(newObjectIn: context)
+        openspot?.setObject(blocks, forKeyedSubscript: "blocks" as NSString)
         openspot?.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
         openspot?.setObject(read, forKeyedSubscript: "read" as NSString)
         openspot?.setObject(keep, forKeyedSubscript: "keep" as NSString)

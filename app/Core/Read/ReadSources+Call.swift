@@ -3,6 +3,10 @@ import Foundation
 extension ReadSources {
     static let rule = CallRule(use: .read, used: "read what the person works on", flags: .needsApp)
     static let browserRule = CallRule(use: .read, used: rule.used, flags: rule.flags, needs: [.automation])
+    static func browserAct(_ used: String) -> CallRule {
+        CallRule(use: .browser, used: used, inShow: .changes("changes a browser"), flags: rule.flags, needs: [.automation])
+    }
+
     static let selectionRule = CallRule(use: .read, used: rule.used, flags: rule.flags, mayNeed: [.accessibility, .automation])
 
     static func work(in context: CallContext, asks: Bool? = nil, _ read: @escaping @Sendable (ReadSources, Bool) async throws -> [TextBlock]) -> CommandAPI.Work {

@@ -25,7 +25,10 @@ enum SpotSheetPicture {
         }
         let list = Self.list(of: output)
         let size = SpotSheetBody.size(of: panel, list: list)
-        let preview = SpotSheetPreview(panel: panel, title: spot?.name ?? "Sheet", subtitle: spot?.subtitle ?? (spot == nil ? "Preview" : ""), symbol: spot?.symbol ?? "square.dashed", list: list, seed: URL(fileURLWithPath: path).lastPathComponent)
+        let named = output.root?.value("title")
+        let title = named ?? spot?.name ?? "Sheet"
+        let subtitle = named == nil ? spot?.subtitle ?? (spot == nil ? "Preview" : "") : output.root?.value("detail") ?? ""
+        let preview = SpotSheetPreview(panel: panel, title: title, subtitle: subtitle, symbol: spot?.symbol ?? "square.dashed", list: list, seed: URL(fileURLWithPath: path).lastPathComponent)
         let picture = SpotPicture(of: preview.padding(margin), size: CGSize(width: size.width + 2 * margin, height: size.height + 2 * margin), path: path)
         Task { @MainActor in
             for node in output.tree.nodes.values.compactMap(\.source) { await SpotViews.shared.load(node) }

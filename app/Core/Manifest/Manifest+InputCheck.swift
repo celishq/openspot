@@ -40,15 +40,26 @@ extension Manifest {
             }
         }
 
+        private static let values = AttachmentValue.Kind.allCases.map(\.rawValue)
+
+        private static func names(of parameter: Parameter) -> [String] {
+            parameter.type.kind == .attachment ? values : [parameter.name]
+        }
+
         func refuse(unknown names: [String]) throws {
-            guard let unknown = names.first(where: { name in !parameters.contains { $0.name == name } }) else { return }
+            guard let unknown = names.first(where: { name in !parameters.contains { Self.names(of: $0).contains(name) } }) else { return }
             throw SpotError.fault("\(owner) has no \(kind.word) \(unknown). Its \(kind.word)s are: \(parameters.map(\.name).joined(separator: ", ")).")
         }
 
         func checked(_ given: [TextBlock.Field], keepingUndeclared: Bool = false) throws -> [TextBlock.Field] {
             if !keepingUndeclared { try refuse(unknown: given.map(\.key)) }
             var checked: [TextBlock.Field] = []
-            for parameter in parameters {
+            for parameter in parameters where parameter.type.kind == .attachment {
+                let values = given.filter { Self.values.contains($0.key) && !$0.value.isEmpty }
+                if values.isEmpty, parameter.isRequired { throw SpotError.fault("\(owner) needs \(parameter.name), which is \(parameter.type.article).") }
+                checked += values
+            }
+            for parameter in parameters where parameter.type.kind != .attachment {
                 var values = given.filter { $0.key == parameter.name && !$0.value.isEmpty }.map(\.value)
                 if values.isEmpty, let defaultValue = parameter.defaultValue { values = [defaultValue] }
                 if values.isEmpty {
@@ -58,7 +69,7 @@ extension Manifest {
                 if let fault = parameter.fault(in: values) { throw SpotError.fault("\(owner) \(kind.failure): \(fault).") }
                 checked += values.map { .init(key: parameter.name, value: $0) }
             }
-            let names = Set(parameters.map(\.name))
+            let names = Set(parameters.flatMap(Self.names))
             return checked + given.filter { !names.contains($0.key) }
         }
     }

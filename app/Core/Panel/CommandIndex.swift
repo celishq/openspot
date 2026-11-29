@@ -40,7 +40,7 @@ struct CommandIndex {
         var chipRows: [AttachmentValue.Kind: [SpotItem]] = [:]
         for card in cards where card.spot.fault == nil {
             for action in card.spot.chipActions {
-                let run = "\(card.id)\n\(action.name)"
+                let run = "\(card.id)\n\(action.name)\n\(action.kind.rawValue)"
                 chipActionRows[run] = (card.id, action)
                 let keywords = action.isDrop ? card.spot.keywords : [card.spot.name] + card.spot.keywords
                 chipRows[action.kind, default: []].append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))

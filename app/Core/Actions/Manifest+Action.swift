@@ -29,20 +29,20 @@ extension Manifest {
             var inputs: [Parameter] = []
             var outputs: [Parameter] = []
             var appValues: [String: [String]] = [:]
-            var appKey: String?
+            var appOrder: [String] = []
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
                     let parameter = try Parameter(name: path[1], value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
                     if path[0] == Self.inputs { inputs.append(parameter) } else { outputs.append(parameter) }
                 } else if Self.appKeys.contains(key) {
+                    appOrder.append(key)
                     switch table[key] {
                     case .string(let text): appValues[key] = [text]
                     case .boolean(let isOn): appValues[key] = [String(isOn)]
                     case .strings(let texts): appValues[key] = texts
                     default: throw fault("takes a text in \(key).")
                     }
-                    if key != "offers" || appValues[key] != [Self.attachments] { appKey = appKey ?? key }
                 } else if Self.keys.contains(key) {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
@@ -61,7 +61,8 @@ extension Manifest {
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
-            self.appKey = appKey
+            let isChipOnly = appValues["offers"] == [Self.attachments]
+            appKey = appOrder.first { key in !(isChipOnly && (key == "offers" || key == "close")) }
         }
 
         public var isChipOnly: Bool {

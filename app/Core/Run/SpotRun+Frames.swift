@@ -92,6 +92,7 @@ extension SpotRun {
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {
+            if !spot.showsState { takeHeader(lines) }
             changeList {
                 $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
@@ -113,7 +114,7 @@ extension SpotRun {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.now() }
             if route != nil, let form = ItemForm(output: lines) { return onReport(.form(form)) }
-            if spot.showsState { takeState(lines) }
+            if spot.showsState { takeState(lines) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting
             selecting = nil
@@ -143,6 +144,7 @@ extension SpotRun {
         case .search(let query):
             await prepare(firstScreen(of: lines.items), [])
             guard query == list.query else { return }
+            if !spot.showsState { takeHeader(lines) }
             changeList {
                 $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
@@ -184,6 +186,13 @@ extension SpotRun {
         await takeAnswer(lines, frame: frame, to: .show(generation: nil, reports: false, query: list.query), keeping: act?.keeping ?? editing, answers: false)
         if !spot.showsState { state = keepingLevel(state.taking(lines)) }
         return true
+    }
+
+    private func takeHeader(_ lines: Frame) {
+        guard route == nil else { return }
+        let title = lines.root?.value(RootKey.title)
+        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail)) }
+        if header != answerHeader { answerHeader = header }
     }
 
     func takeEffects(frame: String) {

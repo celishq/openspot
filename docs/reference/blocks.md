@@ -48,8 +48,8 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | ------------ | ------------------------------------------------------------------------------------ |
 | `frame`      | The route of the page the frame is for, empty for the first sheet.                   |
 | `error`      | A failure, with its message. People see the message.                                 |
-| `title`      | The title of the card.                                                               |
-| `detail`     | The line under the card's title.                                                     |
+| `title`      | The title of the card, and of the open sheet's header while it shows this answer. |
+| `detail`     | The line under the card's title, and under the sheet's title.                       |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `value`      | The id of the block that the card and the menu bar show, when there's more than one. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |

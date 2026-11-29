@@ -181,6 +181,69 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertNil(model.openSheetID)
     }
 
+    func testAnAttachmentInputTakesEachKindOfChipAsTheLinesOfItsKind() async throws {
+        try actionSpot("later", title: "Later", actions: [("keep", "Keep", "offers = ['attachments']\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'")])
+        try await openPull()
+
+        model.runSelected()
+
+        try await wait("the action") { self.log("later-log").count == 3 }
+        XCTAssertEqual(log("later-log"), ["keep", "input.url=\(pull)", "input.title=Fix"])
+        let spot = try XCTUnwrap(model.sheets["later"]?.spot)
+        XCTAssertTrue(spot.chipActions.contains { $0.fits(AttachmentValue(text: "a")) })
+        XCTAssertTrue(spot.chipActions.contains { $0.fits(AttachmentValue(files: FileKinds(["/a/b.pdf"]))) })
+    }
+
+    func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        case "$1" in
+          show) { echo show; grep '^input\\.url\\|^input\\.title'; } >> '\(path("later-log"))'; printf 'text=x\\ntitle=Later\\n' ;;
+          *) echo "$1" >> '\(path("later-log"))' ;;
+        esac
+        """)
+        try await openPull()
+
+        model.runSelected()
+
+        try await wait("the sheet on the value") { self.model.openSheetID == "later" && self.log("later-log").contains("input.url=\(pull)") }
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertFalse(log("later-log").contains("keep"))
+        XCTAssertTrue(log("later-log").contains("input.title=Fix"))
+        model.closeSheet(moving: false)
+        try await wait("the sheet closed") { self.model.openSheetID == nil }
+        XCTAssertNil(model.sheets["later"]?.subject)
+    }
+
+    func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        case "$1" in
+          show) url=$(sed -n 's/^input.url=//p'); printf 'text=x\\ntitle=%s\\n' "${url:-none}" ;;
+        esac
+        """)
+        let first = "https://example.com/first", second = "https://example.com/second"
+        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment add url="$(cat '\(path("url"))')" title=Tab ;;
+        esac
+        """)
+        for url in [first, second] {
+            try url.write(toFile: path("url"), atomically: true, encoding: .utf8)
+            model.panelWillHide()
+            model.panelDidHide()
+            model.isShown = false
+            await open()
+            try await wait("the chip of \(url)") { self.chips.first?.value?.texts == [url] }
+            XCTAssertTrue(model.handleKey(tab))
+            model.selected = try XCTUnwrap(model.visible.firstIndex { $0.state.title == "Keep…" })
+            model.runSelected()
+            try await wait("the sheet on \(url)") { self.model.openSheetID == "later" && self.titles == [url] }
+            model.closeSheet(moving: false)
+            try await wait("the sheet closed") { self.model.openSheetID == nil }
+        }
+        model.press("later")
+        try await wait("the card with no chip") { self.model.openSheetID == "later" && self.titles == ["none"] }
+    }
+
     func testAnActionWithNoTitleInputGetsOnlyItsValue() async throws {
         try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
         try await openPull()

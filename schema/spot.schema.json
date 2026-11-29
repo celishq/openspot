@@ -284,7 +284,9 @@
         "secret",
         "[secret]",
         "choice",
-        "[choice]"
+        "[choice]",
+        "attachment",
+        "[attachment]"
       ]
     }
   },

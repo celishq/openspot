@@ -47,6 +47,22 @@ final class InlineHandlersTests: SpotRunsCase {
         XCTAssertEqual(Frame(text: text).items.first?.title, "a\\b", text)
     }
 
+    func testBlocksGivesEachBlockOfAnAnswerAsAnObjectWithItsValuesReadBack() async throws {
+        try inline("reader", toml: "[actions.read]\noutputs.blocks = 'text'", #"""
+        export default {
+          async read() {
+            return { blocks: JSON.stringify(openspot.blocks("item=a\ntitle=A\nfile=/x\nfile=/y\n\nitem=b\ntext=two\\nlines\n")) }
+          },
+        }
+        """#)
+
+        let text = try await runs.answer(of: try spot("reader"), "read", input: "", limit: 60)
+
+        let json = try XCTUnwrap(Frame(text: text).outputs.first?.value)
+        let blocks = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [NSDictionary])
+        XCTAssertEqual(blocks, [["item": "a", "title": "A", "file": ["/x", "/y"]], ["item": "b", "text": "two\nlines"]], text)
+    }
+
     func testHandlersRunABoundActionEmitAnEventAndHearItInAnotherSpot() async throws {
         try script("picker", toml: "[actions.pick]\noutputs.until = 'date'", log: "picker-log", """
         case "$1" in pick) echo out.until=2026-11-23 ;; esac
