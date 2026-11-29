@@ -114,7 +114,7 @@ extension SpotsModel {
         let held = !isArranging
         let rows: [KeyRow?] = [
             .any { [self] key in
-                guard gesture != nil || carry != nil || shelfResize != nil else { return nil }
+                guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {
                     cancelDrag()
                     cancelResize()

@@ -92,7 +92,6 @@ extension SpotsModel {
                 gesture = nil
                 landing = nil
                 carry = nil
-                shelfResize = nil
                 resizedShelfCard = nil
                 pointerMove = nil
                 if lift.offset != .zero { lift.offset = .zero }

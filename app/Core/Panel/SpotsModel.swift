@@ -322,10 +322,10 @@ public final class SpotsModel {
     public var drag: SpotDrag? { gesture?.drag }
     public var resize: SpotResize? { gesture?.resize }
     public var pin: SpotPin? { gesture?.pin }
+    var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
     public internal(set) var carry: SpotCarry?
-    @ObservationIgnored var shelfResize: SizeChoice?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: GridCell?

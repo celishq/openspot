@@ -108,10 +108,10 @@ extension SpotsModel {
         let isFixed = content.isFixed
         if isGridFixed != isFixed { isGridFixed = isFixed }
         let top = detailsRoom
-        if isFixed, let gesture {
+        if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
-            if gesture.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
-                lay(gesture.layout, top: top)
+            if placed.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
+                lay(placed.layout, top: top)
                 return
             }
             dropGesture()

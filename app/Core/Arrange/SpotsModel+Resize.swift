@@ -24,7 +24,7 @@ extension SpotsModel {
         guard isArranging, pin == nil else { return }
         if shelfResize?.id != id {
             guard let size = shelf.size(of: id) else { return }
-            shelfResize = SizeChoice(id: id, start: size, choices: shelf.choices(of: id))
+            gesture = .shelfSize(SizeChoice(id: id, start: size, choices: shelf.choices(of: id)))
             resizedShelfCard = id
             resizeGrip = grip
         }
@@ -33,8 +33,10 @@ extension SpotsModel {
         let target = next.nearest(to: next.corner(movedBy: translation))
         guard target != next.size else { return }
         next.size = target
-        shelfResize = next
-        change(.edit) { shelf.resize(id, to: target) }
+        change(.edit) {
+            gesture = .shelfSize(next)
+            shelf.resize(id, to: target)
+        }
     }
 
     public var resizeSize: SpotSize? {
@@ -62,8 +64,8 @@ extension SpotsModel {
         pointerMove = nil
         guard resize.size != resize.start else { return cancelResize() }
         save { $0.set(size: resize.size, of: resize.id) }
-        shelfResize = nil
         change(.edit) {
+            gesture = nil
             resizedShelfCard = nil
             rebuildEntries()
             shelf.resize(resize.id, to: nil)
@@ -73,8 +75,8 @@ extension SpotsModel {
     public func cancelResize() {
         if let shelved = shelfResize {
             pointerMove = nil
-            shelfResize = nil
             return change(.edit) {
+                gesture = nil
                 resizedShelfCard = nil
                 shelf.resize(shelved.id, to: nil)
             }
