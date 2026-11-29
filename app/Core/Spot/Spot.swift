@@ -261,7 +261,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsState: Bool {
-        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.triggers.lists && !self.mode.stays
+        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.places.contains(.search) && !self.mode.stays
     }
 
     public var showsAtLaunch: Bool {
@@ -273,7 +273,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsOfferedItems: Bool {
-        self.triggers.lists && !self.triggers.showsOnPanel && self.triggers.every == nil
+        self.places.contains(.search) && !self.triggers.showsOnPanel && self.triggers.every == nil
     }
 
     public var showsInSheet: Bool {

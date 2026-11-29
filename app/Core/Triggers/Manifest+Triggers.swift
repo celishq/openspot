@@ -52,7 +52,6 @@ extension Manifest {
             let fault = { (key: String, reason: String) in SpotError.fault("\(Manifest.fileName): \(section) \(key) \(reason)") }
             var commands: [String] = []
             var search: AnswerPattern?
-            var lists = false
             var schedule: [CronLine] = []
             var every: Int?
             var drop = DropKinds()
@@ -72,11 +71,10 @@ extension Manifest {
                     }
                     commands = words
                 case Self.search:
-                    if case .boolean(let isOn)? = value {
-                        lists = isOn
-                        continue
+                    if case .boolean? = value {
+                        throw SpotError.fault("\(Manifest.fileName): \(section) search = true is gone. Write places = [\"grid\", \"search\"] at the top of \(Manifest.fileName) instead.")
                     }
-                    guard case .string(let text)? = value else { throw fault(name, "takes true, or a regular expression, such as search = \"^[0-9]\".") }
+                    guard case .string(let text)? = value else { throw fault(name, "takes a regular expression, such as search = \"^[0-9]\".") }
                     guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     search = pattern
                 case Self.schedule:
@@ -126,7 +124,7 @@ extension Manifest {
                     throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
                 }
             }
-            self.init(events: events, every: every, search: search, lists: lists, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
@@ -196,9 +194,9 @@ extension Manifest {
             search != nil && events.isEmpty && every == nil
         }
 
-        func answering(_ order: String?) -> Triggers {
+        func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
             let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: lists, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            return Triggers(events: events, every: every, search: ordered, lists: places.contains(.search), drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
         }
 
         var showing: Triggers {

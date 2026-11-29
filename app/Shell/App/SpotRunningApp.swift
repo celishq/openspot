@@ -113,6 +113,19 @@ struct SpotRunningApp: RunningApp {
         await model.putOnTop(id)
     }
 
+    func searchSources() async -> [SearchSource] {
+        await model.searchSources
+    }
+
+    func orderSearch(_ ids: [String]) async -> [SearchSource] {
+        await model.orderSearch(ids)
+        return await model.searchSources
+    }
+
+    func setSearch(_ isOn: Bool, of id: String) async {
+        await model.setSearch(isOn, of: id)
+    }
+
     func openStore(_ id: String?, search: String?) async -> Bool {
         await StoreWindow.show(model: model, id: id, search: search)
     }

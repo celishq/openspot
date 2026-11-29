@@ -2,11 +2,11 @@ import Foundation
 
 extension SettingsBook {
     public static let searchSpot = Spot(
-        id: "openspot/settings", name: "Settings", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "gearshape",
+        id: "openspot/settings", name: "Openspot", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "gearshape", icon: .file(Bundle.main.bundlePath),
         subtitle: "Access, spots, keys, look and account", isFound: false, isOnGrid: false
     )
 
-    static let window = SpotItem(title: "Settings", subtitle: "Access, spots, keys, look and account", run: "", picture: .symbol("gearshape"), keywords: ["preferences", "access", "keys", "look", "account"])
+    static let window = SpotItem(title: "Settings", subtitle: "Access, spots, keys, look and account", run: "", picture: .file(Bundle.main.bundlePath), keywords: ["preferences", "access", "keys", "look", "account"])
 
     func readRows() {
         guard let api = model?.runs.api else { return }

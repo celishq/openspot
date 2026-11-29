@@ -40,7 +40,7 @@ final class PlacesTests: PanelCase {
         for place in ["card", "menubar", "float", "window", "none"] {
             try script(place, toml: "offers = ['\(place)']", "")
         }
-        try script("found", toml: "[on]\nsearch = true", "")
+        try script("found", toml: "places = ['grid', 'search']", "")
 
         let scan = try SpotsFolder(url: spots).scan()
 

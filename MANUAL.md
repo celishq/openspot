@@ -141,8 +141,19 @@ free slot, as `openspot grid pin <id>` does.
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
-- A spot with `every` or an action with a title starts off the grid, so a new spot doesn't fill the panel.
+- A spot you get from the Store starts off the grid, so a new spot doesn't fill the panel.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
+
+## Order the search
+
+A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
+spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
+spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
+such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
+menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
+`openspot search off <id>` turns a spot off.
+
+While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 
 ## Hand what you work on to a spot
 

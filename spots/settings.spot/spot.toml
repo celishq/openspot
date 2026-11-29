@@ -1,10 +1,10 @@
 title = "System Settings"
 icon = "gearshape"
 detail = "Open a setting"
+places = ["search"]
 
 [settings]
 sections = { type = "bool", title = "Sections", description = "Show the sections inside each pane in the search.", default = false }
 
 [on]
 "panel.open" = true
-search = true

@@ -2,7 +2,7 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case general, look, access, developer
+        case general, search = "search-order", look, access, developer
 
         public var id: Self {
             self
@@ -13,6 +13,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .access: "Privacy"
             case .look: "Look"
             case .general: "General"
+            case .search: "Search"
             case .developer: "Developer"
             }
         }
@@ -22,6 +23,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .access: "checkmark.shield"
             case .look: "circle.lefthalf.filled"
             case .general: "gearshape"
+            case .search: "magnifyingglass"
             case .developer: "chevron.left.forwardslash.chevron.right"
             }
         }
@@ -31,6 +33,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .access: "Spots can use features of your Mac, such as the screen or your calendars, only after you allow Openspot to access them. Each spot gets only the access it needs."
             case .look: "Choose a theme for the panel."
             case .general: "What needs you, and how Openspot opens and starts up."
+            case .search: "The spots whose rows join the panel's search. Among matches of the same kind, a spot higher in the list shows first."
             case .developer: "Tools for building spots and themes."
             }
         }
@@ -41,6 +44,7 @@ public enum SettingsPage: Hashable, Sendable {
     public static let access = top(.access)
     public static let look = top(.look)
     public static let general = top(.general)
+    public static let search = top(.search)
     public static let developer = top(.developer)
 
     public var place: String {

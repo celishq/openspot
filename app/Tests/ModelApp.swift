@@ -32,6 +32,12 @@ struct ModelApp: RunningApp {
     func gridSpots() async -> [ArrangedSpot] { await model.gridSpots() }
     func pin(_ id: String) async -> GridPin { await model.pin(id) }
     func putOnTop(_ id: String) async -> GridTop { await model.putOnTop(id) }
+    func searchSources() async -> [SearchSource] { await model.searchSources }
+    func orderSearch(_ ids: [String]) async -> [SearchSource] {
+        await model.orderSearch(ids)
+        return await model.searchSources
+    }
+    func setSearch(_ isOn: Bool, of id: String) async { await model.setSearch(isOn, of: id) }
     func reveal(_ id: String) async -> Bool { false }
     func playground(_ file: URL?) async {}
     func changeSetting(_ key: String, of spot: String) async -> Bool { false }

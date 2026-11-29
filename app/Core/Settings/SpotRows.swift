@@ -48,7 +48,7 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private var places: [SpotPlace] {
-        SpotPlace.allCases.filter { $0 == .searchField ? isAttachmentSource : showsInMenuBar }
+        SpotPlace.chosen.filter { $0 == .searchField ? isAttachmentSource : showsInMenuBar }
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
@@ -56,6 +56,7 @@ public struct SpotRows: Equatable, Sendable {
         case .searchField: !config.hidesAttachment(of: spot)
         case .menuBar: config.arrangement.menuBar.contains(spot)
         case .window: isWindow(in: config)
+        case .grid, .search: false
         }
     }
 

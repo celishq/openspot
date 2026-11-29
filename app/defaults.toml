@@ -1,3 +1,5 @@
+search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
+
 [[spots]]
 id = "openspot/new"
 size = "strip"

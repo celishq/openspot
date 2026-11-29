@@ -15,7 +15,15 @@ struct PanelSearch: Sendable {
         }
     }
 
+    private struct Row: Sendable {
+        let list: Int
+        let offset: Int
+        let run: String
+        let title: String
+    }
+
     private var kept: [Kept] = []
+    private var shown: (query: String, rows: [Row]) = ("", [])
     private(set) var rankedCount = 0
     private(set) var indexBuilds = 0
 
@@ -23,7 +31,8 @@ struct PanelSearch: Sendable {
         rankedCount = 0
         let last = kept
         kept = []
-        return lists.enumerated()
+        let held = shown.query.isEmpty || !query.text.hasPrefix(shown.query) ? [] : shown.rows
+        let found = lists.enumerated()
             .flatMap { index, list in
                 let before = last.indices.contains(index) ? last[index] : nil
                 let texts = texts(of: list, before: before)
@@ -33,14 +42,17 @@ struct PanelSearch: Sendable {
                 rankedCount += offsets.count
                 let matches = query.ranked(texts, among: offsets) { list.weights.weight(of: list.all[$0].run) }
                 kept.append(Kept(query: query, items: list.all, texts: texts, search: list.search, recent: list.recent, matches: matches.map(\.offset)))
-                return SearchQuery.best(matches, count: count).map { (list: index, match: $0) }
+                let places = Dictionary(held.enumerated().filter { $1.list == index && list.all.indices.contains($1.offset) && list.all[$1.offset].run == $1.run && list.all[$1.offset].title == $1.title }.map { ($1.offset, $0) }, uniquingKeysWith: min)
+                let staying = places.isEmpty ? [] : matches.filter { places[$0.offset] != nil }
+                let room = count - staying.count
+                let rest = places.isEmpty ? matches : matches.filter { places[$0.offset] == nil }
+                let fresh = room > 0 ? SearchQuery.best(rest, count: room) : []
+                return (staying + fresh).map { SearchRank(list: index, match: $0, place: places[$0.offset]) }
             }
-            .sorted { first, second in
-                let one = first.match, two = second.match
-                return (one.rank, -one.weight, first.list, one.offset) < (two.rank, -two.weight, second.list, two.offset)
-            }
+            .sorted()
             .prefix(limit)
-            .map { (list: $0.list, item: lists[$0.list].all[$0.match.offset]) }
+        shown = (query.text, found.map { Row(list: $0.list, offset: $0.offset, run: lists[$0.list].all[$0.offset].run, title: lists[$0.list].all[$0.offset].title) })
+        return found.map { (list: $0.list, item: lists[$0.list].all[$0.offset]) }
     }
 
     private mutating func texts(of list: ItemList, before: Kept?) -> SearchIndex {

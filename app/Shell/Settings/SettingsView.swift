@@ -124,6 +124,7 @@ struct SettingsView: PageView {
             case .top(.access): accessPage
             case .top(.general): sectionPage(.general, rowsTitle: "Openspot") { needsYou }
             case .top(.look): lookPage
+            case .top(.search): searchPage
             case .account: accountPage
             case .top(let section): sectionPage(section)
             case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }

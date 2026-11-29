@@ -60,9 +60,11 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertEqual(config.faults, [])
         XCTAssertEqual(config.arrangement.choices, [
             choice("apps", size: .small),
-            SpotChoices.Choice(id: "files", isOnGrid: false, isGlobal: false)
+            SpotChoices.Choice(id: "files", isOnGrid: false, isInSearch: false)
         ])
-        XCTAssertEqual(config.arrangement.isGlobal(of: "files"), false)
+        XCTAssertEqual(config.arrangement.isInSearch(of: "files"), false)
+        XCTAssertFalse(config.text.contains("global"))
+        XCTAssertTrue(config.text.contains("search = false"))
     }
 
     func testASpotKeptOutOfSearchIsReadAndKeptThroughAWrite() throws {
@@ -71,20 +73,20 @@ final class SpotChoicesTests: XCTestCase {
 
         var arrangement = file.read().arrangement
         XCTAssertEqual(file.read().faults, [])
-        XCTAssertEqual(arrangement.isFound(of: "icon"), false)
-        XCTAssertNil(arrangement.isFound(of: "apps"))
+        XCTAssertEqual(arrangement.isInSearch(of: "icon"), false)
+        XCTAssertNil(arrangement.isInSearch(of: "apps"))
         arrangement.set(size: .large, of: "icon")
         try file.write(arrangement)
 
-        XCTAssertEqual(file.read().arrangement.isFound(of: "icon"), false)
+        XCTAssertEqual(file.read().arrangement.isInSearch(of: "icon"), false)
     }
 
     func testTheDefaultsKeepTheIconAndTheWelcomeOutOfSearch() throws {
         let defaults = Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8))
 
-        XCTAssertEqual(defaults.arrangement.isFound(of: "openspot/icon"), false)
-        XCTAssertEqual(defaults.arrangement.isFound(of: "openspot/welcome"), false)
-        XCTAssertNil(defaults.arrangement.isFound(of: "openspot/quit"))
+        XCTAssertEqual(defaults.arrangement.isInSearch(of: "openspot/icon"), false)
+        XCTAssertEqual(defaults.arrangement.isInSearch(of: "openspot/welcome"), false)
+        XCTAssertNil(defaults.arrangement.isInSearch(of: "openspot/quit"))
     }
 
     func testAnOldLetterIsNoFaultAndAWriteDropsIt() throws {

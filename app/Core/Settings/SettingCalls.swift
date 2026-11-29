@@ -62,7 +62,7 @@ struct SettingCalls {
         }
         if !isApp {
             var scan = scan
-            scan.addSettings(in: places.config, read: config, defaults: places.readDefaultArrangement())
+            scan.addSettings(in: places.config, read: config, defaults: places.readDefaultConfig().arrangement)
             let found = scan.scripts.filter { spot == nil || $0.id == spot }.compactMap(\.rows)
             if let spot, found.isEmpty { throw SpotError.failed(1, "Openspot cannot find \(spot). Run `openspot spot list` to see each one.") }
             let kept = try secrets.read()

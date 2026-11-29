@@ -182,6 +182,9 @@
         "pages" : {
           "$ref" : "#/$defs/texts"
         },
+        "places" : {
+          "$ref" : "#/$defs/texts"
+        },
         "settings" : {
           "additionalProperties" : {
             "anyOf" : [
@@ -333,6 +336,9 @@
       "$ref" : "#/$defs/on"
     },
     "pages" : {
+      "$ref" : "#/$defs/texts"
+    },
+    "places" : {
       "$ref" : "#/$defs/texts"
     },
     "scripts" : {

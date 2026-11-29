@@ -284,7 +284,7 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertFalse(command.triggers.shows)
         XCTAssertFalse(command.showsState)
         XCTAssertEqual(command.pick, .close)
-        XCTAssertFalse(command.triggers.lists)
+        XCTAssertFalse(command.places.contains(.search))
         XCTAssertEqual(command.mode, .once)
     }
 
@@ -307,13 +307,13 @@ final class SpotsFolderTests: XCTestCase {
     func testReadSaysWhatKindOfSpotItIsBeforeAnyRun() throws {
         try write("a.sh", toml: "")
         try write("b.sh", toml: "[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "[on]\n\"panel.open\" = true\nsearch = true")
+        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
 
         let commands = try scan.spots
 
         XCTAssertEqual(commands.map(\.kind), [.list, .list, .list])
         XCTAssertEqual(commands.map(\.showsState), [false, true, false])
-        XCTAssertTrue(commands[2].triggers.lists)
+        XCTAssertTrue(commands[2].places.contains(.search))
     }
 
     func testReadIsAListOfPlacesBesideItsSeconds() throws {
@@ -363,39 +363,37 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(try scan.spots.map(\.triggers.drop), [DropKinds(["mov", "mkv", "folder"]), DropKinds()])
     }
 
-    func testANumberInAListOfMomentsStartsTheSpotOffTheGrid() throws {
+    func testANumberInAListOfMomentsMakesTheSpotAMetric() throws {
         try write("a.sh", toml: "[on]\n\"panel.open\" = true\nevery = 30")
 
         let scan = try scan
 
         XCTAssertEqual(scan.spots.map(\.id), ["a"])
-        XCTAssertEqual(scan.spots.map(\.headerState.isOnGrid), [false])
         XCTAssertEqual(scan.metrics.map(\.triggers.every), [30])
     }
 
     func testASpotThatOffersSearchAndCardHasACard() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\nsearch = true")
+        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.headerState.isOnGrid), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\nsearch = true")
-        try write("c.sh", toml: "[on]\nevery = 30\nsearch = true")
+        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
+        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\nevery = 30")
 
         XCTAssertEqual(try scan.refused, [])
-        XCTAssertEqual(try scan.spots.map(\.triggers.lists), [true, true])
+        XCTAssertEqual(try scan.spots.map { $0.places.contains(.search) }, [true, true])
         XCTAssertEqual(try scan.spots.map(\.kind), [.list, .list])
     }
 
-    func testANumberAsTheReadIsAMetricWhoseCardStartsOffTheGrid() throws {
+    func testANumberAsTheReadIsAMetric() throws {
         try write("cups.sh", toml: "title = 'Cups'\nicon = 'cup.and.saucer'\n\n[on]\nevery = 30")
 
         let scan = try scan
         let metric = try XCTUnwrap(scan.metrics.first)
 
         XCTAssertEqual(scan.spots.map(\.id), ["cups"])
-        XCTAssertFalse(metric.headerState.isOnGrid)
         XCTAssertEqual(metric.id, "cups")
         XCTAssertEqual(metric.name, "Cups")
         XCTAssertEqual(metric.symbol, "cup.and.saucer")

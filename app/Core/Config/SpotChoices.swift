@@ -5,19 +5,18 @@ public struct SpotChoices: Equatable, Sendable {
         public let id: String
         public var size: SpotSize?
         public var isOnGrid: Bool?
-        public var isFound: Bool?
-        public var isGlobal: Bool?
+        public var isInSearch: Bool?
         public var isInMenuBar: Bool?
         public var isWindow: Bool?
         public var key: ActionKey?
         public var cells: [Int: GridCell]?
         public var commands: [String: String]?
 
-        public init(id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil, isGlobal: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
+        public init(id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil, isInSearch: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
             self.id = id
             self.size = size
             self.isOnGrid = isOnGrid
-            self.isGlobal = isGlobal
+            self.isInSearch = isInSearch
             self.isInMenuBar = isInMenuBar
             self.key = key
         }
@@ -54,16 +53,12 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.isOnGrid
     }
 
-    public func isFound(of id: String) -> Bool? {
-        choice(of: id)?.isFound
+    public func isInSearch(of id: String) -> Bool? {
+        choice(of: id)?.isInSearch
     }
 
     public func cells(of id: String) -> [Int: GridCell]? {
         choice(of: id)?.cells
-    }
-
-    public func isGlobal(of id: String) -> Bool? {
-        choice(of: id)?.isGlobal
     }
 
     public func commands(of id: String) -> [String: String]? {
@@ -109,6 +104,10 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    public mutating func set(isInSearch: Bool, of id: String) {
+        change(id) { $0.isInSearch = isInSearch }
+    }
+
     public mutating func set(isInMenuBar: Bool, of id: String) {
         change(id) { $0.isInMenuBar = isInMenuBar }
     }
@@ -128,8 +127,7 @@ public struct SpotChoices: Equatable, Sendable {
                 ("id", .string(choice.id)),
                 ("size", (choice.size?.name).map { .string($0) }),
                 ("grid", choice.isOnGrid.map { .boolean($0) }),
-                ("search", choice.isFound.map { .boolean($0) }),
-                ("global", choice.isGlobal.map { .boolean($0) }),
+                ("search", choice.isInSearch.map { .boolean($0) }),
                 ("tray", choice.isInMenuBar.map { .boolean($0) }),
                 ("window", choice.isWindow.map { .boolean($0) }),
                 ("key", (choice.key?.text).map { .string($0) }),

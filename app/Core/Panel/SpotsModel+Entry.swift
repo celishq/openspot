@@ -20,7 +20,7 @@ extension SpotsModel {
         private let fixedSpot: Spot
         private let fixedState: SpotState
         private let gridChoice: Bool?
-        private let searchChoice: Bool?
+        private let isInSearch: Bool?
         private let wordChoices: [String: String]
         public let cells: [Int: GridCell]
 
@@ -29,7 +29,7 @@ extension SpotsModel {
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
             gridChoice = choice.isOnGrid(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnGrid(of: spot.id))
-            searchChoice = choice.isFound(of: spot.id) ?? defaults.isFound(of: spot.id)
+            isInSearch = choice.isInSearch(of: spot.id) ?? defaults.isInSearch(of: spot.id)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]
             item = nil
@@ -44,7 +44,7 @@ extension SpotsModel {
             sizeChoice = item.card?.face.answerSize ?? .strip
             defaultSize = nil
             gridChoice = nil
-            searchChoice = nil
+            isInSearch = nil
             wordChoices = [:]
             cells = [:]
             self.item = item
@@ -79,11 +79,11 @@ extension SpotsModel {
         }
 
         @MainActor public var isFound: Bool {
-            (searchChoice ?? true) && spot.isFound
+            (isInSearch ?? true) && spot.isFound
         }
 
         @MainActor public var isOnGrid: Bool {
-            gridChoice ?? state.isOnGrid
+            spot.places.contains(.grid) && (gridChoice ?? state.isOnGrid)
         }
 
         @MainActor public var kind: SpotKind {

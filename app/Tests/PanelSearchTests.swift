@@ -27,8 +27,8 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenItsRowsFirstShowInEachPanelOpen() async throws {
         let log = folder.appendingPathComponent("wants")
-        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true\nsearch = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
-        try script("other", toml: "title = 'Other'\n[on]\nsearch = true", "printf 'item=x\\ntitle=Snore\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['grid', 'search']\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
+        try script("other", toml: "title = 'Other'\nplaces = ['grid', 'search']", "printf 'item=x\\ntitle=Snore\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "spot.want" }.count }
         model.isShown = true
@@ -48,6 +48,106 @@ final class PanelSearchTests: PanelCase {
         try await wait("the next want") { wants() == 2 }
     }
 
+    func testASpotPlacedOnlyInTheSearchIsNotFoundByItsNameButItsRowsAre() async throws {
+        try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.query = "settings"
+
+        try await wait("the row") { self.shown.contains("panes\nsound") }
+        XCTAssertFalse(shown.contains("panes"))
+    }
+
+    func testASourceAheadInTheOrderLeadsASpotFoundByItsName() async throws {
+        try script("windows", toml: "title = 'Windows'", "true")
+        try script("links", toml: "title = 'Links'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=dl\\ntitle=Downloads\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.orderSearch(["links", "*"])
+
+        model.query = "dow"
+
+        try await wait("both") { self.shown.contains("links\ndl") && self.shown.contains("windows") }
+        XCTAssertEqual(shown.filter { $0 == "links\ndl" || $0 == "windows" }, ["links\ndl", "windows"])
+        XCTAssertEqual(model.searchSources.map(\.id), ["links", "openspot/spots", "openspot/settings"])
+    }
+
+    func testAStarInTheSearchOrderStandsForEachSourceItDoesNotName() {
+        let ids = ["apps", "links", "pulls", "openspot/settings"]
+
+        XCTAssertEqual(SpotsModel.ordered(ids, by: ["links", "*", "openspot/settings"]), ["links", "apps", "pulls", "openspot/settings"])
+        XCTAssertEqual(SpotsModel.ordered(ids, by: ["openspot/settings", "links"]), ["openspot/settings", "links", "apps", "pulls"])
+    }
+
+    func testTheSearchOrderPutsTheRowsOfAnEarlierSourceAboveABetterTitleMatchOfALaterOne() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("links", toml: "title = 'Links'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=link\\ntitle=Openspot: github\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        let rows = { self.shown.filter { $0.hasPrefix("apps\n") || $0.hasPrefix("links\n") }.map { String($0.prefix { $0 != "\n" }) } }
+
+        model.orderSearch(["links", "apps"])
+        model.query = "openspot"
+        try await wait("both rows") { rows().count == 2 }
+        XCTAssertEqual(rows(), ["links", "apps"])
+        XCTAssertEqual(model.searchSources.map(\.id), ["links", "apps", "openspot/spots", "openspot/settings"])
+
+        model.orderSearch(["apps", "links"])
+        try await wait("the new order") { rows() == ["apps", "links"] }
+        XCTAssertEqual(model.files.config.read().searchOrder, ["apps", "links"])
+    }
+
+    func testTheSearchCommandListsOrdersAndSwitchesTheSources() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("links", toml: "title = 'Links'\nplaces = ['grid', 'search']", "printf 'item=link\\ntitle=Openspot: github\\n'")
+        await model.reload()
+        takeCalls()
+        let call = { (arguments: [String]) async throws -> CommandAnswer in
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments), input: { "" }))
+            return await work()
+        }
+
+        let order = try await call(["search", "order", "links", "apps"])
+        XCTAssertEqual(order.output, "The search shows Links, Apps, Spots, Openspot in this order.\n")
+        let off = try await call(["search", "off", "apps"])
+        XCTAssertEqual(off.output, "Apps is out of the search.\n")
+        let list = try await call(["search", "list"])
+        XCTAssertEqual(list.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") || $0.hasPrefix("search=") }, ["item=links", "search=true", "item=apps", "search=false", "item=openspot/spots", "search=true", "item=openspot/settings", "search=true"])
+        let unknown = try await call(["search", "order", "nope"])
+        XCTAssertEqual(unknown.code, 1)
+        XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")
+    }
+
+    func testASpotSwitchedOutOfTheSearchShowsNoRow() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "openspot"
+        try await wait("the row") { self.shown.contains { $0.hasPrefix("apps\n") } }
+
+        model.setSearch(false, of: "apps")
+
+        try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
+        XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
+    }
+
+    func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
+        try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnGrid, false)
+        XCTAssertFalse(model.gridSpots().contains { $0.id == "panes" })
+        model.query = "wi-fi"
+        try await wait("the row") { self.shown.contains { $0.hasPrefix("panes\n") } }
+    }
+
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnTheGrid() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
@@ -65,7 +165,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAFailedPressOfARowMarksThatRowAndNotTheSpotsCard() async throws {
-        try script("tabs", toml: "title = 'Tabs'\n[on]\nsearch = true", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'item=current\\ntitle=Snooze Current Tab\\nclose=false\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['grid', 'search']", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'item=current\\ntitle=Snooze Current Tab\\nclose=false\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -82,7 +182,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAFailedPressWhileThePanelIsHiddenIsAToast() async throws {
-        try script("tabs", toml: "title = 'Tabs'\n[on]\nsearch = true", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['grid', 'search']", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
         await model.reload()
         let entry = try XCTUnwrap(model.entry("tabs"))
 
@@ -269,10 +369,10 @@ final class PanelSearchTests: PanelCase {
         let lists = [ItemList(items: items(["axbxc", "abc", "Abacus", "cab", "a b c", "xabcx", "Notes"]), recent: ["cab"]), ItemList(items: items(["Cabinet", "Abc Store"]))]
         var search = PanelSearch()
         for text in ["a", "ab", "abc", "abc ", "abc b"] {
-            let typed = search.matching(SearchQuery(text: text), in: lists, unpickedLimit: 1, limit: 4)
-            let fresh = SearchQuery(text: text).matching(in: lists, unpickedLimit: 1, limit: 4)
+            let typed = search.matching(SearchQuery(text: text), in: lists)
+            let fresh = SearchQuery(text: text).matching(in: lists)
 
-            XCTAssertEqual(typed.map(\.item.title), fresh.map(\.item.title), text)
+            XCTAssertEqual(Set(typed.map(\.item.title)), Set(fresh.map(\.item.title)), text)
         }
     }
 

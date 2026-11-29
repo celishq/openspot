@@ -13,20 +13,21 @@ final class SpotKeysTests: XCTestCase {
         try Manifest(text: toml, folder: "/spots").script("cups.sh")
     }
 
-    func testAScriptWithCommandsHasNoCardOnTheGridAndStaysInTheScan() throws {
-        let command = try spot("[actions.left]\ntitle = 'Left side'")
+    func testASpotWhosePlacesLeaveOutTheGridHasNoCardOnTheGridAndStaysInTheScan() throws {
+        let command = try spot("places = []\n[actions.left]\ntitle = 'Left side'")
 
         XCTAssertFalse(command.headerState.isOnGrid)
+        XCTAssertTrue(command.isFound)
     }
 
-    func testASpotThatListsInThePanelSearchAndASpotWithNoTriggerStartOnTheGrid() throws {
-        let search = try spot("[on]\n\"panel.open\" = true\nsearch = true")
+    func testASpotWithNoPlacesStartsOnTheGrid() throws {
+        let search = try spot("places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
         let plain = try spot("")
         let clock = try spot("[on]\nevery = 60")
 
-        XCTAssertEqual([search.triggers.lists, search.isFound, search.headerState.isOnGrid], [true, true, true])
-        XCTAssertEqual([plain.triggers.lists, plain.isFound, plain.headerState.isOnGrid], [false, true, true])
-        XCTAssertEqual([clock.isFound, clock.headerState.isOnGrid], [true, false])
+        XCTAssertEqual([search.places.contains(.search), search.isFound, search.headerState.isOnGrid], [true, true, true])
+        XCTAssertEqual([plain.places.contains(.search), plain.isFound, plain.headerState.isOnGrid], [false, true, true])
+        XCTAssertEqual([clock.isFound, clock.headerState.isOnGrid], [true, true])
     }
 
     func testACommandThatOffersActionsJoinsTheMenuOfEveryCardAndIsNoCommand() throws {
@@ -95,7 +96,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchWithNoReadingEventReadsAtEachOpenOfItsSheet() throws {
-        for toml in ["[on]\nsearch = true", "[on]\n\"clipboard.change\" = true\nsearch = true"] {
+        for toml in ["places = ['grid', 'search']", "places = ['grid', 'search']\n[on]\n\"clipboard.change\" = true"] {
             let spot = try spot(toml)
 
             XCTAssertEqual(spot.showsInSheet, true, toml)
@@ -104,7 +105,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASearchThatListsShowsItsListInASheetOnlyWithNoPanelOpenAndNoEvery() throws {
-        for toml in ["[on]\nsearch = true\n\"panel.open\" = true", "[on]\nsearch = true\nevery = 60"] {
+        for toml in ["places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "places = ['grid', 'search']\n[on]\nevery = 60"] {
             let spot = try spot(toml)
 
             XCTAssertFalse(spot.showsOfferedItems, toml)

@@ -22,6 +22,9 @@ public protocol RunningApp: Sendable {
     func gridSpots() async -> [ArrangedSpot]
     func pin(_ id: String) async -> GridPin
     func putOnTop(_ id: String) async -> GridTop
+    func searchSources() async -> [SearchSource]
+    func orderSearch(_ ids: [String]) async -> [SearchSource]
+    func setSearch(_ isOn: Bool, of id: String) async
     func openStore(_ id: String?, search: String?) async -> Bool
     func reveal(_ id: String) async -> Bool
     func playground(_ file: URL?) async
@@ -65,6 +68,16 @@ extension RunningApp {
     public func putOnTop(_ id: String) async -> GridTop {
         .unknown
     }
+
+    public func searchSources() async -> [SearchSource] {
+        []
+    }
+
+    public func orderSearch(_ ids: [String]) async -> [SearchSource] {
+        []
+    }
+
+    public func setSearch(_ isOn: Bool, of id: String) async {}
     public func grant(_ id: String?, needs: [MacAccess]) async -> Bool {
         false
     }

@@ -52,7 +52,8 @@ public struct SpotFile: Equatable, Sendable {
         guard order == nil || manifest.triggers.search != nil else {
             throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
         }
-        let triggers = manifest.triggers.answering(order)
+        let places = Set((manifest.places ?? [SpotPlace.grid.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
+        let triggers = manifest.triggers.answering(order, places: places)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
@@ -82,7 +83,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
         }
         let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || triggers.lists)
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,
@@ -94,7 +95,7 @@ public struct SpotFile: Equatable, Sendable {
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
-            isOnGrid: isFound && commands.isEmpty && triggers.every == nil,
+            isOnGrid: isFound && places.contains(.grid),
             commands: isDraft ? [] : commands,
             offeredActions: isDraft ? [] : offeredActions,
             settings: manifest.settings,
@@ -112,7 +113,16 @@ public struct SpotFile: Equatable, Sendable {
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.isDraft = isDraft
+        command.places = places
+        command.manifestNotes = Self.manifestNotes(of: manifest)
         self.init(id: id, spots: [command])
+    }
+
+    private static func manifestNotes(of manifest: Manifest) -> [String] {
+        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }.joined(separator: " and ")
+        return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.key == word } }.map {
+            "places takes \(authored), so Openspot leaves out \"\($0)\". The person chooses it in Settings."
+        }
     }
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
