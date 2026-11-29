@@ -3,6 +3,7 @@ import Foundation
 public enum PointerTarget: Sendable {
     case grid(CGPoint?)
     case item(SpotItem)
+    case floatItem(String, SpotItem)
     case menuRow(Int)
 }
 
@@ -22,6 +23,9 @@ extension SpotsModel {
             case .item(let item):
                 guard !menuOwnsPointer else { return }
                 openSheet?.list.select(run: item.run)
+            case .floatItem(let id, let item):
+                guard runs.floating.contains(id) else { return }
+                sheets[id]?.list.select(run: item.run)
             }
         }
     }

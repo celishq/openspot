@@ -29,6 +29,13 @@ public struct ScreenPlace: Sendable {
         return CGPoint(x: x.rounded(.down), y: y.rounded(.down))
     }
 
+    public func origin(ofDropdown size: CGSize, under item: CGRect) -> CGPoint? {
+        guard let area = (screens.first { $0.frame.intersects(item) } ?? screens.first)?.area else { return nil }
+        let x = min(max(item.minX, area.minX), area.maxX - size.width)
+        let y = max(area.maxY - SpotTokens.dropdownGap - size.height, area.minY)
+        return CGPoint(x: x.rounded(.down), y: y.rounded(.down))
+    }
+
     public func origin(ofToast size: CGSize, inset: CGFloat, under item: CGRect?, window: CGRect?, pointer: CGPoint) -> CGPoint? {
         guard let anchor = toastAnchor(inset: inset, under: item, window: window, pointer: pointer) else { return nil }
         let x = item == nil ? anchor.midX - size.width / 2 : min(max(anchor.midX - size.width / 2, anchor.area.minX), anchor.area.maxX - size.width)

@@ -244,6 +244,6 @@ extension SpotsModel {
 
     public func openFromMenuBar(_ id: String) {
         if isShown { host.dismiss() }
-        float(id)
+        float(id, isHung: true)
     }
 }

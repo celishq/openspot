@@ -15,9 +15,13 @@ final class SpotMenuBar: NSObject {
         update()
     }
 
+    func frame(of id: String) -> NSRect? {
+        shown[id]?.item.button?.window?.frame
+    }
+
     private func update() {
-        let (marks, running) = withObservationTracking {
-            (model.menuBarMarks, model.runningSummary)
+        let (marks, running, open) = withObservationTracking {
+            (model.menuBarMarks, model.runningSummary, model.runs.floating)
         } onChange: { [weak self] in
             Task { @MainActor in self?.update() }
         }
@@ -26,6 +30,7 @@ final class SpotMenuBar: NSObject {
         }
         for (id, mark) in marks {
             if let item = shown[id] { item.draw(mark) } else { shown[id] = makeItem(id: id, mark: mark) }
+            shown[id]?.item.button?.highlight(open.contains(id))
         }
         openspotItem.show(running: running)
     }
