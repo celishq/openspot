@@ -38,12 +38,12 @@ extension SpotTokens {
     public static let toastKeySpace: CGFloat = 2
 
     public static let attachmentCard: CGFloat = 28
-    public static var attachmentCardRadius: CGFloat { min(attachmentCard * 0.25 * cardRadius / builtIn.radius.card, attachmentCard / 2) }
+    public static var attachmentCardRadius: CGFloat { attachmentIconRadius + attachmentInset }
     public static let attachmentInset: CGFloat = 1.5
     public static var attachmentIcon: CGFloat { attachmentCard - 2 * attachmentInset }
-    public static var attachmentIconRadius: CGFloat { min(attachmentIcon * 0.224 * cardRadius / builtIn.radius.card, attachmentIcon / 2) }
+    public static var attachmentIconRadius: CGFloat { attachmentIcon * IconBody.corner }
     public static var attachmentSymbol: CGFloat { attachmentIcon * 0.5 }
-    public static let attachmentBorder: CGFloat = 1
+    public static let attachmentBorder: CGFloat = 0.5
     public static var attachmentStep: CGFloat { attachmentCard * 0.25 }
     public static let attachmentShrink: CGFloat = 0.1
     public static let attachmentQuietIcon: CGFloat = 20

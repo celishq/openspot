@@ -99,7 +99,7 @@ private struct ChoiceDrawing: View {
         let chosen = options.first { $0.id == value } ?? options.first
         return HStack(spacing: SpotTokens.partLineGap) {
             if let icon = chosen?.icon {
-                SpotAttachmentCard(look: AttachmentChip.Look(icon))
+                SpotAttachmentCard(look: AttachmentChip.Look(icon), scale: SpotTokens.choiceCardScale)
                     .scaleEffect(SpotTokens.choiceCardScale)
                     .frame(width: SpotTokens.choiceCard, height: SpotTokens.choiceCard)
             }
