@@ -47,8 +47,8 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func open(_ id: String) async -> Bool {
-        await model.open(id)
+    func open(_ id: String, query: String?) async -> Bool {
+        await model.open(FlowSheet(spot: id, query: query))
     }
 
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool {

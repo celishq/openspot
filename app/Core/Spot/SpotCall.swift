@@ -11,7 +11,7 @@ public enum SpotCall: NounCall {
     case add(String?, isConfirmed: Bool)
     case remove(String)
     case allow(String, use: String)
-    case open(String)
+    case open(String, query: String?)
     case push(String, route: String?, title: String?, replace: Bool)
     case pop(String, all: Bool)
     case choose(String)
@@ -61,9 +61,9 @@ public enum SpotCall: NounCall {
             return Self.allow(fit.rest[0], use: fit.rest[1])
         },
         CommandVerb("remove", "<id>", "Moves a spot that spot add or store get added to the Trash, and drops it from spots.lock. Its data stays.", rule: CallRule(use: .spots, used: "removed a spot", inShow: .changes(folder))) { $0.one.map(Self.remove) },
-        CommandVerb("open", "<id> [--select]", "Opens the panel on a spot, as a new flow, or its window. --select only selects its card on the grid.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { words in
+        CommandVerb("open", "<id> [--select] [--query <text>]", "Opens the panel on a spot, as a new flow, or its window. --select only selects its card on the grid. --query types the text in the field of its sheet, in place of the `query` of its spot.toml.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
-            return fit.has("--select") ? Self.show(fit.rest[0]) : Self.open(fit.rest[0])
+            return fit.has("--select") ? Self.show(fit.rest[0]) : Self.open(fit.rest[0], query: fit.value("--query"))
         },
         CommandVerb("push", "<id> [page] [--replace] [--title <words>]", "Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows.", rule: CallRule(inShow: .changes(panel))) { $0.fit.flatMap(push) },
         CommandVerb("pop", "<id> [--all]", "Goes back one sheet of a spot that shows, or to its first sheet.", rule: CallRule(inShow: .changes("moves the panel"))) { words in
@@ -109,7 +109,7 @@ public enum SpotCall: NounCall {
         case .add(nil, let isConfirmed): spots.restore(isConfirmed: isConfirmed)
         case .remove(let id): spots.remove(id)
         case .allow(let id, let use): spots.allow(use, for: id)
-        case .open(let id): spots.open(id)
+        case .open(let id, let query): spots.open(id, query: query)
         case .push(let id, let route, let title, let replace): spots.push(id, route: route, title: title, replace: replace)
         case .pop(let id, let all): spots.pop(id, all: all)
         case .choose(let id): spots.choose(for: id)

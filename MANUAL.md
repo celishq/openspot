@@ -189,8 +189,9 @@ browser that Openspot already reads changes its family.
 
 ## Find what you copied
 
-Type `/timeline`, or search for Timeline, and press Return. It lists what you copied, newest first, under a heading
-for each day. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
+Type `/timeline`, or search for Timeline or Clipboard History, and press Return. It opens with `spot:clipboard` typed,
+so it lists what you copied, newest first, under a heading for each day. Delete the word to see every entry, or search
+for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
 entry by its words, the best match first inside each day.
 
 | Word                         | Keeps                                                          |

@@ -77,8 +77,8 @@ actor FakeRunningApp: RunningApp {
         opened.append((["settings"] + (place.map { ["at", $0.place] } ?? [])).joined(separator: " "))
     }
 
-    func open(_ id: String) -> Bool {
-        opened.append("open \(id)")
+    func open(_ id: String, query: String?) -> Bool {
+        opened.append((["open", id] + (query.map { ["query", $0] } ?? [])).joined(separator: " "))
         return id != "gone"
     }
 

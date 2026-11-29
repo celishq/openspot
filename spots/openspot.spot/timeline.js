@@ -133,7 +133,9 @@ function list(text, count, after) {
   }
   if (!last && after) return ""
   if (!last) {
-    blocks.push(text.trim() ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=copy\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=copy\nhides=forget")
+    const words = text.trim().split(/\s+/).filter((word) => word !== "")
+    const copies = words.length === 1 && words[0] === "spot:clipboard"
+    blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=copy\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=copy\nhides=forget")
   }
   return blocks.join("\n\n") + "\n"
 }
@@ -166,6 +168,12 @@ export default {
   },
   command() {
     run(["spot", "open", "openspot/timeline"])
+  },
+  copies() {
+    run(["spot", "open", "openspot/timeline", "--query", "spot:clipboard "])
+  },
+  sessions() {
+    run(["spot", "open", "openspot/timeline", "--query", "is:session "])
   },
   press(input) {
     if (!input.item || input.item === "empty") return

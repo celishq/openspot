@@ -185,6 +185,9 @@
         "places" : {
           "$ref" : "#/$defs/texts"
         },
+        "query" : {
+          "$ref" : "#/$defs/texts"
+        },
         "settings" : {
           "additionalProperties" : {
             "anyOf" : [
@@ -339,6 +342,9 @@
       "$ref" : "#/$defs/texts"
     },
     "places" : {
+      "$ref" : "#/$defs/texts"
+    },
+    "query" : {
       "$ref" : "#/$defs/texts"
     },
     "scripts" : {

@@ -118,7 +118,7 @@ extension SpotsModel {
         }
         if place(ofSheet: id) == .window { return openWindow(id) }
         if openSheetID == nil { endFlow() }
-        let page = FlowSheet(spot: id, title: title, source: source, query: query)
+        let page = FlowSheet(spot: id, title: title, source: source, query: query ?? sheets[id]?.spot.query)
         flow.push(page.kept)
         sheets[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)

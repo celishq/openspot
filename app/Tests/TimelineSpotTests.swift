@@ -323,6 +323,21 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["spot open openspot/timeline"])
     }
 
+    func testTheSheetOpensOnTheCopiesAndItsShortcutsOpenTheCopiesOrTheSessions() async throws {
+        try await timeline.perform("copies", input: "input.name=copies\n", timeout: 60)
+        try await timeline.perform("sessions", input: "input.name=sessions\n", timeout: 60)
+
+        XCTAssertEqual(try timeline.query, "spot:clipboard ")
+        XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Clipboard History", "Recent Sessions"])
+        XCTAssertEqual(effects, ["spot open openspot/timeline --query spot:clipboard ", "spot open openspot/timeline --query is:session "])
+    }
+
+    func testNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
+        let rows = try await timeline.answer("sheet.text", input: "input.value=spot:clipboard \n", timeout: 60).items
+
+        XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
+    }
+
     private var finder: Spot {
         get throws {
             try spot("timeline-search")

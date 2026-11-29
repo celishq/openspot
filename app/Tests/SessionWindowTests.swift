@@ -134,6 +134,23 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
+    func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
+        try script("kept", toml: "title = 'Kept'\nquery = 'spot:kept '", "printf 'item=k\\ntitle=Kept\\n'")
+        await model.reload()
+
+        model.pushFirst("kept", moving: true)
+        try await wait("the words of kept") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "spot:kept " }
+        XCTAssertNil(model.flow.current?.query)
+        model.closeSheet(moving: false)
+        let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        try await wait("the words of the opener") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "is:session " }
+        XCTAssertNil(model.flow.current?.query)
+    }
+
     func testTimeOnTheGridAfterAQuickLookDoesNotKeepIt() async throws {
         try await visit("other", for: 0.5)
         clock.advance(by: 3)
