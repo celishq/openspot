@@ -211,10 +211,10 @@ enum TimelineCall: NounCall {
             at = time
         }
         let isOver = peek.map(\.text).joined(separator: "\n").utf8.count > Timeline.peekLimit
-        var draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek)
-        draft.tags = fields.filter { $0.key == "tag" && !$0.value.isEmpty }.map(\.value)
+        let tags = fields.filter { $0.key == "tag" && !$0.value.isEmpty }.map(\.value)
+        let draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek, tags: tags)
         let timeline = runs.timeline
-        return { [draft] in
+        return {
             do {
                 guard let entry = try timeline.add(draft, of: spot, at: runs.clock.now()) else { return CommandAnswer() }
                 await runs.timelineChanged(spot, by: spot)

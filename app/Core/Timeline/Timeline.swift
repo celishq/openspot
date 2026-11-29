@@ -27,9 +27,9 @@ final class Timeline: Sendable {
         var at: Date?
         var peek: [TextBlock]
         var session: SessionPlace?
-        var tags: [String] = []
+        var tags: [String]
 
-        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
+        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
             self.kind = kind
             self.values = values
             self.title = title
@@ -39,6 +39,7 @@ final class Timeline: Sendable {
             self.key = key
             self.at = at
             self.peek = peek
+            self.tags = tags
         }
     }
 

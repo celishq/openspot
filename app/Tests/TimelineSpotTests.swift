@@ -196,8 +196,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testAFailureOffersAPromptAndAnEditOfItsSpotInItsMenu() async throws {
-        var draft = Timeline.Draft(kind: .text, values: ["== log"], title: "Broken failed", detail: "boom")
-        draft.tags = [Timeline.failureTag]
+        let draft = Timeline.Draft(kind: .text, values: ["== log"], title: "Broken failed", detail: "boom", tags: [Timeline.failureTag])
         _ = try runs.timeline.add(draft, of: "broken", at: Date())
 
         let rows = try await timeline.answer("sheet.text", input: "input.value=tag:failure\n", timeout: 60).items
