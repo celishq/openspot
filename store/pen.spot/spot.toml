@@ -4,7 +4,6 @@ detail = "Draw on screen"
 keywords = ["draw", "annotate", "marker", "arrow", "pencil", "малювати", "олівець"]
 stay = true
 source = ["pen"]
-places = ["grid"]
 
 [actions.draw]
 title = "Draw on screen"
