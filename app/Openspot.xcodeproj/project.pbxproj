@@ -420,6 +420,7 @@
 		4D940352DBDCC42ACAEF9FB9 /* TreeFaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE5363A94099011F3E6C060 /* TreeFaultsTests.swift */; };
 		4DB14830B2C4E74115345D08 /* SpotError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194BDDAD52B0F99E5D6B6E8C /* SpotError.swift */; };
 		4E1BDD65B8DE8210481FD167 /* SpotPictureStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADC4FD7AC364262BE195233 /* SpotPictureStage.swift */; };
+		4E5D5DCB17382A41D9F37EC5 /* StoreKindRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FF486537C71ED736B18BA9 /* StoreKindRow.swift */; };
 		4E63DA9F8B28EE13F01200CB /* SpotCaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13DA4B7598F409F71A60CDC /* SpotCaller.swift */; };
 		4EBFA3E28CB0E771B19C07E2 /* TerminalRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA18669F2527198666078FB /* TerminalRunTests.swift */; };
 		4EFD895CB1523024C651C999 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E9511EC72CC86D75BD73C2 /* Session.swift */; };
@@ -1565,6 +1566,7 @@
 		179000F5AB4426E266BF0289 /* SwiftBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftBuild.swift; sourceTree = "<group>"; };
 		1797EEA72C24C943F18F16DD /* BoxLayout+Pins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoxLayout+Pins.swift"; sourceTree = "<group>"; };
 		17F7A0C925D690B8DF7148EB /* PointerShakeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointerShakeTests.swift; sourceTree = "<group>"; };
+		17FF486537C71ED736B18BA9 /* StoreKindRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKindRow.swift; sourceTree = "<group>"; };
 		184577783B1603847F0B9EA2 /* CardDropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDropTests.swift; sourceTree = "<group>"; };
 		1919B0584B61BB42611A8317 /* SettingsFolderTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFolderTable.swift; sourceTree = "<group>"; };
 		1943D0E3FC7A49FD2B53D50D /* SessionCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCall.swift; sourceTree = "<group>"; };
@@ -3457,6 +3459,7 @@
 				70BE2FE5AA411C9A643BE99D /* StoreDrag.swift */,
 				4ACBCB8AC9884C48524D9FDF /* StoreFact.swift */,
 				59D7C6B8E5DF5BFAB7C21432 /* StoreFolderForm.swift */,
+				17FF486537C71ED736B18BA9 /* StoreKindRow.swift */,
 				8838941D12F973C09562FD8D /* StoreLinkForm.swift */,
 				B094626CB6559D822CB2C5C5 /* StorePreviewUnit.swift */,
 				87636AAEF05D5CE0D1A082DF /* StoreReadmeView.swift */,
@@ -6366,6 +6369,7 @@
 				B2247CDAA67427616F86D796 /* StoreDrag.swift in Sources */,
 				EA30040FB79A76F0A39E0C99 /* StoreFact.swift in Sources */,
 				F947F390592F80DBB7C10A19 /* StoreFolderForm.swift in Sources */,
+				4E5D5DCB17382A41D9F37EC5 /* StoreKindRow.swift in Sources */,
 				9FA384B7F2BE41EF4199A960 /* StoreLinkForm.swift in Sources */,
 				098BFBC487E329F49EB43C31 /* StorePreviewUnit.swift in Sources */,
 				027B979EBA7A9F1E4183B35C /* StoreReadmeView.swift in Sources */,

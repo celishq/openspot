@@ -26,8 +26,7 @@ struct StoreAddSheet: View {
         StoreSheet(title: "Add a store", line: "Where do its spots come from? Openspot lists them beside your own.") {
             VStack(alignment: .leading, spacing: SpotTokens.settingsRowGap) {
                 ForEach(StoreAddKind.allCases, id: \.self) { kind in
-                    Button { self.kind = kind } label: { row(kind) }
-                        .buttonStyle(.plain)
+                    StoreKindRow(kind: kind) { self.kind = kind }
                 }
             }
         } buttons: {
@@ -35,20 +34,5 @@ struct StoreAddSheet: View {
             Button("Cancel") { isShown = false }
                 .keyboardShortcut(.cancelAction)
         }
-    }
-
-    private func row(_ kind: StoreAddKind) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
-            SettingsTile(symbol: kind.symbol, color: SpotTheme.store(kind), side: SpotTokens.settingsSectionTile)
-            VStack(alignment: .leading) {
-                Text(kind.title)
-                Text(kind.detail)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
     }
 }

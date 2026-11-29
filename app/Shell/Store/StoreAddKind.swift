@@ -1,3 +1,5 @@
+import SwiftUI
+
 enum StoreAddKind: CaseIterable {
     case folder
     case github
@@ -11,15 +13,15 @@ enum StoreAddKind: CaseIterable {
 
     var detail: String {
         switch self {
-        case .folder: "A folder of .spot folders, such as one a friend shares with you"
-        case .github: "A link to a public repository, or to a folder of it"
+        case .folder: "A folder of .spot folders"
+        case .github: "A public repository, or a folder in it"
         }
     }
 
-    var symbol: String {
+    var mark: Image {
         switch self {
-        case .folder: "folder"
-        case .github: "globe"
+        case .folder: Image(systemName: "folder")
+        case .github: Image("GitHubMark")
         }
     }
 }

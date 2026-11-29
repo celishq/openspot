@@ -36,12 +36,6 @@ extension SpotTheme {
         source.isBuiltIn ? .purple : source.link == nil ? storeFolder : storeGitHub
     }
 
-    static func store(_ kind: StoreAddKind) -> Color {
-        switch kind {
-        case .folder: storeFolder
-        case .github: storeGitHub
-        }
-    }
 
     static func settingsSpot(_ id: String) -> Color {
         settingsSpotColours[id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % settingsSpotColours.count]
