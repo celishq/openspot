@@ -31,7 +31,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public static let newRun = "openspot.new"
+    static let newRun = "openspot.new"
 
     public let title: String
     public let subtitle: String?
@@ -49,6 +49,10 @@ public struct SpotItem: Equatable, Sendable {
 
     public enum Pin: String, Sendable {
         case top, bottom
+    }
+
+    public var isNewRow: Bool {
+        run == Self.newRun
     }
 
     public var isPinned: Bool {

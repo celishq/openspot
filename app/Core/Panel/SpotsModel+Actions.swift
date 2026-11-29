@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return (entry, openSheet?.selectedItem.flatMap { $0.run == SpotItem.newRun ? nil : $0 })
+            return (entry, openSheet?.targetItem)
         }
         guard content != .attachment, let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return (list, item) }

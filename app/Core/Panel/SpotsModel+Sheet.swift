@@ -352,7 +352,7 @@ extension SpotsModel {
 
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
         asOnePress {
-            if action == nil, item.run == SpotItem.newRun, let new = entry.spot.newAction {
+            if action == nil, item.isNewRow, let new = entry.spot.newAction {
                 return run(new, on: (entry, nil), in: place)
             }
             if action == nil, case .session(let session)? = item.move {

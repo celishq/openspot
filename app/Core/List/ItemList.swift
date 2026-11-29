@@ -32,7 +32,7 @@ public struct ItemList: Equatable, Sendable {
     private var narrowings: [Narrowing] = []
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
-    private var lead: SpotItem?
+    private var newRow: SpotItem?
 
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
@@ -59,7 +59,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func findsSameRows(as other: ItemList) -> Bool {
-        all == other.all && recent == other.recent && search == other.search && lead == other.lead
+        all == other.all && recent == other.recent && search == other.search && newRow == other.newRow
     }
 
     public var lineCount: Int {
@@ -161,10 +161,10 @@ public struct ItemList: Equatable, Sendable {
         if !isWaiting { landedSearches += 1 }
     }
 
-    public mutating func take(lead: SpotItem?) {
-        guard lead != self.lead else { return }
-        let rows = shown.filter { $0.run != self.lead?.run }
-        self.lead = lead
+    public mutating func take(newRow: SpotItem?) {
+        guard newRow != self.newRow else { return }
+        let rows = shown.filter { !$0.isNewRow }
+        self.newRow = newRow
         show(Shown(items: rows, hasFiles: hasFiles))
     }
 
@@ -412,7 +412,7 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func show(_ rows: Shown) {
         shown = rows.items
-        if let lead, query.isEmpty { shown.insert(lead, at: min(pinnedAbove.count, shown.count)) }
+        if let newRow, query.isEmpty { shown.insert(newRow, at: min(pinnedAbove.count, shown.count)) }
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = pinnedAbove.count
         bottomCount = pinnedBelow.count

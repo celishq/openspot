@@ -51,7 +51,7 @@ extension SpotsModel {
 
     private func floatRows(of sheet: SpotRun, _ id: String) -> [KeyRow] {
         let selected = sheet.selectedItem
-        let item = selected.flatMap { $0.run == SpotItem.newRun ? nil : $0 }
+        let item = sheet.targetItem
         let entry = card(id: id)
         let move = { (step: Int) -> @MainActor (ActionKey) -> Bool? in
             { _ in
