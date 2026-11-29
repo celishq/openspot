@@ -160,7 +160,7 @@ extension SpotsModel {
     private func hand(_ value: AttachmentValue, to id: String, by offer: ChipAction) {
         leaveAttachment()
         if offer.keepsPanel {
-            sheets[id]?.subject = value
+            sheets[id]?.take(subject: value)
             presentSheet(of: id) { showPanel() }
             return
         }

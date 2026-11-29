@@ -215,7 +215,7 @@ public final class SpotRuns {
 
     func didClose(_ sheet: SpotRun) {
         if openID == sheet.spot.id { openID = nil }
-        sheet.subject = nil
+        sheet.take(subject: nil)
         let id = sheet.spot.id
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
