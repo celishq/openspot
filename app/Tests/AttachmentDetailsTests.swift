@@ -13,6 +13,17 @@ final class AttachmentDetailsTests: XCTestCase {
         XCTAssertEqual(node("caption", of: AttachmentDetails(state: chip))?.title, "Reading…")
     }
 
+    @MainActor
+    func testALongFailureWrapsToTwoLinesAndTheRoomGrowsToHoldThem() {
+        let long = "Openspot can't read the selected text. Allow it in Openspot's settings."
+        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(long)))
+        let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed("No answer")))
+
+        XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, 2)
+        XCTAssertGreaterThan(SpotsModel.room(of: failed), SpotsModel.room(of: short))
+        XCTAssertEqual(SpotsModel.room(of: short), SpotTokens.detailsHeight(lines: 0))
+    }
+
     func testALinkShowsItsTitleUnderItsHost() {
         let details = AttachmentDetails(AttachmentValue(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
 

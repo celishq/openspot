@@ -14,6 +14,7 @@ public struct AttachmentDetails: Hashable, Sendable {
     let blocks: [TextBlock]
     public let tree: ViewTree
     public let lines: Int
+    public var captionLines = 1
     public let label: String
 
     public init(_ value: AttachmentValue) {
@@ -55,7 +56,8 @@ public struct AttachmentDetails: Hashable, Sendable {
 
     private init(caption: String, symbol: String) {
         label = caption
-        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil)
+        captionLines = SpotTokens.detailsCaptionLines(of: caption)
+        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, captionClass: "line-clamp-\(SpotTokens.detailsLineLimit)")
         tree = Self.tree(of: blocks).tree
         lines = 0
     }
@@ -83,14 +85,14 @@ public struct AttachmentDetails: Hashable, Sendable {
         return audioKinds.contains((path as NSString).pathExtension.lowercased()) ? audioSymbol : path
     }
 
-    private static func blocks(text: String, caption: String, symbol: String, picture: String?) -> [TextBlock] {
+    private static func blocks(text: String, caption: String, symbol: String, picture: String?, captionClass: String = "truncate") -> [TextBlock] {
         func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
             TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
         }
         var blocks = [block("frame", "", [("class", "flex-row items-start gap-2")])]
         if let picture { blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-8 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
         blocks.append(block("box", "lines", [("class", "flex-col grow")]))
-        blocks.append(block("text", "caption", [("title", caption), ("icon", symbol), ("class", "font-detail text-secondary truncate"), ("parent", "lines")]))
+        blocks.append(block("text", "caption", [("title", caption), ("icon", symbol), ("class", "font-detail text-secondary \(captionClass)"), ("parent", "lines")]))
         if !text.isEmpty { blocks.append(block("text", "words", [("title", text), ("class", "line-clamp-2"), ("parent", "lines")])) }
         return blocks
     }

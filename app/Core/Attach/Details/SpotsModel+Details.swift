@@ -8,7 +8,7 @@ extension SpotsModel {
     }
 
     static func room(of details: AttachmentDetails?) -> CGFloat {
-        details.map { SpotTokens.detailsHeight(lines: $0.lines) } ?? 0
+        details.map { SpotTokens.detailsHeight(lines: $0.lines, captionLines: $0.captionLines) } ?? 0
     }
 
     func detailsMotion(to shown: AttachmentDetails?, else motion: PanelMotion?) -> PanelMotion? {
