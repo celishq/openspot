@@ -108,50 +108,17 @@ enum TimelineCall: NounCall {
                 guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
                 return await Self.add(fields, of: spot, to: runs, peek: Self.peek(in: blocks.dropFirst()))()
             }
-        case .list(let other, let all, var query):
-            let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
-            query.spots = spots
-            let reader = caller?.id
-            return { [query] in
-                if let reader { timeline.note(reader: reader, of: spots) }
-                let now = runs.clock.now()
-                let searched: Timeline.Query
-                do throws(TimelineSearch.Fault) {
-                    searched = try TimelineSearch(text: query.text ?? "").query(from: query, at: now)
-                } catch {
-                    return CommandAnswer(errors: error.message + "\n", code: 2)
-                }
+        case .list(let other, let all, let query):
+            return Self.read(query, spot: other, all: all, caller: caller, runs: runs) { searched, now in
                 guard let entries = timeline.list(searched, at: now) else {
                     return CommandAnswer(errors: "The timeline has no entry `\(query.after ?? "")` to list after. Start again with no --after.\n", code: 1)
                 }
-                return CommandAnswer(output: entries.map { entry in
-                    let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
-                    return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
-                }.joined(separator: "\n"))
+                return CommandAnswer(output: entries.map(Self.printed).joined(separator: "\n"))
             }
-        case .groups(let other, let all, var query, let older, let each):
-            let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
-            query.spots = spots
-            let reader = caller?.id
-            return { [query] in
-                if let reader { timeline.note(reader: reader, of: spots) }
-                let now = runs.clock.now()
-                var searched: Timeline.Query
-                do throws(TimelineSearch.Fault) {
-                    searched = try TimelineSearch(text: query.text ?? "").query(from: query, at: now)
-                } catch {
-                    return CommandAnswer(errors: error.message + "\n", code: 2)
-                }
-                let end = now.addingTimeInterval(-older)
-                let span = searched.span ?? DateInterval(start: .distantPast, end: end)
-                searched.span = span.intersection(with: DateInterval(start: .distantPast, end: end)) ?? DateInterval(start: end, duration: 0)
-                let groups = TimelineGroup.groups(of: timeline.list(searched, at: now) ?? [], at: now, each: each)
-                return CommandAnswer(output: groups.map { group in
-                    ([group.block] + group.entries.map { entry in
-                        let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
-                        return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
-                    }).joined(separator: "\n")
-                }.joined(separator: "\n"))
+        case .groups(let other, let all, let query, let older, let each):
+            return Self.read(query, spot: other, all: all, caller: caller, runs: runs) { searched, now in
+                let groups = timeline.groups(searched, before: now.addingTimeInterval(-older), each: each, at: now)
+                return CommandAnswer(output: groups.map { ([$0.block] + $0.entries.map(Self.printed)).joined(separator: "\n") }.joined(separator: "\n"))
             }
         case .keep(let text):
             guard let days = Int(text), days > 0 else {
@@ -199,6 +166,28 @@ enum TimelineCall: NounCall {
                 return CommandAnswer()
             }
         }
+    }
+
+    private static func read(_ base: Timeline.Query, spot other: String?, all: Bool, caller: Spot?, runs: SpotRuns, _ answer: @escaping @Sendable (Timeline.Query, Date) -> CommandAnswer) -> CommandAPI.Work {
+        let timeline = runs.timeline
+        let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
+        var query = base
+        query.spots = spots
+        let reader = caller?.id
+        return { [query] in
+            if let reader { timeline.note(reader: reader, of: spots) }
+            let now = runs.clock.now()
+            do throws(TimelineSearch.Fault) {
+                return answer(try TimelineSearch(text: query.text ?? "").query(from: query, at: now), now)
+            } catch {
+                return CommandAnswer(errors: error.message + "\n", code: 2)
+            }
+        }
+    }
+
+    private static func printed(_ entry: TimelineEntry) -> String {
+        let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
     }
 
     private static func reaches(_ spot: String, from caller: Spot?) -> Bool {
