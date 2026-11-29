@@ -48,7 +48,7 @@ extension SpotsModel {
 
     func spoilCommand(by key: ActionKey) {
         guard key.isCommand, command != .up else { return }
-        command = .spoiled
+        if command != .spoiled { command = .spoiled }
         guard editing == .held else { return }
         if gesture != nil { dropGesture() }
         endEditing(moving: false)

@@ -312,6 +312,16 @@ extension SpotsModel {
         runItem(item)
     }
 
+    public var showsHotkeys: Bool {
+        command == .held && mode == .sheet
+    }
+
+    func runNumbered(_ key: ActionKey) -> Bool? {
+        guard key.isCommand, !key.isShift, !isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
+        runItem(item)
+        return true
+    }
+
     public var createAction: CommandAction? {
         guard let list = openItems, !list.query.isEmpty, list.shown.isEmpty, list.search == .local, let spot = openEntry?.spot else { return nil }
         return spot.frameActions.first { $0.scope == .spot && (try? spot.action($0.callName))?.textInput != nil }
