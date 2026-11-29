@@ -1,4 +1,3 @@
-import CoreImage
 import OpenspotCore
 import SwiftUI
 
@@ -7,6 +6,7 @@ struct SheetPicture: View {
     var fits = false
     @State private var followed: (from: SpotPictureStore.Key, changed: Double?)?
     @State private var loaded: (key: SpotPictureStore.Key, image: CGImage)?
+    @State private var softened: (key: SpotPictureStore.Key, fitted: (image: CGImage, backdrop: CGImage))?
     @State private var moving: (key: SpotPictureStore.Key, frames: PictureFrames)?
     @Environment(\.spotIsHeld) private var isHeld
     @Environment(\.spotIsShown) private var isShown
@@ -23,12 +23,10 @@ struct SheetPicture: View {
             .overlay {
                 if PictureFrames.moves(key.path), let frames = SpotPictureStore.shared.cachedFrames(key) ?? (moving?.key == key ? moving?.frames : nil) {
                     SpotMovingPicture(frames: frames, gravity: fits ? .resizeAspect : .resizeAspectFill, isPlaying: place.plays(isShown: isShown, moves: moves) && !isHeld)
-                } else if let image = SpotPictureStore.shared.cached(key) ?? (loaded?.key == key ? loaded?.image : nil) {
-                    if fits {
-                        FittedPicture(image: image)
-                    } else {
-                        Image(decorative: image, scale: SpotTokens.pictureScale).resizable().scaledToFill()
-                    }
+                } else if fits, let fitted = SpotPictureStore.shared.cachedFitted(key) ?? (softened?.key == key ? softened?.fitted : nil) {
+                    FittedPicture(image: fitted.image, backdrop: fitted.backdrop)
+                } else if !fits, let image = SpotPictureStore.shared.cached(key) ?? (loaded?.key == key ? loaded?.image : nil) {
+                    Image(decorative: image, scale: SpotTokens.pictureScale).resizable().scaledToFill()
                 } else {
                     SpotTheme.ink.opacity(SpotTheme.fill)
                 }
@@ -37,7 +35,9 @@ struct SheetPicture: View {
                 guard !isHeld else { return }
                 if PictureFrames.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
                     moving = (key, frames)
-                } else if let image = await SpotPictureStore.shared.image(key) {
+                } else if fits, let fitted = await SpotPictureStore.shared.fitted(key) {
+                    softened = (key, fitted)
+                } else if !fits, let image = await SpotPictureStore.shared.image(key) {
                     loaded = (key, image)
                 }
             }
@@ -50,28 +50,12 @@ struct SheetPicture: View {
 
 private struct FittedPicture: View {
     let image: CGImage
-    @State private var backdrop: CGImage?
+    let backdrop: CGImage
 
     var body: some View {
-        let picture = Image(decorative: image, scale: SpotTokens.pictureScale).resizable()
         Color.clear
-            .overlay {
-                if let backdrop {
-                    Image(decorative: backdrop, scale: 1).resizable().scaledToFill().opacity(SpotTokens.peekBackdropStrength)
-                }
-            }
+            .overlay { Image(decorative: backdrop, scale: 1).resizable().scaledToFill().opacity(SpotTokens.peekBackdropStrength) }
             .clipped()
-            .overlay { picture.scaledToFit() }
-            .task(id: ObjectIdentifier(image)) { [image] in
-                backdrop = await Task.detached(priority: .userInitiated) { Self.softened(image) }.value
-            }
-    }
-
-    nonisolated private static func softened(_ image: CGImage) -> CGImage? {
-        let input = CIImage(cgImage: image)
-        let scale = SpotTokens.peekBackdropSide / CGFloat(max(image.width, image.height, 1))
-        let small = input.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        let soft = small.clampedToExtent().applyingGaussianBlur(sigma: SpotTokens.peekBackdropBlur).cropped(to: small.extent)
-        return CIContext(options: [.cacheIntermediates: false]).createCGImage(soft, from: soft.extent)
+            .overlay { Image(decorative: image, scale: SpotTokens.pictureScale).resizable().scaledToFit() }
     }
 }
