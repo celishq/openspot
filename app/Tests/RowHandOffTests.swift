@@ -91,4 +91,39 @@ final class RowHandOffTests: AttachmentCase {
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops").first, "input.text=the start and the rest")
     }
+    private func menuOnTheRow() throws -> [String] {
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openMenu(on: SpotsModel.Target(entry: entry, item: model.openItems?.selectedItem))
+        return model.menu?.shown.map(\.title) ?? []
+    }
+
+    func testCommandKOnARowListsTheActionsThatTakeItsTypeAfterItsOwnActs() async throws {
+        try taker(takes: "'url'")
+        try taker("words", takes: "'text'")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+
+        let titles = try menuOnTheRow()
+
+        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+        XCTAssertFalse(titles.contains("words"))
+    }
+
+    func testAnActionOfTheMenuOnARowHandsItTheRowsValue() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+        _ = try menuOnTheRow()
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "keep" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the hand-off") { self.log("keep-drops").count == 2 }
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
+    }
+
+    func testCommandKOnARowNoSpotTakesListsNoActionOfAnotherSpot() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\\ntitle=Note\\ntext=words\\n")
+
+        XCTAssertFalse(try menuOnTheRow().contains("keep"))
+    }
 }

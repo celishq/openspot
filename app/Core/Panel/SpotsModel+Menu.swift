@@ -128,7 +128,7 @@ extension SpotsModel {
     func extras(on target: Target) -> [CommandAction] {
         if openSheetID != nil, let item = target.item {
             let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek)
+            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id)
         }
         let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
         guard openSheetID == nil, target.item == nil else { return hides }
@@ -137,6 +137,12 @@ extension SpotsModel {
         let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
         return opens + history + commands + hides
+    }
+
+    private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
+        guard let value = AttachmentValue(row: item) else { return [] }
+        indexSpots()
+        return commands.chipActions(of: value, matching: nil, limit: Self.chipActionLimit + 1).filter { $0.spot != id }.prefix(Self.chipActionLimit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

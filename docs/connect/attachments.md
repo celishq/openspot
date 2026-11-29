@@ -53,6 +53,8 @@ input.url=https://example.com/a
 input.title=Example
 ```
 
+The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts.
+
 `input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
 the action sends goes to the app in front.
 

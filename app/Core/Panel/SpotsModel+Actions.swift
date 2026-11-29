@@ -105,6 +105,9 @@ extension SpotsModel {
             return
         } else if action == .hide {
             hideSelectedRow()
+        } else if case .take(let spot, let name) = action.kind {
+            guard let item = target.item, let value = AttachmentValue(row: item), let offer = entry(spot)?.spot.chipActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
+            give(value, to: spot, by: offer) { [weak self] failure in self?.toast(.failure(failure)) }
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {

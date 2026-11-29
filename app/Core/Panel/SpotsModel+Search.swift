@@ -71,7 +71,7 @@ extension SpotsModel {
         takeFound(ask)
     }
 
-    private func indexSpots() {
+    func indexSpots() {
         guard spotListIsStale else { return }
         spotListIsStale = false
         spotListBuilds += 1

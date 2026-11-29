@@ -138,16 +138,22 @@ extension SpotsModel {
         guard let offer = entry.spot.chipActions.first(where: { $0.name == id && $0.fits(value) }) else { return }
         if offer.confirm != nil, confirming != key { return confirming = key }
         confirming = nil
-        guard !value.isWhole else { return hand(value, to: entry.spot.id, by: offer) }
+        give(value, to: entry.spot.id, by: offer, while: { [weak self] in self?.attachments.selectedChip?.source == chip.source }) { [weak self] failure in
+            self?.failAttachment(Failure(failure), of: chip.source)
+        }
+    }
+
+    func give(_ value: AttachmentValue, to id: String, by offer: ChipAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
+        guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
             let whole = await Task.detached { Result { try value.whole(from: board) } }.value
             guard let self else { return }
             asOnePress {
-                guard attachments.selectedChip?.source == chip.source else { return }
+                guard holds() else { return }
                 switch whole {
-                case .success(let whole): hand(whole, to: entry.spot.id, by: offer)
-                case .failure(let error): failAttachment(Failure((error as? SpotError)?.reason ?? error.localizedDescription), of: chip.source)
+                case .success(let whole): hand(whole, to: id, by: offer)
+                case .failure(let error): failing((error as? SpotError)?.reason ?? error.localizedDescription)
                 }
             }
         }
