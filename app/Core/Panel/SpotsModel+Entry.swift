@@ -8,6 +8,7 @@ extension SpotsModel {
             case answer
             case command
             case action
+            case fix
         }
 
         public let id: String

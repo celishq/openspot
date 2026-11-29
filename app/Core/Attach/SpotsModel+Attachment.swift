@@ -214,7 +214,7 @@ extension SpotsModel {
     func attachmentRows() -> [Entry] {
         let text = query.trimmingCharacters(in: .whitespaces)
         if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.source) {
-            return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: Self.fixRun, picture: .symbol("gearshape")), role: .action)]
+            return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: "", picture: .symbol("gearshape")), role: .fix)]
         }
         guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
@@ -224,7 +224,6 @@ extension SpotsModel {
     }
 
     static let chipActionLimit = 5
-    static let fixRun = "openspot.fix"
 
     func runChipFix() {
         guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }

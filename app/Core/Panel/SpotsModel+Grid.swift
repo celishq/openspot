@@ -111,7 +111,7 @@ extension SpotsModel {
     private func runShown(_ entry: Entry) {
         if openWaiting(entry.spot.id) { return }
         switch content {
-        case .attachment: entry.item?.run == Self.fixRun ? runChipFix() : give(to: entry)
+        case .attachment: entry.role == .fix ? runChipFix() : give(to: entry)
         case .slash: launch(entry, with: slash?.text ?? "")
         case .cards, .search: run(seen: entry)
         }
