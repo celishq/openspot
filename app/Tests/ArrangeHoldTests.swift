@@ -29,7 +29,7 @@ final class ArrangeHoldTests: PanelCase {
         holdOverTheGrid()
 
         XCTAssertTrue(model.isEditing)
-        XCTAssertEqual(model.hint, "2 of your spots are off the grid")
+        XCTAssertEqual(model.hint, "2 spots are off the grid.")
     }
 
     func testAHeldCommandOffersNoKeyInTheHint() async throws {
