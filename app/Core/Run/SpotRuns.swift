@@ -85,6 +85,8 @@ public final class SpotRuns {
     @ObservationIgnored public var api: CommandAPI?
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
+    @ObservationIgnored var keptFailures: [String: String] = [:]
+    @ObservationIgnored let failureWrites = DispatchQueue(label: "openspot.failures")
     @ObservationIgnored var frameWaits = 0
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
     @ObservationIgnored private let swift: SwiftProgram
@@ -377,6 +379,7 @@ public final class SpotRuns {
             seconds: Date().timeIntervalSince(begin)
         )
         onCall?(record)
+        keepFailure(of: spot, record, end)
         guard let log, !Self.isQuiet(event, end) else { return }
         log.write(record)
     }

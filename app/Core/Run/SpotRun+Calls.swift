@@ -108,6 +108,11 @@ extension SpotRun {
         await takeAnswer((call.pushed ?? call.lastHead)?.withoutEffects() ?? .empty, frame: "", to: ask)
     }
 
+    private static func silentFailure(of call: OpenCall, _ end: ScriptCall.End, errors: String) -> SpotError? {
+        guard case .ended = end, case .ask(.show) = call.request.purpose, call.answered == nil else { return nil }
+        return errors.split(whereSeparator: \.isNewline).last { !$0.allSatisfy(\.isWhitespace) }.map { SpotError.failed(0, String($0)) }
+    }
+
     private static func isStop(_ end: ScriptCall.End) -> Bool {
         if case .stopped = end { return true }
         return false
@@ -116,11 +121,14 @@ extension SpotRun {
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
+        let silent = Self.silentFailure(of: call, end, errors: errors)
+        let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
-            runs.usage.called(spot, call.outcome(end), at: runs.now())
+            runs.usage.called(spot, call.outcome(failed), at: runs.now())
         }
-        log(call, end, errors: errors)
+        log(call, failed, errors: errors)
         ended(call, end)
+        if let silent { fail(silent, tells: false) }
         runs.settlePushed(of: spot.id)
     }
 

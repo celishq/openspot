@@ -47,7 +47,8 @@ prints the kept peek right after its entry.
 `key=` names the entry. An add with the key of an entry the spot kept moves that entry to the top with the new value.
 
 `tag=` adds a tag, once for each tag, such as `tag=work`. `tag:work` in a search keeps the entries of that tag, and
-`-tag:work` leaves them out.
+`-tag:work` leaves them out. Openspot tags each failed run of a spot `failure`, and such an entry lists only under
+`tag:failure` or `spot:<id>` of its spot.
 
 `at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
 takes the time of the add.

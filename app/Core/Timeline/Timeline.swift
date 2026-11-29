@@ -8,6 +8,7 @@ final class Timeline: Sendable {
     static let heldText = 16 << 10
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
+    static let failureTag = "failure"
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -167,6 +168,7 @@ final class Timeline: Sendable {
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
                     && query.tags.isSubset(of: entry.tags ?? [])
                     && query.untags.isDisjoint(with: entry.tags ?? [])
+                    && (entry.tags?.contains(Self.failureTag) != true || query.tags.contains(Self.failureTag) || query.about == entry.spot)
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
