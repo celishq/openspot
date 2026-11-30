@@ -93,10 +93,10 @@ final class SpotMac: MacEvents {
         ]
     }
 
-    func hear(_ names: Set<String>) {
+    func hear(_ names: Set<String>, days: [String: Int]) {
         guard let heard else { return }
         system.hear(names, heard)
-        calendars.hear(names, heard)
+        calendars.hear(names, days: days, heard)
         let center = NSWorkspace.shared.notificationCenter
         if names.contains(EventName.frontApp) || names.contains(EventName.clipboard) {
             guard frontObserver == nil else { return }

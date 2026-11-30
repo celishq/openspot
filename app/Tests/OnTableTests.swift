@@ -67,6 +67,19 @@ final class OnTableTests: XCTestCase {
         }
     }
 
+    func testACalendarOrRemindersChangeTakesTheDaysAheadItReaches() throws {
+        let calendar = try XCTUnwrap(try load("[on]\n\"calendar.change\" = 30").spot)
+        let reminders = try XCTUnwrap(try load("[on]\n\"reminders.change\" = 7").spot)
+        let plain = try XCTUnwrap(try load("[on]\n\"calendar.change\" = true").spot)
+
+        XCTAssertEqual(calendar.triggers.events, [EventName.calendarChange])
+        XCTAssertEqual(calendar.triggers.days, [EventName.calendarChange: 30])
+        XCTAssertEqual(reminders.triggers.days, [EventName.remindersChange: 7])
+        XCTAssertEqual(plain.triggers.days, [:])
+        XCTAssertTrue(try refusal("[on]\n\"power.change\" = 3").contains("power.change"))
+        XCTAssertTrue(try refusal("[on]\n\"calendar.change\" = 0").contains("calendar.change"))
+    }
+
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {
         let cases = [
             ("\"power.chnage\" = true", "power.chnage"),

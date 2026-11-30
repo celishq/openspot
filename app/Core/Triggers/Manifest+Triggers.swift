@@ -27,13 +27,14 @@ extension Manifest {
         public let filters: [String: AnswerPattern]
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
+        public let days: [String: Int]
 
         public static let panel = Triggers(events: [EventName.panelOpen])
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
             events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
-            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:]
+            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
         ) {
             self.commands = commands
             self.search = search
@@ -46,6 +47,7 @@ extension Manifest {
             self.filters = filters
             self.bindings = bindings
             self.fills = fills
+            self.days = days
         }
 
         init(section: String, table: ConfigDocument.Table) throws {
@@ -60,6 +62,7 @@ extension Manifest {
             var filters: [String: AnswerPattern] = [:]
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
+            var days: [String: Int] = [:]
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
                 let value = table[key]
@@ -107,6 +110,10 @@ extension Manifest {
                         guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
                         events.append(event)
                         filters[event] = pattern
+                    case .integer(let count)? where SpotEvent.named(event)?.reachesDays == true:
+                        guard count > 0 else { throw fault(name, "takes the days ahead it reaches, from 1, such as \"\(event)\" = 30.") }
+                        events.append(event)
+                        days[event] = count
                     default:
                         throw fault(name, "takes true, or a regular expression of its value.")
                     }
@@ -124,7 +131,7 @@ extension Manifest {
                     throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
                 }
             }
-            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
@@ -196,11 +203,11 @@ extension Manifest {
 
         func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
             let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: places.contains(.search), drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            return Triggers(events: events, every: every, search: ordered, lists: places.contains(.search), drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters)
+            Triggers(events: events, every: every, filters: filters, days: days)
         }
 
         func check(_ manifest: Manifest, name: String) throws {

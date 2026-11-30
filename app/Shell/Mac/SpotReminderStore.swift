@@ -52,15 +52,20 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
         return Reminder(id: new.calendarItemIdentifier, title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: SpotEventStore.list(new.calendar), doneAt: nil)
     }
 
-    func sample() async -> CalendarSample? {
+    func sample(days: Int) async -> CalendarSample? {
         guard access() == .allowed else { return nil }
-        let predicate = store.predicateForReminders(in: nil)
-        let edits = await withCheckedContinuation { answer in
+        let today = Calendar.current.startOfDay(for: Date())
+        let open = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: today.addingTimeInterval(TimeInterval(days) * 86_400), calendars: nil)
+        let done = store.predicateForCompletedReminders(withCompletionDateStarting: today.addingTimeInterval(-86_400), ending: nil, calendars: nil)
+        return await CalendarSample(edits: edits(open) + edits(done))
+    }
+
+    private func edits(_ predicate: NSPredicate) async -> [Date?] {
+        await withCheckedContinuation { answer in
             store.fetchReminders(matching: predicate) { reminders in
                 answer.resume(returning: (reminders ?? []).map(\.lastModifiedDate))
             }
         }
-        return CalendarSample(edits: edits)
     }
 
     private func fetch(_ predicate: NSPredicate) async -> [Reminder] {
