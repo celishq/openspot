@@ -11,7 +11,7 @@ struct ChopMark: View {
         let mark = side * SpotTokens.chopMarkShare
         ZStack {
             shown(ChopKeyFace(key: key, side: mark), isShown: !showsKey)
-            shown(PublisherChop(key: key, chop: chop, side: mark, showsSeal: false, tilts: false), isShown: showsKey)
+            shown(ChopFace(key: key, chop: chop, side: mark, showsSeal: false, tilts: false), isShown: showsKey)
         }
         .offset(x: mark * SpotTokens.chopSealReach, y: mark * SpotTokens.chopSealReach)
         .allowsHitTesting(false)

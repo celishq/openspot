@@ -43,7 +43,7 @@ struct ChopTile: View {
     }
 
     private func own(side: CGFloat) -> some View {
-        PublisherChop(key: key, chop: chop, side: side, showsSeal: false, tilts: false, light: lean)
+        ChopFace(key: key, chop: chop, side: side, showsSeal: false, tilts: false, light: lean)
             .frame(width: side, height: side)
     }
 }

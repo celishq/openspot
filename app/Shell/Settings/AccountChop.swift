@@ -34,7 +34,7 @@ struct AccountChop: View {
         let side = SpotTokens.accountChopSide
         return ChopFlip(
             turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side),
-            front: PublisherChop(key: key, chop: chop, side: side, showsSeal: false),
+            front: ChopFace(key: key, chop: chop, side: side, showsSeal: false),
             back: ChopKeyEmblem(key: key, side: side)
         )
         .frame(width: side, height: side)

@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct PublisherChop: View {
+struct ChopFace: View {
     let key: String
     let chop: Chop
     let side: CGFloat
