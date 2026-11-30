@@ -17,8 +17,8 @@ extension Manifest {
         private static let ages: [Character: TimeInterval] = ["s": 1, "m": 60, "h": 3_600, "d": 86_400]
 
         public let commands: [String]
-        public let search: AnswerPattern?
-        public let lists: Bool
+        public private(set) var search: AnswerPattern?
+        public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
         public let drop: DropKinds
@@ -210,8 +210,10 @@ extension Manifest {
         }
 
         func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
-            let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: places.contains(.search), drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            var copy = self
+            copy.search = order == "last" ? search?.last() : order == "card" ? search?.card() : search
+            copy.lists = places.contains(.search)
+            return copy
         }
 
         var showing: Triggers {

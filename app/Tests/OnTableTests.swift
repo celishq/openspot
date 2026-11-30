@@ -82,6 +82,14 @@ final class OnTableTests: XCTestCase {
         XCTAssertTrue(try refusal("[on]\n\"power.change\" = { days = 3 }").contains("power.change"))
     }
 
+    func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
+        let on = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }\nsearch = \"^a\"").spot).triggers
+
+        XCTAssertEqual(on.answering("last", places: [.search]).days, [EventName.calendarChange: 30])
+        XCTAssertEqual(on.answering("last", places: [.search]).lists, true)
+        XCTAssertEqual(on.showing.days, [EventName.calendarChange: 30])
+    }
+
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {
         let cases = [
             ("\"power.chnage\" = true", "power.chnage"),
