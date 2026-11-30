@@ -133,9 +133,9 @@ extension SpotsModel {
         if let chip = target.chip {
             guard let value = chip.value else {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
-                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(headState: chip))
+                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
             }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(head: value))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: ThingHead(value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -162,12 +162,12 @@ extension SpotsModel {
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        Subject(row: item).map { takes(of: $0, from: id, limit: Self.handOffLimit) } ?? []
+        Subject(row: item).map { takes(of: $0, from: id, limit: Self.thingActionLimit) } ?? []
     }
 
     private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
-        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.thingActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func holdOption(_ isHeld: Bool) {

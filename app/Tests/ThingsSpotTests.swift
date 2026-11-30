@@ -27,20 +27,20 @@ final class ThingsSpotTests: BuiltInCase {
 
     func testAFileAndALinkGetTheirActionsButACopiedPictureGetsNoShowInFinder() throws {
         let things = try spot("things")
-        let names = { (value: Subject) in things.handOffs.filter { $0.fits(value) }.map(\.name) }
+        let names = { (value: Subject) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
         let copied = Subject(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
         XCTAssertEqual(names(Subject(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open", "paste"])
         XCTAssertEqual(names(Subject(url: "https://example.com")), ["link", "url"])
         XCTAssertEqual(names(Subject(text: "#ff8800")), ["copy"])
         XCTAssertEqual(names(copied), ["open", "paste"])
-        XCTAssertEqual(things.handOffs.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
+        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }
 
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {
         let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
         let spots = try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan().scripts
-        let actions = Set(spots.flatMap { spot in spot.handOffs.map { ActionOrder.id(of: $0.name, in: spot.id) } })
+        let actions = Set(spots.flatMap { spot in spot.thingActions.map { ActionOrder.id(of: $0.name, in: spot.id) } })
 
         let named = defaults.actionOrder.lists.values.flatMap { $0 }.filter { $0 != "*" }
 

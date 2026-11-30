@@ -7,7 +7,7 @@ extension SpotsModel {
         heldArrivals = []
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
-        let feeds = !isWarming && entries.contains { !$0.spot.handOffs.isEmpty }
+        let feeds = !isWarming && entries.contains { !$0.spot.thingActions.isEmpty }
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
@@ -153,7 +153,7 @@ extension SpotsModel {
         menuSession = next
     }
 
-    func give(_ value: Subject, to id: String, by offer: HandOff, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
+    func give(_ value: Subject, to id: String, by offer: ThingAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
         guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
@@ -169,7 +169,7 @@ extension SpotsModel {
         }
     }
 
-    private func hand(_ value: Subject, to id: String, by offer: HandOff) {
+    private func hand(_ value: Subject, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
             sheets[id]?.take(subject: value)
             guard isShown else {
@@ -240,7 +240,7 @@ extension SpotsModel {
         (stack ?? attachments).isOn && !isEditing && !query.trimmingCharacters(in: .whitespaces).hasPrefix("/")
     }
 
-    static let handOffLimit = 5
+    static let thingActionLimit = 5
 
     func runChipFix() {
         guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }

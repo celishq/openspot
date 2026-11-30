@@ -109,10 +109,6 @@ extension Subject.Kind {
         }
     }
 
-    public var captionSymbol: String {
-        self == .text ? "textformat" : symbol
-    }
-
     public var badge: Badge {
         switch self {
         case .url: .symbol("arrow.up.right")

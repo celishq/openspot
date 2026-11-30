@@ -2,13 +2,13 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotMenuHead: View {
-    let details: AttachmentDetails
+    let details: ThingHead
     let width: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             NodeTree(tree: details.tree, pictureTimes: [:])
-                .environment(\.spotNode, NodeContext(variants: AttachmentDetails.variants))
+                .environment(\.spotNode, NodeContext(variants: ThingHead.variants))
                 .frame(width: width, height: SpotTokens.menuHeadContent(room: details.room), alignment: .leading)
                 .clipped()
                 .accessibilityElement(children: .combine)

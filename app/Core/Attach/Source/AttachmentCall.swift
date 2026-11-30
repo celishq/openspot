@@ -58,7 +58,7 @@ enum AttachmentCall: NounCall {
             guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
             let details = Array(blocks.dropFirst())
             do {
-                try AttachmentDetails.check(details)
+                try ThingHead.check(details)
             } catch {
                 return CommandAnswer(errors: "The details after the value of `openspot attachment add` take only text, number, series, picture and icon blocks, not \((error as? SpotError)?.reason ?? "").\n", code: 2)
             }

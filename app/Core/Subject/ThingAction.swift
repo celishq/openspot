@@ -1,6 +1,6 @@
 import Foundation
 
-struct HandOff: Equatable, Sendable {
+struct ThingAction: Equatable, Sendable {
     let name: String
     let title: String
     let detail: String?

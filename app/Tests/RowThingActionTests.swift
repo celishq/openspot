@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RowHandOffTests: AttachmentCase {
+final class RowThingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {

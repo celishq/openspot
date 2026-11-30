@@ -170,7 +170,7 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: HandOff, with value: Subject) {
+    func run(_ offer: ThingAction, with value: Subject) {
         press(offer.message(for: value))
     }
 

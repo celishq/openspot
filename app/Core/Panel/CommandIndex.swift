@@ -6,8 +6,8 @@ struct CommandIndex {
     private var buttons: [String: CommandAction] = [:]
     private var items: [String: SpotItem] = [:]
     private var spots: [String: Spot] = [:]
-    private var handOffs = ItemList()
-    private var handOffRows: [String: (spot: String, action: HandOff)] = [:]
+    private var thingActions = ItemList()
+    private var thingActionRows: [String: (spot: String, action: ThingAction)] = [:]
     private var fitting: (value: Subject, runs: Set<String>)?
     private(set) var fits = 0
 
@@ -39,24 +39,24 @@ struct CommandIndex {
         list.replace(rows)
         var chipRows: [SpotItem] = []
         for card in cards where card.spot.fault == nil {
-            for action in card.spot.handOffs {
+            for action in card.spot.thingActions {
                 let run = "\(card.id)\n\(action.name)"
-                handOffRows[run] = (card.id, action)
+                thingActionRows[run] = (card.id, action)
                 let keywords = action.isDrop ? card.spot.keywords : [card.spot.name] + card.spot.keywords
                 chipRows.append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))
             }
         }
-        handOffs.replace(chipRows)
+        thingActions.replace(chipRows)
     }
 
-    mutating func handOffs(of value: Subject, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: HandOff)] {
-        let list = handOffs
+    mutating func thingActions(of value: Subject, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: ThingAction)] {
+        let list = thingActions
         if fitting?.value != value {
             fits += 1
-            fitting = (value, Set(handOffRows.filter { $0.value.action.fits(value) }.keys))
+            fitting = (value, Set(thingActionRows.filter { $0.value.action.fits(value) }.keys))
         }
         let runs = fitting?.runs ?? []
-        let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { handOffRows[$0.run] }
+        let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { thingActionRows[$0.run] }
         let actions = rows.filter { !$0.action.isDrop }
         let ranked = actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }
         let spots = Set(ranked.map(\.spot))

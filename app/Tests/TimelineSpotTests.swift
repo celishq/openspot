@@ -331,7 +331,7 @@ final class TimelineSpotTests: BuiltInCase {
         let rows = try await rows()
 
         XCTAssertEqual(rows.map { $0.hides?.contains("paste") == true }, [false, true])
-        XCTAssertEqual(things.handOffs.first { $0.name == "paste" }?.key, ActionKey(text: "cmd+return"))
+        XCTAssertEqual(things.thingActions.first { $0.name == "paste" }?.key, ActionKey(text: "cmd+return"))
     }
 
     func testTheSheetSaysCopyOnReturnAndOffersPasteOnCommandReturnAndATextShowsAa() async throws {

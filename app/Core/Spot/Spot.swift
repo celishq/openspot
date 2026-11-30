@@ -5,12 +5,12 @@ public struct Spot: Equatable, Sendable {
     @usableFromInline
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
-        let handOffs: [HandOff]
+        let thingActions: [ThingAction]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
-            let actions = facts.actions.compactMap { HandOff($0, of: facts.name) }
-            handOffs = actions + [HandOff(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
+            let actions = facts.actions.compactMap { ThingAction($0, of: facts.name) }
+            thingActions = actions + [ThingAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
         }
     }
 
@@ -316,8 +316,8 @@ public struct Spot: Equatable, Sendable {
         self.triggers.drop.takes(value)
     }
 
-    var handOffs: [HandOff] {
-        header.handOffs
+    var thingActions: [ThingAction] {
+        header.thingActions
     }
 
     public var attachmentLook: AttachmentChip.Look? {
@@ -325,7 +325,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     func offers(_ value: Subject) -> Bool {
-        self.handOffs.contains { $0.fits(value) }
+        self.thingActions.contains { $0.fits(value) }
     }
 
     public var newAction: CommandAction? {

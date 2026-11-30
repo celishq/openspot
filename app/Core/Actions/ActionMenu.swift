@@ -28,7 +28,7 @@ public struct ActionMenu: Equatable, Sendable {
     private static let rowsForSearch = 3
 
     public let rows: [Row]
-    public let head: AttachmentDetails?
+    public let head: ThingHead?
     public private(set) var submenu: Submenu?
 
     public struct Submenu: Equatable, Sendable {
@@ -44,7 +44,7 @@ public struct ActionMenu: Equatable, Sendable {
     public var holdsOption = false
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: AttachmentDetails? = nil) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: ThingHead? = nil) {
         self.head = head
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }

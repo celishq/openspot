@@ -180,8 +180,8 @@ final class AttachmentActionTests: AttachmentCase {
         try await wait("the action") { self.log("later-log").count == 3 }
         XCTAssertEqual(log("later-log"), ["keep", "input.url=\(pull)", "input.title=Fix"])
         let spot = try XCTUnwrap(model.sheets["later"]?.spot)
-        XCTAssertTrue(spot.handOffs.contains { $0.fits(Subject(text: "a")) })
-        XCTAssertTrue(spot.handOffs.contains { $0.fits(Subject(files: FileKinds(["/a/b.pdf"]))) })
+        XCTAssertTrue(spot.thingActions.contains { $0.fits(Subject(text: "a")) })
+        XCTAssertTrue(spot.thingActions.contains { $0.fits(Subject(files: FileKinds(["/a/b.pdf"]))) })
     }
 
     private func takes(_ extra: String) async throws -> Spot {
