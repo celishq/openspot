@@ -21,9 +21,6 @@ public final class SettingsBook {
     private var pending: [String: String] = [:]
     public internal(set) var grant: AccessGrant?
     public private(set) var isOpen = false
-    public private(set) var waitingAccesses: Set<MacAccess> = []
-    public private(set) var waitingRows: Set<String> = []
-    public private(set) var waitingSpots: Set<String> = []
     @ObservationIgnored weak var model: SpotsModel?
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
@@ -70,6 +67,7 @@ public final class SettingsBook {
     }
 
     public func value(of row: SettingRow) -> SettingValue {
+        if pending[row.item] == nil, row.value == SettingRow.unreadValue { return .unread }
         let text = pending[row.item] ?? row.value ?? ""
         return SettingValue(text.isEmpty ? row.default ?? "" : text, of: row.kind)
     }
@@ -152,7 +150,6 @@ public final class SettingsBook {
             let built = await Self.facts(api: api, scan: scan, config: config, lastUses: lastUses, fresh: fresh)
             guard let self, !Task.isCancelled else { return }
             take(built.facts, index: built.index)
-            wait(on: fresh, unread: built.unread)
             if let place = landing {
                 landing = nil
                 land(place)
@@ -161,19 +158,9 @@ public final class SettingsBook {
     }
 
     @concurrent
-    private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) async -> (facts: SettingsFacts, index: SettingsIndex, unread: Set<AppSetting>) {
+    private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) async -> (facts: SettingsFacts, index: SettingsIndex) {
         let facts = api.settingsFacts(of: scan, config: config, lastUses: lastUses, fresh: fresh)
-        return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all), api.unreadFlags(in: fresh))
-    }
-
-    private func wait(on fresh: SystemFacts, unread: Set<AppSetting>) {
-        let accesses = Set(MacAccess.allCases).subtracting(fresh.read)
-        if accesses != waitingAccesses { waitingAccesses = accesses }
-        let keys = Set(unread.map(\.rawValue))
-        let rows = Set(rows.rows(of: ReservedSetting.appSpot).filter { keys.contains($0.key) }.map(\.item))
-        if rows != waitingRows { waitingRows = rows }
-        let spots = Set(spots.all.filter { fresh.refused == nil || !$0.accesses.allSatisfy(fresh.read.contains) }.map(\.id))
-        if spots != waitingSpots { waitingSpots = spots }
+        return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all))
     }
 
     private func lacks(_ place: SettingsPlace) -> Bool {

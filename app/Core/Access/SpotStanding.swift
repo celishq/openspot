@@ -24,7 +24,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     let byUse: [UseNeeds]
     let last: [SpotUse: Date]
 
-    init(_ spot: Spot, id: String? = nil, written: [[String]], statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]) {
+    init(_ spot: Spot, id: String? = nil, written: [[String]], statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
         let rules = Self.rules(of: spot, written: written, last: last)
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
         needs = rules.reduce(Set<MacAccess>()) { $0.union($1.needs) }
@@ -44,8 +44,9 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         self.uses = uses
         accesses = MacAccess.allCases.filter(needs.union(maybe).contains)
         let missing = Self.missing(needs, statuses: statuses)
-        let undeclared = Self.undeclared(by: spot, refused: refused)
-        readiness = !undeclared.isEmpty ? .review : missing.isEmpty ? .ready : .access
+        let undeclared = Self.undeclared(by: spot, refused: refused ?? [:])
+        let isRead = refused != nil && needs.allSatisfy { statuses[$0] != nil }
+        readiness = !isRead ? .unread : !undeclared.isEmpty ? .review : missing.isEmpty ? .ready : .access
         self.missing = missing
         self.refused = undeclared
         var times: [SpotUse: Date] = [:]
@@ -93,7 +94,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         switch readiness {
         case .review: ("\(title) needs your review", lack)
         case .access: ("\(title) can’t run yet", "It needs \(MacAccess.names(missing)) from macOS.")
-        case .ready: nil
+        case .ready, .unread: nil
         }
     }
 }

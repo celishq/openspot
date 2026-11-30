@@ -5,7 +5,7 @@ extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
             title(.header, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
-            if let banner = standing.banner, !book.waitingSpots.contains(standing.id) {
+            if let banner = standing.banner, standing.readiness != .unread {
                 self.banner(standing, banner.title, banner.line)
             }
             ForEach(book.rows.groups(of: standing.id)) { rows in
@@ -42,7 +42,7 @@ extension SettingsView {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
             titled(standing.title, line)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            if book.waitingSpots.contains(standing.id) {
+            if standing.readiness == .unread {
                 waitMark
             } else if standing.lacks {
                 Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)

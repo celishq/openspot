@@ -91,14 +91,14 @@ final class SettingsBookTests: PanelCase {
         model.openSettings()
 
         try await wait("the spots and rows show") { book.spots.standing("cups") != nil }
-        XCTAssertTrue(book.waitingAccesses.contains(.screen))
-        XCTAssertTrue(book.waitingSpots.contains("cups"))
+        XCTAssertEqual(book.access.access(.screen)?.status, .unread)
+        XCTAssertEqual(book.spots.standing("cups")?.readiness, .unread)
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
         XCTAssertEqual(try row("cups/key.fill").title, "Fill")
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
         accesses.release(.screen)
-        try await wait("the spot's status lands") { !book.waitingSpots.contains("cups") }
+        try await wait("the spot's status lands") { book.spots.standing("cups")?.readiness != .unread }
     }
 
     func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
@@ -125,14 +125,14 @@ final class SettingsBookTests: PanelCase {
         model.openSettings()
 
         try await wait("the camera and the login land while the screen read waits") {
-            book.access.access(.camera)?.status == .denied && !book.waitingRows.contains("openspot/login") && book.looks.contains { $0.isUsed }
+            book.access.access(.camera)?.status == .denied && book.rows.row("openspot/login").map { book.value(of: $0) != .unread } == true && book.looks.contains { $0.isUsed }
         }
-        XCTAssertTrue(book.waitingAccesses.contains(.screen))
+        XCTAssertEqual(book.access.access(.screen)?.status, .unread)
         XCTAssertEqual(book.rows.row("openspot/login")?.value, "false")
 
         accesses.release(.screen)
 
-        try await wait("the screen lands") { !book.waitingAccesses.contains(.screen) }
+        try await wait("the screen lands") { book.access.access(.screen)?.status != .unread }
         XCTAssertEqual(book.access.access(.screen)?.status, .allowed)
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .ready)
     }

@@ -69,9 +69,9 @@ extension CommandAPI {
     func settingsFacts(of scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) -> SettingsFacts {
         let scripts = scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
         let loaded = scripts.map { spot in
-            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused?[spot.id] ?? [:])
+            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: fresh.statuses, last: lastUses[spot.id] ?? [:], refused: fresh.refused.map { $0[spot.id] ?? [:] })
         }
-        let flags = fresh.flags.merging(unreadFlags(in: fresh).map { ($0, "") }) { flag, _ in flag }
+        let flags = fresh.flags.merging(unreadFlags(in: fresh).map { ($0, SettingRow.unreadValue) }) { flag, _ in flag }
         let rows = SettingCalls.appRows(config, flags: flags) + ((try? settingCalls.rows(of: scripts, in: config)) ?? [])
         return SettingsFacts(accesses: AccessList(statuses: fresh.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: fresh.looks, account: fresh.account)
     }

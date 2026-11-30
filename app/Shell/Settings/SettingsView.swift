@@ -78,7 +78,7 @@ struct SettingsView: PageView {
                         PageSidebarRow(title: standing.title) {
                             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsSectionTile)
                         } trailing: {
-                            if book.waitingSpots.contains(standing.id) {
+                            if standing.readiness == .unread {
                                 waitMark
                             } else if standing.lacks {
                                 Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)

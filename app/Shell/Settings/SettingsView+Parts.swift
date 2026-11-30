@@ -13,7 +13,7 @@ extension SettingsView {
                             SettingsTile(access: access.id, side: SpotTokens.settingsFoundTile)
                             Text(access.id.title)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            if book.waitingAccesses.contains(access.id) {
+                            if access.status == .unread {
                                 waitMark
                             } else {
                                 Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
@@ -69,7 +69,7 @@ extension SettingsView {
         HStack(spacing: SpotTokens.settingsValueGap) {
             titled(row.title, row.detail ?? "")
             Spacer(minLength: SpotTokens.settingsValueGap)
-            if book.waitingRows.contains(row.item) {
+            if book.value(of: row) == .unread {
                 waitMark
             } else {
                 value(of: row)

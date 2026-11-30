@@ -7,6 +7,7 @@ public enum SettingValue: Equatable, Sendable {
     case text(String)
     case secret
     case paths([String])
+    case unread
 
     init(_ text: String, of kind: SettingRow.Kind) {
         guard !text.isEmpty else {
@@ -30,6 +31,7 @@ public enum SettingValue: Equatable, Sendable {
         case .text(let text): text
         case .secret: "Set"
         case .paths(let paths): paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
+        case .unread: "Checking"
         }
     }
 
