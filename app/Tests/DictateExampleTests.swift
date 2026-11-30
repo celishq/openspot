@@ -137,7 +137,7 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertEqual(offer?.title, "Download speech model")
         XCTAssertEqual(offer?.pin, .top)
         XCTAssertEqual(offer?.openTitle, "Download")
-        XCTAssertEqual(offer?.staysOnPick, true)
+        XCTAssertEqual(offer?.after, .stay)
         let head = try XCTUnwrap(frames.compactMap { Frame(text: $0).root }.first { $0.value("progress") != nil })
         XCTAssertEqual(head.value("detail"), "0% of 1.6 GB")
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("Dictate is ready.") })

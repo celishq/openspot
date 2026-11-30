@@ -175,7 +175,7 @@ final class ItemsTests: PanelCase {
         let entry = try XCTUnwrap(model.openEntry)
         let star = try item("star")
 
-        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], tone: .good, openTitle: "Show", staysOnPick: true))
+        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], tone: .good, openTitle: "Show", after: .stay))
         model.pick(star, of: entry)
 
         try await wait("the pick") { self.calls.contains("press star") }

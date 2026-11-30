@@ -23,6 +23,11 @@ offers = ["attachments"]
 inputs.value = { type = "attachment", required = true, description = "What to snooze" }
 inputs.title = "text"
 
+[actions.waiting]
+title = "Show Waiting"
+icon = "tray.full"
+close = false
+
 [actions.back]
 inputs.value = { type = "attachment", required = true, description = "What comes back" }
 inputs.title = { type = "text", description = "What comes back, in words" }

@@ -16,7 +16,7 @@ public struct Spot: Equatable, Sendable {
 
     @usableFromInline private(set) var header: Header
     public private(set) var kind: SpotKind
-    public private(set) var pick: ItemPick
+    public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
@@ -34,7 +34,7 @@ public struct Spot: Equatable, Sendable {
         icon: Icon? = nil,
         subtitle: String? = nil,
         triggers: Manifest.Triggers = Manifest.Triggers(),
-        pick: ItemPick = .close,
+        pick: AfterPress = .close,
         isFound: Bool = true,
         order: Int = 0,
         openTitle: String? = nil,
@@ -154,7 +154,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1 else { return nil }
+        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close else { return nil }
         return self.commands.first?.id
     }
 

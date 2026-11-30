@@ -67,7 +67,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let press: Press
     public let key: ActionKey?
     public let asksToRecord: Bool
-    public let closes: Bool
+    public let after: AfterPress
     public let isTick: Bool
     public let isMultiline: Bool
 
@@ -88,7 +88,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         detail = block.value("detail")
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
-        closes = block.flag("close") ?? kind.presses
+        after = AfterPress(close: block.flag("close"), else: kind.presses ? .close : .stay)
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value("type") == "tick"
         isMultiline = kind == .field && block.value("type") == ViewNode.multiline
@@ -140,7 +140,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public var closesOnSet: Bool {
         switch control {
         case .text, .slider: false
-        default: closes
+        default: after == .close
         }
     }
 

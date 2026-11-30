@@ -18,7 +18,7 @@ final class ActionsSpotTests: BuiltInCase {
         let spots = try spot("spots")
 
         XCTAssertEqual(actions.offeredActions.first { $0.action.title == "Arrange" }?.action.after, .stay)
-        XCTAssertEqual(spots.commands.first { $0.title == "Arrange" }?.closes, false)
+        XCTAssertEqual(spots.commands.first { $0.title == "Arrange" }?.after, .stay)
     }
 
     func testEachCommandAsksTheAPI() async throws {

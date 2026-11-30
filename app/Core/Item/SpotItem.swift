@@ -60,7 +60,7 @@ public struct SpotItem: Equatable, Sendable {
     public var isPinned: Bool {
         pin != nil
     }
-    public let staysOnPick: Bool
+    public let after: AfterPress
     public let section: String?
     public let showsWords: Bool
 
@@ -84,7 +84,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, staysOnPick: Bool = false, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -97,7 +97,7 @@ public struct SpotItem: Equatable, Sendable {
         self.isToggle = isToggle
         self.tone = tone
         self.pin = pin
-        self.staysOnPick = staysOnPick
+        self.after = after
         self.section = section
         self.showsWords = showsWords
         extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, move: move, peek: peek, number: number, badge: badge)
@@ -132,7 +132,7 @@ public struct SpotItem: Equatable, Sendable {
             fields: Self.fields(of: block),
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.value(ItemKey.openTitle),
-            staysOnPick: block.flag(ItemKey.close) == false,
+            after: AfterPress(close: block.flag(ItemKey.close)),
             move: FlowMove(item: block),
             section: section,
             number: number,
