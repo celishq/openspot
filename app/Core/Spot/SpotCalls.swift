@@ -10,9 +10,11 @@ struct SpotCalls {
     let mac: Mac
     let access: KeptSystem
     let api: CommandAPI
+    let spotCaller: SpotCaller?
 
     init(_ context: CallContext) {
         api = context.api
+        spotCaller = context.request.caller
         mac = context.mac
         access = context.api.system
         caller = context.caller
@@ -73,11 +75,12 @@ struct SpotCalls {
 
     func open(_ id: String, query: String?) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
-        return CommandAnswer.work { [runs] in
+        return CommandAnswer.work { [runs, spotCaller] in
             if await runs?.sheets[id]?.spot.isDraft == true {
                 throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
             }
             guard await app.open(FlowSheet(spot: id, query: query)) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
+            await spotCaller?.markPage()
             return ""
         }
     }
@@ -175,10 +178,11 @@ struct SpotCalls {
 
     func push(_ id: String, route: String?, title: String?, replace: Bool) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("spot push \(id)") }
-        return CommandAnswer.work {
+        return CommandAnswer.work { [spotCaller] in
             guard await app.push(id, route: route, title: title, replace: replace) else {
                 throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.")
             }
+            await spotCaller?.markPage()
             return ""
         }
     }

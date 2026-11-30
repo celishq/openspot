@@ -9,14 +9,22 @@ final class OpenCall {
     var drawn: String?
     var hasAnswer = false
     var answered: TimeInterval?
-    var showedPicture = false
-    var closedPanel = false
-    var movedRoute = false
+    var marks: Set<Mark> = []
     var lastHead: Frame?
     var pushed: Frame?
     var selected: String?
     var form = Frame.empty
     var refusal: SpotError?
+
+    enum Mark {
+        case picture
+        case page
+        case closed
+    }
+
+    var keepsPanel: Bool {
+        !marks.isEmpty
+    }
 
     init(_ request: SpotRun.Call, started: Date) {
         self.request = request

@@ -21,7 +21,7 @@ extension SpotRun {
             selecting = item
             call?.selected = item
         case .route(let move):
-            call?.movedRoute = true
+            call?.marks.insert(.page)
             onReport(.move(move))
         case .attachment(let value):
             onReport(.attachment(value))
