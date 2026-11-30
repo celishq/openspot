@@ -48,15 +48,6 @@ struct TimelineEntry: Codable, Equatable, Sendable {
         return TextBlock(fields: fields).text
     }
 
-    var subject: Subject {
-        let payload: Subject.Payload = switch kind {
-        case .file: .files(FileKinds.Disk().read(files.map(\.path)))
-        case .url: .url(value)
-        case .text: .text(value)
-        }
-        return Subject(payload, title: title, app: app, icon: Icon(text: icon), rest: textFile.map(Subject.Rest.file))
-    }
-
     var type: Subject.ContentType {
         switch kind {
         case .file: Subject(files: FileKinds(files.map(\.path))).type

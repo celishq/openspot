@@ -18,12 +18,12 @@ extension SpotsModel {
         runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
     }
 
-    func takeAttachment(_ values: [Subject], of id: String) {
+    func takeAttachment(_ value: Subject, at index: Int, of id: String) {
         guard showMotion == nil else {
-            heldArrivals.removeAll { $0.id == id }
-            return heldArrivals.append((values, id))
+            heldArrivals.removeAll { $0.id == id && ($0.index == index || index == 0) }
+            return heldArrivals.append((value, index, id))
         }
-        settle(filled(attachments, with: values, of: id), motion: .fade)
+        settle(filled(attachments, with: value, at: index, of: id), motion: .fade)
     }
 
     func startShowMotion() {
@@ -42,7 +42,7 @@ extension SpotsModel {
         let held = heldArrivals
         heldArrivals = []
         guard !held.isEmpty else { return }
-        settle(held.reduce(attachments) { filled($0, with: $1.values, of: $1.id) }, motion: .fade)
+        settle(held.reduce(attachments) { filled($0, with: $1.value, at: $1.index, of: $1.id) }, motion: .fade)
     }
 
     func failAttachment(_ failure: Failure, of id: String) {
@@ -52,10 +52,13 @@ extension SpotsModel {
         settle(next, motion: .fade)
     }
 
-    private func filled(_ stack: AttachmentStack, with values: [Subject], of id: String) -> AttachmentStack {
+    private func filled(_ stack: AttachmentStack, with value: Subject, at index: Int, of id: String) -> AttachmentStack {
         var next = stack
-        let taken = entry(id)?.spot.isAttachmentHidden == true ? [] : values.filter { value in cards.contains { $0.spot.offers(value) } }
-        if taken.isEmpty { next.remove(id) } else { next.fill(id, with: taken, look: entry(id)?.spot.attachmentLook) }
+        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) {
+            next.fill(id, at: index, with: value, look: entry(id)?.spot.attachmentLook)
+        } else if index == 0 {
+            next.remove(id)
+        }
         return next
     }
 
@@ -206,7 +209,7 @@ extension SpotsModel {
 
     private func attach(_ value: Subject, of id: String) {
         var next = attachments
-        next.fill(id, with: [value], look: entry(id)?.spot.attachmentLook)
+        next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)
         next.spread()
         settle(next, motion: .grow(isOpen: true))

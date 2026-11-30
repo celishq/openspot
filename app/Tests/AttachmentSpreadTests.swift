@@ -52,7 +52,7 @@ final class AttachmentSpreadTests: AttachmentCase {
             var stack = AttachmentStack(fit: 6)
             stack.open(over: safari, sources: [("a", nil, true), ("b", nil, true)])
             let values = ["a": Subject(url: "https://a.com"), "b": Subject(text: "b", app: "com.apple.Safari"), "x": Subject(url: "https://x.com"), "y": Subject(text: "y", app: "com.apple.Safari")]
-            for source in ["b", "a"] + late { stack.fill(source, with: [values[source]!], look: nil) }
+            for source in ["b", "a"] + late { stack.fill(source, with: values[source]!, look: nil) }
             let order = ["a", "b"] + late
 
             XCTAssertEqual(stack.chips.map(\.source), order)
@@ -243,7 +243,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         let sources = ["a", "b", "c", "d", "e"]
         var stack = AttachmentStack(fit: 3)
         stack.open(over: nil, sources: sources.map { ($0, .symbol("doc"), true) })
-        for source in sources { stack.fill(source, with: [Subject(text: source)], look: .symbol("doc")) }
+        for source in sources { stack.fill(source, with: Subject(text: source), look: .symbol("doc")) }
         let row = { stack.layout.places.filter { $0.depth == 0 }.sorted { $0.x < $1.x }.map(\.chip.source) }
 
         for _ in 0..<4 {

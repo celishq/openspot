@@ -86,26 +86,21 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(Set(chips.map(\.source)), ["tab", "copy"])
     }
 
-    func testKeptAddsTheNewestEntriesOfTheSpotAfterTheValueAsChipsOfTheirOwnAndARepeatedValueIsNone() async throws {
+    func testEachAddOfOneShowIsAChipOfItsOwnAfterTheFirstAndARepeatedValueIsNone() async throws {
         try taker(takes: "'text'")
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment', 'timeline']\n\n[on]\n\"panel.open\" = true", """
-        case "$1" in
-          show) \(cli) attachment add text=new --kept 3 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
-        esac
-        """)
-        let now = Date()
-        for (offset, text) in ["older", "old", "new"].enumerated() {
-            _ = try model.runs.timeline.add(Timeline.Draft(kind: .text, values: [text]), of: "tab", at: now.addingTimeInterval(Double(offset)))
-        }
+        try source(adds: "text=new; \(cli) attachment add text=old; \(cli) attachment add text=new; \(cli) attachment add text=older")
 
         await open()
-        try await wait("three chips") { self.chips.compactMap(\.value?.texts.first) == ["new", "old", "older"] }
+        try await wait("three chips") { self.chips.compactMap(\.value) == [Subject(text: "new"), Subject(text: "old"), Subject(text: "older")] }
         model.pressAttachment()
         model.pressAttachment()
 
         XCTAssertEqual(chips.map(\.source), ["tab", "tab", "tab"])
-        XCTAssertEqual(model.attachments.selectedChip?.value?.texts, ["old"])
-        XCTAssertEqual(log("errors"), [])
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(text: "old"))
+        model.panelWillHide()
+        model.panelDidHide()
+        await open()
+        try await wait("the next open") { self.log("done").count == 2 && self.chips.count == 3 }
     }
 
     func testASourceThatEndsWithNoValueLeavesNoChip() async throws {

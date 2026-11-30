@@ -10,7 +10,7 @@ final class AttachmentLookTests: AttachmentCase {
     private func look(over front: FrontApp?, own: AttachmentChip.Look?, value: Subject? = nil) -> AttachmentChip.Look? {
         var stack = AttachmentStack(fit: 3)
         stack.open(over: front, sources: [("tab", own, true)])
-        if let value { stack.fill("tab", with: [value], look: own) }
+        if let value { stack.fill("tab", with: value, look: own) }
         return stack.chips.first?.look
     }
 
