@@ -29,24 +29,33 @@ final class SpotSystemEvents {
         return LoadSample(busy: total - idle, total: total, memory: Int(100 - free))
     }
 
-    func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-        stop()
+    func watch(_ watch: MacWatch, _ heard: @escaping @MainActor (AppSignal) -> Void) {
         self.heard = heard
-        power = Self.readPower()
         let context = Unmanaged.passUnretained(self).toOpaque()
-        if let source = IOPSNotificationCreateRunLoopSource({ context in
+        let sources = [
+            MacSource(names: [EventName.powerChange], isRunning: { self.powerSource != nil }, start: { self.watchPower(context) }, stop: stopPower),
+            MacSource(names: [EventName.diskMount], isRunning: { self.mounts != nil }, start: { self.watchMounts(heard) }, stop: stopMounts),
+            MacSource(names: [EventName.deviceConnect], isRunning: { self.devicePort != nil }, start: { self.watchDevices(context) }, stop: stopDevices)
+        ]
+        sources.forEach { $0.follow(watch) }
+    }
+
+    private func watchPower(_ context: UnsafeMutableRawPointer) {
+        power = Self.readPower()
+        guard let source = IOPSNotificationCreateRunLoopSource({ context in
             guard let context else { return }
             let events = Unmanaged<SpotSystemEvents>.fromOpaque(context).takeUnretainedValue()
             MainActor.assumeIsolated { events.powerChanged() }
-        }, context)?.takeRetainedValue() {
-            CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
-            powerSource = source
-        }
+        }, context)?.takeRetainedValue() else { return }
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
+        powerSource = source
+    }
+
+    private func watchMounts(_ heard: @escaping @MainActor (AppSignal) -> Void) {
         mounts = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { note in
             let path = (note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL)?.path
             MainActor.assumeIsolated { heard(.named(EventName.diskMount, value: path)) }
         }
-        watchDevices(context)
     }
 
     private func watchDevices(_ context: UnsafeMutableRawPointer) {
@@ -92,11 +101,18 @@ final class SpotSystemEvents {
         return PowerSample(source: source, percent: percents.first)
     }
 
-    private func stop() {
+    private func stopMounts() {
         if let mounts { NSWorkspace.shared.notificationCenter.removeObserver(mounts) }
         mounts = nil
+    }
+
+    private func stopPower() {
         if let powerSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), powerSource, .defaultMode) }
         powerSource = nil
+        power = nil
+    }
+
+    private func stopDevices() {
         if deviceWatch != 0 { IOObjectRelease(deviceWatch) }
         deviceWatch = 0
         if let devicePort { IONotificationPortDestroy(devicePort) }

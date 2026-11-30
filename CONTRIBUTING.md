@@ -19,6 +19,9 @@ open Openspot.xcodeproj
 
 A Debug build keeps its spots and config in `.temp/openspot`, so it does not change your own. Run `make dev-state` to reset them.
 
+macOS asks a Debug build again for each permission after every build, since the build is signed ad hoc. Run `make dev-sign` once to sign
+it with your Apple Development certificate, and the permissions you grant then hold across builds. `make dev-revoke` takes them all back.
+
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
 ```sh
