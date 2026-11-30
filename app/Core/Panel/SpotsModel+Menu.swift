@@ -252,7 +252,7 @@ extension SpotsModel {
     public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
         asOnePress {
             guard menu != nil else { return }
-            let leaves = leavesChip && menuSession?.target.chip != nil && attachments.isOn
+            let leaves = leavesChip && isChipMenu && attachments.isOn
             defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil

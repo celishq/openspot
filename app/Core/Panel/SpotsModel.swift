@@ -259,7 +259,7 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = GridShade()
-        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: menuSession.target.chip != nil ? -1 : selected, isOn: menuSession.isGrown) }
+        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: isChipMenu ? -1 : selected, isOn: menuSession.isGrown) }
         if next != gridShade { gridShade = next }
     }
     public internal(set) var menuFrame: ActionMenuFrame?
