@@ -16,7 +16,7 @@ extension SpotsModel {
     private nonisolated static func waiting(_ spots: [Spot], api: CommandAPI?, runs: SpotRuns) async -> Set<String> {
         guard let api else { return [] }
         await api.system.read(MacAccess.allCases.filter { ![.automation, .accessibility].contains($0) }, from: api.mac, browsers: [])
-        await api.readRefused()
+        await api.system.readRefused(in: api)
         let (facts, last) = (api.system.facts, runs.usage.lastUses)
         var statuses = facts.statuses
         if let accesses = api.mac.accesses { statuses[.accessibility] = await accesses.status(of: .accessibility) }

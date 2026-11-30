@@ -1,6 +1,10 @@
 import Foundation
 
 struct SystemFacts: Sendable {
+    enum Scope {
+        case all, outside
+    }
+
     var statuses: [MacAccess: AccessStatus] = [:]
     var refused: [String: [SpotUse: Date]]?
     var flags: [AppSetting: String] = [:]
@@ -9,6 +13,11 @@ struct SystemFacts: Sendable {
 
     var read: Set<MacAccess> {
         Set(statuses.keys)
+    }
+
+    func unreadFlags(of api: CommandAPI) -> Set<AppSetting> {
+        let known: [AppSetting: Bool] = [.slow: api.app != nil, .login: api.mac.login() != nil, .link: api.mac.link() != nil, .theme: true]
+        return Set(known.filter { $0.value && flags[$0.key] == nil }.keys)
     }
 
     mutating func take(_ fact: SystemFact) {

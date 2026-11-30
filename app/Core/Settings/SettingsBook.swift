@@ -94,7 +94,7 @@ public final class SettingsBook {
     public func refresh() {
         guard isOpen, let api = model?.runs.api else { return }
         build()
-        startReading(api.settingsReads())
+        startReading(api.system.reads(.all, in: api))
     }
 
     func rebuild() {
@@ -104,7 +104,7 @@ public final class SettingsBook {
 
     public func refreshMac() {
         guard isOpen, !isReading, let api = model?.runs.api else { return }
-        startReading(api.macReads())
+        startReading(api.system.reads(.outside, in: api))
     }
 
     var isReading: Bool {
@@ -114,7 +114,7 @@ public final class SettingsBook {
     public func read() async {
         guard let api = model?.runs.api else { return }
         isOpen = true
-        startReading(api.settingsReads())
+        startReading(api.system.reads(.all, in: api))
         await reading?.value
         await building?.value
         if !pending.isEmpty { pending = [:] }
@@ -159,7 +159,7 @@ public final class SettingsBook {
 
     @concurrent
     private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) async -> (facts: SettingsFacts, index: SettingsIndex) {
-        let facts = api.settingsFacts(of: scan, config: config, lastUses: lastUses, fresh: fresh)
+        let facts = SettingsFacts(scan: scan, config: config, lastUses: lastUses, system: fresh, in: api)
         return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all))
     }
 
