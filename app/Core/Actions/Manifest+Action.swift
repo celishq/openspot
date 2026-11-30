@@ -77,7 +77,7 @@ extension Manifest {
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
             let isChipOnly = appValues["offers"] == [Self.attachments]
-            appKey = appOrder.first { key in !(isChipOnly && (key == "offers" || key == "close")) }
+            appKey = appOrder.first { key in key != "close" && !(isChipOnly && key == "offers") }
         }
 
         public var isChipOnly: Bool {

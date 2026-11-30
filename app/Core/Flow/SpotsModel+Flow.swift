@@ -109,6 +109,10 @@ extension SpotsModel {
     }
 
     func move(_ move: FlowMove, in id: String) {
+        if openSheetID == nil, case .push(let spot, let page, let title, let replace, let query) = move {
+            push(FlowSheet(spot: spot ?? id, route: page, title: title, query: query), replace: replace)
+            return
+        }
         guard openSheetID == id else { return }
         switch move {
         case .pop(true): pop(in: id, all: true)

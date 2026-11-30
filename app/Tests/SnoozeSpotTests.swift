@@ -105,6 +105,6 @@ final class SnoozeSpotTests: XCTestCase {
         let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "snooze" })
 
         XCTAssertEqual(spot.mainAct, .sheet)
-        XCTAssertEqual(spot.commands.map(\.id), [])
+        XCTAssertEqual(spot.commands.map(\.id), ["waiting"])
     }
 }

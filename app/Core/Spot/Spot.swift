@@ -154,7 +154,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1 else { return nil }
+        guard self.host == nil, self.commands.count == 1, self.commands[0].closes else { return nil }
         return self.commands.first?.id
     }
 
