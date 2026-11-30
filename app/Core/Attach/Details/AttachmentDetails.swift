@@ -15,7 +15,7 @@ public struct AttachmentDetails: Hashable, Sendable {
     public let room: CGFloat
     public let label: String
 
-    public init(_ value: Subject) {
+    public init(_ value: Subject, width: CGFloat = SpotTokens.detailsWidth) {
         let text: String
         let caption: String
         switch value.payload {
@@ -38,7 +38,7 @@ public struct AttachmentDetails: Hashable, Sendable {
         } else {
             let picture = Self.picture(of: value)
             blocks = Self.blocks(text: text, caption: caption, symbol: value.kind.captionSymbol, picture: picture)
-            room = SpotTokens.detailsHeight(lines: SpotTokens.detailsLines(of: text, besidePicture: picture != nil))
+            room = SpotTokens.detailsHeight(lines: SpotTokens.detailsLines(of: text, besidePicture: picture != nil, width: width))
         }
         tree = Self.tree(of: blocks).tree
     }

@@ -41,21 +41,17 @@ extension SpotsModel {
 
     public func moveMenuRow(_ from: Int, to: Int) {
         asOnePress {
-            guard let menu, let value = menuThing, menu.shown.indices.contains(from), menu.shown.indices.contains(to), from != to else { return }
-            let ids = menu.shown.compactMap { row -> String? in
-                guard case .take(let spot, let name)? = row.action?.kind else { return nil }
-                return ActionOrder.id(of: name, in: spot)
-            }
-            guard let action = menu.shown[from].action, case .take(let spot, let name) = action.kind,
-                  case .take(let toSpot, let toName)? = menu.shown[to].action?.kind,
-                  let place = ids.firstIndex(of: ActionOrder.id(of: toName, in: toSpot)) else { return }
+            guard let session = menuSession, let menu, let value = menuThing, menu.shown.indices.contains(from), menu.shown.indices.contains(to), from != to,
+                  let action = menu.shown[from].action, case .take(let spot, let name) = action.kind,
+                  case .take(let toSpot, let toName)? = menu.shown[to].action?.kind else { return }
             let moved = ActionOrder.id(of: name, in: spot)
-            var next = ids.filter { $0 != moved }
-            next.insert(moved, at: min(place, next.count))
-            try? write(.rest) { $0.order(actions: next + [ActionOrder.others], for: value.type) }
-            guard let target = menuTarget, var remade = actionMenu(on: target) else { return }
-            remade.select(action)
-            self.menu = remade
+            var ids = contextMenuActions(of: value.type).map(\.id).filter { $0 != moved }
+            let place = ids.firstIndex(of: ActionOrder.id(of: toName, in: toSpot)).map { from < to ? $0 + 1 : $0 } ?? ids.count
+            ids.insert(moved, at: place)
+            try? write(.rest) { $0.order(actions: ids + [ActionOrder.others], for: value.type) }
+            var answers = session.answers
+            remake(session, answers: &answers)
+            self.menu?.select(action)
         }
     }
 

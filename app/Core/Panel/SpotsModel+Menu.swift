@@ -131,7 +131,7 @@ extension SpotsModel {
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
         if let value = target.chip {
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(value))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(value, width: SpotTokens.menuHeadWidth))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -223,9 +223,10 @@ extension SpotsModel {
         return now
     }
 
-    private func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
+    func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
         guard var menu = actionMenu(on: session.target, answers: &answers, asks: false) else { return }
         menu.search(session.menu.query)
+        menu.holdsOption = session.menu.holdsOption
         if let action = session.menu.selectedRow?.action { menu.select(action) }
         menuSession?.answers = answers
         menuSession?.menu = menu
@@ -252,7 +253,8 @@ extension SpotsModel {
     public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
         asOnePress {
             guard menu != nil else { return }
-            if leavesChip, menuSession?.target.chip != nil, attachments.isOn { leaveAttachment() }
+            let leaves = leavesChip && menuSession?.target.chip != nil && attachments.isOn
+            defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
@@ -287,6 +289,7 @@ extension SpotsModel {
             guard menu.shown[row].children.isEmpty else { return point(at: .menuRow(row)) }
             _ = self.menu?.back()
             self.menu?.move(by: row - menu.selected)
+            putFirst()
             pressMenu()
         }
     }

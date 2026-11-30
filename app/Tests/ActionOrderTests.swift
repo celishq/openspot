@@ -141,6 +141,52 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(model.config.actionOrder.lists[.video], ["clips.play", "clips.cut", "clips.trim", "*"])
     }
 
+    func testADragWhileASearchHidesAnActionKeepsItsPlaceAndTheSearch() async throws {
+        try clips()
+        try order("file = [\"clips.play\", \"clips.trim\", \"clips.cut\", \"*\"]")
+        try await openMovie()
+        model.searchMenu("t")
+        XCTAssertEqual(Set(shown), ["Cut", "Trim"])
+        let cut = try XCTUnwrap(shown.firstIndex(of: "Cut")), trim = try XCTUnwrap(shown.firstIndex(of: "Trim"))
+
+        model.moveMenuRow(cut, to: trim)
+
+        XCTAssertEqual(model.config.actionOrder.lists[.video], cut < trim ? ["clips.play", "clips.trim", "clips.cut", "*"] : ["clips.play", "clips.cut", "clips.trim", "*"])
+        XCTAssertEqual(model.menu?.query, "t")
+    }
+
+    func testAClickWhileOptionIsHeldPutsTheActionFirst() async throws {
+        try await openLink()
+        model.hold(.option)
+
+        model.pressMenu(row: 1)
+
+        try await wait("the run of save") { self.log("save-drops").count == 2 }
+        XCTAssertEqual(model.config.actionOrder.lists[.link], ["save.url", "*"])
+    }
+
+    func testEscClosesTheMenuOfAChipOnceAndLeavesTheChips() async throws {
+        try await openLink()
+        host.heldEnds = []
+        let motions = host.motions.count
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+
+        XCTAssertEqual(host.motions.dropFirst(motions).filter { $0 == .grow(isOpen: false) }.count, 2, "\(host.motions.dropFirst(motions))")
+        XCTAssertFalse(model.attachments.isOn)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.menuSession)
+    }
+
+    func testTheHeadOfTheMenuCountsItsLinesAtTheWidthOfTheMenu() async throws {
+        var title = "Word"
+        while SpotTokens.detailsLines(of: title, width: SpotTokens.menuHeadWidth) < 2 { title += " word" }
+        let value = Subject(url: "https://example.com/a", title: title)
+
+        XCTAssertEqual(SpotTokens.detailsLines(of: title), 1)
+        XCTAssertGreaterThan(AttachmentDetails(value, width: SpotTokens.menuHeadWidth).room, AttachmentDetails(value).room)
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 

@@ -29,7 +29,7 @@ extension SpotsModel {
     func showVisible() {
         visibleUpdates += 1
         let text = query.trimmingCharacters(in: .whitespaces)
-        if showsAttachment(of: query), attachments.selectedChip?.value == nil {
+        if showsAttachment(of: query), chipMenuTarget() == nil {
             indexSpots()
             if slash != nil { slash = nil }
             content = .attachment
