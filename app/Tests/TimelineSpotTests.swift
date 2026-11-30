@@ -274,7 +274,7 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.text, "coffee", at: now)
         try session(of: "weather")
 
-        let spot = try await timeline.answer("sheet.text", input: "input.value=spot:weather\n", timeout: 60).items
+        let spot = try await timeline.answer("sheet.text", input: "input.value=spot:weather is:session \n", timeout: 60).items
         let since = try await timeline.answer("sheet.text", input: "input.value=since:1d tea\n", timeout: 60).items
         let today = try await timeline.answer("sheet.text", input: "input.value=since:today sort:oldest\n", timeout: 60).items
         let oldest = try await timeline.answer("sheet.text", input: "input.value=tea sort:oldest\n", timeout: 60).items
@@ -282,7 +282,7 @@ final class TimelineSpotTests: BuiltInCase {
 
         XCTAssertEqual(spot.map(\.title), ["Weather"])
         XCTAssertEqual(since.map(\.title), ["tea"])
-        XCTAssertEqual(today.map(\.title).filter { $0 != "Weather" }, ["tea", "coffee"])
+        XCTAssertEqual(today.map(\.title), ["tea", "coffee"])
         XCTAssertEqual(oldest.map(\.title), ["old tea", "tea"])
         XCTAssertEqual(none.map(\.title), ["Nothing in the timeline matches “spot:nothing”."])
     }
@@ -341,21 +341,21 @@ final class TimelineSpotTests: BuiltInCase {
         return try XCTUnwrap(try runs.timeline.add(draft, of: SpotsModel.sessionsSpot, at: Date())).id
     }
 
-    func testASessionCarriesABadgeOnlyWhileTheListMixesItWithOtherEntries() async throws {
+    func testASessionListsOnlyUnderIsSession() async throws {
         try add(.text, "hello", at: Date().addingTimeInterval(-60))
         try session(of: "weather")
 
-        let mixed = try await rows()
+        let plain = try await rows()
         let sessions = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
 
-        XCTAssertEqual(mixed.map(\.badge), ["arrow.uturn.backward", nil])
-        XCTAssertEqual(sessions.map(\.badge), [nil])
+        XCTAssertEqual(plain.map(\.title), ["hello"])
+        XCTAssertEqual(sessions.map(\.title), ["Weather"])
     }
 
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
         let id = try session(of: "weather")
 
-        let listed = try await rows()
+        let listed = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
         let row = try XCTUnwrap(listed.first)
 
         XCTAssertEqual(row.title, "Weather")

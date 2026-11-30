@@ -3,7 +3,7 @@
  * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
  * `since:<age>`, `is:session` or `is:entry`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
- * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
+ * time. Sessions list only under `is:session`. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */
 
@@ -103,11 +103,9 @@ function start(value) {
   return cut.endsWith("\\") && !cut.endsWith("\\\\") ? cut.slice(0, -1) : cut
 }
 
-/** The lines of the row of a session that Openspot kept, whose Return opens the place again, with a badge when other
- * entries share the list. */
-function session(entry, parent, mixed, when) {
-  const badge = mixed ? ["badge=arrow.uturn.backward"] : []
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, ...badge, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+/** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
+function session(entry, parent, when) {
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -199,7 +197,6 @@ function list(text, count, after) {
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
-  const mixed = [...found, ...older.flatMap((group) => group.entries)].some((entry) => !entry.session)
   const blocks = ["frame=\nrecents=false"]
   const boxes = new Set()
   const box = (id, title) => {
@@ -214,7 +211,7 @@ function list(text, count, after) {
     boxes.add(id)
     return id
   }
-  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, mixed, when) : row(entry, parent, when), ...entry.peek)
+  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, when) : row(entry, parent, when), ...entry.peek)
   for (const entry of found) {
     const day = (entry.at || "").slice(0, 10)
     place(entry, box(`day-${day}`, dayTitle(day, now)), time)

@@ -84,7 +84,7 @@ final class TimelineTests: PanelCase {
         XCTAssertTrue(unknown.errors.contains("colour=red"), unknown.errors)
     }
 
-    func testAboutKeepsTheEntriesOfOneSpotAndTheVisitsThatOpenIt() async throws {
+    func testAboutKeepsTheEntriesOfOneSpotAndUnderIsSessionTheVisitsThatOpenIt() async throws {
         _ = try await add(["text=note"])
         _ = try await add(["text=elsewhere"], of: "other")
         var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
@@ -93,10 +93,12 @@ final class TimelineTests: PanelCase {
         visit.session = SessionPlace(flow: flow, query: "")
         _ = try model.runs.timeline.add(visit, of: SpotsModel.sessionsSpot, at: clock.time.addingTimeInterval(1))
 
-        let blocks = try await listed(["--all", "--about", "notes"], of: "reader")
+        let entries = try await listed(["--all", "--about", "notes"], of: "reader")
+        let visits = try await listed(["--all", "--about", "notes", "--search", "is:session"], of: "reader")
 
-        XCTAssertEqual(blocks.map { $0.value("title") }, ["Notes", "note"])
-        XCTAssertEqual(blocks.first?.value("session.spot"), "notes")
+        XCTAssertEqual(entries.map { $0.value("title") }, ["note"])
+        XCTAssertEqual(visits.map { $0.value("title") }, ["Notes"])
+        XCTAssertEqual(visits.first?.value("session.spot"), "notes")
     }
 
     func testAnEntryOfTheSameKeyMovesTheOldOneToTheTop() async throws {
@@ -308,6 +310,21 @@ final class TimelineTests: PanelCase {
         }
     }
 
+    func testASessionListsOnlyUnderIsSession() throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
+        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
+        visit.session = SessionPlace(flow: Flow(), query: "tea")
+        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
+
+        let found = try ["", "Notes", "spot:openspot ", "is:session "].map { text in
+            try (timeline.list(TimelineSearch(text: text).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found, [["copied"], [], [], ["Notes"]])
+    }
+
     func testAWordStillTypedKeepsWhatItCouldBecomeAndNeverFails() throws {
         let timeline = Timeline(folder: store)
         let now = Date()
@@ -321,7 +338,7 @@ final class TimelineTests: PanelCase {
             try (timeline.list(TimelineSearch(text: text).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
         }
 
-        XCTAssertEqual(found.map { Set($0) }, [["copied"], ["copied"], ["Notes"], ["kept"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], [], ["Notes"]])
+        XCTAssertEqual(found.map { Set($0) }, [["copied"], ["copied"], ["Notes"], ["kept"], ["copied", "kept"], ["copied", "kept"], ["copied", "kept"], ["copied", "kept"], [], ["Notes"]])
         XCTAssertThrowsError(try TimelineSearch(text: "sort:x ").query(from: Timeline.Query(), at: now))
     }
 

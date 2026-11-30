@@ -11,7 +11,7 @@ Every spot answers the same keys, so you learn them once.
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
 | `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
-| `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept and your sessions in it. Delete the word to see every spot. |
+| `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept. Delete the word to see every spot. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link.  |
 | `⌘N`       | Makes a new item in a spot that keeps them, such as a link. It is also the first row of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
@@ -196,17 +196,17 @@ browser that Openspot already reads changes its family.
 
 Type `/timeline`, or search for Timeline or Clipboard History, and press Return. It opens with `spot:clipboard` typed,
 so it lists what you copied, newest first. The last six hours show one entry a row. Older entries fold into a row for
-each hour of today, each day of this week and each week before, with how many copies and sessions it holds and the
+each hour of today, each day of this week and each week before, with how many copies it holds and the
 apps they came from. `⌘P` on such a row lists its newest entries, and Return opens them all. A search lists every entry
 that matches, one a row. Delete the word to see every entry, or search for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
 entry by its words, the best match first inside each day.
 
 | Word                         | Keeps                                                          |
 | ---------------------------- | -------------------------------------------------------------- |
-| `spot:notes`                 | The entries of one spot, and your sessions in it.              |
+| `spot:notes`                 | The entries of one spot.                                       |
 | `since:2h`                   | The entries of the age, such as `30m`, `2h` or `7d`, or today.  |
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
-| `is:session`, `is:entry`     | Your sessions, or the entries that spots kept.                  |
+| `is:session`, `is:entry`     | Your sessions, which no other words list, or the entries that spots kept. |
 | `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
 | `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
@@ -231,7 +231,7 @@ yet, such as `since:2`, keeps everything until you finish it.
 - When a spot fails, the Timeline keeps the failure: its stdin, stdout, stderr and exit code. Failures show only under
   `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry. Click the warning sign
   on a card, or its failure message, to see them. `⌘K` on one copies a prompt for AI to fix the spot, or edits it.
-- The Timeline also lists your sessions, each with a back arrow in the corner of its icon. Return on one opens it again as it was, with its pages and its text, and
+- `is:session` lists your sessions, and Recent Sessions opens the Timeline with it typed. Return on one opens it again as it was, with its pages and its text, and
   `⇧⌘[` goes back from there. A session of the same page moves up instead of showing twice.
 - Turn off Keep history in the Settings of Clipboard to keep no copy.
 

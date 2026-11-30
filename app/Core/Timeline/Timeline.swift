@@ -178,7 +178,7 @@ final class Timeline: Sendable {
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
                     && query.aboutStart.map { start in entry.spot.hasPrefix(start) || entry.session?.flow.pages.contains { $0.spot.hasPrefix(start) } == true } != false
                     && query.tagStart.map { start in entry.tags?.contains { $0.hasPrefix(start) } == true } != false
-                    && query.isSession.map { $0 == (entry.session != nil) } != false
+                    && (query.isSession ?? false) == (entry.session != nil)
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
                     && query.tags.isSubset(of: entry.tags ?? [])
                     && query.untags.isDisjoint(with: entry.tags ?? [])
