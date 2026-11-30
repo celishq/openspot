@@ -87,6 +87,7 @@ struct NodeLook: ViewModifier {
     @MainActor private static func colour(_ fill: Style.Fill, onSolid: Bool) -> Color {
         switch fill {
         case .tile: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.fill)
+        case .well: SpotTheme.well
         case .accent: SpotTheme.accent
         case .good: SpotTheme.good
         case .warn: SpotTheme.warn

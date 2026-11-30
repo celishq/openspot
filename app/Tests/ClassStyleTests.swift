@@ -91,6 +91,7 @@ final class ClassStyleTests: XCTestCase {
         let colour = Style(classes: "text-secondary bg-tile backdrop-blur opacity-45")
         XCTAssertEqual(colour.ink, .secondary)
         XCTAssertEqual(colour.fill, .tile)
+        XCTAssertEqual(Style(classes: "bg-well").fill, .well)
         XCTAssertTrue(colour.blursBackdrop)
         XCTAssertEqual(colour.opacity, 0.45)
         XCTAssertEqual(Style(classes: "bg-transparent").fill, .transparent)

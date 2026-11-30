@@ -614,6 +614,7 @@ public final class SpotsModel {
     }
 
     public func quit() {
+        settingsBook.forgetCopiedWords()
         runs.quit()
     }
 

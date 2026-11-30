@@ -7,7 +7,7 @@ extension SettingsView {
         let account = book.account
         return Group {
             if let account, account.signedIn {
-                title(.hero, PublisherCard(account: account) { copy(account.npub ?? "") }, "", AccountStatus.line, link: PageLink(title: "How It Works…") { step = .how }) {}
+                title(.hero, AccountChop(account: account, chop: book.chop) { copy(account.npub ?? "") }, "", AccountStatus.line, link: PageLink(title: "How It Works…") { step = .how }) {}
                 group("Backup") {
                     if let sync = account.sync {
                         HStack {

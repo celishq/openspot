@@ -7,6 +7,7 @@ struct ShareStampLook: View {
     let short: String
     let chop: Chop
     var isPreview = false
+    var label: String?
     @Environment(\.spotSurfaceEdge) private var surface
 
     var body: some View {
@@ -18,10 +19,20 @@ struct ShareStampLook: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, SpotTokens.chopRowInset)
-        .padding(.horizontal, isPreview ? SpotTokens.chopRowInset : SpotTokens.chopBareInset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(isPreview ? SpotTheme.well : .clear, in: SpotRoundShape(surface.inner()))
+        .padding(SpotTokens.chopRowInset)
+        .frame(maxWidth: .infinity)
+        .background(isPreview ? SpotTheme.well : SpotTheme.ink.opacity(SpotTheme.fill), in: SpotRoundShape(surface.inner()))
+        .overlay(alignment: .top) {
+            if let label {
+                Text(label).font(SpotType.detail).foregroundStyle(SpotTheme.onAccent).lineLimit(1)
+                    .padding(.horizontal, SpotTokens.chopLabelInsetX).padding(.vertical, SpotTokens.chopLabelInsetY)
+                    .background(SpotTheme.accent, in: Capsule())
+                    .fixedSize()
+                    .frame(height: 0)
+            }
+        }
+        .padding(.top, label == nil ? 0 : SpotTokens.chopLabelRoom)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var shortKey: Text {
@@ -33,7 +44,7 @@ struct ShareStampLook: View {
     static func make(_ values: [String: [String]], _ card: [String: Any], _ send: @escaping (String) -> Void) -> AnyView {
         AnyView(ShareStampLook(
             key: values["npub"]?.last ?? "", handle: values["title"]?.last ?? "", short: values["detail"]?.last ?? "",
-            chop: Chop(values: values), isPreview: values["preview"]?.last == "true"
+            chop: Chop(values: values), isPreview: values["preview"]?.last == "true", label: values["label"]?.last
         ))
     }
 }

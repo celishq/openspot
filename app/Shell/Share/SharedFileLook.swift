@@ -2,7 +2,6 @@ import OpenspotCore
 import SwiftUI
 
 struct SharedFileLook: View {
-    @Environment(\.spotSurfaceEdge) private var surface
     @State private var isDragging = false
     let name: String
     let detail: String?
@@ -20,15 +19,12 @@ struct SharedFileLook: View {
             .opacity(isWorking ? SpotTheme.sharedWorking : 1)
             Text(name).font(SpotType.title).modifier(SpotInk()).lineLimit(1)
             if isWorking {
-                ProgressView().progressViewStyle(.linear).frame(width: SpotTokens.sharedProgressWidth).padding(.top, SpotTokens.sharedFileGap)
+                ProgressView().progressViewStyle(.linear).controlSize(.small).frame(width: SpotTokens.sharedProgressWidth).padding(.top, SpotTokens.sharedFileGap)
             } else if let detail {
                 Text(detail).font(SpotType.detail).modifier(SpotSecondaryText()).lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: SpotTokens.sharedWellHeight)
-        .background(SpotTheme.well, in: SpotRoundShape(surface.inner()))
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .pointerStyle(isWorking ? .default : .grabIdle)
         .gesture(DragGesture(minimumDistance: 4).onChanged { _ in

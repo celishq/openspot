@@ -259,7 +259,7 @@ public final class Store {
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: files(review?.lines, beside: own.spot)
+                preview: StorePreview(of: own.spot), files: files(review?.lines, beside: own.spot), signer: signer(beside: own.spot)
             )
         case .source(let chosen):
             guard let source = sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -273,9 +273,16 @@ public final class Store {
                 id: id, spot: spot, from: "From \(source.name)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: files(review?.lines, beside: spot)
+                files: files(review?.lines, beside: spot), signer: signer(beside: spot)
             )
         }
+    }
+
+    private nonisolated static func signer(beside spot: Spot) -> String? {
+        let folder = spot.url.deletingLastPathComponent()
+        guard let key = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last?.publicKey,
+              let data = Data(hex: key) else { return nil }
+        return Bech32.encode("npub", data)
     }
 
     private nonisolated static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

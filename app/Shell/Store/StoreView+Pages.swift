@@ -88,6 +88,14 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
+        if let signer = page.signer {
+            group("Signed By") {
+                HStack(spacing: SpotTokens.chopRowGap) {
+                    ChopTile(key: signer, chop: .plain)
+                    titled(AccountKey.short(signer), "The key that signed this version. Its stamp is the same on every Mac.")
+                }
+            }
+        }
         group("About") {
             StoreReadmeView(lines: page.shown, name: page.spot.name)
                 .frame(maxWidth: SpotTokens.storeReadWidth, alignment: .leading)

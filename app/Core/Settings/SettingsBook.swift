@@ -9,6 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
+    public private(set) var chop = Chop.plain
     public private(set) var index = SettingsIndex()
     public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
     public private(set) var found = SettingsIndex.Found.none
@@ -27,6 +28,7 @@ public final class SettingsBook {
     @ObservationIgnored private var landing: SettingsPlace?
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var hasRead = false
+    @ObservationIgnored var copiedWords: (board: any MacClipboard, count: Int)?
 
     public init() {}
 
@@ -103,6 +105,10 @@ public final class SettingsBook {
         guard !Task.isCancelled else { return }
         hasRead = true
         take(next)
+        if let npub = next.account?.npub, let folder = model?.files.chop(of: npub) {
+            let read = await Task.detached(priority: .userInitiated) { folder.read() }.value
+            if read != chop { chop = read }
+        }
         if !pending.isEmpty { pending = [:] }
         if let place = landing {
             landing = nil

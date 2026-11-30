@@ -437,6 +437,23 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
     }
 
+    func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
+        let key = try AccountKey.make()
+        let file = root.appendingPathComponent("Cups.spot")
+        try SpotPackage(files: [
+            .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
+        ]).signed(by: key).zip(to: file)
+        let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
+
+        _ = await store.show(file: file)
+        XCTAssertEqual(store.page?.signer, key.npub)
+
+        _ = await store.show(file: plain)
+        XCTAssertEqual(store.page?.id, "mugs")
+        XCTAssertNil(store.page?.signer)
+    }
+
     func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
         let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = ['screen', 'clipboard']")
 

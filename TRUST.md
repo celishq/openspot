@@ -167,6 +167,9 @@ account in another Nostr client.
   `spots/openspot.spot` that names `account` in its uses. The Account page of Settings shows, checks and takes the words
   inside the app, and it asks for Touch ID or the Mac's password before each act on the key. An unlock counts for 5
   minutes, and only for the act it was asked for. A Mac with neither a password nor Touch ID cannot unlock the key.
+- Copy Words puts the shown words on the clipboard marked as concealed, so the Timeline and clipboard managers that
+  honour the mark keep no copy, and Universal Clipboard keeps them off your other devices. Openspot clears them after
+  1 minute, or when it quits, unless you copied something since.
 - The first share makes the key in the panel. The page shows the new key as `npub1` with the first and last five signs
   after it, asks for a handle, and keeps the key only when you press Create Account and Share.
 - Only a spot of `spots/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and

@@ -48,7 +48,7 @@ public struct AccountKey: Equatable, Sendable {
 
     static let shortSide = 5
 
-    static func short(_ npub: String) -> String {
+    public static func short(_ npub: String) -> String {
         let data = npub.firstIndex(of: "1").map { npub.index(after: $0) } ?? npub.startIndex
         return "\(npub[..<data])\(npub[data...].prefix(shortSide))…\(npub[data...].suffix(shortSide))"
     }

@@ -36,6 +36,22 @@ extension SettingsBook {
         }
     }
 
+    public func copy(words: [String]) {
+        guard let model, let board = model.runs.api?.mac.clipboard else { return }
+        do {
+            copiedWords = (board, try Clipboard(board: board).copy(secret: words.joined(separator: " "), clock: model.runs.clock))
+            say("Copied your words. Openspot clears them from the clipboard in 1 minute.")
+        } catch {
+            model.toast(.failure(Self.reason(error)))
+        }
+    }
+
+    func forgetCopiedWords() {
+        guard let (board, count) = copiedWords else { return }
+        board.clear(unchangedSince: count)
+        copiedWords = nil
+    }
+
     public func choices(at places: [Int]) -> [[String]] {
         (try? keyAccount?.choices(at: places)) ?? []
     }

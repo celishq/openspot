@@ -10,6 +10,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     private var countValue = 0
     private var readsValue = 0
     private var pasteValue = 0
+    private var staysHereValue = false
 
     init(text: String = "") {
         textValue = text
@@ -20,6 +21,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
             textValue = text
             typesValue = [ClipboardContents.textType]
             filesValue = []
+            staysHereValue = false
             countValue += 1
         }
     }
@@ -60,6 +62,27 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     }
 
     func copy(text: String) throws { copy(text) }
+    func copy(secret: String) throws -> Int {
+        lock.withLock {
+            textValue = secret
+            typesValue = ClipboardContents.secretTypes.union([ClipboardContents.textType])
+            filesValue = []
+            staysHereValue = true
+            countValue += 1
+            return countValue
+        }
+    }
+    func clear(unchangedSince count: Int) {
+        lock.withLock {
+            guard countValue == count else { return }
+            textValue = ""
+            typesValue = []
+            filesValue = []
+            staysHereValue = false
+            countValue += 1
+        }
+    }
+    var staysHere: Bool { lock.withLock { staysHereValue } }
     func copy(file: URL) throws { copy(file.absoluteString) }
     func text() -> String {
         lock.withLock {

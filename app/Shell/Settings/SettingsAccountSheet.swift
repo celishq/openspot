@@ -168,6 +168,10 @@ struct SettingsAccountSheet: View {
             }
             .padding(.vertical, SpotTokens.settingsTitleGap)
             HStack(spacing: SpotTokens.settingsRowGap) {
+                if !words.isEmpty {
+                    Button("Copy Words") { book.copy(words: words) }
+                        .keyboardShortcut("c")
+                }
                 Spacer()
                 Button(isSaved ? "Done" : "Later") { step = nil }
                     .keyboardShortcut(.cancelAction)

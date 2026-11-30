@@ -346,12 +346,15 @@ extension SpotTokens {
     public static let stepTextDrop: CGFloat = 3
     public static let stepDetailLines = 2
     public static let chopGap: CGFloat = 12
-    public static let sharedWellHeight: CGFloat = 160
     public static let chopTile: CGFloat = 72
     public static let chopTileRadius: CGFloat = 18
     public static let chopTileEmblem: CGFloat = 0.62
     public static let chopRowInset: CGFloat = 12
-    public static let chopBareInset: CGFloat = chopRowInset * 2
+    public static let chopLabelInsetX: CGFloat = 8
+    public static let chopLabelInsetY: CGFloat = 4
+    public static let chopLabelRoom: CGFloat = 16
+    public static let accountChopSide: CGFloat = 150
+    public static let accountChopGap: CGFloat = 14
     public static let chopRowGap: CGFloat = 14
     public static let chopHalfTurn = 180.0
     public static let chopFlipSwitch = 0.5

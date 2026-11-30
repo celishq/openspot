@@ -62,7 +62,7 @@ public actor ShareSetup {
             Self.block("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
             Self.block("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", "Create your account")]),
             Self.block("text", "lead", [("parent", "head"), ("class", "font-lead text-secondary"), ("title", "No email and no password. Your key is your account.")]),
-            Self.block("box", "steps", [("class", "gap-part pt-3")]),
+            Self.block("box", "steps", [("class", "gap-part pt-5")]),
             Self.block("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Your name on your spots.", lines: 1),
             Self.block("field", "handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", handle)]),
