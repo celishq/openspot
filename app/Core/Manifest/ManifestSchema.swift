@@ -46,11 +46,12 @@ public enum ManifestSchema {
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
+            "leads": ["type": "integer"], Manifest.Action.copiesKey: ["type": "boolean"],
             Manifest.Action.takesKey: ["type": "array", "items": ["enum": Subject.ContentType.allCases.map(\.rawValue)]]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
-        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey]), from: fields)
+        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.copiesKey]), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))

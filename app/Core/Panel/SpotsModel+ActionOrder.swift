@@ -1,6 +1,11 @@
 import Foundation
 
 extension SpotsModel {
+    func takeContextMenuOrders() {
+        let next = contextMenuTypes().map { ContextMenuOrder(type: $0, actions: contextMenuActions(of: $0), sharedWith: sharedOrder(of: $0), isOwn: ownsOrder(of: $0)) }
+        if next != contextMenuOrders { contextMenuOrders = next }
+    }
+
     public func contextMenuTypes() -> [Subject.ContentType] {
         Subject.ContentType.allCases.filter { type in
             ownsOrder(of: type) || cards.contains { $0.spot.fault == nil && $0.spot.thingActions.contains { !$0.isDrop && $0.names(type) } }
@@ -51,6 +56,7 @@ extension SpotsModel {
     }
 
     func actionOrder(of type: Subject.ContentType) -> [String] {
-        config.actionOrder.list(for: type) ?? defaultActionOrder.list(for: type) ?? []
+        indexSpots()
+        return config.actionOrder.list(for: type) ?? commands.leads
     }
 }

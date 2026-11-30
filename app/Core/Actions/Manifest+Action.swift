@@ -4,7 +4,7 @@ extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
         static let keys: Set<String> = ["title", "icon", "confirm"]
-        static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
+        static let appKeys: Set<String> = ["offers", "shortcut", "close", "when", "leads"]
         static let attachments = "attachments"
         static let takesKey = "takes"
         static let copiesKey = "copies"
@@ -23,6 +23,7 @@ extension Manifest {
         let shortcut: String?
         let close: Bool?
         let when: String?
+        let leads: Int?
         let section: String
         let appKey: String?
 
@@ -61,6 +62,7 @@ extension Manifest {
                     case .string(let text): appValues[key] = [text]
                     case .boolean(let isOn): appValues[key] = [String(isOn)]
                     case .strings(let texts): appValues[key] = texts
+                    case .integer(let number): appValues[key] = [String(number)]
                     default: throw fault("takes a text in \(key).")
                     }
                 } else if Self.keys.contains(key) {
@@ -83,6 +85,7 @@ extension Manifest {
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
+            leads = appValues["leads"]?.first.flatMap(Int.init)
             let isChipOnly = appValues["offers"] == [Self.attachments]
             appKey = appOrder.first { key in key != "close" && !(isChipOnly && key == "offers") }
         }

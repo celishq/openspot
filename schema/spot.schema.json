@@ -9,6 +9,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "copies" : {
+          "type" : "boolean"
+        },
         "icon" : {
           "type" : "string"
         },
@@ -17,6 +20,9 @@
             "$ref" : "#/$defs/parameter"
           },
           "type" : "object"
+        },
+        "leads" : {
+          "type" : "integer"
         },
         "offers" : {
           "items" : {

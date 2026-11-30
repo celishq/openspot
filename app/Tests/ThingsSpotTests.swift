@@ -37,15 +37,10 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }
 
-    func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {
-        let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
-        let spots = try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan().scripts
-        let actions = Set(spots.flatMap { spot in spot.thingActions.map { ActionOrder.id(of: $0.name, in: spot.id) } })
+    func testThingsLeadsTheActionsOfAFileALinkAndATextInItsOwnOrder() throws {
+        let things = try spot("things")
 
-        let named = defaults.actionOrder.lists.values.flatMap { $0 }.filter { $0 != "*" }
-
-        XCTAssertEqual(defaults.faults, [])
-        XCTAssertFalse(named.isEmpty)
-        XCTAssertEqual(named.filter { !actions.contains($0) }, [])
+        XCTAssertEqual(things.thingActions.map(\.name), ["reveal", "path", "open", "paste", "link", "url", "copy"])
+        XCTAssertEqual(things.thingActions.map { $0.leads ?? 0 }, [1, 2, 3, 4, 1, 2, 1])
     }
 }

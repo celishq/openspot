@@ -7,6 +7,7 @@ struct ThingAction: Equatable, Sendable {
     let icon: String?
     let confirm: String?
     let key: ActionKey?
+    let leads: Int?
     let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Subject.ContentType]
@@ -26,6 +27,7 @@ struct ThingAction: Equatable, Sendable {
         icon = action.icon
         confirm = action.confirm
         key = action.shortcut.flatMap { ActionKey(text: $0) }
+        leads = action.leads
         after = action.after
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
@@ -41,6 +43,7 @@ struct ThingAction: Equatable, Sendable {
         icon = nil
         confirm = nil
         key = nil
+        leads = nil
         after = .close
         self.input = input
         types = [.file]

@@ -31,7 +31,9 @@ public final class SpotsModel {
 
     private func takeCards() {
         let next = entries.filter { $0.id != fieldSheet }
-        if next != cards { cards = next }
+        guard next != cards else { return }
+        cards = next
+        takeContextMenuOrders()
     }
     @ObservationIgnored private var entryPlaces: [String: Int] = [:]
     public private(set) var cards: [Entry] = []
@@ -255,6 +257,7 @@ public final class SpotsModel {
     public private(set) var isMenuOpen = false
     public private(set) var isMenuGrown = false
     public private(set) var isChipMenu = false
+    public internal(set) var contextMenuOrders: [ContextMenuOrder] = []
     public private(set) var gridShade = GridShade()
 
     private func takeShade() {
@@ -334,7 +337,6 @@ public final class SpotsModel {
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
-    @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
@@ -350,6 +352,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var kept = KeptConfig() {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
+            if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
         }
     }
     @ObservationIgnored private(set) var gridBuilds = 0
@@ -366,7 +369,6 @@ public final class SpotsModel {
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
         defaultSearchOrder = defaults.search.order ?? []
-        defaultActionOrder = defaults.actionOrder
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },

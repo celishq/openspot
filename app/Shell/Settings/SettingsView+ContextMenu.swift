@@ -3,48 +3,49 @@ import SwiftUI
 
 extension SettingsView {
     var contextMenuPage: some View {
-        let types = model.contextMenuTypes()
-        let type = types.contains(contextType) ? contextType : types.first ?? .file
-        let actions = model.contextMenuActions(of: type)
+        let orders = model.contextMenuOrders
+        let order = orders.first { $0.type == contextType } ?? orders.first
         return Group {
             title(of: .contextMenu)
-            Picker("", selection: Binding(get: { type }, set: { contextType = $0 })) {
-                ForEach(types, id: \.self) { type in
-                    Text(type.title).tag(type)
+            Picker("", selection: Binding(get: { order?.type ?? .file }, set: { contextType = $0 })) {
+                ForEach(orders) { order in
+                    Text(order.type.title).tag(order.type)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            group(model.sharedOrder(of: type).map { "Same as \($0.title)" } ?? "Order") {
-                ForEach(actions) { action in
-                    HStack(spacing: SpotTokens.settingsRowGap) {
-                        titled(action.title, action.spot)
-                        Spacer(minLength: SpotTokens.settingsTrailingGap)
+            if let order {
+                group(order.sharedWith.map { "Same as \($0.title)" } ?? "Order") {
+                    ForEach(order.actions) { action in
+                        HStack(spacing: SpotTokens.settingsRowGap) {
+                            titled(action.title, action.spot)
+                            Spacer(minLength: SpotTokens.settingsTrailingGap)
+                        }
+                        .contextMenu {
+                            Button("Move Up") { move(action, by: -1, in: order) }
+                                .disabled(action.id == order.actions.first?.id)
+                            Button("Move Down") { move(action, by: 1, in: order) }
+                                .disabled(action.id == order.actions.last?.id)
+                        }
                     }
-                    .contextMenu {
-                        Button("Move Up") { move(action, by: -1, in: actions, of: type) }
-                            .disabled(action.id == actions.first?.id)
-                        Button("Move Down") { move(action, by: 1, in: actions, of: type) }
-                            .disabled(action.id == actions.last?.id)
+                    .onMove { from, to in
+                        var ids = order.actions.map(\.id)
+                        ids.move(fromOffsets: from, toOffset: to)
+                        model.orderActions(ids, of: order.type)
                     }
                 }
-                .onMove { from, to in
-                    var ids = actions.map(\.id)
-                    ids.move(fromOffsets: from, toOffset: to)
-                    model.orderActions(ids, of: type)
+                if order.isOwn {
+                    Button("Reset Order") { model.resetActionOrder(of: order.type) }
+                        .controlSize(.small)
                 }
-            }
-            if model.ownsOrder(of: type) {
-                Button("Reset Order") { model.resetActionOrder(of: type) }
-                    .controlSize(.small)
             }
         }
     }
 
-    private func move(_ action: OrderedAction, by step: Int, in actions: [OrderedAction], of type: Subject.ContentType) {
-        var ids = actions.map(\.id)
+    private func move(_ action: OrderedAction, by step: Int, in order: ContextMenuOrder) {
+        var ids = order.actions.map(\.id)
         guard let from = ids.firstIndex(of: action.id), ids.indices.contains(from + step) else { return }
         ids.swapAt(from, from + step)
-        model.orderActions(ids, of: type)
+        model.orderActions(ids, of: order.type)
     }
 }

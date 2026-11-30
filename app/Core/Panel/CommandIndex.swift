@@ -9,6 +9,7 @@ struct CommandIndex {
     private var thingActions = ItemList()
     private var thingActionRows: [String: (spot: String, action: ThingAction)] = [:]
     private var fitting: (value: Subject, runs: Set<String>)?
+    private(set) var leads: [String] = []
     private(set) var fits = 0
 
     init() {}
@@ -47,6 +48,8 @@ struct CommandIndex {
             }
         }
         thingActions.replace(chipRows)
+        let leading = cards.filter { $0.spot.fault == nil }.flatMap { card in card.spot.thingActions.compactMap { action in action.leads.map { (ActionOrder.id(of: action.name, in: card.id), $0) } } }
+        leads = leading.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map(\.0) + (leading.isEmpty ? [] : [ActionOrder.others])
     }
 
     mutating func thingActions(of value: Subject, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: ThingAction)] {
