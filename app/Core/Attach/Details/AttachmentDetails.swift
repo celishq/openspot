@@ -84,11 +84,11 @@ public struct AttachmentDetails: Hashable, Sendable {
             TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
         }
         var blocks = [block("frame", "", [("class", "flex-row items-center gap-2")])]
-        if let symbol { blocks.append(block("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
         blocks.append(block("box", "lines", [("class", "flex-col grow")]))
         blocks.append(block("text", "words", [("title", title), ("class", titleLines == 1 ? "truncate" : "line-clamp-\(titleLines)"), ("parent", "lines")]))
         if let caption { blocks.append(block("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
         if let picture { blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
+        if let symbol { blocks.append(block("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
         self.blocks = blocks
         tree = Self.tree(of: blocks).tree
     }

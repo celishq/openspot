@@ -202,6 +202,14 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertTrue(classes(Subject(files: FileKinds(["/a/Invoice.pdf"]))).contains("truncate"))
     }
 
+    func testTheHeadPutsItsWordsFirstAndItsIconOrPictureAfterThem() throws {
+        let failed = try XCTUnwrap(AttachmentDetails(headState: AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
+        let file = AttachmentDetails(head: Subject(files: FileKinds(["/a/Invoice.pdf"])))
+
+        XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "icon=symbol"])
+        XCTAssertEqual(file.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "text=caption", "picture=picture"])
+    }
+
     func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
         let long = "Invoice for the services of November 2026 final version two.pdf"
         let file = AttachmentDetails.facts(of: Subject(files: FileKinds(["/Users/a/Downloads/\(long)"])))
