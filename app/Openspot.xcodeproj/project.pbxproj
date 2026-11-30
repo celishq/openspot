@@ -939,6 +939,7 @@
 		AF1ACB7BCB6D1BB38BD4A115 /* FakeClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D0AE349E0ABD0FA373E4359 /* FakeClock.swift */; };
 		AF6985B63B489E576BDFF04C /* SpotsModel+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4281AC711DFF7B636D8EE7F1 /* SpotsModel+Menu.swift */; };
 		AFB220E986BE26D372CA92D7 /* SpotFileChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8432BCA1B2C4A049D23563DA /* SpotFileChooser.swift */; };
+		AFB8DEC5D16DCB1BB4A40582 /* CalendarReach.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E263366F710C9C4900F424 /* CalendarReach.swift */; };
 		B05CD31D9D646B7929AEB84D /* SurfaceEdgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D630B5F7C53CB261F8ED2521 /* SurfaceEdgeTests.swift */; };
 		B08A6E1FBA58A828A5AB66A0 /* SpotBackdropMask.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF12164601F50111C0791AE7 /* SpotBackdropMask.swift */; };
 		B0971EEC2BE550F02DF71B94 /* RenderCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D2485A3D41F5B5543AAEF9 /* RenderCall.swift */; };
@@ -1317,6 +1318,7 @@
 		EE6EB5C2F9F437143DCEA209 /* AppPlaces+Stores.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C00B82ECE8DC72B24FD5C96 /* AppPlaces+Stores.swift */; };
 		EE8D400662E90A8B58819ED0 /* MetricKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A067E81464254E46FC1137B /* MetricKind.swift */; };
 		EED6D0E60864C2EBCC80DF1F /* Park.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22FEC1969521DE695E17A1EB /* Park.swift */; };
+		EEFAE08046DEF88BA1BC9763 /* CalendarReachTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96FE0BDB9E08F9D6E2C32CBA /* CalendarReachTests.swift */; };
 		EF09D0A14A4E6168385DDE1F /* GridSpot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E08F4772529F1A771B6570 /* GridSpot.swift */; };
 		EF393DA11A14F1D9138F4A71 /* ScrollWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDB7CA4DF0E0220924943676 /* ScrollWindowTests.swift */; };
 		EF3F3FE8B775CA416957F323 /* KeyWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F10F9EEBA011739F695FDE /* KeyWidth.swift */; };
@@ -2312,6 +2314,7 @@
 		96AD2A647A43BDD1F0F3FBBB /* PeekVideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekVideoTests.swift; sourceTree = "<group>"; };
 		96BBEE55FE461CA42CDD90AD /* GuideImageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideImageTests.swift; sourceTree = "<group>"; };
 		96CE3435AAB0481EA21551D0 /* ClipboardContents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardContents.swift; sourceTree = "<group>"; };
+		96FE0BDB9E08F9D6E2C32CBA /* CalendarReachTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarReachTests.swift; sourceTree = "<group>"; };
 		978E97D13A57A4BCC1EC2AFC /* FileKinds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileKinds.swift; sourceTree = "<group>"; };
 		980C689B32092F8B0AC1CC3E /* ReservedSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservedSetting.swift; sourceTree = "<group>"; };
 		981D81C6E9CBB731560CAA03 /* ItemKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemKey.swift; sourceTree = "<group>"; };
@@ -2486,6 +2489,7 @@
 		B2C4F749FF5E92621742CB71 /* CaptureFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFile.swift; sourceTree = "<group>"; };
 		B2C7D1C5D04D1BC1019B9784 /* PlaygroundSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundSpotTests.swift; sourceTree = "<group>"; };
 		B2E0A06DDEEBF90E281C89A9 /* ReadSources+Call.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadSources+Call.swift"; sourceTree = "<group>"; };
+		B2E263366F710C9C4900F424 /* CalendarReach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarReach.swift; sourceTree = "<group>"; };
 		B30D770483477EB2DC8DE6EB /* SpotTextLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotTextLine.swift; sourceTree = "<group>"; };
 		B3135ABD411D311144DC40D1 /* AccountStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStatus.swift; sourceTree = "<group>"; };
 		B3417BD9909ABFF539181855 /* CallMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallMessageTests.swift; sourceTree = "<group>"; };
@@ -3192,6 +3196,7 @@
 				2E3D93D868910B76AFBE9F0A /* CalendarEntry.swift */,
 				65187441FD86024090BEC004 /* CalendarItemID.swift */,
 				C36B3E477AAAF5EDB054FBD2 /* CalendarList.swift */,
+				B2E263366F710C9C4900F424 /* CalendarReach.swift */,
 				A4A9335ED3170AEC3B728749 /* CalendarStore.swift */,
 				F70009486AB59B320D3B9046 /* Event.swift */,
 				DD822E079E47ADF2BA8EE37F /* Events.swift */,
@@ -3786,6 +3791,7 @@
 				C0ABD4DC3959E204822BE5FD /* CalendarAddTests.swift */,
 				A05218DA6386B0D1CDEFB08D /* CalendarClockTests.swift */,
 				6C5B6013A7D3A8A2D7C7E232 /* CalendarEntryTests.swift */,
+				96FE0BDB9E08F9D6E2C32CBA /* CalendarReachTests.swift */,
 				A5AD58389CB05FA2631F6DC8 /* CalendarSampleTests.swift */,
 				513307403E69A6E0F4CAD083 /* CalendarShowTests.swift */,
 				E75C18A9074E1B6060A20101 /* CallInputTests.swift */,
@@ -5609,6 +5615,7 @@
 				A79E3616C9DF45B16C9C3447 /* CalendarEntry.swift in Sources */,
 				EAF92A80E8F21E4526C605CE /* CalendarItemID.swift in Sources */,
 				BF0E4916E2B8461F0DA30AD2 /* CalendarList.swift in Sources */,
+				AFB8DEC5D16DCB1BB4A40582 /* CalendarReach.swift in Sources */,
 				31B86EA6418C07F623223625 /* CalendarSample.swift in Sources */,
 				1A9EE2687483E9A6322551A0 /* CalendarStore.swift in Sources */,
 				C58C7B87F5B01D991170835E /* CallAnswer.swift in Sources */,
@@ -6606,6 +6613,7 @@
 				095DF16B5D9CE11A2EE0D0AD /* CalendarAddTests.swift in Sources */,
 				5E808A7E4C6D203BFF8C0EA5 /* CalendarClockTests.swift in Sources */,
 				B601E166271674D8DBFE9FEF /* CalendarEntryTests.swift in Sources */,
+				EEFAE08046DEF88BA1BC9763 /* CalendarReachTests.swift in Sources */,
 				BD55469987163BFF037BDD98 /* CalendarSampleTests.swift in Sources */,
 				C93FF777882698EC87B827DB /* CalendarShowTests.swift in Sources */,
 				30203CE7D1C72A2606A89CFD /* CallInputTests.swift in Sources */,

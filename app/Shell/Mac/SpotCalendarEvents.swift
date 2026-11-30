@@ -8,10 +8,10 @@ final class SpotCalendarEvents {
     private var observer: NSObjectProtocol?
     private var samples: [String: CalendarSample] = [:]
     private var wait: Task<Void, Never>?
-    private var wanted: [String: Int] = [:]
+    private var wanted: [String: CalendarReach] = [:]
 
     func watch(_ watch: MacWatch, _ heard: @escaping @MainActor (AppSignal) -> Void) {
-        let wanted = watch.days
+        let wanted = watch.reaches
         guard wanted != self.wanted else { return }
         stop()
         self.wanted = wanted
@@ -41,11 +41,11 @@ final class SpotCalendarEvents {
         }
     }
 
-    private nonisolated static func samples(of wanted: [String: Int], _ events: SpotEventStore, _ reminders: SpotReminderStore) async -> [String: CalendarSample] {
+    private nonisolated static func samples(of wanted: [String: CalendarReach], _ events: SpotEventStore, _ reminders: SpotReminderStore) async -> [String: CalendarSample] {
         await Task.detached {
             var samples: [String: CalendarSample] = [:]
-            if let days = wanted[EventName.calendarChange] { samples[EventName.calendarChange] = events.sample(days: days) }
-            if let days = wanted[EventName.remindersChange] { samples[EventName.remindersChange] = await reminders.sample(days: days) }
+            if let reach = wanted[EventName.calendarChange] { samples[EventName.calendarChange] = events.sample(reach.interval(at: Date(), in: .current)) }
+            if let reach = wanted[EventName.remindersChange] { samples[EventName.remindersChange] = await reminders.sample(reach.interval(at: Date(), in: .current)) }
             return samples
         }.value
     }

@@ -358,12 +358,12 @@ final class SpotEventsTests: SpotRunsCase {
         runs.listen(to: mac)
         try script("soon", toml: "[on]\n\"calendar.change\" = { days = 2 }\n\"reminders.change\" = { days = 3 }", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
-        XCTAssertEqual(mac.watches.last?.days, [EventName.calendarChange: 2, EventName.remindersChange: 3])
+        XCTAssertEqual(mac.watches.last?.reaches, [EventName.calendarChange: CalendarReach(days: 2), EventName.remindersChange: CalendarReach(days: 3)])
 
         try script("month", toml: "[on]\n\"calendar.change\" = { days = 30 }", "printf 'text=t\\ntitle=T\\n'")
         try script("plain", toml: "[on]\n\"reminders.change\" = true", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
-        XCTAssertEqual(mac.watches.last?.days, [EventName.calendarChange: 30, EventName.remindersChange: 14])
+        XCTAssertEqual(mac.watches.last?.reaches, [EventName.calendarChange: CalendarReach(days: 30), EventName.remindersChange: CalendarReach(days: 14)])
     }
 
     func testAQuitEndsTheWatchOfTheClipboard() async throws {

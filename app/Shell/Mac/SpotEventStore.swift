@@ -53,10 +53,9 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
         )
     }
 
-    func sample(days: Int) -> CalendarSample? {
+    func sample(_ reach: DateInterval) -> CalendarSample? {
         guard access() == .allowed else { return nil }
-        let today = Calendar.current.startOfDay(for: Date())
-        let predicate = store.predicateForEvents(withStart: today.addingTimeInterval(-86_400), end: today.addingTimeInterval(TimeInterval(days) * 86_400), calendars: nil)
+        let predicate = store.predicateForEvents(withStart: reach.start, end: reach.end, calendars: nil)
         var edits: [Date?] = []
         store.enumerateEvents(matching: predicate) { event, _ in
             autoreleasepool { edits.append(event.lastModifiedDate) }

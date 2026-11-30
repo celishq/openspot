@@ -2,7 +2,7 @@ import Foundation
 
 public struct MacWatch: Equatable, Sendable {
     public let names: Set<String>
-    public let days: [String: Int]
+    public let reaches: [String: CalendarReach]
 
     public init(listedBy triggers: [Manifest.Triggers]) {
         names = Set(triggers.flatMap(\.events))
@@ -13,7 +13,7 @@ public struct MacWatch: Equatable, Sendable {
                 days[event] = max(days[event] ?? 0, on.days[event] ?? reach)
             }
         }
-        self.days = days
+        reaches = days.mapValues(CalendarReach.init)
     }
 
     public func watches(_ name: String) -> Bool {

@@ -52,11 +52,10 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
         return Reminder(id: new.calendarItemIdentifier, title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: SpotEventStore.list(new.calendar), doneAt: nil)
     }
 
-    func sample(days: Int) async -> CalendarSample? {
+    func sample(_ reach: DateInterval) async -> CalendarSample? {
         guard access() == .allowed else { return nil }
-        let today = Calendar.current.startOfDay(for: Date())
-        let open = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: today.addingTimeInterval(TimeInterval(days) * 86_400), calendars: nil)
-        let done = store.predicateForCompletedReminders(withCompletionDateStarting: today.addingTimeInterval(-86_400), ending: nil, calendars: nil)
+        let open = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: reach.end, calendars: nil)
+        let done = store.predicateForCompletedReminders(withCompletionDateStarting: reach.start, ending: nil, calendars: nil)
         return await CalendarSample(edits: edits(open) + edits(done))
     }
 
