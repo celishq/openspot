@@ -60,7 +60,7 @@ public struct ActionMenu: Equatable, Sendable {
         rows += Self.nested(sorted.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, group: $0.group) })
         guard !rows.isEmpty || head != nil else { return nil }
         self.rows = rows
-        width = SpotTokens.menuWidth(rows: rows.map { ($0.title, $0.keyLabel) }, head: head?.label)
+        width = head == nil ? SpotTokens.menuWidth : SpotTokens.menuMaxWidth
         shown = rows
         found = SearchList(rows.flatMap { row in [row] + row.children.map { Row(title: "\(row.title) › \($0.title)", keyLabel: $0.keyLabel, action: $0.action, isQuiet: $0.isQuiet, owner: $0.owner, group: $0.group) } }) { SearchText(title: $0.title) }
     }

@@ -63,6 +63,11 @@ extension SpotsModel {
             closeMenu()
             return true
         }
+        let clearOrClose: @MainActor (ActionKey) -> Bool? = { [self] key in
+            guard menu?.query.isEmpty == false else { return close(key) }
+            searchMenu("")
+            return true
+        }
         let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
             { [self] _ in
                 menu?.move(by: step)
@@ -72,7 +77,7 @@ extension SpotsModel {
         return [
             KeyRow("k", command: true, act: close),
             peekEscapeRow,
-            KeyRow("escape", act: close),
+            KeyRow("escape", act: clearOrClose),
             KeyRow("p", command: true) { [self] _ in
                 guard menuTarget?.isChip == true else { return nil }
                 return togglePeek() ? true : nil
