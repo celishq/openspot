@@ -195,8 +195,7 @@ leads = 1
 icon = "folder"
 shortcut = "cmd+r"
 offers = ["attachments"]
-copies = false
-inputs.file = { type = "file", required = true, description = "The file to show in Finder" }
+inputs.file = { type = "path", required = true, description = "The file to show in Finder" }
 
 [scripts.things.actions.path]
 title = "Copy Path"
@@ -204,8 +203,7 @@ leads = 2
 icon = "doc.on.doc"
 shortcut = "cmd+shift+c"
 offers = ["attachments"]
-copies = false
-inputs.file = { type = "file", required = true, description = "The file whose path to copy" }
+inputs.file = { type = "path", required = true, description = "The file whose path to copy" }
 
 [scripts.things.actions.open]
 title = "Open"

@@ -7,7 +7,6 @@ extension Manifest {
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when", "leads"]
         static let attachments = "attachments"
         static let takesKey = "takes"
-        static let copiesKey = "copies"
         static let inputs = "inputs"
         static let outputs = "outputs"
 
@@ -19,7 +18,6 @@ extension Manifest {
         public let outputs: [Parameter]
         public let offers: [String]
         let takes: [Subject.ContentType]?
-        let takesCopies: Bool
         let shortcut: String?
         let close: Bool?
         let when: String?
@@ -36,7 +34,6 @@ extension Manifest {
             var appValues: [String: [String]] = [:]
             var appOrder: [String] = []
             var takes: [Subject.ContentType]?
-            var takesCopies = true
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -53,9 +50,6 @@ extension Manifest {
                         throw fault("has a type in takes that Openspot doesn't know. Use \(Subject.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
                     }
                     takes = types
-                } else if key == Self.copiesKey {
-                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in copies.") }
-                    takesCopies = isOn
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
                     switch table[key] {
@@ -69,7 +63,7 @@ extension Manifest {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
                 } else {
-                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, copies, inputs.<name> or outputs.<name>.")
+                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
                 }
             }
             self.id = id
@@ -81,7 +75,6 @@ extension Manifest {
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.takes = takes
-            self.takesCopies = takesCopies
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first

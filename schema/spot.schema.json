@@ -9,9 +9,6 @@
         "confirm" : {
           "type" : "string"
         },
-        "copies" : {
-          "type" : "boolean"
-        },
         "icon" : {
           "type" : "string"
         },
@@ -309,6 +306,8 @@
         "[url]",
         "file",
         "[file]",
+        "path",
+        "[path]",
         "secret",
         "[secret]",
         "choice",

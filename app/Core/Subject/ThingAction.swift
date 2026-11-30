@@ -12,7 +12,6 @@ struct ThingAction: Equatable, Sendable {
     private let input: Manifest.Parameter
     private let types: [Subject.ContentType]
     private let takesTitle: Bool
-    private let takesCopies: Bool
     private let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
@@ -31,7 +30,6 @@ struct ThingAction: Equatable, Sendable {
         after = action.after
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
-        takesCopies = action.takesCopies
         drop = nil
     }
 
@@ -48,7 +46,6 @@ struct ThingAction: Equatable, Sendable {
         self.input = input
         types = [.file]
         takesTitle = false
-        takesCopies = true
         drop = kinds
     }
 
@@ -69,7 +66,7 @@ struct ThingAction: Equatable, Sendable {
     }
 
     func fits(_ value: Subject) -> Bool {
-        guard types.contains(where: value.type.counts(as:)), takesCopies || value.isWhole else { return false }
+        guard types.contains(where: value.type.counts(as:)), input.type.kind != .path || value.isWhole else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
@@ -85,7 +82,7 @@ struct ThingAction: Equatable, Sendable {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
-        case .file: [.file]
+        case .file, .path: [.file]
         default: Subject.ContentType.allCases
         }
     }
@@ -95,7 +92,7 @@ struct ThingAction: Equatable, Sendable {
         return switch kind {
         case .url: type == ValueType(.url)
         case .text: type == ValueType(.text)
-        case .file: type.kind == .file
+        case .file: type.kind == .file || type.kind == .path
         }
     }
 }

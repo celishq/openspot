@@ -262,8 +262,8 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(config.faults, ["config.toml: action-order has movie, which is not a type. Use image, video, audio, text, link, color, file, folder, spot."])
     }
 
-    func testAnActionThatTakesNoCopiesSkipsAThingThatOpenspotKeepsACopyOf() async throws {
-        try clips("copies = false")
+    func testAPathInputSkipsAThingThatOpenspotKeepsACopyOf() async throws {
+        try script("clips", toml: "title = 'Clips'\n[actions.cut]\ntitle = 'Cut'\noffers = ['attachments']\ninputs.file = { type = 'path', required = true }", "true")
         await open()
         let spot = try XCTUnwrap(model.sheets["clips"]?.spot)
         let file = Subject(files: FileKinds(["/a/shot.png"]))
