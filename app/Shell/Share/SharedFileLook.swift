@@ -11,11 +11,8 @@ struct SharedFileLook: View {
 
     var body: some View {
         VStack(spacing: SpotTokens.sharedFileGap) {
-            ZStack {
-                Image(systemName: "doc.fill").font(SpotType.sharedDocument).foregroundStyle(SpotTheme.sharedPaper)
-                Image(systemName: glyph).font(SpotType.sharedGlyph).foregroundStyle(SpotTheme.sharedGlyph).offset(y: SpotTokens.sharedGlyphDrop)
-            }
-            .compositingGroup()
+            SpotFilePicture(glyph: glyph)
+                .compositingGroup()
             .opacity(isWorking ? SpotTheme.sharedWorking : 1)
             Text(name).font(SpotType.title).modifier(SpotInk()).lineLimit(1)
             if isWorking {

@@ -49,6 +49,16 @@ final class SpotReleaseTests: XCTestCase {
         XCTAssertEqual(try SpotRelease(line: release.line), release)
     }
 
+    func testAReleaseCarriesTheHandleOfItsSignerAndStaysAuthentic() throws {
+        let named = try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", handle: "kolom", by: key())
+        let read = try SpotRelease(line: named.line)
+
+        XCTAssertEqual(read.handle, "kolom")
+        XCTAssertTrue(read.isAuthentic)
+        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: key()).handle)
+        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", handle: "k", by: key()).handle)
+    }
+
     func testAFirstReleaseNamesNoneBefore() throws {
         XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: key()).previous)
     }

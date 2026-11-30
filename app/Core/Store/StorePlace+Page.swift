@@ -17,7 +17,7 @@ extension StorePlace {
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), signer: Self.signer(beside: own.spot)
+                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), signer: Self.signer(beside: own.spot, in: places), isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -33,16 +33,17 @@ extension StorePlace {
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: Self.files(review?.lines, beside: spot), signer: Self.signer(beside: spot)
+                files: Self.files(review?.lines, beside: spot), signer: Self.signer(beside: spot, in: places), isFile: source.isFile
             )
         }
     }
 
-    private static func signer(beside spot: Spot) -> String? {
+    private static func signer(beside spot: Spot, in places: AppPlaces) -> StoreSigner? {
         let folder = spot.url.deletingLastPathComponent()
-        guard let key = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last?.publicKey,
-              let data = Data(hex: key) else { return nil }
-        return Bech32.encode("npub", data)
+        guard let release = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last,
+              let data = Data(hex: release.publicKey) else { return nil }
+        let npub = Bech32.encode("npub", data)
+        return StoreSigner(npub: npub, handle: release.handle, chop: places.chop(of: npub).read())
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

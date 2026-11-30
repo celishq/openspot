@@ -151,6 +151,25 @@ final class ShareFlowTests: PanelCase {
         for part in ["file", "stamp"] { XCTAssertNoThrow(try shared.answer([part])) }
     }
 
+    func testAnUnchangedSpotSharedFromANewAccountNamesTheKeyThatSignedIt() async throws {
+        let first = try store.keyMadeOnce(handle: "kolom")
+        let entry = try await hello()
+        model.share(entry)
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("heading")?.title == "Ready to share" }
+        dropSharedFile()
+        model.closeSheet(moving: false)
+        try store.remove()
+        let second = try store.keyMadeOnce(handle: "anna")
+        XCTAssertNotEqual(first.npub, second.npub)
+
+        model.share(try XCTUnwrap(model.entries.first { $0.id == "hello" && $0.item == nil }))
+        try await wait("the Ready to share page again") { self.model.openSheetID == SharedSpot.id && self.part("heading")?.title == "Ready to share" }
+        defer { dropSharedFile() }
+
+        XCTAssertEqual(part("stamp")?.title, "@kolom")
+        XCTAssertEqual(part("stamp")?.detail, AccountKey.short(first.npub))
+    }
+
     func testShareWithAKeyKeepsThePanelAndOpensTheReadyPage() async throws {
         _ = try store.keyMadeOnce(handle: "kolom")
         try store.markBackedUp()

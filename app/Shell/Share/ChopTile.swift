@@ -5,6 +5,7 @@ struct ChopTile: View {
     let key: String
     let chop: Chop
     var flipsAlone = false
+    var showsMark = true
     @State private var showsKey = false
     @State private var isHovered = false
     @State private var lean = CGPoint.zero
@@ -15,6 +16,7 @@ struct ChopTile: View {
         let side = SpotTokens.chopTile
         ChopFlip(turn: showsKey ? 1 : 0, radius: SpotTokens.chopTileRadius, front: own(side: side), back: keyFace(side: side))
         .frame(width: side, height: side)
+        .overlay(alignment: .bottomTrailing) { if showsMark { ChopMark(key: key, chop: chop, side: side, showsKey: showsKey) } }
         .rotation3DEffect(.degrees(lean.x * MotionTokens.cardTurn), axis: (x: 0, y: 1, z: 0), perspective: MotionTokens.cardPerspective)
         .rotation3DEffect(.degrees(-lean.y * MotionTokens.cardLean), axis: (x: 1, y: 0, z: 0), perspective: MotionTokens.cardPerspective)
         .contentShape(Rectangle())

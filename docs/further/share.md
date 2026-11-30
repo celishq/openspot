@@ -71,7 +71,7 @@ push it to a public GitHub repository and send its link, such as `github.com/you
 ## Add a shared spot
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
-readme and the trust lines. Install shows the review first, and adds the file as they saw it: a file changed since is
+readme, the trust lines, and under Signed By your handle and key with the stamp of your key. Install shows the review first, and adds the file as they saw it: a file changed since is
 refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder or a git URL:
 
 ```text

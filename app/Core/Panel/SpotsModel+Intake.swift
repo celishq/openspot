@@ -191,8 +191,13 @@ extension SpotsModel {
             let chop = await Task.detached(priority: .userInitiated) { chops.read() }.value
             var shared = SharedSpot(file: file, symbol: spot.symbol, package: package, signer: owner, chop: chop, isReady: !package.needsCompile)
             if !shared.isReady { await showShared(shared) }
-            let released = try await release(package, by: key)
+            let released = try await release(package, by: key, handle: owner.handle)
             try await Self.zipped(released, to: file).get()
+            if let last = released.releases?.last, last.publicKey != key.publicKey, let data = Data(hex: last.publicKey) {
+                let npub = Bech32.encode("npub", data)
+                let folder = files.chop(of: npub)
+                shared.author = StoreSigner(npub: npub, handle: last.handle, chop: await Task.detached(priority: .userInitiated) { folder.read() }.value)
+            }
             host.copy(file)
             toast(ToastNote(words: released.notice(name: spot.name)))
             if shared.isReady { return await showShared(shared) }

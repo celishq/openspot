@@ -443,11 +443,19 @@ final class StoreTests: XCTestCase {
         try SpotPackage(files: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
-        ]).signed(by: key).zip(to: file)
+        ]).signed(by: key, handle: "kolom").zip(to: file)
         let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
 
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer, key.npub)
+        XCTAssertEqual(store.page?.signer, StoreSigner(npub: key.npub, handle: "kolom", chop: .plain))
+        XCTAssertEqual(store.page?.isFile, true)
+
+        let chop = places.chop(of: key.npub).url
+        try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)
+        try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
+        _ = await store.show(file: plain)
+        _ = await store.show(file: file)
+        XCTAssertEqual(store.page?.signer?.chop.symbol, "star")
 
         _ = await store.show(file: plain)
         XCTAssertEqual(store.page?.id, "mugs")

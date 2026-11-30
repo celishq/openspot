@@ -158,6 +158,9 @@ Each process of a spot runs in a sandbox, which holds `network` and `files` to w
 A spot folder can hold `releases.jsonl`, the signed releases of the spot. Openspot writes it when you share
 the spot, and refuses a shared spot whose files don't match its last release. A spot reads nothing from it.
 
+A release names the key that signed it and the handle of its signer. The Store shows both on the page of a spot. The key
+proves who signed. The handle is the signer's own word, so two keys can carry the same one.
+
 ## The account
 
 The account is the key that signs what you share. Its 12 words give the key as NIP-06 says, so they open the same

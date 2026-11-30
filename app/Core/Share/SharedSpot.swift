@@ -12,6 +12,7 @@ public struct SharedSpot: Equatable, Sendable {
     let fileCount: Int
     let signer: AccountRecord
     let chop: Chop
+    var author: StoreSigner?
     var isReady: Bool
 
     init(file: URL, symbol: String, package: SpotPackage, signer: AccountRecord, chop: Chop = .plain, isReady: Bool = true) {
@@ -35,6 +36,14 @@ public struct SharedSpot: Equatable, Sendable {
         return HostAnswer(frame: frame)
     }
 
+    private var shownKey: String {
+        author?.npub ?? signer.key.npub
+    }
+
+    private var shownHandle: String? {
+        author == nil ? signer.handle : author?.handle
+    }
+
     private var frame: String {
         let files = fileCount == 1 ? "1 file" : "\(fileCount) files"
         var blocks = [
@@ -52,9 +61,9 @@ public struct SharedSpot: Equatable, Sendable {
                 ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
             ] + (isReady ? [("path", file.path)] : [("working", "true")])),
             ShareSetup.block(Self.stampKind, "stamp", [
-                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("title", signer.handle.map { "@\($0)" } ?? "Your key"), ("detail", AccountKey.short(signer.key.npub)),
-                ("npub", signer.key.npub), ("label", "signed by")
-            ] + chop.fields)
+                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("title", shownHandle.map { "@\($0)" } ?? (author == nil ? "Your key" : "Another key")), ("detail", AccountKey.short(shownKey)),
+                ("npub", shownKey), ("label", "signed by")
+            ] + (author?.chop ?? chop).fields)
         ]
         blocks.append(ShareSetup.block("box", "end", [("class", "pt-6")]))
         blocks.append(ShareSetup.block("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))

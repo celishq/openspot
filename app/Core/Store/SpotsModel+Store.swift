@@ -1,9 +1,9 @@
 import Foundation
 
 extension SpotsModel {
-    func release(_ package: SpotPackage, by key: AccountKey) async throws -> SpotPackage {
+    func release(_ package: SpotPackage, by key: AccountKey, handle: String? = nil) async throws -> SpotPackage {
         let spots = folder.url
-        return try await Task.detached(priority: .userInitiated) { try await package.release(by: key, keepingLogIn: spots) }.value
+        return try await Task.detached(priority: .userInitiated) { try await package.release(by: key, handle: handle, keepingLogIn: spots) }.value
     }
 
     @discardableResult
