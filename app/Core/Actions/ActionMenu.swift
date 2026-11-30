@@ -41,6 +41,8 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var query = ""
     public private(set) var selected = 0
     public private(set) var confirming: String?
+    public var holdsOption = false
+    static let alwaysFirst = "Always first"
 
     public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: AttachmentDetails? = nil) {
         self.head = head
@@ -202,8 +204,14 @@ public struct ActionMenu: Equatable, Sendable {
         return nil
     }
 
+    public var putsFirst: Bool {
+        guard holdsOption, case .take = selectedRow?.action?.kind else { return false }
+        return true
+    }
+
     public func title(of row: Row, isRunning: Bool = false) -> String {
         if isRunning { return Self.stopTitle(of: row) }
+        if putsFirst, row == selectedRow { return "\(row.title) · \(Self.alwaysFirst)" }
         if let action = row.action, action.id == confirming, let confirm = action.confirm { return confirm }
         return row.title
     }

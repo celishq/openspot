@@ -85,6 +85,7 @@ extension SpotsModel {
             KeyRow("up", act: move(-1)),
             KeyRow("down", act: move(1)),
             KeyRow("return") { [self] _ in
+                putFirst()
                 pressMenu()
                 return true
             },

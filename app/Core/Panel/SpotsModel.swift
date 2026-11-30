@@ -218,6 +218,7 @@ public final class SpotsModel {
 
     public func hold(_ modifiers: Shortcut.Modifiers) {
         holdCommand(modifiers.contains(.command))
+        holdOption(modifiers.contains(.option))
         guard recording != nil, let code = keys.hold(modifiers) else { return }
         record(code: code, modifiers: modifiers)
     }

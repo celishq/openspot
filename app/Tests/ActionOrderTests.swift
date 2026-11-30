@@ -55,6 +55,54 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(shown, ["Trim", "Play", "Cut"])
     }
 
+    private func openLink() async throws {
+        for name in ["keep", "save"] { try taker(name, takes: "'url'") }
+        try source(adds: "url=https://example.com/a title=A")
+        await open()
+        try await wait("the value of the tab") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+    }
+
+    func testHoldingOptionMarksTheSelectedActionAlwaysFirstAndOptionReturnPutsItFirstForItsType() async throws {
+        try await openLink()
+        XCTAssertEqual(shown, ["keep", "save"])
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+
+        model.hold(.option)
+
+        let menu = try XCTUnwrap(model.menu)
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first"])
+        XCTAssertTrue(model.hint.hasPrefix("⌥⏎ Always first"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        model.hold([])
+
+        try await wait("the run of save") { self.log("save-drops").count == 2 }
+        XCTAssertEqual(model.config.actionOrder.lists[.link], ["save.url", "*"])
+        let text = try String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)
+        XCTAssertTrue(text.contains("[action-order]\nlink = [\"save.url\", \"*\"]"), text)
+
+        model.panelWillHide()
+        model.panelDidHide()
+        model.isShown = false
+        await open()
+        try await wait("the value of the tab again") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        XCTAssertEqual(shown, ["save", "keep"])
+        XCTAssertEqual(model.menu?.selected, 0)
+    }
+
+    func testReleasingOptionGivesBackThePlainTitleAndReturnKeepsTheOrder() async throws {
+        try await openLink()
+        model.hold(.option)
+        model.hold([])
+
+        let menu = try XCTUnwrap(model.menu)
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save"])
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        try await wait("the run of keep") { self.log("keep-drops").count == 2 }
+        XCTAssertNil(model.config.actionOrder.lists[.link])
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 

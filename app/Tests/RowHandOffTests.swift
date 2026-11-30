@@ -108,6 +108,20 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertFalse(titles.contains("words"))
     }
 
+    func testOptionMarksOnlyAnActionThatTakesTheRowsValueAlwaysFirst() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
+        _ = try menuOnTheRow()
+
+        model.hold(.option)
+        let own = try XCTUnwrap(model.menu).shown.map { try XCTUnwrap(model.menu).title(of: $0) }
+        model.menu?.move(by: 2)
+        let taken = try XCTUnwrap(model.menu).shown.map { try XCTUnwrap(model.menu).title(of: $0) }
+
+        XCTAssertEqual(own, ["Open", "Peek", "keep"])
+        XCTAssertEqual(taken, ["Open", "Peek", "keep · Always first"])
+    }
+
     func testAnActionOfTheMenuOnARowHandsItTheRowsValue() async throws {
         try taker(takes: "'url'")
         try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")

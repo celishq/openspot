@@ -166,6 +166,24 @@ extension SpotsModel {
         return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
+    func holdOption(_ isHeld: Bool) {
+        guard var menu, menu.holdsOption != isHeld else { return }
+        menu.holdsOption = isHeld
+        self.menu = menu
+    }
+
+    var menuThing: Subject? {
+        guard let target = menuTarget else { return nil }
+        return target.chip ?? target.item.flatMap(Subject.init(row:))
+    }
+
+    func putFirst() {
+        guard let menu, menu.putsFirst, case .take(let spot, let name)? = menu.selectedRow?.action?.kind, let value = menuThing else { return }
+        let id = ActionOrder.id(of: name, in: spot)
+        let rest = actionOrder(of: value).filter { $0 != id }
+        try? write(.rest) { $0.order(actions: [id] + (rest.contains(ActionOrder.others) ? rest : rest + [ActionOrder.others]), for: value.type) }
+    }
+
     func actionOrder(of value: Subject) -> [String] {
         config.actionOrder.list(for: value.type) ?? defaultActionOrder.list(for: value.type) ?? []
     }

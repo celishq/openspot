@@ -181,6 +181,8 @@ changes until you press Tab.
 - A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Open
   and Copy URL, and a text or a colour with Copy. A copied picture has no Show in Finder, since its file is Openspot's own
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
+- Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
+  of that type, such as every image, so Return runs it next time.
 - The order of the actions of each type sits in `~/.config/openspot/config.toml`. A type with no line of its own, such as
   `image`, takes the line of `file`, and `*` holds every other action:
 
