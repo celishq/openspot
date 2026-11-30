@@ -221,9 +221,9 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     public func notice(name: String) -> String {
-        files.count == 1
+        ownFiles.count == 1
             ? "\(name) copied. Check it for secrets before you send it."
-            : "\(name) copied, with \(files.count) files. Check them for secrets before you send them."
+            : "\(name) copied, with \(ownFiles.count) files. Check them for secrets before you send them."
     }
 
     func clash(in folder: URL) -> String? {

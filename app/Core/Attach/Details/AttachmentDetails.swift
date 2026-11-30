@@ -83,19 +83,16 @@ public struct AttachmentDetails: Hashable, Sendable {
     }
 
     private static func blocks(text: String, caption: String, symbol: String, picture: String?, wraps: Bool = false) -> [TextBlock] {
-        func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
-            TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
-        }
-        var blocks = [block("frame", "", [("class", "flex-row items-start gap-2")])]
-        blocks.append(block("box", "mark", [("class", "w-9 shrink-0 flex-row justify-center")]))
+        var blocks = [TextBlock("frame", "", [("class", "flex-row items-start gap-2")])]
+        blocks.append(TextBlock("box", "mark", [("class", "w-9 shrink-0 flex-row justify-center")]))
         if let picture {
-            blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-8 shrink-0 rounded-inner bg-tile overflow-hidden"), ("parent", "mark")]))
+            blocks.append(TextBlock("picture", "picture", [("icon", picture), ("class", "size-8 shrink-0 rounded-inner bg-tile overflow-hidden"), ("parent", "mark")]))
         } else {
-            blocks.append(block("icon", "symbol", [("value", symbol), ("class", "text-secondary"), ("parent", "mark")]))
+            blocks.append(TextBlock("icon", "symbol", [("value", symbol), ("class", "text-secondary"), ("parent", "mark")]))
         }
-        blocks.append(block("box", "lines", [("class", "flex-col grow")]))
-        blocks.append(block("text", "caption", [("title", caption)] + (picture == nil ? [] : [("icon", symbol)]) + [("class", "font-detail text-secondary " + (wraps ? "line-clamp-\(SpotTokens.detailsCaptionLineLimit)" : "truncate")), ("parent", "lines")]))
-        if !text.isEmpty { blocks.append(block("text", "words", [("title", text), ("class", "line-clamp-2"), ("parent", "lines")])) }
+        blocks.append(TextBlock("box", "lines", [("class", "flex-col grow")]))
+        blocks.append(TextBlock("text", "caption", [("title", caption)] + (picture == nil ? [] : [("icon", symbol)]) + [("class", "font-detail text-secondary " + (wraps ? "line-clamp-\(SpotTokens.detailsCaptionLineLimit)" : "truncate")), ("parent", "lines")]))
+        if !text.isEmpty { blocks.append(TextBlock("text", "words", [("title", text), ("class", "line-clamp-2"), ("parent", "lines")])) }
         return blocks
     }
 }

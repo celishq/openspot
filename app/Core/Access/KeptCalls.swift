@@ -3,25 +3,31 @@ import Foundation
 final class KeptCalls: @unchecked Sendable {
     static let shared = KeptCalls()
 
-    private let limit = 1024
-    private let lock = NSLock()
-    private var kept: [String: (stamp: [Double], calls: [[String]])] = [:]
+    private let calls = StampedCache<[[String]]>(limit: 1024)
+    private let listed = StampedCache<[String]>(limit: 1024)
+    private let counted = NSLock()
+    private var parsed = 0
+
+    var parses: Int {
+        counted.withLock { parsed }
+    }
 
     func read(_ spot: Spot) -> [[String]] {
+        ([spot.url.path] + spot.views.values.sorted() + sources(of: spot)).flatMap(read)
+    }
+
+    private func sources(of spot: Spot) -> [String] {
         let folder = spot.url.deletingLastPathComponent()
-        let sources = SwiftProgram.paths(named: spot.sources, beside: spot.url).map { folder.appendingPathComponent($0).path }
-        return ([spot.url.path] + spot.views.values.sorted() + sources).flatMap(read)
+        let stamp = spot.sources.flatMap { FileStamp.readContent(at: folder.appendingPathComponent($0).path) }
+        return listed.value(of: spot.url.path, stamp: stamp) {
+            SwiftProgram.paths(named: spot.sources, beside: spot.url).map { folder.appendingPathComponent($0).path }
+        }
     }
 
     private func read(_ path: String) -> [[String]] {
-        let info = try? FileManager.default.attributesOfItem(atPath: path)
-        let stamp = [(info?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0, Double((info?[.size] as? Int) ?? -1)]
-        if let found = lock.withLock({ kept[path] }), found.stamp == stamp { return found.calls }
-        let calls = (try? String(contentsOfFile: path, encoding: .utf8)).map(WrittenCalls.calls) ?? []
-        lock.withLock {
-            if kept.count >= limit { kept.removeAll() }
-            kept[path] = (stamp, calls)
+        calls.value(of: path, stamp: FileStamp.readContent(at: path)) {
+            counted.withLock { parsed += 1 }
+            return (try? String(contentsOfFile: path, encoding: .utf8)).map(WrittenCalls.calls) ?? []
         }
-        return calls
     }
 }

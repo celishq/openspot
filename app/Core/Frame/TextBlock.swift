@@ -27,6 +27,10 @@ public struct TextBlock: Equatable, Sendable {
         self.children = children
     }
 
+    init(_ kind: String, _ id: String, _ fields: [(String, String)]) {
+        self.init(fields: [Field(key: kind, value: id)] + fields.map { Field(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
+    }
+
     func adding(child: TextBlock) -> TextBlock {
         TextBlock(fields: fields, firstLine: firstLine, children: children + [child])
     }

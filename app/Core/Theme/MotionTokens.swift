@@ -65,4 +65,7 @@ public enum MotionTokens {
     public static let cardDrift = 0.05
     public static let cardSwaySpeed = (x: 0.6, y: 0.45)
     public static let cardSwayReach = (x: 0.5, y: 0.35)
+    public static let chopFlipPause = 2.0
+    public static let chopFlipTolerance = 0.1
+    public static let chopMarkScale = 0.4
 }

@@ -57,10 +57,9 @@ drawing() {
   printf '\nwelcome=note\nparent=head\nclass=h-10\ngrow=false\ndrawing=%s/%s\n' "$here" "$1"
 }
 
-# Prints one thing to try on the last page, which welcome.swift draws like a spot's card: its title, detail, icon and the
-# hand-drawn number on its icon.
+# Prints one thing to try on the last page, which welcome.swift draws like a spot's card: its title, detail and icon.
 card() {
-  printf '\nwelcome=%s\nparent=cards\nclass=h-16\ngrow=false\ntitle=%s\ndetail=%s\nicon=%s\nnote=%s/%s\n' "$1" "$2" "$3" "$4" "$here" "$5"
+  printf '\nwelcome=%s\nparent=cards\nclass=h-16\ngrow=false\ntitle=%s\ndetail=%s\nicon=%s\n' "$1" "$2" "$3" "$4"
 }
 
 # Prints the box of the buttons, 24 points under what is above it.
@@ -100,8 +99,8 @@ agent() {
   lead 'Easily, with any of your favourite agents'
   drawing note-and-pls.svg
   printf '\nbox=cards\nclass=gap-part pt-1.5\n'
-  card card-1 'Create your own spot' 'Open New spot and describe it.' plus note-1.svg
-  card card-2 'Change it with your agent' 'Select it and press ⌘E.' pencil note-2.svg
+  card card-1 'Create your own spot' 'Open New spot and describe it.' plus
+  card card-2 'Change it with your agent' 'Select it and press ⌘E.' pencil
   buttons
   printf '\nbutton=done\nparent=end\ntitle=Start using Openspot\nclass=bg-accent\nclose=false\n'
 }

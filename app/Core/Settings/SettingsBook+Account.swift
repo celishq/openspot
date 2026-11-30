@@ -36,6 +36,21 @@ extension SettingsBook {
         }
     }
 
+    public func copy(words: [String]) {
+        guard let model, let board = model.runs.api?.mac.clipboard else { return }
+        do {
+            copiedWords = try Clipboard(board: board).copy(secret: words.joined(separator: " "), clock: model.runs.clock)
+            say("Copied your words. Openspot clears them from the clipboard in 1 minute.")
+        } catch {
+            model.toast(.failure(Self.reason(error)))
+        }
+    }
+
+    func forgetCopiedWords() {
+        copiedWords?.clear()
+        copiedWords = nil
+    }
+
     public func choices(at places: [Int]) -> [[String]] {
         (try? keyAccount?.choices(at: places)) ?? []
     }
@@ -44,8 +59,23 @@ extension SettingsBook {
         await failure { try await $0.confirm(Array(zip(places, picked)).map { (place: $0.0, word: $0.1) }) }
     }
 
-    public func signIn(_ phrase: String) async -> String? {
-        await failure { try await $0.signIn(AccountPhrase(phrase)) }
+    public func signIn(_ phrase: String, handle: String = "") async -> String? {
+        let typed = AccountPhrase(phrase)
+        let name = handle.isEmpty ? (try? typed.key()).flatMap { readHandle(signedBy: $0) } : handle
+        return await failure { try await $0.signIn(typed, handle: name) }
+    }
+
+    public func name(account handle: String) async -> String? {
+        await failure { try $0.name(handle) }
+    }
+
+    public func readSignedHandle() -> String? {
+        guard let key = try? model?.files.account.key() else { return nil }
+        return readHandle(signedBy: key)
+    }
+
+    private func readHandle(signedBy key: AccountKey) -> String? {
+        model?.files.readHandle(signedBy: key)
     }
 
     public func line(of phrase: String) -> [String: String] {

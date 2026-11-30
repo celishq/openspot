@@ -6,8 +6,8 @@ uses = ["calendar"]
 [on]
 "panel.open" = true
 "sheet.text" = true
-"calendar.change" = true
-"reminders.change" = true
+"calendar.change" = { days = 2 }
+"reminders.change" = { days = 2 }
 
 [settings]
 calendars = { type = "text", icon = "calendar" }

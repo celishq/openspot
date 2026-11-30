@@ -85,23 +85,39 @@ struct SettingsAccountSheet: View {
     }
 
     private var handleStep: some View {
-        Group {
+        let isIn = account?.signedIn == true
+        return Group {
             title("Pick your handle", "It names you on the spots you publish, and in their links.")
             TextField("yourname", text: $handle)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(create)
+            if let failure {
+                fact(failure, "exclamationmark.triangle", SpotTheme.settingsClash)
+            }
             buttons {
-                Button("Create Key", action: create)
+                Button(isIn ? "Save" : "Create Key", action: create)
                     .disabled(handle.isEmpty)
             }
         }
+        .onChange(of: handle) { failure = nil }
+        .task { if isIn, handle.isEmpty, let signed = book.readSignedHandle() { handle = signed } }
     }
 
     private func create() {
         guard !handle.isEmpty else { return }
         let handle = handle
-        step = nil
-        Task { await book.makeAccount(handle: handle) }
+        guard account?.signedIn == true else {
+            step = nil
+            Task { await book.makeAccount(handle: handle) }
+            return
+        }
+        Task {
+            if let failure = await book.name(account: handle) {
+                self.failure = failure
+            } else {
+                step = nil
+            }
+        }
     }
 
     private var signIn: some View {
@@ -114,6 +130,8 @@ struct SettingsAccountSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(SpotTokens.settingsPhrasePadding)
                 .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
+            TextField("Your handle, such as yourname", text: $handle)
+                .textFieldStyle(.roundedBorder)
             if let failure {
                 fact(failure, "exclamationmark.triangle", SpotTheme.settingsClash)
             } else if let words = line["title"] {
@@ -130,12 +148,13 @@ struct SettingsAccountSheet: View {
             }
         }
         .onChange(of: phrase) { failure = nil }
+        .onChange(of: handle) { failure = nil }
     }
 
     private func signInNow() {
-        let typed = phrase
+        let typed = phrase, handle = handle
         Task {
-            if let failure = await book.signIn(typed) {
+            if let failure = await book.signIn(typed, handle: handle) {
                 self.failure = failure
             } else {
                 step = nil
@@ -168,6 +187,10 @@ struct SettingsAccountSheet: View {
             }
             .padding(.vertical, SpotTokens.settingsTitleGap)
             HStack(spacing: SpotTokens.settingsRowGap) {
+                if !words.isEmpty {
+                    Button("Copy Words") { book.copy(words: words) }
+                        .keyboardShortcut("c")
+                }
                 Spacer()
                 Button(isSaved ? "Done" : "Later") { step = nil }
                     .keyboardShortcut(.cancelAction)
@@ -276,6 +299,7 @@ struct SettingsAccountSheet: View {
     private func forget() {
         words = []
         phrase = ""
+        handle = ""
         picks = [:]
         failure = nil
     }

@@ -167,7 +167,7 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(cards.map { $0.values["title"]?.last }, ["Create your own spot", "Change it with your agent"])
         XCTAssertEqual(cards.map { $0.values["detail"]?.last }, ["Open New spot and describe it.", "Select it and press ⌘E."])
         XCTAssertEqual(cards.map { $0.values["icon"]?.last }, ["plus", "pencil"])
-        XCTAssertEqual(cards.map { name($0.values["note"]?.last) }, ["note-1.svg", "note-2.svg"])
+        XCTAssertEqual(cards.map { $0.values["note"] }, [nil, nil])
         let button = try part("done", in: output)
         XCTAssertEqual(button.title, "Start using Openspot")
         XCTAssertNil(button.key)
@@ -180,7 +180,7 @@ final class WelcomeSpotTests: BuiltInCase {
         for page in [nil, "key", "agent"] {
             let output = try await read(page: page)
 
-            let paths = ["note", "card-1", "card-2"].compactMap { output.tree.node($0) }.flatMap { ($0.values["drawing"] ?? []) + ($0.values["note"] ?? []) }
+            let paths = ["note"].compactMap { output.tree.node($0) }.flatMap { $0.values["drawing"] ?? [] }
             XCTAssertEqual(paths.isEmpty, page == "key", page ?? "first")
             for path in paths {
                 XCTAssertTrue(FileManager.default.fileExists(atPath: path), path)

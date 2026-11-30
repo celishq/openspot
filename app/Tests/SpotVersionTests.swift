@@ -67,7 +67,7 @@ final class SpotVersionTests: XCTestCase {
 
     func testASignedSpotTakesTheDateOfItsLastRelease() throws {
         let files = [SpotPackage.File(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]
-        let signed = try SpotPackage(files: files).signed(by: AccountKey.make(), at: try date("2026-11-03T12:00:00Z"))
+        let signed = try SpotPackage(files: files).signed(by: AccountRecord(key: AccountKey.make()), at: try date("2026-11-03T12:00:00Z"))
         try signed.write(to: root)
 
         XCTAssertTrue(try SpotVersion(of: root.appendingPathComponent("cups.spot")).text.hasPrefix("2026-11-03T12:00Z-"))

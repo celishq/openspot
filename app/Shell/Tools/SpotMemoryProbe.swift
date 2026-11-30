@@ -10,12 +10,14 @@ final class SpotMemoryProbe {
     private static let megabyte = 1_048_576.0
 
     private let model: SpotsModel
+    private let panel: SpotsPanel?
     private let output: String
     private var lines: [String] = []
 
-    init?(model: SpotsModel, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init?(model: SpotsModel, panel: SpotsPanel?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         guard let output = environment["OPENSPOT_PROBE"], environment["OPENSPOT_ACTION"] == Self.action else { return nil }
         self.model = model
+        self.panel = panel
         self.output = output
         SpotSheetWindow.showsQuietly = true
     }
@@ -29,6 +31,7 @@ final class SpotMemoryProbe {
             await measure("playground") { Task { await SpotPlayground.show(path: nil) } }
             await measure("settings again") { _ = self.model.openSettings() }
             await measure("store again") { Task { _ = await StoreWindow.show(model: self.model, id: nil, search: nil) } }
+            await measurePanel()
             FileManager.default.createFile(atPath: output, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
             exit(0)
         }
@@ -43,6 +46,28 @@ final class SpotMemoryProbe {
         }
         try? await Task.sleep(for: Self.pause)
         read("\(name) closed")
+    }
+
+    private func measurePanel() async {
+        guard let panel else { return }
+        panel.alphaValue = 0.02
+        panel.ignoresMouseEvents = true
+        panel.place(over: NSWorkspace.shared.frontmostApplication)
+        model.panelWillShow()
+        panel.orderFrontRegardless()
+        try? await Task.sleep(for: Self.pause)
+        read("panel open")
+        for id in model.entries.filter({ $0.isOnGrid && $0.spot.opensOnReturn }).map(\.id) {
+            model.press(id)
+            try? await Task.sleep(for: Self.pause)
+            read("\(id) open")
+            _ = model.handleKey(ActionKey(name: "escape"))
+            try? await Task.sleep(for: Self.pause)
+            read("\(id) closed")
+        }
+        panel.hide()
+        try? await Task.sleep(for: Self.pause)
+        read("panel closed")
     }
 
     private func read(_ state: String) {

@@ -62,6 +62,23 @@ public struct AppPlaces: Sendable {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }
 
+    public func chop(of npub: String) -> ChopFolder {
+        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(npub, isDirectory: true))
+    }
+
+    public func readSigner(npub: String, handle: String?) -> Signer {
+        Signer(npub: npub, handle: handle, chop: chop(of: npub).read())
+    }
+
+    public func readHandle(signedBy key: AccountKey) -> String? {
+        let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
+        return roots.compactMap { ReleaseLog(installed: $0, in: spots.url) }
+            .flatMap(\.releases)
+            .filter { $0.publicKey == key.publicKey && $0.handle != nil }
+            .max { $0.createdAt < $1.createdAt }?
+            .handle
+    }
+
     public var timers: URL {
         configFolder.appendingPathComponent("timers.json")
     }

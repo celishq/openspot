@@ -5,6 +5,14 @@ public final class CardTilt {
 
     public init() {}
 
+    public static func pointer(at point: CGPoint, center: CGPoint, reach: CGSize) -> CGPoint {
+        CGPoint(x: min(max((point.x - center.x) / reach.width, -1), 1), y: min(max((point.y - center.y) / reach.height, -1), 1))
+    }
+
+    public static func pointer(at point: CGPoint, side: CGFloat) -> CGPoint {
+        pointer(at: point, center: CGPoint(x: side / 2, y: side / 2), reach: CGSize(width: side / 2, height: side / 2))
+    }
+
     public func next(toward pointer: CGPoint?, at time: Double) -> CGPoint {
         let reach = MotionTokens.cardSwayReach, speed = MotionTokens.cardSwaySpeed
         let goal = pointer ?? CGPoint(x: sin(time * speed.x) * reach.x, y: sin(time * speed.y) * reach.y)

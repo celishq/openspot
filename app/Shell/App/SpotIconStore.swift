@@ -106,23 +106,31 @@ final class SpotIconStore {
     }
 
     private nonisolated static func bodied(_ source: NSImage) -> CGImage? {
-        guard let whole = square(source, in: NSRect(x: 0, y: 0, width: pixels, height: pixels)), let data = whole.data else { return nil }
-        let bytes = data.bindMemory(to: UInt8.self, capacity: whole.bytesPerRow * pixels)
-        let alpha = (0..<pixels * pixels).map { bytes[($0 / pixels) * whole.bytesPerRow + ($0 % pixels) * 4 + 3] }
-        let frame = IconBody(alpha: alpha, side: pixels).frame(in: CGFloat(pixels))
-        return square(source, in: NSRect(x: frame.minX, y: CGFloat(pixels) - frame.maxY, width: frame.width, height: frame.height))?.makeImage()
+        let side = pixels * 2
+        guard let whole = square(source, in: NSRect(x: 0, y: 0, width: side, height: side), side: side), let data = whole.data,
+              let image = whole.makeImage(), let small = canvas(side: pixels) else { return nil }
+        let bytes = data.bindMemory(to: UInt8.self, capacity: whole.bytesPerRow * side)
+        let alpha = (0..<side * side).map { bytes[($0 / side) * whole.bytesPerRow + ($0 % side) * 4 + 3] }
+        let frame = IconBody(alpha: alpha, side: side).frame(in: CGFloat(pixels))
+        small.interpolationQuality = .high
+        small.draw(image, in: CGRect(x: frame.minX, y: CGFloat(pixels) - frame.maxY, width: frame.width, height: frame.height))
+        return small.makeImage()
     }
 
-    private nonisolated static func square(_ source: NSImage, in rect: NSRect) -> CGContext? {
-        guard let context = CGContext(
+    private nonisolated static func canvas(side: Int) -> CGContext? {
+        CGContext(
             data: nil,
-            width: pixels,
-            height: pixels,
+            width: side,
+            height: side,
             bitsPerComponent: 8,
             bytesPerRow: 0,
             space: CGColorSpace(name: CGColorSpace.sRGB)!,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
+        )
+    }
+
+    private nonisolated static func square(_ source: NSImage, in rect: NSRect, side: Int = pixels) -> CGContext? {
+        guard let context = canvas(side: side) else { return nil }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         source.draw(in: rect)

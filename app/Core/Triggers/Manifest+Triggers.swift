@@ -17,8 +17,8 @@ extension Manifest {
         private static let ages: [Character: TimeInterval] = ["s": 1, "m": 60, "h": 3_600, "d": 86_400]
 
         public let commands: [String]
-        public let search: AnswerPattern?
-        public let lists: Bool
+        public private(set) var search: AnswerPattern?
+        public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
         public let drop: DropKinds
@@ -27,13 +27,14 @@ extension Manifest {
         public let filters: [String: AnswerPattern]
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
+        public let days: [String: Int]
 
         public static let panel = Triggers(events: [EventName.panelOpen])
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
             events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
-            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:]
+            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
         ) {
             self.commands = commands
             self.search = search
@@ -46,6 +47,7 @@ extension Manifest {
             self.filters = filters
             self.bindings = bindings
             self.fills = fills
+            self.days = days
         }
 
         init(section: String, table: ConfigDocument.Table) throws {
@@ -60,6 +62,7 @@ extension Manifest {
             var filters: [String: AnswerPattern] = [:]
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
+            var days: [String: Int] = [:]
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
                 let value = table[key]
@@ -98,6 +101,18 @@ extension Manifest {
                     guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
+                case let event where Self.events.contains(event) && SpotEvent.named(event)?.days != nil:
+                    let wrong = fault(name, "takes true, or the days ahead it reaches, where day 1 is today, such as \"\(event)\" = { days = 30 }.")
+                    switch value {
+                    case .boolean(let isOn)?:
+                        if isOn { events.append(event) }
+                    case .table(let pairs)? where pairs.count == 1:
+                        guard case .integer(let count)? = pairs["days"], count > 0 else { throw wrong }
+                        events.append(event)
+                        days[event] = count
+                    default:
+                        throw wrong
+                    }
                 case let event where Self.events.contains(event):
                     switch value {
                     case .boolean(let isOn)?:
@@ -124,7 +139,7 @@ extension Manifest {
                     throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
                 }
             }
-            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
@@ -195,12 +210,14 @@ extension Manifest {
         }
 
         func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
-            let ordered = order == "last" ? search?.last() : order == "card" ? search?.card() : search
-            return Triggers(events: events, every: every, search: ordered, lists: places.contains(.search), drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills)
+            var copy = self
+            copy.search = order == "last" ? search?.last() : order == "card" ? search?.card() : search
+            copy.lists = places.contains(.search)
+            return copy
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters)
+            Triggers(events: events, every: every, filters: filters, days: days)
         }
 
         func check(_ manifest: Manifest, name: String) throws {
