@@ -195,6 +195,16 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(model.focus(ofCard: model.selected), .none)
     }
 
+    func testTheHeadOfTheMenuFitsItsTextItsInsetsAndItsDividerInItsRoom() {
+        for value in [Subject(url: "https://example.com/a", title: "A"), Subject(text: String(repeating: "word ", count: 80)), Subject(files: FileKinds(["/a/Invoice.pdf"]))] {
+            let head = AttachmentDetails(value, width: SpotTokens.menuHeadWidth)
+            let parts = SpotTokens.detailsTop + SpotTokens.menuHeadContent(room: head.room) + SpotTokens.detailsFoot + SpotTokens.dividerHeight
+
+            XCTAssertEqual(parts, head.room, accuracy: 0.001)
+            XCTAssertLessThanOrEqual(SpotTokens.menuHeadContent(room: head.room), SpotTokens.detailsContentHeight)
+        }
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 
