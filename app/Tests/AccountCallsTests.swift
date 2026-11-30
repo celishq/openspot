@@ -156,6 +156,30 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertTrue(try store.record()?.isBackedUp == true)
     }
 
+    func testAPhraseSignsInWithTheHandleTypedAndABadHandleKeepsNoKey() async throws {
+        let bad = await reason { try await self.secret.signIn(AccountPhrase(self.phrase), handle: "K") }
+        XCTAssertNil(try store.key())
+
+        try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
+
+        XCTAssertEqual(bad, AccountHandle.rule)
+        XCTAssertEqual(try store.record()?.handle, "kolom")
+        XCTAssertTrue(try store.record()?.isBackedUp == true)
+    }
+
+    func testAnAccountWithNoHandleTakesOneAndKeepsItsKeyAndItsBackup() async throws {
+        try await secret.signIn(AccountPhrase(phrase))
+        let key = try store.key()
+
+        let bad = await reason { try self.secret.name("K") }
+        try secret.name("kolom")
+
+        XCTAssertEqual(bad, AccountHandle.rule)
+        XCTAssertEqual(try store.record()?.handle, "kolom")
+        XCTAssertEqual(try store.key(), key)
+        XCTAssertTrue(try store.record()?.isBackedUp == true)
+    }
+
     func testSignOutAsksTouchIDFirst() async throws {
         _ = try store.keyMadeOnce()
         await app.set(allows: false)

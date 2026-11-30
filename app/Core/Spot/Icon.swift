@@ -60,4 +60,8 @@ public enum Icon: Equatable, Sendable {
     public var color: String? {
         if case .color(let hex) = self { hex } else { nil }
     }
+
+    public var fileIcon: FileIcon? {
+        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+    }
 }

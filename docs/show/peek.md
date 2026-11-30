@@ -57,7 +57,7 @@ A `button` in a peek is an action of its row's `⌘K` menu. Each `action=` line 
 as in Terminal without `openspot`, such as `clipboard copy --text "rgb(255 59 48)"`. Openspot splits the line into
 words by the quotes and backslashes of a shell, and starts no shell, so a pipe or a `$()` is only words.
 
-- The lines run one after another, after the panel hides, so `clipboard paste` reaches the app in front.
+- The lines run one after another. `clipboard paste` reaches the app that was in front before the panel, never Openspot.
 - The first line that fails stops the rest and shows its failure.
 - Each line runs under the uses of your spot, such as `clipboard`, and your spot itself doesn't run.
 - A button with no `action=` runs your spot with its id and the row, as a button of the sheet does: Rename runs

@@ -6,6 +6,8 @@ import Synchronization
 struct SpotClipboard: MacClipboard {
     static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
+    private static let activationChecks = 100
+    private static let activationPause: useconds_t = 10_000
     private static let board = Mutex(())
 
     func copy(file url: URL) throws {
@@ -19,6 +21,25 @@ struct SpotClipboard: MacClipboard {
             return NSPasteboard.general.setString(text, forType: .string)
         }
         guard isCopied else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
+    }
+
+    func copy(secret text: String) throws -> Int {
+        let item = NSPasteboardItem()
+        item.setString(text, forType: .string)
+        for type in ClipboardContents.secretTypes { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
+        let count = Self.board.withLock { _ -> Int? in
+            NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+            return NSPasteboard.general.writeObjects([item]) ? NSPasteboard.general.changeCount : nil
+        }
+        guard let count else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
+        return count
+    }
+
+    func clear(unchangedSince count: Int) {
+        Self.board.withLock { _ in
+            guard NSPasteboard.general.changeCount == count else { return }
+            NSPasteboard.general.clearContents()
+        }
     }
 
     func text() -> String {
@@ -45,12 +66,19 @@ struct SpotClipboard: MacClipboard {
         guard AXIsProcessTrusted() else {
             throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
+        guard let target = SpotFrontApp.outside else {
+            throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
+        }
+        if NSRunningApplication.current.isActive {
+            target.activate()
+            for _ in 0..<Self.activationChecks where !Thread.isMainThread && !target.isActive { usleep(Self.activationPause) }
+        }
         let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: "v") } }
         let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? Self.vKey
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)
             event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
+            event?.postToPid(target.processIdentifier)
         }
     }
 

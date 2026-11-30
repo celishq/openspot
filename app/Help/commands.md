@@ -141,7 +141,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot access grant <id>` | Opens Settings at a spot, and walks the person through each macOS access that it lacks, one at a time, beside System Settings. With an access, such as `screen`, it walks them through that one, at its page. |
 | `openspot access grant [--end]` | Prints the guided grant that runs, as one `item=grant` block: its `spot=`, its `steps=`, the `step=` it waits on with the `place=` of its switch in System Settings, the steps it is `done=` with, and `restart=true` when the step needs Openspot to start again. It prints nothing when none runs. `--end` ends it. |
 | `openspot access ask <app\|accessibility>` | Asks macOS for Openspot's access to the app, or to Accessibility, when the person has not chosen yet, and prints its record. |
-| `openspot emoji list [--tone name]`                | Prints each emoji as an item, with its name in the language of the Mac.                         |
+| `openspot emoji list [--tone name]`                | Prints each emoji as an item, with its name in the language of the Mac. An emoji that takes a skin tone has `tones=`, its forms in each tone from none to dark, split by spaces. |
 | `openspot symbols list`                            | Prints each symbol of the Character Viewer as an item.                                          |
 | `openspot translate text [--from code] [--to code]` | Translates the text on stdin. `openspot translate languages` prints the languages it knows.     |
 | `openspot theme <verb>`                            | Lists the themes, and uses, makes and changes one: `list`, `use`, `new`, `duplicate`, `rename`, `delete`, `open` and `reload`. |

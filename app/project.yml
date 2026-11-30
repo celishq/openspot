@@ -3,6 +3,8 @@ options:
   bundleIdPrefix: dev.openspot
   deploymentTarget:
     macOS: "26.0"
+configFiles:
+  Debug: Debug.xcconfig
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -15,7 +17,6 @@ settings:
     SWIFT_VERSION: "6.0"
     OTHER_SWIFT_FLAGS: $(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/libsecp256k1.modulemap
     CODE_SIGN_STYLE: Manual
-    CODE_SIGN_IDENTITY: "-"
     ENABLE_HARDENED_RUNTIME: YES
     DEVELOPMENT_TEAM: NNK86LQK58
     MARKETING_VERSION: "0.1"
@@ -24,6 +25,7 @@ settings:
     OPENSPOT_DEV_STATE: ""
   configs:
     Release:
+      CODE_SIGN_IDENTITY: "-"
       DEAD_CODE_STRIPPING: YES
 targets:
   OpenspotCore:

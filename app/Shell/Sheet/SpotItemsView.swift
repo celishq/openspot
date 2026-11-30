@@ -9,6 +9,7 @@ struct SpotItemsView: View {
     var keys: KeyRecording?
     let onRun: (SpotItem) -> Void
     var onPoint: (SpotItem) -> Void = { _ in }
+    var onHover: (SpotItem?) -> Void = { _ in }
     var selection: (() -> Int)?
     var onDragOut: ([SpotItem]) -> Void = { _ in }
     var failure: (String) -> String? = { _ in nil }
@@ -115,7 +116,7 @@ struct SpotItemsView: View {
     }
 
     private var grid: some View {
-        SpotItemGrid(list: list, selection: selected, bottomInset: bottomInset, bottomFade: Self.bottomFade, onRun: onRun, onPoint: onPoint, onDragOut: onDragOut)
+        SpotItemGrid(list: list, selection: selected, bottomInset: bottomInset, bottomFade: Self.bottomFade, onRun: onRun, onPoint: onPoint, onHover: onHover, onDragOut: onDragOut)
     }
 
     private var lines: some View {
@@ -139,7 +140,7 @@ struct SpotItemsView: View {
                 .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }))
+        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {

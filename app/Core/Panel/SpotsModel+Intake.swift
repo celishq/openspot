@@ -167,42 +167,20 @@ extension SpotsModel {
         }
     }
 
-    public func endReview() {
-        guard reviewed != nil else { return }
+    var hostedSpots: [Spot] {
+        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot].compactMap { $0 }
+    }
+
+    public func endHostedSheets(atHide: Bool = false) {
+        guard !hostedSpots.isEmpty else { return }
+        let kept = atHide && shareSetup?.asksOwnKey == true ? shareSetup : nil
         reviewed = nil
-        Task { await reload() }
-    }
-
-    public func share(_ entry: Entry) {
-        if isShown { host.dismiss() }
-        let spot = entry.spot
-        let folder = folder
+        shareSetup = kept
+        sharedSpot = nil
         Task {
-            do {
-                let package = try await Self.package(sharing: spot, in: folder).get()
-                guard let released = try await release(package, named: spot.name) else { return }
-                let file = try await Self.zipped(released, named: spot.name).get()
-                host.copy(file)
-                toast(ToastNote(words: released.notice(name: spot.name)))
-            } catch {
-                toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
-            }
-        }
-    }
-
-    @concurrent
-    private nonisolated static func package(sharing spot: Spot, in folder: SpotsFolder) async -> Result<SpotPackage, Error> {
-        Result { try SpotPackage(sharing: spot, from: folder.scan()) }
-    }
-
-    @concurrent
-    private nonisolated static func zipped(_ package: SpotPackage, named name: String) async -> Result<URL, Error> {
-        Result {
-            let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-shared/\(UUID().uuidString)", isDirectory: true)
-            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-            let file = place.appendingPathComponent(SpotPackage.fileName(for: name))
-            try package.zip(to: file)
-            return file
+            await kept?.forgetWords()
+            await reload()
+            if kept != nil { sheets[ShareSetup.id]?.show(need: .change) }
         }
     }
 }

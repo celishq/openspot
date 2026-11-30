@@ -26,3 +26,9 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
         [[("item", "account"), ("signedIn", String(signedIn)), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
     }
 }
+
+extension AccountStatus {
+    public init(npub: String, handle: String?, since: String?) {
+        self.init(signedIn: true, npub: npub, handle: handle, since: since, backedUp: nil, sync: nil)
+    }
+}

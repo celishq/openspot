@@ -88,14 +88,21 @@ extension SpotsModel {
 
     public func openMenu(at point: CGPoint) {
         asOnePress {
-            if openSheetID == nil, !isEditing, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
+            if openSheetID != nil { return openMenuOnHoveredItem() }
+            if !isEditing, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
             let origin = SpotTokens.gridOrigin()
-            guard openSheetID == nil, !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
+            guard !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }
         }
+    }
+
+    private func openMenuOnHoveredItem() {
+        guard !isEditing, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
+        sheet.list.select(run: run)
+        openMenu(on: Target(entry: entry, item: item))
     }
 
     func openMenu(on target: Target) {

@@ -54,11 +54,13 @@ Press `⌘K` on your card, then Share (`⌘⇧C`). Or run:
 openspot spot share ports
 ```
 
-Openspot signs a release of your spot with your account, and copies `Ports.spot` to the clipboard. Paste it into a
-message. The first time, Openspot opens Account in Settings, so you can make one.
+Openspot signs a release of your spot with your account, and copies `Ports.spot` to the clipboard. The panel shows
+Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
+message. The first time, the panel asks for a handle and makes your key, then shares.
 
 - The release goes into `releases.jsonl` in your folder. Each share of changed files adds the next version, and a share
-  with no change adds none. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
+  with no change adds none: it copies the file with the stamp of the account that signed it, and asks for no account
+  and no Touch ID. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
 - The file leaves out hidden files and the `tests` folder. Openspot never sends the program it built from a Swift spot.
   It builds a new one from your sources.
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
@@ -70,7 +72,7 @@ push it to a public GitHub repository and send its link, such as `github.com/you
 ## Add a shared spot
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
-readme and the trust lines. Install shows the review first, and adds the file as they saw it: a file changed since is
+readme, the trust lines, and under Signed By your handle and key with the stamp of your key. Install shows the review first, and adds the file as they saw it: a file changed since is
 refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder or a git URL:
 
 ```text

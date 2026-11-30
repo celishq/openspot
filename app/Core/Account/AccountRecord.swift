@@ -8,7 +8,7 @@ public struct AccountRecord: Equatable, Sendable {
 
     public let key: AccountKey
     public var isBackedUp: Bool
-    public let handle: String?
+    public private(set) var handle: String?
     public let since: String?
 
     public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, since: String? = nil) {
@@ -33,6 +33,16 @@ public struct AccountRecord: Equatable, Sendable {
             rest.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
         }
         self.init(key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), since: value(Self.sincePrefix))
+    }
+
+    func named(_ handle: String) -> AccountRecord {
+        var named = self
+        named.handle = handle
+        return named
+    }
+
+    static func day(of date: Date) -> String {
+        date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
     }
 
     var lines: [String] {

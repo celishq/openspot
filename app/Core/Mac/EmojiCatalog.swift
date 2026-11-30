@@ -47,12 +47,14 @@ public struct EmojiCatalog: Sendable {
             .sorted { (place[$0] ?? Int.max, $0) < (place[$1] ?? Int.max, $1) }
         var text = ""
         for emoji in sorted {
-            let form = Self.form(of: emoji, tone: tone, known: place)
+            let forms = Tone.allCases.map { Self.form(of: emoji, tone: $0, known: place) }
+            let form = forms[Tone.allCases.firstIndex(of: tone) ?? 0]
+            let tones: [TextBlock.Field] = Set(forms).count > 1 ? [.init(key: "tones", value: forms.joined(separator: " "))] : []
             let row = TextBlock(fields: [
                 .init(key: "item", value: form),
                 .init(key: "title", value: names[emoji] ?? emoji),
                 .init(key: "icon", value: form)
-            ] + keywords.field(of: emoji))
+            ] + keywords.field(of: emoji) + tones)
             text += row.text + "\n"
         }
         return text

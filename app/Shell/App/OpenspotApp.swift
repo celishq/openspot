@@ -39,7 +39,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     let frame = NextFrame()
     var lastChange = Transaction()
     private(set) var toast: ToastPanel?
-    private(set) var previous = PreviousApp<NSRunningApplication>()
     private(set) lazy var keys = GlobalKeys(
         model: model, toggle: { [weak self] in self?.togglePanel() },
         fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
@@ -94,7 +93,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         panel = SpotsPanel.make(model: model)
         menuBar = SpotMenuBar(model: model, openspotItem: item)
         #if OPENSPOT_TOOLS
-        if let probe = SpotMemoryProbe(model: model) {
+        if let probe = SpotMemoryProbe(model: model, panel: panel) {
             memoryProbe = probe
             probe.run()
         } else if let panel, let probe = SpotMotionProbe(model: model, panel: panel) {
@@ -216,7 +215,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     @discardableResult
     func recordFront() -> NSRunningApplication? {
         let front = NSWorkspace.shared.frontmostApplication
-        previous.show(over: front, own: .current)
+        SpotFrontApp.show(over: front)
         return front
     }
 
@@ -231,7 +230,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func showPanelForDrag() {
         guard !model.isShown || model.isWarming else { return model.followDrag() }
-        previous.show(over: nil, own: .current)
+        SpotFrontApp.show(over: nil)
         panel?.place(over: nil)
         panel?.showForDrag()
     }
@@ -269,7 +268,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
         guard fileChooser == nil else { return }
-        let back = model.isShown && !model.isWarming ? previous.app : NSWorkspace.shared.frontmostApplication
+        let back = model.isShown && !model.isWarming ? SpotFrontApp.previous : NSWorkspace.shared.frontmostApplication
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
         let chooser = SpotFileChooser(spot: spot)

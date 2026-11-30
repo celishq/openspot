@@ -9,7 +9,11 @@ struct SpotItemIcon: View {
     let color: String?
 
     init(item: SpotItem, size: CGFloat) {
-        self.init(icon: item.icon, glyph: item.glyph, symbol: item.symbol, size: size, color: item.color)
+        self.init(picture: item.picture, size: size)
+    }
+
+    init(picture: Icon?, size: CGFloat) {
+        self.init(icon: picture?.fileIcon, glyph: picture?.glyph, symbol: picture?.symbol, size: size, color: picture?.color)
     }
 
     init(icon: FileIcon?, glyph: String?, symbol: String?, size: CGFloat, color: String? = nil) {

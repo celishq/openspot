@@ -371,7 +371,7 @@ final class SpotAddTests: XCTestCase {
     func testAnAddOfASignedSpotKeepsItsAddressAndKeyAndAnUpdateFromAnotherKeyNeedsYes() async throws {
         let file = root.appendingPathComponent("Cups.spot")
         let mine = try AccountKey.make()
-        let cups = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).signed(by: mine)
+        let cups = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).signed(by: AccountRecord(key: mine))
         try cups.zip(to: file)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
 
@@ -381,7 +381,7 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(try lock.entries().map(\.address), [release.address])
         XCTAssertEqual(try lock.entries().map(\.key), [mine.publicKey])
 
-        let changed = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).signed(by: AccountKey.make())
+        let changed = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).signed(by: AccountRecord(key: AccountKey.make()))
         try changed.zip(to: file)
         do {
             _ = try await lock.add(.file(file), to: spots)
