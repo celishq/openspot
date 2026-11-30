@@ -84,7 +84,7 @@ Openspot runs `<script> drop` once, with one `input.file=` line for each file.
 | `screen.wake`      | none                            | When the screen wakes.                                 |
 | `disk.mount`       | its path                        | When a disk mounts.                                    |
 | `device.connect`   | its name                        | When a USB device connects.                            |
-| `calendar.change`  | none                            | When an event of your calendars, from yesterday to a year ahead, changes. |
+| `calendar.change`  | none                            | When an event of your calendars, from yesterday to two weeks ahead, changes. |
 | `reminders.change` | none                            | When a reminder changes.                               |
 | `system.load`      | `cpu=<percent> memory=<percent>` | Every 5 seconds.                                       |
 
