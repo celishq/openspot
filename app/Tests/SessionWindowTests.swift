@@ -169,7 +169,7 @@ final class SessionWindowTests: PanelCase {
         model.query = "/timeline"
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
-        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:clipboard " }
+        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText.isEmpty }
         try await wait("the rows of the timeline") { self.model.sheets[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertNotNil(model.openSheetID)

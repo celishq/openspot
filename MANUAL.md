@@ -12,7 +12,7 @@ Every spot answers the same keys, so you learn them once.
 | Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
 | `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept. Delete the word to see every spot. |
-| `⇧⌘Y`      | Opens the Timeline on what you copied, whatever card is selected. It is the Timeline's own key, which its Settings change. |
+| `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It is the Timeline's own key, which its Settings change. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link.  |
 | `⌘N`       | Makes a new item in a spot that keeps them, such as a link. It is also the first row of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
@@ -195,8 +195,8 @@ browser that Openspot already reads changes its family.
 
 ## Find what you copied
 
-Press `⇧⌘Y` in the panel, or type `/timeline`, or search for Timeline or Clipboard History, and press Return. It opens with `spot:clipboard` typed,
-so it lists what you copied, newest first. The last six hours show one entry a row. Older entries fold into a row for
+Press `⇧⌘Y` in the panel, or type `/timeline`, or search for Timeline, and press Return. It lists what you copied and
+what your spots kept, newest first. Clipboard History opens it with `spot:clipboard` typed, for your copies alone. The last six hours show one entry a row. Older entries fold into a row for
 each hour of today, each day of this week and each week before, with how many copies it holds and the
 apps they came from. `⌘P` on such a row lists its newest entries, and Return opens them all. A search lists every entry
 that matches, one a row. Delete the word to see every entry, or search for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
