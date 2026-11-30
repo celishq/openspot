@@ -49,8 +49,18 @@ extension SpotRuns {
     public func listen(to source: any MacEvents) {
         self.source = source
         source.listen { [weak self] in self?.raise($0) }
+        heardNames = nil
+        hearMac()
         watchClipboard()
         watchLoad()
+    }
+
+    func hearMac() {
+        guard let source, !hasQuit else { return }
+        let names = Set(sheets.values.flatMap(\.spot.triggers.events))
+        guard names != heardNames else { return }
+        heardNames = names
+        source.hear(names)
     }
 
     var watchesLoad: Bool {

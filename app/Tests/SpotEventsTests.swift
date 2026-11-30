@@ -8,9 +8,14 @@ final class SpotEventsTests: SpotRunsCase {
         var count = 0
         var idleSeconds: TimeInterval = 0
         private(set) var looks = 0
+        private(set) var hearings: [Set<String>] = []
 
         func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
             self.heard = heard
+        }
+
+        func hear(_ names: Set<String>) {
+            hearings.append(names)
         }
 
         var clipboardCount: Int {
@@ -331,6 +336,22 @@ final class SpotEventsTests: SpotRunsCase {
         _ = try scanned()
 
         XCTAssertFalse(runs.watchesClipboard)
+    }
+
+    func testTheMacHearsOnlyTheEventsThatASpotListsAndHearsAgainOnlyWhenTheyChange() async throws {
+        runs.listen(to: mac)
+        XCTAssertEqual(mac.hearings.last, [])
+
+        try script("agenda", toml: "[on]\n\"calendar.change\" = true\n\"panel.open\" = true", "printf 'text=t\\ntitle=T\\n'")
+        _ = try scanned()
+        XCTAssertEqual(mac.hearings.last, [EventName.calendarChange, EventName.panelOpen])
+        let heard = mac.hearings.count
+        _ = try scanned()
+        XCTAssertEqual(mac.hearings.count, heard)
+
+        try FileManager.default.removeItem(at: folder.spotFile("agenda").deletingLastPathComponent())
+        _ = try scanned()
+        XCTAssertEqual(mac.hearings.last, [])
     }
 
     func testAQuitEndsTheWatchOfTheClipboard() async throws {

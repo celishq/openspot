@@ -7,6 +7,8 @@ final class SpotMac: MacEvents {
     private static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
     private var observers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
+    private var frontObserver: NSObjectProtocol?
+    private var heard: (@MainActor (AppSignal) -> Void)?
     private var isLocked = false
     private let system = SpotSystemEvents()
     private let calendars = SpotCalendarEvents()
@@ -47,8 +49,7 @@ final class SpotMac: MacEvents {
     }
 
     func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-        system.listen(heard)
-        calendars.listen(heard)
+        self.heard = heard
         let center = NSWorkspace.shared.notificationCenter
         let screens = DistributedNotificationCenter.default()
         observers.forEach(center.removeObserver)
@@ -88,13 +89,26 @@ final class SpotMac: MacEvents {
                     if self?.isLocked == false { heard(.back) }
                     heard(.named(EventName.screenWake, value: nil))
                 }
-            },
-            center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
+            }
+        ]
+    }
+
+    func hear(_ names: Set<String>) {
+        guard let heard else { return }
+        system.hear(names, heard)
+        calendars.hear(names, heard)
+        let center = NSWorkspace.shared.notificationCenter
+        if names.contains(EventName.frontApp) || names.contains(EventName.clipboard) {
+            guard frontObserver == nil else { return }
+            frontObserver = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
                 guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                       app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
                 let value = app.bundleIdentifier ?? app.localizedName
                 MainActor.assumeIsolated { heard(.named(EventName.frontApp, value: value)) }
             }
-        ]
+        } else if let frontObserver {
+            center.removeObserver(frontObserver)
+            self.frontObserver = nil
+        }
     }
 }
