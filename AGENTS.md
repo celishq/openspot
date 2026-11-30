@@ -338,6 +338,8 @@ under "Proving a speed fix".
 
 - The team is `NNK86LQK58` (set in `app/project.yml`). Local builds use ad-hoc signing (`CODE_SIGN_IDENTITY "-"`).
 - Do not commit a signing identity or a provisioning profile.
+- `make dev-sign` signs your Debug builds with your Apple Development certificate, kept in the git-ignored `app/Local.xcconfig`, so
+  macOS keeps their permissions across builds. `make dev-revoke` takes them all back. Without it, a Debug build is signed ad hoc.
 
 ## A local build of main
 

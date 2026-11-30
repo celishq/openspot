@@ -2439,6 +2439,7 @@
 		AA855F91CE295A32B5360770 /* SpotsModel+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Search.swift"; sourceTree = "<group>"; };
 		AA986DBCCEF5FEA3BB0E8C4D /* TextBlock+Patch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TextBlock+Patch.swift"; sourceTree = "<group>"; };
 		AAABCE3C6AA83E514226EA47 /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
+		AAF3A11B717BEBD57C109826 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		AB4B1E65C6FD66F46DCA6137 /* FrameRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameRoot.swift; sourceTree = "<group>"; };
 		AB4C876B74746CC1FF5730EC /* SpotEmptyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotEmptyField.swift; sourceTree = "<group>"; };
 		AB6602BFEF7AB92D069ACDBA /* LaunchSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchSettings.swift; sourceTree = "<group>"; };
@@ -3679,6 +3680,15 @@
 				8E36EB40941F9E1BE549FA2C /* PageTrail.swift */,
 			);
 			path = Pages;
+			sourceTree = "<group>";
+		};
+		6C28D3432EE6385BAA445B27 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				AAF3A11B717BEBD57C109826 /* Debug.xcconfig */,
+			);
+			name = app;
+			path = .;
 			sourceTree = "<group>";
 		};
 		6F8F2D782B814C176740CA38 /* System */ = {
@@ -4938,6 +4948,7 @@
 		EBC64133A8423C16570997F1 = {
 			isa = PBXGroup;
 			children = (
+				6C28D3432EE6385BAA445B27 /* app */,
 				163100116A30271A08B636CF /* Client */,
 				FE89EF902B9DC3983D28BFA7 /* Core */,
 				47DC965A0435358B5C022148 /* Power */,
@@ -7274,6 +7285,7 @@
 		};
 		A8A871041519BFB09E9C0A86 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AAF3A11B717BEBD57C109826 /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -7305,7 +7317,6 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;

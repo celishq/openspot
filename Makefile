@@ -1,4 +1,4 @@
-.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state first-launch store examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state dev-sign dev-revoke first-launch store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -65,6 +65,13 @@ dev-state:
 	mkdir -p .temp/openspot/spots
 	[ -n "$(EMPTY)" ] || cp -R spots/. .temp/openspot/spots/
 	rm -rf .temp/openspot/spots/openspot.spot
+
+dev-sign:
+	security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ { print "CODE_SIGN_IDENTITY = " $$2; exit }' > app/Local.xcconfig
+	grep -q . app/Local.xcconfig || { rm app/Local.xcconfig; echo "No Apple Development certificate in the Keychain." >&2; exit 1; }
+
+dev-revoke:
+	tccutil reset All openspot.celis.ai.dev
 
 first-launch:
 	pkill -f '/Debug/Openspot Nightly.app/Contents/MacOS/OpenspotNightly' || true
