@@ -62,6 +62,7 @@ public final class SpotsModel {
     @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var spotList = ItemList()
     @ObservationIgnored var spotListIsStale = true
+    @ObservationIgnored var hoveredItem: String?
     @ObservationIgnored var holdsRows = false
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?

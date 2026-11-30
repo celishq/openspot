@@ -17,6 +17,7 @@ Every spot answers the same keys, so you learn them once.
 | `⌘K`       | Opens the menu of all actions.                                                |
 
 - A press of a card, its key, a click in the menu bar and its slash command do what Return does.
+- A right click or a force click on a card, or on a row of a sheet, does what `⌘K` does.
 - The ⌘K menu of a card starts with what you do with the spot, then Settings, Edit and Change Icon, then Remove.
 - A spot whose Return runs its action, such as Dictate, shows its sheet from Open in its ⌘K menu.
 - Remove, or `⌘⌫`, moves the spot's folder to the Trash. Its data and its settings stay, so the spot has them again when

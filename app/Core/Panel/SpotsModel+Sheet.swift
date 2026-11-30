@@ -345,7 +345,7 @@ extension SpotsModel {
     }
 
     public func runItem(_ item: SpotItem) {
-        guard let entry = openEntry else { return }
+        guard !menuOwnsPointer, let entry = openEntry else { return }
         pick(item, of: entry)
     }
 

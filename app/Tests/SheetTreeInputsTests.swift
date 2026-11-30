@@ -105,6 +105,27 @@ final class SheetTreeInputsTests: PanelCase {
         try await wait("the press of add") { self.calls(in: calls).contains("add") }
     }
 
+    func testARightOrForceClickOnAnItemOfASheetOpensItsMenuAndOffAnItemOpensNone() async throws {
+        _ = try await open(list)
+        try await wait("the items") { self.titles == ["Apple", "Banana"] }
+        let banana = try XCTUnwrap(model.openItems?.shown.last)
+
+        model.hoverItem(banana)
+        model.openMenu(at: .zero)
+
+        XCTAssertEqual(model.menuTarget?.item?.run, "b")
+        XCTAssertEqual(model.menu?.rows.map(\.title).contains("Rename"), true)
+        model.runItem(banana)
+        XCTAssertNil(model.closingPick)
+        XCTAssertEqual(model.openSheet?.calls.isEmpty, true)
+
+        XCTAssertTrue(model.handleKey(escape))
+        model.hoverItem(nil)
+        model.openMenu(at: .zero)
+
+        XCTAssertNil(model.menu)
+    }
+
     private let states = """
     frame=\\nclass=gap-part\\n\\n\
     field=name\\ntitle=Name\\nclass=focus:bg-accent\\n\\n\

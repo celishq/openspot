@@ -9,6 +9,7 @@ struct SpotItemGrid: View {
     let bottomFade: CGFloat
     let onRun: (SpotItem) -> Void
     let onPoint: (SpotItem) -> Void
+    let onHover: (SpotItem?) -> Void
     let onDragOut: ([SpotItem]) -> Void
     @State private var reading = GridReading()
     @State private var bandChanges = 0
@@ -50,6 +51,10 @@ struct SpotItemGrid: View {
             .modifier(SpotPointerMove(at: { point in
                 if let point, let item = item(at: point, step: step, side: side) { onPoint(item) }
             }))
+            .onContinuousHover { phase in
+                guard case .active(let place) = phase else { return onHover(nil) }
+                onHover(item(at: place, step: step, side: side))
+            }
             .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { value in
                 guard !reading.isDragging, let item = item(at: value.startLocation, step: step, side: side), let file = item.file else { return }
                 reading.isDragging = SpotFileDrag.begin([file], onDrop: { onDragOut([item]) }, onEnd: { reading.isDragging = false })
