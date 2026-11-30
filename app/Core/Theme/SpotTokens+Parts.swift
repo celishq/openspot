@@ -78,9 +78,16 @@ extension SpotTokens {
     static let glyphWidthShare: CGFloat = 0.55
 
     public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
-    public static var menuHeadWidth: CGFloat { menuWidth - 2 * padding }
+    public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
+    public static var menuHeadWidth: CGFloat { menuWidth - 2 * menuHeadInset }
+    public static var menuHeadRoom: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
+    public static var menuHeadPicture: CGFloat { menuHeadContent(room: menuHeadRoom) }
+
+    static var menuHeadCharacters: Int {
+        Int(((menuHeadWidth - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
+    }
     public static func menuHeadContent(room: CGFloat) -> CGFloat {
-        max(0, room - detailsTop - detailsFoot - dividerHeight)
+        max(0, room - 2 * menuPadding - dividerHeight)
     }
 
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
@@ -90,13 +97,13 @@ extension SpotTokens {
         max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
     }
 
-    public static func detailsLines(of text: String, besidePicture: Bool = false, width: CGFloat = detailsWidth) -> Int {
+    public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
         guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: width - glyph - fieldTextGap))
+        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - glyph - fieldTextGap))
     }
 
-    public static func detailsCaptionLines(of text: String, width: CGFloat = detailsWidth) -> Int {
-        lines(of: text, size: layout.type.detail, room: width - glyph - fieldTextGap)
+    public static func detailsCaptionLines(of text: String) -> Int {
+        lines(of: text, size: layout.type.detail, room: detailsWidth - glyph - fieldTextGap)
     }
 
     public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {

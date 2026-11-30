@@ -178,15 +178,6 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertNil(model.menuSession)
     }
 
-    func testTheHeadOfTheMenuCountsItsLinesAtTheWidthOfTheMenu() async throws {
-        var title = "Word"
-        while SpotTokens.detailsLines(of: title, width: SpotTokens.menuHeadWidth) < 2 { title += " word" }
-        let value = Subject(url: "https://example.com/a", title: title)
-
-        XCTAssertEqual(SpotTokens.detailsLines(of: title), 1)
-        XCTAssertGreaterThan(AttachmentDetails(value, width: SpotTokens.menuHeadWidth).room, AttachmentDetails(value).room)
-    }
-
     func testTheSelectedCardTakesNoFocusUnderTheMenuOfAChip() async throws {
         try await openLink()
 
@@ -195,14 +186,29 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(model.focus(ofCard: model.selected), .none)
     }
 
-    func testTheHeadOfTheMenuFitsItsTextItsInsetsAndItsDividerInItsRoom() {
-        for value in [Subject(url: "https://example.com/a", title: "A"), Subject(text: String(repeating: "word ", count: 80)), Subject(files: FileKinds(["/a/Invoice.pdf"]))] {
-            let head = AttachmentDetails(value, width: SpotTokens.menuHeadWidth)
-            let parts = SpotTokens.detailsTop + SpotTokens.menuHeadContent(room: head.room) + SpotTokens.detailsFoot + SpotTokens.dividerHeight
+    func testTheHeadOfTheMenuKeepsOneHeightAndFitsItsPartsInIt() throws {
+        let chip = try XCTUnwrap(AttachmentDetails(headState: AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .loading)))
+        let heads = [Subject(url: "https://example.com/a", title: "A"), Subject(text: String(repeating: "word ", count: 80)), Subject(files: FileKinds(["/a/Invoice.pdf"]))].map(AttachmentDetails.init(head:)) + [chip]
 
-            XCTAssertEqual(parts, head.room, accuracy: 0.001)
-            XCTAssertLessThanOrEqual(SpotTokens.menuHeadContent(room: head.room), SpotTokens.detailsContentHeight)
-        }
+        XCTAssertEqual(Set(heads.map(\.room)), [SpotTokens.menuHeadRoom])
+        XCTAssertEqual(2 * SpotTokens.menuPadding + SpotTokens.menuHeadContent(room: SpotTokens.menuHeadRoom) + SpotTokens.dividerHeight, SpotTokens.menuHeadRoom, accuracy: 0.001)
+    }
+
+    func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
+        let long = "Invoice for the services of November 2026 final version two.pdf"
+        let file = AttachmentDetails.facts(of: Subject(files: FileKinds(["/Users/a/Downloads/\(long)"])))
+        let link = AttachmentDetails.facts(of: Subject(url: "https://github.com/o/r/pull/12", title: "Fix the menu"))
+        let text = AttachmentDetails.facts(of: Subject(text: "Dear Ann,\nthank you"))
+        let colour = AttachmentDetails.facts(of: Subject(text: "#ff8800"))
+
+        XCTAssertEqual(file.caption, "Downloads · PDF")
+        XCTAssertTrue(file.title.hasSuffix("two.pdf") && file.title.contains("…"), file.title)
+        XCTAssertEqual(file.title.count, SpotTokens.menuHeadCharacters)
+        XCTAssertEqual(file.picture, "/Users/a/Downloads/\(long)")
+        XCTAssertEqual([link.title, link.caption], ["Fix the menu", "github.com"])
+        XCTAssertNil(link.picture)
+        XCTAssertEqual([text.title, text.caption], ["Dear Ann,", "4 words"])
+        XCTAssertEqual([colour.title, colour.caption, colour.picture], ["#ff8800", "Colour", "#ff8800"])
     }
 
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
