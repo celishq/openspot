@@ -174,7 +174,7 @@ public struct SwiftProgram: Sendable {
         let folder = script.deletingLastPathComponent()
         let paths = [script.path] + Self.paths(named: names, beside: script).map { folder.appendingPathComponent($0).path }
         let key = paths.joined(separator: "\n")
-        let states = paths.map(state)
+        let states = paths.map(FileStamp.readContent)
         let stamp = states.flatMap { $0 }
         if !states.contains([]), let known = Self.names.withLock({ $0[key] }), known.stamp == stamp { return known.name }
         guard let source = try? Data(contentsOf: script) else { throw SpotError.fault("Openspot cannot find \(script.lastPathComponent).") }
@@ -184,12 +184,6 @@ public struct SwiftProgram: Sendable {
             kept[key] = (stamp, name)
         }
         return name
-    }
-
-    private static func state(of path: String) -> [Int] {
-        var info = stat()
-        guard stat(path, &info) == 0 else { return [] }
-        return [Int(info.st_size), Int(info.st_ino), info.st_mtimespec.tv_sec, info.st_mtimespec.tv_nsec]
     }
 
     static func sources(of script: SpotPackage.File, in files: [SpotPackage.File]) -> [SwiftBuild.File] {

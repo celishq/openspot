@@ -93,7 +93,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         panel = SpotsPanel.make(model: model)
         menuBar = SpotMenuBar(model: model, openspotItem: item)
         #if OPENSPOT_TOOLS
-        if let probe = SpotMemoryProbe(model: model) {
+        if let probe = SpotMemoryProbe(model: model, panel: panel) {
             memoryProbe = probe
             probe.run()
         } else if let panel, let probe = SpotMotionProbe(model: model, panel: panel) {

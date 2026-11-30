@@ -7,6 +7,8 @@ final class SpotMac: MacEvents {
     private static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
     private var observers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
+    private var frontObserver: NSObjectProtocol?
+    private var heard: (@MainActor (AppSignal) -> Void)?
     private var isLocked = false
     private let system = SpotSystemEvents()
     private let calendars = SpotCalendarEvents()
@@ -47,8 +49,7 @@ final class SpotMac: MacEvents {
     }
 
     func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-        system.listen(heard)
-        calendars.listen(heard)
+        self.heard = heard
         let center = NSWorkspace.shared.notificationCenter
         let screens = DistributedNotificationCenter.default()
         observers.forEach(center.removeObserver)
@@ -88,13 +89,28 @@ final class SpotMac: MacEvents {
                     if self?.isLocked == false { heard(.back) }
                     heard(.named(EventName.screenWake, value: nil))
                 }
-            },
-            center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
-                guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                      app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-                let value = app.bundleIdentifier ?? app.localizedName
-                MainActor.assumeIsolated { heard(.named(EventName.frontApp, value: value)) }
             }
         ]
+    }
+
+    func watch(_ watch: MacWatch) {
+        guard let heard else { return }
+        system.watch(watch, heard)
+        calendars.watch(watch, heard)
+        MacSource(names: [EventName.frontApp, EventName.clipboard], isRunning: { self.frontObserver != nil }, start: { self.watchFront(heard) }, stop: stopFront).follow(watch)
+    }
+
+    private func watchFront(_ heard: @escaping @MainActor (AppSignal) -> Void) {
+        frontObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+            let value = app.bundleIdentifier ?? app.localizedName
+            MainActor.assumeIsolated { heard(.named(EventName.frontApp, value: value)) }
+        }
+    }
+
+    private func stopFront() {
+        if let frontObserver { NSWorkspace.shared.notificationCenter.removeObserver(frontObserver) }
+        frontObserver = nil
     }
 }
