@@ -32,11 +32,10 @@ struct AccountChop: View {
     private var stamp: some View {
         let key = account.npub ?? ""
         let side = SpotTokens.accountChopSide
-        let room = side * SpotTokens.chopTileEmblem
         return ChopFlip(
             turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side),
             front: PublisherChop(key: key, chop: chop, side: side, showsSeal: false),
-            back: CardEmblem(dots: KeyLook(key: key).emblem).fill(SpotTheme.chopSealDot).frame(width: room, height: room)
+            back: ChopKeyEmblem(key: key, side: side)
         )
         .frame(width: side, height: side)
         .overlay(alignment: .bottomTrailing) { ChopMark(key: key, chop: chop, side: side, showsKey: showsKey) }

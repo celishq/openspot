@@ -7,11 +7,10 @@ struct ChopKeyFace: View {
 
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.chopRadius(side: side))
-        let room = side * SpotTokens.chopTileEmblem
         ZStack {
             shape.fill(SpotTheme.accent)
             shape.strokeBorder(SpotTheme.chopTileRim, lineWidth: SpotTokens.dividerHeight)
-            CardEmblem(dots: KeyLook(key: key).emblem).fill(SpotTheme.chopSealDot).frame(width: room, height: room)
+            ChopKeyEmblem(key: key, side: side)
         }
         .frame(width: side, height: side)
     }

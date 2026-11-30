@@ -14,7 +14,7 @@ struct ChopTile: View {
 
     var body: some View {
         let side = SpotTokens.chopTile
-        ChopFlip(turn: showsKey ? 1 : 0, radius: SpotTokens.chopTileRadius, front: own(side: side), back: keyFace(side: side))
+        ChopFlip(turn: showsKey ? 1 : 0, radius: SpotTokens.chopTileRadius, front: own(side: side), back: ChopKeyEmblem(key: key, side: side).frame(width: side, height: side))
         .frame(width: side, height: side)
         .overlay(alignment: .bottomTrailing) { if showsMark { ChopMark(key: key, chop: chop, side: side, showsKey: showsKey) } }
         .rotation3DEffect(.degrees(lean.x * MotionTokens.cardTurn), axis: (x: 0, y: 1, z: 0), perspective: MotionTokens.cardPerspective)
@@ -44,13 +44,6 @@ struct ChopTile: View {
 
     private func own(side: CGFloat) -> some View {
         PublisherChop(key: key, chop: chop, side: side, showsSeal: false, tilts: false, light: lean)
-            .frame(width: side, height: side)
-    }
-
-    private func keyFace(side: CGFloat) -> some View {
-        let room = side * SpotTokens.chopTileEmblem
-        return CardEmblem(dots: KeyLook(key: key).emblem).fill(SpotTheme.chopSealDot)
-            .frame(width: room, height: room)
             .frame(width: side, height: side)
     }
 }
