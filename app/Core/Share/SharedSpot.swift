@@ -48,25 +48,25 @@ public struct SharedSpot: Equatable, Sendable {
         let files = fileCount == 1 ? "1 file" : "\(fileCount) files"
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-0")]),
-            ShareSetup.block("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            ShareSetup.block("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", isReady ? "Ready to share" : "Preparing to share")]),
-            ShareSetup.block("text", "lead", [
+            TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
+            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", isReady ? "Ready to share" : "Preparing to share")]),
+            TextBlock("text", "lead", [
                 ("parent", "head"), ("class", "font-lead text-secondary"),
                 ("title", isReady ? "Drag the file, or paste it." : "Openspot is building the file. This takes about half a minute, once.")
             ]),
-            ShareSetup.block("box", "body", [("class", "pt-5")]),
-            ShareSetup.block("box", "pack", [("parent", "body"), ("class", "bg-well rounded-card p-3 gap-2")]),
-            ShareSetup.block("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
-            ShareSetup.block(Self.fileKind, "file", [
+            TextBlock("box", "body", [("class", "pt-5")]),
+            TextBlock("box", "pack", [("parent", "body"), ("class", "bg-well rounded-card p-3 gap-2")]),
+            TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
+            TextBlock(Self.fileKind, "file", [
                 ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
             ] + (isReady ? [("path", file.path)] : [("working", "true")])),
-            ShareSetup.block(Self.stampKind, "stamp", [
+            TextBlock(Self.stampKind, "stamp", [
                 ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("title", shownHandle.map { "@\($0)" } ?? (author == nil ? "Your key" : "Another key")), ("detail", AccountKey.short(shownKey)),
                 ("npub", shownKey), ("label", "signed by")
             ] + (author?.chop ?? chop).fields)
         ]
-        blocks.append(ShareSetup.block("box", "end", [("class", "pt-6")]))
-        blocks.append(ShareSetup.block("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))
+        blocks.append(TextBlock("box", "end", [("class", "pt-6")]))
+        blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))
         return blocks.map(\.text).joined(separator: "\n")
     }
 }

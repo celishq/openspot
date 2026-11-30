@@ -59,35 +59,31 @@ public actor ShareSetup {
     private var frame: String {
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-0")]),
-            Self.block("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            Self.block("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", "Create your account")]),
-            Self.block("text", "lead", [("parent", "head"), ("class", "font-lead text-secondary"), ("title", "No email and no password. Your key is your account.")]),
-            Self.block("box", "steps", [("class", "gap-part pt-5")]),
-            Self.block("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
+            TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
+            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", "Create your account")]),
+            TextBlock("text", "lead", [("parent", "head"), ("class", "font-lead text-secondary"), ("title", "No email and no password. Your key is your account.")]),
+            TextBlock("box", "steps", [("class", "gap-part pt-5")]),
+            TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Your name on your spots.", lines: 1),
-            Self.block("field", "handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", handle)]),
-            Self.block("box", "sign-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
+            TextBlock("field", "handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", handle)]),
+            TextBlock("box", "sign-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("sign", in: "sign-step", icon: "key", "Your key and its stamp", "It signs each spot you share. Back it up in Settings › Account.", lines: 2),
-            Self.block(SharedSpot.stampKind, "stamp", [
+            TextBlock(SharedSpot.stampKind, "stamp", [
                 ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true"), ("title", "@\(handle.isEmpty ? "yourname" : handle)"),
                 ("detail", AccountKey.short(key.npub)), ("npub", key.npub)
             ] + chop.fields)
         ]
-        if let problem { blocks.append(Self.block("text", "problem", [("parent", "steps"), ("title", problem), ("icon", "exclamationmark.triangle"), ("tone", "bad")])) }
+        if let problem { blocks.append(TextBlock("text", "problem", [("parent", "steps"), ("title", problem), ("icon", "exclamationmark.triangle"), ("tone", "bad")])) }
         blocks += [
-            Self.block("box", "end", [("class", "gap-part pt-6")]),
-            Self.block("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
-            Self.block("button", "own", [("parent", "end"), ("title", "I Already Have a Key")])
+            TextBlock("box", "end", [("class", "gap-part pt-6")]),
+            TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
+            TextBlock("button", "own", [("parent", "end"), ("title", "I Already Have a Key")])
         ]
         return blocks.map(\.text).joined(separator: "\n")
     }
 
     private static func step(_ id: String, in box: String, icon: String, _ title: String, _ detail: String, lines: Int) -> TextBlock {
-        block(stepKind, id, [("parent", box), ("class", lines == 1 ? "h-10" : "h-12"), ("grow", "false"), ("title", title), ("detail", detail), ("icon", icon)])
-    }
-
-    static func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
-        TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) })
+        TextBlock(stepKind, id, [("parent", box), ("class", lines == 1 ? "h-10" : "h-12"), ("grow", "false"), ("title", title), ("detail", detail), ("icon", icon)])
     }
 }
 
