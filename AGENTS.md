@@ -67,7 +67,7 @@ its Settings, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes
   keys first, Open, each command and Float, then its fields, its menu bar and its window, with the same Not set and `⌘⌫` Remove on
   every key row.
 - A card's ⌘K menu holds the standard actions in one order, which `spots/openspot.spot/actions.js` offers to every card.
-  A key that a footer already shows does not need a ⌘K menu of its own.
+  `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
   on the same black button. The prompt tells the agent to finish alone, with no question.
 

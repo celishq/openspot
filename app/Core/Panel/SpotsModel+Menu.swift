@@ -97,10 +97,8 @@ extension SpotsModel {
 
     private func openMenuOnHoveredItem() {
         guard !isEditing, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
-        let hovered = Target(entry: entry, item: item)
-        guard actionMenu(on: hovered)?.holdsMore == true else { return }
         sheet.list.select(run: run)
-        openMenu(on: hovered)
+        openMenu(on: Target(entry: entry, item: item))
     }
 
     func openMenu(on target: Target) {

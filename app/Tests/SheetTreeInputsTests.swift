@@ -136,6 +136,19 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
     }
 
+    func testAnItemMenuOpensByKeyAndByClickEvenWithOnlyTheRowsOfTheFooter() async throws {
+        _ = try await open("frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
+        try await wait("the items") { self.titles == ["Apple"] }
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertEqual(model.menuTarget?.item?.run, "a")
+
+        XCTAssertTrue(model.handleKey(escape))
+        model.hoverItem(model.openItems?.shown.first)
+        model.openMenu(at: .zero)
+        XCTAssertEqual(model.menuTarget?.item?.run, "a")
+    }
+
     private let states = """
     frame=\\nclass=gap-part\\n\\n\
     field=name\\ntitle=Name\\nclass=focus:bg-accent\\n\\n\

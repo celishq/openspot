@@ -256,7 +256,6 @@ extension SpotsModel {
                     return menu != nil
                 }
                 guard let target else { return nil }
-                guard actionMenu(on: target)?.holdsMore == true else { return false }
                 openMenu(on: target)
                 return menu != nil
             },

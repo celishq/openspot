@@ -121,7 +121,11 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertFalse(model.handleKey(tab))
         XCTAssertFalse(model.handleKey(history))
-        XCTAssertFalse(model.handleKey(actions))
+        XCTAssertTrue(model.handleKey(actions))
+        XCTAssertNotNil(model.menu)
+        XCTAssertTrue(model.handleKey(escape))
+        XCTAssertNil(model.menu)
+        XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(host.dismissals, 1)
     }
