@@ -384,6 +384,5 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertFalse(model.attachments.isOn)
         XCTAssertFalse(shown.contains("Save page"))
-        XCTAssertNil(model.details)
     }
 }

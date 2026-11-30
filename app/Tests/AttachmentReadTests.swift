@@ -247,7 +247,6 @@ final class AttachmentReadTests: AttachmentCase {
         model.panelWillShow()
 
         XCTAssertEqual(chips.map(\.state), [.unread])
-        XCTAssertNil(model.details)
         try await wait("the stop of the read") { !self.isReading }
         unblock()
         XCTAssertTrue(model.handleKey(tab))

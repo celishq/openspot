@@ -5,7 +5,7 @@ extension SpotsModel {
         if let entry = openEntry {
             return Target(entry: entry, item: openSheet?.targetItem)
         }
-        guard content != .attachment, let entry = selectedEntry else { return nil }
+        guard let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
         return Target(entry: entry, item: nil)
     }

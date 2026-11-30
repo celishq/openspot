@@ -45,7 +45,7 @@ struct SpotFieldView: View {
     }
 
     private var gridPlace: CGRect {
-        SpotTokens.fieldRect(room: model.detailsRoom)
+        SpotTokens.fieldRect(room: 0)
     }
 
     private var glass: some View {
@@ -79,9 +79,6 @@ struct SpotFieldView: View {
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
                 ZStack(alignment: .topLeading) {
-                    SpotAttachmentDetails(model: model)
-                        .mask { SpotSurfaceShape(rect: gridPlace.offsetBy(dx: -Self.rect.minX, dy: -Self.rect.maxY), radius: Self.gridRadius) }
-                        .offset(x: Self.rect.minX, y: Self.rect.maxY)
                     SpotAttachmentStack(model: model)
                         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.cell, alignment: .trailing)
                         .offset(x: Self.attachmentLeft, y: top)

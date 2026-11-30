@@ -7,23 +7,6 @@ final class AttachmentDetailsTests: XCTestCase {
         details?.tree.node(id)
     }
 
-    func testAReadOfNoKnownAppSaysReading() {
-        let chip = AttachmentChip(source: "tab", app: nil, look: .symbol("globe"), state: .loading)
-
-        XCTAssertEqual(node("caption", of: AttachmentDetails(state: chip))?.title, "Reading…")
-    }
-
-    @MainActor
-    func testALongFailureWrapsToTwoLinesAndTheRoomGrowsToHoldThem() {
-        let long = "Openspot can't read the selected text. Allow it in Openspot's settings."
-        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure(long))))
-        let short = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
-
-        XCTAssertEqual(node("caption", of: failed)?.style.lineLimit, SpotTokens.detailsCaptionLineLimit)
-        XCTAssertGreaterThan(failed?.room ?? 0, short?.room ?? 0)
-        XCTAssertEqual(short?.room, SpotTokens.detailsHeight(lines: 0))
-    }
-
     func testALinkShowsItsTitleUnderItsHost() {
         let details = AttachmentDetails(Subject(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
 
@@ -67,13 +50,6 @@ final class AttachmentDetailsTests: XCTestCase {
             XCTAssertEqual(style("mark")?.width?.points(of: 0), SpotTokens.glyph)
             XCTAssertEqual(details.tree.style.resolved(for: AttachmentDetails.variants).columnGap?.points(of: 0), SpotTokens.fieldTextGap)
         }
-    }
-
-    func testASymbolWithNoPictureSitsInTheGlyphColumnAndLeavesTheWordsOneEdge() {
-        let failed = AttachmentDetails(state: AttachmentChip(source: "selection", app: nil, look: .symbol("text.cursor"), state: .failed(Failure("No answer"))))
-
-        XCTAssertEqual(node("symbol", of: failed)?.icon, .symbol("exclamationmark.triangle"))
-        XCTAssertNil(node("caption", of: failed)?.icon)
     }
 
     func testAPictureStaysInsideItsTile() {

@@ -41,7 +41,6 @@ public final class SpotsModel {
             takeCards()
             spotListIsStale = true
             askAnswers()
-            takeDetails()
             showVisible()
             prepareCardGlyphs()
         }
@@ -50,7 +49,6 @@ public final class SpotsModel {
         didSet {
             guard query != oldValue else { return }
             noteQuery()
-            takeDetails()
             if query.trimmingCharacters(in: .whitespaces).isEmpty { noteMiss() }
             selected = 0
             askAnswers()
@@ -78,14 +76,6 @@ public final class SpotsModel {
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
     public private(set) var promptWord = SearchPrompt.grid
-    public internal(set) var details: AttachmentDetails? {
-        didSet {
-            let room = details?.room ?? 0
-            if detailsRoom != room { detailsRoom = room }
-            if let details, heldDetails != details { heldDetails = details }
-        }
-    }
-    public private(set) var heldDetails: AttachmentDetails?
     public internal(set) var peek: Peek?
     public internal(set) var peekRect: CGRect?
     public internal(set) var peekSource: CGRect?
@@ -95,7 +85,6 @@ public final class SpotsModel {
     public internal(set) var isPeekGrown = false
     public internal(set) var isPeekPaused = false
     @ObservationIgnored var peekRead: [Peek.Look] = []
-    public private(set) var detailsRoom: CGFloat = 0
     @ObservationIgnored var attachmentWatch: Task<Void, Never>?
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0

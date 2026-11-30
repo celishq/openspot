@@ -43,22 +43,6 @@ public struct AttachmentDetails: Hashable, Sendable {
         tree = Self.tree(of: blocks).tree
     }
 
-    public init?(state chip: AttachmentChip) {
-        switch chip.state {
-        case .ready: return nil
-        case .unread, .loading: self.init(caption: chip.appName.map { "Reading \($0)…" } ?? Self.reading, symbol: AttachmentChip.loadingSymbol)
-        case .empty(let words): self.init(caption: words, symbol: Self.emptySymbol)
-        case .failed(let failure): self.init(caption: failure.line, symbol: Self.failedSymbol)
-        }
-    }
-
-    private init(caption: String, symbol: String) {
-        label = caption
-        room = SpotTokens.detailsHeight(lines: 0, captionLines: min(SpotTokens.detailsCaptionLineLimit, SpotTokens.detailsCaptionLines(of: caption)))
-        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, wraps: true)
-        tree = Self.tree(of: blocks).tree
-    }
-
     init(head value: Subject) {
         guard value.details.isEmpty else {
             self.init(value)

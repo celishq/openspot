@@ -16,7 +16,6 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             closeMenu()
             missedSearch.drop()
-            showDetails(nil)
             if session == .arrange { host.arrange(true) }
             change(.move) {
                 editing = session

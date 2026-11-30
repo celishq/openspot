@@ -117,14 +117,12 @@ extension SpotsModel {
         if !next.isMoving { next.place() }
         guard next != attachments else { return }
         let turns = attachments.isOn != next.isOn || attachments.selectedChip != next.selectedChip
-        let shown = turns ? shownDetails(of: query, in: next) : details
-        let motion = isShown && !cuts ? detailsMotion(to: shown, else: motion) : nil
+        let motion = isShown && !cuts ? motion : nil
         let moves = !next.isMoving && motion != nil && next.layout != attachments.layout
         if moves { next.isMoving = true }
         change(motion, {
             attachments = next
             guard turns else { return }
-            takeDetails(shown)
             selected = 0
             showVisible()
             showChipMenu()
@@ -153,16 +151,6 @@ extension SpotsModel {
         next.phase = session.phase
         next.menu.holdsOption = session.menu.holdsOption
         menuSession = next
-    }
-
-    func give(to entry: Entry) {
-        guard let chip = attachments.selectedChip, let value = chip.value, let key = confirmKey(of: entry), let id = entry.item?.run else { return }
-        guard let offer = entry.spot.handOffs.first(where: { $0.name == id && $0.fits(value) }) else { return }
-        if offer.confirm != nil, confirming != key { return confirming = key }
-        confirming = nil
-        give(value, to: entry.spot.id, by: offer, while: { [weak self] in self?.attachments.selectedChip?.source == chip.source }) { [weak self] failure in
-            self?.failAttachment(Failure(failure), of: chip.source)
-        }
     }
 
     func give(_ value: Subject, to id: String, by offer: HandOff, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
@@ -233,17 +221,9 @@ extension SpotsModel {
         settle(next, motion: .grow(isOpen: true))
     }
 
-    var chipTarget: Target? {
-        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, let value = chip.value, let source = entry(chip.spot) else { return nil }
-        return Target(entry: source, chip: value)
-    }
-
     var attachmentHint: String? {
-        guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return nil }
-        guard attachments.isOn else { return attachments.layout.isQuiet ? "⇥ Attach" : nil }
-        let run = waitingWords.map { "⏎ \($0)" } ?? selectedEntry.map { "⏎ \($0.state.title)" }
-        let actions = chipTarget == nil ? nil : "\(ActionMenu.key) Actions"
-        return [run, "⇥ Next", "⌘⏎ Settings", actions, "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+        guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty, !attachments.isOn, attachments.layout.isQuiet else { return nil }
+        return "⇥ Attach"
     }
 
     func hideAttachments() {
@@ -258,18 +238,6 @@ extension SpotsModel {
 
     func showsAttachment(of query: String, in stack: AttachmentStack? = nil) -> Bool {
         (stack ?? attachments).isOn && !isEditing && !query.trimmingCharacters(in: .whitespaces).hasPrefix("/")
-    }
-
-    func attachmentRows() -> [Entry] {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.spot) {
-            return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: "", picture: .symbol("gearshape")), role: .fix)]
-        }
-        guard let chip = attachments.selectedChip, entry(chip.spot) != nil, let value = chip.value else { return [] }
-        let search = text.isEmpty ? nil : runs.search(of: text)
-        return commands.handOffs(of: value, matching: search, limit: Self.handOffLimit, order: actionOrder(of: value)).compactMap { row in
-            entry(row.spot).map { Entry(spot: $0.spot, item: SpotItem(title: row.action.title, run: row.action.name, picture: Icon(text: row.action.icon)), role: .action, detail: row.action.detail) }
-        }
     }
 
     static let handOffLimit = 5

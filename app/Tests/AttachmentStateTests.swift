@@ -27,7 +27,6 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["keep"])
         XCTAssertEqual(model.menu?.selected, 0)
-        XCTAssertNil(model.details)
     }
 
     func testTheFooterOffersTabOnceAnAttachmentIsReady() async throws {
@@ -110,7 +109,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.query = "/"
 
-        XCTAssertNil(model.details)
         XCTAssertEqual(host.motions.count, changes)
     }
 
@@ -121,7 +119,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.entries = model.entries.filter { $0.id != "tab" }
 
-        XCTAssertNil(model.details)
         XCTAssertEqual(host.motions.count, changes)
     }
 
@@ -129,12 +126,10 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         host.heldEnds = []
         let changes = host.motions.count
-        let writes = host.detailsWrites.count
 
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(host.motions.dropFirst(changes).first, .grow(isOpen: true))
-        XCTAssertEqual(host.detailsWrites.count, writes)
         XCTAssertTrue(model.attachments.isMoving)
         XCTAssertEqual(model.menu?.head?.label, "A")
     }
@@ -264,7 +259,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         try await wait("the rows of the value") { self.shown == ["keep"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
-        XCTAssertNil(model.details)
         XCTAssertEqual(model.menu?.selected, 0)
     }
 
@@ -345,7 +339,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertFalse(model.attachments.isOn)
         XCTAssertEqual(shown, grid)
-        XCTAssertNil(model.details)
     }
 
     func testTheFieldSearchesActionsWhileAChipIsChosenAndSpotsAfterEscOrAReopen() async throws {
@@ -405,7 +398,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.beginEditing()
 
-        XCTAssertNil(model.details)
     }
 
     func testTheActionsMenuOfAChipTargetsItsValue() async throws {
