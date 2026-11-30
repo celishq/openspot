@@ -77,26 +77,9 @@ public struct AttachmentDetails: Hashable, Sendable {
         }
     }
 
-    init(openHead value: Subject) {
-        let facts = Self.facts(of: value)
-        let title: String = switch value.payload {
-        case .text(let words): String(words.prefix(Peek.textLimit))
-        case .files(let files) where files.paths.count == 1: value.copy == nil ? ((files.paths[0]) as NSString).lastPathComponent : facts.title
-        case .url, .files: facts.title
-        }
-        let lines = max(SpotTokens.menuHeadTitleLines, SpotTokens.menuHeadLines(of: title))
-        self.init(head: title, caption: facts.caption, picture: facts.picture, titleLines: lines, room: SpotTokens.menuHeadRoom(lines: lines))
-    }
-
-    init?(openHeadState chip: AttachmentChip) {
-        guard case .failed(let failure) = chip.state else { return nil }
-        let lines = max(SpotTokens.menuHeadTitleLines, SpotTokens.menuHeadLines(of: failure.line))
-        self.init(head: failure.line, caption: nil, picture: nil, symbol: Self.failedSymbol, titleLines: lines, room: SpotTokens.menuHeadRoom(lines: lines))
-    }
-
-    private init(head title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines, room: CGFloat = SpotTokens.menuHeadRoom) {
+    private init(head title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines) {
         label = title
-        self.room = room
+        room = SpotTokens.menuHeadRoom
         func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
             TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
         }

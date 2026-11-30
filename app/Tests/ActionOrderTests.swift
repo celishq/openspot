@@ -230,7 +230,7 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual([colour.title, colour.caption, colour.picture], ["#ff8800", "Colour", "#ff8800"])
     }
 
-    func testTheMenuOfAChipIsFourColumnsWideWithItsRightEdgeUnderTheChip() async throws {
+    func testTheMenuOfAChipIsThreeColumnsWideWithItsRightEdgeUnderTheChip() async throws {
         try script("long", toml: "title = 'Long'\n[actions.url]\ntitle = 'Translate into every language of the world'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try await openLink()
         let menu = try XCTUnwrap(model.menu)
@@ -238,48 +238,8 @@ final class ActionOrderTests: AttachmentCase {
 
         let frame = ActionMenuFrame(item: SpotsModel.chipAnchor, menu: menu, bounds: bounds)
 
-        XCTAssertEqual(frame.rect.width, SpotTokens.menuMaxWidth)
+        XCTAssertEqual(frame.rect.width, SpotTokens.menuWidth)
         XCTAssertEqual(frame.rect.maxX, min(SpotsModel.chipAnchor.maxX, bounds.maxX), accuracy: 0.5)
-    }
-
-    func testUpFromTheFirstActionSelectsTheTopRowAndReturnGrowsItToTheWholeText() async throws {
-        let words = String(repeating: "word ", count: 120)
-        try taker("reader", takes: "'text'")
-        try source(adds: "'text=\(words)'")
-        await open()
-        try await wait("the value of the text") { self.chips.first?.value != nil }
-        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
-        let room = try XCTUnwrap(model.menu?.headRoom)
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "up")))
-        XCTAssertEqual(model.menu?.isHeadSelected, true)
-        XCTAssertNil(model.menu?.selectedRow)
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Show More"))
-        let motions = host.motions.count
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
-
-        XCTAssertEqual(model.menu?.isHeadOpen, true)
-        XCTAssertGreaterThan(try XCTUnwrap(model.menu?.headRoom), room)
-        XCTAssertEqual(model.menu?.shownHead?.label, String(words.prefix(Peek.textLimit)))
-        XCTAssertEqual(Array(host.motions.dropFirst(motions)), [.grow(isOpen: true)])
-        XCTAssertEqual(log("reader-drops"), [])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Show Less"))
-        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
-        XCTAssertEqual(model.menu?.selectedRow?.title, "reader")
-        model.pressMenuHead()
-        XCTAssertEqual(model.menu?.isHeadOpen, false)
-        XCTAssertEqual(model.menu?.headRoom, room)
-    }
-
-    func testUpDoesNotStopOnATopRowThatHoldsNoMore() async throws {
-        try await openLink()
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "up")))
-        model.pressMenuHead()
-
-        XCTAssertEqual(model.menu?.isHeadSelected, false)
-        XCTAssertEqual(model.menu?.selectedRow?.title, "keep")
-        XCTAssertEqual(log("keep-drops"), [])
     }
 
     func testTheFirstEscClearsTheSearchOfTheMenuAndTheNextClosesIt() async throws {

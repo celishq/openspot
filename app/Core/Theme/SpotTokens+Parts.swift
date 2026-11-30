@@ -79,26 +79,15 @@ extension SpotTokens {
 
     public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
     public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
-    public static var menuMaxWidth: CGFloat { width(columns: 4) }
-
     public static func menuHeadWidth(in width: CGFloat) -> CGFloat {
         width - 2 * menuHeadInset
     }
     public static let menuHeadTitleLines = 2
-    public static var menuHeadRoom: CGFloat { menuHeadRoom(lines: menuHeadTitleLines) }
-    public static let menuHeadOpenLines = 8
-
-    public static func menuHeadRoom(lines: Int) -> CGFloat {
-        detailsHeight(lines: lines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight
-    }
-
-    static func menuHeadLines(of text: String) -> Int {
-        min(menuHeadOpenLines, lines(of: text, size: layout.type.body, room: menuHeadWidth(in: menuMaxWidth) - menuHeadPicture - fieldTextGap))
-    }
+    public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
     public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
 
     static var menuHeadCharacters: Int {
-        Int(((menuHeadWidth(in: menuMaxWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
+        Int(((menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
     }
     public static func menuHeadContent(room: CGFloat) -> CGFloat {
         max(0, room - 2 * menuPadding - dividerHeight)

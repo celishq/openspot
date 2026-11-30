@@ -12,10 +12,11 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds, width: menu.width)
+        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds)
     }
 
-    public init(item: CGRect, height: CGFloat, bounds: CGRect, width: CGFloat = SpotTokens.menuWidth) {
+    public init(item: CGRect, height: CGFloat, bounds: CGRect) {
+        let width = SpotTokens.menuWidth
         let isOnLeft = item.midX <= bounds.midX + Self.leftTie
         var origin: CGPoint
         if item.width <= SpotTokens.cell {

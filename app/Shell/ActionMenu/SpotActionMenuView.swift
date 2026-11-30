@@ -11,7 +11,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
-    var onHead: () -> Void = {}
     let selection: () -> Int
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
@@ -23,13 +22,10 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var body: some View {
         let rect = frame.rect(of: menu)
         ZStack(alignment: .topLeading) {
-            if let head = menu.shownHead {
+            if let head = menu.head {
                 let line = frame.headRect(of: menu)
                 SpotMenuHead(details: head, width: SpotTokens.menuHeadWidth(in: line.width))
                     .frame(width: line.width, height: line.height, alignment: .topLeading)
-                    .modifier(SpotLiveSelectionRing(isSelected: { [isSelected = menu.isHeadSelected] in isSelected }, shape: shape))
-                    .contentShape(Rectangle())
-                    .onTapGesture { onHead() }
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
             if let line = frame.fieldRect(of: menu) {
@@ -109,7 +105,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.menu.rows == rhs.menu.rows && lhs.menu.shownHead == rhs.menu.shownHead && lhs.menu.isHeadSelected == rhs.menu.isHeadSelected && lhs.menu.putsFirst == rhs.menu.putsFirst
+        lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
             && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
             && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled
     }
