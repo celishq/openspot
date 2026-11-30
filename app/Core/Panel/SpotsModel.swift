@@ -469,7 +469,7 @@ public final class SpotsModel {
         host.applyConfig(config)
         kept = next
         let folder = files.spots
-        let hosted = (reviewed.map { [$0.spot] } ?? []) + (shareSetup.map { [$0.spot] } ?? []) + (sharedSpot.map { [$0.spot] } ?? [])
+        let hosted = hostedSpots
         guard loaded.map({ $0.stamp != load.stamp || $0.hosted != hosted || $0.allowed != allowed }) ?? true || !isSameConfig else { return holdAssignedKeys(config) }
         var scan = ((try? load.result(hosted: hosted)) ?? ScanResult(files: [SpotFile(id: "openspot", spots: hosted)], refused: [])).allowing(allowed)
         let faults = load.faultSpots(of: scan, prompt: SpotPrompt(places: files))

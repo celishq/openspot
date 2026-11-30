@@ -167,8 +167,12 @@ extension SpotsModel {
         }
     }
 
+    var hostedSpots: [Spot] {
+        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot].compactMap { $0 }
+    }
+
     public func endHostedSheets() {
-        guard reviewed != nil || shareSetup != nil || sharedSpot != nil else { return }
+        guard !hostedSpots.isEmpty else { return }
         reviewed = nil
         shareSetup = nil
         sharedSpot = nil
