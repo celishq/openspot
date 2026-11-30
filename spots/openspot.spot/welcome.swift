@@ -5,8 +5,6 @@ import SwiftUI
 struct SpotView: View {
     let spot: SpotInput
 
-    private static let cardNote = CGSize(width: 10, height: 13)
-    private static let cardNoteOffset = CGSize(width: 30, height: 5)
     private static let glyph = Font.system(size: 17, weight: .semibold)
 
     private var theme: SpotTheme { spot.theme }
@@ -30,13 +28,6 @@ struct SpotView: View {
                 .foregroundStyle(theme.color.ink)
                 .frame(width: theme.space.glyph, height: theme.space.glyph)
                 .background(theme.color.ink.opacity(theme.color.track), in: Circle())
-                .overlay(alignment: .topLeading) {
-                    if let note = spot["note"] {
-                        Drawing(path: note, color: theme.color.accent)
-                            .frame(width: Self.cardNote.width, height: Self.cardNote.height)
-                            .offset(Self.cardNoteOffset)
-                    }
-                }
             VStack(alignment: .leading, spacing: 1) {
                 Text(spot["title"] ?? "").font(theme.font.title).foregroundStyle(theme.color.ink).lineLimit(1)
                 if let detail = spot["detail"] {

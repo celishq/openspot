@@ -14,4 +14,6 @@ public struct StorePage: Equatable, Sendable {
     public let runsSample: Bool
     public let preview: StorePreview
     public let files: [StoreFile]
+    public let signer: Signer?
+    public let isFile: Bool
 }

@@ -77,9 +77,18 @@ extension StoreView {
     }
 
     @ViewBuilder
+    private func pageIcon(_ page: StorePage) -> some View {
+        if page.isFile {
+            SpotFilePicture(glyph: page.spot.symbol, side: SpotTokens.storeFilePicture)
+        } else {
+            SettingsSpotIcon(spot: page.spot, side: SpotTokens.settingsCompactTile)
+        }
+    }
+
+    @ViewBuilder
     func spotPage(_ page: StorePage) -> some View {
         let preview = sample.flatMap { $0.id == page.id ? StorePreview(face: $0.output.face, spot: page.spot) : nil } ?? page.preview
-        title(.header, SettingsSpotIcon(spot: page.spot, side: SpotTokens.settingsCompactTile), page.spot.name, pageLine(page)) {
+        title(.header, pageIcon(page), page.spot.name, pageLine(page)) {
             if page.button != .install {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
@@ -96,6 +105,34 @@ extension StoreView {
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
                 .textCase(nil)
+        }
+        if let signer = page.signer {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
+                    Text("Signed By").font(SpotType.settingsGroup)
+                    HStack(alignment: .center, spacing: SpotTokens.settingsValueGap) {
+                        HStack(spacing: SpotTokens.chopRowGap) {
+                            ChopTile(key: signer.npub, chop: signer.chop)
+                            VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
+                                if let handle = signer.handle { Text("@\(handle)").font(SpotType.title).lineLimit(1) }
+                                ChopKeyText(short: signer.short, ink: AnyShapeStyle(.primary))
+                            }
+                        }
+                        .padding(SpotTokens.chopGap)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
+                        .padding(.leading, -SpotTokens.pageTileBleed)
+                        Text(signer.handle == nil ? "This key signed this version." : "This key signed this version. A handle is the signer's own word, and the key proves who signed.")
+                            .font(SpotType.settingsPageLine)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
+                .foregroundStyle(.primary)
+                .textCase(nil)
+            }
         }
         group("About") {
             StoreReadmeView(lines: page.shown, name: page.spot.name)

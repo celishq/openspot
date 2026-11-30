@@ -78,6 +78,7 @@ extension Style {
         case "text-warn": ink = .warn
         case "text-bad": ink = .bad
         case "bg-tile": fill = .tile
+        case "bg-well": fill = .well
         case "bg-accent": fill = .accent
         case "bg-good": fill = .good
         case "bg-warn": fill = .warn

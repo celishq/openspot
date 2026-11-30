@@ -23,6 +23,25 @@ struct SpotClipboard: MacClipboard {
         guard isCopied else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
     }
 
+    func copy(secret text: String) throws -> Int {
+        let item = NSPasteboardItem()
+        item.setString(text, forType: .string)
+        for type in ClipboardContents.secretTypes { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
+        let count = Self.board.withLock { _ -> Int? in
+            NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+            return NSPasteboard.general.writeObjects([item]) ? NSPasteboard.general.changeCount : nil
+        }
+        guard let count else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
+        return count
+    }
+
+    func clear(unchangedSince count: Int) {
+        Self.board.withLock { _ in
+            guard NSPasteboard.general.changeCount == count else { return }
+            NSPasteboard.general.clearContents()
+        }
+    }
+
     func text() -> String {
         Self.board.withLock { _ in NSPasteboard.general.string(forType: .string) ?? "" }
     }

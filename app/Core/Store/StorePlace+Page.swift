@@ -17,7 +17,7 @@ extension StorePlace {
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot)
+                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), signer: Self.signer(beside: own.spot, in: places), isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -33,9 +33,16 @@ extension StorePlace {
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: Self.files(review?.lines, beside: spot)
+                files: Self.files(review?.lines, beside: spot), signer: Self.signer(beside: spot, in: places), isFile: source.isFile
             )
         }
+    }
+
+    private static func signer(beside spot: Spot, in places: AppPlaces) -> Signer? {
+        let folder = spot.url.deletingLastPathComponent()
+        guard let release = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last,
+              let npub = release.npub else { return nil }
+        return places.readSigner(npub: npub, handle: release.handle)
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

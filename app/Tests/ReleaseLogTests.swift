@@ -32,7 +32,7 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testAFirstSignatureMakesVersionOneOfANewAddressThatNamesEveryFileButTheLog() throws {
-        let signed = try spot().signed(by: mine)
+        let signed = try spot().signed(by: AccountRecord(key: mine))
 
         let release = try XCTUnwrap(log(of: signed).last)
         XCTAssertEqual(release.version, 1)
@@ -43,16 +43,16 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testASpotWhoseFilesTheLastReleaseNamesIsSentAsItIs() throws {
-        let signed = try spot().signed(by: mine)
+        let signed = try spot().signed(by: AccountRecord(key: mine))
 
-        XCTAssertEqual(try signed.signed(by: mine), signed)
-        XCTAssertEqual(try signed.signed(by: theirs), signed)
+        XCTAssertEqual(try signed.signed(by: AccountRecord(key: mine)), signed)
+        XCTAssertEqual(try signed.signed(by: AccountRecord(key: theirs)), signed)
     }
 
     func testAChangeSignedByTheSameKeyIsTheNextVersionOfTheSameAddress() throws {
-        let first = try spot().signed(by: mine)
+        let first = try spot().signed(by: AccountRecord(key: mine))
 
-        let second = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: mine)
+        let second = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: AccountRecord(key: mine))
 
         let releases = try log(of: second).releases
         XCTAssertEqual(releases.map(\.version), [1, 2])
@@ -61,9 +61,9 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testAChangeSignedByAnotherKeyIsANewAddressThatKeepsTheLog() throws {
-        let first = try spot().signed(by: mine)
+        let first = try spot().signed(by: AccountRecord(key: mine))
 
-        let copy = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: theirs)
+        let copy = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: AccountRecord(key: theirs))
 
         let releases = try log(of: copy).releases
         XCTAssertEqual(releases.map(\.publicKey), [mine.publicKey, theirs.publicKey])
@@ -73,7 +73,7 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testALogThatDoesNotMatchItsFilesIsRefused() throws {
-        let signed = try spot().signed(by: mine)
+        let signed = try spot().signed(by: AccountRecord(key: mine))
         let changed = try editing(signed, "cups.spot/cups.sh", to: "#!/bin/sh\nrm -rf ~\n")
         let missing = try SpotPackage(files: signed.files.filter { $0.path != "cups.spot/readme.md" })
         let added = try SpotPackage(files: signed.files + [SpotPackage.File(path: "cups.spot/more.sh", isExecutable: true, contents: Data("x".utf8))])
@@ -86,8 +86,8 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testALogWithABrokenLinkOrABadSignatureIsRefused() throws {
-        let first = try spot().signed(by: mine)
-        let second = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: mine)
+        let first = try spot().signed(by: AccountRecord(key: mine))
+        let second = try editing(first, "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: AccountRecord(key: mine))
         let lines = try log(of: second).text.split(separator: "\n").map(String.init)
 
         XCTAssertThrowsError(try ReleaseLog(text: lines[1] + "\n")) { error in
@@ -100,16 +100,16 @@ final class ReleaseLogTests: XCTestCase {
 
     func testAProgramThatAPublishBuiltCanBeMissingFromTheFolderOnTheDisk() throws {
         let program = SpotPackage.File(path: "cups.spot/cups.program", isExecutable: true, contents: Data([0xCF, 0xFA]))
-        let log = try log(of: spot(extra: [program]).signed(by: mine))
+        let log = try log(of: spot(extra: [program]).signed(by: AccountRecord(key: mine)))
 
         XCTAssertTrue(log.names(SpotDigest(try spot().files), built: false))
         XCTAssertFalse(log.names(SpotDigest(try spot().files)))
     }
 
     func testTheReviewOfAReleaseSaysItsVersionOrThatAnotherKeySignedIt() throws {
-        let first = try log(of: spot().signed(by: mine))
-        let second = try log(of: editing(spot().signed(by: mine), "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: mine))
-        let copy = try log(of: editing(spot().signed(by: mine), "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: theirs))
+        let first = try log(of: spot().signed(by: AccountRecord(key: mine)))
+        let second = try log(of: editing(spot().signed(by: AccountRecord(key: mine)), "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: AccountRecord(key: mine)))
+        let copy = try log(of: editing(spot().signed(by: AccountRecord(key: mine)), "cups.spot/cups.sh", to: "#!/bin/sh\necho Mugs\n").signed(by: AccountRecord(key: theirs)))
 
         XCTAssertEqual(second.review(over: nil).lines, [])
         XCTAssertEqual(second.review(over: first).lines, ["Update to version 2"])
@@ -118,7 +118,7 @@ final class ReleaseLogTests: XCTestCase {
     }
 
     func testTheLogKeptInTheFolderIsTheOneTheNextSignatureFollows() throws {
-        let signed = try spot().signed(by: mine)
+        let signed = try spot().signed(by: AccountRecord(key: mine))
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("cups.spot"), withIntermediateDirectories: true)
 
         try signed.keepReleaseLog(in: folder)

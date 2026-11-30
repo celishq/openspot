@@ -93,6 +93,10 @@ public enum StoreSource: Hashable, Sendable {
         github?.link
     }
 
+    public var isFile: Bool {
+        if case .file = self { true } else { false }
+    }
+
     public var isBuiltIn: Bool {
         if case .builtIn = self { return true }
         return false

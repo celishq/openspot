@@ -4,6 +4,7 @@ import Foundation
 public struct SpotRelease: Equatable, Sendable {
     public static let kind = 30063
     static let previousMarker = "previous"
+    static let handleTag = "handle"
 
     public let id: String
     public let publicKey: String
@@ -19,11 +20,13 @@ public struct SpotRelease: Equatable, Sendable {
         version: Int,
         previous: String?,
         readme: String,
-        by key: AccountKey,
+        by account: AccountRecord,
         at date: Date = Date()
     ) throws -> SpotRelease {
+        let key = account.key
         var tags: [[String]] = [["d", "\(address)@\(version)"]]
         if let previous { tags.append(["e", previous, "", previousMarker]) }
+        if let handle = account.handle, AccountHandle(handle) != nil { tags.append([handleTag, handle]) }
         for file in SpotDigest(files).sorted {
             tags.append(["file", file.path, file.sha256, String(file.size), file.isExecutable ? "755" : "644"])
         }
@@ -67,6 +70,14 @@ public struct SpotRelease: Equatable, Sendable {
 
     public var version: Int? {
         place?.version
+    }
+
+    public var handle: String? {
+        tags.first { $0.count >= 2 && $0[0] == Self.handleTag }.map { $0[1] }.flatMap { AccountHandle($0) == nil ? nil : $0 }
+    }
+
+    public var npub: String? {
+        Data(hex: publicKey).map { Bech32.encode("npub", $0) }
     }
 
     public var previous: String? {

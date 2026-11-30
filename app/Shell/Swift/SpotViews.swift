@@ -21,8 +21,17 @@ final class SpotViews {
 
     static let shared = SpotViews()
 
+    private static var own: [String: Make] {
+        [
+            ShareSetup.stepView: ShareStepLook.make,
+            SharedSpot.fileView: SharedFileLook.make,
+            SharedSpot.stampView: ShareStampLook.make
+        ]
+    }
+
     init(library: ViewLibrary = .standard()) {
         builds = ViewBuilds(library: library)
+        for (source, make) in Self.own { phases[source] = .ready(make) }
     }
 
     func phase(of source: String) -> Phase {
@@ -38,6 +47,7 @@ final class SpotViews {
     }
 
     func load(_ source: String) async {
+        if Self.own[source] != nil { return }
         do {
             let built = try await builds.built(of: URL(fileURLWithPath: source))
             let url = built.library

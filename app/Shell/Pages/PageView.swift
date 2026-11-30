@@ -67,9 +67,11 @@ extension PageView {
                             .font(SpotType.settingsHero)
                             .foregroundStyle(.primary)
                     }
-                    lineText(line, link)
-                        .font(SpotType.settingsPageLine)
-                        .multilineTextAlignment(.center)
+                    if !line.isEmpty || link != nil {
+                        lineText(line, link)
+                            .font(SpotType.settingsPageLine)
+                            .multilineTextAlignment(.center)
+                    }
                     actions()
                 }
                 .frame(maxWidth: .infinity)

@@ -60,6 +60,7 @@ public final class SpotsModel {
     public internal(set) var visible: [Entry] = []
     @ObservationIgnored private var cardGlyphs: [String] = []
     @ObservationIgnored var laidOutTop: CGFloat = 0
+    @ObservationIgnored var growingSheet: String?
     @ObservationIgnored var spotList = ItemList()
     @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
@@ -193,6 +194,8 @@ public final class SpotsModel {
     public var fieldDrop: SpotDrop?
     public var showsFieldDrop = false
     public var reviewed: ReviewSpot?
+    @ObservationIgnored var shareSetup: ShareSetup?
+    @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
     public var isFirstLaunch = false
     public var isShown = false {
         didSet {
@@ -466,7 +469,7 @@ public final class SpotsModel {
         host.applyConfig(config)
         kept = next
         let folder = files.spots
-        let hosted = reviewed.map { [$0.spot] } ?? []
+        let hosted = hostedSpots
         guard loaded.map({ $0.stamp != load.stamp || $0.hosted != hosted || $0.allowed != allowed }) ?? true || !isSameConfig else { return holdAssignedKeys(config) }
         var scan = ((try? load.result(hosted: hosted)) ?? ScanResult(files: [SpotFile(id: "openspot", spots: hosted)], refused: [])).allowing(allowed)
         let faults = load.faultSpots(of: scan, prompt: SpotPrompt(places: files))
@@ -655,6 +658,7 @@ public final class SpotsModel {
     }
 
     public func quit() {
+        settingsBook.forgetCopiedWords()
         runs.quit()
     }
 
