@@ -1,15 +1,15 @@
 #!/bin/sh
 # Puts what the clipboard holds in the panel's field: files as files, a link as a link, a picture as an image file and
 # anything else as text, where Tab offers it to each spot that takes it. Openspot reads a long text or a picture only
-# when you hand it on. Each of the four copies before it that the timeline kept follows as a chip of its own, and
-# Openspot drops one that holds the same value as the copy.
+# when you hand it on. The copy before it that the timeline kept follows as a chip of its own: the two newest entries
+# go in, and Openspot drops the one that holds the same value as the copy.
 # Each copy also goes into the timeline, in its kind, unless Keep history is off. A password goes nowhere. A copy of
 # the same value moves its entry to the top, since its key is the value's hash. A copied colour carries its peek, which
 # the key must not land in.
 case "$1" in
   show)
     openspot attachment add clipboard
-    openspot timeline list --limit 5 | awk 'BEGIN { RS = "" } /^item=/ { add = "openspot attachment add"; print | add; close(add) }'
+    openspot timeline list --limit 2 | awk 'BEGIN { RS = "" } /^item=/ { add = "openspot attachment add"; print | add; close(add) }'
     ;;
   clipboard.change)
     [ "$(sed -n 's/^setting.history=//p')" = false ] && exit 0

@@ -44,16 +44,17 @@ public struct AttachmentStack: Equatable, Sendable {
         place()
     }
 
-    mutating func fill(_ source: String, at index: Int = 0, with value: Subject, look own: AttachmentChip.Look?) {
-        let held = chips.first { $0.source == source }
-        guard index == 0 || !chips.contains(where: { $0.source == source && $0.value?.payload == value.payload }) else { return }
+    mutating func fill(_ source: String, with value: Subject, look own: AttachmentChip.Look?) {
+        let present = chips.filter { $0.source == source }
+        guard !present.contains(where: { $0.value?.payload == value.payload }) else { return }
+        let index = present.contains { $0.value != nil } ? present.count : 0
+        let held = present.first
         let app = value.app ?? (index == 0 ? held?.app : nil)
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
         let chip = AttachmentChip(source: source, index: index, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if index == 0 { chips.removeAll { $0.source == source && $0.id != source } }
-        if let at = chips.firstIndex(where: { $0.id == chip.id }) {
+        if index == 0, let at = chips.firstIndex(where: { $0.source == source }) {
             chips[at] = chip
-        } else if index > 0, let last = chips.lastIndex(where: { $0.source == source }) {
+        } else if let last = chips.lastIndex(where: { $0.source == source }) {
             chips.insert(chip, at: last + 1)
         } else {
             insert(chip)

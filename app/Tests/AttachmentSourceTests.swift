@@ -86,7 +86,7 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(Set(chips.map(\.source)), ["tab", "copy"])
     }
 
-    func testEachAddOfOneShowIsAChipOfItsOwnAfterTheFirstAndARepeatedValueIsNone() async throws {
+    func testEachAddOfAnOpenIsAChipOfItsOwnAfterTheFirstAndARepeatedValueIsNone() async throws {
         try taker(takes: "'text'")
         try source(adds: "text=new; \(cli) attachment add text=old; \(cli) attachment add text=new; \(cli) attachment add text=older")
 

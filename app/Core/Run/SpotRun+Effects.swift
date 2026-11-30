@@ -24,8 +24,7 @@ extension SpotRun {
             call?.marks.insert(.page)
             onReport(.move(move))
         case .attachment(let value):
-            onReport(.attachment(value, index: call?.attachments ?? 0))
-            call?.attachments += 1
+            onReport(.attachment(value))
         }
     }
 }

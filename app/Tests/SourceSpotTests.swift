@@ -167,7 +167,7 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertFalse(model.isShown)
     }
 
-    func testClipboardAddsTheCopyThenEachOlderCopyAsAChipOfItsOwn() async throws {
+    func testClipboardAddsTheCopyThenTheCopyBeforeItAsAChipOfItsOwn() async throws {
         try copy("clipboard")
         await model.reload()
         for text in ["one", "two", "three"] {
@@ -177,8 +177,8 @@ final class SourceSpotTests: AttachmentCase {
 
         await open()
 
-        try await wait("the copies") { self.chips.compactMap(\.value?.texts.first) == ["three", "two", "one"] }
-        XCTAssertEqual(chips.map(\.source), ["clipboard", "clipboard", "clipboard"])
+        try await wait("the copies") { self.chips.compactMap(\.value?.texts.first) == ["three", "two"] }
+        XCTAssertEqual(chips.map(\.source), ["clipboard", "clipboard"])
     }
 
     func testClipboardKeepsNoPassword() async throws {

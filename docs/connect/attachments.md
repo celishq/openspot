@@ -165,8 +165,8 @@ case "$1" in
 esac
 ```
 
-- Each `openspot attachment add` of one run puts one chip: the first takes the place of your chips from before, and each
-  next one follows it, unless it holds the same value as one of them.
+- Each `openspot attachment add` puts one chip, after the chips your spot put since the panel opened, unless it holds
+  the same value as one of them. The next open starts with none.
 - `openspot attachment add` takes `file=` once for each file, `url=` or `text=`, with `title=`, the words of its details,
   `app=`, the bundle ID of the app whose icon the chip shows, and `icon=`, which takes what `icon` in `spot.toml`
   takes. With none of these, it takes them on stdin, as `openspot browser tab` prints them, and adds nothing when stdin

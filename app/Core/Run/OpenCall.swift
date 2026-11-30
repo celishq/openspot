@@ -13,7 +13,6 @@ final class OpenCall {
     var lastHead: Frame?
     var pushed: Frame?
     var selected: String?
-    var attachments = 0
     var form = Frame.empty
     var refusal: SpotError?
 
