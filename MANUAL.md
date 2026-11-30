@@ -208,7 +208,7 @@ entry by its words, the best match first inside each day.
 | `spot:notes`                 | The entries of one spot.                                       |
 | `since:2h`                   | The entries of the age, such as `30m`, `2h` or `7d`, or today.  |
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
-| `is:session`, `is:entry`     | Your sessions, which no other words list, or the entries that spots kept. |
+| `is:session`                 | Your sessions, which no other words list. It is the same as `tag:session`. |
 | `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
 | `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 

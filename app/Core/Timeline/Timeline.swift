@@ -10,7 +10,8 @@ final class Timeline: Sendable {
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
     static let failureTag = "failure"
-    static let hiddenTags: Set = [failureTag]
+    static let sessionTag = "session"
+    static let hiddenTags: Set = [failureTag, sessionTag]
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -53,7 +54,6 @@ final class Timeline: Sendable {
         var aboutStart: String?
         var tagStart: String?
         var order: Order?
-        var isSession: Bool?
         var span: DateInterval?
         var tags: Set<String> = []
         var untags: Set<String> = []
@@ -177,13 +177,12 @@ final class Timeline: Sendable {
                     && query.spots.map { $0.contains(entry.spot) } != false
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
                     && query.aboutStart.map { start in entry.spot.hasPrefix(start) || entry.session?.flow.pages.contains { $0.spot.hasPrefix(start) } == true } != false
-                    && query.tagStart.map { start in entry.tags?.contains { $0.hasPrefix(start) } == true } != false
-                    && (query.isSession ?? false) == (entry.session != nil)
+                    && query.tagStart.map { start in entry.marks.contains { $0.hasPrefix(start) } } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
-                    && query.tags.isSubset(of: entry.tags ?? [])
-                    && query.untags.isDisjoint(with: entry.tags ?? [])
+                    && query.tags.isSubset(of: entry.marks)
+                    && query.untags.isDisjoint(with: entry.marks)
                     && (query.about == entry.spot || query.aboutStart.map(entry.spot.hasPrefix) == true
-                        || Self.hiddenTags.intersection(entry.tags ?? []).allSatisfy { tag in query.tags.contains(tag) || query.tagStart.map(tag.hasPrefix) == true })
+                        || Self.hiddenTags.intersection(entry.marks).allSatisfy { tag in query.tags.contains(tag) || query.tagStart.map(tag.hasPrefix) == true })
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")

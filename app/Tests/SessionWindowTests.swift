@@ -96,7 +96,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     private var visits: [TimelineEntry] {
-        model.runs.timeline.list(Timeline.Query(spots: [SpotsModel.sessionsSpot], isSession: true), at: clock.time) ?? []
+        model.runs.timeline.list(Timeline.Query(spots: [SpotsModel.sessionsSpot], tags: [Timeline.sessionTag]), at: clock.time) ?? []
     }
 
     func testAKeptVisitIsAnEntryOfTheTimelineThatNamesThePlaceItOpens() async throws {

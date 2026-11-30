@@ -291,7 +291,7 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(sort.code, 2)
     }
 
-    func testIsKeepsTheSessionsOrTheEntriesOfTheSpots() throws {
+    func testIsSessionKeepsTheSessions() throws {
         let timeline = Timeline(folder: store)
         let now = Date()
         _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
@@ -300,13 +300,11 @@ final class TimelineTests: PanelCase {
         visit.session = SessionPlace(flow: Flow(), query: "tea")
         _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
 
-        let found = try ["is:session", "is:entry"].map { word in
-            try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
-        }
+        let found = try (timeline.list(TimelineSearch(text: "is:session").query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
 
-        XCTAssertEqual(found.map { Set($0) }, [["Notes"], ["copied", "kept"]])
-        XCTAssertThrowsError(try TimelineSearch(text: "is:note ").query(from: Timeline.Query(), at: now)) { error in
-            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session or entry.")
+        XCTAssertEqual(found, ["Notes"])
+        XCTAssertThrowsError(try TimelineSearch(text: "is:entry ").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session.")
         }
     }
 
@@ -318,11 +316,11 @@ final class TimelineTests: PanelCase {
         visit.session = SessionPlace(flow: Flow(), query: "tea")
         _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
 
-        let found = try ["", "Notes", "spot:openspot ", "is:session "].map { text in
+        let found = try ["", "Notes", "spot:notes ", "is:session ", "tag:session ", "spot:openspot "].map { text in
             try (timeline.list(TimelineSearch(text: text).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
         }
 
-        XCTAssertEqual(found, [["copied"], [], [], ["Notes"]])
+        XCTAssertEqual(found, [["copied"], [], [], ["Notes"], ["Notes"], ["Notes"]])
     }
 
     func testAWordStillTypedKeepsWhatItCouldBecomeAndNeverFails() throws {

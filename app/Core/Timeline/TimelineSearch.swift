@@ -52,7 +52,7 @@ struct TimelineSearch: Sendable {
         case "spot": query.about = value
         case "since": query.narrow(to: DateInterval(start: try start(value, at: now), end: .distantFuture))
         case "sort": query.order = try order(value)
-        case "is": query.isSession = try isSession(value)
+        case "is": query.tags.insert(try kind(value))
         case "on": query.narrow(to: try span(value))
         case "tag": query.tags.insert(value)
         default: query.untags.insert(value)
@@ -68,11 +68,9 @@ struct TimelineSearch: Sendable {
         return now.addingTimeInterval(-age)
     }
 
-    private static func isSession(_ value: String) throws(Fault) -> Bool {
-        let value = value.lowercased()
-        if "session".hasPrefix(value) { return true }
-        if "entry".hasPrefix(value) { return false }
-        throw Fault(message: "is: takes session or entry.")
+    private static func kind(_ value: String) throws(Fault) -> String {
+        guard Timeline.sessionTag.hasPrefix(value.lowercased()) else { throw Fault(message: "is: takes session.") }
+        return Timeline.sessionTag
     }
 
     private static func span(_ value: String) throws(Fault) -> DateInterval {
