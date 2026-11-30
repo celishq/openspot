@@ -132,10 +132,10 @@ extension SpotsModel {
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
         if let chip = target.waiting {
             let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(headState: chip), openHead: AttachmentDetails(openHeadState: chip))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(headState: chip))
         }
         if let value = target.chip {
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(head: value), openHead: value.details.isEmpty ? AttachmentDetails(openHead: value) : nil)
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(head: value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -258,6 +258,7 @@ extension SpotsModel {
         asOnePress {
             guard menu != nil else { return }
             let leaves = leavesChip && menuSession?.target.isChip == true && attachments.isOn
+            if menuSession?.target.isChip == true { closePeek() }
             defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil
@@ -298,18 +299,7 @@ extension SpotsModel {
         }
     }
 
-    public func pressMenuHead() {
-        asOnePress {
-            guard menu?.openHead != nil else { return }
-            menu?.selectHead()
-            pressMenu()
-        }
-    }
-
     func pressMenu() {
-        if menu?.isHeadSelected == true, let isOpen = menu?.isHeadOpen {
-            return change(.grow(isOpen: !isOpen)) { menu?.toggleHead() }
-        }
         let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
         guard let row = menu?.press(isRunning: isRunning), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {

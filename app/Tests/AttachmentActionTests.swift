@@ -306,7 +306,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.selectedRow.map { menu.title(of: $0) }, "Press again to approve")
-        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘P Peek   ⌘⏎ Settings   Esc Leave")
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("review-log"), [])
 

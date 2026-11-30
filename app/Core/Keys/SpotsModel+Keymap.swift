@@ -76,7 +76,12 @@ extension SpotsModel {
         }
         return [
             KeyRow("k", command: true, act: close),
+            peekEscapeRow,
             KeyRow("escape", act: clearOrClose),
+            KeyRow("p", command: true) { [self] _ in
+                guard menuTarget?.isChip == true else { return nil }
+                return togglePeek() ? true : nil
+            },
             KeyRow("tab", shift: nil) { [self] key in
                 guard menuTarget?.isChip == true else { return nil }
                 turnAttachment(by: key.isShift ? -1 : 1)

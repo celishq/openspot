@@ -29,9 +29,6 @@ public struct ActionMenu: Equatable, Sendable {
 
     public let rows: [Row]
     public let head: AttachmentDetails?
-    public let openHead: AttachmentDetails?
-    public private(set) var isHeadSelected = false
-    public private(set) var isHeadOpen = false
     public let width: CGFloat
     public private(set) var submenu: Submenu?
 
@@ -48,9 +45,8 @@ public struct ActionMenu: Equatable, Sendable {
     public var holdsOption = false
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: AttachmentDetails? = nil, openHead: AttachmentDetails? = nil) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: AttachmentDetails? = nil) {
         self.head = head
-        self.openHead = openHead.flatMap { open in head.map { open.room > $0.room } == true ? open : nil }
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
@@ -104,7 +100,6 @@ public struct ActionMenu: Equatable, Sendable {
     public mutating func point(at index: Int) {
         guard shown.indices.contains(index) else { return }
         if submenu?.parent == index { return }
-        isHeadSelected = false
         selected = index
         submenu = nil
         confirming = nil
@@ -126,22 +121,7 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var headRoom: CGFloat {
-        shownHead?.room ?? 0
-    }
-
-    public var shownHead: AttachmentDetails? {
-        isHeadOpen ? openHead ?? head : head
-    }
-
-    public mutating func selectHead() {
-        guard openHead != nil, submenu == nil else { return }
-        isHeadSelected = true
-        confirming = nil
-    }
-
-    public mutating func toggleHead() {
-        guard openHead != nil else { return }
-        isHeadOpen.toggle()
+        head?.room ?? 0
     }
 
     public var fullLines: Int {
@@ -166,14 +146,12 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var selectedRow: Row? {
-        if isHeadSelected { return nil }
         if let submenu { return submenu.rows.indices.contains(submenu.selected) ? submenu.rows[submenu.selected] : nil }
         return shown.indices.contains(selected) ? shown[selected] : nil
     }
 
     public mutating func search(_ text: String) {
         guard text != query else { return }
-        isHeadSelected = false
         query = text
         shown = text.isEmpty ? rows : found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }
         submenu = nil
@@ -203,13 +181,6 @@ public struct ActionMenu: Equatable, Sendable {
 
     public mutating func move(by step: Int) {
         guard step != 0 else { return }
-        if isHeadSelected {
-            if step > 0 { isHeadSelected = false }
-            return
-        }
-        if step < 0, selected == 0, submenu == nil, openHead != nil {
-            return selectHead()
-        }
         if let submenu {
             self.submenu?.selected = min(max(submenu.selected + step, 0), max(submenu.rows.count - 1, 0))
         } else {
