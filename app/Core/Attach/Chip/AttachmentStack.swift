@@ -25,7 +25,7 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     public var selectedChip: AttachmentChip? {
-        chips.first { $0.id == selected }
+        chips.first { $0.source == selected }
     }
 
     public var isOn: Bool {
@@ -45,20 +45,11 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     mutating func fill(_ source: String, with value: Subject, look own: AttachmentChip.Look?) {
-        let present = chips.filter { $0.source == source }
-        guard !present.contains(where: { $0.value?.payload == value.payload }) else { return }
-        let index = present.contains { $0.value != nil } ? present.count : 0
-        let held = present.first
-        let app = value.app ?? (index == 0 ? held?.app : nil)
+        let held = chips.first { $0.source == source }
+        let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
-        let chip = AttachmentChip(source: source, index: index, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if index == 0, let at = chips.firstIndex(where: { $0.source == source }) {
-            chips[at] = chip
-        } else if let last = chips.lastIndex(where: { $0.source == source }) {
-            chips.insert(chip, at: last + 1)
-        } else {
-            insert(chip)
-        }
+        let chip = AttachmentChip(source: source, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
+        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { insert(chip) }
         settle()
     }
 
@@ -80,12 +71,12 @@ public struct AttachmentStack: Equatable, Sendable {
 
     @discardableResult
     mutating func turn(by step: Int) -> Bool {
-        let order = chips.map(\.id)
+        let order = chips.map(\.source)
         guard !order.isEmpty else { return false }
         if let selected, let index = order.firstIndex(of: selected) {
             self.selected = order[(index + step % order.count + order.count) % order.count]
         } else {
-            let front = (step < 0 ? layout.places.last : layout.places.first)?.chip.id
+            let front = (step < 0 ? layout.places.last : layout.places.first)?.chip.source
             self.selected = front.flatMap { order.contains($0) ? $0 : nil } ?? order[0]
         }
         let start = lead
@@ -93,9 +84,9 @@ public struct AttachmentStack: Equatable, Sendable {
         return lead != start
     }
 
-    mutating func select(_ id: String) {
-        guard chips.contains(where: { $0.id == id }) else { return }
-        selected = id
+    mutating func select(_ source: String) {
+        guard chips.contains(where: { $0.source == source }) else { return }
+        selected = source
         reveal(forward: false)
     }
 
@@ -132,16 +123,15 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     private mutating func reveal(forward: Bool) {
-        guard let selected, let index = chips.firstIndex(where: { $0.id == selected }) else { return }
-        let start = lead.flatMap { lead in chips.firstIndex { $0.id == lead } } ?? 0
+        guard let selected, let index = chips.firstIndex(where: { $0.source == selected }) else { return }
+        let start = lead.flatMap { lead in chips.firstIndex { $0.source == lead } } ?? 0
         guard (index - start + chips.count) % chips.count >= fit else { return }
-        lead = forward ? chips[(index - fit + 1 + chips.count) % chips.count].id : selected
+        lead = forward ? chips[(index - fit + 1 + chips.count) % chips.count].source : selected
     }
 
     private mutating func settle() {
-        while chips.count > Self.limit, let more = chips.lastIndex(where: { $0.id != $0.source }) { chips.remove(at: more) }
         if chips.count > Self.limit { chips = Array(chips.prefix(Self.limit)) }
-        if let selected, !chips.contains(where: { $0.id == selected }) { self.selected = chips.first?.id }
-        if let lead, !chips.contains(where: { $0.id == lead }) { self.lead = nil }
+        if let selected, !chips.contains(where: { $0.source == selected }) { self.selected = chips.first?.source }
+        if let lead, !chips.contains(where: { $0.source == lead }) { self.lead = nil }
     }
 }

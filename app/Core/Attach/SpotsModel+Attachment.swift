@@ -19,7 +19,10 @@ extension SpotsModel {
     }
 
     func takeAttachment(_ value: Subject, of id: String) {
-        guard showMotion == nil else { return heldArrivals.append((value, id)) }
+        guard showMotion == nil else {
+            heldArrivals.removeAll { $0.id == id }
+            return heldArrivals.append((value, id))
+        }
         settle(filled(attachments, with: value, of: id), motion: .fade)
     }
 
@@ -51,11 +54,7 @@ extension SpotsModel {
 
     private func filled(_ stack: AttachmentStack, with value: Subject, of id: String) -> AttachmentStack {
         var next = stack
-        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) {
-            next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
-        } else if !next.chips.contains(where: { $0.source == id && $0.value != nil }) {
-            next.remove(id)
-        }
+        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: entry(id)?.spot.attachmentLook) } else { next.remove(id) }
         return next
     }
 

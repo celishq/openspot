@@ -178,8 +178,7 @@ changes until you press Tab.
 
 - Typing filters the actions that take the card. Backspace edits only the text.
 - When the text starts with `/`, Tab completes the slash command instead.
-- A card shows only when a spot takes it. Clipboard shows what the clipboard holds, then the copy before it as a card of
-  its own, so Tab reaches it too.
+- A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes.
 
 Browser Tab reads Safari, Safari Technology Preview, Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge,
 Vivaldi and Opera. To read another browser, name its bundle ID and its family, `chromium` or `safari`, in

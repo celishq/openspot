@@ -41,9 +41,8 @@ final class DocReferenceTests: XCTestCase {
     }
 
     func testEachPathThatADocNamesInTheRepoExists() throws {
-        let lines = try String(contentsOf: repo.appendingPathComponent(".gitignore"), encoding: .utf8).components(separatedBy: "\n").filter { !$0.contains("*") }
-        let ignored = lines.filter { $0.hasSuffix("/") }.map { String($0.dropLast()) }
-        let ignoredFiles = Set(lines.filter { $0.contains("/") && !$0.hasSuffix("/") })
+        let ignored = try String(contentsOf: repo.appendingPathComponent(".gitignore"), encoding: .utf8)
+            .components(separatedBy: "\n").filter { $0.hasSuffix("/") && !$0.contains("*") }.map { String($0.dropLast()) }
         let bases = [repo, repo.appendingPathComponent("app")]
         for doc in try RepoDoc.all() {
             for path in RepoDoc.matches("`([^`\\s]+)`", in: doc.prose).map({ $0[1] }) {
@@ -51,7 +50,7 @@ final class DocReferenceTests: XCTestCase {
                     XCTAssertTrue(bases.contains { exists(path, in: $0) }, "\(doc.path) names \(path), which does not exist")
                     continue
                 }
-                guard path.contains("/"), !path.contains("*"), !path.contains("<"), !path.contains(":"), !ignoredFiles.contains(path) else { continue }
+                guard path.contains("/"), !path.contains("*"), !path.contains("<"), !path.contains(":") else { continue }
                 let first = String(path.prefix { $0 != "/" })
                 guard !first.isEmpty, first != ".", !ignored.contains(first) else { continue }
                 var isFolder: ObjCBool = false

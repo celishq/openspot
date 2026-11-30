@@ -59,14 +59,14 @@ public struct AttachmentLayout: Equatable, Sendable {
 
     init(chips: [AttachmentChip], selection: String?, lead: String?, spreads: Bool, fit: Int) {
         let isSpread = spreads && selection != nil
-        var order = chips.map(\.id)
+        var order = chips.map(\.source)
         if let first = isSpread ? lead : selection ?? lead, let index = order.firstIndex(of: first) {
             order = Array(order[index...] + order[..<index])
         }
-        let byID = Dictionary(chips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(chips.map { ($0.source, $0) }, uniquingKeysWith: { first, _ in first })
         let spreadCount = isSpread ? min(order.count, fit) : 0
-        places = order.enumerated().compactMap { rank, id in
-            guard let chip = byID[id] else { return nil }
+        places = order.enumerated().compactMap { rank, source in
+            guard let chip = byID[source] else { return nil }
             guard isSpread else {
                 return selection == nil ? Place(chip: chip, quietDepth: rank) : Place(chip: chip, depth: rank, count: order.count)
             }
