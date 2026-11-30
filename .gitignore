@@ -6,3 +6,4 @@ xcuserdata/
 .claude/worktrees/
 TEMP.md
 app/Openspot.xcodeproj/xcshareddata/xcschemes/
+app/Local.xcconfig
