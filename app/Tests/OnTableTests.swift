@@ -68,16 +68,18 @@ final class OnTableTests: XCTestCase {
     }
 
     func testACalendarOrRemindersChangeTakesTheDaysAheadItReaches() throws {
-        let calendar = try XCTUnwrap(try load("[on]\n\"calendar.change\" = 30").spot)
-        let reminders = try XCTUnwrap(try load("[on]\n\"reminders.change\" = 7").spot)
+        let calendar = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }").spot)
+        let reminders = try XCTUnwrap(try load("[on]\n\"reminders.change\" = { days = 7 }").spot)
         let plain = try XCTUnwrap(try load("[on]\n\"calendar.change\" = true").spot)
 
         XCTAssertEqual(calendar.triggers.events, [EventName.calendarChange])
         XCTAssertEqual(calendar.triggers.days, [EventName.calendarChange: 30])
         XCTAssertEqual(reminders.triggers.days, [EventName.remindersChange: 7])
         XCTAssertEqual(plain.triggers.days, [:])
-        XCTAssertTrue(try refusal("[on]\n\"power.change\" = 3").contains("power.change"))
-        XCTAssertTrue(try refusal("[on]\n\"calendar.change\" = 0").contains("calendar.change"))
+        for wrong in ["30", "{ days = 0 }", "{ days = \"30\" }", "{ weeks = 2 }", "{ days = 3, hide = 1 }"] {
+            XCTAssertTrue(try refusal("[on]\n\"calendar.change\" = \(wrong)").contains("\"calendar.change\" = { days = 30 }"), wrong)
+        }
+        XCTAssertTrue(try refusal("[on]\n\"power.change\" = { days = 3 }").contains("power.change"))
     }
 
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {

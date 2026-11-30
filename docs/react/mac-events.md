@@ -92,7 +92,8 @@ macOS tells no app when the clipboard changes, so Openspot looks for a new copy:
 each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at once when
 another app comes to the front, and not at all while the screen sleeps or is locked.
 
-Give either the days ahead that your spot reads, such as `"calendar.change" = 30`; `true` reaches 14 days. See
+Give either the days ahead that your spot reads, as it passes them to `--days`, such as `"calendar.change" = { days = 30 }`;
+`true` reaches 14 days. See
 [`[on]`](../reference/spot-toml.md#on).
 
 `calendar.change` and `reminders.change` come once after a burst of changes, such as a sync, and only once the person has

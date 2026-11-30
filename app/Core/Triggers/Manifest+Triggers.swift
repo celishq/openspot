@@ -101,6 +101,18 @@ extension Manifest {
                     guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
+                case let event where Self.events.contains(event) && SpotEvent.named(event)?.reachesDays == true:
+                    let wrong = fault(name, "takes true, or the days ahead it reaches, where day 1 is today, such as \"\(event)\" = { days = 30 }.")
+                    switch value {
+                    case .boolean(let isOn)?:
+                        if isOn { events.append(event) }
+                    case .table(let pairs)? where pairs.count == 1:
+                        guard case .integer(let count)? = pairs["days"], count > 0 else { throw wrong }
+                        events.append(event)
+                        days[event] = count
+                    default:
+                        throw wrong
+                    }
                 case let event where Self.events.contains(event):
                     switch value {
                     case .boolean(let isOn)?:
@@ -110,10 +122,6 @@ extension Manifest {
                         guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
                         events.append(event)
                         filters[event] = pattern
-                    case .integer(let count)? where SpotEvent.named(event)?.reachesDays == true:
-                        guard count > 0 else { throw fault(name, "takes the days ahead it reaches, from 1, such as \"\(event)\" = 30.") }
-                        events.append(event)
-                        days[event] = count
                     default:
                         throw fault(name, "takes true, or a regular expression of its value.")
                     }

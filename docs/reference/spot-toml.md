@@ -154,9 +154,10 @@ When Openspot runs your spot by itself.
 | `"attachment.pick"`   | regex or `"browsers"` | `attachment.pick`           | In a source, when Tab first picks its chip in an open of the panel over an app whose bundle ID matches, or with `"browsers"` over any browser that Openspot reads; see [Attach what people work on](../connect/attachments.md). |
 | `"cache.<name>"`      | an age          | `cache.<name>`                    | When a read of the cache `<name>` finds it missing or older than the age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md). |
 
-A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only when the event's value matches. A number on
-`calendar.change` or `reminders.change`, such as `"calendar.change" = 30`, names the days ahead that your spot reads, where
-day 1 is today; `true` reaches 14 days. Openspot watches the most days that any spot names.
+A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only when the event's value matches. `days` on
+`calendar.change` or `reminders.change`, such as `"calendar.change" = { days = 30 }`, names the days ahead that your spot
+reads, as `--days` of `openspot calendar events` does, where day 1 is today; `true` reaches 14 days. Openspot watches the most
+days that any spot names.
 
 ## Events
 

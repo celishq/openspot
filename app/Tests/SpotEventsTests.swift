@@ -358,11 +358,11 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testTheMacWatchesTheWidestDaysThatASpotNamesAndTwoWeeksForTrue() async throws {
         runs.listen(to: mac)
-        try script("soon", toml: "[on]\n\"calendar.change\" = 2\n\"reminders.change\" = 3", "printf 'text=t\\ntitle=T\\n'")
+        try script("soon", toml: "[on]\n\"calendar.change\" = { days = 2 }\n\"reminders.change\" = { days = 3 }", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
         XCTAssertEqual(mac.days, [EventName.calendarChange: 2, EventName.remindersChange: 3])
 
-        try script("month", toml: "[on]\n\"calendar.change\" = 30", "printf 'text=t\\ntitle=T\\n'")
+        try script("month", toml: "[on]\n\"calendar.change\" = { days = 30 }", "printf 'text=t\\ntitle=T\\n'")
         try script("plain", toml: "[on]\n\"reminders.change\" = true", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
         XCTAssertEqual(mac.days, [EventName.calendarChange: 30, EventName.remindersChange: 14])
