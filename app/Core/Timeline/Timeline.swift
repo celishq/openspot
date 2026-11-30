@@ -56,6 +56,7 @@ final class Timeline: Sendable {
         var span: DateInterval?
         var tags: [TimelineName] = []
         var untags: Set<String> = []
+        var parts = DayParts()
 
         var folds: Bool {
             text == nil && order == nil && span == nil

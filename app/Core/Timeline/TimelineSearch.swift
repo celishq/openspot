@@ -39,7 +39,7 @@ struct TimelineSearch: Sendable {
         case "since": query.narrow(to: DateInterval(start: try start(value, at: now), end: .distantFuture))
         case "sort": query.order = try order(value)
         case "is": query.tags.append(TimelineName(text: try kind(value)))
-        case "on": query.narrow(to: try span(value))
+        case "on": query.narrow(to: try span(value, parts: base.parts))
         case "tag": query.tags.append(TimelineName(text: value, isStart: isStart))
         default: query.untags.insert(value)
         }
@@ -59,8 +59,8 @@ struct TimelineSearch: Sendable {
         return Timeline.sessionTag
     }
 
-    private static func span(_ value: String) throws(Fault) -> DateInterval {
-        guard let span = TimelineSpan(text: value)?.interval else {
+    private static func span(_ value: String, parts: DayParts) throws(Fault) -> DateInterval {
+        guard let span = TimelineSpan(text: value, parts: parts)?.interval else {
             throw Fault(message: "on: takes a day, a part of a day or a week, such as 2026-11-26, 2026-11-26-morning or 2026-W48.")
         }
         return span

@@ -190,10 +190,10 @@ function summary(group, parent, now) {
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
  * ones, after the entry of `after` for a next page. When the words only pick a spot or a kind, the list folds: the
  * entries of the last six hours show one by one, and the older ones in a row for each part of today, day and week. */
-function list(text, count, after) {
+function list(text, count, after, settings) {
   const search = text.trim() ? ["--search", text] : []
   const next = after ? ["--after", after] : []
-  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, ...search, ...next]))
+  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, "--parts", parts(settings), ...search, ...next]))
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
@@ -277,6 +277,12 @@ function suggestions(text) {
     .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
 }
 
+/** The hours at which the morning, the afternoon and the evening start, from Settings, as `--parts` takes them. */
+function parts(settings) {
+  const hour = (value, fallback) => Number(String(value ?? "").split(":")[0]) || fallback
+  return [hour(settings?.morning, 5), hour(settings?.afternoon, 12), hour(settings?.evening, 17)].join(",")
+}
+
 /** Runs an `openspot` command, and fails with what it said when it fails. */
 function run(words) {
   const ran = openspot.call(words)
@@ -295,13 +301,13 @@ export default {
   show(_, env) {
     const days = String(env.settings.keep ?? "").replace(/[^0-9]/g, "")
     if (days) run(["timeline", "keep", days])
-    return list("", limit, "")
+    return list("", limit, "", env.settings)
   },
-  "sheet.text"(input) {
-    return list(input.value || "", input.limit, "")
+  "sheet.text"(input, env) {
+    return list(input.value || "", input.limit, "", env.settings)
   },
-  "sheet.more"(input) {
-    return list(input.value || "", limit, input.after)
+  "sheet.more"(input, env) {
+    return list(input.value || "", limit, input.after, env.settings)
   },
   command() {
     run(["spot", "open", "openspot/timeline"])

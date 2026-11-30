@@ -54,7 +54,7 @@ prints the kept peek right after its entry.
 takes the time of the add.
 
 `openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each part
-of today, from 5:00 morning, 12:00 afternoon, 17:00 evening and 0:00 night, each day of this week and each week before, each with its count, its spots, its most common icons and its
+of today, night from 0:00, morning from 5:00, afternoon from 12:00 and evening from 17:00, which `--parts 5,12,17` changes, each day of this week and each week before, each with its count, its spots, its most common icons and its
 newest entries, as the Timeline folds them.
 
 `openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:

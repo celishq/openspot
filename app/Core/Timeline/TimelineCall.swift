@@ -13,7 +13,7 @@ enum TimelineCall: NounCall {
 
     private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
     private static let notes = ["title", "detail", "app", "icon", "key", "at", "tag"]
-    private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age]"
+    private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age] [--parts hours]"
     private static let each = 8
 
     static let noun = CommandNoun("timeline", group: .build, verbs: [
@@ -31,9 +31,11 @@ enum TimelineCall: NounCall {
             let within = fit.value("--within").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 > 0 ? $0 : nil } }
             let order = fit.value("--order").map { Timeline.Order(rawValue: $0) }
             let fold = fit.value("--fold").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 > 0 ? $0 : nil } }
-            guard within != .some(nil), order != .some(nil), fold != .some(nil), fit.value("--limit").map({ Int($0).map { $0 > 0 } == true }) != false else { return nil }
+            let parts = fit.value("--parts").map(DayParts.init(text:))
+            guard within != .some(nil), order != .some(nil), fold != .some(nil), parts != .some(nil), fit.value("--limit").map({ Int($0).map { $0 > 0 } == true }) != false else { return nil }
             let words = [fit.value("--about").map { "spot:\($0) " }, fit.value("--within").map { "since:\($0)" }, fit.value("--search")].compactMap { $0 }
-            let query = Timeline.Query(text: words.isEmpty ? nil : words.joined(separator: " "), after: fit.value("--after"), limit: fit.value("--limit").flatMap { Int($0) }, order: order ?? nil)
+            var query = Timeline.Query(text: words.isEmpty ? nil : words.joined(separator: " "), after: fit.value("--after"), limit: fit.value("--limit").flatMap { Int($0) }, order: order ?? nil)
+            if let parts = parts ?? nil { query.parts = parts }
             return Self.list(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), query: query, fold: fold ?? nil)
         },
         CommandVerb("get", "<id>", "Prints the whole value of the entry: its text, its link, or the path of each file on a line. Pipe it into `clipboard copy` to copy a text or a link.", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },

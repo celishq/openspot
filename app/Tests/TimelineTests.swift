@@ -394,6 +394,24 @@ final class TimelineTests: PanelCase {
         }
     }
 
+    func testThePartsOfTheDayStartAtTheHoursTheyAreGiven() throws {
+        let timeline = Timeline(folder: store)
+        let calendar = Calendar(identifier: .iso8601)
+        let time = { (hour: Int) in calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: 26, hour: hour, minute: 30))! }
+        let parts = try XCTUnwrap(DayParts(text: "9,14,20"))
+        for hour in [8, 12, 15] {
+            _ = try timeline.add(Timeline.Draft(kind: .text, values: ["\(hour)"]), of: "notes", at: time(hour))
+        }
+
+        let groups = TimelineGroup.groups(of: timeline.list(Timeline.Query(), at: time(21)) ?? [], at: time(21), each: 3, parts: parts)
+        let afternoon = TimelineSpan(text: "2026-11-26-afternoon", parts: parts)?.interval
+
+        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26-afternoon", "2026-11-26-morning", "2026-11-26-night"])
+        XCTAssertEqual(afternoon, DateInterval(start: time(14).addingTimeInterval(-1_800), end: time(20).addingTimeInterval(-1_800)))
+        XCTAssertNil(DayParts(text: "14,9,20"))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--parts", "9,14,20"])?.value as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query(parts: parts)))
+    }
+
     func testTheGroupsTakeAPartOfTodayADayOfThisWeekAndAWeekBefore() throws {
         let timeline = Timeline(folder: store)
         let calendar = Calendar(identifier: .iso8601)

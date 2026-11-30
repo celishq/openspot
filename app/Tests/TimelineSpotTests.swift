@@ -475,14 +475,17 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(programs(), [])
     }
 
-    func testTheSearchAsksTheTimelineForThreeEntries() async throws {
-        try file.change { $0.set(setting: "in-search", of: "openspot/timeline", to: "true") }
+    func testTheSearchAsksTheTimelineForThreeEntriesWithThePartsOfTheDayOfItsSettings() async throws {
+        try file.change {
+            $0.set(setting: "in-search", of: "openspot/timeline", to: "true")
+            $0.set(setting: "morning", of: "openspot/timeline", to: "8:00")
+        }
         let programs = try countPrograms()
         try add(.text, "cafe latte")
 
         _ = try await finder.items(query: "cafe", timeout: 60)
 
-        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --search cafe"), "\(programs())")
+        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --parts 8,12,17 --search cafe"), "\(programs())")
     }
 
     func testTheSearchShowsTheThreeNewestEntriesThatHoldTheWords() async throws {
