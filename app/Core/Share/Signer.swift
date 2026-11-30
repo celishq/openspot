@@ -1,11 +1,12 @@
 import Foundation
 
 public struct Signer: Equatable, Sendable {
-    public let npub: String
+    public let account: String
     public let handle: String?
     public let chop: Chop
+    public var isConfirmed = false
 
     public var short: String {
-        AccountKey.short(npub)
+        isConfirmed ? "✓ openspot.sh" : AccountChain.suffix(of: account)
     }
 }

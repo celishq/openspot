@@ -118,7 +118,7 @@ final class SpotAddTests: XCTestCase {
 
     func testASpotFileIsAdded() async throws {
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
+        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
 
         let answer = try await answer(["spot", "add", file.path])
 
@@ -270,7 +270,7 @@ final class SpotAddTests: XCTestCase {
     func testTheLockKeepsTheSourceTheCommitAndThePathsOfEachAddedSpot() async throws {
         let repo = try repo()
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
+        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
 
         _ = try await answer(["spot", "add", repo.url.path])
         _ = try await answer(["spot", "add", file.path])
@@ -339,7 +339,7 @@ final class SpotAddTests: XCTestCase {
         try SpotPackage(files: [
             .init(path: "foo.spot/a.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8)),
             .init(path: "foo.spot/b.sh", isExecutable: true, contents: Data("#!/bin/sh\necho b\n".utf8))
-        ]).zip(to: file)
+        ]).proven().zip(to: file)
         try "#!/bin/sh\necho one\n".writeScript(to: spots.appendingPathComponent("foo.spot/a.sh"))
         try "#!/bin/sh\necho b\n".writeScript(to: spots.appendingPathComponent("foo.spot/b.sh"))
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("foo.spot/mine.sh"))
@@ -368,28 +368,65 @@ final class SpotAddTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("tools.spot/notes.sh").path))
     }
 
-    func testAnAddOfASignedSpotKeepsItsAddressAndKeyAndAnUpdateFromAnotherKeyNeedsYes() async throws {
+    private func signed(_ script: String, by words: String, over base: SpotProof? = nil) throws -> (SpotPackage, SpotProof) {
+        let package = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8))])
+        let list = words.split(separator: " ").map(String.init)
+        let proof = try package.signed(spot: "k3j9", over: base, by: AccountChain.derive(from: list, through: 0), key: AccountKey(words: list), handle: "cups")
+        return (package.proving(proof, blob: { _ in nil }), proof)
+    }
+
+    func testAnAddOfASignedSpotKeepsItsSpotAccountAndReleaseAndAnUpdateFromAnotherAccountNeedsYes() async throws {
+        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
         let file = root.appendingPathComponent("Cups.spot")
-        let mine = try AccountKey.make()
-        let cups = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).signed(by: AccountRecord(key: mine))
+        let (cups, proof) = try signed("#!/bin/sh\n", by: alice)
         try cups.zip(to: file)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
 
         _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
 
-        let release = try XCTUnwrap(cups.releaseLog(in: "cups.spot")?.last)
-        XCTAssertEqual(try lock.entries().map(\.address), [release.address])
-        XCTAssertEqual(try lock.entries().map(\.key), [mine.publicKey])
+        XCTAssertEqual(try lock.entries().map(\.spot), ["k3j9"])
+        XCTAssertEqual(try lock.entries().map(\.account), [proof.accounts[0].id])
+        XCTAssertEqual(try lock.entries().map(\.release), [proof.last.id])
+        XCTAssertNotNil(SpotProof(installedIn: spots.appendingPathComponent("cups.spot")))
 
-        let changed = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).signed(by: AccountRecord(key: AccountKey.make()))
-        try changed.zip(to: file)
+        let (fork, _) = try signed("#!/bin/sh\necho two\n", by: "legal winner thank year wave sausage worth useful legal winner thank yellow", over: proof)
+        try fork.zip(to: file)
         do {
             _ = try await lock.add(.file(file), to: spots)
-            XCTFail("An update from another key needs --yes.")
+            XCTFail("An update from another account needs --yes.")
         } catch {
-            XCTAssertTrue((error as? SpotError)?.reason.hasPrefix("Another key signed this version than the one you have.") == true, "\(error)")
+            XCTAssertTrue((error as? SpotError)?.reason.hasPrefix("@cups·") == true, "\(error)")
         }
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\n")
+    }
+
+    func testAnUpdateThatDoesNotFollowTheInstalledReleaseNeedsYes() async throws {
+        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let file = root.appendingPathComponent("Cups.spot")
+        try signed("#!/bin/sh\n", by: alice).0.zip(to: file)
+        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
+        _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
+
+        try signed("#!/bin/sh\necho other\n", by: alice).0.zip(to: file)
+
+        do {
+            _ = try await lock.add(.file(file), to: spots)
+            XCTFail("An update that does not follow needs --yes.")
+        } catch {
+            XCTAssertTrue((error as? SpotError)?.reason.hasPrefix("This version does not follow the one you have.") == true, "\(error)")
+        }
+    }
+
+    func testAFileThatNoOneSignedIsNotAdded() async throws {
+        let file = root.appendingPathComponent("Cups.spot")
+        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
+
+        do {
+            _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+            XCTFail("An unsigned file is refused.")
+        } catch {
+            XCTAssertEqual((error as? SpotError)?.reason, "No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
+        }
     }
 
     func testAFolderThatCannotTravelIsStillAddedWithItsHash() async throws {
@@ -528,7 +565,8 @@ final class SpotAddTests: XCTestCase {
     func testAnUpdateMovesTheOldCopyToTheTrashWithEachPathTheNewOneDrops() async throws {
         let tea = root.appendingPathComponent("sources/tea.spot")
         try FileManager.default.createDirectory(at: tea.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho one\n".utf8)), .init(path: "tea.spot/old.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: tea)
+        let first = try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho one\n".utf8)), .init(path: "tea.spot/old.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven()
+        try first.zip(to: tea)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         var discarded: [String] = []
         let trash = root.appendingPathComponent("trash")
@@ -538,7 +576,7 @@ final class SpotAddTests: XCTestCase {
             try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
         }
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).zip(to: tea)
+        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).proven(over: SpotProof(text: first.proof ?? "")).zip(to: tea)
 
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
 

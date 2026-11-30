@@ -9,6 +9,7 @@ public actor ShareSetup {
     public let entry: String
     private let account: Account
     private let key: AccountKey
+    private let id: String
     private let chop: Chop
     private let resume: @Sendable (AccountKey?) async -> Void
     private let signedHandle: @Sendable (AccountKey) async -> String?
@@ -22,6 +23,7 @@ public actor ShareSetup {
         self.entry = entry
         self.account = account
         self.key = key
+        id = (try? AccountRecord(key: key).chain().id) ?? ""
         self.chop = chop
         self.handle = handle
         self.resume = resume
@@ -118,7 +120,7 @@ public actor ShareSetup {
             Self.step("sign", in: "sign-step", icon: "key", "Your key and its stamp", "It signs each spot you share. Back it up in Settings › Account.", lines: 2),
             TextBlock(SharedSpot.stampKind, "stamp", [
                 ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true"), ("title", "@\(handle.isEmpty ? "yourname" : handle)"),
-                ("detail", AccountKey.short(key.npub)), ("npub", key.npub)
+                ("detail", AccountChain.suffix(of: id)), ("account", id)
             ] + chop.fields)
         ] + problemBlocks + [
             TextBlock("box", "end", [("class", "gap-part pt-6")]),

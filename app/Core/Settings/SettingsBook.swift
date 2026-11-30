@@ -146,8 +146,8 @@ public final class SettingsBook {
             let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
             take(built.facts, index: built.index)
-            if let npub = built.facts.account?.npub {
-                let folder = model.files.chop(of: npub)
+            if let id = built.facts.account?.id {
+                let folder = model.files.chop(of: id)
                 let read = await Task.detached(priority: .userInitiated) { folder.read() }.value
                 guard !Task.isCancelled else { return }
                 if read != chop { chop = read }

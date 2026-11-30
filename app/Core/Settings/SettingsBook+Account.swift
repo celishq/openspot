@@ -8,6 +8,7 @@ extension SettingsBook {
 
     public func makeAccount(handle: String?) async {
         await act { try $0.make(handle: handle) }
+        model?.claimHandle()
     }
 
     public func signOut() async {
@@ -62,11 +63,20 @@ extension SettingsBook {
     public func signIn(_ phrase: String, handle: String = "") async -> String? {
         let typed = AccountPhrase(phrase)
         let name = handle.isEmpty ? (try? typed.key()).flatMap { readHandle(signedBy: $0) } : handle
-        return await failure { try await $0.signIn(typed, handle: name) }
+        let known = (try? typed.key()).flatMap { try? AccountRecord(key: $0).chain().id }.map { model?.files.readChains(of: $0) ?? [] } ?? []
+        return await failure { try await $0.signIn(typed, handle: name, known: known) }
+    }
+
+    public func replaceKey(_ phrase: String) async -> String? {
+        let failure = await failure { try await $0.replaceKey(AccountPhrase(phrase)) }
+        if failure == nil { model?.claimHandle() }
+        return failure
     }
 
     public func name(account handle: String) async -> String? {
-        await failure { try $0.name(handle) }
+        let failure = await failure { try $0.name(handle) }
+        if failure == nil { model?.claimHandle() }
+        return failure
     }
 
     public func readSignedHandle() -> String? {
@@ -75,7 +85,7 @@ extension SettingsBook {
     }
 
     private func readHandle(signedBy key: AccountKey) -> String? {
-        model?.files.readHandle(signedBy: key)
+        (try? AccountRecord(key: key).chain().id).flatMap { model?.files.readHandle(of: $0) }
     }
 
     public func line(of phrase: String) -> [String: String] {

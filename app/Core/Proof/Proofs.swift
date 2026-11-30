@@ -1,0 +1,48 @@
+import Foundation
+
+public struct Proofs: Sendable {
+    public let url: URL
+
+    public func read(account: String, spot: String) -> SpotProof? {
+        (try? String(contentsOf: file(account: account, spot: spot), encoding: .utf8)).flatMap { try? SpotProof(text: $0) }
+    }
+
+    public func read(of account: String) -> [SpotProof] {
+        let folder = url.appendingPathComponent(account, isDirectory: true)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.compactMap { name in
+            (try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)).flatMap { try? SpotProof(text: $0) }
+        }
+    }
+
+    public func read(spot: String) -> [SpotProof] {
+        let accounts = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        return accounts.compactMap { read(account: $0, spot: spot) }.sorted { $0.last.event.createdAt > $1.last.event.createdAt }
+    }
+
+    public func keep(_ proof: SpotProof) throws {
+        let file = file(account: proof.last.account, spot: proof.last.spot)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(proof.text.utf8).write(to: file, options: .atomic)
+    }
+
+    public func keepBlobs(_ files: [SpotPackage.File]) throws {
+        try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
+        for file in files {
+            let place = blobs.appendingPathComponent(BLAKE3.name(of: file.contents))
+            if !FileManager.default.fileExists(atPath: place.path) { try file.contents.write(to: place, options: .atomic) }
+        }
+    }
+
+    public func readBlob(_ hash: String) -> Data? {
+        (try? Data(contentsOf: blobs.appendingPathComponent(hash))).flatMap { BLAKE3.name(of: $0) == hash ? $0 : nil }
+    }
+
+    private var blobs: URL {
+        url.appendingPathComponent(SpotProof.blobsName, isDirectory: true)
+    }
+
+    private func file(account: String, spot: String) -> URL {
+        url.appendingPathComponent(account, isDirectory: true).appendingPathComponent("\(spot).jsonl")
+    }
+}

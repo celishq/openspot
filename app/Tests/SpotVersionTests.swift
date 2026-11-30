@@ -67,10 +67,15 @@ final class SpotVersionTests: XCTestCase {
 
     func testASignedSpotTakesTheDateOfItsLastRelease() throws {
         let files = [SpotPackage.File(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]
-        let signed = try SpotPackage(files: files).signed(by: AccountRecord(key: AccountKey.make()), at: try date("2026-11-03T12:00:00Z"))
-        try signed.write(to: root)
+        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let package = try SpotPackage(files: files)
+        let proof = try package.signed(spot: "c1", over: nil, by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: nil, at: try date("2026-11-03T12:00:00Z"))
+        try package.proving(proof, blob: { _ in nil }).write(to: root)
 
         XCTAssertTrue(try SpotVersion(of: root.appendingPathComponent("cups.spot")).text.hasPrefix("2026-11-03T12:00Z-"))
+
+        try "#!/bin/sh\necho edited\n".write(to: root.appendingPathComponent("cups.spot/cups.sh"), atomically: true, encoding: .utf8)
+        XCTAssertFalse(try SpotVersion(of: root.appendingPathComponent("cups.spot")).text.hasPrefix("2026-11-03T12:00Z-"))
     }
 
     func testThePersonReadsAVersionAsADay() throws {

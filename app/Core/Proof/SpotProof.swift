@@ -68,6 +68,16 @@ public struct SpotProof: Equatable, Sendable {
         try self.init(accounts: try order.map { try AccountChain(events: accountEvents[$0] ?? []) }, releases: releases)
     }
 
+    public init?(installedIn folder: URL) {
+        let file = folder.appendingPathComponent(Self.folder).appendingPathComponent(Self.fileName)
+        guard let text = try? String(contentsOf: file, encoding: .utf8), let proof = try? SpotProof(text: text) else { return nil }
+        self = proof
+    }
+
+    public var hashes: Set<String> {
+        Set(releases.flatMap { $0.files.map(\.hash) })
+    }
+
     public var text: String {
         (accounts.flatMap(\.events) + releases.map(\.event)).map { $0.line + "\n" }.joined()
     }

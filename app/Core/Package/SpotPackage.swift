@@ -26,6 +26,7 @@ public struct SpotPackage: Equatable, Sendable {
 
     public let files: [File]
     public internal(set) var proof: String?
+    public internal(set) var blobs: [String: Data] = [:]
 
     public init(files: [File]) throws {
         guard !files.isEmpty else { throw SpotError.fault("This file holds no files.") }
@@ -50,6 +51,7 @@ public struct SpotPackage: Equatable, Sendable {
             var total = 0
             try self.init(files: try Self.files(at: url, path: url.lastPathComponent, total: &total, limit: Self.sizeLimit))
             proof = Self.proof(in: url)
+            blobs = Self.blobs(in: url)
             return
         }
         let head = (try? FileHandle(forReadingFrom: url)).flatMap { try? $0.read(upToCount: 4) }
@@ -68,7 +70,7 @@ public struct SpotPackage: Equatable, Sendable {
             }
         }
         let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
-        if tops.contains(Manifest.fileName) {
+        if tops.contains(Manifest.fileName) || tops.contains(SpotProof.folder) {
             let root = "\(Self.name(of: tops, file: url)).\(Self.fileExtension)"
             let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
@@ -76,6 +78,7 @@ public struct SpotPackage: Equatable, Sendable {
             try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
             try self.init(paths: [root], in: place)
             proof = Self.proof(in: place.appendingPathComponent(root))
+            blobs = Self.blobs(in: place.appendingPathComponent(root))
             return
         }
         let folders = tops.filter { !$0.hasPrefix(".") }.sorted()
@@ -100,6 +103,10 @@ public struct SpotPackage: Equatable, Sendable {
     init(paths: [String], in folder: URL) throws {
         var total = 0
         try self.init(files: try paths.flatMap { try Self.files(at: folder.appendingPathComponent($0), path: $0, total: &total, limit: Self.sizeLimit) })
+        if roots.count == 1, let root = roots.first {
+            proof = Self.proof(in: folder.appendingPathComponent(root))
+            blobs = Self.blobs(in: folder.appendingPathComponent(root))
+        }
     }
 
     public var needsCompile: Bool {
@@ -161,7 +168,7 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     public func digest(of root: String) -> SpotDigest {
-        SpotDigest(released(in: root))
+        SpotDigest(files(in: root))
     }
 
     public func write(to folder: URL) throws {
@@ -182,14 +189,11 @@ public struct SpotPackage: Equatable, Sendable {
         defer { try? FileManager.default.removeItem(at: place) }
         try add(to: place)
         try? FileManager.default.removeItem(at: file)
-        guard roots.count == 1, let root = roots.first, let proof else {
+        guard roots.count == 1, let root = roots.first, proof != nil else {
             _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", place.path, file.path])
             return
         }
         let spot = place.appendingPathComponent(root, isDirectory: true)
-        let folder = spot.appendingPathComponent(SpotProof.folder, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data(proof.utf8).write(to: folder.appendingPathComponent(SpotProof.fileName))
         _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", spot.path, file.path])
     }
 
@@ -200,6 +204,25 @@ public struct SpotPackage: Equatable, Sendable {
             .filter { $0.pathExtension != "" && !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
             .map { $0.deletingPathExtension })
         return stems.count == 1 ? stems.first ?? "" : file.deletingPathExtension().lastPathComponent.lowercased()
+    }
+
+    private static func blobs(in folder: URL) -> [String: Data] {
+        let place = folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []
+        var blobs: [String: Data] = [:]
+        for name in names {
+            guard let data = try? Data(contentsOf: place.appendingPathComponent(name)), BLAKE3.name(of: data) == name else { continue }
+            blobs[name] = data
+        }
+        return blobs
+    }
+
+    private func addProof(to folder: URL) throws {
+        guard roots.count == 1, let root = roots.first, let proof else { return }
+        let place = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: place.appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
+        try Data(proof.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
+        for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(name), options: .atomic) }
     }
 
     private static func proof(in folder: URL) -> String? {
@@ -255,9 +278,9 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     public func notice(name: String) -> String {
-        ownFiles.count == 1
+        files.count == 1
             ? "\(name) copied. Check it for secrets before you send it."
-            : "\(name) copied, with \(ownFiles.count) files. Check them for secrets before you send them."
+            : "\(name) copied, with \(files.count) files. Check them for secrets before you send them."
     }
 
     func clash(in folder: URL) -> String? {
@@ -296,6 +319,7 @@ public struct SpotPackage: Equatable, Sendable {
             try file.contents.write(to: url, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: file.isExecutable ? 0o755 : 0o644], ofItemAtPath: url.path)
         }
+        try addProof(to: folder)
     }
 
     private static func tooLarge(_ limit: Int) -> SpotError {

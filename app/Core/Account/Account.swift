@@ -16,6 +16,7 @@ struct Account: Sendable {
         let record = try store.record()
         return AccountStatus(
             signedIn: record != nil,
+            id: record?.account,
             npub: record?.key.npub,
             handle: record?.handle,
             since: record?.since,
@@ -62,13 +63,25 @@ struct Account: Sendable {
     }
 
     @discardableResult
-    func signIn(_ phrase: AccountPhrase, handle: String? = nil, to act: String = "sign in to your account") async throws -> AccountKey {
+    func signIn(_ phrase: AccountPhrase, handle: String? = nil, known: [AccountChain] = [], to act: String = "sign in to your account") async throws -> AccountKey {
         guard phrase.canSignIn else { throw SpotError.failed(1, phrase.problem ?? "Type all 12 words first.") }
         if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
-        let key = try phrase.key()
+        let first = try phrase.key()
+        let id = try? AccountRecord(key: first).chain().id
+        let newest = known.filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
+        let key = try first.words.map { try AccountKey(words: $0, index: newest) } ?? first
         try await unlock(to: act, or: "Openspot didn't sign in")
         try store.keep(AccountRecord(key: key, isBackedUp: true, handle: handle))
         return key
+    }
+
+    func replaceKey(_ phrase: AccountPhrase) async throws {
+        guard let record = try store.record(), let words = record.key.words else { throw SpotError.failed(1, Self.noWords) }
+        guard phrase.canSignIn, (try? phrase.key().words) == words else { throw SpotError.failed(1, "These are not the words of your account.") }
+        let next = try AccountKey(words: words, index: record.key.index + 1)
+        _ = try record.chain().rotated(to: next)
+        try await unlock(to: "replace your key", or: "your key stays")
+        try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, since: record.since))
     }
 
     func name(_ handle: String) throws {

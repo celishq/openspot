@@ -10,7 +10,7 @@ struct AccountChop: View {
 
     var body: some View {
         VStack(spacing: SpotTokens.accountChopGap) {
-            if let key = account?.npub {
+            if let key = account?.id {
                 stamp(key)
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)

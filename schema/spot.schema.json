@@ -189,6 +189,9 @@
         "icon" : {
           "$ref" : "#/$defs/texts"
         },
+        "id" : {
+          "$ref" : "#/$defs/texts"
+        },
         "keywords" : {
           "$ref" : "#/$defs/texts"
         },
@@ -216,6 +219,9 @@
             ]
           },
           "type" : "object"
+        },
+        "share" : {
+          "$ref" : "#/$defs/texts"
         },
         "source" : {
           "$ref" : "#/$defs/texts"
@@ -348,6 +354,9 @@
     "icon" : {
       "$ref" : "#/$defs/texts"
     },
+    "id" : {
+      "$ref" : "#/$defs/texts"
+    },
     "keywords" : {
       "$ref" : "#/$defs/texts"
     },
@@ -381,6 +390,9 @@
         ]
       },
       "type" : "object"
+    },
+    "share" : {
+      "$ref" : "#/$defs/texts"
     },
     "source" : {
       "$ref" : "#/$defs/texts"

@@ -50,7 +50,14 @@ public struct AppPlaces: Sendable {
     }
 
     public static var standard: AppPlaces {
-        AppPlaces(environment: ProcessInfo.processInfo.environment, home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard)
+        AppPlaces(
+            environment: ["OPENSPOT_HANDLES": HandleIndex.standard].merging(ProcessInfo.processInfo.environment) { _, own in own },
+            home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard
+        )
+    }
+
+    public var handles: HandleIndex? {
+        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0) : nil }
     }
 
     public func readDefaultConfig() -> Config {
@@ -62,20 +69,38 @@ public struct AppPlaces: Sendable {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }
 
-    public func chop(of npub: String) -> ChopFolder {
-        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(npub, isDirectory: true))
+    public func chop(of account: String) -> ChopFolder {
+        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(account, isDirectory: true))
     }
 
-    public func readSigner(npub: String, handle: String?) -> Signer {
-        Signer(npub: npub, handle: handle, chop: chop(of: npub).read())
+    public func readSigner(account: String, handle: String?) -> Signer {
+        var signer = Signer(account: account, handle: handle, chop: chop(of: account).read())
+        signer.isConfirmed = handle != nil && knownHandles.read()[account] == handle
+        if let handles { Task.detached(priority: .utility) { [knownHandles] in await knownHandles.refresh(account, from: handles) } }
+        return signer
     }
 
-    public func readHandle(signedBy key: AccountKey) -> String? {
+    public var knownHandles: KnownHandles {
+        KnownHandles(url: configFolder.appendingPathComponent("handles.json"))
+    }
+
+    public var proofs: Proofs {
+        Proofs(url: configFolder.appendingPathComponent("proof", isDirectory: true))
+    }
+
+    public func readChains(of account: String) -> [AccountChain] {
         let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
-        return roots.compactMap { ReleaseLog(installed: $0, in: spots.url) }
+        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
+        return (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
+    }
+
+    public func readHandle(of account: String) -> String? {
+        let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
+        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
+        return (installed + proofs.read(of: account))
             .flatMap(\.releases)
-            .filter { $0.publicKey == key.publicKey && $0.handle != nil }
-            .max { $0.createdAt < $1.createdAt }?
+            .filter { $0.account == account && $0.handle != nil }
+            .max { $0.event.createdAt < $1.event.createdAt }?
             .handle
     }
 

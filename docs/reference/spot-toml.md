@@ -15,7 +15,6 @@ and it holds 64 MB at most. A spot you share holds 25 MB at most; see
 | `<name>.<ext>`   | The script, named like the folder, such as `ports.sh` or `ports.js`. Required.      |
 | `readme.md`      | The page the Store shows about your spot.                                           |
 | `sample.sh`      | A script that prints what your spot shows, with made-up data.                       |
-| `releases.jsonl` | The signed releases, which Openspot writes when you share; see [Signed releases](../../TRUST.md#signed-releases). |
 
 People choose where your spot shows, as [Choose where a spot shows](../../MANUAL.md#choose-where-a-spot-shows) says.
 
@@ -38,6 +37,8 @@ Each key of the top level, before the first table.
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `source`   | [text] | More Swift files or folders of a Swift spot.                                               |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block, such as `["week.swift"]`.              |
+| `id`       | text   | The lasting id of the spot, which Openspot writes on its first share. Keep it when you rename the folder; see [The .spot file](spot-file.md). |
+| `share`    | [text] | The files and folders that a share sends, such as `["ports.sh", "readme.md"]`. `spot.toml` always goes. With no `share`, every file goes but the hidden ones and `tests`. |
 
 ## Uses
 

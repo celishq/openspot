@@ -20,7 +20,7 @@ public struct ReviewSpot: Equatable, Sendable {
 
     public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false) throws {
         if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
-        let logs = try spot.roots.map { try spot.releaseLog(in: $0) }
+        let verdict = try spot.proof == nil ? nil : spot.verdict()
         let scan = try Self.scan(of: spot)
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first
@@ -33,8 +33,8 @@ public struct ReviewSpot: Equatable, Sendable {
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
         let quiet = "Runs only when you use it"
-        let release = (logs.first.flatMap { $0 } ?? ReleaseLog(releases: [])).review(over: spot.roots.first.flatMap { ReleaseLog(installed: $0, in: folder) })
-        subtitle = release.isOtherKey ? Self.otherKeySubtitle
+        let release = Self.release(verdict, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
+        subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
         let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
         self.uses = uses
@@ -63,7 +63,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
-            ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path).filter { !$0.hasSuffix("/\(ReleaseLog.fileName)") })
+            ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
         text = [
             ([primary.name] + release.lines + (grown.isEmpty ? [] : ["This version adds: \(grown.map(\.rawValue).joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
@@ -82,11 +82,11 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Will not load", scan.refused.map { "\($0.file): \($0.reason)" }),
             readme.map { "\(SpotReadme.shown($0))\n\n" },
             Self.section("Preview", rows)
-        ].compactMap { $0 }.joined() + spot.files.filter { !$0.path.hasSuffix("/\(ReleaseLog.fileName)") }.map(Self.shown).joined(separator: "\n")
+        ].compactMap { $0 }.joined() + spot.files.map(Self.shown).joined(separator: "\n")
     }
 
     public var summary: String {
-        "\(name)\n\n\(trust)" + (Self.section("Files", shared.files.map(\.path).filter { !$0.hasSuffix("/\(ReleaseLog.fileName)") }) ?? "")
+        "\(name)\n\n\(trust)" + (Self.section("Files", shared.files.map(\.path)) ?? "")
     }
 
     public var spot: Spot {
@@ -124,7 +124,19 @@ public struct ReviewSpot: Equatable, Sendable {
         return try SpotsFolder(url: place).scan()
     }
 
-    static let otherKeySubtitle = "Signed by another key"
+    static let otherKeySubtitle = "Signed by another account"
+
+    private static func release(_ verdict: SpotProof.Verdict?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
+        guard let verdict else { return ([], false) }
+        let signed = "Signed by \(verdict.signer) · Version \(verdict.version)"
+        let fork = verdict.fork.map { "Forked from @\($0.handle ?? "unnamed")·\(AccountChain.suffix(of: $0.account)) Version \($0.version)" }
+        let lines = [signed] + (fork.map { [$0] } ?? [])
+        guard let mine = installed?.last else { return (lines, false) }
+        guard mine.account == verdict.account.id else {
+            return (lines + ["Another account signed this version than the one you have. Add it only if you trust the sender."], true)
+        }
+        return (lines, false)
+    }
 
     private static func selfRuns(in scan: ScanResult) -> [String] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in

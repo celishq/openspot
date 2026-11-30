@@ -68,7 +68,11 @@ public struct AccountChain: Equatable, Sendable {
     }
 
     public var suffix: String {
-        String(ZBase32.encode(Data(hex: id) ?? Data()).prefix(Self.suffixLength))
+        Self.suffix(of: id)
+    }
+
+    public static func suffix(of id: String) -> String {
+        String(ZBase32.encode(Data(hex: id) ?? Data()).prefix(suffixLength))
     }
 
     static func account(of event: NostrEvent) -> String {

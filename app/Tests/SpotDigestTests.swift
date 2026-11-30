@@ -35,12 +35,6 @@ final class SpotDigestTests: XCTestCase {
         XCTAssertEqual(try spot(extra: [program, library]).digest(of: "tools.spot").written, try spot().digest(of: "tools.spot"))
     }
 
-    func testADigestLeavesOutTheReleaseLog() throws {
-        let log = SpotPackage.File(path: "tools.spot/releases.jsonl", isExecutable: false, contents: Data("{}\n".utf8))
-
-        XCTAssertEqual(try spot(extra: [log]).digest(of: "tools.spot"), try spot().digest(of: "tools.spot"))
-    }
-
     func testAWriteReplacesTheOldSpotFolderWhole() throws {
         let readme = SpotPackage.File(path: "tools.spot/readme.md", isExecutable: false, contents: Data("Old.".utf8))
         try spot(extra: [readme]).write(to: folder)

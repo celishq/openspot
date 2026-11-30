@@ -402,7 +402,7 @@ final class StoreTests: XCTestCase {
         try SpotPackage(files: [
             .init(path: "\(id).spot/\(id).sh", isExecutable: true, contents: Data(body.utf8)),
             .init(path: "\(id).spot/spot.toml", isExecutable: false, contents: Data(toml.utf8))
-        ]).zip(to: file)
+        ]).proven().zip(to: file)
         return file
     }
 
@@ -438,19 +438,21 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
-        let key = try AccountKey.make()
+        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [
+        let cups = try SpotPackage(files: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
-        ]).signed(by: AccountRecord(key: key, handle: "kolom")).zip(to: file)
+        ])
+        try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
         let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
 
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer, Signer(npub: key.npub, handle: "kolom", chop: .plain))
+        XCTAssertEqual(store.page?.signer, Signer(account: account.id, handle: "kolom", chop: .plain))
         XCTAssertEqual(store.page?.isFile, true)
 
-        let chop = places.chop(of: key.npub).url
+        let chop = places.chop(of: account.id).url
         try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)
         try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
         _ = await store.show(file: plain)

@@ -25,9 +25,9 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         let root = spot.lastPathComponent
         let files = try Self.shared(in: spot)
         let digest = try SpotDigest(walking: files, in: parent)
-        let released = SpotDigest(Array(digest.files).filter { $0.path != "\(root)/\(ReleaseLog.fileName)" })
-        let release = ReleaseLog(installed: root, in: parent).flatMap { $0.names(released, built: false) ? $0.last : nil }
-        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.createdAt)) } ?? files.map { path in
+        let proof = SpotProof(installedIn: spot)
+        let release = proof.flatMap { proof in (try? SpotPackage(contentsOf: spot)).flatMap { $0.isProven(by: proof) ? proof.last : nil } }
+        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.map { path in
             try FileManager.default.attributesOfItem(atPath: parent.appendingPathComponent(path).path)[.modificationDate] as? Date ?? .distantPast
         }.max() ?? .distantPast
         self.init(date: date, hash: Self.hash(of: digest, root: root))

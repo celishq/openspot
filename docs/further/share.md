@@ -58,10 +58,12 @@ Openspot signs a release of your spot with your account, and copies `Ports.spot`
 Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
 message. The first time, the panel asks for a handle and makes your key, then shares.
 
-- The release goes into `releases.jsonl` in your folder. Each share of changed files adds the next version, and a share
-  with no change adds none: it copies the file with the stamp of the account that signed it, and asks for no account
-  and no Touch ID. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
-- The file leaves out hidden files and the `tests` folder. Openspot never sends the program it built from a Swift spot.
+- Openspot keeps the release, and writes only an `id` into your `spot.toml`, on the first share. Each share of changed
+  files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
+  that signed it, and asks for no account and no Touch ID.
+- The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
+- With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
+  `tests` folder. Openspot never sends the program it built from a Swift spot.
   It builds a new one from your sources.
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
 - Your files go as they are, so check them for secrets first.
@@ -80,7 +82,11 @@ openspot spot add ~/Downloads/Ports.spot
 ```
 
 When you share a new version, adding it again updates the spot. An update that adds a use waits for their yes. One
-signed by another account says so.
+signed by another account says so, and Openspot adds no file that no one signed.
+
+A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs, and
+the spot becomes yours: a fork, whose page says what it was forked from. When its maker shares a release on top of
+yours, the people who have their spot take it as an update.
 
 A spot that a friend installs from a store updates from it by itself, until they edit it. They see the day of each
 version, such as "Updated 3 Nov", never a hash.

@@ -114,6 +114,13 @@ public enum SpotSource: Equatable, Sendable {
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: work.appendingPathComponent(path), to: target)
         }
+        for root in Set(paths.compactMap { $0.split(separator: "/").first.map(String.init) }) {
+            let proof = work.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)
+            guard FileManager.default.fileExists(atPath: proof.path) else { continue }
+            let target = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)
+            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+            try FileManager.default.moveItem(at: proof, to: target)
+        }
         return (commit, paths)
     }
 

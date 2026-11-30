@@ -5,14 +5,17 @@ public struct AccountRecord: Equatable, Sendable {
     private static let backedUpLine = "backed-up"
     private static let handlePrefix = "handle "
     private static let sincePrefix = "since "
+    private static let keyPrefix = "key "
 
     public let key: AccountKey
+    public let account: String?
     public var isBackedUp: Bool
     public private(set) var handle: String?
     public let since: String?
 
     public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, since: String? = nil) {
         self.key = key
+        account = key.words.flatMap { try? AccountChain.derive(from: $0, through: key.index).id }
         self.isBackedUp = isBackedUp
         self.handle = handle.flatMap { $0.isEmpty ? nil : $0 }
         self.since = since
@@ -20,19 +23,24 @@ public struct AccountRecord: Equatable, Sendable {
 
     init?(lines: [String]) throws {
         guard let first = lines.first else { return nil }
-        let key: AccountKey
-        if first.hasPrefix("nsec") {
-            key = try AccountKey(nsec: first)
-        } else if first.hasPrefix(Self.wordsPrefix) {
-            key = try AccountKey(words: first.dropFirst(Self.wordsPrefix.count).split(separator: " ").map(String.init))
-        } else {
-            return nil
-        }
         let rest = lines.dropFirst()
         func value(_ prefix: String) -> String? {
             rest.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
         }
+        let key: AccountKey
+        if first.hasPrefix("nsec") {
+            key = try AccountKey(nsec: first)
+        } else if first.hasPrefix(Self.wordsPrefix) {
+            key = try AccountKey(words: first.dropFirst(Self.wordsPrefix.count).split(separator: " ").map(String.init), index: value(Self.keyPrefix).flatMap(Int.init) ?? 0)
+        } else {
+            return nil
+        }
         self.init(key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), since: value(Self.sincePrefix))
+    }
+
+    public func chain() throws -> AccountChain {
+        guard let words = key.words else { throw SpotError.fault("Sign in with your 12 words to share, since a key alone cannot start an account.") }
+        return try AccountChain.derive(from: words, through: key.index)
     }
 
     func named(_ handle: String) -> AccountRecord {
@@ -47,6 +55,7 @@ public struct AccountRecord: Equatable, Sendable {
 
     var lines: [String] {
         [key.words.map { Self.wordsPrefix + $0.joined(separator: " ") } ?? key.nsec]
+            + (key.index > 0 ? [Self.keyPrefix + String(key.index)] : [])
             + (isBackedUp ? [Self.backedUpLine] : [])
             + (handle.map { [Self.handlePrefix + $0] } ?? [])
             + (since.map { [Self.sincePrefix + $0] } ?? [])

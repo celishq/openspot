@@ -33,6 +33,11 @@ extension SettingsView {
                         saved(account)
                         Button("Show My Words…") { step = .words }
                     }
+                    HStack {
+                        titled("Replace key", "When your key may have leaked. Your words make the next one, and your account stays.")
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        Button("Replace Key…") { step = .replace }
+                    }
                 }
                 Section {
                     HStack {

@@ -40,9 +40,8 @@ extension StorePlace {
 
     private static func signer(beside spot: Spot, in places: AppPlaces) -> Signer? {
         let folder = spot.url.deletingLastPathComponent()
-        guard let release = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last,
-              let npub = release.npub else { return nil }
-        return places.readSigner(npub: npub, handle: release.handle)
+        guard let release = SpotProof(installedIn: folder)?.last else { return nil }
+        return places.readSigner(account: release.account, handle: release.handle)
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

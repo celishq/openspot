@@ -112,7 +112,7 @@ extension StoreView {
                     Text("Signed By").font(SpotType.settingsGroup)
                     HStack(alignment: .center, spacing: SpotTokens.settingsValueGap) {
                         HStack(spacing: SpotTokens.chopRowGap) {
-                            ChopTile(key: signer.npub, chop: signer.chop)
+                            ChopTile(key: signer.account, chop: signer.chop)
                             VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
                                 if let handle = signer.handle { Text("@\(handle)").font(SpotType.title).lineLimit(1) }
                                 ChopKeyText(short: signer.short, ink: AnyShapeStyle(.primary))

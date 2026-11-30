@@ -155,18 +155,22 @@ Each process of a spot runs in a sandbox, which holds `network` and `files` to w
 
 ## Signed releases
 
-A spot folder can hold `releases.jsonl`, the signed releases of the spot. Openspot writes it when you share
-the spot, and refuses a shared spot whose files don't match its last release. A spot reads nothing from it.
+A shared spot holds `.openspot/proof.jsonl`: the account events of each person who signed it, and every release,
+oldest first. [The .spot file](docs/reference/spot-file.md) says what they hold and how Openspot checks them. Openspot
+refuses a `.spot` file that no one signed or whose files don't match its last release. A spot reads nothing from it.
 
-A release names the key that signed it and the handle of its signer. The Store shows both on the page of a spot. The key
-proves who signed. The handle is the signer's own word, so two keys can carry the same one.
+- A release names the account that signed it and the handle of its signer. The review and the Store show both, with
+  the version. The account proves who signed. The handle is the signer's own word, so two accounts can carry the same one.
+- An update adds itself only when the same account signed it and it follows the release you have. Another account's
+  release, or one that does not follow yours, needs your yes.
+- Once added, a spot is yours to change. Openspot checks it again only when you add a new version.
 
 ## The account
 
-The account is the key that signs what you share. Its 12 words give the key as NIP-06 says, so they open the same
-account in another Nostr client.
+The account signs what you share. Its 12 words give its keys as NIP-06 says, so key 0 opens in another Nostr client.
+Its id is the id of its first event, so the same words always give the same account, on any Mac.
 
-- `openspot account show` tells any spot the public facts: whether an account is signed in, its `npub`, the `handle`
+- `openspot account show` tells any spot the public facts: whether an account is signed in, its `id`, its `npub`, the `handle`
   it was made with, the day it was made (`since`), whether its words are backed up, and whether it syncs.
 - No call prints or takes the 12 words. `account new`, `account sign-out` and `account sync` answer only a spot of
   `spots/openspot.spot` that names `account` in its uses. The Account page of Settings shows, checks and takes the words
@@ -175,7 +179,13 @@ account in another Nostr client.
 - Copy Words puts the shown words on the clipboard marked as concealed, so the Timeline and clipboard managers that
   honour the mark keep no copy, and Universal Clipboard keeps them off your other devices. Openspot clears them after
   1 minute, or when it quits, unless you copied something since.
-- The first share makes the key in the panel. The page shows the new key as `npub1` with the first and last five signs
-  after it, asks for a handle, and keeps the key only when you press Create Account and Share.
+- The first share makes the key in the panel. The page shows the stamp of the new account with the first six signs of
+  its id, asks for a handle, and keeps the key only when you press Create Account and Share.
+- Replace Key in Settings › Account takes your 12 words and moves the account to its next key. Each account event names
+  the hash of the next key, so someone who copied your key but not your words cannot replace it. Your id, your handle and
+  your spots stay; a release that your old key signs after the replacement is refused.
+- Openspot sends your handle, your account events and a profile that your key signs to `openspot.sh`, which keeps each
+  handle for the first account that claims it. A page shows `✓ openspot.sh` under a handle that it confirms, and the
+  first six signs of the id under one that it does not. Openspot works the same when `openspot.sh` is out of reach.
 - Only a spot of `spots/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
   `openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.
