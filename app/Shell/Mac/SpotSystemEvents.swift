@@ -32,21 +32,12 @@ final class SpotSystemEvents {
     func watch(_ watch: MacWatch, _ heard: @escaping @MainActor (AppSignal) -> Void) {
         self.heard = heard
         let context = Unmanaged.passUnretained(self).toOpaque()
-        if watch.watches(EventName.powerChange) {
-            if powerSource == nil { watchPower(context) }
-        } else {
-            stopPower()
-        }
-        if watch.watches(EventName.diskMount) {
-            if mounts == nil { watchMounts(heard) }
-        } else {
-            stopMounts()
-        }
-        if watch.watches(EventName.deviceConnect) {
-            if devicePort == nil { watchDevices(context) }
-        } else {
-            stopDevices()
-        }
+        let sources = [
+            MacSource(names: [EventName.powerChange], isRunning: { self.powerSource != nil }, start: { self.watchPower(context) }, stop: stopPower),
+            MacSource(names: [EventName.diskMount], isRunning: { self.mounts != nil }, start: { self.watchMounts(heard) }, stop: stopMounts),
+            MacSource(names: [EventName.deviceConnect], isRunning: { self.devicePort != nil }, start: { self.watchDevices(context) }, stop: stopDevices)
+        ]
+        sources.forEach { $0.follow(watch) }
     }
 
     private func watchPower(_ context: UnsafeMutableRawPointer) {
