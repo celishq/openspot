@@ -217,6 +217,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     func recordFront() -> NSRunningApplication? {
         let front = NSWorkspace.shared.frontmostApplication
         previous.show(over: front, own: .current)
+        SpotPasteTarget.keep(previous.app)
         return front
     }
 
@@ -232,6 +233,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     func showPanelForDrag() {
         guard !model.isShown || model.isWarming else { return model.followDrag() }
         previous.show(over: nil, own: .current)
+        SpotPasteTarget.keep(previous.app)
         panel?.place(over: nil)
         panel?.showForDrag()
     }
