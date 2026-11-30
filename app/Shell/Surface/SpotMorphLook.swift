@@ -30,11 +30,9 @@ extension View {
 
 extension AnyTransition {
     @MainActor static var morphSwap: AnyTransition {
-        let arriving: (Double) -> Double = { SheetMorph.contentOpacity(at: $0, isOpen: true) }
-        let leaving: (Double) -> Double = { SheetMorph.cardOpacity(at: 1 - $0) }
-        return .asymmetric(
-            insertion: .modifier(active: SpotMorphLook(progress: 0, opacity: arriving), identity: SpotMorphLook(progress: 1, opacity: arriving)),
-            removal: .modifier(active: SpotMorphLook(progress: 0, opacity: leaving), identity: SpotMorphLook(progress: 1, opacity: leaving))
+        .asymmetric(
+            insertion: .modifier(active: SpotMorphLook(progress: 0, opacity: SheetMorph.arrivingOpacity), identity: SpotMorphLook(progress: 1, opacity: SheetMorph.arrivingOpacity)),
+            removal: .modifier(active: SpotMorphLook(progress: 0, opacity: SheetMorph.leavingOpacity), identity: SpotMorphLook(progress: 1, opacity: SheetMorph.leavingOpacity))
         )
     }
 }

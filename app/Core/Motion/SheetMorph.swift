@@ -44,6 +44,14 @@ public struct SheetMorph: Equatable, Sendable {
         ease((progress - MotionTokens.contentStart) / (1 - MotionTokens.contentStart))
     }
 
+    public static func leavingOpacity(at presence: Double) -> Double {
+        cardOpacity(at: 1 - presence)
+    }
+
+    public static func arrivingOpacity(at presence: Double) -> Double {
+        contentOpacity(at: presence, isOpen: true)
+    }
+
     public static func contentOpacity(at progress: Double, isOpen: Bool) -> Double {
         guard isOpen else { return progress }
         return 1 - pow(1 - sheetOpacity(at: progress), 1 / MotionTokens.contentSoftness)
