@@ -61,6 +61,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot panel state [--json]`                     | Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`. |
 | `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. Each other `panel` call returns once its change is applied, so a script needs no pause between them. |
 | `openspot timeline restore <id>`                    | Brings back an entry forgotten in the last 10 minutes.                   |
+| `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away. Keep for never removes an entry tagged `pinned`. Openspot sets `failure` and `session` itself, so they fail with exit code 2. |
 | `openspot timeline keep <days>`, `pause <age>`, `resume` | Sets how many days every timeline keeps, adds nothing for the age, or ends the pause. Only you and Openspot's own spots can. |
 | `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot you bind, and prints its values. |
 | `openspot emit <event> [<name>=<value>...]`         | Sends one of your spot's events to each spot that listens.               |

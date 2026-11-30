@@ -13,6 +13,7 @@ const heldText = 16000
 const recent = "6h"
 const shownGroup = 3
 const shownWords = 6
+const pinTag = "pinned"
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -108,7 +109,7 @@ function start(value) {
 
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
 function session(entry, parent, when) {
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -143,6 +144,7 @@ function row(entry, parent, when) {
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
   if (kind === "file") lines.push(`file=${value}`)
+  lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
   lines.push("open.title=Copy")
   return lines.join("\n")
 }
@@ -182,7 +184,7 @@ function summary(group, parent, now) {
   const id = `group-${group.group}`
   const title = groupTitle(group, now)
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
-  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget"].join("\n")
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
@@ -209,6 +211,8 @@ function list(text, count, after) {
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
+      blocks.push("button=pin\ntitle=Pin\nscope=item\nclose=false")
+      blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
       blocks.push("items=list\nhotkeys=true")
     }
     if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
@@ -220,14 +224,17 @@ function list(text, count, after) {
     blocks.push(...words)
   }
   const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, when) : row(entry, parent, when), ...entry.peek)
-  for (const entry of found) {
+  const pinned = text.trim() || after ? [] : entries(run(["timeline", "list", "--all", "--search", `tag:${pinTag} `, "--limit", String(limit)]))
+  const pins = new Set(pinned.map((entry) => entry.item))
+  for (const entry of pinned) place(entry, box("pinned", "Pinned"), weekdayTime)
+  for (const entry of found.filter((entry) => !pins.has(entry.item))) {
     const day = (entry.at || "").slice(0, 10)
     place(entry, box(`day-${day}`, dayTitle(day, now)), time)
   }
   for (const group of older) {
     const parent = group.size === "hour" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
     const when = group.size === "hour" ? time : group.size === "day" ? weekdayTime : shortDate
-    if (Number(group.count) <= shownGroup) group.entries.forEach((entry) => place(entry, parent, when))
+    if (Number(group.count) <= shownGroup) group.entries.filter((entry) => !pins.has(entry.item)).forEach((entry) => place(entry, parent, when))
     else blocks.push(...summary(group, parent, now))
   }
   if (!boxes.size && after) return ""
@@ -272,7 +279,7 @@ function suggestions(text) {
   return values(key)
     .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
     .slice(0, shownWords)
-    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget"].join("\n"))
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
 }
 
 /** Runs an `openspot` command, and fails with what it said when it fails. */
@@ -330,6 +337,12 @@ export default {
     env.cache.set("forgotten", "")
     run(["toast", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
+  },
+  pin({ item }) {
+    run(["timeline", "tag", item, pinTag])
+  },
+  unpin({ item }) {
+    run(["timeline", "untag", item, pinTag])
   },
   pause() {
     run(["timeline", "pause", "1h"])

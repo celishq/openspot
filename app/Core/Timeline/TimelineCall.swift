@@ -6,6 +6,7 @@ enum TimelineCall: NounCall {
     case get(String)
     case forget(String)
     case restore(String)
+    case tag(String, String, isOn: Bool)
     case keep(String)
     case pause(String)
     case resume
@@ -38,6 +39,8 @@ enum TimelineCall: NounCall {
         CommandVerb("get", "<id>", "Prints the whole value of the entry: its text, its link, or the path of each file on a line. Pipe it into `clipboard copy` to copy a text or a link.", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },
         CommandVerb("forget", "<id>", "Takes the entry out of the timeline. `openspot timeline restore` brings it back for 10 minutes.", rule: CallRule(use: .timeline, used: "forgot an entry")) { $0.one.map(Self.forget) },
         CommandVerb("restore", "<id>", "Brings back an entry that `openspot timeline forget` took out.", rule: CallRule(use: .timeline, used: "restored an entry")) { $0.one.map(Self.restore) },
+        CommandVerb("tag", "<id> <tag>", "Adds the tag to the entry, such as `pinned`, which Keep for never removes.", rule: CallRule(use: .timeline, used: "tagged an entry")) { Self.tagged($0.rest, isOn: true) },
+        CommandVerb("untag", "<id> <tag>", "Takes the tag away from the entry.", rule: CallRule(use: .timeline, used: "untagged an entry")) { Self.tagged($0.rest, isOn: false) },
         CommandVerb("keep", "<days>", "Keeps each entry for the days, 30 by default, and drops what is older.", rule: CallRule(use: .timeline, used: "changed how long the timeline keeps", onlyPerson: Self.personOnly)) { $0.one.map(Self.keep) },
         CommandVerb("pause", "<age>", "Adds nothing to any timeline for the age, such as 1h.", rule: CallRule(use: .timeline, used: "paused the timeline", onlyPerson: Self.personOnly)) { $0.one.map(Self.pause) },
         CommandVerb("resume", "", "Ends a pause of the timeline.", rule: CallRule(use: .timeline, used: "resumed the timeline", onlyPerson: Self.personOnly)) { $0.none ? Self.resume : nil },
@@ -140,6 +143,17 @@ enum TimelineCall: NounCall {
                 case .text, .url: return CommandAnswer(output: found.textFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? found.value)
                 }
             }
+        case .tag(let id, let tag, let isOn):
+            return {
+                guard !Timeline.hiddenTags.contains(tag) else {
+                    return CommandAnswer(errors: "Openspot sets the tag `\(tag)` itself. Use another tag.\n", code: 2)
+                }
+                guard let found = timeline.entry(id), Self.reaches(found.spot, from: caller), timeline.tag(id, tag, isOn: isOn) != nil else {
+                    return CommandAnswer(errors: "The timeline has no entry `\(id)` that this spot can reach. `openspot timeline list` prints its entries.\n", code: 1)
+                }
+                await runs.timelineChanged(found.spot, by: nil)
+                return CommandAnswer()
+            }
         case .forget(let id), .restore(let id):
             let isForget = if case .forget = self { true } else { false }
             return {
@@ -176,6 +190,11 @@ enum TimelineCall: NounCall {
     private static func printed(_ entry: TimelineEntry) -> String {
         let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
         return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    private static func tagged(_ words: [String], isOn: Bool) -> Self? {
+        guard words.count == 2, !words[1].isEmpty else { return nil }
+        return .tag(words[0], words[1], isOn: isOn)
     }
 
     private static func reaches(_ spot: String, from caller: Spot?) -> Bool {

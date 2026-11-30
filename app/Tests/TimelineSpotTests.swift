@@ -376,7 +376,24 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(row.openTitle, "Open")
         XCTAssertTrue(row.subtitle?.hasSuffix(" · Session") == true, row.subtitle ?? "")
         XCTAssertEqual(row.move, .session(id))
-        XCTAssertEqual(row.hides, ["paste"])
+        XCTAssertEqual(row.hides, ["paste", "pin", "unpin"])
+    }
+
+    func testPinListsTheEntryFirstUnderPinnedAndUnpinPutsItBack() async throws {
+        let now = Date()
+        let id = try add(.text, "keep me", at: now.addingTimeInterval(-60))
+        try add(.text, "newer", at: now)
+
+        try await timeline.perform("pin", input: "input.item=\(id)\n", timeout: 60)
+        let pinned = try await rows()
+        try await timeline.perform("unpin", input: "input.item=\(id)\n", timeout: 60)
+        let unpinned = try await rows()
+
+        XCTAssertEqual(pinned.map(\.title), ["keep me", "newer"])
+        XCTAssertEqual(pinned.first?.section, "Pinned")
+        XCTAssertEqual(pinned.first?.hides, ["pin"])
+        XCTAssertEqual(unpinned.map(\.title), ["newer", "keep me"])
+        XCTAssertEqual(unpinned.first?.hides, ["unpin"])
     }
 
     func testForgetTakesTheEntryOutAndTheToastPutsItBack() async throws {

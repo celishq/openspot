@@ -220,6 +220,24 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(days.count, 1)
     }
 
+    func testTagAddsATagThatUntagTakesAwayAndAPinnedEntryOutlivesTheKeptDays() async throws {
+        let old = ISO8601DateFormatter().string(from: clock.time.addingTimeInterval(-20 * 86_400))
+        let kept = try await add(["text=old", "at=\(old)"])
+        let other = try await add(["text=other", "at=\(old)"])
+
+        let tagged = try await call(["tag", kept, "pinned"])
+        _ = try await call(["tag", other, "pinned"])
+        _ = try await call(["untag", other, "pinned"])
+        let session = try await call(["tag", kept, "session"])
+        clock.advance(by: 15 * 86_400)
+        let blocks = try await listed()
+
+        XCTAssertEqual(tagged.code, 0, tagged.errors)
+        XCTAssertEqual(blocks.map { $0.value("text") }, ["old"])
+        XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
+        XCTAssertEqual(session.code, 2)
+    }
+
     func testTheByteLimitDropsTheOldestEntries() throws {
         let timeline = Timeline(folder: store, byteLimit: 10)
         let now = Date()

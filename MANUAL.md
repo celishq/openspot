@@ -220,6 +220,7 @@ what it can become under Filters, and Return types the one you pick.
 | Return     | Copies the entry.                                                     |
 | `⌘` Return | Pastes the entry into the app you were in.                            |
 | `⌘⌫`       | Forgets the entry. Click the message that shows to put it back.       |
+| `⌘K` Pin   | Keeps the entry above the rest, under Pinned, for as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,

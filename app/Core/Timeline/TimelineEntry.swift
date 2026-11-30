@@ -25,6 +25,10 @@ struct TimelineEntry: Codable, Equatable, Sendable {
     var forgotten: Date?
     var tags: [String]?
 
+    var isPinned: Bool {
+        tags?.contains(Timeline.pinTag) == true
+    }
+
     var marks: [String] {
         (tags ?? []) + (session == nil ? [] : [Timeline.sessionTag])
     }
