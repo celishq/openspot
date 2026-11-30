@@ -244,6 +244,10 @@ final class SampleSpotsTests: RepoSpotsCase {
             XCTAssertEqual(dark.items.first?.run, "👍🏿")
             XCTAssertEqual(dark.items.first?.glyph, "👍🏿")
             XCTAssertEqual(dark.items.first?.hides, ["tone-dark"])
+            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-none"), .glyph("👍"))
+            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-light"), .glyph("👍🏻"))
+            XCTAssertNil(dark.items.first?.icon(ofButton: "tone-dark"))
+            XCTAssertNil(dark.items.last?.icon(ofButton: "tone-light"))
             XCTAssertEqual(dark.items.last?.run, "→")
 
             _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-none", input: "input.item=👍🏿\n" + tones, limit: 30)

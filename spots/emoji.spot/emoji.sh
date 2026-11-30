@@ -48,8 +48,8 @@ case "$1" in
     printf 'button=tone-none\nparent=a\ntitle=Yellow\n\nbutton=tone-light\nparent=a\ntitle=Light skin tone\n\n'
     printf 'button=tone-medium-light\nparent=a\ntitle=Medium-light skin tone\n\nbutton=tone-medium\nparent=a\ntitle=Medium skin tone\n\n'
     printf 'button=tone-medium-dark\nparent=a\ntitle=Medium-dark skin tone\n\nbutton=tone-dark\nparent=a\ntitle=Dark skin tone\n\n'
-    # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it and hides
-    # only the button of that tone; any other glyph hides every tone button.
+    # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it, hides
+    # only the button of that tone, and gives each other tone button its glyph; any other glyph hides every tone button.
     touch "$kept"
     glyph_rows | awk -v names="$tone_names" '
       BEGIN { count = split(names, name, " ") }
@@ -70,8 +70,10 @@ case "$1" in
           else print line[i]
           if (i == 1) { print "parent=a"; print "class=sr-only" }
         }
-        if (forms != "") print "hides=tone-" chosen
-        else for (i = 1; i <= count; i++) print "hides=tone-" name[i]
+        if (forms != "") {
+          print "hides=tone-" chosen
+          for (i = 1; i <= count; i++) if (name[i] != chosen) print "icon.tone-" name[i] "=" form[i]
+        } else for (i = 1; i <= count; i++) print "hides=tone-" name[i]
         print ""
         lines = 0
       }

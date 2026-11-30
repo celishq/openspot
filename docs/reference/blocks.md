@@ -121,6 +121,7 @@ of the sheet's list, selected, so Return runs it.
 | `place`         | Where the row sits in your spot, which the panel's search shows.          |
 | `pin`           | `top` or `bottom`: the edge the row stays at while the rest scroll.       |
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
+| `icon.<button>` | The icon of that button in the row's ⌘K menu, such as `icon.copy=doc.on.doc`. |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. |
 | `type`          | What the value is: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder` or `spot`. Without it, Openspot works it out from the value. |
