@@ -298,6 +298,20 @@ final class TimelineSpotTests: BuiltInCase {
         }
     }
 
+    func testAFilterWordBeingTypedListsTheWordsItCouldBecomeAndReturnTypesOne() async throws {
+        try add(.text, "tea")
+        _ = try runs.timeline.add(Timeline.Draft(kind: .text, values: ["kept"], tags: ["work"]), of: "notes", at: Date())
+
+        let spots = try await timeline.answer("sheet.text", input: "input.value=tea spot:\n", timeout: 60).items
+        let sorts = try await timeline.answer("sheet.text", input: "input.value=sort:o\n", timeout: 60).items
+        let done = try await timeline.answer("sheet.text", input: "input.value=spot:notes \n", timeout: 60).items
+
+        XCTAssertEqual(spots.filter { $0.move != nil }.map(\.title), ["spot:clipboard", "spot:notes"])
+        XCTAssertEqual(spots.first?.move, .query("tea spot:clipboard "))
+        XCTAssertEqual(sorts.filter { $0.move != nil }.map(\.title), ["sort:oldest"])
+        XCTAssertEqual(done.map(\.title), ["kept"])
+    }
+
     func testARowHoldsOnlyTheStartOfALongText() async throws {
         try add(.text, String(repeating: "a", count: 20_000))
 

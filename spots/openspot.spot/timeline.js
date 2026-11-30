@@ -3,7 +3,8 @@
  * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
  * `since:<age>`, `is:session`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
- * time. Sessions list only under `is:session`. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
+ * time. While the last word is a filter word being typed, Filters lists what it can become, and Return types one.
+ * Sessions list only under `is:session`. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */
 
@@ -11,6 +12,7 @@ const limit = 60
 const heldText = 16000
 const recent = "6h"
 const shownGroup = 3
+const shownWords = 6
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -50,15 +52,16 @@ function keysOf(block) {
   return keys
 }
 
-/** One entry block, as its keys, its files and room for its peek. */
+/** One entry block, as its keys, its files, its tags and room for its peek. */
 function entry(block) {
-  const entry = { files: [], peek: [] }
+  const entry = { files: [], tags: [], peek: [] }
   for (const line of block.split("\n")) {
     const at = line.indexOf("=")
     if (at <= 0) continue
     const key = line.slice(0, at)
     const value = line.slice(at + 1)
     if (key === "file") entry.files.push(value)
+    if (key === "tag") entry.tags.push(value)
     if (!(key in entry)) entry[key] = value
   }
   return entry
@@ -199,6 +202,7 @@ function list(text, count, after) {
   const older = listed.filter((group) => group.group)
   const blocks = ["frame=\nrecents=false"]
   const boxes = new Set()
+  const words = suggestions(text)
   const box = (id, title) => {
     if (blocks.length === 1) {
       blocks[0] += "\ntitle=Timeline"
@@ -210,6 +214,10 @@ function list(text, count, after) {
     if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
     boxes.add(id)
     return id
+  }
+  if (words.length && !after) {
+    box("words", "Filters")
+    blocks.push(...words)
   }
   const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, when) : row(entry, parent, when), ...entry.peek)
   for (const entry of found) {
@@ -229,6 +237,42 @@ function list(text, count, after) {
     blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget")
   }
   return blocks.join("\n\n") + "\n"
+}
+
+/** The values that a filter word can take, each with the line under it: the spots and tags of the newest entries,
+ * and the fixed words of the others. */
+function values(key) {
+  const day = (offset) => {
+    const now = new Date()
+    return dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset))
+  }
+  const fixed = {
+    is: [["session", "Your sessions"]],
+    since: [["today", "Since midnight"], ["1h", "The last hour"], ["1d", "The last day"], ["7d", "The last week"]],
+    sort: [["newest", "Newest first"], ["oldest", "Oldest first"]],
+    on: [[day(0), "Today"], [day(1), "Yesterday"]],
+  }
+  if (fixed[key]) return fixed[key]
+  if (!["spot", "tag", "-tag"].includes(key)) return []
+  const kept = entries(run(["timeline", "list", "--all", "--limit", String(limit * 5)]))
+  const found = key === "spot" ? kept.map((entry) => entry.spot) : kept.flatMap((entry) => entry.tags)
+  return [...new Set(found)].filter(Boolean).sort().map((value) => [value, key === "spot" ? source(value) : key === "tag" ? "Keeps this tag" : "Leaves this tag out"])
+}
+
+/** The rows of the words that the last word could become while a filter word is typed, whose Return types it. */
+function suggestions(text) {
+  if (text === "" || /\s$/.test(text)) return []
+  const words = text.split(/\s+/)
+  const last = words.pop()
+  const at = last.indexOf(":")
+  if (at <= 0) return []
+  const key = last.slice(0, at).toLowerCase()
+  const typed = last.slice(at + 1).toLowerCase()
+  const before = words.length ? `${words.join(" ")} ` : ""
+  return values(key)
+    .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
+    .slice(0, shownWords)
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget"].join("\n"))
 }
 
 /** Runs an `openspot` command, and fails with what it said when it fails. */

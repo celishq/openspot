@@ -380,6 +380,26 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(said, ["show", "show", "show"])
     }
 
+    func testAnItemWithAQueryPutsItInTheFieldOnTheSamePageAndRunsNoPress() async throws {
+        try script("words", toml: "title = 'Words'\n[on]\n\"sheet.text\" = true", """
+        case "$1" in
+          press) echo press >> '\(folder.appendingPathComponent("presses").path)' ;;
+          *) text=$(sed -n 's/^input\\.value=//p'); printf 'item=a\\ntitle=A %s\\nquery=spot:clipboard \\n' "$text" ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("words")
+        try await wait("the sheet") { self.titles == ["A "] }
+
+        model.runSelectedItem()
+
+        try await wait("the words in the field") { self.model.searchText == "spot:clipboard " && self.titles == ["A spot:clipboard "] }
+        XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "words")])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("presses").path))
+    }
+
     func testAnItemWithTheWordsOfItsRouteOpensThePageWithThemTypedAndBackKeepsNone() async throws {
         try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"sheet.text\" = true", """
         input=$(cat)
