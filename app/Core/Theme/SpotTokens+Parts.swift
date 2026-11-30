@@ -80,8 +80,9 @@ extension SpotTokens {
     public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
     public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
     public static var menuHeadWidth: CGFloat { menuWidth - 2 * menuHeadInset }
-    public static var menuHeadRoom: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
-    public static var menuHeadPicture: CGFloat { menuHeadContent(room: menuHeadRoom) }
+    public static let menuHeadTitleLines = 2
+    public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
+    public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
 
     static var menuHeadCharacters: Int {
         Int(((menuHeadWidth - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))

@@ -65,7 +65,7 @@ public struct AttachmentDetails: Hashable, Sendable {
             return
         }
         let facts = Self.facts(of: value)
-        self.init(head: facts.title, caption: facts.caption, picture: facts.picture)
+        self.init(head: facts.title, caption: facts.caption, picture: facts.picture, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines)
     }
 
     init?(headState chip: AttachmentChip) {
@@ -77,7 +77,7 @@ public struct AttachmentDetails: Hashable, Sendable {
         }
     }
 
-    private init(head title: String, caption: String?, picture: String?, symbol: String? = nil) {
+    private init(head title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines) {
         label = title
         room = SpotTokens.menuHeadRoom
         func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
@@ -86,7 +86,7 @@ public struct AttachmentDetails: Hashable, Sendable {
         var blocks = [block("frame", "", [("class", "flex-row items-center gap-2")])]
         if let symbol { blocks.append(block("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
         blocks.append(block("box", "lines", [("class", "flex-col grow")]))
-        blocks.append(block("text", "words", [("title", title), ("class", caption == nil ? "line-clamp-2" : "truncate"), ("parent", "lines")]))
+        blocks.append(block("text", "words", [("title", title), ("class", titleLines == 1 ? "truncate" : "line-clamp-\(titleLines)"), ("parent", "lines")]))
         if let caption { blocks.append(block("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
         if let picture { blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
         self.blocks = blocks

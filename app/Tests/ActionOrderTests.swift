@@ -194,6 +194,14 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(2 * SpotTokens.menuPadding + SpotTokens.menuHeadContent(room: SpotTokens.menuHeadRoom) + SpotTokens.dividerHeight, SpotTokens.menuHeadRoom, accuracy: 0.001)
     }
 
+    func testALinkOrATextTakesTwoLinesForItsTitleAndAFileOne() {
+        let classes = { (value: Subject) in AttachmentDetails(head: value).blocks.first { $0.firstLine == "text=words" }?.value("class") ?? "" }
+
+        XCTAssertTrue(classes(Subject(url: "https://example.com/a", title: "A")).contains("line-clamp-2"))
+        XCTAssertTrue(classes(Subject(text: "Dear Ann")).contains("line-clamp-2"))
+        XCTAssertTrue(classes(Subject(files: FileKinds(["/a/Invoice.pdf"]))).contains("truncate"))
+    }
+
     func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
         let long = "Invoice for the services of November 2026 final version two.pdf"
         let file = AttachmentDetails.facts(of: Subject(files: FileKinds(["/Users/a/Downloads/\(long)"])))
