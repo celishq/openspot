@@ -167,14 +167,14 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Subject, to id: String, by offer: HandOff) {
-        if offer.keepsPanel, isShown, place(ofSheet: id) == .panel {
+        if offer.after == .stay, isShown, place(ofSheet: id) == .panel {
             leavesAttachment = true
             sheets[id]?.take(subject: value)
             presentSheet(of: id)
             return
         }
         leaveAttachment()
-        if offer.keepsPanel {
+        if offer.after == .stay {
             sheets[id]?.take(subject: value)
             presentSheet(of: id) { showPanel() }
             return

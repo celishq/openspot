@@ -84,8 +84,8 @@ extension Manifest {
             offers == [Self.attachments]
         }
 
-        public var closes: Bool {
-            close != false
+        public var after: AfterPress {
+            AfterPress(close: close)
         }
     }
 }

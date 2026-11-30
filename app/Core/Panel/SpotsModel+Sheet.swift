@@ -386,7 +386,7 @@ extension SpotsModel {
                     toggleRecording(id: item.run)
                     return
                 }
-                if action != nil || (entry.spot.pick == .close && !item.staysOnPick && !entry.spot.takesHandlers) {
+                if action != nil || (entry.spot.pick == .close && item.after == .close && !entry.spot.takesHandlers) {
                     closingPick = (item, entry)
                     if isShown {
                         host.dismiss()
@@ -395,7 +395,7 @@ extension SpotsModel {
                     }
                 }
             }
-            let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && !item.staysOnPick
+            let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && item.after == .close
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {

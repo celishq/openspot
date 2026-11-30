@@ -82,7 +82,7 @@ extension SpotsModel {
 
     public func pressPart(_ part: SpotPart) {
         openSheet?.press(part)
-        if part.closes, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
+        if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
@@ -160,7 +160,7 @@ extension SpotsModel {
         afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
-    func hidePanel(after: CommandAction.After) {
+    func hidePanel(after: AfterPress) {
         if after == .close, isShown { host.dismiss() }
     }
 

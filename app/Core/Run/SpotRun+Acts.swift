@@ -22,7 +22,7 @@ extension SpotRun {
         if let running = running(key) { return pressAgain(running) }
         guard let generation = panel?.advance() else { return }
         editing = nil
-        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.closes, waits: spot.takesHandlers)
+        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
     }
 
     public var isCardRunning: Bool {

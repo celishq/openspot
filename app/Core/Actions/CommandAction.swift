@@ -4,11 +4,6 @@ public struct CommandAction: Equatable, Sendable {
         case spot
     }
 
-    public enum After: String, Sendable {
-        case close
-        case stay
-    }
-
     public enum Kind: Equatable, Sendable {
         case frame(String)
         case command(String)
@@ -50,7 +45,7 @@ public struct CommandAction: Equatable, Sendable {
     public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
 
     public static func command(_ offer: Manifest.Action) -> CommandAction {
-        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.closes ? .close : .stay, confirm: offer.confirm)
+        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.after, confirm: offer.confirm)
     }
 
     public static func word(_ name: String, shown word: String? = nil) -> CommandAction {
@@ -73,7 +68,7 @@ public struct CommandAction: Equatable, Sendable {
     public let title: String
     public let key: ActionKey?
     public let scope: Scope
-    public let after: After
+    public let after: AfterPress
     public let confirm: String?
     public let placeholder: String?
 
@@ -82,7 +77,7 @@ public struct CommandAction: Equatable, Sendable {
         title: String,
         key: ActionKey? = nil,
         scope: Scope = .item,
-        after: After = .stay,
+        after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil
     ) {
@@ -94,7 +89,7 @@ public struct CommandAction: Equatable, Sendable {
         title: String,
         key: ActionKey? = nil,
         scope: Scope = .item,
-        after: After = .stay,
+        after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil
     ) {
@@ -141,7 +136,7 @@ public struct CommandAction: Equatable, Sendable {
             title: title,
             key: key,
             scope: scope,
-            after: block.flag("close") == false ? .stay : .close,
+            after: AfterPress(close: block.flag("close")),
             confirm: block.value("confirm"),
             placeholder: block.value("placeholder")
         )
