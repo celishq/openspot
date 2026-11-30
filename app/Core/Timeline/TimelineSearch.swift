@@ -61,7 +61,7 @@ struct TimelineSearch: Sendable {
 
     private static func span(_ value: String) throws(Fault) -> DateInterval {
         guard let span = TimelineSpan(text: value)?.interval else {
-            throw Fault(message: "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
+            throw Fault(message: "on: takes a day, a part of a day or a week, such as 2026-11-26, 2026-11-26-morning or 2026-W48.")
         }
         return span
     }

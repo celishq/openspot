@@ -2,15 +2,13 @@ import Foundation
 
 struct TimelineSpan: Hashable, Sendable {
     enum Size: Hashable, Sendable {
-        case hour
         case part
         case day
         case week
 
         var unit: Calendar.Component {
             switch self {
-            case .hour, .part: .hour
-            case .day: .day
+            case .part, .day: .day
             case .week: .weekOfYear
             }
         }
@@ -72,15 +70,10 @@ struct TimelineSpan: Hashable, Sendable {
             self.init(size: .part, holding: day.start.addingTimeInterval(TimeInterval(part.hour * 3_600)))
             return
         }
-        let parts = text.split(separator: "T", omittingEmptySubsequences: false)
-        guard parts.count <= 2, numbers.count == 3 else { return nil }
-        let date = parts[0].split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
-        guard date.count == 3, let year = date[0], let month = date[1], let day = date[2] else { return nil }
-        let hour = parts.count == 2 ? Int(parts[1]) : 0
-        guard let hour, (0..<24).contains(hour), (1...12).contains(month), (1...31).contains(day) else { return nil }
-        let components = DateComponents(year: year, month: month, day: day, hour: hour)
-        guard let start = calendar.date(from: components), calendar.component(.day, from: start) == day else { return nil }
-        self.init(size: parts.count == 2 ? .hour : .day, holding: start)
+        let date = numbers.map { Int($0) }
+        guard date.count == 3, let year = date[0], let month = date[1], let day = date[2], (1...12).contains(month), (1...31).contains(day) else { return nil }
+        guard let start = calendar.date(from: DateComponents(year: year, month: month, day: day)), calendar.component(.day, from: start) == day else { return nil }
+        self.init(size: .day, holding: start)
     }
 
     var interval: DateInterval? {
@@ -99,7 +92,6 @@ struct TimelineSpan: Hashable, Sendable {
         let two = { (number: Int?) in String(format: "%02d", number ?? 0) }
         let day = "\(parts.year ?? 0)-\(two(parts.month))-\(two(parts.day))"
         return switch size {
-        case .hour: "\(day)T\(two(parts.hour))"
         case .part: "\(day)-\(part.rawValue)"
         case .day: day
         case .week: "\(parts.yearForWeekOfYear ?? 0)-W\(two(parts.weekOfYear))"

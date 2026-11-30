@@ -373,7 +373,7 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(pinned.first?.values("tag"), ["work", "pinned"])
     }
 
-    func testOnKeepsTheEntriesOfOneHourDayOrWeekOfTheMacsCalendar() throws {
+    func testOnKeepsTheEntriesOfOneDayPartOfADayOrWeekOfTheMacsCalendar() throws {
         let timeline = Timeline(folder: store)
         let calendar = Calendar(identifier: .iso8601)
         let day = calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: 26, hour: 0))!
@@ -382,13 +382,15 @@ final class TimelineTests: PanelCase {
             _ = try timeline.add(Timeline.Draft(kind: .text, values: [title]), of: "notes", at: day.addingTimeInterval(hours * 3_600))
         }
 
-        let found = try ["on:2026-11-26", "on:2026-11-26T14", "on:2026-W48", "on:2026-W47"].map { word in
+        let found = try ["on:2026-11-26", "on:2026-11-26-afternoon", "on:2026-W48", "on:2026-W47"].map { word in
             try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
         }
 
-        XCTAssertEqual(found, [["three", "two"], ["two"], ["three", "two", "before"], ["last week"]])
-        XCTAssertThrowsError(try TimelineSearch(text: "on:soon ").query(from: Timeline.Query(), at: now)) { error in
-            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
+        XCTAssertEqual(found, [["three", "two"], ["three", "two"], ["three", "two", "before"], ["last week"]])
+        for word in ["on:soon ", "on:2026-11-26T14 "] {
+            XCTAssertThrowsError(try TimelineSearch(text: word).query(from: Timeline.Query(), at: now)) { error in
+                XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "on: takes a day, a part of a day or a week, such as 2026-11-26, 2026-11-26-morning or 2026-W48.")
+            }
         }
     }
 

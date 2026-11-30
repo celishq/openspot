@@ -209,7 +209,7 @@ entry by its words, the best match first inside each day.
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
 | `is:session`                 | Your sessions, which no other words list. It is the same as `tag:session`. |
 | `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
-| `on:2026-11-26`              | The entries of a day, a part of it, such as `2026-11-26-morning`, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
+| `on:2026-11-26`              | The entries of a day, a part of it, such as `2026-11-26-morning`, or a week, such as `2026-W48`. |
 
 A word works as you type it. `spot:cli` already keeps Clipboard, and `is:s` your sessions. A word that can't be right
 yet, such as `since:2`, keeps everything until you finish it. While you type a word such as `spot:`, the Timeline lists
