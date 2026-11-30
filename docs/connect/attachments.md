@@ -41,13 +41,20 @@ title of the tab.
 ## How it takes it
 
 An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
-or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional. The row shows the action's title, with your spot's title
+or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
+
+[`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for a picture.
+
+The row shows the action's title, with your spot's title
 under it. When people pick it, Openspot runs the action with the value and the chip's title on stdin:
 
 ```ini
 input.url=https://example.com/a
 input.title=Example
 ```
+
+The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts. A row of the panel's search
+works the same, and Tab on it hands its value. `⌘K` on the chip lists every action that takes its value.
 
 `input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
 the action sends goes to the app in front.

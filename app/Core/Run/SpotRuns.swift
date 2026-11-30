@@ -15,7 +15,7 @@ public final class SpotRuns {
     public var dragged = FileKinds() {
         didSet {
             guard dragged != oldValue else { return }
-            let takers = dragged.paths.isEmpty ? [] : Set(sheets.filter { $0.value.spot.takes(AttachmentValue(files: dragged)) }.keys)
+            let takers = dragged.paths.isEmpty ? [] : Set(sheets.filter { $0.value.spot.takes(Subject(files: dragged)) }.keys)
             if takers != dragTakers { dragTakers = takers }
         }
     }
@@ -360,12 +360,13 @@ public final class SpotRuns {
         if let log { log.add(frame, to: &frames) } else if onCall != nil { frames.append(frame) }
     }
 
-    var recordsCalls: Bool {
-        log != nil || onCall != nil
+    func records(_ spot: Spot) -> Bool {
+        (log != nil || onCall != nil) && !spot.reachesAccountKey
     }
 
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) {
-        guard !spot.reachesAccountKey else { return }
+    @discardableResult
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+        guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,
             arguments: [handler],
@@ -377,8 +378,8 @@ public final class SpotRuns {
             seconds: Date().timeIntervalSince(begin)
         )
         onCall?(record)
-        guard let log, !Self.isQuiet(event, end) else { return }
-        log.write(record)
+        if let log, !Self.isQuiet(event, end) { log.write(record) }
+        return record
     }
 
     func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {

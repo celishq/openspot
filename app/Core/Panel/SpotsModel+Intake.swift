@@ -5,7 +5,7 @@ extension SpotsModel {
     public func acceptsDrop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
         let isOpenToDrops = place == .panel ? openSheetID == nil : runs.floating.contains(id)
         guard isOpenToDrops, !paths.isEmpty, runs.dragged.paths == paths, let spot = sheets[id]?.spot else { return false }
-        return spot.takes(AttachmentValue(files: runs.dragged))
+        return spot.takes(Subject(files: runs.dragged))
     }
 
     private func read(_ paths: [String]) {
@@ -72,7 +72,7 @@ extension SpotsModel {
     }
 
     public func drop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
-        guard acceptsDrop(paths, on: id, in: place), sheets[id]?.drop(AttachmentValue(files: runs.dragged)) == true else { return false }
+        guard acceptsDrop(paths, on: id, in: place), sheets[id]?.drop(Subject(files: runs.dragged)) == true else { return false }
         guard place == .panel else { return true }
         endDrag()
         settleGive(on: id)

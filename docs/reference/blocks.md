@@ -35,8 +35,10 @@ A value that comes from data, such as a file name, must not add a line. Print it
 
 `show` has 10 seconds to print its first block, or Openspot stops it. Other runs have no limit.
 
-A run fails when it prints `error=` or exits with a code other than 0. People see the `error` message, or else the last
-line your script wrote to stderr. When `show` prints nothing, the sheet says Nothing here yet.
+A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
+stderr. People see the `error` message, or else the last line your script wrote to stderr. When `show` prints nothing
+and writes nothing to stderr, the sheet says Nothing here yet. The Timeline keeps each failure with the whole run, under
+`spot:<id>` and `tag:failure`.
 
 A program your script starts reads the script's stdin. Close it with `</dev/null`, as in `curl "$url" </dev/null`.
 
@@ -121,6 +123,9 @@ of the sheet's list, selected, so Return runs it.
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. |
+| `type`          | What the value is: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder` or `spot`. Without it, Openspot works it out from the value. |
+| `text.file`     | A file that holds the whole `text`, when the row shows only its start. Tab hands the whole text. |
+| `app`           | The bundle ID of the app the value came from. Tab hands it with the value. |
 | `close`         | `false` keeps the panel open after a press.                               |
 | `shake`         | `true` lets a shake be the key the row records.                           |
 | `open.title`    | The words of Return on this row.                                          |

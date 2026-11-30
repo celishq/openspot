@@ -1,22 +1,24 @@
 import Foundation
 
-struct ChipAction: Equatable, Sendable {
+struct HandOff: Equatable, Sendable {
     let name: String
-    let kind: AttachmentValue.Kind
     let title: String
     let detail: String?
     let icon: String?
     let confirm: String?
     let keepsPanel: Bool
     private let input: Manifest.Parameter
+    private let types: [Subject.ContentType]
     private let takesTitle: Bool
     private let drop: DropKinds?
 
-    init?(_ action: Manifest.Action, of spot: String, takes kind: AttachmentValue.Kind) {
+    init?(_ action: Manifest.Action, of spot: String) {
         let required = action.inputs.filter(\.isRequired)
-        guard let title = action.title, required.count == 1, let input = required.first, Self.type(input.type, takes: kind) else { return nil }
+        guard let title = action.title, required.count == 1, let input = required.first else { return nil }
+        let types = (action.takes ?? Self.types(of: input.type)).filter { Self.type(input.type, takes: $0.kind) }
+        guard !types.isEmpty else { return nil }
+        self.types = types
         name = action.id
-        self.kind = kind
         self.title = title
         detail = spot
         icon = action.icon
@@ -30,13 +32,13 @@ struct ChipAction: Equatable, Sendable {
     init?(drop kinds: DropKinds, title: String, detail: String?) {
         guard kinds.takesAny, let input = ScriptEntry.drop.inputs.first else { return nil }
         name = ScriptEntry.drop.name
-        kind = .file
         self.title = title
         self.detail = detail
         icon = nil
         confirm = nil
         keepsPanel = false
         self.input = input
+        types = [.file]
         takesTitle = false
         drop = kinds
     }
@@ -49,12 +51,12 @@ struct ChipAction: Equatable, Sendable {
         input.pattern != nil
     }
 
-    func fits(_ value: AttachmentValue) -> Bool {
-        guard value.kind == kind else { return false }
+    func fits(_ value: Subject) -> Bool {
+        guard types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
-    func message(for value: AttachmentValue) -> Message {
+    func message(for value: Subject) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
         let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
@@ -62,7 +64,16 @@ struct ChipAction: Equatable, Sendable {
 
     private static let title = "title"
 
-    private static func type(_ type: ValueType, takes kind: AttachmentValue.Kind) -> Bool {
+    private static func types(of type: ValueType) -> [Subject.ContentType] {
+        switch type.kind {
+        case .url: [.link]
+        case .text: [.text]
+        case .file: [.file]
+        default: Subject.ContentType.allCases
+        }
+    }
+
+    private static func type(_ type: ValueType, takes kind: Subject.Kind) -> Bool {
         if type.kind == .attachment { return !type.isList }
         return switch kind {
         case .url: type == ValueType(.url)

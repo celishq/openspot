@@ -8,7 +8,7 @@ enum StoreCall: NounCall {
     case add(String)
     case remove(String)
     case folders(PrintForm)
-    case open(String?, search: String?)
+    case open(String?, search: String?, file: String? = nil)
 
     static let noun = CommandNoun("store", group: .build, verbs: [
         CommandVerb("list", "[--json]", "Prints each spot of the store, and whether you have it. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the store")) { words in
@@ -32,9 +32,9 @@ enum StoreCall: NounCall {
         CommandVerb("folders", "[--json]", "Prints the built-in store Openspot, then each store that store add added, with its name and whether its folder is found. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the stores")) { words in
             words.form.map(Self.folders)
         },
-        CommandVerb("open", "[<id>] [--search <text>]", "Opens the Store, at the page of a spot when given its id, or with the words of --search in its search.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
-            guard let fit = words.fit, fit.rest.count <= 1 else { return nil }
-            return Self.open(fit.rest.first, search: fit.value("--search"))
+        CommandVerb("open", "[<id>] [--search <text>] [--file <spot folder>]", "Opens the Store, at the page of a spot when given its id, with the words of --search in its search, or at the review of the spot folder of --file, which it can install.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
+            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
+            return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },
     ])
 
@@ -48,7 +48,7 @@ enum StoreCall: NounCall {
         case .add(let path): calls.add(path)
         case .remove(let path): calls.remove(path)
         case .folders(let form): calls.folders(form)
-        case .open(let id, let search): calls.open(id, search: search)
+        case .open(let id, let search, let file): calls.open(id, search: search, file: file)
         }
     }
 }

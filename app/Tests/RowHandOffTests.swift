@@ -19,7 +19,7 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, AttachmentValue(url: "https://a.com", title: "A page"))
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(url: "https://a.com", title: "A page"))
         XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
 
         model.runSelected()
@@ -35,7 +35,7 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, AttachmentValue(text: "two\nlines", title: "Note"))
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(text: "two\nlines", title: "Note"))
     }
 
     func testTabOnARowWithNoValueDoesNothingToTheSheet() async throws {
@@ -56,5 +56,102 @@ final class RowHandOffTests: AttachmentCase {
 
         XCTAssertEqual(model.openSheetID, "history")
         XCTAssertFalse(model.attachments.isOn)
+    }
+    func testTabOnARowOfAPictureHandsAnImageWithTheAppItCameFrom() async throws {
+        try taker(takes: "'png'")
+        try await openHistory("item=a\\ntitle=Shot\\nfile=/x/Shot.png\\napp=com.figma.Desktop\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .image)
+        XCTAssertEqual(model.attachments.selectedChip?.value?.app, "com.figma.Desktop")
+    }
+
+    func testARowsDeclaredTypeWinsOverWhatItsValueLooksLike() async throws {
+        try taker(takes: "'text'")
+        try await openHistory("item=a\\ntitle=Code\\ntype=text\\ntext=#ff8800\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .text)
+    }
+
+    func testTabOnARowWhoseTextIsCutHandsTheWholeTextOfItsFile() async throws {
+        let whole = path("whole.txt")
+        try "the start and the rest".write(toFile: whole, atomically: true, encoding: .utf8)
+        try taker(takes: "'text'")
+        try await openHistory("item=a\\ntitle=Long\\ntext=the start\\ntext.file=\(whole)\\n")
+
+        XCTAssertTrue(model.handleKey(tab))
+        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        model.runSelected()
+
+        try await wait("the hand-off") { self.log("keep-drops").count == 2 }
+        XCTAssertEqual(log("keep-drops").first, "input.text=the start and the rest")
+    }
+    private func menuOnTheRow() throws -> [String] {
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openMenu(on: SpotsModel.Target(entry: entry, item: model.openItems?.selectedItem))
+        return model.menu?.shown.map(\.title) ?? []
+    }
+
+    func testCommandKOnARowListsTheActionsThatTakeItsTypeAfterItsOwnActs() async throws {
+        try taker(takes: "'url'")
+        try taker("words", takes: "'text'")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+
+        let titles = try menuOnTheRow()
+
+        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+        XCTAssertFalse(titles.contains("words"))
+    }
+
+    func testAnActionOfTheMenuOnARowHandsItTheRowsValue() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+        _ = try menuOnTheRow()
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "keep" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the hand-off") { self.log("keep-drops").count == 2 }
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
+    }
+
+    func testCommandKOnARowNoSpotTakesListsNoActionOfAnotherSpot() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\\ntitle=Note\\ntext=words\\n")
+
+        XCTAssertFalse(try menuOnTheRow().contains("keep"))
+    }
+    private func searchLinks() async throws {
+        try taker(takes: "'url'")
+        try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")
+        await open()
+        model.query = "apple"
+        try await wait("the row") { self.model.visible.contains { $0.id == "links\na" } }
+        model.selected = model.visible.firstIndex { $0.id == "links\na" } ?? 0
+    }
+
+    func testTabOnASearchRowHandsItsValueAndEmptiesTheField() async throws {
+        try await searchLinks()
+
+        XCTAssertTrue(model.handleKey(tab))
+
+        try await wait("the row's value") { self.model.attachments.isOn }
+        XCTAssertEqual(model.attachments.selectedChip?.value?.payload, .url("https://apple.com"))
+        XCTAssertEqual(model.query, "")
+        XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
+    }
+
+    func testCommandKOnASearchRowListsTheActionsThatTakeItsValue() async throws {
+        try await searchLinks()
+        let entry = try XCTUnwrap(model.target)
+
+        model.openMenu(on: entry)
+
+        XCTAssertEqual(model.menu?.shown.last?.title, "keep")
     }
 }

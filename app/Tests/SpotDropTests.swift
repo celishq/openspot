@@ -222,17 +222,17 @@ final class SpotDropTests: XCTestCase {
     func testAStarTakesFilesAndNoUrlOrText() {
         let card = command(drop: ["*"])
 
-        XCTAssertFalse(card.takes(AttachmentValue(url: "https://example.com")))
-        XCTAssertFalse(card.takes(AttachmentValue(text: "hola")))
-        XCTAssertTrue(card.takes(AttachmentValue(files: FileKinds.Disk().read([file("a.mov")]))))
+        XCTAssertFalse(card.takes(Subject(url: "https://example.com")))
+        XCTAssertFalse(card.takes(Subject(text: "hola")))
+        XCTAssertTrue(card.takes(Subject(files: FileKinds.Disk().read([file("a.mov")]))))
     }
 
     func testFilesAreTakenByTheirExtensionsAsADragIs() {
         let card = command(drop: ["mov"])
 
-        XCTAssertTrue(card.takes(AttachmentValue(files: FileKinds.Disk().read([file("a.mov")]))))
-        XCTAssertFalse(card.takes(AttachmentValue(files: FileKinds.Disk().read([file("a.txt")]))))
-        XCTAssertFalse(card.takes(AttachmentValue(url: "https://example.com")))
+        XCTAssertTrue(card.takes(Subject(files: FileKinds.Disk().read([file("a.mov")]))))
+        XCTAssertFalse(card.takes(Subject(files: FileKinds.Disk().read([file("a.txt")]))))
+        XCTAssertFalse(card.takes(Subject(url: "https://example.com")))
     }
 
     func testADropThatTheCardDoesNotTakeRunsNothing() async throws {
@@ -545,5 +545,13 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file]))
 
         try await wait("the read after the call") { self.log() == ["drop \(file)", "show"] }
+    }
+
+    func testADropListTakesTheNameOfATypeForEachOfItsEndings() {
+        let kinds = DropKinds(["image", "svg"])
+
+        XCTAssertTrue(kinds.takes(path: "/a/shot.heic", kind: .file))
+        XCTAssertTrue(kinds.takes(path: "/a/logo.svg", kind: .file))
+        XCTAssertFalse(kinds.takes(path: "/a/clip.mov", kind: .file))
     }
 }

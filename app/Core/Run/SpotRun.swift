@@ -17,7 +17,7 @@ public final class SpotRun {
         case refused(String?)
         case done
         case form(ItemForm)
-        case attachment(AttachmentValue)
+        case attachment(Subject)
         case attachmentFailed(Failure)
     }
 
@@ -238,7 +238,7 @@ public final class SpotRun {
     @ObservationIgnored var isHeld = false
     @ObservationIgnored var heldRoute: String?
     @ObservationIgnored var heldFor: String?
-    @ObservationIgnored var subject: AttachmentValue?
+    @ObservationIgnored var subject: Subject?
     var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.detail != oldValue.first?.detail { settle() } }

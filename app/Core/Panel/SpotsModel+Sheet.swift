@@ -336,7 +336,7 @@ extension SpotsModel {
             let query = openItems?.query ?? ""
             guard let typed = try? entry.spot.action(action.callName), let input = typed.textInput else { return }
             guard typed.lacksInput else { return call(action, of: entry, query) }
-            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: (entry, nil), prefill: "")
+            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: Target(entry: entry, item: nil), prefill: "")
         }
     }
 
@@ -365,7 +365,7 @@ extension SpotsModel {
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
         asOnePress {
             if action == nil, item.isNewRow, let new = entry.spot.newAction {
-                return run(new, on: (entry, nil), in: place)
+                return run(new, on: Target(entry: entry, item: nil), in: place)
             }
             if action == nil, case .session(let session)? = item.move {
                 Task { await openSession(session) }
@@ -396,7 +396,7 @@ extension SpotsModel {
             }
             let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && !item.staysOnPick
             if let action {
-                perform(action, on: (entry, item))
+                perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
                 sheet.pick(item, closes: closes) { [weak self] answer in
@@ -409,8 +409,8 @@ extension SpotsModel {
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
-                    case .float: showInPanel(form, of: press, on: (entry, item))
-                    case .panel: if isShown { show(.form(form), of: press, on: (entry, item), prefill: "") }
+                    case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))
+                    case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: "") }
                     }
                 }
             } else {

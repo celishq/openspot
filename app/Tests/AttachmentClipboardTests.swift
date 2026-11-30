@@ -57,7 +57,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await openCopy()
 
         try await wait("the value of the copy") { self.chips.first?.value != nil }
-        XCTAssertEqual(chips.first?.value, AttachmentValue(url: "https://example.com/a"))
+        XCTAssertEqual(chips.first?.value, Subject(url: "https://example.com/a"))
     }
 
     func testCopiedFilesGiveAFileChip() async throws {

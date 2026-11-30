@@ -206,6 +206,7 @@ entry by its words, the best match first inside each day.
 | `since:2h`                   | The entries of the age, such as `30m`, `2h` or `7d`, or today.  |
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
 | `is:session`, `is:entry`     | Your sessions, or the entries that spots kept.                  |
+| `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
 | `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
 | Key        | Does                                                                  |
@@ -221,7 +222,11 @@ entry by its words, the best match first inside each day.
   `#ff3b30`, a square of itself.
 - Timeline's Settings set Keep for, and Show in search, which adds the three newest entries that hold your words under
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
-- Tab on an entry hands it to a spot that takes it, such as Translate for a text.
+- Tab on an entry hands it to a spot that takes it, such as Translate for a text. Its `⌘K` menu lists the same spots after
+  Copy, Paste and Forget.
+- When a spot fails, the Timeline keeps the failure: its stdin, stdout, stderr and exit code. Failures show only under
+  `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry. Click the warning sign
+  on a card, or its failure message, to see them. `⌘K` on one copies a prompt for AI to fix the spot, or edits it.
 - The Timeline also lists your sessions, each with a back arrow in the corner of its icon. Return on one opens it again as it was, with its pages and its text, and
   `⇧⌘[` goes back from there. A session of the same page moves up instead of showing twice.
 - Turn off Keep history in the Settings of Clipboard to keep no copy.

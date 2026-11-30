@@ -6,8 +6,11 @@ final class Timeline: Sendable {
     static let byteLimit: Int64 = 2 << 30
     static let entryLimit: Int64 = 25 << 20
     static let heldText = 16 << 10
+    static let rowText = 2000
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
+    static let failureTag = "failure"
+    static let hiddenTags: Set = [failureTag]
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -15,7 +18,7 @@ final class Timeline: Sendable {
     }()
 
     struct Draft: Equatable, Sendable {
-        let kind: AttachmentValue.Kind
+        let kind: Subject.Kind
         let values: [String]
         var title: String?
         var app: String?
@@ -25,8 +28,9 @@ final class Timeline: Sendable {
         var at: Date?
         var peek: [TextBlock]
         var session: SessionPlace?
+        var tags: [String]
 
-        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
+        init(kind: Subject.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
             self.kind = kind
             self.values = values
             self.title = title
@@ -36,6 +40,7 @@ final class Timeline: Sendable {
             self.key = key
             self.at = at
             self.peek = peek
+            self.tags = tags
         }
     }
 
@@ -48,6 +53,8 @@ final class Timeline: Sendable {
         var order: Order?
         var isSession: Bool?
         var span: DateInterval?
+        var tags: Set<String> = []
+        var untags: Set<String> = []
 
         var folds: Bool {
             text == nil && order == nil && span == nil
@@ -79,6 +86,7 @@ final class Timeline: Sendable {
     private let folder: URL
     private let byteLimit: Int64
     private let kept = Mutex(Kept())
+    private let writes = DispatchQueue(label: "openspot.timeline")
 
     init(folder: URL, byteLimit: Int64 = Timeline.byteLimit) {
         self.folder = folder
@@ -152,6 +160,12 @@ final class Timeline: Sendable {
         }
     }
 
+    func add(_ draft: Draft, of spot: String, at now: Date, then done: @escaping @Sendable (TimelineEntry) -> Void) {
+        writes.async { [self] in
+            if let entry = try? add(draft, of: spot, at: now) { done(entry) }
+        }
+    }
+
     func list(_ query: Query, at now: Date) -> [TimelineEntry]? {
         kept.withLock { kept in
             read(&kept)
@@ -162,6 +176,9 @@ final class Timeline: Sendable {
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
                     && query.isSession.map { $0 == (entry.session != nil) } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
+                    && query.tags.isSubset(of: entry.tags ?? [])
+                    && query.untags.isDisjoint(with: entry.tags ?? [])
+                    && (query.about == entry.spot || Self.hiddenTags.intersection(entry.tags ?? []).isSubset(of: query.tags))
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
@@ -254,15 +271,13 @@ final class Timeline: Sendable {
         case .text, .url:
             let text = draft.values.first ?? ""
             bytes = Int64(text.utf8.count)
-            if text.utf8.count > Self.heldText {
+            if text.utf8.count > Self.rowText {
                 let file = place.appendingPathComponent("text.txt")
                 try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
                 try Data(text.utf8).write(to: file, options: .atomic)
                 textFile = file.path
-                value = String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self)
-            } else {
-                value = text
             }
+            value = text.utf8.count > Self.heldText ? String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self) : text
         case .file:
             for path in draft.values {
                 let file = keep(path, in: place)
@@ -281,7 +296,7 @@ final class Timeline: Sendable {
         }
         return TimelineEntry(
             id: id, spot: spot, at: at, kind: draft.kind, value: value, textFile: textFile, files: files, title: draft.title ?? Self.title(of: draft),
-            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil
+            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil, tags: draft.tags.isEmpty ? nil : draft.tags
         )
     }
 

@@ -125,7 +125,9 @@ show() {
 input=$(value input.input; printf x)
 input=${input%x}
 typed=$(value text)
-[ -z "$typed" ] || input=$typed
+if [ -n "$typed" ] && { [ "$1" = command ] || ! openspot_has input.input; }; then
+  input=$typed
+fi
 source=$(value input.source)
 target=$(value input.target)
 [ -n "$source" ] || source=$(field source "$(cat "$saved" 2>/dev/null)")

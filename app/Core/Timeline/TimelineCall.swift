@@ -10,20 +10,20 @@ enum TimelineCall: NounCall {
     case pause(String)
     case resume
 
-    private static let keys = AttachmentValue.Kind.allCases.map(\.rawValue) + notes
-    private static let notes = ["title", "detail", "app", "icon", "key", "at"]
+    private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
+    private static let notes = ["title", "detail", "app", "icon", "key", "at", "tag"]
     private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age]"
     private static let each = 8
 
     static let noun = CommandNoun("timeline", group: .build, verbs: [
         CommandVerb(
             "add", "[input...]",
-            "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, and `at=`, an ISO 8601 time. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `peek=` block after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",
+            "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, `at=`, an ISO 8601 time, and `tag=` once for each tag. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `peek=` block after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",
             rule: CallRule(use: .timeline, used: "added to its timeline")
         ) { Self.add($0.rest) },
         CommandVerb(
             "list", listForm,
-            "Prints each entry of the calling spot's timeline, newest first, as an item with `spot`, `at`, its `kind` and its value. --spot names another spot's timeline and --all prints every timeline, which need `read`; --about keeps, of those, the entries of a spot and the visits that open it. --within keeps the entries of the age, such as 1d; --search the ones that hold each word, the best match first inside each day, where the words spot:<id>, since:<age> or since:today, and sort:newest or sort:oldest stand for --about, --within and --order, is:session or is:entry keeps the sessions or the other entries, and on:<day>, on:<day>T<hour> or on:<year>-W<week> the entries of that span; --order newest or oldest lists them by time, also with --search; --after the ones after the entry of that id, for the next page; --limit the first n. --fold, when the words only pick a spot or a kind, prints the entries of the age, such as 6h, and after its last page the older ones in groups, newest first: an hour each for today, a day each for the days before it this week, and a week each before that. A group is a block `group=` with its span as `on:` takes it, `size` hour, day or week, `at` its start, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and an `icon=` line for each of its three most common icons, followed by its newest 8 entries.",
+            "Prints each entry of the calling spot's timeline, newest first, as an item with `spot`, `at`, its `kind` and its value. --spot names another spot's timeline and --all prints every timeline, which need `read`; --about keeps, of those, the entries of a spot and the visits that open it. --within keeps the entries of the age, such as 1d; --search the ones that hold each word, the best match first inside each day, where the words spot:<id>, since:<age> or since:today, and sort:newest or sort:oldest stand for --about, --within and --order, is:session or is:entry keeps the sessions or the other entries, tag:<word> the entries of that tag and -tag:<word> the others, and on:<day>, on:<day>T<hour> or on:<year>-W<week> the entries of that span; --order newest or oldest lists them by time, also with --search; --after the ones after the entry of that id, for the next page; --limit the first n. --fold, when the words only pick a spot or a kind, prints the entries of the age, such as 6h, and after its last page the older ones in groups, newest first: an hour each for today, a day each for the days before it this week, and a week each before that. A group is a block `group=` with its span as `on:` takes it, `size` hour, day or week, `at` its start, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and an `icon=` line for each of its three most common icons, followed by its newest 8 entries.",
             rule: CallRule(use: .timeline, used: "read its timeline")
         ) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
@@ -80,7 +80,7 @@ enum TimelineCall: NounCall {
                 var fields: [TextBlock.Field] = []
                 for word in words {
                     guard let split = word.firstIndex(of: "="), Self.keys.contains(String(word[..<split])) else {
-                        return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key= or at=.\n", code: 2) }
+                        return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at= or tag=.\n", code: 2) }
                     }
                     fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
                 }
@@ -197,7 +197,7 @@ enum TimelineCall: NounCall {
 
     private static func add(_ fields: [TextBlock.Field], of spot: String, to runs: SpotRuns, peek: [TextBlock] = []) -> CommandAPI.Work {
         let note = { (key: String) in fields.last { $0.key == key }?.value }
-        guard let (kind, values) = AttachmentValue.Kind.value(in: fields) else {
+        guard let (kind, values) = Subject.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "`openspot timeline add` takes one kind of value: text=, url= or file= once for each file.\n", code: 2) }
         }
         guard values.allSatisfy({ !$0.isEmpty }) else {
@@ -211,7 +211,8 @@ enum TimelineCall: NounCall {
             at = time
         }
         let isOver = peek.map(\.text).joined(separator: "\n").utf8.count > Timeline.peekLimit
-        let draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek)
+        let tags = fields.filter { $0.key == "tag" && !$0.value.isEmpty }.map(\.value)
+        let draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek, tags: tags)
         let timeline = runs.timeline
         return {
             do {

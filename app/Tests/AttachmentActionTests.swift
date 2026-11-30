@@ -190,8 +190,47 @@ final class AttachmentActionTests: AttachmentCase {
         try await wait("the action") { self.log("later-log").count == 3 }
         XCTAssertEqual(log("later-log"), ["keep", "input.url=\(pull)", "input.title=Fix"])
         let spot = try XCTUnwrap(model.sheets["later"]?.spot)
-        XCTAssertTrue(spot.chipActions.contains { $0.fits(AttachmentValue(text: "a")) })
-        XCTAssertTrue(spot.chipActions.contains { $0.fits(AttachmentValue(files: FileKinds(["/a/b.pdf"]))) })
+        XCTAssertTrue(spot.handOffs.contains { $0.fits(Subject(text: "a")) })
+        XCTAssertTrue(spot.handOffs.contains { $0.fits(Subject(files: FileKinds(["/a/b.pdf"]))) })
+    }
+
+    private func takes(_ extra: String) async throws -> Spot {
+        try actionSpot("later", title: "Later", actions: [("keep", "Keep", "offers = ['attachments']\n\(extra)")])
+        await open()
+        return try XCTUnwrap(model.sheets["later"]?.spot)
+    }
+
+    private func image(_ name: String = "/a/shot.png") -> Subject {
+        Subject(files: FileKinds([name]))
+    }
+
+    func testAnActionThatTakesImagesFitsOnlyAnImage() async throws {
+        let spot = try await takes("takes = ['image']\ninputs.value = { type = 'attachment', required = true }")
+
+        XCTAssertTrue(spot.offers(image()))
+        XCTAssertFalse(spot.offers(image("/a/notes.pdf")))
+        XCTAssertFalse(spot.offers(Subject(text: "words")))
+    }
+
+    func testAFileInputTakesEveryFileTypeAndATakesNarrowsIt() async throws {
+        let any = try await takes("inputs.file = { type = 'file', required = true }")
+        XCTAssertTrue(any.offers(image()))
+        XCTAssertTrue(any.offers(Subject(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+
+        let spots = try await takes("takes = ['spot']\ninputs.file = { type = 'file', required = true }")
+        XCTAssertFalse(spots.offers(image()))
+        XCTAssertTrue(spots.offers(Subject(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+    }
+
+    func testATextInputTakesNoLinkAndNoColourUnlessItSaysSo() async throws {
+        let text = try await takes("inputs.text = { type = 'text', required = true }")
+        XCTAssertTrue(text.offers(Subject(text: "words")))
+        XCTAssertFalse(text.offers(Subject(text: "#ff8800")))
+        XCTAssertFalse(text.offers(Subject(url: pull)))
+
+        let colors = try await takes("takes = ['color']\ninputs.text = { type = 'text', required = true }")
+        XCTAssertTrue(colors.offers(Subject(text: "#ff8800")))
+        XCTAssertFalse(colors.offers(Subject(text: "words")))
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
@@ -260,7 +299,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
-        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   ⌘K Actions   Esc Leave")
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("review-log"), [])
 
@@ -308,14 +347,27 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testCommandKOnAnActionRowOpensNoMenu() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
+    func testCommandKOnAChipListsEveryActionThatTakesItsValueAndNoActOfItsSource() async throws {
+        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url()), ("pin", "Pin page", url()), ("note", "Note", "inputs.text = { type = 'text', required = true }")])
         try await openPull()
+        XCTAssertTrue(model.attachmentHint?.contains("⌘K Actions") == true)
 
-        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
-        XCTAssertNil(model.menu)
+        XCTAssertEqual(Set(model.menu?.shown.map(\.title) ?? []), ["Save page", "Pin page"])
         XCTAssertTrue(model.attachments.isOn)
+    }
+
+    func testAnActionOfTheMenuOnAChipRunsWithTheChipsValue() async throws {
+        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url(more: "inputs.title = 'text'"))])
+        try await openPull()
+        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Save page" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the action") { self.log("pages-log").count == 3 }
+        XCTAssertEqual(log("pages-log"), ["save", "input.url=\(pull)", "input.title=Fix"])
     }
 
     func testAReopenShowsTheGridAndNoActionRows() async throws {

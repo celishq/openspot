@@ -150,7 +150,7 @@ final class SpotVerbTests: XCTestCase {
         model.isShown = true
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
-        return (entry, nil)
+        return SpotsModel.Target(entry: entry, item: nil)
     }
 
     func testTheMenuOfASpotOfThePersonOffersEachActWithItsKey() async throws {

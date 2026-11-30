@@ -36,7 +36,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     @discardableResult
-    private func add(_ kind: AttachmentValue.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
+    private func add(_ kind: Subject.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
         try XCTUnwrap(try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], title: title), of: "clipboard", at: at)).id
     }
 
@@ -162,7 +162,7 @@ final class TimelineSpotTests: BuiltInCase {
 
     func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
         let safari = "/Applications/Safari.app"
-        for (at, kind, value) in [(0.0, AttachmentValue.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
+        for (at, kind, value) in [(0.0, Subject.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
             try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
         }
 
@@ -307,8 +307,8 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testReturnCopiesAnEntryOfEachKind() async throws {
-        try await timeline.perform("press", input: "input.item=a\ninput.item.kind=text\ninput.item.text=two\\nlines\n", timeout: 60)
-        try await timeline.perform("press", input: "input.item=c\ninput.item.kind=file\ninput.item.file=/tmp/kept.txt\n", timeout: 60)
+        try await timeline.perform("press", input: "input.item=a\ninput.item.type=text\ninput.item.text=two\\nlines\n", timeout: 60)
+        try await timeline.perform("press", input: "input.item=c\ninput.item.type=file\ninput.item.file=/tmp/kept.txt\n", timeout: 60)
         try await timeline.perform("press", input: "input.item=empty\n", timeout: 60)
 
         XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied.", "clipboard copy /tmp/kept.txt|", "toast Copied."])
@@ -465,7 +465,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["cafe 3", "cafe 2", "cafe 1"])
         XCTAssertEqual(rows.first?.subtitle?.hasPrefix("Timeline · "), true)
         XCTAssertEqual(rows.first?.subtitle?.hasSuffix(" · 2 lines"), true)
-        XCTAssertEqual(rows.first.flatMap(AttachmentValue.init(row:)), AttachmentValue(text: "cafe 3\nsecond line", title: "cafe 3"))
+        XCTAssertEqual(rows.first.flatMap(Subject.init(row:)), Subject(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
         XCTAssertEqual(rows.first?.openTitle, "Copy")
     }
 
@@ -489,7 +489,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testReturnOnARowOfTheSearchCopiesItsEntry() async throws {
-        try await finder.perform("press", input: "input.item=a\ninput.item.kind=text\n", timeout: 60)
+        try await finder.perform("press", input: "input.item=a\ninput.item.type=text\n", timeout: 60)
 
         XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied."])
     }

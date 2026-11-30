@@ -113,7 +113,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot store revert <id> [--yes]` | Moves a spot you edited to the Trash and installs the version of its store in its place. Its data stays. |
 | `openspot store add <folder or link>` | Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the repository at any depth, or only those under the folder that the link names. |
 | `openspot store remove <folder or link>` | Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got from it stay. |
-| `openspot store open [<id>] [--search <text>]` | Opens the Store, at the page of a spot when given its id, or with the words of `--search` in its search. |
+| `openspot store open [<id>] [--search <text>] [--file <spot folder>]` | Opens the Store, at the page of a spot when given its id, with the words of `--search` in its search, or at the review of the spot folder of `--file`, which it can install. |
 | `openspot store folders [--json]`                  | Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is found. |
 | `openspot playground open [file]`                  | Opens the Playground on a spot that you type or on a file.                                      |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |

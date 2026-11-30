@@ -89,8 +89,12 @@ You don't need the panel to test a spot. Run it the way Openspot does:
 openspot spot run ports show
 ```
 
-It prints what your script printed. `show` has 10 seconds to print its first block. If something's wrong,
-[Build and check a spot](build-and-check-a-spot.md) shows how to find it.
+It prints what your script printed. `show` has 10 seconds to print its first block.
+
+To see what a failure looks like, break the script on purpose: add `echo 'no lsof' >&2; exit 1` as its first line.
+The card shows a warning sign. Click it, or press `⌘Y` on the card, and the Timeline shows the failed run with its
+stderr and its exit code. `⌘K` on it copies a prompt that asks a coding agent to fix it.
+[Build and check a spot](build-and-check-a-spot.md) shows more ways to find what's wrong.
 
 ## The same idea in JavaScript
 
