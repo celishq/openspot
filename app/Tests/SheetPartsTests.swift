@@ -177,7 +177,7 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(parts[5].press, .line)
         XCTAssertEqual(parts[5].icon, .symbol("arrow.clockwise"))
         XCTAssertEqual(parts[6].press, .line)
-        XCTAssertTrue(parts[6].closes)
+        XCTAssertEqual(parts[6].after, .close)
     }
 
     func testEachKindKeepsItsDataInValue() throws {

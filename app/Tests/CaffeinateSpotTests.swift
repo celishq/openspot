@@ -542,7 +542,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
         try await wait("the end of the call") { sheet.calls.isEmpty }
         XCTAssertEqual(lidClosed(), "true")
-        XCTAssertTrue(lidRow(in: sheet)?.staysOnPick == true)
+        XCTAssertEqual(lidRow(in: sheet)?.after, .stay)
         XCTAssertTrue(running().isEmpty)
 
         try await pick("lid", in: sheet)

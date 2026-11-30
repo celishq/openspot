@@ -6,7 +6,7 @@ struct HandOff: Equatable, Sendable {
     let detail: String?
     let icon: String?
     let confirm: String?
-    let keepsPanel: Bool
+    let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Subject.ContentType]
     private let takesTitle: Bool
@@ -23,7 +23,7 @@ struct HandOff: Equatable, Sendable {
         detail = spot
         icon = action.icon
         confirm = action.confirm
-        keepsPanel = !action.closes
+        after = action.after
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
         drop = nil
@@ -36,7 +36,7 @@ struct HandOff: Equatable, Sendable {
         self.detail = detail
         icon = nil
         confirm = nil
-        keepsPanel = false
+        after = .close
         self.input = input
         types = [.file]
         takesTitle = false

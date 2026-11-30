@@ -2,6 +2,13 @@ import XCTest
 @testable import OpenspotCore
 
 final class SheetMorphTests: XCTestCase {
+    func testALeavingPartIsGoneByHalfTheSwapAndAnArrivingPartWaitsForTheContentStart() {
+        XCTAssertEqual(SheetMorph.leavingOpacity(at: 1), 1)
+        XCTAssertEqual(SheetMorph.leavingOpacity(at: 1 - MotionTokens.cardShare), 0)
+        XCTAssertEqual(SheetMorph.arrivingOpacity(at: MotionTokens.contentStart), 0)
+        XCTAssertEqual(SheetMorph.arrivingOpacity(at: 1), 1)
+    }
+
     private let morph = SheetMorph(card: CGRect(x: 165, y: 165, width: 64, height: 64), sheet: CGRect(x: 90, y: 90, width: 289, height: 430))
 
     func testTheShapeGrowsFromTheCardsSizeToTheSheetsSize() {

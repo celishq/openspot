@@ -9,7 +9,7 @@ Every spot answers the same keys, so you learn them once.
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
-| Return     | Runs the spot's one action with a title, or opens its sheet.                  |
+| Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
 | `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept and your sessions in it. Delete the word to see every spot. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link.  |

@@ -79,6 +79,39 @@ final class SnoozePanelTests: AttachmentCase {
         return ISO8601DateFormatter().string(from: calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day)!)
     }
 
+    func testShowWaitingInTheMenuOfTheSheetShowsTheWaitingPageAndKeepsThePanel() async throws {
+        await model.reload()
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
+        try await openSnooze()
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Show Waiting" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the waiting page") { self.rows.contains { $0.title == "Other" } }
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
+    func testShowWaitingInTheMenuOfTheCardOpensTheWaitingPageAndKeepsThePanel() async throws {
+        _ = try model.files.config.change {
+            $0.arrangement.arrange(["snooze"])
+            $0.arrangement.set(isOnGrid: true, of: "snooze")
+        }
+        await model.reload()
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the card of Snooze") { self.model.visible.contains { $0.id == "snooze" } }
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "snooze" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Show Waiting" }, "\(model.menu?.shown.map(\.title) ?? [])")
+
+        model.pressMenu(row: row)
+
+        try await wait("the waiting page") { self.model.openSheetID == "snooze" && self.rows.contains { $0.title == "Other" } }
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
     func testReturnOnSnoozeShowsTheFrontTabWithItsAppAboveTheNineTiles() async throws {
         try await openSnooze()
 

@@ -82,7 +82,7 @@ extension SpotsModel {
 
     public func pressPart(_ part: SpotPart) {
         openSheet?.press(part)
-        if part.closes, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
+        if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
@@ -160,7 +160,7 @@ extension SpotsModel {
         afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
-    func hidePanel(after: CommandAction.After) {
+    func hidePanel(after: AfterPress) {
         if after == .close, isShown { host.dismiss() }
     }
 
@@ -178,13 +178,11 @@ extension SpotsModel {
     func ask(_ action: CommandAction, on target: Target, prefill: String = "", whileShown: Bool = false, _ call: @escaping @MainActor () async throws -> CallAnswer?) {
         let ask = UUID()
         pendingAsk = ask
-        let shownSheet = openSheetID
         Task {
             do {
                 guard let answer = try await call(), pendingAsk == ask else { return }
                 pendingAsk = nil
                 if whileShown, !isShown, case .form = answer { return }
-                if answer.ends, let opened = openSheetID, opened != shownSheet { return }
                 show(answer, of: action, on: target, prefill: prefill)
             } catch {
                 if pendingAsk == ask { pendingAsk = nil }
@@ -206,7 +204,7 @@ extension SpotsModel {
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
             hidePanel(after: action.after)
-        case .stopped:
+        case .moved, .stopped:
             break
         }
     }

@@ -20,7 +20,7 @@ struct FloatHost: NodeHost, @MainActor Equatable {
 
     func press(_ part: SpotPart) {
         run.press(part)
-        if part.closes { model.land(run.spot.id) }
+        if part.after == .close { model.land(run.spot.id) }
     }
 
     func act(of part: SpotPart) -> ScriptCall? {

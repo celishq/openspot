@@ -74,6 +74,7 @@ struct SpotGridView: View {
                 .opacity(entry.id == openID ? MotionTokens.hiddenOpacity : 1)
                 .animation(nil) { $0.opacity(model.carry?.entry.id == entry.id ? MotionTokens.hiddenOpacity : 1) }
                 .allowsHitTesting(entry.id != openID)
+                .transition(.morphSwap)
             }
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)

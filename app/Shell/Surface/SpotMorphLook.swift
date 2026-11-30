@@ -27,3 +27,12 @@ extension View {
         modifier(SpotMorphLook(progress: offset == nil && opacity == nil ? 0 : progress, offset: offset, opacity: opacity))
     }
 }
+
+extension AnyTransition {
+    @MainActor static var morphSwap: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(active: SpotMorphLook(progress: 0, opacity: SheetMorph.arrivingOpacity), identity: SpotMorphLook(progress: 1, opacity: SheetMorph.arrivingOpacity)),
+            removal: .modifier(active: SpotMorphLook(progress: 0, opacity: SheetMorph.leavingOpacity), identity: SpotMorphLook(progress: 1, opacity: SheetMorph.leavingOpacity))
+        )
+    }
+}

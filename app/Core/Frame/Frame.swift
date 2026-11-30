@@ -13,7 +13,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var fields: [Field] = []
     public private(set) var actions: [CommandAction] = []
     public private(set) var openTitle: String?
-    public private(set) var pick = ItemPick.close
+    public private(set) var pick = AfterPress.close
     public private(set) var rows: [[String]] = []
     public private(set) var control: SpotPart?
     public private(set) var valuePart: SpotPart?
@@ -256,7 +256,7 @@ public struct Frame: Equatable, Sendable {
     private mutating func take(action id: String, _ block: TextBlock) {
         if id == ScriptEntry.press.name {
             openTitle = block.value("title")
-            pick = block.flag("close") == false ? .stay : .close
+            pick = AfterPress(close: block.flag("close"))
         } else if let action = CommandAction(id: id, block: block) {
             actions.append(action)
         } else if BlockKind.actionFaults(in: block).isEmpty {

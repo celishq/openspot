@@ -28,7 +28,7 @@ final class PanelRefusalTests: PanelCase {
     func testAPressThatFailsAtOnceShakesWhatWasPressed() async throws {
         let entry = try XCTUnwrap(model.entry("tabs"))
 
-        model.pick(SpotItem(title: "Snooze Current Tab", run: "current", staysOnPick: true), of: entry)
+        model.pick(SpotItem(title: "Snooze Current Tab", run: "current", after: .stay), of: entry)
 
         try await wait("the mark") { self.model.failure(of: "current", in: "tabs") != nil }
         try await wait("the toast") { self.host.notes == ["Ghostty is not a browser"] }
@@ -39,7 +39,7 @@ final class PanelRefusalTests: PanelCase {
     func testAPressThatFailsLateOnlyMarksWhatWasPressed() async throws {
         let entry = try XCTUnwrap(model.entry("tabs"))
 
-        model.pick(SpotItem(title: "Later", run: "slow", staysOnPick: true), of: entry)
+        model.pick(SpotItem(title: "Later", run: "slow", after: .stay), of: entry)
         try await wait("the run") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("started").path) }
         clock.advance(by: 1)
         FileManager.default.createFile(atPath: folder.appendingPathComponent("go").path, contents: nil)

@@ -56,7 +56,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(copy.key, ActionKey(name: "return", isCommand: true, isShift: true))
         let make = try XCTUnwrap(output.parts.first { $0.id == "make-0" })
         XCTAssertEqual(make.title, "Build")
-        XCTAssertFalse(make.closes)
+        XCTAssertEqual(make.after, .stay)
         XCTAssertEqual(output.tree.look(of: make.id), .strong)
         XCTAssertEqual(make.key, ActionKey(name: "return", isCommand: true))
         XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Builds", "Open spots folder"])
@@ -136,8 +136,8 @@ final class NewSpotTests: BuiltInCase {
         let inApp = try await build("app-claude")
         let here = try await build("openspot")
 
-        XCTAssertEqual(inApp?.closes, true)
-        XCTAssertEqual(here?.closes, false)
+        XCTAssertEqual(inApp?.after, .close)
+        XCTAssertEqual(here?.after, .stay)
     }
 
     func testBuildInChatGPTOpensANewCodexThreadWithThePromptAndNoFolder() async throws {

@@ -108,6 +108,7 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `title`          | text              | The words people run it by. With none, it runs only from a button, a view, a timer or another spot. |
 | `icon`           | text              | Its icon.                                              |
 | `confirm`        | text              | The words that ask people to press a second time.      |
+| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
 | `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
@@ -181,5 +182,5 @@ An event reaches your spot only while it shows, except `app.launch` and `app.upd
 
 ## The app's own keys
 
-`edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut`, `close` and `when` in an action, work only in
-Openspot's own spots, except `offers = ["attachments"]` and, with it, `close = false`; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).
+`edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut` and `when` in an action, work only in
+Openspot's own spots, except `offers = ["attachments"]`; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).
