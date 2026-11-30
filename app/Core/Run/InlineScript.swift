@@ -383,7 +383,7 @@ final class InlineScript: @unchecked Sendable {
 
     private func ask(_ arguments: [String], input: String?) -> CommandAnswer {
         guard !condition.withLock({ isOverdue }) else { return Self.late }
-        return answer(work(arguments, input: input, caller: slicing.flatMap { waiting[$0]?.caller } ?? caller, reason: nil, variables: [:]))
+        return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }))
     }
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?) -> JSValue? {
@@ -407,7 +407,7 @@ final class InlineScript: @unchecked Sendable {
         guard let context = JSContext.current() else { return nil }
         guard let held = waiting[token] else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         waiting[token]?.asks += 1
-        let work = work(arguments, input: nil, caller: held.caller, reason: held.call.reason, variables: held.call.variables)
+        let work = work(arguments, input: nil, of: held)
         var resolve: JSValue?
         let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
         let settled = Held(resolve)
@@ -422,9 +422,10 @@ final class InlineScript: @unchecked Sendable {
         return promise
     }
 
-    private func work(_ arguments: [String], input: String?, caller: SpotCaller?, reason: String?, variables: [String: String]) -> CommandAPI.Work {
-        let own = [CallWords.spotVariable: name].merging(variables) { _, new in new }
-        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: reason) else {
+    private func work(_ arguments: [String], input: String?, of held: Waiting?) -> CommandAPI.Work {
+        let caller = held?.caller ?? caller
+        let own = [CallWords.spotVariable: name].merging(held?.call.variables ?? [:]) { _, new in new }
+        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: held?.call.reason) else {
             return { CommandAnswer(errors: "openspot needs a call, such as version.\n", code: 2) }
         }
         let request = CommandRequest(arguments: arguments, folder: base["PWD"] ?? FileManager.default.currentDirectoryPath, caller: caller)
