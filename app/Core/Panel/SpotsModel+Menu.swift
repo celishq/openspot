@@ -89,7 +89,7 @@ extension SpotsModel {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
             let origin = SpotTokens.gridOrigin()
-            guard openSheetID == nil, !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
+            guard !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }
         }

@@ -45,9 +45,13 @@ case "$1" in
     printf 'items=a\nclass=grid grid-cols-7\n\n'
     printf 'button=press\nparent=a\ntitle=Copy\n\n'
     printf 'button=paste\nparent=a\ntitle=Paste\nshortcut=cmd+return\n\n'
-    printf 'button=tone-none\nparent=a\ntitle=Yellow\n\nbutton=tone-light\nparent=a\ntitle=Light skin tone\n\n'
-    printf 'button=tone-medium-light\nparent=a\ntitle=Medium-light skin tone\n\nbutton=tone-medium\nparent=a\ntitle=Medium skin tone\n\n'
-    printf 'button=tone-medium-dark\nparent=a\ntitle=Medium-dark skin tone\n\nbutton=tone-dark\nparent=a\ntitle=Dark skin tone\n\n'
+    for tone_name in $tone_names; do
+      case $tone_name in
+        none) tone_title=Yellow ;;
+        *) tone_title="$(printf '%s' "$tone_name" | awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }') skin tone" ;;
+      esac
+      printf 'button=tone-%s\nparent=a\ntitle=%s\n\n' "$tone_name" "$tone_title"
+    done
     # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it, hides
     # only the button of that tone, and gives each other tone button its glyph; any other glyph hides every tone button.
     touch "$kept"

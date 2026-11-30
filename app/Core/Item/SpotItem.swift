@@ -190,6 +190,6 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     public var icon: FileIcon? {
-        image.map(FileIcon.image) ?? iconFile.map(FileIcon.init(path:))
+        picture?.fileIcon
     }
 }

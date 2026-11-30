@@ -47,7 +47,7 @@ struct SpotClipboard: MacClipboard {
         guard AXIsProcessTrusted() else {
             throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
-        guard let target = SpotPasteTarget.app else {
+        guard let target = SpotFrontApp.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
         }
         if NSRunningApplication.current.isActive {
