@@ -61,9 +61,7 @@ struct CommandIndex {
         let ranked = actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }
         let spots = Set(ranked.map(\.spot))
         let all = ranked + rows.filter { $0.action.isDrop && !spots.contains($0.spot) }
-        guard !order.isEmpty else { return Array(all.prefix(limit)) }
-        let byID = Dictionary(all.map { (ActionOrder.id(of: $0.action.name, in: $0.spot), $0) }, uniquingKeysWith: { first, _ in first })
-        return Array(SpotsModel.ordered(all.map { ActionOrder.id(of: $0.action.name, in: $0.spot) }, by: order).compactMap { byID[$0] }.prefix(limit))
+        return Array(ActionOrder.ranked(all, by: order) { ActionOrder.id(of: $0.action.name, in: $0.spot) }.prefix(limit))
     }
 
     func entries(matching query: SearchQuery, text: String, limit: Int) -> [SpotsModel.Entry] {

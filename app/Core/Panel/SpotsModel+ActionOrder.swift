@@ -14,8 +14,7 @@ extension SpotsModel {
                 actions.append(OrderedAction(id: ActionOrder.id(of: offer.name, in: card.id), title: offer.title, spot: card.spot.name))
             }
         }
-        let byID = Dictionary(actions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return Self.ordered(actions.map(\.id), by: actionOrder(of: type)).compactMap { byID[$0] }
+        return ActionOrder.ranked(actions, by: actionOrder(of: type), id: \.id)
     }
 
     public func sharedOrder(of type: Subject.ContentType) -> Subject.ContentType? {
@@ -29,7 +28,7 @@ extension SpotsModel {
 
     public func orderActions(_ ids: [String], of type: Subject.ContentType) {
         asOnePress {
-            try? write(.rest) { $0.order(actions: ids + [ActionOrder.others], for: type) }
+            try? write(.rest) { $0.order(actions: ActionOrder.closed(ids), for: type) }
         }
     }
 
@@ -42,13 +41,9 @@ extension SpotsModel {
     public func moveMenuRow(_ from: Int, to: Int) {
         asOnePress {
             guard let session = menuSession, let menu, let value = menuTarget?.thing, menu.shown.indices.contains(from), menu.shown.indices.contains(to), from != to,
-                  let action = menu.shown[from].action, case .take(let spot, let name) = action.kind,
-                  case .take(let toSpot, let toName)? = menu.shown[to].action?.kind else { return }
-            let moved = ActionOrder.id(of: name, in: spot)
-            var ids = contextMenuActions(of: value.type).map(\.id).filter { $0 != moved }
-            let place = ids.firstIndex(of: ActionOrder.id(of: toName, in: toSpot)).map { from < to ? $0 + 1 : $0 } ?? ids.count
-            ids.insert(moved, at: place)
-            try? write(.rest) { $0.order(actions: ids + [ActionOrder.others], for: value.type) }
+                  let action = menu.shown[from].action, let moved = ActionOrder.id(of: action), let target = ActionOrder.id(of: menu.shown[to].action) else { return }
+            let ids = ActionOrder.moved(moved, beside: target, after: from < to, in: contextMenuActions(of: value.type).map(\.id))
+            try? write(.rest) { $0.order(actions: ids, for: value.type) }
             var answers = session.answers
             remake(session, answers: &answers)
             self.menu?.select(action)

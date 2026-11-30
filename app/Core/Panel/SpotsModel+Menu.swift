@@ -177,10 +177,8 @@ extension SpotsModel {
     }
 
     func putFirst() {
-        guard let menu, menu.putsFirst, case .take(let spot, let name)? = menu.selectedRow?.action?.kind, let value = menuTarget?.thing else { return }
-        let id = ActionOrder.id(of: name, in: spot)
-        let rest = actionOrder(of: value).filter { $0 != id }
-        try? write(.rest) { $0.order(actions: [id] + (rest.contains(ActionOrder.others) ? rest : rest + [ActionOrder.others]), for: value.type) }
+        guard let menu, menu.putsFirst, let id = ActionOrder.id(of: menu.selectedRow?.action), let value = menuTarget?.thing else { return }
+        try? write(.rest) { $0.order(actions: ActionOrder.first(id, in: actionOrder(of: value)), for: value.type) }
     }
 
     func actionOrder(of value: Subject) -> [String] {
