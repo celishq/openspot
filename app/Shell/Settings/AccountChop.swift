@@ -2,35 +2,49 @@ import OpenspotCore
 import SwiftUI
 
 struct AccountChop: View {
-    let account: AccountStatus
+    let account: AccountStatus?
     let chop: Chop
+    let name: () -> Void
     let copy: () -> Void
     @State private var showsKey = false
 
     var body: some View {
-        let card = PublisherCard.size
         VStack(spacing: SpotTokens.accountChopGap) {
-            stamp
+            if let key = account?.npub {
+                stamp(key)
+            } else {
+                SettingsAvatar(side: SpotTokens.accountChopSide)
+            }
             VStack(spacing: SpotTokens.settingsTitleGap) {
-                if let handle = account.handle {
-                    Text("@\(handle)").font(SpotType.accountHandle).lineLimit(1).minimumScaleFactor(SpotType.leastValueScale)
-                }
-                Button(action: copy) {
-                    HStack(spacing: SpotTokens.publisherPillGap) {
-                        ChopKeyText(short: account.shortNpub ?? "", ink: AnyShapeStyle(.primary), font: SpotType.accountKey)
-                        Image(systemName: "doc.on.doc").font(SpotType.title).foregroundStyle(.secondary)
+                if let account, account.signedIn {
+                    if let handle = account.handle {
+                        heading("@\(handle)")
+                    } else {
+                        Button("Add Handle…", action: name).buttonStyle(.link).font(SpotType.accountKey)
                     }
-                    .contentShape(Rectangle())
+                    Button(action: copy) {
+                        HStack(spacing: SpotTokens.publisherPillGap) {
+                            ChopKeyText(short: account.shortNpub ?? "", ink: AnyShapeStyle(.primary), font: SpotType.accountKey)
+                            Image(systemName: "doc.on.doc").font(SpotType.title).foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Copy your whole key")
+                } else {
+                    heading("Sign In to Publish")
+                    Text("No key on this Mac yet").font(SpotType.accountKey).foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
-                .help("Copy your whole key")
             }
         }
-        .frame(width: card.width + 2 * SpotTokens.publisherTiltReach.width)
+        .frame(width: SpotTokens.accountChopWidth)
     }
 
-    private var stamp: some View {
-        let key = account.npub ?? ""
+    private func heading(_ words: String) -> some View {
+        Text(words).font(SpotType.accountHandle).lineLimit(1).minimumScaleFactor(SpotType.leastValueScale)
+    }
+
+    private func stamp(_ key: String) -> some View {
         let side = SpotTokens.accountChopSide
         return ChopFlip(
             turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side),

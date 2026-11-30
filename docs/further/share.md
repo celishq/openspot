@@ -59,7 +59,8 @@ Ready to share: the file, which you can drag into a message, and the stamp of yo
 message. The first time, the panel asks for a handle and makes your key, then shares.
 
 - The release goes into `releases.jsonl` in your folder. Each share of changed files adds the next version, and a share
-  with no change adds none. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
+  with no change adds none: it copies the file with the stamp of the account that signed it, and asks for no account
+  and no Touch ID. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
 - The file leaves out hidden files and the `tests` folder. Openspot never sends the program it built from a Swift spot.
   It builds a new one from your sources.
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
