@@ -321,6 +321,19 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "clipboard paste", "timeline get b", "clipboard copy |whole of b", "clipboard paste"])
     }
 
+    func testAFileEntryHidesItsOwnPasteSinceThingsPastesEveryFile() async throws {
+        let file = root.appendingPathComponent("Invoice.pdf")
+        FileManager.default.createFile(atPath: file.path, contents: Data("pdf".utf8))
+        try add(.file, file.path)
+        try add(.text, "hello")
+        let things = try spot("things")
+
+        let rows = try await rows()
+
+        XCTAssertEqual(rows.map { $0.hides?.contains("paste") == true }, [false, true])
+        XCTAssertEqual(things.handOffs.first { $0.name == "paste" }?.key, ActionKey(text: "cmd+return"))
+    }
+
     func testTheSheetSaysCopyOnReturnAndOffersPasteOnCommandReturnAndATextShowsAa() async throws {
         try add(.text, "hello")
 

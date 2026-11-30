@@ -30,11 +30,11 @@ final class ThingsSpotTests: BuiltInCase {
         let names = { (value: Subject) in things.handOffs.filter { $0.fits(value) }.map(\.name) }
         let copied = Subject(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
-        XCTAssertEqual(names(Subject(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open"])
+        XCTAssertEqual(names(Subject(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open", "paste"])
         XCTAssertEqual(names(Subject(url: "https://example.com")), ["link", "url"])
         XCTAssertEqual(names(Subject(text: "#ff8800")), ["copy"])
-        XCTAssertEqual(names(copied), ["open"])
-        XCTAssertEqual(things.handOffs.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘O", "⇧⌘C", ""])
+        XCTAssertEqual(names(copied), ["open", "paste"])
+        XCTAssertEqual(things.handOffs.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }
 
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {

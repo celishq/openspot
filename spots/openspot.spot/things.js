@@ -1,5 +1,5 @@
-/** The actions that every thing has, whichever spot put it in front of the person: a file shows in Finder, opens, or
- * gives its path; a link opens or is copied; a text or a colour is copied. Openspot ranks them by the person's order of
+/** The actions that every thing has, whichever spot put it in front of the person: a file shows in Finder, opens, gives
+ * its path, or is pasted into the app in front; a link opens or is copied; a text or a colour is copied. Openspot ranks them by the person's order of
  * each type, so they come first unless the person moves another action up. */
 
 /** Runs an `openspot` command, and fails with what it printed when it fails. */
@@ -24,6 +24,10 @@ export default {
   },
   open({ file }) {
     run(["file", "open", file])
+  },
+  paste({ file }) {
+    run(["clipboard", "copy", file])
+    run(["clipboard", "paste"])
   },
   link({ url }) {
     run(["browser", "open", url])

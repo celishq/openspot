@@ -25,15 +25,6 @@ struct Files {
         case "press":
             let item = call.value("item") ?? ""
             programs.run("open", [item == "spotlight" ? "x-apple.systempreferences:com.apple.Spotlight-Settings.extension" : item], input: nil)
-        case "reveal": programs.run("open", ["-R", call.value("item") ?? ""], input: nil)
-        case "copy":
-            programs.run("openspot", ["clipboard", "copy"], input: call.value("item") ?? "")
-            programs.run("openspot", ["toast", "Copied"], input: nil)
-        case "paste":
-            guard let file = call.value("file") ?? call.value("item") else { break }
-            if programs.run("openspot", ["clipboard", "copy", file], input: nil) {
-                programs.run("openspot", ["clipboard", "paste"], input: nil)
-            }
         default: break
         }
         return ""
@@ -70,13 +61,10 @@ struct Files {
         programs.run("openspot", ["attachment", "add"] + new.map { "file=\($0.path)" }, input: nil)
     }
 
-    /// The buttons, a notice when a search can't use Spotlight, and the 50 best files: the best fit of the search
+    /// A notice when a search can't use Spotlight, and the 50 best files: the best fit of the search
     /// first, then the newest, then the shortest path.
     private func list(_ search: Search, folders: [String]) -> String {
         var rows = Rows()
-        rows.button("reveal", title: "Show in Finder", shortcut: "cmd+r")
-        rows.button("copy", title: "Copy path", shortcut: "cmd+shift+c")
-        rows.button("paste", title: "Paste", shortcut: "cmd+return")
         let found: [(path: String, stamp: Stamp)]
         if search.isEmpty {
             let recent = watched(folders).sorted { max($0.stamp.added, $0.stamp.modified) > max($1.stamp.added, $1.stamp.modified) }.prefix(200)

@@ -3,7 +3,8 @@
  * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
  * `since:<age>`, `is:session` or `is:entry`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
- * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
+ * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app (for a
+ * file, through the Paste that Things gives every file, so the menu holds one Paste), ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */
 
@@ -141,7 +142,7 @@ function row(entry, parent, when) {
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
-  if (kind === "file") lines.push(`file=${value}`)
+  if (kind === "file") lines.push(`file=${value}`, "hides=paste")
   lines.push("open.title=Copy")
   return lines.join("\n")
 }
