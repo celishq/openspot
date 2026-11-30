@@ -90,3 +90,7 @@ search = false
 [[spots]]
 id = "system"
 size = "large"
+
+[[spots]]
+id = "openspot/timeline"
+key = "cmd+shift+y"

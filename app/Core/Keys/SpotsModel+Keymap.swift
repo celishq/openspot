@@ -259,11 +259,6 @@ extension SpotsModel {
                 openMenu(on: target)
                 return menu != nil
             },
-            KeyRow("y", command: true, shift: true) { [self] _ in
-                guard sheets[Self.timelineSpot] != nil, flow.current?.spot != Self.timelineSpot else { return nil }
-                present(FlowSheet(spot: Self.timelineSpot))
-                return true
-            },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
             .any { [self] key in runNumbered(key) },
             peekRow,

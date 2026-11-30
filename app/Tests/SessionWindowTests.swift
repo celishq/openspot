@@ -134,17 +134,11 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
-    func testShiftCommandYOpensTheTimelineOnItsOwnWordsWhateverCardIsSelected() async throws {
-        let core = folder.appendingPathComponent("core", isDirectory: true)
-        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+    func testShiftCommandYIsTheDefaultKeyOfTheTimeline() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("spots/openspot.spot"))
-        await model.reload()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "other" })
+        let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true, isShift: true)))
-
-        try await wait("the timeline of copies") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:clipboard " }
+        XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
     }
 
     func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
