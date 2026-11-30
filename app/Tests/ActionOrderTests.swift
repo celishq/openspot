@@ -103,6 +103,44 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertNil(model.config.actionOrder.lists[.link])
     }
 
+    func testTheContextMenuPageHasATabForEachTypeThatAnActionNamesAndOneForAnOwnOrder() async throws {
+        try clips()
+        try taker("keep", takes: "'url'")
+        await open()
+
+        XCTAssertEqual(model.contextMenuTypes(), [.link, .file])
+        XCTAssertEqual(model.contextMenuActions(of: .file).map(\.title), ["Cut", "Trim", "Play"])
+        XCTAssertEqual(model.contextMenuActions(of: .file).map(\.spot), ["Clips", "Clips", "Clips"])
+        XCTAssertEqual(model.sharedOrder(of: .image), .file)
+
+        model.orderActions(["clips.play", "clips.cut", "clips.trim"], of: .image)
+
+        XCTAssertEqual(model.contextMenuTypes(), [.image, .link, .file])
+        XCTAssertNil(model.sharedOrder(of: .image))
+        XCTAssertEqual(model.contextMenuActions(of: .image).map(\.title), ["Play", "Cut", "Trim"])
+        XCTAssertEqual(model.contextMenuActions(of: .file).map(\.title), ["Cut", "Trim", "Play"])
+        XCTAssertEqual(model.config.actionOrder.lists[.image], ["clips.play", "clips.cut", "clips.trim", "*"])
+
+        model.resetActionOrder(of: .image)
+
+        XCTAssertNil(model.config.actionOrder.lists[.image])
+        XCTAssertEqual(model.contextMenuTypes(), [.link, .file])
+        let text = try String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)
+        XCTAssertFalse(text.contains("image ="), text)
+    }
+
+    func testADragOfAnActionInTheMenuWritesTheOrderOfItsType() async throws {
+        try clips()
+        try await openMovie()
+        XCTAssertEqual(shown, ["Cut", "Trim", "Play"])
+
+        model.moveMenuRow(2, to: 0)
+
+        XCTAssertEqual(shown, ["Play", "Cut", "Trim"])
+        XCTAssertEqual(model.menu?.selected, 0)
+        XCTAssertEqual(model.config.actionOrder.lists[.video], ["clips.play", "clips.cut", "clips.trim", "*"])
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 

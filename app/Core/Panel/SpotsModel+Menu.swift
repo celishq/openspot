@@ -185,7 +185,7 @@ extension SpotsModel {
     }
 
     func actionOrder(of value: Subject) -> [String] {
-        config.actionOrder.list(for: value.type) ?? defaultActionOrder.list(for: value.type) ?? []
+        actionOrder(of: value.type)
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

@@ -2,7 +2,7 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case general, search = "search-order", look, access, developer
+        case general, search = "search-order", contextMenu = "context-menu", look, access, developer
 
         public var id: Self {
             self
@@ -14,6 +14,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .look: "Look"
             case .general: "General"
             case .search: "Search"
+            case .contextMenu: "Context Menu"
             case .developer: "Developer"
             }
         }
@@ -24,6 +25,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .look: "circle.lefthalf.filled"
             case .general: "gearshape"
             case .search: "magnifyingglass"
+            case .contextMenu: "contextualmenu.and.cursorarrow"
             case .developer: "chevron.left.forwardslash.chevron.right"
             }
         }
@@ -34,6 +36,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .look: "Choose a theme for the panel."
             case .general: "What needs you, and how Openspot opens and starts up."
             case .search: "The spots whose rows join the panel's search. Among matches of the same kind, a spot higher in the list shows first."
+            case .contextMenu: "The actions that a thing gets, such as a file or a link, in the order its menu shows them. Return runs the first."
             case .developer: "Tools for building spots and themes."
             }
         }

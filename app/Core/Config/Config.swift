@@ -130,10 +130,10 @@ public struct Config: Equatable, Sendable {
         if let shortcut { kept.set(name, to: .string(shortcut.text)) } else { kept.remove(name) }
     }
 
-    mutating func order(actions ids: [String], for type: Subject.ContentType) {
+    mutating func order(actions ids: [String]?, for type: Subject.ContentType) {
         actionOrder.set(ids, for: type)
         var table = kept.sections.first { $0.name == ActionOrder.section } ?? ConfigDocument.Table(ActionOrder.section)
-        table[type.rawValue] = .strings(ids)
+        table[type.rawValue] = ids.map(ConfigDocument.Value.strings)
         if let index = kept.sections.firstIndex(where: { $0.name == ActionOrder.section }) {
             kept.sections[index] = table
         } else {

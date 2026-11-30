@@ -210,6 +210,7 @@ extension SpotTokens {
     public static let toneDotShiftParts: CGFloat = 12
     public static let dragIconSide: CGFloat = 32
     public static let dragFan: CGFloat = 6
+    public static let menuDragStart: CGFloat = 6
 
     public static let playgroundSize = CGSize(width: 1180, height: 940)
     public static let playgroundTextWidth: CGFloat = 320

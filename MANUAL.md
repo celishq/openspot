@@ -183,6 +183,9 @@ changes until you press Tab.
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
 - Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
   of that type, such as every image, so Return runs it next time.
+- Drag an action up or down in the menu to move it for that type. Settings › Context Menu lists the order of each type
+  on a tab of its own: drag a row, or use Move Up and Move Down, and Reset Order gives a type back the order it had. A
+  type with no order of its own, such as Images, shows the order of Files until you move one of its actions.
 - The order of the actions of each type sits in `~/.config/openspot/config.toml`. A type with no line of its own, such as
   `image`, takes the line of `file`, and `*` holds every other action:
 

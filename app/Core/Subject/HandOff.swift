@@ -57,6 +57,14 @@ struct HandOff: Equatable, Sendable {
         input.pattern != nil
     }
 
+    func takes(_ type: Subject.ContentType) -> Bool {
+        types.contains(where: type.counts(as:))
+    }
+
+    func names(_ type: Subject.ContentType) -> Bool {
+        types.contains(type)
+    }
+
     func fits(_ value: Subject) -> Bool {
         guard types.contains(where: value.type.counts(as:)), takesCopies || value.isWhole else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)

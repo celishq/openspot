@@ -24,7 +24,7 @@ public struct ActionOrder: Equatable, Sendable {
         }
     }
 
-    mutating func set(_ ids: [String], for type: Subject.ContentType) {
+    mutating func set(_ ids: [String]?, for type: Subject.ContentType) {
         lists[type] = ids
     }
 

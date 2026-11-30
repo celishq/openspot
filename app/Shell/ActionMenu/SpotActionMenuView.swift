@@ -10,6 +10,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
+    var onMove: (Int, Int) -> Void = { _, _ in }
     let selection: () -> Int
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
@@ -50,6 +51,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             }
         }
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onEnded { drag in
+            let start = CGPoint(x: rect.minX + drag.startLocation.x, y: rect.minY + drag.startLocation.y)
+            let end = CGPoint(x: rect.minX + drag.location.x, y: rect.minY + drag.location.y)
+            guard let from = frame.row(at: start, of: menu), let to = frame.row(at: end, of: menu), from != to else { return }
+            onMove(from, to)
+        })
     }
 
     private func button(_ row: ActionMenu.Row, at index: Int) -> some View {

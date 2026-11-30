@@ -12,6 +12,7 @@ struct SettingsView: PageView {
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
     @State var step: SettingsAccountSheet.Step?
+    @State var contextType = Subject.ContentType.file
 
     var book: SettingsBook {
         model.settingsBook
@@ -123,6 +124,7 @@ struct SettingsView: PageView {
             case .top(.general): sectionPage(.general, rowsTitle: "Openspot") { needsYou }
             case .top(.look): lookPage
             case .top(.search): searchPage
+            case .top(.contextMenu): contextMenuPage
             case .account: accountPage
             case .top(let section): sectionPage(section)
             case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }

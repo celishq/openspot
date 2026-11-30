@@ -12,6 +12,20 @@ extension Subject {
         case folder
         case spot
 
+        public var title: String {
+            switch self {
+            case .image: "Images"
+            case .video: "Videos"
+            case .audio: "Audio"
+            case .text: "Texts"
+            case .link: "Links"
+            case .color: "Colours"
+            case .file: "Files"
+            case .folder: "Folders"
+            case .spot: "Spots"
+            }
+        }
+
         public func counts(as other: ContentType) -> Bool {
             self == other || (other == .file && Self.files.contains(self))
         }
