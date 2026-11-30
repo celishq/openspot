@@ -47,25 +47,6 @@ public struct Peek: Equatable, Sendable {
         caption = item.subtitle
     }
 
-    init?(chip value: Subject) {
-        switch value.payload {
-        case .url(let url): look = .link(url, host: URL(string: url)?.host())
-        case .text(let text): look = value.type == .color ? .color(text) : .text(String(text.prefix(Self.textLimit)))
-        case .files(let files):
-            guard let file = files.paths.first else { return nil }
-            look = switch value.type {
-            case .image: .picture(file)
-            case .video: .video(file)
-            default: .file(file)
-            }
-        }
-        run = Self.chipRun
-        title = AttachmentDetails.facts(of: value).title
-        caption = AttachmentDetails.facts(of: value).caption
-    }
-
-    static let chipRun = "openspot.chip"
-
     var isRead: Bool {
         switch look {
         case .picture, .file, .video: true

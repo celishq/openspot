@@ -16,13 +16,8 @@ extension SpotsModel {
     }
 
     private var peekWords: String? {
-        guard peekedItem != nil || chipPeek != nil else { return nil }
+        guard peekedItem != nil else { return nil }
         return isPeeking ? "Close Peek" : "Peek"
-    }
-
-    var chipPeek: Peek? {
-        guard isChipMenu, let value = menuThing, value.isWhole else { return nil }
-        return Peek(chip: value)
     }
 
     var peekedItem: SpotItem? {
@@ -30,15 +25,9 @@ extension SpotsModel {
         return item
     }
 
-    public func pressMenuHead() {
-        asOnePress {
-            _ = togglePeek()
-        }
-    }
-
     @discardableResult
     func togglePeek() -> Bool {
-        guard isPeeking || peekedItem != nil || chipPeek != nil else { return false }
+        guard isPeeking || peekedItem != nil else { return false }
         asOnePress {
             isPeeking.toggle()
             takePeek()
@@ -68,10 +57,9 @@ extension SpotsModel {
     }
 
     func takePeek() {
-        if openSheetID == nil, !isChipMenu, isPeeking { isPeeking = false }
-        let next = isPeeking ? peekedItem.flatMap(peek(of:)) ?? chipPeek : nil
-        let menuRect = menu.flatMap { menu in menuFrame.map { CGRect(origin: $0.rect(of: menu).origin, size: CGSize(width: $0.rect.width, height: SpotTokens.peekHeight)) } }
-        placePeek(beside: next == nil ? nil : openSheet?.sheetRect ?? menuRect)
+        if openSheetID == nil, isPeeking { isPeeking = false }
+        let next = isPeeking ? peekedItem.flatMap(peek(of:)) : nil
+        placePeek(beside: next == nil ? nil : openSheet?.sheetRect)
         if let next, next != peek {
             peek = next
             if isPeekPaused { isPeekPaused = false }
