@@ -1,0 +1,68 @@
+# The .spot file
+
+A `.spot` is a spot that proves who made it and every version before, with no network. It is a folder, or the same
+folder zipped. `openspot spot verify` checks one:
+
+```text
+openspot spot verify ~/Downloads/Cups.spot
+```
+
+## The layout
+
+```text
+Cups.spot
+  spot.toml              the spot's files, as its last release lists them
+  cups.sh
+  .openspot/
+    proof.jsonl          account events and releases, oldest first
+    blobs/<b3 hash>      each older version of a file, once; it can be left out
+```
+
+Openspot reads the files outside `.openspot/` and leaves out each file that it builds from a Swift spot.
+
+## Events
+
+Each line of `proof.jsonl` is a Nostr event, as [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
+says: its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of
+the `id` over secp256k1. A file hash is BLAKE3, written `b3:<64 hex>`.
+
+### Account event, kind 3060
+
+| Tag                        | Is                                                                   |
+| -------------------------- | -------------------------------------------------------------------- |
+| `["next", <hex>]`          | The sha256 of the next key's 32-byte public key. Required.           |
+| `["o", <account id>]`      | The account. Every event but the first has it.                       |
+| `["e", <id>, "", "prev"]`  | The account event before it. Every event but the first has it.      |
+
+The account id is the `id` of the first account event, and it never changes. Each later event is signed by the key
+that the event before it named in `next`, so only the holder of the next key can replace a key. Key n is account n
+of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
+
+### Release, kind 30063
+
+| Tag                                            | Is                                                     |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| `["d", "<spot id>@<version>"]`                 | Required.                                              |
+| `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
+| `["version", <n>]`                             | The count of releases of this account, this one too.   |
+| `["o", <account id>]`                          | The account that signed it. Required.                  |
+| `["handle", <handle>]`                         | The handle of the account when it signed.              |
+| `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
+| `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
+
+The content is the spot's `readme.md`.
+
+## The check
+
+1. Each event matches its `id` and its signature.
+2. Each account's events follow each other by `prev`, and each is signed by the key that the one before named.
+3. Each release follows the one before it by `parent`, names the same spot id, and is signed by a key of its account.
+   A release by a key that its account has replaced counts only when a later release of the same account, by a newer
+   key, follows it.
+4. The files are the ones that the last release names, with none missing or added.
+
+The account of the last release owns the spot: a spot is its account and its spot id together. When an earlier
+release is by another account, the spot is a fork of that release.
+
+The tests of the app check these rules against the proof in `app/Tests/Vectors/proof.jsonl`: an account that replaced
+its key, then a fork by a second account.

@@ -17,6 +17,7 @@ public enum SpotCall: NounCall {
     case choose(String)
     case act(CardAct, String)
     case review(String)
+    case verify(String)
 
     private static let folder = "changes your spots folder"
     private static let panel = "opens the panel"
@@ -75,6 +76,7 @@ public enum SpotCall: NounCall {
         act(.prompt, "Copies a prompt to change a spot, as the row of a card's menu does.", rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
         act(.share, "Shares a spot, as the row of a card's menu does.", rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),
         act(.delete, "Moves the folder of a spot to the Trash and keeps its data, as Remove in a card's menu does.", rule: CallRule(use: .spots, used: "deleted a spot", inShow: .changes(folder))),
+        CommandVerb("verify", "<file.spot | folder>", "Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event is signed and follows the one before. Prints who signed it, its version and what it was forked from, or the first fault.") { $0.one.map(Self.verify) },
         CommandVerb("review", "<id>", "Shows the whole text of a spot that comes with the app, and what of it runs by itself. For a spot of a store, opens its page in the Store, where Install shows the same review.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.review) }
     ])
 
@@ -115,6 +117,7 @@ public enum SpotCall: NounCall {
         case .choose(let id): spots.choose(for: id)
         case .act(let act, let id): spots.act(act, id)
         case .review(let id): spots.review(id)
+        case .verify(let path): spots.verify(path)
         }
     }
 }

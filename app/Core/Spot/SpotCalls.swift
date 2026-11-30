@@ -221,6 +221,18 @@ struct SpotCalls {
         }
     }
 
+    func verify(_ path: String) -> CommandAPI.Work {
+        CommandAnswer.work { [folder] in
+            let expanded = (path as NSString).expandingTildeInPath
+            let url = expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : folder.appendingPathComponent(expanded)
+            do {
+                return try SpotPackage(contentsOf: url).verdict().lines.map { $0 + "\n" }.joined()
+            } catch {
+                throw SpotError.failed(1, "\(url.lastPathComponent) does not pass. \((error as? SpotError)?.reason ?? error.localizedDescription)")
+            }
+        }
+    }
+
     func log(_ id: String) -> CommandAPI.Work {
         CommandAnswer.work { [places] in
             let text = places.log.text(of: id)

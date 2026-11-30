@@ -56,6 +56,7 @@ Start with **[Your first spot](docs/first-spot.md)**: one folder, two files, fiv
 - [What your script prints](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
 - [The openspot command](docs/reference/commands.md)
+- [The .spot file](docs/reference/spot-file.md)
 
 ## Versions
 

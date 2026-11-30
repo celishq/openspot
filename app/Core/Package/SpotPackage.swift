@@ -25,6 +25,7 @@ public struct SpotPackage: Equatable, Sendable {
     private static let hiddenIsolate: ClosedRange<UInt32> = 0x2066...0x2069
 
     public let files: [File]
+    public internal(set) var proof: String?
 
     public init(files: [File]) throws {
         guard !files.isEmpty else { throw SpotError.fault("This file holds no files.") }
@@ -48,6 +49,7 @@ public struct SpotPackage: Equatable, Sendable {
         if Self.type(of: url) == .typeDirectory {
             var total = 0
             try self.init(files: try Self.files(at: url, path: url.lastPathComponent, total: &total, limit: Self.sizeLimit))
+            proof = Self.proof(in: url)
             return
         }
         let head = (try? FileHandle(forReadingFrom: url)).flatMap { try? $0.read(upToCount: 4) }
@@ -65,7 +67,18 @@ public struct SpotPackage: Equatable, Sendable {
                 throw SpotError.fault("This file holds a link, \(file.lastPathComponent), so Openspot does not open it.")
             }
         }
-        let folders = try FileManager.default.contentsOfDirectory(atPath: place.path).filter { !$0.hasPrefix(".") }.sorted()
+        let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
+        if tops.contains(Manifest.fileName) {
+            let root = "\(Self.name(of: tops, file: url)).\(Self.fileExtension)"
+            let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
+            for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
+            try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
+            try self.init(paths: [root], in: place)
+            proof = Self.proof(in: place.appendingPathComponent(root))
+            return
+        }
+        let folders = tops.filter { !$0.hasPrefix(".") }.sorted()
         guard !folders.isEmpty, folders.allSatisfy({ ($0 as NSString).pathExtension.lowercased() == Self.fileExtension }) else { throw SpotError.fault("This file holds no spot.") }
         try self.init(paths: folders, in: place)
     }
@@ -169,7 +182,28 @@ public struct SpotPackage: Equatable, Sendable {
         defer { try? FileManager.default.removeItem(at: place) }
         try add(to: place)
         try? FileManager.default.removeItem(at: file)
-        _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", place.path, file.path])
+        guard roots.count == 1, let root = roots.first, let proof else {
+            _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", place.path, file.path])
+            return
+        }
+        let spot = place.appendingPathComponent(root, isDirectory: true)
+        let folder = spot.appendingPathComponent(SpotProof.folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(proof.utf8).write(to: folder.appendingPathComponent(SpotProof.fileName))
+        _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", spot.path, file.path])
+    }
+
+    private static func name(of tops: [String], file: URL) -> String {
+        let others: Set<String> = ["spot", "readme", "sample"]
+        let data: Set<String> = ["md", "toml", "frame", "json", "txt", "png", "jpg", "jpeg", "gif", "svg", "mp4", "mov"]
+        let stems = Set(tops.filter { !$0.hasPrefix(".") }.map { $0 as NSString }
+            .filter { $0.pathExtension != "" && !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
+            .map { $0.deletingPathExtension })
+        return stems.count == 1 ? stems.first ?? "" : file.deletingPathExtension().lastPathComponent.lowercased()
+    }
+
+    private static func proof(in folder: URL) -> String? {
+        try? String(contentsOf: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName), encoding: .utf8)
     }
 
     static func isSafe(entry: String) -> Bool {
