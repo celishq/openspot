@@ -11,6 +11,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
+    var onHead: () -> Void = {}
     let selection: () -> Int
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
@@ -26,6 +27,8 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 let line = frame.headRect(of: menu)
                 SpotMenuHead(details: head, width: SpotTokens.menuHeadWidth(in: line.width))
                     .frame(width: line.width, height: line.height, alignment: .topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onHead() }
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
             if let line = frame.fieldRect(of: menu) {

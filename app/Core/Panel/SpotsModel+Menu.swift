@@ -258,6 +258,7 @@ extension SpotsModel {
         asOnePress {
             guard menu != nil else { return }
             let leaves = leavesChip && menuSession?.target.isChip == true && attachments.isOn
+            if menuSession?.target.isChip == true { closePeek() }
             defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil

@@ -14,7 +14,8 @@ extension SpotsModel {
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
-            return [run, "⇥ Next", menu.holdsCommandReturn ? nil : "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+            let peek = chipPeek == nil ? nil : isPeeking ? "⌘P Close Peek" : "⌘P Peek"
+            return [run, "⇥ Next", peek, menu.holdsCommandReturn ? nil : "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
         }
         if content != .attachment, let confirm = confirmRow.hint { return [confirm, settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ") }
         if let slashHint { return slashHint }

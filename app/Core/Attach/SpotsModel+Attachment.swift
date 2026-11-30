@@ -151,6 +151,7 @@ extension SpotsModel {
         next.phase = session.phase
         next.menu.holdsOption = session.menu.holdsOption
         menuSession = next
+        if isPeeking { takePeek() }
     }
 
     func give(to entry: Entry) {

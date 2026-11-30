@@ -232,7 +232,9 @@ final class ActionOrderTests: AttachmentCase {
 
     func testAMenuIsAsWideAsItsWidestRowBetweenThreeAndFourColumns() {
         let short = SpotTokens.menuWidth(rows: [("Copy", "")], head: nil)
-        let long = SpotTokens.menuWidth(rows: [("Copy", ""), ("Translate into every language of the world", "⇧⌘T")], head: nil)
+        var title = "Copy"
+        while SpotTokens.menuWidth(rows: [(title, "⇧⌘T")], head: nil) == SpotTokens.menuWidth { title += "e" }
+        let long = SpotTokens.menuWidth(rows: [("Copy", ""), (title, "⇧⌘T")], head: nil)
         let longer = SpotTokens.menuWidth(rows: [(String(repeating: "word ", count: 40), "")], head: nil)
         let headed = SpotTokens.menuWidth(rows: [("Copy", "")], head: "A page whose title is a little longer")
 
@@ -253,6 +255,22 @@ final class ActionOrderTests: AttachmentCase {
 
         XCTAssertGreaterThan(frame.rect.width, SpotTokens.menuWidth)
         XCTAssertEqual(frame.rect.maxX, min(SpotsModel.chipAnchor.maxX, bounds.maxX), accuracy: 0.5)
+    }
+
+    func testCommandPInTheMenuOfAChipPeeksAtItsThingAndEscClosesThePeekFirst() async throws {
+        try await openLink()
+        XCTAssertTrue(model.hint.contains("⌘P Peek"))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "p", isCommand: true)))
+
+        XCTAssertTrue(model.isPeeking)
+        XCTAssertEqual(model.peek?.look, .link("https://example.com/a", host: "example.com"))
+        XCTAssertEqual(model.peek?.title, "A")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+        XCTAssertFalse(model.isPeeking)
+        XCTAssertNotNil(model.menu)
+        model.pressMenuHead()
+        XCTAssertTrue(model.isPeeking)
     }
 
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
