@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     func shownDetails(of query: String, in stack: AttachmentStack? = nil) -> AttachmentDetails? {
         let stack = stack ?? attachments
-        guard showsAttachment(of: query, in: stack), let chip = stack.selectedChip, chipMenuTarget(in: stack) == nil, entry(chip.source) != nil else { return nil }
+        guard showsAttachment(of: query, in: stack), let chip = stack.selectedChip, chipMenuTarget(in: stack) == nil, entry(chip.spot) != nil else { return nil }
         return chip.details
     }
 

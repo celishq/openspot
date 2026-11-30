@@ -33,6 +33,18 @@ public struct AttachmentChip: Equatable, Sendable {
     public static let loadingSymbol = "ellipsis"
 
     public let source: String
+
+    public var spot: String {
+        Self.spot(of: source)
+    }
+
+    static func id(of spot: String, key: String?) -> String {
+        key.map { "\(spot)#\($0)" } ?? spot
+    }
+
+    static func spot(of id: String) -> String {
+        id.split(separator: "#", maxSplits: 1).first.map(String.init) ?? id
+    }
     public let app: String?
     public let appName: String?
     public let look: Look

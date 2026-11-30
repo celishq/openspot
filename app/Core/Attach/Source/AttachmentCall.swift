@@ -80,10 +80,14 @@ enum AttachmentCall: NounCall {
             }
             guard let value else { return CommandAnswer() }
             _ = await runs.take(SpotEffect.attachment(value), from: caller)
+            if let before = await runs.copy(before: value, of: caller.spot.id, within: limit) {
+                _ = await runs.take(SpotEffect.attachment(before, key: Self.previous), from: caller)
+            }
             return CommandAnswer()
         }
     }
 
+    static let previous = "previous"
     private static let notes = ["title", "app", "icon"]
     private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
 

@@ -46,15 +46,17 @@ extension SpotsModel {
     }
 
     func failAttachment(_ failure: Failure, of id: String) {
-        guard entry(id)?.spot.isAttachmentHidden != true else { return }
+        let spot = entry(AttachmentChip.spot(of: id))?.spot
+        guard spot?.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(id))), look: entry(id)?.spot.attachmentLook)
+        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), look: spot?.attachmentLook)
         settle(next, motion: .fade)
     }
 
     private func filled(_ stack: AttachmentStack, with value: Subject, of id: String) -> AttachmentStack {
         var next = stack
-        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: entry(id)?.spot.attachmentLook) } else { next.remove(id) }
+        let spot = entry(AttachmentChip.spot(of: id))?.spot
+        if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: spot?.attachmentLook) } else { next.remove(id) }
         return next
     }
 
@@ -74,11 +76,11 @@ extension SpotsModel {
         var next = attachments
         next.spread()
         let isStill = !next.turn(by: step) && isCycling
-        let read = next.selectedChip.flatMap { !$0.isRead && entry($0.source)?.spot.triggers.pick != nil ? $0 : nil }
+        let read = next.selectedChip.flatMap { !$0.isRead && entry($0.spot)?.spot.triggers.pick != nil ? $0 : nil }
         if let read { next.mark(read.source, .loading) }
         settle(next, motion: isStill ? nil : .grow(isOpen: true))
         guard let read else { return }
-        runs.pickAttachment(read.source, over: read.app) { [weak self] end in self?.endAttachment(of: read.source, end) }
+        runs.pickAttachment(read.spot, over: read.app) { [weak self] end in self?.endAttachment(of: read.source, end) }
     }
 
     func leaveAttachment(cuts: Bool = false) {
@@ -93,7 +95,7 @@ extension SpotsModel {
 
     @discardableResult
     func openSourceSettings() -> Bool {
-        guard attachments.isOn, openSheetID == nil, let source = attachments.selectedChip?.source else { return false }
+        guard attachments.isOn, openSheetID == nil, let source = attachments.selectedChip?.spot else { return false }
         return openSettings(at: .spotOf(source))
     }
 
@@ -136,7 +138,7 @@ extension SpotsModel {
 
     func chipMenuTarget(in stack: AttachmentStack? = nil) -> Target? {
         let stack = stack ?? attachments
-        guard stack.isOn, let chip = stack.selectedChip, let source = entry(chip.source) else { return nil }
+        guard stack.isOn, let chip = stack.selectedChip, let source = entry(chip.spot) else { return nil }
         return chip.value.map { Target(entry: source, chip: $0) } ?? Target(entry: source, waiting: chip)
     }
 
@@ -232,7 +234,7 @@ extension SpotsModel {
     }
 
     var chipTarget: Target? {
-        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, let value = chip.value, let source = entry(chip.source) else { return nil }
+        guard content == .attachment, openSheetID == nil, let chip = attachments.selectedChip, let value = chip.value, let source = entry(chip.spot) else { return nil }
         return Target(entry: source, chip: value)
     }
 
@@ -260,10 +262,10 @@ extension SpotsModel {
 
     func attachmentRows() -> [Entry] {
         let text = query.trimmingCharacters(in: .whitespaces)
-        if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.source) {
+        if let chip = attachments.selectedChip, case .failed(let failure) = chip.state, let fix = failure.fix, text.isEmpty, let source = entry(chip.spot) {
             return [Entry(spot: source.spot, item: SpotItem(title: fix.title, run: "", picture: .symbol("gearshape")), role: .fix)]
         }
-        guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
+        guard let chip = attachments.selectedChip, entry(chip.spot) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
         return commands.handOffs(of: value, matching: search, limit: Self.handOffLimit, order: actionOrder(of: value)).compactMap { row in
             entry(row.spot).map { Entry(spot: $0.spot, item: SpotItem(title: row.action.title, run: row.action.name, picture: Icon(text: row.action.icon)), role: .action, detail: row.action.detail) }

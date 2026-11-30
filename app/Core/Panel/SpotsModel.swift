@@ -697,8 +697,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .attachment(let value):
-            takeAttachment(value, of: id)
+        case .attachment(let value, let key):
+            takeAttachment(value, of: AttachmentChip.id(of: id, key: key))
         case .attachmentFailed(let failure):
             failAttachment(failure, of: id)
         }

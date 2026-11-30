@@ -83,7 +83,7 @@ extension SpotsModel {
                 return true
             },
             KeyRow("return", command: true) { [self] _ in
-                guard menuTarget?.isChip == true, menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.source else { return nil }
+                guard menuTarget?.isChip == true, menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.spot else { return nil }
                 closeMenu()
                 return openSettings(at: .spotOf(source)) || true
             },
