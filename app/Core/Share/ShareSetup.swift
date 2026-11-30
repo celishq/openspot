@@ -119,9 +119,8 @@ public actor ShareSetup {
             TextBlock("box", "sign-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("sign", in: "sign-step", icon: "key", "Your key and its stamp", "It signs each spot you share. Back it up in Settings › Account.", lines: 2),
             TextBlock(SharedSpot.stampKind, "stamp", [
-                ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true"), ("title", "@\(handle.isEmpty ? "yourname" : handle)"),
-                ("detail", AccountChain.suffix(of: id)), ("account", id)
-            ] + chop.fields)
+                ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true")
+            ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp)
         ] + problemBlocks + [
             TextBlock("box", "end", [("class", "gap-part pt-6")]),
             TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),

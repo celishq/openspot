@@ -7,7 +7,7 @@ extension SettingsView {
         let account = book.account
         let isIn = account?.signedIn == true
         return Group {
-            title(.hero, AccountChop(account: isIn ? account : nil, chop: book.chop, name: { step = .handle }) { copy(account?.npub ?? "") }, "", "") {}
+            title(.hero, AccountChop(account: isIn ? account : nil, author: book.author, name: { step = .handle }) { copy(account?.npub ?? "") }, "", "") {}
             group(nil) {
                 HStack {
                     Text(AccountStatus.line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

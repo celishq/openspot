@@ -185,7 +185,8 @@ Its id is the id of its first event, so the same words always give the same acco
   the hash of the next key, so someone who copied your key but not your words cannot replace it. Your id, your handle and
   your spots stay; a release that your old key signs after the replacement is refused.
 - Openspot sends your handle, your account events and a profile that your key signs to `openspot.sh`, which keeps each
-  handle for the first account that claims it. A page shows `✓ openspot.sh` under a handle that it confirms, and the
-  first six signs of the id under one that it does not. Openspot works the same when `openspot.sh` is out of reach.
+  handle for the first account that claims it. A signer whose handle it confirms reads `@alice`, and one whose handle it
+  does not reads `@alice·k3j9ab`, with the first six signs of the id. The stamp shows `✓ openspot.sh` under a confirmed
+  handle. Openspot works the same when `openspot.sh` is out of reach.
 - Only a spot of `spots/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
   `openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.

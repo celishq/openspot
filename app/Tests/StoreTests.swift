@@ -449,7 +449,7 @@ final class StoreTests: XCTestCase {
         let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
 
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer, Signer(account: account.id, handle: "kolom", chop: .plain))
+        XCTAssertEqual(store.page?.author, Author(account: account.id, handle: "kolom", chop: .plain))
         XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: account.id).url
@@ -457,11 +457,11 @@ final class StoreTests: XCTestCase {
         try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
         _ = await store.show(file: plain)
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer?.chop.symbol, "star")
+        XCTAssertEqual(store.page?.author?.chop.symbol, "star")
 
         _ = await store.show(file: plain)
         XCTAssertEqual(store.page?.id, "mugs")
-        XCTAssertNil(store.page?.signer)
+        XCTAssertNil(store.page?.author)
     }
 
     func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {

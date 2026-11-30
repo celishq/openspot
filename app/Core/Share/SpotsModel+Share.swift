@@ -16,11 +16,10 @@ extension SpotsModel {
             let blob: @Sendable (String) -> Data? = { proofs.readBlob($0) ?? (try? Data(contentsOf: place.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).appendingPathComponent($0))) }
             var shared: SharedSpot?
             if let base, package.isProven(by: base) {
-                var page = SharedSpot(
+                let page = SharedSpot(
                     file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
-                    signer: await signer(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
+                    author: await author(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
                 )
-                page.isOwn = base.last.account == owner?.account
                 if !page.isReady { await showShared(page) }
                 package = try await Self.compiled(package).get()
                 return try await send(package.proving(base, blob: blob), in: page, of: spot)
@@ -35,7 +34,7 @@ extension SpotsModel {
             let chain = try owner.chain()
             let page = SharedSpot(
                 file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
-                signer: await signer(account: chain.id, handle: owner.handle), isReady: !package.needsCompile
+                author: await author(account: chain.id, handle: owner.handle), isReady: !package.needsCompile
             )
             shared = page
             if !page.isReady { await showShared(page) }
@@ -73,9 +72,9 @@ extension SpotsModel {
         }
     }
 
-    private func signer(account: String, handle: String?) async -> Signer {
+    private func author(account: String, handle: String?) async -> Author {
         let places = files
-        return await Task.detached(priority: .userInitiated) { places.readSigner(account: account, handle: handle) }.value
+        return await Task.detached(priority: .userInitiated) { places.readAuthor(account: account, handle: handle) }.value
     }
 
     func showSharedAgain(_ shared: SharedSpot) async {

@@ -106,23 +106,20 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
-        if let signer = page.signer {
+        if let author = page.author {
             Section {} header: {
                 VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
                     Text("Signed By").font(SpotType.settingsGroup)
                     HStack(alignment: .center, spacing: SpotTokens.settingsValueGap) {
                         HStack(spacing: SpotTokens.chopRowGap) {
-                            ChopTile(key: signer.account, chop: signer.chop)
-                            VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
-                                if let handle = signer.handle { Text("@\(handle)").font(SpotType.title).lineLimit(1) }
-                                ChopKeyText(short: signer.short, ink: AnyShapeStyle(.primary))
-                            }
+                            ChopTile(key: author.account, chop: author.chop)
+                            Text(author.name).font(SpotType.title).lineLimit(1)
                         }
                         .padding(SpotTokens.chopGap)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
                         .padding(.leading, -SpotTokens.pageTileBleed)
-                        Text(signer.handle == nil ? "This key signed this version." : "This key signed this version. A handle is the signer's own word, and the key proves who signed.")
+                        Text(author.handle == nil ? "This key signed this version." : "This key signed this version. A handle is the signer's own word, and the key proves who signed.")
                             .font(SpotType.settingsPageLine)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

@@ -9,7 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
-    public private(set) var chop = Chop.plain
+    public private(set) var author: Author?
     public private(set) var index = SettingsIndex()
     public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
     public private(set) var found = SettingsIndex.Found.none
@@ -146,11 +146,11 @@ public final class SettingsBook {
             let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
             take(built.facts, index: built.index)
-            if let id = built.facts.account?.id {
-                let folder = model.files.chop(of: id)
-                let read = await Task.detached(priority: .userInitiated) { folder.read() }.value
+            if let account = built.facts.account, let id = account.id {
+                let places = model.files
+                let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
-                if read != chop { chop = read }
+                if read != author { author = read }
             }
             if let place = landing {
                 landing = nil

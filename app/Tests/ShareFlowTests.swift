@@ -114,7 +114,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("stamp") != nil }
         defer { dropSharedFile() }
 
-        XCTAssertEqual(model.sharedSpot?.signer.chop.finish, Chop.Finish.none)
+        XCTAssertEqual(model.sharedSpot?.author.chop.finish, Chop.Finish.none)
     }
 
     func testABadHandleSaysTheRuleAndKeepsNoKey() async throws {

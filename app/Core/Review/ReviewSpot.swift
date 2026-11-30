@@ -128,8 +128,8 @@ public struct ReviewSpot: Equatable, Sendable {
 
     private static func release(_ verdict: SpotProof.Verdict?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let verdict else { return ([], false) }
-        let signed = "Signed by \(verdict.signer) · Version \(verdict.version)"
-        let fork = verdict.fork.map { "Forked from @\($0.handle ?? "unnamed")·\(AccountChain.suffix(of: $0.account)) Version \($0.version)" }
+        let signed = "Signed by \(verdict.author.name) · Version \(verdict.version)"
+        let fork = verdict.fork.map { "Forked from \(verdict.forkAuthor?.name ?? "") Version \($0.version)" }
         let lines = [signed] + (fork.map { [$0] } ?? [])
         guard let mine = installed?.last else { return (lines, false) }
         guard mine.account == verdict.account.id else {

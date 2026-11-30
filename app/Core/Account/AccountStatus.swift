@@ -23,10 +23,6 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
         npub.map(AccountKey.short)
     }
 
-    public var suffix: String? {
-        id.map(AccountChain.suffix(of:))
-    }
-
     var blocks: [[(String, String?)]] {
         [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
     }

@@ -73,11 +73,9 @@ public struct AppPlaces: Sendable {
         ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(account, isDirectory: true))
     }
 
-    public func readSigner(account: String, handle: String?) -> Signer {
-        var signer = Signer(account: account, handle: handle, chop: chop(of: account).read())
-        signer.isConfirmed = handle != nil && knownHandles.read()[account] == handle
+    public func readAuthor(account: String, handle: String?) -> Author {
         if let handles { Task.detached(priority: .utility) { [knownHandles] in await knownHandles.refresh(account, from: handles) } }
-        return signer
+        return Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read()[account] == handle)
     }
 
     public var knownHandles: KnownHandles {

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AccountChop: View {
     let account: AccountStatus?
-    let chop: Chop
+    let author: Author?
     let name: () -> Void
     let copy: () -> Void
     @State private var showsKey = false
@@ -17,8 +17,8 @@ struct AccountChop: View {
             }
             VStack(spacing: SpotTokens.settingsTitleGap) {
                 if let account, account.signedIn {
-                    if let handle = account.handle {
-                        heading("@\(handle)")
+                    if account.handle != nil, let author {
+                        heading(author.name)
                     } else {
                         Button("Add Handle…", action: name).buttonStyle(.link).font(SpotType.accountKey)
                     }
@@ -45,6 +45,7 @@ struct AccountChop: View {
     }
 
     private func stamp(_ key: String) -> some View {
+        let chop = author?.chop ?? .plain
         let side = SpotTokens.accountChopSide
         return ChopFlip(
             turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side),

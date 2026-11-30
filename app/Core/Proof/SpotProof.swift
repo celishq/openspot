@@ -7,14 +7,18 @@ public struct SpotProof: Equatable, Sendable {
         public let version: Int
         public let fork: Release?
 
-        public var signer: String {
-            "@\(release.handle ?? "unnamed")·\(account.suffix)"
+        public var author: Author {
+            Author(account: account.id, handle: release.handle, chop: .plain)
+        }
+
+        public var forkAuthor: Author? {
+            fork.map { Author(account: $0.account, handle: $0.handle, chop: .plain) }
         }
 
         public var lines: [String] {
             let day = Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)).formatted(.iso8601.year().month().day().dateSeparator(.dash))
-            return ["Signed by \(signer), account \(account.id)", "Version \(version) of \(release.spot), \(day)"]
-                + (fork.map { ["Forked from @\($0.handle ?? "unnamed") Version \($0.version)"] } ?? [])
+            return ["Signed by \(author.name), account \(account.id)", "Version \(version) of \(release.spot), \(day)"]
+                + (fork.map { ["Forked from \(forkAuthor?.name ?? "") Version \($0.version)"] } ?? [])
         }
     }
 
