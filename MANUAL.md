@@ -197,7 +197,7 @@ browser that Openspot already reads changes its family.
 
 Press `⇧⌘Y` in the panel, or type `/timeline`, or search for Timeline, and press Return. It lists what you copied and
 what your spots kept, newest first. Clipboard History opens it with `spot:clipboard` typed, for your copies alone. The last six hours show one entry a row. Older entries fold into a row for
-each hour of today, each day of this week and each week before, with how many copies it holds and the
+each part of today, Night, Morning, Afternoon and Evening, each day of this week, Last week and each week before, with how many copies it holds and the
 apps they came from. `⌘P` on such a row lists its newest entries, and Return opens them all. A search lists every entry
 that matches, one a row. Delete the word to see every entry, or search for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
 entry by its words, the best match first inside each day.
@@ -209,7 +209,7 @@ entry by its words, the best match first inside each day.
 | `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
 | `is:session`                 | Your sessions, which no other words list. It is the same as `tag:session`. |
 | `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
-| `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
+| `on:2026-11-26`              | The entries of a day, a part of it, such as `2026-11-26-morning`, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
 A word works as you type it. `spot:cli` already keeps Clipboard, and `is:s` your sessions. A word that can't be right
 yet, such as `since:2`, keeps everything until you finish it. While you type a word such as `spot:`, the Timeline lists

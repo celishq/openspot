@@ -3,15 +3,36 @@ import Foundation
 struct TimelineSpan: Hashable, Sendable {
     enum Size: Hashable, Sendable {
         case hour
+        case part
         case day
         case week
 
         var unit: Calendar.Component {
             switch self {
-            case .hour: .hour
+            case .hour, .part: .hour
             case .day: .day
             case .week: .weekOfYear
             }
+        }
+    }
+
+    enum Part: String, CaseIterable, Sendable {
+        case night
+        case morning
+        case afternoon
+        case evening
+
+        var hour: Int {
+            switch self {
+            case .night: 0
+            case .morning: 5
+            case .afternoon: 12
+            case .evening: 17
+            }
+        }
+
+        static func holding(hour: Int) -> Part {
+            allCases.last { $0.hour <= hour } ?? .night
         }
     }
 
@@ -27,7 +48,16 @@ struct TimelineSpan: Hashable, Sendable {
     init(size: Size, holding time: Date) {
         let calendar = Self.calendar
         self.size = size
-        start = calendar.dateInterval(of: size.unit, for: time)?.start ?? time
+        guard size == .part else {
+            start = calendar.dateInterval(of: size.unit, for: time)?.start ?? time
+            return
+        }
+        let part = Part.holding(hour: calendar.component(.hour, from: time))
+        start = calendar.date(byAdding: .hour, value: part.hour, to: calendar.startOfDay(for: time)) ?? time
+    }
+
+    var part: Part {
+        Part.holding(hour: Self.calendar.component(.hour, from: start))
     }
 
     init?(text: String) {
@@ -36,6 +66,10 @@ struct TimelineSpan: Hashable, Sendable {
         if numbers.count == 2, numbers[1].first == "W", let year = Int(numbers[0]), let week = Int(numbers[1].dropFirst()), (1...53).contains(week) {
             guard let start = calendar.date(from: DateComponents(weekOfYear: week, yearForWeekOfYear: year)) else { return nil }
             self.init(size: .week, holding: start)
+            return
+        }
+        if numbers.count == 4, let part = Part(rawValue: String(numbers[3])), let day = TimelineSpan(text: numbers.prefix(3).joined(separator: "-")) {
+            self.init(size: .part, holding: day.start.addingTimeInterval(TimeInterval(part.hour * 3_600)))
             return
         }
         let parts = text.split(separator: "T", omittingEmptySubsequences: false)
@@ -50,8 +84,14 @@ struct TimelineSpan: Hashable, Sendable {
     }
 
     var interval: DateInterval? {
-        guard let end = Self.calendar.date(byAdding: size.unit, value: 1, to: start) else { return nil }
-        return DateInterval(start: start, end: end)
+        let calendar = Self.calendar
+        let end: Date? = if size == .part {
+            Part.allCases.first { $0.hour > part.hour }.flatMap { calendar.date(byAdding: .hour, value: $0.hour, to: calendar.startOfDay(for: start)) }
+                ?? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: start))
+        } else {
+            calendar.date(byAdding: size.unit, value: 1, to: start)
+        }
+        return end.map { DateInterval(start: start, end: $0) }
     }
 
     var word: String {
@@ -60,6 +100,7 @@ struct TimelineSpan: Hashable, Sendable {
         let day = "\(parts.year ?? 0)-\(two(parts.month))-\(two(parts.day))"
         return switch size {
         case .hour: "\(day)T\(two(parts.hour))"
+        case .part: "\(day)-\(part.rawValue)"
         case .day: day
         case .week: "\(parts.yearForWeekOfYear ?? 0)-W\(two(parts.weekOfYear))"
         }

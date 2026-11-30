@@ -53,8 +53,8 @@ prints the kept peek right after its entry.
 `at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
 takes the time of the add.
 
-`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each hour
-of today, each day of this week and each week before, each with its count, its spots, its most common icons and its
+`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each part
+of today, from 5:00 morning, 12:00 afternoon, 17:00 evening and 0:00 night, each day of this week and each week before, each with its count, its spots, its most common icons and its
 newest entries, as the Timeline folds them.
 
 `openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:

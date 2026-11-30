@@ -22,7 +22,7 @@ struct TimelineGroup: Equatable, Sendable {
         var spans: [TimelineSpan] = []
         var held: [TimelineSpan: [TimelineEntry]] = [:]
         for entry in entries.sorted(by: { $0.at > $1.at }) {
-            let size: TimelineSpan.Size = entry.at >= today ? .hour : entry.at >= week ? .day : .week
+            let size: TimelineSpan.Size = entry.at >= today ? .part : entry.at >= week ? .day : .week
             let span = TimelineSpan(size: size, holding: entry.at)
             if held[span] == nil { spans.append(span) }
             held[span, default: []].append(entry)

@@ -392,14 +392,14 @@ final class TimelineTests: PanelCase {
         }
     }
 
-    func testTheGroupsTakeAnHourOfTodayADayOfThisWeekAndAWeekBefore() throws {
+    func testTheGroupsTakeAPartOfTodayADayOfThisWeekAndAWeekBefore() throws {
         let timeline = Timeline(folder: store)
         let calendar = Calendar(identifier: .iso8601)
         let time = { (day: Int, hour: Int, minute: Int) in calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: day, hour: hour, minute: minute))! }
         let now = time(26, 15, 0)
         let safari = "/Applications/Safari.app"
         for (title, at, spot, icon) in [
-            ("eight ten", time(26, 8, 10), "clipboard", safari), ("eight forty", time(26, 8, 40), "clipboard", safari), ("seven", time(26, 7, 30), "notes", nil),
+            ("noon", time(26, 12, 30), "clipboard", safari), ("eight ten", time(26, 8, 10), "clipboard", nil), ("eight forty", time(26, 8, 40), "clipboard", nil), ("seven", time(26, 7, 30), "notes", nil),
             ("tuesday", time(24, 10, 0), "notes", nil), ("tuesday late", time(24, 11, 0), "clipboard", nil),
             ("sunday", time(22, 9, 0), "notes", nil), ("last tuesday", time(17, 9, 0), "notes", nil),
         ] {
@@ -407,12 +407,13 @@ final class TimelineTests: PanelCase {
         }
 
         let groups = TimelineGroup.groups(of: timeline.list(Timeline.Query(), at: now) ?? [], at: now, each: 1)
+        let morning = TimelineSpan(text: "2026-11-26-morning")?.interval
 
-        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26T08", "2026-11-26T07", "2026-11-24", "2026-W47"])
-        XCTAssertEqual(groups.map(\.count), [2, 1, 2, 2])
-        XCTAssertEqual(groups.map { $0.entries.map(\.value) }, [["eight forty"], ["seven"], ["tuesday late"], ["sunday"]])
-        XCTAssertEqual(groups.first?.spots.map(\.id), ["clipboard"])
+        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26-afternoon", "2026-11-26-morning", "2026-11-24", "2026-W47"])
+        XCTAssertEqual(groups.map(\.count), [1, 3, 2, 2])
+        XCTAssertEqual(groups.map { $0.entries.map(\.value) }, [["noon"], ["eight forty"], ["tuesday late"], ["sunday"]])
         XCTAssertEqual(groups.first?.icons, [safari])
+        XCTAssertEqual(morning, DateInterval(start: time(26, 5, 0), end: time(26, 12, 0)))
     }
 
     func testFoldPrintsTheRecentEntriesThenTheGroupsOfTheOlderOnesUnlessAWordSearches() async throws {

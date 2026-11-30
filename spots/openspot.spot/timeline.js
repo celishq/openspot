@@ -1,6 +1,6 @@
 /** The timeline of every spot, newest first, under a heading for each day, a page of 60 entries at a time: the newest
  * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. With no word but `spot:`
- * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
+ * or `is:`, the last six hours show one entry a row, and the older past a row for each part of today, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
  * `since:<age>`, `is:session`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
  * time. While the last word is a filter word being typed, Filters lists what it can become, and Return types one.
@@ -149,17 +149,19 @@ function row(entry, parent, when) {
   return lines.join("\n")
 }
 
-/** The title of a group: its hours, such as `08:00 – 09:00`, its day, or its week, such as `Week of November 16`. */
+/** The title of a group: its part of the day, such as `Morning`, its day, or its week, such as `Last week` or
+ * `Week of November 16`. */
 function groupTitle(group, now) {
   const at = group.at || ""
   const [year, month, date] = at.slice(0, 10).split("-").map(Number)
-  if (group.size === "hour") {
-    const hour = Number(at.slice(11, 13))
-    const two = (number) => String(number % 24).padStart(2, "0")
-    return `${two(hour)}:00 – ${two(hour + 1)}:00`
+  if (group.size === "part") {
+    const part = group.group.replace(/.*-/, "")
+    return part.charAt(0).toUpperCase() + part.slice(1)
   }
   if (group.size === "day") return dayTitle(at.slice(0, 10), now)
-  return `Week of ${months[month - 1]} ${date}`
+  const lastWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)
+  const start = new Date(year, month - 1, date)
+  return lastWeek >= start && lastWeek < new Date(year, month - 1, date + 7) ? "Last week" : `Week of ${months[month - 1]} ${date}`
 }
 
 /** The line under a group's title: its copies, its sessions, the other spots and the apps it holds most. */
@@ -194,7 +196,7 @@ function summary(group, parent, now) {
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
  * ones, after the entry of `after` for a next page. When the words only pick a spot or a kind, the list folds: the
- * entries of the last six hours show one by one, and the older ones in a row for each hour, day and week. */
+ * entries of the last six hours show one by one, and the older ones in a row for each part of today, day and week. */
 function list(text, count, after) {
   const search = text.trim() ? ["--search", text] : []
   const next = after ? ["--after", after] : []
@@ -232,8 +234,8 @@ function list(text, count, after) {
     place(entry, box(`day-${day}`, dayTitle(day, now)), time)
   }
   for (const group of older) {
-    const parent = group.size === "hour" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
-    const when = group.size === "hour" ? time : group.size === "day" ? weekdayTime : shortDate
+    const parent = group.size === "part" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
+    const when = group.size === "part" ? time : group.size === "day" ? weekdayTime : shortDate
     if (Number(group.count) <= shownGroup) group.entries.filter((entry) => !pins.has(entry.item)).forEach((entry) => place(entry, parent, when))
     else blocks.push(...summary(group, parent, now))
   }
