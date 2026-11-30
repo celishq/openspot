@@ -5,6 +5,7 @@ extension SpotsModel {
         guard !isAttachmentOpen else { return runs.panelOpened() }
         isAttachmentOpen = !isWarming
         heldArrivals = []
+        leavesAttachment = false
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
         let feeds = !isWarming && entries.contains { !$0.spot.handOffs.isEmpty }
@@ -81,14 +82,20 @@ extension SpotsModel {
         runs.pickAttachment(read.source, over: read.app) { [weak self] end in self?.endAttachment(of: read.source, end) }
     }
 
-    func leaveAttachment() {
+    func leaveAttachment(cuts: Bool = false) {
+        leavesAttachment = false
         endSpread()
         var next = attachments
         let reading = next.chips.filter(\.isLoading).map(\.source)
         reading.forEach { next.mark($0, .unread) }
         next.leave()
-        settle(next, motion: .grow(isOpen: false))
+        settle(next, motion: .grow(isOpen: false), cuts: cuts)
         reading.forEach(runs.stopAttach)
+    }
+
+    func leaveAttachmentUnderSheet(isOpen: Bool) {
+        guard leavesAttachment else { return }
+        leaveAttachment(cuts: isOpen)
     }
 
     @discardableResult
@@ -110,13 +117,13 @@ extension SpotsModel {
         }
     }
 
-    private func settle(_ stack: AttachmentStack, motion: PanelMotion?) {
+    private func settle(_ stack: AttachmentStack, motion: PanelMotion?, cuts: Bool = false) {
         var next = stack
         if !next.isMoving { next.place() }
         guard next != attachments else { return }
         let turns = attachments.isOn != next.isOn || attachments.selectedChip != next.selectedChip
         let shown = turns ? shownDetails(of: query, in: next) : details
-        let motion = isShown ? detailsMotion(to: shown, else: motion) : nil
+        let motion = isShown && !cuts ? detailsMotion(to: shown, else: motion) : nil
         let moves = !next.isMoving && motion != nil && next.layout != attachments.layout
         if moves { next.isMoving = true }
         change(motion, {
@@ -160,6 +167,12 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Subject, to id: String, by offer: HandOff) {
+        if offer.keepsPanel, isShown, place(ofSheet: id) == .panel {
+            leavesAttachment = true
+            sheets[id]?.take(subject: value)
+            presentSheet(of: id)
+            return
+        }
         leaveAttachment()
         if offer.keepsPanel {
             sheets[id]?.take(subject: value)

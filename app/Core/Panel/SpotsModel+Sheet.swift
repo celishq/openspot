@@ -224,7 +224,7 @@ extension SpotsModel {
             fieldDrop = nil
             showsFieldDrop = false
         }
-        if list == nil { endReview() }
+        if list == nil { endReview() } else { leaveAttachmentUnderSheet(isOpen: true) }
     }
 
     func hasPlace(_ id: String?) -> Bool {
@@ -249,6 +249,7 @@ extension SpotsModel {
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
             if transition.phase == .closed { endReview() }
+            leaveAttachmentUnderSheet(isOpen: transition.phase == .open)
         }
     }
 

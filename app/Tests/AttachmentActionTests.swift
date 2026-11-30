@@ -253,6 +253,22 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertNil(model.sheets["later"]?.subject)
     }
 
+    func testAChipActionThatKeepsThePanelOpensItsSheetInOneMotionAndLeavesTheChipOnceItLands() async throws {
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        case "$1" in
+          show) printf 'text=x\\ntitle=Later\\n' ;;
+        esac
+        """)
+        try await openPull()
+        let before = host.motions.count
+
+        model.runSelected()
+
+        try await wait("the sheet open") { self.model.openSheetID == "later" && self.model.transition.phase == .open }
+        XCTAssertFalse(host.motions.dropFirst(before).contains(.grow(isOpen: false)), "\(host.motions.dropFirst(before))")
+        XCTAssertFalse(model.attachments.isOn)
+    }
+
     func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
         try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
         case "$1" in
