@@ -2,7 +2,7 @@ import Foundation
 
 enum TimelineCall: NounCall {
     case add([String])
-    case list(spot: String?, all: Bool, within: TimeInterval?, search: String?, after: String?, limit: Int?)
+    case list(spot: String?, all: Bool, query: Timeline.Query, fold: TimeInterval? = nil)
     case get(String)
     case forget(String)
     case restore(String)
@@ -10,25 +10,30 @@ enum TimelineCall: NounCall {
     case pause(String)
     case resume
 
-    private static let keys = AttachmentValue.Kind.allCases.map(\.rawValue) + notes
-    private static let notes = ["title", "detail", "app", "icon", "key", "at"]
-    private static let listForm = "[--spot id] [--all] [--within age] [--search words] [--after id] [--limit n]"
+    private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
+    private static let notes = ["title", "detail", "app", "icon", "key", "at", "tag"]
+    private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age]"
+    private static let each = 8
 
     static let noun = CommandNoun("timeline", group: .build, verbs: [
         CommandVerb(
             "add", "[input...]",
-            "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, and `at=`, an ISO 8601 time. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `peek=` block after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",
+            "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, `at=`, an ISO 8601 time, and `tag=` once for each tag. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `peek=` block after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",
             rule: CallRule(use: .timeline, used: "added to its timeline")
         ) { Self.add($0.rest) },
         CommandVerb(
             "list", listForm,
-            "Prints each entry of the calling spot's timeline, newest first, as an item with `spot`, `at`, its `kind` and its value. --spot names another spot's timeline and --all prints every timeline, which need `read`. --within keeps the entries of the age, such as 1d; --search the ones that hold each word, best match first; --after the ones after the entry of that id, for the next page; --limit the first n.",
+            "Prints each entry of the calling spot's timeline, newest first, as an item with `spot`, `at`, its `kind` and its value. --spot names another spot's timeline and --all prints every timeline, which need `read`; --about keeps, of those, the entries of a spot and the visits that open it. --within keeps the entries of the age, such as 1d; --search the ones that hold each word, the best match first inside each day, where the words spot:<id>, since:<age> or since:today, and sort:newest or sort:oldest stand for --about, --within and --order, is:session or is:entry keeps the sessions or the other entries, tag:<word> the entries of that tag and -tag:<word> the others, and on:<day>, on:<day>T<hour> or on:<year>-W<week> the entries of that span; --order newest or oldest lists them by time, also with --search; --after the ones after the entry of that id, for the next page; --limit the first n. --fold, when the words only pick a spot or a kind, prints the entries of the age, such as 6h, and after its last page the older ones in groups, newest first: an hour each for today, a day each for the days before it this week, and a week each before that. A group is a block `group=` with its span as `on:` takes it, `size` hour, day or week, `at` its start, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and an `icon=` line for each of its three most common icons, followed by its newest 8 entries.",
             rule: CallRule(use: .timeline, used: "read its timeline")
         ) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             let within = fit.value("--within").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 > 0 ? $0 : nil } }
-            guard within != .some(nil), fit.value("--limit").map({ Int($0).map { $0 > 0 } == true }) != false else { return nil }
-            return Self.list(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), within: within ?? nil, search: fit.value("--search"), after: fit.value("--after"), limit: fit.value("--limit").flatMap { Int($0) })
+            let order = fit.value("--order").map { Timeline.Order(rawValue: $0) }
+            let fold = fit.value("--fold").map { Manifest.Triggers.age(orSeconds: $0).flatMap { $0 > 0 ? $0 : nil } }
+            guard within != .some(nil), order != .some(nil), fold != .some(nil), fit.value("--limit").map({ Int($0).map { $0 > 0 } == true }) != false else { return nil }
+            let words = [fit.value("--within").map { "since:\($0)" }, fit.value("--search")].compactMap { $0 }
+            let query = Timeline.Query(text: words.isEmpty ? nil : words.joined(separator: " "), after: fit.value("--after"), limit: fit.value("--limit").flatMap { Int($0) }, about: fit.value("--about"), order: order ?? nil)
+            return Self.list(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), query: query, fold: fold ?? nil)
         },
         CommandVerb("get", "<id>", "Prints the whole value of the entry: its text, its link, or the path of each file on a line. Pipe it into `clipboard copy` to copy a text or a link.", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },
         CommandVerb("forget", "<id>", "Takes the entry out of the timeline. `openspot timeline restore` brings it back for 10 minutes.", rule: CallRule(use: .timeline, used: "forgot an entry")) { $0.one.map(Self.forget) },
@@ -45,8 +50,8 @@ enum TimelineCall: NounCall {
         var rule = rule
         switch self {
         case .add(let words) where words.isEmpty: rule.flags.insert(.readsInput)
-        case .list(let other?, _, _, _, _, _) where other != spot: rule.use = .read
-        case .list(_, true, _, _, _, _): rule.use = .read
+        case .list(let other?, _, _, _) where other != spot: rule.use = .read
+        case .list(_, true, _, _): rule.use = .read
         default: break
         }
         return rule
@@ -75,7 +80,7 @@ enum TimelineCall: NounCall {
                 var fields: [TextBlock.Field] = []
                 for word in words {
                     guard let split = word.firstIndex(of: "="), Self.keys.contains(String(word[..<split])) else {
-                        return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key= or at=.\n", code: 2) }
+                        return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at= or tag=.\n", code: 2) }
                     }
                     fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
                 }
@@ -87,19 +92,21 @@ enum TimelineCall: NounCall {
                 guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
                 return await Self.add(fields, of: spot, to: runs, peek: Self.peek(in: blocks.dropFirst()))()
             }
-        case .list(let other, let all, let within, let search, let after, let limit):
-            let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
-            let reader = caller?.id
-            return {
-                if let reader { timeline.note(reader: reader, of: spots) }
-                let now = runs.clock.now()
-                guard let entries = timeline.list(Timeline.Query(spots: spots, within: within ?? nil, text: search, after: after, limit: limit), at: now) else {
-                    return CommandAnswer(errors: "The timeline has no entry `\(after ?? "")` to list after. Start again with no --after.\n", code: 1)
+        case .list(let other, let all, let query, let fold):
+            return Self.read(query, spot: other, all: all, caller: caller, runs: runs) { searched, now in
+                if let fold, searched.folds {
+                    var recent = searched
+                    recent.narrow(to: DateInterval(start: now.addingTimeInterval(-fold), end: .distantFuture))
+                    guard let entries = timeline.list(recent, at: now) else { return CommandAnswer() }
+                    let isLast = entries.count < (searched.limit ?? .max)
+                    let groups = isLast ? timeline.groups(searched, before: now.addingTimeInterval(-fold), each: Self.each, at: now) : []
+                    let printed = entries.map(Self.printed) + groups.map { ([$0.block] + $0.entries.map(Self.printed)).joined(separator: "\n") }
+                    return CommandAnswer(output: printed.joined(separator: "\n"))
                 }
-                return CommandAnswer(output: entries.map { entry in
-                    let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
-                    return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
-                }.joined(separator: "\n"))
+                guard let entries = timeline.list(searched, at: now) else {
+                    return CommandAnswer(errors: "The timeline has no entry `\(query.after ?? "")` to list after. Start again with no --after.\n", code: 1)
+                }
+                return CommandAnswer(output: entries.map(Self.printed).joined(separator: "\n"))
             }
         case .keep(let text):
             guard let days = Int(text), days > 0 else {
@@ -149,6 +156,28 @@ enum TimelineCall: NounCall {
         }
     }
 
+    private static func read(_ base: Timeline.Query, spot other: String?, all: Bool, caller: Spot?, runs: SpotRuns, _ answer: @escaping @Sendable (Timeline.Query, Date) -> CommandAnswer) -> CommandAPI.Work {
+        let timeline = runs.timeline
+        let spots: Set<String>? = all ? nil : other.map { [$0] } ?? caller.map { [$0.id] }
+        var query = base
+        query.spots = spots
+        let reader = caller?.id
+        return { [query] in
+            if let reader { timeline.note(reader: reader, of: spots) }
+            let now = runs.clock.now()
+            do throws(TimelineSearch.Fault) {
+                return answer(try TimelineSearch(text: query.text ?? "").query(from: query, at: now), now)
+            } catch {
+                return CommandAnswer(errors: error.message + "\n", code: 2)
+            }
+        }
+    }
+
+    private static func printed(_ entry: TimelineEntry) -> String {
+        let peek = entry.peekFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        return [entry.block, peek].compactMap { $0 }.joined(separator: "\n")
+    }
+
     private static func reaches(_ spot: String, from caller: Spot?) -> Bool {
         guard let caller else { return true }
         return caller.id == spot || caller.uses.contains(.read)
@@ -168,7 +197,7 @@ enum TimelineCall: NounCall {
 
     private static func add(_ fields: [TextBlock.Field], of spot: String, to runs: SpotRuns, peek: [TextBlock] = []) -> CommandAPI.Work {
         let note = { (key: String) in fields.last { $0.key == key }?.value }
-        guard let (kind, values) = AttachmentValue.Kind.value(in: fields) else {
+        guard let (kind, values) = Subject.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "`openspot timeline add` takes one kind of value: text=, url= or file= once for each file.\n", code: 2) }
         }
         guard values.allSatisfy({ !$0.isEmpty }) else {
@@ -182,7 +211,8 @@ enum TimelineCall: NounCall {
             at = time
         }
         let isOver = peek.map(\.text).joined(separator: "\n").utf8.count > Timeline.peekLimit
-        let draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek)
+        let tags = fields.filter { $0.key == "tag" && !$0.value.isEmpty }.map(\.value)
+        let draft = Timeline.Draft(kind: kind, values: values, title: note("title"), app: note("app"), icon: note("icon"), detail: note("detail"), key: note("key"), at: at, peek: isOver ? [] : peek, tags: tags)
         let timeline = runs.timeline
         return {
             do {

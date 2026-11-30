@@ -57,7 +57,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await openCopy()
 
         try await wait("the value of the copy") { self.chips.first?.value != nil }
-        XCTAssertEqual(chips.first?.value, AttachmentValue(url: "https://example.com/a"))
+        XCTAssertEqual(chips.first?.value, Subject(url: "https://example.com/a"))
     }
 
     func testCopiedFilesGiveAFileChip() async throws {
@@ -106,7 +106,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         board.copy("newer")
         try await give()
 
-        try await wait("the chip that says so") { self.chips.first?.state == .failed(Clipboard.changed) }
+        try await wait("the chip that says so") { self.chips.first?.state == .failed(Failure(Clipboard.changed, fix: .settings(.spotOf("copy")))) }
         XCTAssertEqual(log("keep-drops"), [])
         XCTAssertTrue(model.attachments.isOn)
     }

@@ -7,13 +7,9 @@ extension SpotsModel {
         return chip.details
     }
 
-    static func room(of details: AttachmentDetails?) -> CGFloat {
-        details.map { SpotTokens.detailsHeight(lines: $0.lines) } ?? 0
-    }
-
     func detailsMotion(to shown: AttachmentDetails?, else motion: PanelMotion?) -> PanelMotion? {
-        let room = Self.room(of: shown)
-        return room == detailsRoom ? motion : .sheet(isOpen: room > detailsRoom)
+        let room = shown?.room ?? 0
+        return room == detailsRoom ? motion : .grow(isOpen: room > detailsRoom)
     }
 
     func takeDetails(_ shown: AttachmentDetails?) {
@@ -26,7 +22,7 @@ extension SpotsModel {
 
     func showDetails(_ shown: AttachmentDetails?, with rest: () -> Void = {}) {
         guard shown != details else { return rest() }
-        change(isShown ? detailsMotion(to: shown, else: .edit) : nil) {
+        change(isShown ? detailsMotion(to: shown, else: .move) : nil) {
             takeDetails(shown)
             rest()
         }

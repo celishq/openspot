@@ -16,12 +16,19 @@ public struct ShelfLayout: Equatable, Sendable {
     public let rects: [CGRect]
     public let slots: [ShelfSlot]
     public let height: CGFloat
-    public let chunks: [[Int]]
     private let columns: [Column]
     private let top: CGFloat
 
-    public static var chunkPitch: CGFloat {
+    private static var sightStep: CGFloat {
         SpotTokens.height(rows: 2) + SpotTokens.rowGap
+    }
+
+    public var room: CGFloat {
+        band.upperBound - band.lowerBound
+    }
+
+    public var lastScroll: CGFloat {
+        max(height + 2 * SpotTokens.scrollFadeLength - room, 0)
     }
 
     public subscript(side: ShelfSide) -> Column {
@@ -77,8 +84,19 @@ public struct ShelfLayout: Equatable, Sendable {
         self.rects = rects
         self.slots = slots
         height = (rects.map(\.maxY).max() ?? 0) + SpotTokens.rowGap
-        let count = max(Int((height / Self.chunkPitch).rounded(.up)), 1)
-        chunks = (0..<count).map { chunk in rects.indices.filter { Int(rects[$0].minY / Self.chunkPitch) == chunk } }
+    }
+
+    public func sizes(at index: Int) -> [SpotSize] {
+        guard slots.indices.contains(index) else { return [] }
+        let columns = self[slots[index].side].columns
+        return SpotSize.all.filter { $0.columns <= columns }
+    }
+
+    public func inSight(scroll: CGFloat) -> [Int] {
+        let step = Self.sightStep
+        let top = (((scroll - SpotTokens.scrollFadeLength) / step).rounded(.down) - 1) * step
+        let bottom = top + room + 3 * step
+        return rects.indices.filter { rects[$0].maxY > top && rects[$0].minY < bottom }
     }
 
     public func slot(near corner: CGPoint, size: SpotSize) -> ShelfSlot? {

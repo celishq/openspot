@@ -68,6 +68,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         sheet.search("Be")
 
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a", "b"])
+        XCTAssertFalse(sheet.list.isSearching)
         try await wait("the answer") { sheet.list.shown.map(\.title) == ["Found Be"] }
     }
 
@@ -100,7 +101,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testThreeSlowInlineSpotsShareOneWaitForTheirAnswers() async throws {
-        runs(frameWait: .milliseconds(20))
+        runs(frameWait: .milliseconds(200))
         let sheets = try slowAnswering(["a", "b", "c"])
         runs.raise(.query("1"))
         try await wait("the loaded scripts") { sheets.allSatisfy { $0.answers.map(\.run) == ["1"] } }

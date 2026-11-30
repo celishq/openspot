@@ -5,6 +5,7 @@ import XCTest
 final class SettingsBookTests: PanelCase {
     private final class Login: @unchecked Sendable {
         var isOn = false
+        var reads = 0
     }
 
     private let accesses = FakeAccesses()
@@ -23,7 +24,10 @@ final class SettingsBookTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         let login = login
-        let item = LoginItem(isOn: { login.isOn }, set: { login.isOn = $0 })
+        let item = LoginItem(isOn: {
+            login.reads += 1
+            return login.isOn
+        }, set: { login.isOn = $0 })
         model.runs.api = CommandAPI(mac: Mac(accesses: accesses, login: { item }, theme: Self.builtInTheme), places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
@@ -77,6 +81,116 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.looks.first { $0.id == "Dracula" }?.colours.dark.accent.text, "#BD93F9")
         XCTAssertLessThan(try XCTUnwrap(book.looks.first { $0.id == "Retro Deck" }).layout.radius.card, try XCTUnwrap(book.looks.first { $0.id == "Openspot" }).layout.radius.card)
         XCTAssertEqual(book.account?.signedIn, false)
+    }
+
+    func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsWhileTheSystemReadsWait() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        accesses.hold(.screen)
+        await model.reload()
+
+        model.openSettings()
+
+        try await wait("the spots and rows show") { book.spots.standing("cups") != nil }
+        XCTAssertEqual(book.access.access(.screen)?.status, .unread)
+        XCTAssertEqual(book.spots.standing("cups")?.readiness, .unread)
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
+        XCTAssertEqual(try row("cups/key.fill").title, "Fill")
+        XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
+        XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
+        accesses.release(.screen)
+        try await wait("the spot's status lands") { book.spots.standing("cups")?.readiness != .unread }
+    }
+
+    func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        await model.reload()
+        model.openSettings()
+        try await wait("the spots show") { book.spots.standing("tab") != nil }
+        let ids = book.spots.all.map(\.id)
+        let rows = book.rows.all.filter { $0.spot != ReservedSetting.appSpot }
+
+        await book.read()
+
+        XCTAssertEqual(book.spots.all.map(\.id), ids)
+        XCTAssertEqual(book.rows.all.filter { $0.spot != ReservedSetting.appSpot }, rows)
+    }
+
+    func testASlowAccessReadHoldsBackOnlyItsOwnMarkWhileTheOtherFactsLand() async throws {
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        accesses.hold(.screen)
+        accesses.set(.camera, to: .denied)
+        await model.reload()
+
+        model.openSettings()
+
+        try await wait("the camera and the login land while the screen read waits") {
+            book.access.access(.camera)?.status == .denied && book.rows.row("openspot/login").map { book.value(of: $0) != .unread } == true && book.looks.contains { $0.isUsed }
+        }
+        XCTAssertEqual(book.access.access(.screen)?.status, .unread)
+        XCTAssertEqual(book.rows.row("openspot/login")?.value, "false")
+
+        accesses.release(.screen)
+
+        try await wait("the screen lands") { book.access.access(.screen)?.status != .unread }
+        XCTAssertEqual(book.access.access(.screen)?.status, .allowed)
+        XCTAssertEqual(book.spots.standing("cups")?.readiness, .ready)
+    }
+
+    func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
+        await model.reload()
+        await model.waitingRead?.value
+        let before = accesses.reads.filter { $0 == .screen }.count
+        model.openSettings()
+        book.refresh(.outside)
+        try await wait("the open's read ends") { !book.isReading }
+        XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 1)
+        XCTAssertEqual(login.reads, 1)
+        accesses.set(.screen, to: .denied)
+
+        book.refresh(.outside)
+
+        try await wait("the focus's read ends") { !book.isReading }
+        XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 2)
+        XCTAssertEqual(login.reads, 2)
+        try await wait("the new status shows") { book.access.access(.screen)?.status == .denied }
+    }
+
+    func testAKeySetFromOutsideWhileSettingsIsOpenShowsWithNoRead() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
+        await model.reload()
+        model.openSettings()
+        try await wait("the open's read ends") { !book.isReading }
+
+        let answer = await model.runs.api?.answer(SettingCall.setting("cups", "key.fill", to: "cmd+j"), as: "setting set")
+
+        XCTAssertEqual(answer?.code, 0)
+        try await wait("the new key shows") { (try? self.row("cups/key.fill"))?.value == "cmd+j" }
+    }
+
+    func testTheOpensReadLeavesThePageThePersonWentTo() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
+        await model.reload()
+        await model.waitingRead?.value
+        model.openSettings(at: .page(.spotOf("cups")))
+        try await wait("the spots show") { book.spots.standing("cups") != nil }
+        book.go(.top(.look))
+
+        try await wait("the open's read ends") { !book.isReading }
+
+        XCTAssertEqual(book.page, .top(.look))
+    }
+
+    func testAKeptPlaceTimeStaysAfterTheReadThatFollowsIt() async throws {
+        await model.reload()
+        model.openSettings()
+        try await wait("the open's read ends") { !book.isReading }
+        let next = try XCTUnwrap(Config.restoreTimes.map(\.name).last { $0 != config.restoreWithin })
+
+        await book.set(try row("openspot/restore-within"), to: next)
+
+        XCTAssertEqual(try row("openspot/restore-within").value, next)
+        XCTAssertEqual(book.value(of: try row("openspot/restore-within")).text, next)
     }
 
     func testTheSearchFindsAccessesSpotsAndRowsByTheirFoldedWords() async throws {
@@ -140,7 +254,7 @@ final class SettingsBookTests: PanelCase {
 
     func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
         XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .look, .access, .developer])
+        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .search, .look, .access, .developer])
         XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
@@ -232,6 +346,23 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(try row("cups/open").value)
     }
 
+    func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        await read()
+
+        await book.add("/a/Downloads", to: try row("shelf/folders"))
+        await book.add("/a/Desktop", to: try row("shelf/folders"))
+        await book.add("/a/Downloads", to: try row("shelf/folders"))
+
+        XCTAssertEqual(try row("shelf/folders").kind, .files)
+        XCTAssertEqual(book.paths(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
+        XCTAssertEqual(book.value(of: try row("shelf/folders")).word, "Downloads, Desktop")
+        await book.remove("/a/Downloads", from: try row("shelf/folders"))
+        XCTAssertEqual(try row("shelf/folders").value, "/a/Desktop")
+        await book.remove("/a/Desktop", from: try row("shelf/folders"))
+        XCTAssertNil(try row("shelf/folders").value)
+    }
+
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()
@@ -277,9 +408,19 @@ final class SettingsBookTests: PanelCase {
         await book.keep(secret: "abc", of: try row("weather/token"))
         await book.keep(secret: "tok-123456", of: try row("weather/token"))
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), ["Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), ["Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."])
         XCTAssertEqual(try model.files.secrets.read()["weather"]?["token"], "tok-123456")
         XCTAssertEqual(try row("weather/token").value, SettingRow.secretValue)
+    }
+
+    func testASpotValueThatReadsLikeTheMarkerIsTextAndOnlyAnEmptyAppFlagWaits() {
+        let field = SettingRow(spot: "notes", name: "Notes", key: "word", title: "Word", value: "unread", kind: .field, section: nil, icon: "")
+        let empty = SettingRow(spot: "notes", name: "Notes", key: "word", title: "Word", value: "", kind: .field, section: nil, icon: "")
+        let flag = SettingRow(spot: ReservedSetting.appSpot, name: "Openspot", key: "login", title: "Open at login", value: "", kind: .toggle, section: nil, icon: "")
+
+        XCTAssertEqual(book.value(of: field), .text("unread"))
+        XCTAssertNotEqual(book.value(of: empty), .unread)
+        XCTAssertEqual(book.value(of: flag), .unread)
     }
 
     func testAChoiceWithNoValueShowsItsDefault() {
@@ -325,7 +466,7 @@ final class SettingsBookTests: PanelCase {
         await book.delete(theme: copy.id)
 
         XCTAssertFalse(book.looks.contains { $0.id == copy.id })
-        XCTAssertEqual(model.toasts.queue.last?.words, "Moved the theme \(copy.id) to the Trash, and switched to the theme Openspot.")
+        XCTAssertEqual(model.toasts.queue.last?.note.words, "Moved the theme \(copy.id) to the Trash, and switched to the theme Openspot.")
     }
 
     func testAThemePromptAsksForTheWordsOverTheThemeInUse() async throws {
@@ -352,7 +493,7 @@ final class SettingsBookTests: PanelCase {
 
         await book.use(theme: "Gone")
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), ["There is no theme named Gone. Run `openspot theme list` to see each one."])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), ["There is no theme named Gone. Run `openspot theme list` to see each one."])
         XCTAssertFalse(book.looks.isEmpty)
     }
 
@@ -400,7 +541,7 @@ final class SettingsBookTests: PanelCase {
 
         await book.makeAccount(handle: "T")
 
-        XCTAssertEqual(model.toasts.queue.map(\.words), [AccountHandle.rule])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), [AccountHandle.rule])
         XCTAssertNil(try model.files.account.key())
     }
 

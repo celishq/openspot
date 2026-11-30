@@ -16,6 +16,7 @@ final class OpenspotItem {
         #else
         let image = NSImage(named: "MenuBarIcon")
         #endif
+        item.length -= padding
         item.button?.setAccessibilityLabel(Self.name)
         item.button?.target = target
         item.button?.action = action
@@ -31,6 +32,10 @@ final class OpenspotItem {
         item.button?.window?.frame.contains(point) == true
     }
 
+    private var padding: CGFloat {
+        item.button?.window.map { $0.frame.width - item.length } ?? 0
+    }
+
     func show(running summary: String?) {
         item.button?.toolTip = summary
         item.button?.setAccessibilityLabel(summary ?? Self.name)
@@ -40,7 +45,8 @@ final class OpenspotItem {
         guard let button = item.button else { return nil }
         let host = MenuBarHost(rootView: OpenspotItemView(model: model, image: image))
         let height = max(button.bounds.height, SpotTokens.menuBarPill.height)
-        host.frame = NSRect(x: 0, y: (button.bounds.height - height) / 2, width: SpotTokens.menuBarPill.width, height: height)
+        let width = SpotTokens.menuBarPill.width
+        host.frame = NSRect(x: (button.bounds.width - width) / 2, y: (button.bounds.height - height) / 2, width: width, height: height)
         host.autoresizingMask = [.width, .height]
         button.addSubview(host)
         return host

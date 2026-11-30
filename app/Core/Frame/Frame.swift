@@ -13,7 +13,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var fields: [Field] = []
     public private(set) var actions: [CommandAction] = []
     public private(set) var openTitle: String?
-    public private(set) var pick = ItemPick.close
+    public private(set) var pick = AfterPress.close
     public private(set) var rows: [[String]] = []
     public private(set) var control: SpotPart?
     public private(set) var valuePart: SpotPart?
@@ -29,6 +29,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var tree = ViewTree.empty
     private var partIDs: [String] = []
     public private(set) var columns = 1
+    public private(set) var hotkeys = false
     public private(set) var ends: [String] = []
     public private(set) var start: String?
     public private(set) var select: String?
@@ -82,7 +83,9 @@ public struct Frame: Equatable, Sendable {
         isMark = frame.isMark
         let head = frame.block
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
-        let repeated = blocks.first { $0.fields.first?.key == BlockKind.items.word }?.fields.first?.value
+        let list = blocks.first { $0.fields.first?.key == BlockKind.items.word }
+        let repeated = list?.fields.first?.value
+        hotkeys = list?.value(BlockKind.hotkeysKey) == "true"
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }
@@ -215,8 +218,12 @@ public struct Frame: Equatable, Sendable {
         return [SpotItem(title: title, run: run, card: SpotState(output: self, header: SpotState(title: title)), openTitle: openTitle)]
     }
 
+    public var searchPrompt: String? {
+        searchField?.value("placeholder").map(SearchPrompt.word(placeholder:))
+    }
+
     public var placesSearch: Bool {
-        tree.isWritten && searchField != nil
+        tree.isWritten && searchField != nil && !parts.isEmpty
     }
 
     public var perLine: Int? {
@@ -249,7 +256,7 @@ public struct Frame: Equatable, Sendable {
     private mutating func take(action id: String, _ block: TextBlock) {
         if id == ScriptEntry.press.name {
             openTitle = block.value("title")
-            pick = block.flag("close") == false ? .stay : .close
+            pick = AfterPress(close: block.flag("close"))
         } else if let action = CommandAction(id: id, block: block) {
             actions.append(action)
         } else if BlockKind.actionFaults(in: block).isEmpty {

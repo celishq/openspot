@@ -34,8 +34,9 @@ extension Manifest {
                 }
             }
             guard let typeName = try text("type") else { throw fault("needs a type, such as type = \"text\".") }
-            guard let type = ValueType(name: typeName) else {
-                throw fault("has an unknown type: \(typeName). Use \(ValueType.names), or a list such as [text].")
+            let isSetting = keys == Self.settingKeys
+            guard let type = ValueType(name: typeName), !isSetting || type.kind != .attachment else {
+                throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames : ValueType.names), or a list such as [text].")
             }
             var isRequired = false
             switch fields["required"] {
@@ -92,7 +93,7 @@ extension Manifest {
         }
 
         func fault(in values: [String]) -> String? {
-            if !type.isList, values.count > 1 { return "\(name) takes one value, and got \(values.count)" }
+            if !type.isList, type.kind != .attachment, values.count > 1 { return "\(name) takes one value, and got \(values.count)" }
             if let wrong = values.first(where: { !type.accepts($0, options: options) }) {
                 return "\(name) takes \(type.article), and got \(wrong.isEmpty ? "an empty text" : wrong)"
             }

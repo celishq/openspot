@@ -103,9 +103,11 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts where !script.isBuiltIn {
-            guard (try? Manifest(beside: script.url).script(script.url))?.uses.contains(SpotUse.account.rawValue) == true else { continue }
-            let fault = "\(script.name) has account in its uses, which only a spot of Openspot takes. Remove it"
-            findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
+            let uses = (try? Manifest(beside: script.url).script(script.url))?.uses ?? []
+            for use in SpotUse.allCases where SpotUse.appOnly.contains(use) && uses.contains(use.rawValue) {
+                let fault = "\(script.name) has \(use.rawValue) in its uses, which only a spot of Openspot takes. Remove it"
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
+            }
         }
         for script in scan.scripts {
             for (kind, view) in script.views.sorted(by: { $0.key < $1.key }) where BlockKind.words.contains(kind) {
@@ -121,16 +123,20 @@ public struct SpotCheck: Sendable {
     }
 
     public func notes() throws -> [String] {
-        try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.compactMap { script in
-            let ways = [
-                script.url.pathExtension == "js" ? "JavaScript" : nil,
-                script.url.pathExtension == "swift" ? "Swift" : nil,
-                script.views.isEmpty ? nil : "its own view",
-                script.mode.stays ? "stay = true" : nil
-            ].compactMap { $0 }
-            guard !ways.isEmpty else { return nil }
-            return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."
+        try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
+    }
+
+    private static func wayNote(of script: Spot) -> String? {
+        let ways = [
+            script.url.pathExtension == "js" ? "JavaScript" : nil,
+            script.url.pathExtension == "swift" ? "Swift" : nil,
+            script.views.isEmpty ? nil : "its own view",
+            script.mode.stays ? "stay = true" : nil
+        ].compactMap { $0 }
+        guard !ways.isEmpty else { return nil }
+        return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."
     }
 
     private static func each<Item: Sendable, Answer: Sendable>(_ items: [Item], _ work: @escaping @Sendable (Item) async -> Answer) async -> [Answer?] {
@@ -157,7 +163,7 @@ public struct SpotCheck: Sendable {
     static func moveFaults(of output: Frame, in script: Spot) -> [String] {
         var faults: [String] = []
         for item in output.items {
-            guard case .push(_, let page?, _, _)? = item.move, !script.takes(route: page) else { continue }
+            guard case .push(_, let page?, _, _, _)? = item.move, !script.takes(route: page) else { continue }
             let pattern = page.firstIndex(of: ":").map { "\(page[..<$0]):*" } ?? page
             faults.append("the row \(item.run) pushes the page \(page) of \(script.id), which takes no such page. Add pages = [\"\(pattern)\"] to \(script.id)")
         }

@@ -76,6 +76,15 @@ value() {
   esac
 }
 
+# Succeeds when stdin holds a line of the key, or of the input of that name, even with no value, such as each field
+# that a form sends.
+openspot_has() {
+  case $_openspot_nl$_openspot_stdin in
+    *"$_openspot_nl${1-}="* | *"${_openspot_nl}input.${1-}="*) return 0 ;;
+  esac
+  return 1
+}
+
 _openspot_value() (
   if [ "${#_openspot_stdin}" -gt 1024 ]; then
     printf %s "$_openspot_stdin" |

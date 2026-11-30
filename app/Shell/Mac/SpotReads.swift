@@ -2,9 +2,12 @@ import AppKit
 import ApplicationServices
 import CoreServices
 import OpenspotCore
+import Synchronization
 
 struct SpotReads: MacReads {
     private static let queue = DispatchQueue(label: "openspot.reads")
+    private static let accessQueue = DispatchQueue(label: "openspot.reads.access", attributes: .concurrent)
+    private static let accessLimit: TimeInterval = 2
     private static let timeout: Float = 1
 
     let frontApp: @MainActor @Sendable () -> FrontApp?
@@ -23,7 +26,14 @@ struct SpotReads: MacReads {
     }
 
     func access(to bundleID: String, asks: Bool) async -> AccessStatus {
-        await Self.off { Self.access(to: bundleID, asks: asks) }
+        guard !asks else { return await Self.off { Self.access(to: bundleID, asks: true) } }
+        let answer = Mutex<CheckedContinuation<AccessStatus, Never>?>(nil)
+        let finish = { (status: AccessStatus) in answer.withLock { $0.take() }?.resume(returning: status) }
+        return await withCheckedContinuation { done in
+            answer.withLock { $0 = done }
+            Self.accessQueue.async { finish(Self.access(to: bundleID, asks: false)) }
+            Self.accessQueue.asyncAfter(deadline: .now() + Self.accessLimit) { finish(.unknown) }
+        }
     }
 
     func run(_ script: String) async -> [String]? {

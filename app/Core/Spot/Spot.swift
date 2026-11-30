@@ -5,18 +5,18 @@ public struct Spot: Equatable, Sendable {
     @usableFromInline
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
-        let chipActions: [ChipAction]
+        let handOffs: [HandOff]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
-            let actions = AttachmentValue.Kind.allCases.flatMap { kind in facts.actions.compactMap { ChipAction($0, of: facts.name, takes: kind) } }
-            chipActions = actions + [ChipAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
+            let actions = facts.actions.compactMap { HandOff($0, of: facts.name) }
+            handOffs = actions + [HandOff(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
         }
     }
 
     @usableFromInline private(set) var header: Header
     public private(set) var kind: SpotKind
-    public private(set) var pick: ItemPick
+    public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
@@ -34,7 +34,7 @@ public struct Spot: Equatable, Sendable {
         icon: Icon? = nil,
         subtitle: String? = nil,
         triggers: Manifest.Triggers = Manifest.Triggers(),
-        pick: ItemPick = .close,
+        pick: AfterPress = .close,
         isFound: Bool = true,
         order: Int = 0,
         openTitle: String? = nil,
@@ -58,12 +58,13 @@ public struct Spot: Equatable, Sendable {
         starts: SpotStart? = nil
     ) {
         let isAttachmentSource = uses.contains(.attachment)
+        let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
-            isFound: isFound && !isAttachmentSource, isAttachmentSource: isAttachmentSource, order: order,
+            isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnGrid: isOnGrid && !isAttachmentSource, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
+            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords, sample: sample,
             editsSpots: editsSpots, starts: starts
         ))
@@ -134,6 +135,10 @@ public struct Spot: Equatable, Sendable {
         SpotUse.reachesAccountKey(self.uses, isBuiltIn: self.isBuiltIn)
     }
 
+    var fence: Set<SpotUse>? {
+        SpotUse.runsOutsideTheSandbox(self.uses, isBuiltIn: self.isBuiltIn) ? nil : self.uses
+    }
+
     public var fault: FaultSpot? {
         if case .fault(let fault)? = self.host { fault } else { nil }
     }
@@ -149,7 +154,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1 else { return nil }
+        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close else { return nil }
         return self.commands.first?.id
     }
 
@@ -256,7 +261,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsState: Bool {
-        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.triggers.lists && !self.mode.stays
+        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.places.contains(.search) && !self.mode.stays
     }
 
     public var showsAtLaunch: Bool {
@@ -268,7 +273,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsOfferedItems: Bool {
-        self.triggers.lists && !self.triggers.showsOnPanel && self.triggers.every == nil
+        self.places.contains(.search) && !self.triggers.showsOnPanel && self.triggers.every == nil
     }
 
     public var showsInSheet: Bool {
@@ -280,7 +285,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var canShowInMenuBar: Bool {
-        self.host == nil
+        self.host == nil && !self.isDraft
     }
 
     public var takesFiles: Bool {
@@ -299,20 +304,32 @@ public struct Spot: Equatable, Sendable {
         self.triggers.opens(over: front) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
     }
 
-    public func takes(_ value: AttachmentValue) -> Bool {
+    public var isCard: Bool {
+        Self.isCard(uses: self.uses, triggers: self.triggers)
+    }
+
+    static func isCard(uses: Set<SpotUse>, triggers: Manifest.Triggers) -> Bool {
+        !uses.contains(.attachment) || triggers.opensSheet
+    }
+
+    public func takes(_ value: Subject) -> Bool {
         self.triggers.drop.takes(value)
     }
 
-    var chipActions: [ChipAction] {
-        header.chipActions
+    var handOffs: [HandOff] {
+        header.handOffs
     }
 
     public var attachmentLook: AttachmentChip.Look? {
         fileIcon.map(AttachmentChip.Look.file) ?? (symbol.isEmpty ? nil : .symbol(symbol))
     }
 
-    func offers(_ value: AttachmentValue) -> Bool {
-        self.chipActions.contains { $0.fits(value) }
+    func offers(_ value: Subject) -> Bool {
+        self.handOffs.contains { $0.fits(value) }
+    }
+
+    public var newAction: CommandAction? {
+        frameActions.first { $0.scope == .spot && $0.key == CommandAction.newKey }
     }
 
     public func taking(_ output: Frame) -> Spot {

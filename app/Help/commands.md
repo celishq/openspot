@@ -56,7 +56,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `openspot guide [address \| --all \| --find <words>...]` | Prints the map of the docs, with the address and the size of each part. An address prints one part, such as this page; `--find` lists each part that holds the words, and `--all` prints the whole guide. |
 | `openspot version`                                 | Prints the version of Openspot, as `openspot --version` does.                                   |
-| `openspot toast [--id <id>] [--action <name>] [--class <classes>] [--view <blocks>] <words>...` | Shows a short message, even when the panel is closed. [A toast](../../docs/reference/commands.md#a-toast) has the options. |
+| `openspot toast [--id <id>] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](../../docs/reference/commands.md#a-toast) has the options. |
 | `openspot toast --remove <id>`                     | Takes the spot's toast with the id away.                                                        |
 | `openspot select <item>`                           | Selects an item of the spot's sheet once the spot's next frame shows.                           |
 | `openspot attachment add <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as the spot's chip: `file=` once for each file, `url=` or `text=`. `icon=` takes what `icon` in spot.toml takes. |
@@ -64,9 +64,19 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot route push <route> [--title <words>] [--replace]` | Shows a route of the spot over the sheet that shows.                                   |
 | `openspot route back [--root]`                     | Goes back one sheet of the spot, or to its first sheet.                                         |
 | `openspot route close`                             | Takes each sheet of the spot off.                                                               |
-| `openspot spot open <id> [--select]`               | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card.      |
+| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. |
 | `openspot spot push <id> [page]`                   | Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows. |
 | `openspot spot pop <id> [--all]`                   | Goes back one sheet of a spot that shows, or to its first sheet.                                |
+| `openspot session open <id>`                       | Opens again a session of the timeline as it was: its pages, its page and its text. It runs no action. |
+| `openspot session back [<steps>]`                  | Goes to the session before, as `⇧⌘[` does.                                                      |
+| `openspot session forward [<steps>]`               | Goes to the session after, as `⇧⌘]` does.                                                        |
+| `openspot panel open`                              | Opens the panel, as its key does.                                                                |
+| `openspot panel close`                             | Closes the panel.                                                                                |
+| `openspot panel type <text> [--pace <ms>] [--clear]` | Types the text into the field one character at a time, `--pace` milliseconds apart (80 by default), after the text the field holds, or in place of it with `--clear`. |
+| `openspot panel key <key>...`                      | Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. |
+| `openspot panel press <part>`                      | Presses a part of the open sheet by its id, such as a button.                                    |
+| `openspot panel state [--json]`                    | Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`. |
+| `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. |
 | `openspot spot choose <id>`                        | Asks for files, and drops the chosen ones on a spot that takes them, as a press of its card does. |
 | `openspot spot edit <id>`                          | Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor. |
 | `openspot spot prompt <id>`                        | Copies a prompt that asks a coding agent to change a spot. A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too. |
@@ -89,14 +99,22 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot grid edit`                               | Opens Arrange, where you pin your spots to the grid and take them off.                          |
 | `openspot grid list [--json]`                      | Prints each of your spots, the ones off the grid first, with grid=true or grid=false.           |
 | `openspot grid pin <id>`                           | Puts a spot of yours that is off the grid in the first free slot.                               |
+| `openspot grid top <id>`                          | Puts a spot of yours at the top of the grid, and the other spots move along after it. The ones that no longer fit go off the grid. |
+| `openspot search list [--json]`                    | Prints each spot whose rows join the panel's search, in the search's order, with search=true or search=false. |
+| `openspot search order <id>...`                    | Puts the rows of these spots first in the panel's search, in this order.                        |
+| `openspot search on <id>`                          | Puts a spot and its rows back in the panel's search.                                            |
+| `openspot search off <id>`                         | Keeps a spot and its rows out of the panel's search.                                            |
+| `openspot search hide <id> <run>`                  | Keeps one row of a spot out of the panel's search. The row stays in the spot's own list.        |
+| `openspot search unhide <id> <run>`                | Puts a row hidden from the panel's search back in it.                                           |
+| `openspot search hidden [--json]`                  | Prints each row hidden from the panel's search, with its spot and title.                        |
 | `openspot store list [--json]`                     | Prints each spot of the store and its step: `get`, or `added` once you have it. First it updates each spot that `store get` installed and you didn't edit, when its store has a newer version that asks for nothing new. `copy` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`). |
 | `openspot store get <id> [--yes] [--replace] [--keep-both]` | Installs a spot of a store: copies its folder into your spots folder, where search finds it, and leaves it off the grid. A spot that the review would warn of prints the review and installs only with `--yes`. When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new id, such as `ports-2`, and its own `openspot spot run ports` runs the copy. |
 | `openspot store update [<id>] [--yes]` | Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. An update that asks for a new use, binding or power prints only what it adds and needs `--yes`. A spot you edited takes no update. |
 | `openspot store revert <id> [--yes]` | Moves a spot you edited to the Trash and installs the version of its store in its place. Its data stays. |
-| `openspot store add <folder>` | Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. |
-| `openspot store remove <folder>` | Removes a store that `store add` added, and keeps the spots you got from it. |
-| `openspot store open [<id>] [--search <text>]` | Opens the Store, at the page of a spot when given its id, or with the words of `--search` in its search. |
-| `openspot store folders [--json]`                  | Prints the built-in store Openspot, which holds the examples, then each store that `store add` added, with its name and whether its folder is found. |
+| `openspot store add <folder or link>` | Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the repository at any depth, or only those under the folder that the link names. |
+| `openspot store remove <folder or link>` | Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got from it stay. |
+| `openspot store open [<id>] [--search <text>] [--file <spot folder>]` | Opens the Store, at the page of a spot when given its id, with the words of `--search` in its search, or at the review of the spot folder of `--file`, which it can install. |
+| `openspot store folders [--json]`                  | Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is found. |
 | `openspot playground open [file]`                  | Opens the Playground on a spot that you type or on a file.                                      |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |
 | `openspot spot log <id>`                           | Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.                |
@@ -107,13 +125,15 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot render spot <id> <file.png>` | Draws the sheet of an installed spot, or with `--card <size>` its card, in the dark appearance, or the light one with `--light`. |
 | `openspot render panel [--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>` | Draws the panel with each installed spot on its grid, dark or light; `--search` alone draws what a search finds; `--arrange` draws Arrange over a screen, with the words of `--search` and the spot of `--swap` lifted over the last card; `--hold` draws the grid while `⌘` is held. |
 | `openspot render settings [--at <where>] [--light] <file.png>` | Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light. |
-| `openspot render store [--place <name>] [--spot <id>] [--try] [--review <id>] <file.png>` | Draws the window of the Store at My spots, or at the place that `--place` names, such as `Openspot`, with the page of `--spot` open, its Try with `--try`, or the review of an install of `--review` over it. |
+| `openspot render store [--place <name>] [--spot <id>] [--try] [--review <id>] [--add choice\|folder\|github] [--link <text>] <file.png>` | Draws the window of the Store at My spots, or at the place that `--place` names, such as `Openspot`, with the page of `--spot` open, its Try with `--try`, or the review of an install of `--review` over it. `--add` draws the sheet of Add Store at its choice of kind or at the form of one kind, and `--link` types a link into the GitHub form. |
 | `openspot prompt new <words>...`                   | Prints a prompt that asks a coding agent to build a spot that does what the words say.          |
 | `openspot prompt change <id> [words]...` | Prints a prompt that asks a coding agent to change a spot as the words say, with what the stats counted of it over 14 days, or with no words a goal that follows those counts, or else a review of the spot. |
 | `openspot prompt theme <name> <words>...`          | Prints a prompt that asks a coding agent to change a theme as the words say.                    |
-| `openspot date read <words>...`                    | Prints the date the words name, such as `tomorrow 3pm`, as `item=yyyy-MM-dd HH:mm` in the zone of the Mac, or with no time `item=yyyy-MM-dd`, and `time=true` or `false`. It prints nothing when the words are more than a date. |
+| `openspot date read [--morning h:mm] [--evening h:mm] [--later hours] [--weekend saturday\|sunday] <words>...` | Prints the date the words name, such as `tomorrow 3pm`, `2h`, `251226`, `next christmas`, `later`, `the weekend`, `3 days ago` or `morgen 15:00` in a language of the Mac, as `item=yyyy-MM-dd HH:mm` in the zone of the Mac, or with no time `item=yyyy-MM-dd`, `time=true` or `false`, and `at=` in ISO 8601, at the morning for a day with no time. Six or eight digits are a date in the order of the region. `--morning` (8:00) and `--evening` (19:00) set those times, `--later` (3) the hours that `later` waits, and `--weekend` (saturday) the day the weekend starts. It prints nothing when the words are more than a date. |
 | `openspot browser tab <app>` | Prints the `url=`, `title=` and `app=` of the front tab of the browser `<app>`, or nothing when it is not running. |
 | `openspot browser tabs <app>` | Prints a record for each tab of each window of the browser `<app>`: `url=`, `title=`, `window=` (1 is the front window), `index=`, `active=` and `app=`. |
+| `openspot browser open <url> [--app <app>]` | Opens the page in the browser `<app>`, or in the default browser. It needs `browser` in `uses`. |
+| `openspot browser close <app> [--url <url>]` | Closes the front tab of the front window of the browser `<app>`, with `--url` only while it shows that page, and prints `closed=true` or `false`. It needs `browser` in `uses`. |
 | `openspot selection read <app>` | Prints what is selected in the app `<app>`, and its `app=`: a `file=` for each file selected in Finder, or the `text=` selected in another app. It prints nothing when the app is not running or has no selection. |
 | `openspot front app` | Prints the `app=` bundle ID, `name=` and `path=` of the app in front of Openspot, or nothing. |
 | `openspot clipboard read [--within <age>]` | Prints the text on the clipboard. With `--within`, it prints it only when Openspot first saw that copy within the age: seconds, or a number with `s`, `m`, `h` or `d`, such as `2m`. |
@@ -121,7 +141,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot access grant <id>` | Opens Settings at a spot, and walks the person through each macOS access that it lacks, one at a time, beside System Settings. With an access, such as `screen`, it walks them through that one, at its page. |
 | `openspot access grant [--end]` | Prints the guided grant that runs, as one `item=grant` block: its `spot=`, its `steps=`, the `step=` it waits on with the `place=` of its switch in System Settings, the steps it is `done=` with, and `restart=true` when the step needs Openspot to start again. It prints nothing when none runs. `--end` ends it. |
 | `openspot access ask <app\|accessibility>` | Asks macOS for Openspot's access to the app, or to Accessibility, when the person has not chosen yet, and prints its record. |
-| `openspot emoji list [--tone name]`                | Prints each emoji as an item, with its name in the language of the Mac.                         |
+| `openspot emoji list [--tone name]`                | Prints each emoji as an item, with its name in the language of the Mac. An emoji that takes a skin tone has `tones=`, its forms in each tone from none to dark, split by spaces. |
 | `openspot symbols list`                            | Prints each symbol of the Character Viewer as an item.                                          |
 | `openspot translate text [--from code] [--to code]` | Translates the text on stdin. `openspot translate languages` prints the languages it knows.     |
 | `openspot theme <verb>`                            | Lists the themes, and uses, makes and changes one: `list`, `use`, `new`, `duplicate`, `rename`, `delete`, `open` and `reload`. |

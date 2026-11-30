@@ -17,7 +17,7 @@ public struct AccessList: Equatable, Sendable {
     init(statuses: [MacAccess: AccessStatus], standings: [SpotStanding]) {
         entries = MacAccess.allCases.map { access in
             Entry(
-                id: access, status: statuses[access] ?? .unknown,
+                id: access, status: statuses[access] ?? .unread,
                 spots: standings.filter { $0.needs.contains(access) }.map(\.id),
                 maybe: standings.filter { $0.maybe.contains(access) }.map(\.id)
             )

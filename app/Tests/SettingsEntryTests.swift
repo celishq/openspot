@@ -75,7 +75,7 @@ final class SettingsEntryTests: PanelCase {
     func testAFixOfAKeyOpensSettingsAtGeneral() async throws {
         await model.reload()
 
-        model.toast(.failure("Openspot cannot use `ctrl+space` to open, because another app uses it. Choose another key.", fix: .settings))
+        model.toast(.failure("Openspot cannot use `ctrl+space` to open, because another app uses it. Choose another key.", fix: .settings(.general)))
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
 
         try await wait("Settings at General") { self.book.page == .general }
@@ -138,7 +138,7 @@ final class SettingsEntryTests: PanelCase {
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "weather/city" })
         XCTAssertEqual(row.item?.title, "Home city")
         XCTAssertEqual(row.item?.place, "Weather")
-        XCTAssertEqual(row.state.subtitle, "Settings › Weather")
+        XCTAssertEqual(row.state.subtitle, "Openspot › Weather")
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" })
         model.runSelected()
         XCTAssertEqual(host.settingsOpens, 1)
@@ -155,6 +155,7 @@ final class SettingsEntryTests: PanelCase {
         model.search("settings")
 
         let found = try XCTUnwrap(model.visible.firstIndex { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Settings" })
+        XCTAssertEqual(model.visible[found].item?.picture, .file(Bundle.main.bundlePath))
         model.selected = found
         model.runSelected()
         XCTAssertEqual(host.settingsOpens, 1)

@@ -52,6 +52,22 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertFalse(model.isAttachmentHidden)
     }
 
+    func testAReopenWithKeptTextKeepsTheChipsHiddenWhileTheirReadsArrive() async throws {
+        try await openWithTab()
+        model.search("k")
+        XCTAssertTrue(model.isAttachmentHidden)
+        model.panelWillHide()
+        model.panelDidHide()
+        let writes = host.hiddenWrites.count
+
+        await open()
+        XCTAssertTrue(model.isAttachmentHidden)
+        try await wait("the value of the tab again") { self.model.attachments.chips.first?.value != nil }
+
+        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertEqual(host.hiddenWrites.count, writes)
+    }
+
     func testAWriteOfTheQueryMakesNoChangeOfItsOwn() async throws {
         try await openWithTab()
         let changes = host.motions.count
@@ -61,26 +77,29 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(host.motions.count, changes)
     }
 
-    func testTheStackFadesOutOnTypingAndBackOnTabEachInAChangeOfItsOwn() async throws {
+    func testTheStackHidesOnTypingAndShowsOnTabInNoChangeOfItsOwn() async throws {
         try await openWithTab()
         let writes = host.hiddenWrites.count
 
         model.search("k")
+        XCTAssertTrue(model.isAttachmentHidden)
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertFalse(model.isAttachmentHidden)
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.motion), [.fade, .fade])
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.depth), [0, 0])
+        XCTAssertEqual(host.hiddenWrites.count, writes)
     }
 
-    func testTheFadeOfTheStackIsTheFirstChangeOfTheTypedLetter() async throws {
+    func testATypedLetterThatHidesTheStackIsOnePlainUpdate() async throws {
         try await openWithTab()
-        let writes = host.hiddenWrites.count
+        let changes = host.motions.count
+        let joined = host.joinedHints.count
 
         model.search("k")
 
-        XCTAssertEqual(host.hiddenWrites.dropFirst(writes).map(\.query), [""])
+        XCTAssertTrue(model.isAttachmentHidden)
         XCTAssertEqual(model.query, "k")
+        XCTAssertEqual(host.motions.count, changes)
+        XCTAssertEqual(host.joinedHints.count, joined)
     }
 
     func testAWriteOfTheQueryThatLeavesTheChipsMakesNoChangeOfItsOwn() async throws {
@@ -113,7 +132,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.search("/")
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: false)])
         XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.depth), [0])
     }
 
@@ -125,7 +144,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.beginEditing()
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: false)])
         XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.depth), [0])
     }
 
@@ -137,8 +156,8 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(Array(host.motions.dropFirst(changes)), [.sheet(isOpen: true)])
-        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.sheet(isOpen: true)])
+        XCTAssertEqual(Array(host.motions.dropFirst(changes)), [.grow(isOpen: true)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(writes).map(\.motion), [.grow(isOpen: true)])
         XCTAssertTrue(model.attachments.isMoving)
         XCTAssertEqual(model.details?.label, "A")
     }
@@ -150,8 +169,8 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: true)])
-        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.sheet(isOpen: true)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: true)])
+        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.grow(isOpen: true)])
         XCTAssertEqual(model.placements.first?.drop, model.detailsRoom)
     }
 
@@ -164,8 +183,8 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
 
         XCTAssertNil(model.details)
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: false)])
-        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.sheet(isOpen: false)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: false)])
+        XCTAssertEqual(host.placementWrites.dropFirst(placements).map(\.motion), [.grow(isOpen: false)])
     }
 
     func testATabToAChipOfAnotherHeightGrowsOrShrinksTheFieldOnTheSheetsMotion() async throws {
@@ -182,7 +201,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertNotEqual(model.detailsRoom, room)
-        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.sheet(isOpen: model.detailsRoom > room)])
+        XCTAssertEqual(host.detailsWrites.dropFirst(previews).map(\.motion), [.grow(isOpen: model.detailsRoom > room)])
     }
 
     func testEscKeepsTheLookOfThePreviewForItsClose() async throws {
@@ -284,7 +303,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.moveSelection(dx: 0, dy: -1)
 
-        XCTAssertEqual(model.details?.lines, 1)
+        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: 1))
         XCTAssertEqual(model.placements.map(\.rect.minY), [model.detailsRoom])
         XCTAssertLessThan(model.detailsRoom, SpotTokens.cell + SpotTokens.rowGap)
         XCTAssertEqual(model.selected, 0)

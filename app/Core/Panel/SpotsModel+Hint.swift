@@ -4,8 +4,8 @@ import Observation
 extension SpotsModel {
     public var hint: String {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
-        if isArranging { return arrangeHint }
-        if isEditing { return [offGridCount, KeyRow.hint(of: keyRows(of: .edit))].compactMap { $0 }.joined(separator: "   ") }
+        if isArranging { return [arrangeHint, KeyRow.hint(of: keyRows(of: .edit))].joined(separator: "   ") }
+        if isEditing { return offGridCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
@@ -27,14 +27,14 @@ extension SpotsModel {
     }
 
     var arrangeHint: String {
-        if shelf.offGrid.isEmpty { return "All your spots are on the grid." }
+        guard let count = offGridCount else { return "All your spots are on the grid." }
         if freeCells.isEmpty { return "The grid is full. Drop a spot on a card to swap them." }
-        return shelf.offGrid.count == 1 ? "1 spot is off the grid. Drag it in to pin it." : "\(shelf.offGrid.count) spots are off the grid. Drag one in to pin it."
+        return "\(count). Drag \(shelf.offGrid.count == 1 ? "it" : "one") in to pin it."
     }
 
     private var offGridCount: String? {
         guard !shelf.offGrid.isEmpty else { return nil }
-        return shelf.offGrid.count == 1 ? "1 of your spots is off the grid" : "\(shelf.offGrid.count) of your spots are off the grid"
+        return shelf.offGrid.count == 1 ? "1 spot is off the grid" : "\(shelf.offGrid.count) spots are off the grid"
     }
 
     public func followHint() {
@@ -67,7 +67,11 @@ extension SpotsModel {
         let motion: PanelMotion? = isEditing || hintIsForEdit || fieldDrop != nil ? .fade : nil
         hintIsForEdit = isEditing
         let write = { [self] in if onSheet { sheetHint = words } else { gridHint = words } }
-        if let motion { change(motion, write) } else { write() }
+        switch (pressChange, motion) {
+        case (.move, _), (.cut, nil): host.join(write)
+        case (_, let motion?): change(motion, write)
+        case (nil, nil): write()
+        }
     }
 
     var selectedGlyphTitle: String? {

@@ -12,13 +12,14 @@ final class DetachedWindows {
         self.model = model
     }
 
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
+    func float(_ entry: SpotsModel.Entry, followsDrag: Bool, under item: NSRect? = nil) {
         let pointer = NSEvent.mouseLocation
         if let shown = floats[entry.id] {
+            shown.item = item
             shown.show(at: pointer, isDragging: followsDrag)
             return
         }
-        let window = SpotFloatPanel.make(model: model, id: entry.id)
+        let window = SpotFloatPanel.make(model: model, id: entry.id, under: item)
         floats[entry.id] = window
         Task { @MainActor [model] in
             let end = ContinuousClock.now + .seconds(model.runs.opening.answerPause)
@@ -33,12 +34,14 @@ final class DetachedWindows {
 
     func window(_ entry: SpotsModel.Entry) {
         let window = windows[entry.id] ?? SpotSheetWindow.make(model: model, entry: entry)
+        window.closed = { [weak self] in self?.windows[entry.id] = nil }
         windows[entry.id] = window
         window.show()
     }
 
     func openSettings() {
         let window = settings ?? SpotSheetWindow.make(settings: model, content: SettingsView(model: model))
+        window.closed = { [weak self] in self?.settings = nil }
         settings = window
         window.show()
     }

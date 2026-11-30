@@ -39,7 +39,7 @@ public struct OfferedAction: Equatable, Sendable {
             }
             let when = try Self.when(of: command, name: name, isInline: isInline)
             let menuAction = CommandAction(
-                id: command.id, title: title, key: key ?? nil, scope: .spot, after: command.closes ? .close : .stay,
+                id: command.id, title: title, key: key ?? nil, scope: .spot, after: command.after,
                 confirm: command.confirm
             )
             let origins = try parent?.origins ?? Self.origins(String((line ?? place).dropFirst(place.count)), of: name)

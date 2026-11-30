@@ -10,7 +10,7 @@ extension SpotsModel {
         let button = commands.button(of: shown)
         if let button, case .word = button.kind { return call(button, of: entry, text) }
         if text.isEmpty {
-            if let button { return run(button, on: (entry, nil)) }
+            if let button { return run(button, on: Target(entry: entry, item: nil)) }
             return run(seen: entry)
         }
         if let button {
@@ -43,7 +43,7 @@ extension SpotsModel {
     }
 
     func call(_ action: CommandAction, of entry: Entry, _ text: String, onCard: Bool = false) {
-        ask(action, on: (entry, nil)) { [sheets] in
+        ask(action, on: Target(entry: entry, item: nil)) { [sheets] in
             try await sheets[entry.id]?.launch(action, search: SearchQuery(text: text), onCard: onCard)
         }
     }

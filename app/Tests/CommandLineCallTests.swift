@@ -23,12 +23,13 @@ final class CommandLineCallTests: XCTestCase {
 
     func testTimelineAddsListsForgetsAndRestores() {
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "add", "text=a"])?.value as? TimelineCall, .add(["text=a"]))
-        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list"])?.value as? TimelineCall, .list(spot: nil, all: false, within: nil, search: nil, after: nil, limit: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list"])?.value as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query()))
         XCTAssertEqual(
             CommandLineCall(arguments: ["timeline", "list", "--all", "--within", "1d", "--search", "cafe", "--after", "ab12", "--limit", "5"])?.value as? TimelineCall,
-            .list(spot: nil, all: true, within: 86_400, search: "cafe", after: "ab12", limit: 5)
+            .list(spot: nil, all: true, query: Timeline.Query(text: "since:1d cafe", after: "ab12", limit: 5))
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--spot", "clipboard"])?.value as? TimelineCall, .list(spot: "clipboard", all: false, within: nil, search: nil, after: nil, limit: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--spot", "clipboard"])?.value as? TimelineCall, .list(spot: "clipboard", all: false, query: Timeline.Query()))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--all", "--about", "notes"])?.value as? TimelineCall, .list(spot: nil, all: true, query: Timeline.Query(about: "notes")))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--limit", "0"])?.value as? CallFault, .unknown(["timeline", "list", "--limit", "0"]))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--text", "cafe"])?.value as? CallFault, .unknown(["timeline", "list", "--text", "cafe"]))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "get", "ab12"])?.value as? TimelineCall, .get("ab12"))
@@ -99,6 +100,11 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["render", "panel", "--search", "home city", "--light", "a.png"])?.value as? RenderCall, .panel("a.png", scene: PanelScene(search: "home city", isLight: true)))
         XCTAssertNil(CommandLineCall(arguments: ["render", "panel", "--swap", "clock", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(CommandLineCall(arguments: ["render", "store", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: nil, review: nil))
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--add", "github", "--link", "a/b", "a.png"])?.value as? RenderCall,
+            .store("a.png", place: nil, spot: nil, review: nil, add: "github", link: "a/b")
+        )
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--add", "relay", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--try", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isTrying: true)
         )

@@ -79,6 +79,12 @@ public struct SearchQuery: Equatable, Sendable {
         return kept
     }
 
+    static func isInTitle(_ rank: Int) -> Bool {
+        rank / 2 < keywordRank
+    }
+
+    private static let keywordRank = 5
+
     private func match(_ item: FoldedItem) -> Int? {
         guard !typed.words.isEmpty else { return 0 }
         if let glyph = item.glyph, glyph == plain { return 0 }
@@ -107,7 +113,7 @@ public struct SearchQuery: Equatable, Sendable {
         if inTitle == .wordStart { return 2 }
         if title.spellsAtWordStarts(word) || title.spellsAcrossGaps(word) { return 3 }
         if inTitle == .inside { return 4 }
-        if keywords.contains(where: { $0.letters.starts(with: word) }) { return 5 }
+        if keywords.contains(where: { $0.letters.starts(with: word) }) { return keywordRank }
         switch subtitle?.place(of: word) {
         case .wordStart: return 6
         case .inside: return 7

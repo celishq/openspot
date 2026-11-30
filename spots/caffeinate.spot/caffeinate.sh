@@ -13,9 +13,17 @@ display=
 lidded=
 holder=
 fault=
+named=
+quiet_tty=
+process_rows=
 
 awake() {
   [ -n "$watcher" ] && kill -0 "$watcher" 2>/dev/null
+}
+
+# Tells whether the hold picked keeps the Mac awake while a process runs, which `picked` names as `pid.<id>`.
+watching() {
+  case $picked in pid.*) return 0 ;; *) return 1 ;; esac
 }
 
 # Tells whether this Mac has a lid, as macOS reports a clamshell state only for one that has. Read once, at the start.
@@ -71,6 +79,23 @@ lid_hold() {
   return 1
 }
 
+# Ends the `caffeinate` of the id given once the terminal named stays quiet for 10 minutes, and leaves the file given
+# to say so. Runs in the background, so that its names stay its own.
+quiet_watch() {
+  trap 'kill $nap 2>/dev/null; exit 0' TERM
+  quiet_left=60
+  while :; do
+    sleep "$quiet_left" &
+    nap=$!
+    wait $nap
+    quiet_left=$(( 600 - $(date +%s) + $(stat -f %m "/dev/$1" 2>/dev/null || date +%s) ))
+    [ "$quiet_left" -le 0 ] || continue
+    : >"$2"
+    kill "$3"
+    exit 0
+  done
+}
+
 # Ends what a hold runs: `caffeinate`, and the lid hold when there is one.
 let_go() {
   kill $(jobs -p) $holder 2>/dev/null
@@ -89,6 +114,10 @@ remaining() {
 
 # Prints how long the Mac stays awake, which the card shows while the call that turned it on runs.
 left() {
+  if watching; then
+    echo "Until $named ends"
+    return
+  fi
   seconds=$(remaining)
   if [ "$seconds" = 0 ]; then
     echo "Until off"
@@ -120,25 +149,56 @@ duration() {
 # Prints the items of the sheet, with Turn off first while the Mac is kept awake.
 sheet() {
   printf 'frame=\nrecents=false\n\n'
+  printf 'field=search\ntype=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
   printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
-  printf 'item=custom\ntitle=Custom…\n\n'
   duration 0 'Until turned off'; echo
+  printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
   printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
   printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
 }
 
+# Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
+# With `times`, when no row holds it and it is a time, such as `45`, `2h`, `1h 30m` or `1:30`, up to a week, it adds a
+# row that keeps the Mac awake for that time.
+narrowed() {
+  awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
+    !/^(item|switch)=/ { print; next }
+    {
+      words = ""
+      n = split($0, line, "\n")
+      for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
+      if (index(words, text)) { print; kept++ }
+    }
+    END {
+      if (times == "" || kept) exit
+      t = text
+      gsub(/ /, "", t)
+      if (t ~ /^[0-9]+(m|min|mins|minute|minutes)?$/) m = t + 0
+      else if (t ~ /^[0-9]+(h|hr|hrs|hour|hours)$/) m = (t + 0) * 60
+      else if (t ~ /^[0-9]+h[0-9]+(m|min)?$/) { split(t, part, "h"); m = part[1] * 60 + part[2] }
+      else if (t ~ /^[0-9]+:[0-5][0-9]$/) { split(t, part, ":"); m = part[1] * 60 + part[2] }
+      if (m < 1 || m > 10080) exit
+      if (m < 60) said = m == 1 ? "1 minute" : m " minutes"
+      else if (m % 60 == 0) said = m == 60 ? "1 hour" : m / 60 " hours"
+      else said = int(m / 60) "h " m % 60 "m"
+      printf "item=%d\ntitle=Keep awake for %s\n", m * 60, said
+    }'
+}
+
 # Runs `caffeinate` for the duration picked, or for the seconds given after it, or until it is stopped, in a watcher
-# that ends the call when it ends by itself. With the display off, the display may sleep and the screen lock. Fails when
+# that ends the call when it ends by itself. A hold on a process of a terminal also ends when that terminal stays
+# quiet, and says so. With the display off, the display may sleep and the screen lock. Fails when
 # the lid is on but the Mac refuses to hold it, which turns the lid off.
 hold() {
   held=$1
   picked=$2
   seconds=${3:-$2}
+  ! watching || seconds=0
   if [ "$seconds" = 0 ]; then until=0; else until=$(( $(date +%s) + seconds )); fi
   if display_on; then flags=-di; else flags=-i; fi
   closed=true
@@ -149,9 +209,23 @@ hold() {
   fi
   (
     trap 'let_go; exit 0' TERM
-    if [ "$seconds" = 0 ]; then caffeinate $flags & else caffeinate $flags -t "$seconds" & fi
-    wait $!
+    if watching; then caffeinate $flags -w "${picked#pid.}" &
+    elif [ "$seconds" = 0 ]; then caffeinate $flags &
+    else caffeinate $flags -t "$seconds" &
+    fi
+    awake_id=$!
+    mark=$OPENSPOT_DATA/quiet.$$
+    rm -f "$mark"
+    if watching && [ -n "$quiet_tty" ]; then
+      mkdir -p "$OPENSPOT_DATA"
+      quiet_watch "$quiet_tty" "$mark" "$awake_id" &
+    fi
+    wait $awake_id
     let_go
+    if [ -f "$mark" ]; then
+      rm -f "$mark"
+      openspot toast "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
+    fi
     watcher=
     printf 'end=%s\n---\n%s\n---\n' "$1" "$(sheet)"
   ) &
@@ -183,20 +257,187 @@ release() {
   held=
 }
 
+# Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch`, `quiet<tab>terminal<tab>time` and
+# `app<tab>id<tab>name<tab>bundle` before them, and prints, as `mode` asks, a line of the ids of the rows and one of the
+# person's terminals, each after a letter, or a section for each terminal app with a row for each program that one of
+# its shells started, and a section of the apps in the Dock. A row shows its folder and its branch, or its command cut
+# in the middle to keep its start and its end, over its program and how long it has run or been quiet. An app's row
+# shows its icon and how long it has run.
+process_awk='
+function base(path) { sub(/ .*/, "", path); sub(/.*\//, "", path); sub(/^-/, "", path); return path }
+function shell(name) { return name ~ /^(zsh|bash|sh|fish|dash|ksh|tcsh|login|tmux|screen)$/ }
+function app(args) { return match(args, /\/[^\/]+\.app\//) ? substr(args, RSTART + 1, RLENGTH - 6) : "" }
+function terminal(p,  steps, owner_app) {
+  while ((p in command) && steps++ < 64) {
+    if (tty[p] == "??") { owner_app = app(command[p]); return owner_app != "" ? owner_app : name[p] }
+    p = parent[p]
+  }
+  return ""
+}
+function since(time,  days, parts, n, h, m, s) {
+  days = 0
+  if (index(time, "-")) { days = substr(time, 1, index(time, "-") - 1) + 0; time = substr(time, index(time, "-") + 1) }
+  n = split(time, parts, ":")
+  h = n == 3 ? parts[1] + 0 : 0; m = parts[n - 1] + 0; s = parts[n] + 0
+  if (days) return days "d " h "h"
+  if (h) return h "h " m "m"
+  if (m) return m "m"
+  return s "s"
+}
+function age(p,  quiet) {
+  quiet = (tty[p] in written) ? now - written[tty[p]] : 0
+  return quiet >= 60 ? "quiet " since(int(quiet / 86400) "-" int(quiet % 86400 / 3600) ":" int(quiet % 3600 / 60) ":00") : "running " since(elapsed[p])
+}
+function inside(text, at,  byte) { byte = substr(text, at, 1); return byte >= "\200" && byte < "\300" }
+function middle(text,  head, tail) {
+  if (length(text) <= width) return text
+  head = int((width - 1) / 2)
+  tail = length(text) - (width - 1 - head) + 1
+  while (head > 0 && inside(text, head + 1)) head--
+  while (tail <= length(text) && inside(text, tail)) tail++
+  return substr(text, 1, head) "…" substr(text, tail)
+}
+function place(p,  where, flat) {
+  where = folder[p] == ENVIRON["HOME"] ? "~" : folder[p]
+  sub(/.*\//, "", where)
+  flat = branch[p]
+  gsub(/\//, "-", flat)
+  return flat == "" || flat == where ? where : where " · " branch[p]
+}
+function words(text) {
+  gsub(/[ \/,]+-*/, ",", text)
+  sub(/^-*/, "", text)
+  return text
+}
+function shown(p) {
+  return owner[p] == me && tty[p] != "??" && !shell(name[p]) && shell(name[parent[p]])
+}
+/^place\t/ { split($0, field, "\t"); folder[field[2]] = field[3]; branch[field[2]] = field[4]; next }
+/^app\t/ { split($0, field, "\t"); docked[++docks] = field[2]; label[field[2]] = field[3]; bundle[field[2]] = field[4]; next }
+/^quiet\t/ { split($0, field, "\t"); sub(/^\/dev\//, "", field[2]); if (field[3] != "") written[field[2]] = field[3]; next }
+{
+  order[++count] = $1
+  parent[$1] = $2; owner[$1] = $3; tty[$1] = $4; elapsed[$1] = $5
+  args = $0
+  sub(/^ *[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +/, "", args)
+  command[$1] = args
+  name[$1] = base(args)
+}
+END {
+  for (i = 1; i <= count; i++) {
+    p = order[i]
+    if (!shown(p)) continue
+    if (mode == "ids") { ids = ids (ids == "" ? "" : ",") p; continue }
+    group = terminal(parent[p])
+    if (group == "") group = tty[p]
+    if (!(group in section)) { section[group] = ++groups; title[groups] = group }
+    line = command[p]
+    sub(/^[^ ]*\//, "", line)
+    rows[section[group]] = rows[section[group]] sprintf("item=pid.%s\nparent=terminal-%d\ntitle=%s\ndetail=%s · %s\nkeywords=%s\n\n", p, section[group], middle(p in folder ? place(p) : line), name[p], age(p), words(line))
+  }
+  if (mode == "ids") {
+    for (i = 1; i <= count; i++) if (owner[order[i]] == me && tty[order[i]] != "??" && !seen[tty[order[i]]]++) terminals = terminals " /dev/" tty[order[i]]
+    print "i" ids
+    print "t" terminals
+    exit
+  }
+  for (i = 1; i <= docks; i++) {
+    p = docked[i]
+    if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
+  }
+  printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
+  for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
+  if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
+}'
+
+# Prints the branch of the git repository that holds the folder given, read from its HEAD file with no process, or
+# nothing when no repository holds it or its HEAD names no branch.
+branch_of() {
+  up=$1
+  repository=
+  while [ -n "$up" ]; do
+    if [ -d "$up/.git" ]; then
+      repository=$up/.git
+    elif [ -f "$up/.git" ]; then
+      read -r repository <"$up/.git"
+      repository=${repository#gitdir: }
+      case $repository in /*) ;; *) repository=$up/$repository ;; esac
+    fi
+    [ -z "$repository" ] || break
+    up=${up%/*}
+  done
+  [ -n "$repository" ] && [ -f "$repository/HEAD" ] || return 0
+  read -r head_line <"$repository/HEAD"
+  case $head_line in 'ref: refs/heads/'*) echo "${head_line#ref: refs/heads/}" ;; esac
+}
+
+# Prints a line `place<tab>id<tab>folder<tab>branch` for each process of the ids given, joined by commas.
+places() {
+  [ -n "$1" ] || return 0
+  lsof -a -d cwd -p "$1" -Fpn 2>/dev/null | awk '/^p/ { id = substr($0, 2) } /^n/ { print id "\t" substr($0, 2) }' |
+    while IFS='	' read -r id dir; do
+      printf 'place\t%s\t%s\t%s\n' "$id" "$dir" "$(branch_of "$dir")"
+    done
+}
+
+# Prints a line `app<tab>id<tab>name<tab>bundle` for each app that runs with a place in the Dock, other than Openspot.
+docked() {
+  lsappinfo list 2>/dev/null | awk '
+    /^ *[0-9]+\) "/ { name = $0; sub(/^ *[0-9]+\) "/, "", name); sub(/" ASN.*/, "", name); id = ""; path = "" }
+    /^ *bundleID="/ { id = $0; sub(/^ *bundleID="/, "", id); sub(/".*/, "", id) }
+    /^ *bundle path="/ { path = $0; sub(/^ *bundle path="/, "", path); sub(/".*/, "", path) }
+    /^ *pid = / && /type="Foreground"/ && id !~ /^openspot[.]celis[.]ai/ { printf "app\t%s\t%s\t%s\n", $3, name, path }'
+}
+
+# Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal given.
+writes() {
+  [ -z "$1" ] || stat -f 'quiet%t%N%t%m' $1 2>/dev/null
+}
+
+# Prints the search field, the sections of the terminal apps and the rows of their programs, oldest first, and then
+# a section of the apps that run. A row whose terminal has written nothing for a minute says how long it is quiet.
+processes() {
+  mkdir -p "$OPENSPOT_DATA"
+  listing=$OPENSPOT_DATA/apps.$$
+  docked >"$listing" &
+  lister=$!
+  table=$(ps -A -o pid=,ppid=,uid=,tty=,etime=,args= 2>/dev/null | sort -k4,4 -k1,1n)
+  me=$(id -u)
+  found=$(printf '%s\n' "$table" | awk -v mode=ids -v me="$me" "$process_awk")
+  ids=${found%%
+*}
+  terminals=${found#*
+}
+  wait $lister
+  { places "${ids#i}"; writes "${terminals#t}"; cat "$listing"; printf '%s\n' "$table"; } | awk -v mode=rows -v me="$me" -v now="$(date +%s)" -v width=30 "$process_awk"
+  rm -f "$listing"
+}
+
 # Prints a value of the stdin of the call, whose lines follow its arguments in the block of the call.
 given() {
-  printf '%s' "$input" | sed -n "s/^$1=//p" | head -n 1
+  given_rest=$input
+  while [ -n "$given_rest" ]; do
+    given_line=${given_rest%%
+*}
+    given_rest=${given_rest#*
+}
+    case $given_line in "$1="*) printf '%s' "${given_line#"$1"=}"; return 0 ;; esac
+  done
 }
 
 # Prints the toast of a hold of that many seconds, which says, after `lost`, that it could not work with the lid closed,
 # and why.
 toast() {
-  minutes=$(( $1 / 60 ))
-  if [ "$1" = 0 ]; then on="Caffeinate is on until you turn it off"
-  elif [ "$minutes" -ge 120 ]; then on="Caffeinate is on for $(( minutes / 60 )) hours"
-  elif [ "$minutes" -eq 60 ]; then on="Caffeinate is on for 1 hour"
-  elif [ "$minutes" -eq 1 ]; then on="Caffeinate is on for 1 minute"
-  else on="Caffeinate is on for $minutes minutes"
+  if watching; then
+    on="Caffeinate is on until $named ends"
+  else
+    minutes=$(( $1 / 60 ))
+    if [ "$1" = 0 ]; then on="Caffeinate is on until you turn it off"
+    elif [ "$minutes" -ge 120 ]; then on="Caffeinate is on for $(( minutes / 60 )) hours"
+    elif [ "$minutes" -eq 60 ]; then on="Caffeinate is on for 1 hour"
+    elif [ "$minutes" -eq 1 ]; then on="Caffeinate is on for 1 minute"
+    else on="Caffeinate is on for $minutes minutes"
+    fi
   fi
   if [ "$2" = lost ]; then
     echo "$on, but not with the lid closed. $fault"
@@ -212,13 +453,23 @@ serve() {
   lid_on
   display_on
   item=$(given input.item)
-  case "$1 $item" in
+  page=$(given input.route)
+  case "$1 ${item:-$page}" in
     'press off')
       release
       openspot toast 'Caffeinate is off'
       printf '%scall=%s\n---\n%s\n---\nend=%s\n---\n' "$ended" "$call" "$(sheet)" "$call"
       ;;
-    start* | 'press custom')
+    'sheet.text '*)
+      text=$(given input.value)
+      if [ "$page" = processes ]; then
+        [ -n "$process_rows" ] || process_rows=$(processes)
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
+      else
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet | narrowed "$text" times)" "$call"
+      fi
+      ;;
+    start*)
       minutes=$(given input.minutes)
       case $minutes in
         '')
@@ -249,7 +500,25 @@ serve() {
       release
       begin "$call" "${item%%.*}"
       ;;
+    press\ pid.*)
+      if program=$(ps -o comm= -p "${item#pid.}" 2>/dev/null) && [ -n "$program" ]; then
+        release
+        named=${program##*/}
+        quiet_tty=$(ps -o tty= -p "${item#pid.}" 2>/dev/null | tr -d ' ')
+        [ "$quiet_tty" != '??' ] || quiet_tty=
+        begin "$call" "$item"
+      else
+        openspot toast 'That process has ended. Pick one that still runs.'
+        process_rows=$(processes)
+        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
+      fi
+      ;;
+    'show processes')
+      process_rows=$(processes)
+      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
+      ;;
     *)
+      process_rows=
       now=
       awake && now="call=$held
 ---

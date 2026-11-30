@@ -2,6 +2,7 @@ import Foundation
 
 extension SpotRun {
     public func open(need: ShowNeed = .moment, waits: Bool = false, onReady: @escaping () -> Void) {
+        isParked = false
         runs.willOpen(self)
         acted()
         settle()
@@ -38,6 +39,7 @@ extension SpotRun {
         }
         if let search = running(Self.searchKey) { stop(search) }
         editing = nil
+        if menuOpening != nil { menuOpening = nil }
         runs.opening.dropMotion(of: spot.id)
         heardRows = nil
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
@@ -58,6 +60,10 @@ extension SpotRun {
 
     public func movePartLine(by lines: Int) -> Bool {
         panel?.moveLine(by: lines) ?? false
+    }
+
+    public func focusPartEdge(last: Bool) -> Bool {
+        panel?.focusEdge(last: last) ?? false
     }
 
     public func leaveRows(upward: Bool = false) -> Bool {
@@ -85,23 +91,40 @@ extension SpotRun {
         runs.updateClock()
     }
 
-    func leftPlace() {
+    func leftPlace(keepsAnswer: Bool = false) {
         let keepsState = script.keepsState
         if !isInView, panel?.holdsParts == true || keepsState {
             let wasOpen = isOpen
+            isParked = keepsAnswer && wasOpen
             close()
-            if keepsState || panel?.parts.contains(where: \.isEditable) == true {
-                panel = nil
-                answered = nil
+            if !isParked {
+                if keepsState || panel?.parts.contains(where: \.isEditable) == true {
+                    panel = nil
+                    answered = nil
+                }
+                if wasOpen { onReport(.closed) }
             }
-            if wasOpen { onReport(.closed) }
         }
         stopUnwantedShow()
         link.settle()
     }
 
+    func dropParked() {
+        guard isParked else { return }
+        isParked = false
+        if script.keepsState || panel?.parts.contains(where: \.isEditable) == true {
+            panel = nil
+            answered = nil
+        }
+    }
+
     func panelOpened() {
-        if isOpen { show() }
+        if isOpen, isShowCut {
+            show(need: .change)
+        } else if isOpen, panel?.holdsParts != true {
+            show()
+        }
+        isShowCut = false
         link.settle()
     }
 
@@ -149,7 +172,10 @@ extension SpotRun {
 
     private func stopUnwantedShow() {
         guard !isWanted else { return }
-        if let show = running(Self.showKey), !finishesShow, !keepsEventRun { stop(show) }
+        if let show = running(Self.showKey), !finishesShow, !keepsEventRun {
+            stop(show)
+            isShowCut = isOpen
+        }
         if let search = running(Self.searchKey) { stop(search) }
     }
 

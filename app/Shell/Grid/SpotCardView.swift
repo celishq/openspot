@@ -31,9 +31,9 @@ struct SpotCardView: View, @MainActor Equatable {
             .background(shape(of: .dropFill).fill(SpotTheme.accent).opacity(dropFill))
             .modifier(CardPress(shape: shape(of: .press), isFilled: isFilled, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape(of: .ring))).allowsHitTesting(false))
+            .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isFilled))
             .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
-            .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isFilled))
             .contentShape(shape(of: .hit))
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isFilled), value: isFilled)
@@ -160,7 +160,7 @@ struct SpotCardView: View, @MainActor Equatable {
         .sliderThumbVisibility(.hidden)
     }
 
-    private var glyphDisc: Color {
+    private var glyphDisc: SpotColor {
         size == .small || isFilled ? .clear : SpotTheme.ink.opacity(SpotTheme.disc)
     }
 
@@ -190,7 +190,7 @@ private struct CardRing: ViewModifier {
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        content.modifier(SpotSelectionRing(isSelected: model.selected == index, shape: shape, marksMenu: model.marksMenu(ofCard: index)))
+        content.modifier(SpotSelectionRing(isSelected: model.selected == index, shape: shape))
     }
 }
 
@@ -213,17 +213,11 @@ private struct FailureMark: View {
 
     var body: some View {
         if let failure = model.failure(of: entry) {
-            let inset = SurfaceEdge(card: size).rim - SpotTokens.cornerMark / 2
-            let cap = SpotRoundShape(radius: SpotTokens.cornerMarkRadius)
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(SpotType.cornerFault)
-                .foregroundStyle(SpotTheme.ink)
-                .frame(width: SpotTokens.cornerMark, height: SpotTokens.cornerMark)
-                .background(SpotTheme.cornerFill, in: cap)
-                .overlay(cap.strokeBorder(SpotTheme.ink.opacity(SpotTheme.track)))
-                .offset(x: -inset, y: inset)
+            SpotCornerMark(symbol: "exclamationmark.triangle.fill", size: size)
                 .accessibilityLabel("Last run failed")
+                .accessibilityAddTraits(.isButton)
                 .modifier(SpotFailureTip(model: model, id: entry.id, text: failure))
+                .onTapGesture { model.run(.failures(entry.spot.id)) }
         }
     }
 }
@@ -235,15 +229,7 @@ private struct WaitingMark: View {
 
     var body: some View {
         if entry.item == nil, model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
-            let inset = SurfaceEdge(card: size).rim - SpotTokens.cornerMark / 2
-            let cap = SpotRoundShape(radius: SpotTokens.cornerMarkRadius)
-            Image(systemName: "lock.fill")
-                .font(SpotType.cornerFault)
-                .foregroundStyle(SpotTheme.ink)
-                .frame(width: SpotTokens.cornerMark, height: SpotTokens.cornerMark)
-                .background(SpotTheme.cornerFill, in: cap)
-                .overlay(cap.strokeBorder(SpotTheme.ink.opacity(SpotTheme.track)))
-                .offset(x: -inset, y: inset)
+            SpotCornerMark(symbol: "lock.fill", size: size)
                 .allowsHitTesting(false)
                 .accessibilityLabel("Needs you in Settings")
         }

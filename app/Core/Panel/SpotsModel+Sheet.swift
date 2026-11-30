@@ -84,11 +84,14 @@ extension SpotsModel {
         return arrangement.isWindow(of: id) ?? defaultArrangement.isWindow(of: id) ?? false ? .window : .panel
     }
 
-    func presentSheet(of id: String, showingPanel: () -> Void = {}) {
-        guard place(ofSheet: id) == .panel else { return openWindow(id) }
+    func presentSheet(of id: String, showingPanel: () -> Void = {}, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        guard place(ofSheet: id) == .panel else {
+            openWindow(id)
+            return landed(true)
+        }
         afterShowing(showingPanel) { [weak self] in
             guard let self else { return }
-            pushFirst(id, moving: isShown)
+            pushFirst(id, moving: isShown, landed: landed)
         }
     }
 
@@ -111,18 +114,21 @@ extension SpotsModel {
         }
     }
 
-    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil) {
+    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let spot = sheets[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
-            return
+            return landed(true)
         }
-        if place(ofSheet: id) == .window { return openWindow(id) }
+        if place(ofSheet: id) == .window {
+            openWindow(id)
+            return landed(true)
+        }
         if openSheetID == nil { endFlow() }
-        let page = FlowSheet(spot: id, title: title, source: source)
-        flow.push(page)
+        let page = FlowSheet(spot: id, title: title, source: source, query: query ?? sheets[id]?.spot.query)
+        flow.push(page.kept)
         sheets[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
-        present(id, moving: moving)
+        present(id, moving: moving, landed: landed)
     }
 
     func leavingSheet(_ id: String?) -> ClosingSheet? {
@@ -130,9 +136,9 @@ extension SpotsModel {
         return held
     }
 
-    func present(_ id: String, moving: Bool) {
+    func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
-        sheets[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving) }
+        sheets[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving, landed: landed) }
     }
 
     public func closeSheet(moving: Bool) {
@@ -169,16 +175,17 @@ extension SpotsModel {
         noteMiss()
         finishPick()
         for entry in entries where entry.spot.triggers.search != nil { sheets[entry.id]?.answer("") }
-        runs.panelClosed()
+        runs.panelClosed(keepsAnswers: park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets()
         if let heldLayout { lay(heldLayout) }
     }
 
-    func showSheet(_ list: String?, moving: Bool, ending: () -> Void = {}) {
+    func showSheet(_ list: String?, moving: Bool, ending: () -> Void = {}, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         asOnePress {
             guard list != openSheetID else {
                 dropWaitingPush()
+                landed(true)
                 return ending()
             }
             if let list, openSheetID != nil, transition.isOpen {
@@ -186,17 +193,19 @@ extension SpotsModel {
                     self?.transition.show(list, moves: true)
                     self?.transition.settle(list)
                 }
-                guard !swapped else { return }
-                change(moving ? .sheet(isOpen: true) : nil, {
+                guard !swapped else { return landed(true) }
+                change(moving ? .grow(isOpen: true) : nil, {
                     transition.show(list, moves: true)
                 }) { [weak self] in
                     self?.snap { self?.transition.settle(list) }
+                    landed(true)
                 }
                 return
             }
             dropWaitingPush()
             guard moving, hasPlace(list ?? transition.id) else {
                 cutSheet(to: list)
+                landed(true)
                 return ending()
             }
             guard let list else {
@@ -213,7 +222,7 @@ extension SpotsModel {
                 holdFieldDrop()
             }
             host.nextFrame { [weak self] in
-                self?.animate(isOpen: true) { self?.transition.start() }
+                self?.animate(isOpen: true, landed: landed) { self?.transition.start() }
             }
         }
     }
@@ -232,9 +241,9 @@ extension SpotsModel {
         return id == fieldSheet || sheets[id] != nil || SpotSheetCard.of(id, in: self) != nil
     }
 
-    private func animate(isOpen: Bool, _ body: () -> Void) {
+    private func animate(isOpen: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }, _ body: () -> Void) {
         var motion = 0
-        change(.sheet(isOpen: isOpen), {
+        change(.grow(isOpen: isOpen), {
             body()
             motion = transition.motion
         }) { [weak self] in
@@ -249,6 +258,7 @@ extension SpotsModel {
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
             if transition.phase == .closed { endHostedSheets() }
+            landed(transition.phase == .open)
         }
     }
 
@@ -261,7 +271,7 @@ extension SpotsModel {
     func followSpotDrop(from old: SpotDrop?) {
         guard spotDrop != old else { return }
         if let drop = spotDrop {
-            change(.sheet(isOpen: true)) {
+            change(.grow(isOpen: true)) {
                 fieldDrop = drop
                 showsFieldDrop = true
             }
@@ -271,7 +281,7 @@ extension SpotsModel {
     }
 
     private func hideFieldDrop() {
-        change(.sheet(isOpen: false), { showsFieldDrop = false }) { [weak self] in
+        change(.grow(isOpen: false), { showsFieldDrop = false }) { [weak self] in
             guard let self, !showsFieldDrop else { return }
             fieldDrop = nil
         }
@@ -280,16 +290,18 @@ extension SpotsModel {
     func bringParts(of id: String, _ bring: () -> Void) {
         let grows = growingSheet == id
         if grows { growingSheet = nil }
-        change(grows || transition.id == id && transition.isOpen ? PanelMotion.sheet(isOpen: true) : nil, bring)
+        change(grows || transition.id == id && transition.isOpen ? PanelMotion.grow(isOpen: true) : nil, bring)
         if id == openSheetID { recordAskedField() }
     }
 
     public func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void = {}) {
+        pressChange = pressDepth == 0 ? nil : motion == nil ? .cut : .move
         host.change(motion, body, completion: completion)
     }
 
     func snap(_ body: () -> Void) {
-        host.change(nil, body, completion: {})
+        pressChange = pressDepth == 0 ? nil : .cut
+        host.snap(body)
     }
 
     public func moveItemToEdge(last: Bool) {
@@ -312,10 +324,22 @@ extension SpotsModel {
         runItem(item)
     }
 
+    public var showsHotkeys: Bool {
+        command == .held && mode == .sheet
+    }
+
+    func runNumbered(_ key: ActionKey) -> Bool? {
+        guard key.isCommand, !key.isShift, !isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
+        runItem(item)
+        return true
+    }
+
     public var createAction: CommandAction? {
         guard let list = openItems, !list.query.isEmpty, list.shown.isEmpty, list.search == .local, let spot = openEntry?.spot else { return nil }
-        return spot.frameActions.first { $0.scope == .spot && (try? spot.action($0.callName))?.textInput != nil }
-            ?? spot.commands.map(CommandAction.command).first { (try? spot.action($0.callName))?.textInput != nil }
+        let takesText = { (action: CommandAction) in (try? spot.action(action.callName))?.textInput != nil }
+        return spot.newAction.flatMap { takesText($0) ? $0 : nil }
+            ?? spot.frameActions.first { $0.scope == .spot && takesText($0) }
+            ?? spot.commands.map(CommandAction.command).first(where: takesText)
     }
 
     public func createFromSearch() {
@@ -324,7 +348,7 @@ extension SpotsModel {
             let query = openItems?.query ?? ""
             guard let typed = try? entry.spot.action(action.callName), let input = typed.textInput else { return }
             guard typed.lacksInput else { return call(action, of: entry, query) }
-            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: (entry, nil), prefill: "")
+            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: Target(entry: entry, item: nil), prefill: "")
         }
     }
 
@@ -333,7 +357,7 @@ extension SpotsModel {
     }
 
     public func runItem(_ item: SpotItem) {
-        guard let entry = openEntry else { return }
+        guard !menuOwnsPointer, let entry = openEntry else { return }
         pick(item, of: entry)
     }
 
@@ -352,10 +376,18 @@ extension SpotsModel {
 
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
         asOnePress {
-            if action == nil, case .push(let spot, let route, let title, let replace)? = item.move, spot.map(opensSheet) ?? true {
-                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title)), replace: replace)
+            if action == nil, item.isNewRow, let new = entry.spot.newAction {
+                return run(new, on: Target(entry: entry, item: nil), in: place)
+            }
+            if action == nil, case .session(let session)? = item.move {
+                Task { await openSession(session) }
                 return
             }
+            if action == nil, case .push(let spot, let route, let title, let replace, let query)? = item.move, spot.map(opensSheet) ?? true {
+                push(FlowSheet(spot: spot ?? entry.id, route: route, title: title ?? (route == nil ? nil : item.title), query: query), replace: replace)
+                return
+            }
+            noteRun()
             if place.isDetached {
                 if action == nil, item.records { return press(entry.id) }
                 remember(item, of: entry)
@@ -365,7 +397,7 @@ extension SpotsModel {
                     toggleRecording(id: item.run)
                     return
                 }
-                if action != nil || (entry.spot.pick == .close && !item.staysOnPick && !entry.spot.takesHandlers) {
+                if action != nil || (entry.spot.pick == .close && item.after == .close && !entry.spot.takesHandlers) {
                     closingPick = (item, entry)
                     if isShown {
                         host.dismiss()
@@ -374,9 +406,9 @@ extension SpotsModel {
                     }
                 }
             }
-            let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && !item.staysOnPick
+            let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && item.after == .close
             if let action {
-                perform(action, on: (entry, item))
+                perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
                 sheet.pick(item, closes: closes) { [weak self] answer in
@@ -389,8 +421,8 @@ extension SpotsModel {
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
-                    case .float: afterShowing({ host.show() }) { [weak self] in self?.show(.form(form), of: press, on: (entry, item), prefill: "") }
-                    case .panel: if isShown { show(.form(form), of: press, on: (entry, item), prefill: "") }
+                    case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))
+                    case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: "") }
                     }
                 }
             } else {

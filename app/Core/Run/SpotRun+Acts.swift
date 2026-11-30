@@ -22,7 +22,7 @@ extension SpotRun {
         if let running = running(key) { return pressAgain(running) }
         guard let generation = panel?.advance() else { return }
         editing = nil
-        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.closes, waits: spot.takesHandlers)
+        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
     }
 
     public var isCardRunning: Bool {
@@ -48,7 +48,8 @@ extension SpotRun {
     }
 
     public var sheetState: SpotState {
-        page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
+        if page.route == nil, let answerHeader { return shownState.showing(title: answerHeader.title, detail: answerHeader.detail) }
+        return page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
     }
 
     public func pressCard() {
@@ -67,7 +68,7 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func drop(_ value: AttachmentValue) -> Bool {
+    public func drop(_ value: Subject) -> Bool {
         guard spot.takes(value), case .files(let files) = value.payload else { return false }
         waitingFiles.append(ScriptEntry.drop.message(files.paths))
         startWaitingFiles()
@@ -169,7 +170,7 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ChipAction, with value: AttachmentValue) {
+    func run(_ offer: HandOff, with value: Subject) {
         press(offer.message(for: value))
     }
 

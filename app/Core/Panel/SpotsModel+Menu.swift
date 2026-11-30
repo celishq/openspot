@@ -61,11 +61,17 @@ extension SpotsModel {
         placeSubmenu()
     }
 
-    public func menuItemAtRest(_ item: CGRect) -> CGRect {
-        guard isMenuOpen, openSheetID == nil, let size = placements.first(where: { $0.index == selected })?.size else { return item }
-        let width = SpotTokens.width(columns: size.columns) * MotionTokens.focusedScale
-        let height = SpotTokens.height(rows: size.rows) * MotionTokens.focusedScale
-        return CGRect(x: item.midX - width / 2, y: item.midY - height / 2, width: width, height: height)
+    func followGridScroll() {
+        if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
+    }
+
+    public var menuCard: CGRect? {
+        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
+        let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
+        let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
+        let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
+        return CGRect(x: card.midX - width / 2, y: card.midY - height / 2, width: width, height: height)
     }
 
     private func fitMenuContent() {
@@ -81,11 +87,18 @@ extension SpotsModel {
 
     public func openMenu(at point: CGPoint) {
         asOnePress {
+            if openSheetID != nil { return openMenuOnHoveredItem() }
             let origin = SpotTokens.gridOrigin()
-            guard openSheetID == nil, !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
+            guard !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }
         }
+    }
+
+    private func openMenuOnHoveredItem() {
+        guard !isEditing, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
+        sheet.list.select(run: run)
+        openMenu(on: Target(entry: entry, item: item))
     }
 
     func openMenu(on target: Target) {
@@ -94,7 +107,7 @@ extension SpotsModel {
         foldMenuFoot()
         host.nextFrame { [weak self] in
             guard let self, menuSession?.phase == .opening else { return }
-            change(.sheet(isOpen: true), {
+            change(.grow(isOpen: true), {
                 self.menuSession?.phase = .open
                 self.fitMenuContent()
             }, completion: { [weak self] in
@@ -109,6 +122,9 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
+        if let value = target.chip {
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max))
+        }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
             spot: target.entry.spot,
@@ -122,13 +138,24 @@ extension SpotsModel {
     func extras(on target: Target) -> [CommandAction] {
         if openSheetID != nil, let item = target.item {
             let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek)
+            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id)
         }
-        guard openSheetID == nil, target.item == nil else { return [] }
+        let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
+        guard openSheetID == nil, target.item == nil else { return hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
-        let history: [CommandAction] = spot.keepsHistory ? [.history] : []
+        let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
+        let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
-        return history + commands
+        return opens + history + commands + hides
+    }
+
+    private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
+        Subject(row: item).map { takes(of: $0, from: id, limit: Self.handOffLimit) } ?? []
+    }
+
+    private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
+        indexSpots()
+        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
@@ -199,7 +226,7 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
-            change(.sheet(isOpen: false), {
+            change(.grow(isOpen: false), {
                 menuSession?.phase = .closing
                 if !keepsFoot, menuContentHeight != 0 { menuContentHeight = 0 }
             }, completion: { [weak self] in
@@ -212,7 +239,7 @@ extension SpotsModel {
 
     private func foldMenuFoot() {
         guard menuSession == nil, menuContentHeight != 0 else { return }
-        change(.sheet(isOpen: false), { menuContentHeight = 0 })
+        change(.grow(isOpen: false), { menuContentHeight = 0 })
     }
 
     public func pressMenu(row: Int) {

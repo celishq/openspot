@@ -28,7 +28,7 @@ struct SpotKeycaps: View {
     private static let keyFont = SpotType.keycapKey
     private static let arrivalScale = MotionTokens.keycapArrivalScale
     private static let arrival = AnyTransition.asymmetric(
-        insertion: .scale(scale: arrivalScale).combined(with: .opacity).animation(SpotMotion.pop),
+        insertion: .scale(scale: arrivalScale).combined(with: .opacity).animation(SpotMotion.press),
         removal: .scale(scale: arrivalScale).combined(with: .opacity).animation(SpotMotion.fade(isShown: false))
     )
 
@@ -84,7 +84,7 @@ struct SpotKeycaps: View {
 
     private static func words(_ message: String) -> some View {
         KeyFill.text(message)
-            .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track)))
+            .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
             .font(SpotType.detail)
             .modifier(SpotSecondaryText())
             .multilineTextAlignment(.center)
@@ -206,7 +206,7 @@ private struct Keycap: View {
     private static let leastScale = MotionTokens.keycapLeastScale
     private static let nameFont = SpotType.keycapName
     private static let legendScale = MotionTokens.keycapLegendScale
-    private static let legendArrival = AnyTransition.scale(scale: legendScale).combined(with: .opacity).animation(SpotMotion.pop)
+    private static let legendArrival = AnyTransition.scale(scale: legendScale).combined(with: .opacity).animation(SpotMotion.press)
 
     @State private var isIn = false
     @Environment(\.spotIsHeld) private var isHeld
@@ -231,7 +231,7 @@ private struct Keycap: View {
             }
             .animation(SpotMotion.press) { $0.opacity(cap.isLit && !cap.isSlot ? 1 : MotionTokens.hiddenOpacity) }
         }
-        .onAppear { withAnimation(SpotMotion.pop) { isIn = true } }
+        .onAppear { withAnimation(SpotMotion.press) { isIn = true } }
     }
 
     private func legend(_ face: KeyFace) -> some View {

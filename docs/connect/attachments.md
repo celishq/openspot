@@ -41,7 +41,11 @@ title of the tab.
 ## How it takes it
 
 An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
-or `file` or `[file]` for files. Its other inputs are optional. The row shows the action's title, with your spot's title
+or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
+
+[`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for a picture.
+
+The row shows the action's title, with your spot's title
 under it. When people pick it, Openspot runs the action with the value and the chip's title on stdin:
 
 ```ini
@@ -49,12 +53,15 @@ input.url=https://example.com/a
 input.title=Example
 ```
 
-`input.title` comes only when the action has a `title` input. After the run, Openspot opens your sheet when Return opens
-it, and closes the panel when it doesn't.
+The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts. A row of the panel's search
+works the same, and Tab on it hands its value. `⌘K` on the chip lists every action that takes its value.
+
+`input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
+the action sends goes to the app in front.
 
 Files also go to a spot whose [`drop`](../react/mac-events.md#take-a-dropped-file) takes each of them. Its row shows your
 spot's title, with its `detail` under it, and Openspot runs `drop` with one `input.file` for each file, as a real drop
-of files does.
+of files does. After the drop, Openspot opens your sheet when Return opens it, and closes the panel when it doesn't.
 
 ## Offer an action
 
@@ -94,6 +101,37 @@ press, since the action has `confirm`. Then Openspot runs `approve` with the val
 
 The actions whose `pattern` matches come first, then the other actions, then the spots that take the files with `drop`.
 A spot with an action in the list does not show again for `drop`. The list holds five rows at most.
+
+## Take any kind
+
+An input of type `attachment` takes a link, a text or files, so one action shows for every chip. It comes as the
+lines of the chip's kind, `input.url=`, `input.text=` or `input.file=` once for each file, with `input.title=` when
+the action has a `title` input:
+
+```toml
+[actions.keep]
+title = "Keep for later"
+offers = ["attachments"]
+inputs.value = { type = "attachment", required = true }
+inputs.title = "text"
+```
+
+A timer of such an action takes the same lines, such as `openspot timer add <time> keep url=https://example.com`.
+
+## Open your sheet on the value
+
+With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
+action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
+action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
+
+```toml
+[actions.snooze]
+title = "Snooze…"
+offers = ["attachments"]
+close = false
+inputs.value = { type = "attachment", required = true }
+inputs.title = "text"
+```
 
 ## Give a value
 
@@ -165,11 +203,15 @@ esac
 
 - While `attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
   <app>`. When it fails, or gives no answer in 3 seconds, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
-  when `openspot browser tab` fails since Openspot may not read it yet. The footer then offers `⏎ Allow`, and Return opens Settings at the source's page, where people allow it, and the next Tab reads again.
-- When `show` of a `panel.open` source fails, its chip shows why, and Return opens its page in Settings.
+  when `openspot browser tab` fails since Openspot may not read it yet. That failure carries its fix, so the first row is
+  `Allow Automation`, and Return opens Settings where people allow it; the next Tab reads again.
+- A source that fails with a `link=<url>` line, or after an `openspot` command that failed with one, shows that fix as the
+  first row under the field while the field is empty. A failure with no fix gets the row `Open Settings`, which opens the
+  source's page in Settings. Both hold for `attachment.pick` and for `show` of a `panel.open` source.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
-- A source stays off the grid and out of the search. People hide or show its chip on its page in Settings, as
+- A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
+  `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
   `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
   `openspot setting set --spot <id> attachment true` shows it again.

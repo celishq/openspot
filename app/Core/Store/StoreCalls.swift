@@ -20,9 +20,8 @@ struct StoreCalls {
 
     func add(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let expanded = (path as NSString).expandingTildeInPath
-            guard expanded.hasPrefix("/") else { throw SpotError.failed(1, "Give the full path of the folder, such as `~/Spots`.") }
-            let said = try StoreSource.add(URL(fileURLWithPath: expanded), to: places.config)
+            let source = try await StoreSource.read(path, keptIn: places.config.keptStores, fetch: places.fetch)
+            let said = try await source.add(to: places.config, fetch: places.fetch, now: RunClock().now())
             await app?.spotsChanged()
             return said
         }
@@ -30,7 +29,7 @@ struct StoreCalls {
 
     func remove(_ path: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let said = try StoreSource.remove(URL(fileURLWithPath: (path as NSString).expandingTildeInPath), from: places.config)
+            let said = try StoreSource.remove(path, from: places.config)
             await app?.spotsChanged()
             return said
         }
@@ -39,13 +38,14 @@ struct StoreCalls {
     func folders(_ form: PrintForm) -> CommandAPI.Work {
         CommandAnswer.work { [places] in
             let stores = places.foundStores(in: places.config.read())
-            return try form.text(of: stores.map { PrintedFolder(store: $0.url.path, name: $0.name, found: $0.exists(), builtin: $0.isBuiltIn) })
+            return try form.text(of: stores.map { PrintedFolder(store: $0.address, name: $0.name, found: $0.exists(), builtin: $0.isBuiltIn) })
         }
     }
 
     func list(_ form: PrintForm) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
             _ = try places.lock.entries()
+            await places.refreshStores(now: RunClock().now())
             if await SpotUpdate(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
             return try Self.catalog(in: places).text(form)
         }
@@ -53,6 +53,7 @@ struct StoreCalls {
 
     func update(_ id: String?, isConfirmed: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
+            await places.refreshStores(now: RunClock().now())
             let said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
             await app?.spotsChanged()
             return said
@@ -79,12 +80,20 @@ struct StoreCalls {
         }
     }
 
-    func open(_ id: String?, search: String?) -> CommandAPI.Work {
+    func open(_ id: String?, search: String?, file: String? = nil) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
         return CommandAnswer.work { [places] in
+            if let file {
+                var isFolder: ObjCBool = false
+                guard file.hasSuffix(".spot"), FileManager.default.fileExists(atPath: file, isDirectory: &isFolder), isFolder.boolValue else {
+                    throw SpotError.failed(1, "`\(file)` is not a spot folder. Give the path of a folder whose name ends in .spot.")
+                }
+                guard await app.openStore(file: URL(fileURLWithPath: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return ""
+            }
             if let id {
                 let config = places.config.read()
-                let sources = StoreSource.all(builtIn: places.examples, config: config)
+                let sources = places.foundStores(in: config)
                 let known = Self.catalog(in: places).item(id) != nil || sources.contains { $0.fetch(id) != nil }
                 guard known else { throw SpotError.failed(1, "`\(id)` is not a spot of the Store. Run `openspot store list` to see each one.") }
             }

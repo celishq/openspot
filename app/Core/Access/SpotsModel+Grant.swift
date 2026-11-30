@@ -24,7 +24,7 @@ extension SpotsModel {
         guard let kept = files.defaults.stringArray(forKey: Self.grantKey), let api = runs.api else { return }
         files.defaults.removeObject(forKey: Self.grantKey)
         guard var next = AccessGrant(kept: kept) else { return }
-        next.take(await api.access.read(next.steps, from: api.mac, browsers: config.browsers))
+        next.take(await api.system.read(next.steps, from: api.mac, browsers: config.browsers))
         _ = start(next)
     }
 
@@ -72,7 +72,7 @@ extension SpotsModel {
         grantWatch = Task.detached { [weak self] in
             while !Task.isCancelled {
                 do { try await clock.sleep(Self.grantPause, Self.grantTolerance) } catch { return }
-                let statuses = await api.access.read(steps, from: api.mac, browsers: browsers)
+                let statuses = await api.system.read(steps, from: api.mac, browsers: browsers)
                 guard !Task.isCancelled else { return }
                 await self?.take(statuses)
             }

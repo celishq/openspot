@@ -11,6 +11,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     private var readsValue = 0
     private var pasteValue = 0
     private var staysHereValue = false
+    private var frontValue: FrontApp?
 
     init(text: String = "") {
         textValue = text
@@ -101,9 +102,14 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
         }
     }
     func paste() throws { lock.withLock { pasteValue += 1 } }
+    var front: FrontApp? {
+        get { lock.withLock { frontValue } }
+        set { lock.withLock { frontValue = newValue } }
+    }
 
     func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {}
     var clipboardCount: Int { lock.withLock { countValue } }
+    var frontApp: FrontApp? { front }
     var idleSeconds: TimeInterval { 0 }
     var pasteCount: Int { lock.withLock { pasteValue } }
     func measureLoad() -> LoadSample { LoadSample(busy: 0, total: 0, memory: 0) }

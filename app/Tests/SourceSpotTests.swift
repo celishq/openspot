@@ -37,7 +37,7 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the tab") { self.chips.first?.value != nil }
-        XCTAssertEqual(state(of: "browser-tab"), .ready(AttachmentValue(url: "https://a.com/", title: "A page", app: "com.apple.Safari")))
+        XCTAssertEqual(state(of: "browser-tab"), .ready(Subject(url: "https://a.com/", title: "A page", app: "com.apple.Safari")))
     }
 
     func testBrowserTabOffersAllowWhenTheReadIsRefused() async throws {
@@ -47,7 +47,7 @@ final class SourceSpotTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the refusal") { self.state(of: "browser-tab") == .failed("Openspot can't read Safari. Allow it in Openspot's settings.") }
+        try await wait("the refusal") { self.state(of: "browser-tab") == .failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url))) }
         XCTAssertEqual(host.notes, [])
         XCTAssertEqual(reads.asks, ["com.apple.Safari false"])
     }
@@ -74,7 +74,7 @@ final class SourceSpotTests: AttachmentCase {
         await open()
 
         try await wait("the selection") { self.state(of: "selection") != nil }
-        XCTAssertEqual(state(of: "selection"), .ready(AttachmentValue(text: "two words", title: "Selected text", app: "com.apple.Safari")))
+        XCTAssertEqual(state(of: "selection"), .ready(Subject(text: "two words", title: "Selected text", app: "com.apple.Safari")))
     }
 
     func testSelectionShowsAFailedChipWhenOpenspotMayNotReadTheSelectedText() async throws {
@@ -83,7 +83,7 @@ final class SourceSpotTests: AttachmentCase {
 
         await open()
 
-        try await wait("the refusal") { self.state(of: "selection") == .failed("Openspot can't read the selected text. Allow it in Openspot's settings.") }
+        try await wait("the refusal") { self.state(of: "selection") == .failed(Failure("Openspot can't read the selected text. Allow it in Openspot's settings.", fix: MacAccess.accessibility.pane.map(Fix.url))) }
         XCTAssertEqual(host.notes, [])
     }
 
@@ -115,7 +115,7 @@ final class SourceSpotTests: AttachmentCase {
         await open()
 
         try await wait("the copy") { self.state(of: "clipboard") != nil }
-        XCTAssertEqual(state(of: "clipboard"), .ready(AttachmentValue(url: "https://a.com/x")))
+        XCTAssertEqual(state(of: "clipboard"), .ready(Subject(url: "https://a.com/x")))
     }
 
     func testClipboardAddsOtherWordsAsCopiedText() async throws {
@@ -125,7 +125,7 @@ final class SourceSpotTests: AttachmentCase {
         await open()
 
         try await wait("the copy") { self.state(of: "clipboard") != nil }
-        XCTAssertEqual(state(of: "clipboard"), .ready(AttachmentValue(text: "see https://a.com/x", title: "Copied text")))
+        XCTAssertEqual(state(of: "clipboard"), .ready(Subject(text: "see https://a.com/x", title: "Copied text")))
     }
 
     func testClipboardAddsCopiedFilesAsFiles() async throws {

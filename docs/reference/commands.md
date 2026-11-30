@@ -34,7 +34,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `openspot toast [--id <id>] [--action <name>] [--class <classes>] [--view <blocks>] <words>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
+| `openspot toast [--id <id>] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
 | `openspot toast --remove <id>`                      | Takes your toast with the id away.                                       |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field: `file=` once for each file, `url=` or `text=`. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
@@ -48,10 +48,18 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot timer add <time> <action> [<name>=<value>...]` | Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id. It needs `timer` in `uses`. |
 | `openspot timer list`                               | Prints an item for each timer of your spot.                              |
 | `openspot timer remove <id>`                        | Removes a timer.                                                         |
-| `openspot timeline add [<key>=<value>...]`          | Adds an entry to your spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, `detail=`, `app=`, `icon=`, `key=` and `at=`. With none, it takes the same lines on stdin. It needs `timeline` in `uses`, and works in a show. |
+| `openspot timeline add [<key>=<value>...]`          | Adds an entry to your spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, `detail=`, `app=`, `icon=`, `key=`, `at=` and `tag=` once for each tag. With none, it takes the same lines on stdin. It needs `timeline` in `uses`, and works in a show. |
 | `openspot timeline get <id>` | Prints the whole value of the entry: its text, its link, or the path of each file on a line. |
-| `openspot timeline list [--spot <id>] [--all] [--within <age>] [--search <words>] [--after <id>] [--limit <n>]` | Prints an item for each entry of your spot's timeline, newest first. `--spot` and `--all` read other timelines and need `read`. |
+| `openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest\|oldest] [--after <id>] [--limit <n>] [--fold <age>]` | Prints an item for each entry of your spot's timeline, newest first, or in the time order of `--order`. Each item holds the entry's `kind` and its [`type`](blocks.md#items). `--spot` and `--all` read other timelines and need `read`. `--about` keeps the entries of one spot and the sessions that open it. `--fold`, when the words only pick a spot or a kind, prints the entries of the age, then the older ones in a group for each hour of today, each day before it this week, and each week before that: a block `group=<span>` with its `size`, `at`, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and its three most common `icon=` lines, followed by its newest 8 entries. |
 | `openspot timeline forget <id>`                     | Takes an entry out of the timeline.                                      |
+| `openspot session open <id>`                        | Opens again the session of a timeline entry, as it was: its pages, the page it showed and its text. It asks the spot again and runs no action. |
+| `openspot session back [<steps>]`, `forward [<steps>]` | Goes to the session before or after, as `⇧⌘[` and `⇧⌘]` do, and past the newest one to the grid. |
+| `openspot panel open`, `close`                      | Opens the panel, as its key does, or closes it. |
+| `openspot panel type <text> [--pace <ms>] [--clear]` | Types the text into the field one character at a time, `--pace` milliseconds apart (80 by default), after the text the field holds, or in place of it with `--clear`. |
+| `openspot panel key <key>...`                       | Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. |
+| `openspot panel press <part>`                       | Presses a part of the open sheet by its id, such as a button. |
+| `openspot panel state [--json]`                     | Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`. |
+| `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. Each other `panel` call returns once its change is applied, so a script needs no pause between them. |
 | `openspot timeline restore <id>`                    | Brings back an entry forgotten in the last 10 minutes.                   |
 | `openspot timeline keep <days>`, `pause <age>`, `resume` | Sets how many days every timeline keeps, adds nothing for the age, or ends the pause. Only you and Openspot's own spots can. |
 | `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot you bind, and prints its values. |
@@ -61,9 +69,10 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot cache set <name>`                         | Keeps stdin as `<name>`, and asks your spot again for the panel's search. |
 | `openspot spot open <id>`                           | Opens the panel on a spot, or its window.                                |
 | `openspot front app`, `openspot browser tab <app>`, `openspot browser tabs <app>` or `openspot selection read <app>` | Prints what people work on, or nothing. It needs `read` in `uses`, and fails in `show` when Openspot may not read it yet. |
+| `openspot browser open <url> [--app <app>]`, `openspot browser close <app> [--url <url>]` | Opens a page, or closes the front tab of a browser while it shows the page. It needs `browser` in `uses`. |
 | `openspot clipboard read [--within <age>]` | Prints the text on the clipboard. With `--within`, it prints it only when Openspot first saw that copy within the age: seconds, or a number with `s`, `m`, `h` or `d`, such as `2m`. |
-| `openspot clipboard read --blocks [--within <age>]` | Prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with an image saved to a file. It prints nothing for a password, a one-time code or a text over 25 MB. |
-| `openspot date read <words>...`                     | Prints the date the words name, such as `25 dec`, as `item` and `time`, or nothing when they are more than a date. |
+| `openspot clipboard read --blocks [--within <age>]` | Prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with an image saved to a file, and `app=` and `icon=` of the app in front when Openspot saw the copy. It prints nothing for a password, a one-time code or a text over 25 MB. |
+| `openspot date read [--morning h:mm] <words>...`    | Prints the date the words name, such as `25 dec`, `2h`, `251226`, `next christmas` or `the weekend`, as `item`, `time` and `at`, the moment in ISO 8601, at the morning for a day with no time, or nothing when they are more than a date. |
 
 In each command, an app is its bundle ID, such as `com.apple.Safari`. Each list a command prints is blocks, as your script prints them, or JSON with `--json` where the command takes it.
 
@@ -75,8 +84,8 @@ starts again when the pointer leaves. A click on a toast closes it.
 
 ```text
 openspot toast Saved.
-openspot toast --id upload --action open-uploads Uploading 3 files.
-openspot toast --id upload Uploaded 2 of 3 files.
+openspot toast --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
+openspot toast --id upload --icon tray Uploaded 2 of 3 files.
 openspot toast --remove upload
 ```
 
@@ -84,12 +93,15 @@ openspot toast --remove upload
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--id <id>`        | Its id. A later toast of your spot with the same id changes it in place.              |
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
+| `--detail <words>` | A second, quieter line under the title.                                               |
+| `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |
 | `--view <blocks>`  | Openspot's own [blocks](blocks.md) to draw in place of the words, such as a ring and a line of words. |
 | `--class <classes>`| The classes of the view's layout, as `class` of a frame's first block.                |
 
-Options come before the words. A block of a view of your spot is a fault. The whole toast is one click, so a button in
+Options come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
+the detail. A failure shows a warning sign in place of your spot's icon. A block of a view of your spot is a fault. The whole toast is one click, so a button in
 it does nothing. A `toast:` class shows a part only in a toast, as `card:` does on a card. A view may start with a block
-of `toast=<id>` and the keys `title`, `action` and `class`, and an option wins over its key.
+of `toast=<id>` and the keys `title`, `detail`, `icon`, `action` and `class`, and an option wins over its key.
 
 ```text
 view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\ntype=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
@@ -101,7 +113,11 @@ In JavaScript, `env.toast("Uploading 3 files.", { id: "upload", action: "open-up
 ## Write a message
 
 A toast or a failure line tells people what happened and what to do next. Say what still worked, and the step that
-fixes the rest, in one or two calm sentences. Put each key in backticks.
+fixes the rest, in one or two calm sentences. Put each key in backticks. The title says what happened, and the detail
+adds one fact or the next step.
+
+A failure line of an attachment source shows under the field in three short lines at most, so keep it under 90
+characters. Openspot cuts a longer one.
 
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
 - Instead of `Error 1: osascript failed.`, write ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in

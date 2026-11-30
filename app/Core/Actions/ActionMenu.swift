@@ -9,6 +9,7 @@ public struct ActionMenu: Equatable, Sendable {
         public var owner: String?
         var group: String?
         public var children: [Row] = []
+        public var icon: Icon?
 
         public var isDestructive: Bool {
             group == nil && owner != nil && action?.id == CardAct.delete.rawValue
@@ -41,13 +42,13 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var selected = 0
     public private(set) var confirming: String?
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = []) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = []) {
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
             rows.append(Row(title: title, keyLabel: "⏎", action: nil))
         }
-        rows += spot.frameActions(for: item).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0) }
+        rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: item?.icon(ofButton: $0.id)) }
         rows += Self.nested(extras.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true) })
         let sorted = offered.enumerated().sorted {
             ($0.element.group == nil ? 0 : 1, $0.element.group ?? "", $0.offset) < ($1.element.group == nil ? 0 : 1, $1.element.group ?? "", $1.offset)

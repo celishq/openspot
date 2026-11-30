@@ -32,6 +32,11 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         set { lock.withLock { callValue = newValue } }
     }
 
+    @MainActor
+    func markPage() {
+        call?.marks.insert(.page)
+    }
+
     var group: (id: pid_t, start: UInt64)? {
         get { lock.withLock { groupValue } }
         set { lock.withLock { groupValue = newValue } }

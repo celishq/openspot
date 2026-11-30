@@ -8,13 +8,12 @@ public enum Icon: Equatable, Sendable {
     case color(String)
 
     private static let pictures: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "webp", "bmp", "pdf", "icns", "svg"]
-    public static let videos: Set<String> = ["mov", "mp4", "m4v"]
 
     public init?(text: String?) {
         guard let text, !text.isEmpty else { return nil }
         if let hex = Self.hex(of: text) {
             self = .color(hex)
-        } else if WebPictures.isWeb(text) || Self.pictures.union(Self.videos).contains((text as NSString).pathExtension.lowercased()) {
+        } else if WebPictures.isWeb(text) || Self.pictures.union(Subject.ContentType.video.endings).contains((text as NSString).pathExtension.lowercased()) {
             self = .image(text)
         } else if text.contains("/") || text.hasPrefix("~") {
             self = .file(text)
@@ -41,6 +40,14 @@ public enum Icon: Equatable, Sendable {
         if case .glyph(let text) = self { text } else { nil }
     }
 
+    func placed(beside url: URL) -> Icon {
+        switch self {
+        case .file(let path): .file(SpotFile.path(path, beside: url))
+        case .image(let path): .image(SpotFile.path(path, beside: url))
+        case .symbol, .glyph, .color: self
+        }
+    }
+
     private static func hex(of text: String) -> String? {
         guard text.first == "#", text.dropFirst().allSatisfy(\.isHexDigit) else { return nil }
         switch text.count {
@@ -52,5 +59,9 @@ public enum Icon: Equatable, Sendable {
 
     public var color: String? {
         if case .color(let hex) = self { hex } else { nil }
+    }
+
+    public var fileIcon: FileIcon? {
+        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
     }
 }

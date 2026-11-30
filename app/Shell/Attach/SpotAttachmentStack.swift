@@ -8,7 +8,7 @@ struct SpotAttachmentStack: View {
         let attachments = model.attachments
         ZStack(alignment: .trailing) {
             ForEach(attachments.layout.places, id: \.chip.source) { place in
-                SpotAttachmentCard(chip: place.chip, showsBadge: !attachments.layout.isQuiet && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0), isQuiet: attachments.layout.isQuiet)
+                SpotAttachmentCard(look: place.chip.look, badge: !attachments.layout.isQuiet && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0) ? place.chip.value?.kind.badge : nil, isQuiet: attachments.layout.isQuiet)
                     .equatable()
                     .overlay(alignment: .bottom) {
                         SpotAttachmentDot(isOn: attachments.isOn && place.chip.source == attachments.selected)
@@ -29,12 +29,22 @@ struct SpotAttachmentStack: View {
         }
         .compositingGroup()
         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.attachmentCard, alignment: .trailing)
-        .opacity(model.isAttachmentHidden ? MotionTokens.hiddenOpacity : 1)
+        .modifier(AttachmentHide(model: model))
         .contentShape(Rectangle())
         .onTapGesture { model.pressAttachment() }
         .accessibilityElement(children: .ignore)
         .modifier(SpotAttachmentLabel(model: model))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct AttachmentHide: ViewModifier {
+    let model: SpotsModel
+
+    func body(content: Content) -> some View {
+        content.animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
+            $0.opacity(model.isAttachmentHidden ? MotionTokens.hiddenOpacity : 1)
+        }
     }
 }
 

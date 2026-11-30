@@ -1,3 +1,5 @@
+search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
+
 [[spots]]
 id = "openspot/new"
 size = "strip"
@@ -43,11 +45,6 @@ id = "files"
 id = "links"
 
 [[spots]]
-id = "paste-screenshot"
-size = "small"
-grid = true
-
-[[spots]]
 id = "usage"
 size = "small"
 
@@ -87,11 +84,6 @@ search = false
 
 [[spots]]
 id = "openspot/welcome"
-grid = false
-search = false
-
-[[spots]]
-id = "openspot/snooze"
 grid = false
 search = false
 

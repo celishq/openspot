@@ -47,8 +47,8 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func open(_ id: String) async -> Bool {
-        await model.open(id)
+    func open(_ page: FlowSheet) async -> Bool {
+        await model.open(page)
     }
 
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
@@ -65,6 +65,22 @@ struct SpotRunningApp: RunningApp {
 
     func pop(_ id: String, all: Bool) async -> Bool {
         await all ? model.pop(in: id, all: true) : model.pop(in: id)
+    }
+
+    func take(_ act: PanelAct) async -> Bool {
+        await model.take(act)
+    }
+
+    func panelState() async -> PanelState {
+        await model.panelState
+    }
+
+    func openSession(_ id: String) async -> Bool {
+        await model.openSession(id)
+    }
+
+    func stepSession(by steps: Int) async -> Bool {
+        await model.stepSession(by: steps)
     }
 
     func choose(for id: String) async -> Bool {
@@ -93,8 +109,25 @@ struct SpotRunningApp: RunningApp {
         await model.pin(id)
     }
 
+    func putOnTop(_ id: String) async -> GridTop {
+        await model.putOnTop(id)
+    }
+
+    func searchSources() async -> [SearchSource] {
+        await model.searchSources
+    }
+
+    func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+        await model.changeSearch(change)
+        return await model.searchSources
+    }
+
     func openStore(_ id: String?, search: String?) async -> Bool {
         await StoreWindow.show(model: model, id: id, search: search)
+    }
+
+    func openStore(file: URL) async -> Bool {
+        await StoreWindow.show(model: model, file: file)
     }
 
     func reveal(_ id: String) async -> Bool {

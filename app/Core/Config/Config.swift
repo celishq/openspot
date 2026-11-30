@@ -6,6 +6,7 @@ public struct Config: Equatable, Sendable {
         case spots
         case settings
         case columns
+        case search
         case rest
     }
 
@@ -18,15 +19,17 @@ public struct Config: Equatable, Sendable {
     public private(set) var stores: [StoreSource] = []
     public private(set) var theme: String?
     public private(set) var grid = GridLayout()
+    public private(set) var restoreWithin = Self.restoreTimes[1].name
+    public private(set) var search = SearchChoices()
     private(set) var browsers = Browser.builtIn
     public private(set) var isReadable = true
     private var kept = ConfigDocument()
 
     public init() {}
 
-    public init(text: String) {
+    public init(text: String, keptStores: URL? = nil) {
         do {
-            self.init(document: try ConfigDocument(text: text))
+            self.init(document: try ConfigDocument(text: text), keptStores: keptStores)
         } catch {
             self.init(unreadable: (error as? SpotError)?.reason ?? String(describing: error))
         }
@@ -40,19 +43,20 @@ public struct Config: Equatable, Sendable {
 
     private static let gone = ["left_panel", "right_panel"]
 
-    public init(document: ConfigDocument) {
+    public init(document: ConfigDocument, keptStores: URL? = nil) {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", "stores"]
+        let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns"] + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", SearchChoices.orderKey] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0) }
+        stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
+        search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document.values["panel-key"], named: "panel-key", or: .standard)
         fixKey = shortcut(document.values["fix-key"], named: "fix-key", or: .fix)
@@ -75,6 +79,11 @@ public struct Config: Equatable, Sendable {
                 }
             }
         }
+        switch document.values["restore-within"] {
+        case .string(let name)? where Self.restoreTimes.contains(where: { $0.name == name }): restoreWithin = name
+        case nil: break
+        default: faults.append("config.toml: restore-within is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
+        }
         switch document.values["columns"] {
         case .integer(let count)? where GridLayout.widths.contains(count): grid = GridLayout(columns: count)
         case nil: break
@@ -84,7 +93,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + search.tables + kept.tables
         return document.text
     }
 
@@ -95,6 +104,7 @@ public struct Config: Equatable, Sendable {
         if arrangement != other.arrangement { sections.insert(.spots) }
         if settings != other.settings { sections.insert(.settings) }
         if grid != other.grid { sections.insert(.columns) }
+        if search != other.search { sections.insert(.search) }
         same.panelKey = panelKey
         same.fixKey = fixKey
         same.keys = keys
@@ -102,6 +112,7 @@ public struct Config: Equatable, Sendable {
         same.settings = settings
         same.theme = theme
         same.grid = grid
+        same.search = search
         same.kept = kept
         same.kept.tables = other.kept.tables
         if same != self { sections.insert(.rest) }
@@ -120,6 +131,22 @@ public struct Config: Equatable, Sendable {
     public mutating func set(theme: String) {
         self.theme = theme
         kept.set("theme", to: .string(theme))
+    }
+
+    public static let restoreTimes: [(name: String, seconds: TimeInterval)] = [("30 seconds", 30), ("90 seconds", Park.restoreTime), ("5 minutes", 300), ("1 hour", 3600)]
+
+    public var restoreTime: TimeInterval {
+        Self.restoreTimes.first { $0.name == restoreWithin }?.seconds ?? Park.restoreTime
+    }
+
+    public mutating func set(restoreWithin name: String) {
+        restoreWithin = name
+        kept.set("restore-within", to: .string(name))
+    }
+
+    mutating func change(search work: (inout SearchChoices) -> Void) {
+        work(&search)
+        if let order = search.order { kept.set(SearchChoices.orderKey, to: .strings(order)) }
     }
 
     public mutating func set(columns: Int) {
@@ -174,7 +201,19 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func store(of table: ConfigDocument.Table) -> StoreSource? {
+    private mutating func store(of table: ConfigDocument.Table, keptIn keptStores: URL?) -> StoreSource? {
+        if case .string(let name)? = table["github"] {
+            let parts = name.split(separator: "/").map(String.init)
+            let ref: String? = if case .string(let ref)? = table["ref"] { ref } else { nil }
+            let path: String = if case .string(let path)? = table["path"] { path } else { "" }
+            guard parts.count == 2 else { return unread(table, "config.toml: a GitHub store names its repository as owner/repo.") }
+            guard let keptStores else {
+                kept.tables.append(table)
+                return nil
+            }
+            let link = GitHubLink(owner: parts[0], repo: parts[1], ref: ref, path: path)
+            return .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)))
+        }
         guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
             return unread(table, "config.toml: a store needs the full path of its folder.")
         }
@@ -214,9 +253,9 @@ public struct Config: Equatable, Sendable {
             if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
         }
         if case .boolean(let isOnGrid)? = table["grid"] { choice.isOnGrid = isOnGrid }
-        if case .boolean(let isFound)? = table["search"] { choice.isFound = isFound }
+        if case .boolean(let isOn)? = table["search"] { choice.isInSearch = isOn }
         if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
-        if case .boolean(let isGlobal)? = table["global"] { choice.isGlobal = isGlobal }
+        if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .boolean(let isInMenuBar)? = table["tray"] { choice.isInMenuBar = isInMenuBar }
         if case .boolean(let isWindow)? = table["window"] { choice.isWindow = isWindow }
         if case .string(let text)? = table["key"] {

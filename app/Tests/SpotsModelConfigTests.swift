@@ -98,8 +98,6 @@ final class SpotsModelConfigTests: PanelCase {
         XCTAssertTrue(wrote())
         _ = model.handleKey(ActionKey(name: "left", isShift: true))
         XCTAssertTrue(wrote())
-        _ = model.handleKey(ActionKey(name: "s"))
-        XCTAssertTrue(wrote())
         model.set(columns: 6)
         XCTAssertTrue(wrote())
         model.prefer(.large, for: "b")

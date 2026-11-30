@@ -77,9 +77,9 @@ actor FakeRunningApp: RunningApp {
         opened.append((["settings"] + (place.map { ["at", $0.place] } ?? [])).joined(separator: " "))
     }
 
-    func open(_ id: String) -> Bool {
-        opened.append("open \(id)")
-        return id != "gone"
+    func open(_ page: FlowSheet) -> Bool {
+        opened.append((["open", page.spot] + (page.query.map { ["query", $0] } ?? [])).joined(separator: " "))
+        return page.spot != "gone"
     }
 
     func push(_ id: String, route: String?, title: String?, replace: Bool) -> Bool {
@@ -90,6 +90,16 @@ actor FakeRunningApp: RunningApp {
     func pop(_ id: String, all: Bool) -> Bool {
         opened.append((["pop", id, all ? "all" : nil].compactMap { $0 }).joined(separator: " "))
         return id != "gone"
+    }
+
+    func openSession(_ id: String) -> Bool {
+        opened.append("session open \(id)")
+        return id != "gone"
+    }
+
+    func stepSession(by steps: Int) -> Bool {
+        opened.append("session step \(steps)")
+        return steps != 0
     }
 
     func review(_ id: String) -> Bool {
@@ -113,6 +123,11 @@ actor FakeRunningApp: RunningApp {
 
     func openStore(_ id: String?, search: String?) -> Bool {
         opened.append((["store"] + [id, search.map { "search \($0)" }].compactMap { $0 }).joined(separator: " "))
+        return true
+    }
+
+    func openStore(file: URL) -> Bool {
+        opened.append("store file \(file.path)")
         return true
     }
 

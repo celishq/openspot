@@ -6,7 +6,7 @@ import SwiftUI
 extension OpenspotApp: SpotsHost {
     func dismiss() {
         panel?.hide()
-        if NSApp.isActive { previous.app?.activate() }
+        if NSApp.isActive { SpotFrontApp.previous?.activate() }
     }
 
     func show() {
@@ -49,6 +49,10 @@ extension OpenspotApp: SpotsHost {
 
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
         windows.float(entry, followsDrag: followsDrag)
+    }
+
+    func hang(_ entry: SpotsModel.Entry) {
+        windows.float(entry, followsDrag: false, under: menuBar?.frame(of: entry.id))
     }
 
     func land(_ id: String) {
@@ -104,8 +108,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var frontApp: FrontApp? {
-        let front = NSWorkspace.shared.frontmostApplication
-        return (front == .current ? previous.app : front).flatMap(FrontApp.init)
+        SpotFrontApp.outside.flatMap(FrontApp.init)
     }
 
     func takeFocus() {
@@ -152,7 +155,19 @@ extension OpenspotApp: SpotsHost {
         var transaction = Transaction(animation: motion.map(SpotMotion.animation))
         transaction.disablesAnimations = motion == nil
         transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
+        lastChange = transaction
         withTransaction(transaction, body)
+    }
+
+    func snap(_ body: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        lastChange = transaction
+        withTransaction(transaction, body)
+    }
+
+    func join(_ body: () -> Void) {
+        withTransaction(lastChange, body)
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {
@@ -160,6 +175,7 @@ extension OpenspotApp: SpotsHost {
         transaction.disablesAnimations = motion == nil
         transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
         transaction.addAnimationCompletion(criteria: .removed) { MainActor.assumeIsolated { removal() } }
+        lastChange = transaction
         withTransaction(transaction, body)
     }
 }

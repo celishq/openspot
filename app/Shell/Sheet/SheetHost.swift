@@ -11,6 +11,10 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         one.model === other.model && one.id == other.id && !one.isHeld && !other.isHeld
     }
 
+    var isSettled: Bool {
+        isHeld || model.transition.isSettled(id)
+    }
+
     private var panel: SheetParts? {
         isHeld ? content.panel : model.sheets[id]?.panel
     }
@@ -46,6 +50,11 @@ struct SheetHost: NodeHost, @MainActor Equatable {
 
     func run(_ item: SpotItem) {
         model.runItem(item)
+    }
+
+    func hover(_ item: SpotItem?) {
+        guard !isHeld else { return }
+        model.hoverItem(item)
     }
 
     func dragOut(_ items: [SpotItem]) {

@@ -85,6 +85,18 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertTrue(isFolder.boolValue)
     }
 
+    func testASpotsPathHoldsTheGivenFoldersAndOnlyTheSystemsBeside() {
+        let environment = ScriptProcess.environment(base: ["PATH": "/given:/usr/bin", "HOME": folder.path], app: "/A/Openspot.app/Contents/MacOS/Openspot")
+
+        XCTAssertEqual(environment["PATH"], "/A/Openspot.app/Contents/Helpers:/given:/usr/bin:/bin:/usr/sbin:/sbin")
+    }
+
+    func testTheLaunchAddsTheFoldersWhereInstallersPutACommandAfterThePathItWasGiven() {
+        let path = SearchPath.adding(SearchPath.installs, to: "/usr/local/bin:/usr/bin")
+
+        XCTAssertEqual(path, "/usr/local/bin:/usr/bin:/opt/homebrew/bin")
+    }
+
     func testTheDataFolderIsInTheHomeOfTheRunWithNoConfigPath() {
         let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "")
 
@@ -206,13 +218,14 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAStopReachesEachChildOfTheScript() async throws {
-        let spot = try writeSpot("child.sh", "#!/bin/sh\n(sleep 0.3; touch '\(path("child"))') &\nprintf 'a=1\\n---\\n'\nwait\n")
+        let spot = try writeSpot("child.sh", "#!/bin/sh\nsh -c \"\(writesPid("child-pid").replacingOccurrences(of: "$$", with: "\\$\\$")); sleep 3; touch '\(path("child"))'\" &\nprintf 'a=1\\n---\\n'\nwait\n")
         let process = ScriptProcess(url: spot.url)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
+        let child = try await pid("child-pid")
 
         process.stop()
-        try await Task.sleep(for: .seconds(0.5))
+        try await wait("the end of the child") { !self.runs(child) }
 
         XCTAssertFalse(exists("child"))
     }

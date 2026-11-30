@@ -75,7 +75,7 @@ public struct TerminalRun {
             } catch {
                 if let last = process.failedFrame { frame(last) }
                 code = switch error as? SpotError {
-                case .failed(let status, _)?, .failedWithFix(let status, _, _)?: status
+                case .failed(let status, _, _)?: status
                 case .timedOut?: 124
                 default: 1
                 }

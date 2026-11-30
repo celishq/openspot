@@ -10,6 +10,13 @@ public struct CalendarEntry: Equatable, Sendable {
 
     public init(words: String) {
         let found = TextFinds(words).date()
+        if found == nil, let read = TimeWords(words).found() {
+            title = read.rest.trimmingCharacters(in: CharacterSet(charactersIn: ",;:-–— "))
+            date = read.moment.date
+            hasTime = read.moment.hasTime
+            length = nil
+            return
+        }
         var rest = words
         if let found { rest.replaceSubrange(found.range, with: " ") }
         var parts = rest.split(whereSeparator: \.isWhitespace).map(String.init)

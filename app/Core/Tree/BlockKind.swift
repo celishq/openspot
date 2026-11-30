@@ -216,7 +216,12 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let button = BlockKind(name: "button", keys: [PeekAct.key], presses: true)
 
-    public static let items = BlockKind(name: "items")
+    static let hotkeysKey = "hotkeys"
+
+    public static let items = BlockKind(name: "items", keys: [hotkeysKey], faults: { block in
+        guard let hotkeys = block.value(hotkeysKey), hotkeys != "true" else { return keyFaults(in: block) }
+        return ["the list \(block.fields.first?.value ?? "") has hotkeys=\(hotkeys), which takes only true"] + keyFaults(in: block)
+    })
 
     public static let option = BlockKind(name: "option")
 

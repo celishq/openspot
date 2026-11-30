@@ -18,7 +18,7 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
 
-    public init(spot: SpotPackage, folder: URL, core: URL? = nil) throws {
+    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false) throws {
         if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
         let logs = try spot.roots.map { try spot.releaseLog(in: $0) }
         let scan = try Self.scan(of: spot)
@@ -53,7 +53,12 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)
         ].compactMap { $0 }.joined()
+        let builds = spots.contains { spot in
+            ([spot.url.path] + spot.views.values + spot.sources).contains { ($0 as NSString).pathExtension == SwiftProgram.sourceExtension }
+        }
+        let needs = lacksTools && builds ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
         lines = [
+            ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
@@ -67,6 +72,7 @@ public struct ReviewSpot: Equatable, Sendable {
                 programs + ["It can do all that you can. Add it only if you trust the sender."]
                     + (programs.contains(where: SpotFiles(package: spot).isBuilt) ? ["The source beside it may not match the program."] : [])
             ),
+            Self.section("Needs", needs),
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
@@ -128,7 +134,7 @@ public struct ReviewSpot: Equatable, Sendable {
             }
             for event in script.triggers.events where event != EventName.sheetOpen && event != EventName.sheetText {
                 if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
-                moments.append(eventWords[event] ?? "on \(event)")
+                moments.append(SpotEvent.named(event)?.words ?? "on \(event)")
             }
             if let every = script.triggers.every { moments.append("every \(every) seconds") }
             return moments.isEmpty ? nil : (script.name, moments)
@@ -138,13 +144,6 @@ public struct ReviewSpot: Equatable, Sendable {
             return runs.count > 1 ? "\(run.name): \(said)" : said.prefix(1).uppercased() + said.dropFirst()
         }
     }
-
-    private static let eventWords = [
-        EventName.panelOpen: "when the panel opens", EventName.appLaunch: "when Openspot starts", EventName.appUpdate: "when Openspot downloads an update",
-        EventName.clipboard: "when you copy", EventName.frontApp: "when you switch apps", EventName.screenWake: "when the screen wakes",
-        EventName.systemLoad: "every 5 seconds while it shows", EventName.powerChange: "when the power changes", EventName.diskMount: "when a disk mounts",
-        EventName.deviceConnect: "when a USB device connects", EventName.spotWant: "when it first shows"
-    ]
 
     private static func bindings(in scan: ScanResult, folder: URL, core: URL?) -> [(binding: Manifest.Binding, shown: String)] {
         let own = Set(scan.scripts.map(\.id))

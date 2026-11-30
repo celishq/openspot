@@ -229,9 +229,10 @@ final class SpotsModelDragTests: XCTestCase {
         ))
     }
 
-    func testEditSpotsOffersNoHideKey() {
-        holdEditing()
-        XCTAssertEqual(model.hint, "S Size   ⇧ Arrows Move   Esc Done")
+    func testArrangeOffersItsKeysAndNoHideKey() {
+        model.endEditing()
+        model.beginEditing()
+        XCTAssertEqual(model.hint, "All your spots are on the grid.   ⇧ Arrows Move   Esc Done")
     }
 
     func testAShiftArrowMovesTheSelectedCardOneCell() {

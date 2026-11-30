@@ -29,10 +29,13 @@ Each key of the top level, before the first table.
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
+| `query`    | text   | The text the field of its sheet holds when the sheet opens, such as `spot:clipboard `. An opener's own text, such as `--query` of `openspot spot open`, comes first. |
 | `uses`     | [text] | What it needs from the Mac; see [Uses](#uses).                                             |
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
+| `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, and `"search"`, its rows in the panel's search. With no `places`, it is `["grid"]`; A spot with no `"grid"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
+| `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `source`   | [text] | More Swift files or folders of a Swift spot.                                               |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block, such as `["week.swift"]`.              |
 
@@ -53,6 +56,7 @@ is missing fails, and Openspot tells people once a day.
 | `timeline`  | Add to its own timeline and read it back, and run on its events also while the panel is closed. Only the person can pause the timeline or change how long it keeps; see [Keep a timeline](../remember/timeline.md). |
 | `attachment` | Put a value in the panel's field when the panel opens or Tab picks its chip; see [Attach what people work on](../connect/attachments.md). |
 | `read`      | Read what people work on: the front tab, the files selected in Finder and the selected text. |
+| `browser`   | Open a page in a browser, and close the front tab of a browser.                      |
 | `network`   | Reach the network, such as with `env.fetch`.                                         |
 | `files`     | Write outside its data folder. No command needs it.                                  |
 
@@ -75,6 +79,7 @@ Each setting, input, output and value of an event takes one of these types.
 | `file`     | A path that starts with `/`.                                        |
 | `secret`   | A text that Openspot keeps in the Keychain. Its form asks for 8 characters or more. |
 | `choice`   | One of its `options`.                                               |
+| `attachment` | A link, a text or files, for an input: it comes as the lines of its kind, `url=`, `text=` or `file=` once for each file, as a row, a timeline entry and a chip write them. |
 | `[<type>]` | A list of values of that type, such as `[file]`, one line for each. |
 
 ## [settings]
@@ -103,6 +108,8 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `title`          | text              | The words people run it by. With none, it runs only from a button, a view, a timer or another spot. |
 | `icon`           | text              | Its icon.                                              |
 | `confirm`        | text              | The words that ask people to press a second time.      |
+| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
+| `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
 | `outputs.<name>` | a type or a table | A value it gives back, as an `out.<name>=` line.       |
@@ -125,7 +132,7 @@ An input, an output or a value of an event takes a type alone, such as `url = "u
 ## [bindings]
 
 `name = { spot = "<id>" }` names one spot that your spot runs or listens to, such as
-`picker = { spot = "openspot/snooze" }`. A name holds no space and no dot.
+`picker = { spot = "snooze" }`. A name holds no space and no dot.
 
 ## [events.\<name\>]
 
@@ -143,7 +150,7 @@ When Openspot runs your spot by itself.
 | `every`               | seconds         | `every`                           | Again and again while the spot shows, such as `every = 60`. |
 | `schedule`            | [text]          | `schedule`                        | At each cron line, such as `"0 9 * * 1-5"`, shown or not. |
 | `command`             | [text]          | `command`                         | When people type `/<word>` in the panel's search.        |
-| `search`              | `true` or regex | `show`, or `search`               | `true` adds your items to the panel's search. A regex runs `search` for each text that matches. |
+| `search`              | regex           | `search`                          | For each text of the panel's search that matches. To add your rows to the search, write `"search"` in `places`. |
 | `drop`                | [text]          | `drop`                            | When people drop a file of a kind on your card, such as `png`, `folder` or `*`, or hand it a file chip with Tab. A [chip](../connect/attachments.md#how-it-takes-it) of a `url` or a `text` goes to an action. |
 | `"attachment.pick"`   | regex or `"browsers"` | `attachment.pick`           | In a source, when Tab first picks its chip in an open of the panel over an app whose bundle ID matches, or with `"browsers"` over any browser that Openspot reads; see [Attach what people work on](../connect/attachments.md). |
 | `"cache.<name>"`      | an age          | `cache.<name>`                    | When a read of the cache `<name>` finds it missing or older than the age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md). |
@@ -168,10 +175,12 @@ A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |
 | `disk.mount`       | itself  | its path                         | When a disk mounts.                                       |
 | `device.connect`   | itself  | its name                         | When a USB device connects.                               |
+| `calendar.change`  | itself  | none                             | When an event of your calendars, from yesterday to a year ahead, changes. |
+| `reminders.change` | itself  | none                             | When a reminder changes.                                  |
 
 An event reaches your spot only while it shows, except `app.launch` and `app.update`.
 
 ## The app's own keys
 
-`edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut`, `close` and `when` in an action, work only in
-Openspot's own spots; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).
+`edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut` and `when` in an action, work only in
+Openspot's own spots, except `offers = ["attachments"]`; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).

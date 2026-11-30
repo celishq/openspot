@@ -2,35 +2,36 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotAttachmentCard: View, Equatable {
-    let chip: AttachmentChip
-    let showsBadge: Bool
-    let isQuiet: Bool
+    let look: AttachmentChip.Look
+    var badge: Subject.Kind.Badge? = nil
+    var isQuiet = false
+    var scale: CGFloat = 1
 
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.attachmentCardRadius)
         ZStack {
             picture
-                .id(chip.look)
+                .id(look)
                 .transition(.opacity)
         }
         .frame(width: SpotTokens.attachmentCard, height: SpotTokens.attachmentCard)
         .background {
             shape.fill(SpotTheme.attachmentFace)
-                .shadow(color: SpotTheme.attachmentFarShadow, radius: SpotTokens.attachmentFarShadowRadius, y: SpotTokens.attachmentFarShadowDrop)
-                .shadow(color: SpotTheme.attachmentNearShadow, radius: SpotTokens.attachmentNearShadowRadius, y: SpotTokens.attachmentNearShadowDrop)
+                .shadow(color: SpotTheme.attachmentFarShadow.color, radius: SpotTokens.attachmentFarShadowRadius, y: SpotTokens.attachmentFarShadowDrop)
+                .shadow(color: SpotTheme.attachmentNearShadow.color, radius: SpotTokens.attachmentNearShadowRadius, y: SpotTokens.attachmentNearShadowDrop)
                 .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
         }
-        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder).padding(-SpotTokens.attachmentBorder).opacity(isQuiet ? MotionTokens.hiddenOpacity : 1))
-        .overlay(alignment: .bottomTrailing) { badge }
+        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).opacity(isQuiet ? MotionTokens.hiddenOpacity : 1))
+        .overlay(alignment: .bottomTrailing) { kindMark }
     }
 
     @ViewBuilder
     private var picture: some View {
-        switch chip.look {
+        switch look {
         case .file(.file(let path)):
             SpotNativeIcon(path: path, size: SpotTokens.attachmentIcon / IconBody.share)
-                .frame(width: SpotTokens.attachmentCard, height: SpotTokens.attachmentCard)
-                .clipShape(SpotRoundShape(radius: SpotTokens.attachmentCardRadius))
+                .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
+                .clipShape(SpotRoundShape(radius: SpotTokens.attachmentIconRadius))
                 .grayscale(isQuiet ? 1 : 0)
                 .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
         case .file(let file):
@@ -52,7 +53,7 @@ struct SpotAttachmentCard: View, Equatable {
         case .symbol(let symbol):
             let tile = SpotRoundShape(radius: SpotTokens.attachmentIconRadius)
             ZStack {
-                tile.fill(LinearGradient(colors: [SpotTheme.attachmentTileTop, SpotTheme.attachmentTileBottom], startPoint: .top, endPoint: .bottom))
+                tile.fill(LinearGradient(colors: [SpotTheme.attachmentTileTop.color, SpotTheme.attachmentTileBottom.color], startPoint: .top, endPoint: .bottom))
                     .overlay(Image(systemName: symbol).font(SpotType.attachmentTile).foregroundStyle(SpotTheme.attachmentTileInk))
                     .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
                 tile.fill(SpotTheme.attachmentQuietFill)
@@ -64,23 +65,16 @@ struct SpotAttachmentCard: View, Equatable {
     }
 
     @ViewBuilder
-    private var badge: some View {
-        if showsBadge, let kind = chip.value?.kind {
-            let leaf = SpotLeafShape(radius: SpotTokens.attachmentIconRadius)
-            glyph(of: kind.badge)
-                .font(SpotType.attachmentBadge)
-                .modifier(SpotSecondaryText())
-                .offset(x: SpotTokens.attachmentBadgeNudge, y: SpotTokens.attachmentBadgeNudge)
-                .frame(width: SpotTokens.attachmentBadge, height: SpotTokens.attachmentBadge)
-                .background(leaf.fill(SpotTheme.attachmentFace))
-                .overlay(alignment: .topLeading) { SpotLeafShape(radius: SpotTokens.attachmentIconRadius, isSeam: true).stroke(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder) }
+    private var kindMark: some View {
+        if let badge {
+            SpotLeafBadge(side: SpotTokens.badge(on: SpotTokens.attachmentCard), radius: SpotTokens.attachmentIconRadius, font: SpotType.attachmentBadge) { glyph(of: badge) }
                 .padding(SpotTokens.attachmentInset)
                 .transition(.opacity)
         }
     }
 
     @ViewBuilder
-    private func glyph(of badge: AttachmentValue.Kind.Badge) -> some View {
+    private func glyph(of badge: Subject.Kind.Badge) -> some View {
         switch badge {
         case .symbol(let symbol): Image(systemName: symbol)
         case .letter(let letter): Text(verbatim: letter)

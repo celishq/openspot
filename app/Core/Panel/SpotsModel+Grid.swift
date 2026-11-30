@@ -76,12 +76,8 @@ extension SpotsModel {
         isMenuOpen && openSheetID != nil
     }
 
-    public func marksMenu(ofCard index: Int) -> Bool {
-        index == selected && openSheetID == nil
-    }
-
     public func focus(ofCard index: Int) -> CardFocus {
-        marksMenu(ofCard: index) && isMenuGrown ? .focused : .none
+        index == selected && openSheetID == nil && isMenuGrown ? .focused : .none
     }
 
     public func tap(_ id: String) {
@@ -108,17 +104,14 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard let entry = selectedEntry else {
-            if content == .attachment, isChipRefused { openSourceSettings() }
-            return
-        }
+        guard let entry = selectedEntry else { return }
         runShown(entry)
     }
 
     private func runShown(_ entry: Entry) {
         if openWaiting(entry.spot.id) { return }
         switch content {
-        case .attachment: give(to: entry)
+        case .attachment: entry.role == .fix ? runChipFix() : give(to: entry)
         case .slash: launch(entry, with: slash?.text ?? "")
         case .cards, .search: run(seen: entry)
         }
@@ -146,7 +139,7 @@ extension SpotsModel {
                 run(entry)
                 return
             }
-            presentSheet(of: id) { host.show() }
+            presentSheet(of: id) { showPanel() }
         }
     }
 
@@ -236,7 +229,7 @@ extension SpotsModel {
             return true
         }
         closeSheet(moving: isShown)
-        host.show()
+        showPanel()
         if let spot = spot() { selected = spot }
         return true
     }
@@ -251,6 +244,6 @@ extension SpotsModel {
 
     public func openFromMenuBar(_ id: String) {
         if isShown { host.dismiss() }
-        float(id)
+        float(id, isHung: true)
     }
 }

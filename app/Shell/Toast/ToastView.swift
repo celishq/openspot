@@ -5,35 +5,55 @@ struct ToastView: View {
     let toast: Toast
 
     var body: some View {
-        content
-            .padding(.horizontal, SpotTokens.toastMargin)
-            .padding(.vertical, SpotTokens.toastPaddingY)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let tree = toast.note.tree {
+        switch toast.note.face {
+        case .view(let tree):
             NodeTree(tree: tree, pictureTimes: [:])
-                .environment(\.spotSurfaceEdge, SurfaceEdge(radius: SpotTokens.toastRadius).inner(by: SpotTokens.toastPaddingY))
+                .environment(\.spotSurfaceEdge, SurfaceEdge(toast: toast.size).inner(by: SpotTokens.toastPaddingY))
                 .environment(\.spotNode, NodeContext(variants: [.toast]))
                 .fixedSize()
                 .allowsHitTesting(false)
-        } else {
+                .padding(.horizontal, SpotTokens.toastMargin)
+                .padding(.vertical, SpotTokens.toastPaddingY)
+        case .message:
             HStack(spacing: SpotTokens.toastGlyphGap) {
-                if toast.note.kind == .work {
-                    SpotWorkMark(call: nil, side: SpotTokens.toastMarkSide)
-                } else if let symbol = toast.note.kind.symbol {
-                    Image(systemName: symbol)
-                        .font(SpotType.strong)
-                        .foregroundStyle(SpotTheme.ink)
+                mark
+                    .font(SpotType.toastMark(side))
+                    .modifier(SpotInk())
+                    .frame(width: side, height: side)
+                VStack(alignment: .leading, spacing: SpotType.lineGap) {
+                    line(toast.lines.title)
+                        .font(SpotType.title)
+                        .modifier(SpotInk())
+                    if !toast.lines.detail.isEmpty {
+                        line(toast.lines.detail)
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                    }
                 }
-                KeyFill.text(toast.words)
-                    .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track)))
-                    .font(SpotType.body)
-                    .foregroundStyle(SpotTheme.ink)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.leading, SpotTokens.toastIconInset)
+            .padding(.trailing, SpotTokens.toastMargin)
+            .padding(.vertical, SpotTokens.toastPaddingY)
         }
+    }
+
+    private var side: CGFloat {
+        SpotTokens.toastIconSide(hasDetail: !toast.lines.detail.isEmpty)
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        switch toast.mark {
+        case .icon(let icon): NodeIcon(icon: icon, side: side)
+        case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
+        case .symbol(let name): Image(systemName: name)
+        }
+    }
+
+    private func line(_ words: String) -> some View {
+        KeyFill.text(words)
+            .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

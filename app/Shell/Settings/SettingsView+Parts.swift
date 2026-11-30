@@ -13,7 +13,7 @@ extension SettingsView {
                             SettingsTile(access: access.id, side: SpotTokens.settingsFoundTile)
                             Text(access.id.title)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
+                            SettingsAccessMark(status: access.status)
                             chevron
                         }
                     }
@@ -47,46 +47,69 @@ extension SettingsView {
     }
 
     func settingLine(_ row: SettingRow) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
-            titled(row.title, row.detail ?? "")
-            Spacer(minLength: SpotTokens.settingsValueGap)
-            switch row.kind {
-            case .key:
-                keycaps(row)
-            case .toggle:
-                Toggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .controlSize(.small)
-            case .field, .text:
-                TextField("Not set", text: draft(row))
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: SpotTokens.settingsFieldWidth)
-                    .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
-            case .choice where !row.choices.isEmpty:
-                Picker("", selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) })) {
-                    if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
-                    ForEach(row.choices, id: \.self) { Text($0).tag($0) }
+        Group {
+            if row.kind == .files {
+                VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
+                    titled(row.title, row.detail ?? "")
+                    SettingsFolderTable(row: row, book: book)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-            case .secret:
-                SecureField(book.value(of: row).word, text: draft(row, blank: true))
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: SpotTokens.settingsFieldWidth)
-                    .onSubmit { keep(row) }
-                    .onKeyPress(.delete) {
-                        guard (drafts[row.item] ?? "").isEmpty, book.value(of: row) != .unset else { return .ignored }
-                        act { await $0.remove(row) }
-                        return .handled
-                    }
-            default:
-                Text(book.value(of: row).word).foregroundStyle(.secondary)
+            } else {
+                valueLine(row)
             }
         }
         .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
         .id(row.item)
+    }
+
+    private func valueLine(_ row: SettingRow) -> some View {
+        HStack(spacing: SpotTokens.settingsValueGap) {
+            titled(row.title, row.detail ?? "")
+            Spacer(minLength: SpotTokens.settingsValueGap)
+            if book.value(of: row) == .unread {
+                SettingsWaitMark()
+            } else {
+                value(of: row)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func value(of row: SettingRow) -> some View {
+        switch row.kind {
+        case .key:
+            keycaps(row)
+        case .toggle:
+            Toggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .controlSize(.small)
+        case .field, .text:
+            TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .frame(width: SpotTokens.settingsFieldWidth)
+                .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
+        case .choice where !row.choices.isEmpty:
+            Picker("", selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) })) {
+                if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
+                ForEach(row.choices, id: \.self) { Text($0).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+        case .secret:
+            SecureField(book.value(of: row).word, text: draft(row, blank: true))
+                .textFieldStyle(.roundedBorder)
+                .frame(width: SpotTokens.settingsFieldWidth)
+                .onSubmit { keep(row) }
+                .onKeyPress(.delete) {
+                    guard (drafts[row.item] ?? "").isEmpty, book.value(of: row) != .unset else { return .ignored }
+                    act { await $0.remove(row) }
+                    return .handled
+                }
+        default:
+            Text(book.value(of: row).word).foregroundStyle(.secondary)
+        }
     }
 
     private func draft(_ row: SettingRow, blank: Bool = false) -> Binding<String> {

@@ -9,17 +9,16 @@ extension SpotsModel {
 
     struct SearchAsk {
         let query: SearchQuery
-        let lists: [ItemList]
+        let sources: [(spot: Spot?, list: ItemList, hidden: Set<String>)]
         let search: PanelSearch
         let limit: Int
         let answers: [Entry]
-        let sources: [Spot]
         let isWhole: Bool
 
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: lists, unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: sources.map(\.list), hiding: sources.map(\.hidden), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
@@ -61,20 +60,18 @@ extension SpotsModel {
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
             .prefix(Self.searchLimit)
-        let sources = entries.filter { $0.spot.triggers.lists && arrangement.isGlobal(of: $0.id) != false }
         let ask = SearchAsk(
             query: runs.search(of: text),
-            lists: [spotList] + sources.map { sheets[$0.id]?.list ?? ItemList() } + [settingsBook.searchRows],
+            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns) },
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),
-            sources: sources.map(\.spot) + [SettingsBook.searchSpot],
             isWhole: !answering.contains { sheets[$0.id]?.isAnswering == true }
         )
         takeFound(ask)
     }
 
-    private func indexSpots() {
+    func indexSpots() {
         guard spotListIsStale else { return }
         spotListIsStale = false
         spotListBuilds += 1
@@ -92,9 +89,11 @@ extension SpotsModel {
         let ids = Set(ask.answers.map(\.id))
         let spots = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         foundSpots = found.matches.compactMap { match in
-            match.list == 0 ? spots[match.item.run] : Entry(spot: ask.sources[match.list - 1], item: match.item)
+            ask.sources[match.list].spot.map { Entry(spot: $0, item: match.item) } ?? spots[match.item.run]
         }
-        let next = Self.placed(ask.answers, around: foundSpots.filter { !ids.contains($0.id) })
+        let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
+        let answers = ask.answers.filter { $0.spot.triggers.search?.isLast != true || !named.contains($0.spot.id) }
+        let next = Self.placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             holdsRows = true
             return
@@ -109,10 +108,10 @@ extension SpotsModel {
         let isFixed = content.isFixed
         if isGridFixed != isFixed { isGridFixed = isFixed }
         let top = detailsRoom
-        if isFixed, let gesture {
+        if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
-            if gesture.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
-                lay(gesture.layout, top: top)
+            if placed.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
+                lay(placed.layout, top: top)
                 return
             }
             dropGesture()
@@ -143,7 +142,7 @@ extension SpotsModel {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return entry.isOnGrid != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
-        return entry.isFound || entry.spot.triggers.lists || entry.spot.triggers.search != nil
+        return entry.isFound || entry.spot.places.contains(.search) || entry.spot.triggers.search != nil
     }
 
     func searchRowsChanged() {

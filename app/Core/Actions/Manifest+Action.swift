@@ -6,6 +6,7 @@ extension Manifest {
         static let keys: Set<String> = ["title", "icon", "confirm"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
+        static let takesKey = "takes"
         static let inputs = "inputs"
         static let outputs = "outputs"
 
@@ -16,6 +17,7 @@ extension Manifest {
         public let inputs: [Parameter]
         public let outputs: [Parameter]
         public let offers: [String]
+        let takes: [Subject.ContentType]?
         let shortcut: String?
         let close: Bool?
         let when: String?
@@ -29,25 +31,37 @@ extension Manifest {
             var inputs: [Parameter] = []
             var outputs: [Parameter] = []
             var appValues: [String: [String]] = [:]
-            var appKey: String?
+            var appOrder: [String] = []
+            var takes: [Subject.ContentType]?
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
                     let parameter = try Parameter(name: path[1], value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
                     if path[0] == Self.inputs { inputs.append(parameter) } else { outputs.append(parameter) }
+                } else if key == Self.takesKey {
+                    let words: [String] = switch table[key] {
+                    case .string(let text): [text]
+                    case .strings(let texts): texts
+                    default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
+                    }
+                    let types = words.compactMap(Subject.ContentType.init(rawValue:))
+                    guard types.count == words.count, !types.isEmpty else {
+                        throw fault("has a type in takes that Openspot doesn't know. Use \(Subject.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
+                    }
+                    takes = types
                 } else if Self.appKeys.contains(key) {
+                    appOrder.append(key)
                     switch table[key] {
                     case .string(let text): appValues[key] = [text]
                     case .boolean(let isOn): appValues[key] = [String(isOn)]
                     case .strings(let texts): appValues[key] = texts
                     default: throw fault("takes a text in \(key).")
                     }
-                    if key != "offers" || appValues[key] != [Self.attachments] { appKey = appKey ?? key }
                 } else if Self.keys.contains(key) {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
                 } else {
-                    throw fault("has an unknown key: \(key). Use title, icon, confirm, inputs.<name> or outputs.<name>.")
+                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
                 }
             }
             self.id = id
@@ -58,18 +72,20 @@ extension Manifest {
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []
+            self.takes = takes
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
-            self.appKey = appKey
+            let isChipOnly = appValues["offers"] == [Self.attachments]
+            appKey = appOrder.first { key in key != "close" && !(isChipOnly && key == "offers") }
         }
 
         public var isChipOnly: Bool {
             offers == [Self.attachments]
         }
 
-        public var closes: Bool {
-            close != false
+        public var after: AfterPress {
+            AfterPress(close: close)
         }
     }
 }

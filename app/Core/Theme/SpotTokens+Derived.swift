@@ -141,7 +141,12 @@ extension SpotTokens {
     public static var formInset: CGFloat { padding - 5 }
     public static var arrowRowInset: CGFloat { padding - 6 }
 
-    public static var toastRadius: CGFloat { cell / 3 }
+
+    public static func toastIconSide(hasDetail: Bool) -> CGFloat {
+        let title = CGFloat(layout.type.title) + textLeading
+        let text = hasDetail ? title + textLineGap + CGFloat(layout.type.detail) + textLeading : title
+        return text + 2 * (toastPaddingY - toastIconInset)
+    }
     public static var playgroundTopIdeal: CGFloat { panelHeight + 120 }
     public static var playgroundStageWidth: CGFloat { gridWidth + 2 * padding }
 }

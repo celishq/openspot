@@ -3,11 +3,11 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return (entry, openSheet?.selectedItem)
+            return Target(entry: entry, item: openSheet?.targetItem)
         }
         guard content != .attachment, let entry = selectedEntry else { return nil }
-        if let item = entry.item, let list = self.entry(entry.spot.id) { return (list, item) }
-        return (entry, nil)
+        if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
+        return Target(entry: entry, item: nil)
     }
 
     func openSheet(on key: ActionKey) -> Bool {
@@ -26,7 +26,7 @@ extension SpotsModel {
     static let settingsKey = ActionKey(name: ",", isCommand: true)
 
     static func editsText(_ key: ActionKey) -> Bool {
-        key.isCommand && !key.isShift && ["backspace", "a", "c", "v", "x", "z"].contains(key.name)
+        key.isCommand && !key.isShift && ["a", "c", "v", "x", "z"].contains(key.name)
     }
 
     func handleRowsPanelKey(_ key: ActionKey, _ panel: SheetParts) -> Bool {
@@ -41,6 +41,8 @@ extension SpotsModel {
         case ActionKey(name: "up"), ActionKey(name: "down"):
             let moved = openSheet?.movePartLine(by: key.name == "up" ? -1 : 1) ?? false
             return moved || !part.isEditable
+        case ActionKey(name: "up", isCommand: true), ActionKey(name: "down", isCommand: true):
+            return openSheet?.focusPartEdge(last: key.name == "down") ?? false
         case ActionKey(name: "left"), ActionKey(name: "right"):
             guard !part.isEditable else { return false }
             let step = key.name == "left" ? -1 : 1
@@ -80,7 +82,7 @@ extension SpotsModel {
 
     public func pressPart(_ part: SpotPart) {
         openSheet?.press(part)
-        if part.closes, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
+        if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
@@ -94,29 +96,48 @@ extension SpotsModel {
     }
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+        noteRun()
         if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
             perform(act, by: target.entry.spot)
         } else if case .group = action.kind {
             return
+        } else if action == .hide {
+            hideSelectedRow()
+        } else if case .take(let spot, let name) = action.kind {
+            let chip = target.chip.map { _ in target.entry.id }
+            guard let value = target.item.flatMap(Subject.init(row:)) ?? target.chip,
+                  let offer = entry(spot)?.spot.handOffs.first(where: { $0.name == name && $0.fits(value) }) else { return }
+            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.source == chip }) { [weak self] failure in
+                if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
+            }
         } else if action.kind == .playback {
             isPeekPaused.toggle()
         } else if place.isDetached {
-            let asks = (try? target.entry.spot.action(action.callName))?.lacksInput == true || action.confirm != nil
+            let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
+            let asks = declared != nil || action.confirm != nil
             if asks, place == .window {
                 toast(.failure("\(action.title) asks with a form or a second press, which a window does not show yet."))
+            } else if let declared, action.confirm == nil {
+                showInPanel(declared, of: action, on: target)
             } else if asks {
                 press(target.entry.id)
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
                 Task { [weak self] in
-                    guard case .form = await sheet.answer(to: action, item: target.item), let self else { return }
-                    if place == .window { toast(.failure("\(action.title) asks with a form, which a window does not show yet.")) } else { press(target.entry.id) }
+                    guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }
+                    if place == .window {
+                        toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
+                    } else {
+                        showInPanel(form, of: action, on: target)
+                    }
                 }
             } else {
                 sheets[target.entry.id]?.run(action, item: target.item)
             }
-        } else if action == .open || action == .history {
+        } else if action == .history {
+            showTimeline(about: target.entry.id)
+        } else if action == .open {
             presentSheet(of: target.entry.id)
         } else if let typed = try? target.entry.spot.action(action.callName), typed.lacksInput {
             show(.form(typed.itemForm(title: action.title)), of: action, on: target, prefill: "")
@@ -135,7 +156,11 @@ extension SpotsModel {
         }
     }
 
-    func hidePanel(after: CommandAction.After) {
+    func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
+        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
+    }
+
+    func hidePanel(after: AfterPress) {
         if after == .close, isShown { host.dismiss() }
     }
 
@@ -179,7 +204,7 @@ extension SpotsModel {
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
             hidePanel(after: action.after)
-        case .stopped:
+        case .moved, .stopped:
             break
         }
     }
@@ -202,7 +227,7 @@ extension SpotsModel {
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .close)
-        ask(action, on: (entry, nil), whileShown: true) { try await sheet.change(action) }
+        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(action) }
         return true
     }
 
@@ -225,7 +250,15 @@ extension SpotsModel {
         self.form = nil
         if form.openedSheet {
             closeSheet(moving: true)
+        } else if form.route != nil, !popPage() {
+            closeSheet(moving: true)
         }
+    }
+
+    func showPageForm(_ form: ItemForm, of id: String) {
+        guard openSheetID == id, let entry = entry(id), let route = sheets[id]?.route, self.form?.route != route else { return }
+        let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
+        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: false, route: route)
     }
 
     public func submitForm() {

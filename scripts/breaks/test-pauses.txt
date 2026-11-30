@@ -20,13 +20,11 @@ app/Tests/NewSpotTests.swift	Task.sleep
 app/Tests/NewSpotTests.swift	Task.sleep
 app/Tests/PictureFileTests.swift	Task.sleep
 app/Tests/PictureFileTests.swift	Task.sleep
-app/Tests/SampleSpotsCase.swift	Task.sleep
-app/Tests/SampleSpotsCase.swift	Task.sleep
+app/Tests/RepoSpotsCase.swift	Task.sleep
+app/Tests/RepoSpotsCase.swift	Task.sleep
 app/Tests/ScriptProcessTests.swift	Task.sleep
 app/Tests/ScriptProcessTests.swift	Task.sleep
 app/Tests/ScriptProcessTests.swift	Task.sleep
-app/Tests/ScriptProcessTests.swift	Task.sleep
-app/Tests/SheetStreamTests.swift	Task.sleep
 app/Tests/SpotCheckTests.swift	Task.sleep
 app/Tests/SpotDropTests.swift	Task.sleep
 app/Tests/SpotRunTests.swift	Task.sleep

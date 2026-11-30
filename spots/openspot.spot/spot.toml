@@ -62,7 +62,7 @@ uses = ["spots"]
 
 [scripts.icon.on]
 "sheet.open" = true
-drop = ["png", "jpg", "jpeg", "heic", "gif", "tiff", "svg", "pdf", "icns"]
+drop = ["image", "svg", "pdf", "icns"]
 
 [scripts.icon.actions.draw]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to draw" }
@@ -78,12 +78,25 @@ title = "New spot"
 icon = "plus"
 detail = "Make your own"
 answers = "last"
-uses = ["clipboard"]
+uses = ["clipboard", "spots", "agent"]
 edits = "spots"
+pages = ["build/*", "builds"]
 
 [scripts.new.on]
 "sheet.open" = true
 search = "\\S"
+"new.step" = true
+
+[scripts.new.bindings]
+new = { spot = "openspot/new" }
+
+[scripts.new.events.step]
+build = { type = "text", required = true, description = "The build that moved" }
+
+[scripts.new.settings]
+agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Make sends the prompt to" }
+place = { type = "text", title = "App", icon = "macwindow", description = "The app the agent works in: Openspot, a terminal or an editor" }
+command = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
 
 [scripts.playground]
 title = "Playground"
@@ -130,6 +143,12 @@ search = "\\S"
 [scripts.store.actions.open]
 title = "Open Store"
 
+[scripts.store.actions.review]
+title = "Open in Store"
+offers = ["attachments"]
+takes = ["spot"]
+inputs.file = { type = "file", required = true, description = "The spot folder to review and install" }
+
 [scripts.themes]
 title = "Themes"
 icon = "paintpalette"
@@ -164,34 +183,13 @@ pages = ["key", "agent"]
 [scripts.welcome.on]
 "sheet.open" = true
 
-[scripts.snooze]
-title = "Snooze"
-icon = "moon.zzz"
-detail = "Pick a time for later"
-pages = ["date", "date/*"]
-
-[scripts.snooze.on]
-"sheet.open" = true
-
-[scripts.snooze.actions.pick]
-inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }
-outputs.until = { type = "text", required = true, description = "An ISO 8601 time with its offset, or someday" }
-
-[scripts.snooze.actions.at]
-inputs.tile = { type = "text", required = true, description = "A tile with a moment, such as tomorrow, weekend or week" }
-outputs.until = { type = "text", required = true, description = "An ISO 8601 time with its offset" }
-
-[scripts.snooze.settings]
-morning = { type = "choice", title = "Morning", icon = "sunrise", options = ["6:00", "7:00", "8:00", "9:00", "10:00"] }
-evening = { type = "choice", title = "Evening", icon = "moon.stars", options = ["17:00", "18:00", "19:00", "20:00", "21:00"] }
-later = { type = "choice", title = "Later", icon = "cup.and.saucer", options = ["1 hour", "2 hours", "3 hours", "4 hours", "6 hours"] }
-weekend = { type = "choice", title = "Weekend", icon = "sofa", options = ["Saturday", "Sunday"] }
-
 [scripts.timeline]
 title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
+query = "spot:clipboard "
+pages = ["span"]
 uses = ["timeline", "read", "clipboard"]
 
 [scripts.timeline.on]
@@ -199,6 +197,16 @@ uses = ["timeline", "read", "clipboard"]
 "sheet.text" = true
 "sheet.more" = true
 command = ["timeline"]
+
+[scripts.timeline.actions.copies]
+title = "Clipboard History"
+icon = "doc.on.clipboard"
+close = false
+
+[scripts.timeline.actions.sessions]
+title = "Recent Sessions"
+icon = "clock"
+close = false
 
 [scripts.timeline.actions.pause]
 title = "Pause Timeline for an Hour"

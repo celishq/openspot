@@ -4,6 +4,7 @@ public enum SpotGesture: Equatable, Sendable {
     case move(SpotDrag)
     case size(SpotResize)
     case pin(SpotPin)
+    case shelfSize(SizeChoice)
 
     public var drag: SpotDrag? {
         if case .move(let drag) = self { drag } else { nil }
@@ -17,27 +18,25 @@ public enum SpotGesture: Equatable, Sendable {
         if case .pin(let pin) = self { pin } else { nil }
     }
 
+    public var shelfResize: SizeChoice? {
+        if case .shelfSize(let choice) = self { choice } else { nil }
+    }
+
     public var id: String {
         switch self {
         case .move(let drag): drag.id
         case .size(let resize): resize.id
         case .pin(let pin): pin.id
+        case .shelfSize(let choice): choice.id
         }
     }
 
-    var grid: GridLayout {
+    var placed: (grid: GridLayout, layout: [SpotPlacement])? {
         switch self {
-        case .move(let drag): drag.grid
-        case .size(let resize): resize.grid
-        case .pin(let pin): pin.grid
-        }
-    }
-
-    var layout: [SpotPlacement] {
-        switch self {
-        case .move(let drag): drag.layout
-        case .size(let resize): resize.layout
-        case .pin(let pin): pin.layout
+        case .move(let drag): (drag.grid, drag.layout)
+        case .size(let resize): (resize.grid, resize.layout)
+        case .pin(let pin): (pin.grid, pin.layout)
+        case .shelfSize: nil
         }
     }
 }

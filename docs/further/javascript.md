@@ -52,8 +52,12 @@ The second, `env`, runs `openspot` commands. `env.toast("Copied")` is `openspot 
 printed, and throws when the command fails. A command needs its use in `uses`, as in a script.
 
 `openspot.call(words, stdin)` runs a command too, but it answers before the function goes on, with
-`{ stdout, code }`. Use it when you need the answer in the same keystroke, or when the command reads stdin, as
+`{ stdout, stderr, code }`. Use it when you need the answer in the same keystroke, or when the command reads stdin, as
 `clipboard copy` does.
+
+`openspot.blocks(text)` reads what a command printed as one object for each block, with each value as it was before
+the command wrote it, and a key that repeats, such as `file`, as a list. So
+`openspot.blocks(openspot.call(["timer", "list"]).stdout)` gives each timer as `{ item, title, at, ... }`.
 
 ## What a function returns
 

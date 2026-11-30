@@ -20,12 +20,12 @@ public enum MotionTokens {
     public static var fadeIn: Double { SpotTokens.layout.motion.fadeIn * slow }
     public static var fadeOut: Double { SpotTokens.layout.motion.fadeOut * slow }
     public static var press: Double { SpotTokens.layout.motion.press * slow }
+    public static var growBounce: Double { SpotTokens.layout.motion.growBounce }
+    public static var moveBounce: Double { SpotTokens.layout.motion.moveBounce }
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }
-    public static var pop: Double { 0.32 * slow }
     public static var shake: Double { 0.25 * slow }
     public static let shakeReach = 6.0
     public static let refusalWindow: TimeInterval = 0.5
-    public static let popBounce = 0.35
     public static let keycapArrivalScale = 0.85
     public static let keycapLeastScale = 0.6
     public static let keycapLegendScale = 0.7
@@ -39,6 +39,11 @@ public enum MotionTokens {
     public static let answerPause = 0.15
 
     public static let cardShare = 0.5
+
+    public static var shine: Double { 1.6 * slow }
+    public static let shineStart = -0.5
+    public static let shineEnd = 1.5
+    public static let shineHalf = 0.5
     public static let contentStart = 0.2
     public static let contentSoftness = 4.0
 

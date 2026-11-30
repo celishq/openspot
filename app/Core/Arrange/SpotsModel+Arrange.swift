@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func arranges(_ entry: Entry) -> Bool {
-        takesOffGrid(entry) && !entry.spot.isAttachmentSource
+        takesOffGrid(entry) && entry.spot.isCard && entry.spot.places.contains(.grid)
     }
 
     public func searchShelf(_ text: String) {
@@ -24,18 +24,33 @@ extension SpotsModel {
         return spots.filter { !placed.contains($0.id) }.map(listed) + spots.filter { placed.contains($0.id) }.map(listed)
     }
 
+    public func putOnTop(_ id: String) -> GridTop {
+        asOnePress {
+            guard let entry = card(id: id), arranges(entry) else { return .unknown }
+            let top = GridCell(row: 0, column: 0)
+            let others = laidGrid().spots.filter { $0.id != id }
+            let size = grid.size(of: entry.size, at: top, among: [], choices: sizes(of: entry))
+            let spots = others.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) } + [GridSpot(size: size, cell: top)]
+            let laid = grid.place(spots, first: others.count)
+            guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
+            let placed = Set(laid.map(\.index))
+            let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
+            saveLayout(laid, of: others + [entry], selecting: id, also: { choices in
+                choices.set(isOnGrid: true, of: id)
+                for spot in off { choices.set(isOnGrid: false, of: spot.id) }
+            })
+            return .placed(off: off.map(\.spot.name))
+        }
+    }
+
     private func laidGrid() -> (spots: [Entry], placements: [SpotPlacement]) {
         let shown = cards.filter(\.isOnGrid)
         let laid = grid.place(shown.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) })
         return (laid.map { shown[$0.index] }, laid.enumerated().map { $0.element.reindexed($0.offset) })
     }
 
-    func clearArrange() {
-        shelf.reset()
-    }
-
     public func dragShelfSpot(_ id: String, by translation: CGSize) {
-        guard isArranging, gesture?.drag == nil, resize == nil, let origin = shelf.origin(of: id) else { return }
+        guard isArranging, gesture == nil || pin != nil, let origin = shelf.origin(of: id) else { return }
         let corner = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)
         if lift.origin != corner { lift.origin = corner }
         if pin?.id != id {
@@ -51,7 +66,7 @@ extension SpotsModel {
                 ids: visible.map { self.takesOffGrid($0) ? $0.id : nil }
             )
             tip = nil
-            change(.edit) {
+            change(.move) {
                 gesture = .pin(lifted)
                 carry = SpotCarry(entry: entry, size: lifted.size)
             }
@@ -72,7 +87,7 @@ extension SpotsModel {
 
     private func show(_ next: SpotPin) {
         guard let pin, next != pin else { return }
-        change(.edit) {
+        change(.move) {
             gesture = .pin(next)
             if carry?.size != next.carriedSize { carry?.size = next.carriedSize }
             if next.layout != pin.layout { updateVisible() }
@@ -114,7 +129,7 @@ extension SpotsModel {
               let slot = shelf.slot(at: CGPoint(x: origin.x + translation.width, y: origin.y + translation.height), size: entry.size) else { return cancelPin() }
         stopDragWait()
         pointerMove = nil
-        change(.edit, {
+        change(.move, {
             gesture = nil
             shelf.lay(placing: (id, slot))
             carryToShelf()
@@ -126,7 +141,7 @@ extension SpotsModel {
         guard pin != nil else { return }
         stopDragWait()
         pointerMove = nil
-        change(.edit) {
+        change(.move) {
             gesture = nil
             carry = nil
             updateVisible()

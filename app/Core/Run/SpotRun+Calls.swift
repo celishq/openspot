@@ -54,6 +54,7 @@ extension SpotRun {
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
         if !lines.outputs.isEmpty || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
+        if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
         case .ask(let ask):
             if lines.isPicture {
@@ -64,13 +65,20 @@ extension SpotRun {
                 takeEffects(frame: text)
             }
         case .act(let act):
-            if act.first?.take(lines) == true, lines.isForm {
-                call.showedPicture = true
-                return
+            if call.marks.contains(.page) { act.first?.end(.moved) }
+            if act.first?.take(lines) == true {
+                if lines.isForm {
+                    call.marks.insert(.picture)
+                    return
+                }
+                if act.closes, !lines.isPicture, script.keepsState {
+                    call.marks.insert(.closed)
+                    onReport(.done)
+                }
             }
             if lines.isPicture {
                 if await takePicture(lines, frame: text, of: act) {
-                    call.showedPicture = true
+                    call.marks.insert(.picture)
                     drewFrame(call.made)
                 }
             } else {
@@ -109,11 +117,14 @@ extension SpotRun {
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
+        let silent = Self.silentFailure(of: call, end, errors: errors)
+        let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
-            runs.usage.called(spot, call.outcome(end), at: runs.now())
+            runs.usage.called(spot, call.outcome(failed), at: runs.now())
         }
-        log(call, end, errors: errors)
+        log(call, failed, errors: errors)
         ended(call, end)
+        if let silent { fail(silent, tells: false) }
         runs.settlePushed(of: spot.id)
     }
 
@@ -135,12 +146,15 @@ extension SpotRun {
     }
 
     private func log(_ call: OpenCall, _ end: ScriptCall.End, errors: String) {
-        guard !script.answersInApp, runs.recordsCalls else { return }
+        guard isLogged else { return }
         let request = call.request
         let values = fieldValues
         var sent = message(of: request, values: values)
         sent.settings = []
-        runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        guard let record, case .failed(let error) = end else { return }
+        let text = failureText(of: error)
+        if text != failure { runs.keep(failure: text, record, of: spot) }
     }
 
     private func answer(_ waiting: CheckedContinuation<Frame?, Error>, of call: OpenCall, _ end: ScriptCall.End) {
@@ -183,10 +197,10 @@ extension SpotRun {
             if let undo = act.undo { state = undo }
         case (.act(let act), .ended):
             answered = nil
-            if act.closes, !call.showedPicture { onReport(.done) }
+            if act.closes, !call.keepsPanel { onReport(.done) }
             if let selected = call.selected, spot.hasSheet {
                 show(selecting: selected, need: .change)
-            } else if !call.showedPicture, act.showsAfter {
+            } else if !call.marks.contains(.picture), act.showsAfter {
                 showOnce()
             }
         case (.act(let act), .failed(let error)):

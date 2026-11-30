@@ -22,7 +22,7 @@ extension SpotRun {
             return
         }
         let query = list.search == .script && !script.keepsState ? list.query : ""
-        let typed = query.isEmpty ? typed ?? "" : query
+        let typed = query.isEmpty && event != .sheet ? typed ?? "" : query
         let search = typed.isEmpty ? nil : SearchQuery(text: typed)
         var message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
         let isSent = send(Call(
@@ -42,11 +42,16 @@ extension SpotRun {
     public func search(_ text: String) {
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
         if list.search == .local { return find(text) }
-        let isInline = spot.mode == .inline
-        guard list.search(text, narrows: !isInline), list.search == .script else { return }
+        let answersAtOnce = spot.mode == .inline || script.keepsState
+        guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
         if let older = running(Self.searchKey) { stop(older) }
-        if isInline { return ask() }
+        if answersAtOnce { return ask() }
         after(Self.textPause, key: Self.searchKey) { [weak self] in self?.ask() }
+    }
+
+    public func take(query text: String) {
+        guard list.search(text, narrows: false) else { return }
+        answered = nil
     }
 
     private func find(_ text: String) {
@@ -169,14 +174,24 @@ extension SpotRun {
         show(need: need, event: event)
     }
 
-    func hold(_ frame: Frame) async {
+    func hold(_ frame: Frame, for asking: String) async {
         isHeld = true
         heldRoute = route
+        heldFor = asking
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
+    }
+
+    func take(subject value: Subject?) {
+        guard value != nil || subject != nil else { return }
+        subject = value
+        answered = nil
+        shownEvent = nil
+        shownFrame = nil
     }
 
     func release() {
         isHeld = false
+        heldFor = nil
     }
 
     func showOnce() {

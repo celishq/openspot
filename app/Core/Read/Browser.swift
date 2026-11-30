@@ -51,6 +51,26 @@ struct Browser: Equatable, Sendable {
         Browser(bundleID: bundleID, name: name, family: family)
     }
 
+    func closing(_ url: String?) -> String {
+        let check = url.map { ["    if (URL of front_tab) is not \(Self.quoted($0)) then return {\"false\"}"] } ?? []
+        let head = ["tell application id \"\(bundleID)\"", "    set front_tab to \(family.tab) of front window"]
+        return (head + check + ["    close front_tab", "    return {\"true\"}", "end tell"]).joined(separator: "\n")
+    }
+
+    static func opening(_ url: String, in app: String?) -> String {
+        guard let app else { return "open location \(quoted(url))" }
+        return """
+        tell application id "\(app)"
+            activate
+            open location \(quoted(url))
+        end tell
+        """
+    }
+
+    private static func quoted(_ text: String) -> String {
+        "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+    }
+
     var script: String {
         """
         tell application id "\(bundleID)"

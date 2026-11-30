@@ -19,7 +19,7 @@ extension Theme {
             "cell", "column-gap", "row-gap", "padding", "glyph", "list-row", "list-row-gap", "menu-row", "menu-padding",
             "window-corner", "media-corner", "mark-corner", "title", "body", "detail", "input"
         ].map { ($0, ThemeKind.points()) } + ["grow", "shrink", "move", "fade-in", "fade-out", "press", "settle"].map { ($0, ThemeKind.seconds) }
-            + [("press-bounce", .strength), ("pressed-scale", .scale), ("lifted-scale", .scale), ("focused-scale", .scale)]
+            + [("grow-bounce", .strength), ("move-bounce", .strength), ("press-bounce", .strength), ("pressed-scale", .scale), ("lifted-scale", .scale), ("focused-scale", .scale)]
             + [("backdrop-blur", .points()), ("halo-size", .points(Double(SpotTokens.backdropLeastFade)...Double(SpotTokens.halo), example: 30))]
             + [("halo-padding", .points(0...Double(SpotTokens.halo - SpotTokens.backdropLeastFade), example: 10)), ("card-shadow-size", .points())]
             + [("backdrop-ease", .factor), ("halo-roundness", .factor), ("halo-inset", .points(0...Double(SpotTokens.halo), example: 20))]
@@ -120,7 +120,7 @@ extension Theme {
             card = corner
             window = exact("window-corner") ?? corner * 16 / Self.openspotCorner
             media = exact("media-corner") ?? corner * 8 / Self.openspotCorner
-            cornerMark = exact("mark-corner") ?? corner * 6 / Self.openspotCorner
+            cornerMark = exact("mark-corner") ?? corner * 10 / Self.openspotCorner
         }
     }
 
@@ -152,6 +152,8 @@ extension Theme {
         public let fadeOut: Double
         public let press: Double
         public let settle: Double
+        public let growBounce: Double
+        public let moveBounce: Double
         public let pressBounce: Double
         public let pressedScale: Double
         public let liftedScale: Double
@@ -170,6 +172,8 @@ extension Theme {
             fadeOut = time("fade-out", 0.12)
             press = time("press", 0.2)
             settle = time("settle", 0.25)
+            growBounce = exact("grow-bounce") ?? 0
+            moveBounce = exact("move-bounce") ?? 0
             pressBounce = exact("press-bounce") ?? 0.2
             pressedScale = exact("pressed-scale") ?? 1.04
             liftedScale = exact("lifted-scale") ?? 1.05

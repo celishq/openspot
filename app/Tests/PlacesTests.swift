@@ -40,7 +40,7 @@ final class PlacesTests: PanelCase {
         for place in ["card", "menubar", "float", "window", "none"] {
             try script(place, toml: "offers = ['\(place)']", "")
         }
-        try script("found", toml: "[on]\nsearch = true", "")
+        try script("found", toml: "places = ['grid', 'search']", "")
 
         let scan = try SpotsFolder(url: spots).scan()
 
@@ -125,8 +125,22 @@ final class PlacesTests: PanelCase {
 
         model.openFromMenuBar("cups")
 
-        XCTAssertEqual(host.floats, ["cups"])
+        XCTAssertEqual(host.hangs, ["cups"])
+        XCTAssertEqual(host.floats, [])
         XCTAssertNil(model.recording)
+    }
+
+    func testASecondClickOnAMenuBarItemClosesWhatItHung() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+        _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
+        await model.reload()
+        model.openFromMenuBar("cups")
+        try await wait("the hung sheet") { self.model.runs.floating.contains("cups") }
+
+        model.openFromMenuBar("cups")
+
+        XCTAssertFalse(model.runs.floating.contains("cups"))
+        XCTAssertEqual(host.hangs, ["cups"])
     }
 
     func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnTheGrid() async throws {

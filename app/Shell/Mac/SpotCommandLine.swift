@@ -47,8 +47,8 @@ enum SpotCommandLine {
             SpotArrangePicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
-        case RenderCall.store(let path, let place, let spot, let review, let isTrying) as RenderCall:
-            SpotStorePicture.run(path: path, place: place, spot: spot, review: review, isTrying: isTrying)
+        case RenderCall.store(let path, let place, let spot, let review, let isTrying, let add, let link) as RenderCall:
+            SpotStorePicture.run(path: path, place: place, spot: spot, review: review, isTrying: isTrying, add: add, link: link)
         case RenderCall.settings(let at, let path, let isLight) as RenderCall:
             SettingsPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
@@ -86,7 +86,7 @@ enum SpotCommandLine {
             loaded = true
         }
         while !loaded { RunLoop.main.run(mode: .default, before: .distantFuture) }
-        guard let spot = model.entries.first(where: { $0.id == id })?.spot else {
+        guard let spot = model.pictured(id)?.spot else {
             FileHandle.standardError.write(Data("Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.\n".utf8))
             exit(1)
         }

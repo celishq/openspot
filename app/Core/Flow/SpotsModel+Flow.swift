@@ -9,7 +9,7 @@ extension SpotsModel {
     @discardableResult
     public func open(_ page: FlowSheet) -> Bool {
         guard entry(page.spot) != nil else { return false }
-        afterShowing({ host.show() }) { [weak self] in
+        afterShowing({ showPanel() }) { [weak self] in
             guard let self else { return }
             endFlow()
             push(page)
@@ -22,7 +22,7 @@ extension SpotsModel {
         if caller != nil, page.route == nil, place(ofSheet: page.spot) == .window, !runs.floating.contains(page.spot) { askedWindows.insert(page.spot) }
         guard isShown, openSheetID != nil else {
             let row = isShown ? selectedEntry.flatMap { $0.spot.id == caller ? $0.id : nil } : nil
-            return open(FlowSheet(spot: page.spot, route: page.route, title: page.title, source: row))
+            return open(FlowSheet(spot: page.spot, route: page.route, title: page.title, source: row, query: page.query))
         }
         return push(page, replace: replace)
     }
@@ -43,15 +43,15 @@ extension SpotsModel {
             return true
         }
         let moves = isShown
-        if !moves { host.show() }
+        if !moves { showPanel() }
         endEditing(moving: false)
         guard let route = sheet.route else {
-            pushFirst(sheet.spot, moving: moves, title: sheet.title, source: sheet.source)
+            pushFirst(sheet.spot, moving: moves, title: sheet.title, source: sheet.source, query: sheet.query)
             return true
         }
         if openSheetID == nil { endFlow() }
-        let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? sheets[sheet.spot]?.list.all.first { $0.run == route }?.title)
-        if replace, flow.current != nil { flow.replaceCurrent(with: next) } else { flow.push(next) }
+        let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? sheets[sheet.spot]?.list.all.first { $0.run == route }?.title, query: sheet.query)
+        if replace, flow.current != nil { flow.replaceCurrent(with: next.kept) } else { flow.push(next.kept) }
         show(next, moving: moves)
         return true
     }
@@ -109,13 +109,15 @@ extension SpotsModel {
     }
 
     func move(_ move: FlowMove, in id: String) {
-        guard openSheetID == id else { return }
+        let isPush = if case .push = move { true } else { false }
+        guard openSheetID == id || openSheetID == nil && isPush else { return }
         switch move {
         case .pop(true): pop(in: id, all: true)
         case .pop(false) where flow.behind == nil && flow.current?.spot == id: closeSheet(moving: isShown)
         case .pop: pop(in: id)
         case .close: close(in: id)
-        case .push(let spot, let page, let title, let replace): push(FlowSheet(spot: spot ?? id, route: page, title: title), replace: replace)
+        case .push(let spot, let page, let title, let replace, let query): push(FlowSheet(spot: spot ?? id, route: page, title: title, query: query), replace: replace)
+        case .session(let session): Task { await openSession(session) }
         }
     }
 
@@ -123,18 +125,30 @@ extension SpotsModel {
         entry(id)?.kind.opensSheet == true
     }
 
-    func handleFlowKey(_ key: ActionKey) -> Bool? {
+    func handleStepKey(_ key: ActionKey) -> Bool? {
+        let inSheet = openSheetID != nil
         switch FlowKey(key) {
-        case .back: back()
-        case .forward: forward()
-        case .grid: closeSheet(moving: isShown)
+        case .back:
+            guard inSheet else { return nil }
+            _ = back()
+            return true
+        case .forward:
+            guard inSheet else { return nil }
+            _ = forward()
+            return true
+        case .previousSession: return stepSession(by: -1) || inSheet
+        case .nextSession: return stepSession(by: 1) || inSheet
+        case .grid:
+            guard inSheet else { return nil }
+            closeSheet(moving: isShown)
+            return true
         case nil: return nil
         }
-        return true
     }
 
     func show(_ page: FlowSheet, moving: Bool) {
         guard !(moving && isStepping) else { return }
+        if let route = form?.route, route != page.route { form = nil }
         guard let sheet = sheets[page.spot] else {
             flow.remove(spot: page.spot)
             if let current = flow.current { show(current, moving: moving) } else { closeSheet(moving: moving) }

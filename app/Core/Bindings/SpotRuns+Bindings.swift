@@ -64,7 +64,7 @@ extension SpotRuns {
 
     private func push(_ frame: Frame, of sheet: SpotRun, for action: Manifest.Action, from spot: Spot, app: any RunningApp) async -> RunEnd {
         let id = sheet.spot.id
-        await sheet.hold(frame)
+        await sheet.hold(frame, for: spot.id)
         let end = await withCheckedContinuation { waiting in
             pushed.wait(for: id, action: action, waiting)
             Task { [weak self] in

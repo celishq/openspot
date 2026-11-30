@@ -55,6 +55,7 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(blocks.first?.value("item"), id)
         XCTAssertEqual(blocks.first?.value("url"), "https://a.com")
         XCTAssertEqual(blocks.map { $0.value("kind") }, ["url", "text"])
+        XCTAssertEqual(blocks.map { $0.value("type") }, ["link", "text"])
         XCTAssertEqual(blocks.first?.value("detail"), "Pull request #12")
         XCTAssertNil(blocks.last?.value("detail"))
         XCTAssertEqual(blocks.last?.value("text"), "first line\nsecond")
@@ -81,6 +82,21 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(two.code, 2)
         XCTAssertEqual(unknown.code, 2)
         XCTAssertTrue(unknown.errors.contains("colour=red"), unknown.errors)
+    }
+
+    func testAboutKeepsTheEntriesOfOneSpotAndTheVisitsThatOpenIt() async throws {
+        _ = try await add(["text=note"])
+        _ = try await add(["text=elsewhere"], of: "other")
+        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
+        var flow = Flow()
+        flow.push(FlowSheet(spot: "notes"))
+        visit.session = SessionPlace(flow: flow, query: "")
+        _ = try model.runs.timeline.add(visit, of: SpotsModel.sessionsSpot, at: clock.time.addingTimeInterval(1))
+
+        let blocks = try await listed(["--all", "--about", "notes"], of: "reader")
+
+        XCTAssertEqual(blocks.map { $0.value("title") }, ["Notes", "note"])
+        XCTAssertEqual(blocks.first?.value("session.spot"), "notes")
     }
 
     func testAnEntryOfTheSameKeyMovesTheOldOneToTheTop() async throws {
@@ -226,6 +242,148 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(reversed.map(\.title), ["Meeting Notes"])
     }
 
+    func testTheTextQueryRanksTheMatchesInsideEachDayAndKeepsTheDaysNewestFirst() throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["agenda"], title: "Meeting Notes"), of: "notes", at: now.addingTimeInterval(-2 * 86_400))
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["the meeting moved"], title: "Mail"), of: "notes", at: now.addingTimeInterval(-1))
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["lunch"], title: "Meeting"), of: "notes", at: now.addingTimeInterval(-2))
+
+        let found = timeline.list(Timeline.Query(text: "meeting"), at: now) ?? []
+
+        XCTAssertEqual(found.map(\.title), ["Meeting", "Mail", "Meeting Notes"])
+    }
+
+    func testAnOrderListsByTimeAlsoWithASearch() async throws {
+        for word in ["tea one", "coffee", "tea two"] {
+            _ = try await add(["text=\(word)"])
+            clock.advance(by: 1)
+        }
+
+        let oldest = try await listed(["--order", "oldest"])
+        let searched = try await listed(["--search", "tea", "--order", "oldest"])
+        let newest = try await listed(["--search", "tea", "--order", "newest"])
+        let wrong = try await call(["list", "--order", "best"])
+
+        XCTAssertEqual(oldest.map { $0.value("text") }, ["tea one", "coffee", "tea two"])
+        XCTAssertEqual(searched.map { $0.value("text") }, ["tea one", "tea two"])
+        XCTAssertEqual(newest.map { $0.value("text") }, ["tea two", "tea one"])
+        XCTAssertNotEqual(wrong.code, 0)
+    }
+
+    func testTheWordsOfASearchPickTheSpotTheAgeAndTheOrder() async throws {
+        _ = try await add(["text=tea old"])
+        clock.advance(by: 2 * 86_400)
+        _ = try await add(["text=tea one"])
+        _ = try await add(["text=tea elsewhere"], of: "other")
+        clock.advance(by: 1)
+        _ = try await add(["text=tea two"])
+
+        let found = try await listed(["--all", "--search", "spot:notes since:1d sort:oldest tea"], of: "reader")
+        let sort = try await call(["list", "--search", "sort:best"])
+        let since = try await call(["list", "--search", "since:soon"])
+
+        XCTAssertEqual(found.map { $0.value("text") }, ["tea one", "tea two"])
+        XCTAssertEqual(sort.errors, "sort: takes newest or oldest.\n")
+        XCTAssertEqual(since.errors, "since: takes an age, such as 30m, 2h or 7d, or today.\n")
+        XCTAssertEqual(sort.code, 2)
+    }
+
+    func testIsKeepsTheSessionsOrTheEntriesOfTheSpots() throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
+        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
+        visit.session = SessionPlace(flow: Flow(), query: "tea")
+        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
+
+        let found = try ["is:session", "is:entry"].map { word in
+            try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found.map { Set($0) }, [["Notes"], ["copied", "kept"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "is:note").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session or entry.")
+        }
+    }
+
+    func testTagKeepsTheEntriesOfEachTagAndMinusTagLeavesThemOut() async throws {
+        _ = try await add(["text=plain"])
+        _ = try await add(["text=work", "tag=work"])
+        _ = try await add(["text=both", "tag=work", "tag=pinned"])
+
+        let words = ["tag:work", "-tag:work", "tag:work tag:pinned", "tag:work -tag:pinned"]
+        var found: [[String]] = []
+        for word in words { found.append(try await listed(["--search", word]).compactMap { $0.value("text") }) }
+
+        let pinned = try await listed(["--search", "tag:pinned"])
+
+        XCTAssertEqual(found.map { Set($0) }, [["work", "both"], ["plain"], ["both"], ["work"]])
+        XCTAssertEqual(pinned.first?.values("tag"), ["work", "pinned"])
+    }
+
+    func testOnKeepsTheEntriesOfOneHourDayOrWeekOfTheMacsCalendar() throws {
+        let timeline = Timeline(folder: store)
+        let calendar = Calendar(identifier: .iso8601)
+        let day = calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: 26, hour: 0))!
+        let now = day.addingTimeInterval(2 * 86_400)
+        for (title, hours) in [("two", 14.2), ("three", 15.5), ("before", -14.0), ("last week", -24.0 * 8)] {
+            _ = try timeline.add(Timeline.Draft(kind: .text, values: [title]), of: "notes", at: day.addingTimeInterval(hours * 3_600))
+        }
+
+        let found = try ["on:2026-11-26", "on:2026-11-26T14", "on:2026-W48", "on:2026-W47"].map { word in
+            try (timeline.list(TimelineSearch(text: word).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found, [["three", "two"], ["two"], ["three", "two", "before"], ["last week"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "on:soon").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
+        }
+    }
+
+    func testTheGroupsTakeAnHourOfTodayADayOfThisWeekAndAWeekBefore() throws {
+        let timeline = Timeline(folder: store)
+        let calendar = Calendar(identifier: .iso8601)
+        let time = { (day: Int, hour: Int, minute: Int) in calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: day, hour: hour, minute: minute))! }
+        let now = time(26, 15, 0)
+        let safari = "/Applications/Safari.app"
+        for (title, at, spot, icon) in [
+            ("eight ten", time(26, 8, 10), "clipboard", safari), ("eight forty", time(26, 8, 40), "clipboard", safari), ("seven", time(26, 7, 30), "notes", nil),
+            ("tuesday", time(24, 10, 0), "notes", nil), ("tuesday late", time(24, 11, 0), "clipboard", nil),
+            ("sunday", time(22, 9, 0), "notes", nil), ("last tuesday", time(17, 9, 0), "notes", nil),
+        ] {
+            _ = try timeline.add(Timeline.Draft(kind: .text, values: [title], icon: icon), of: spot, at: at)
+        }
+
+        let groups = TimelineGroup.groups(of: timeline.list(Timeline.Query(), at: now) ?? [], at: now, each: 1)
+
+        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26T08", "2026-11-26T07", "2026-11-24", "2026-W47"])
+        XCTAssertEqual(groups.map(\.count), [2, 1, 2, 2])
+        XCTAssertEqual(groups.map { $0.entries.map(\.value) }, [["eight forty"], ["seven"], ["tuesday late"], ["sunday"]])
+        XCTAssertEqual(groups.first?.spots.map(\.id), ["clipboard"])
+        XCTAssertEqual(groups.first?.icons, [safari])
+    }
+
+    func testFoldPrintsTheRecentEntriesThenTheGroupsOfTheOlderOnesUnlessAWordSearches() async throws {
+        let older = TimelineEntry.format(clock.time.addingTimeInterval(-7 * 3_600))
+        _ = try await add(["text=old", "at=\(older)"])
+        let fresh = try await add(["text=fresh"])
+
+        let folded = TextBlock.blocks(in: try await call(["list", "--fold", "6h"]).output)
+        let searched = TextBlock.blocks(in: try await call(["list", "--fold", "6h", "--search", "old"]).output)
+        let next = try await call(["list", "--fold", "6h", "--after", fresh])
+        let past = try await call(["list", "--fold", "6h", "--after", "gone"])
+
+        XCTAssertEqual(folded.map { $0.fields.first?.key }, ["item", "group", "item"])
+        XCTAssertEqual(folded.dropFirst().first?.value("count"), "1")
+        XCTAssertEqual(folded.dropFirst().first?.values("spot"), ["notes:1"])
+        XCTAssertEqual(folded.last?.value("text"), "old")
+        XCTAssertEqual(searched.map { $0.value("text") }, ["old"])
+        XCTAssertEqual(TextBlock.blocks(in: next.output).map { $0.fields.first?.key }, ["group", "item"])
+        XCTAssertEqual([past.code, past.output.isEmpty ? 0 : 1], [0, 0])
+    }
+
     func testTheEntriesLastThroughARelaunch() throws {
         let now = Date()
         _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
@@ -283,6 +441,18 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(paths.output, "/tmp/one.txt\n/tmp/two.txt")
         XCTAssertEqual(missing.code, 1)
         XCTAssertEqual(missing.errors, "The timeline has no entry `nothing` that this spot can reach. `openspot timeline list` prints its entries.\n")
+    }
+
+    func testATextLongerThanARowKeepsItsWholeTextInAFileThatItsListNames() async throws {
+        let text = String(repeating: "b", count: Timeline.rowText + 1)
+        _ = try await add(["text=\(text)"])
+        _ = try await add(["text=short"])
+
+        let listed = try await listed([])
+        let file = try XCTUnwrap(listed.first { $0.value("text") == text }?.value("text.file"))
+
+        XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), text)
+        XCTAssertNil(listed.first { $0.value("text") == "short" }?.value("text.file"))
     }
 
     func testASpotReadsOnlyItsOwnTimelineAndAnotherNeedsRead() async throws {

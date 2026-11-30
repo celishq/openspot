@@ -51,6 +51,18 @@ final class ClipboardReadTests: XCTestCase {
         XCTAssertEqual(copied.output, "file=\(files[0].path)\nfile=\(files[1].path)\n")
     }
 
+    func testBlocksNameTheAppInFrontAtTheCopyAndNoneForACopyWhileThePanelIsOpen() async throws {
+        board.front = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+        board.copy("hi")
+        let copied = try await call(["--blocks"])
+        runs.panelOpened()
+        board.copy("again")
+        let fromPanel = try await call(["--blocks"])
+
+        XCTAssertEqual(copied.output, "text=hi\napp=com.apple.Safari\nicon=/Applications/Safari.app\n")
+        XCTAssertEqual(fromPanel.output, "text=again\n")
+    }
+
     func testBlocksOfACopiedColourCarryItsPeekAfterTheValue() async throws {
         board.copy("#FF3B30")
 

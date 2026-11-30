@@ -15,13 +15,13 @@ public final class SpotRuns {
     public var dragged = FileKinds() {
         didSet {
             guard dragged != oldValue else { return }
-            let takers = dragged.paths.isEmpty ? [] : Set(sheets.filter { $0.value.spot.takes(AttachmentValue(files: dragged)) }.keys)
+            let takers = dragged.paths.isEmpty ? [] : Set(sheets.filter { $0.value.spot.takes(Subject(files: dragged)) }.keys)
             if takers != dragTakers { dragTakers = takers }
         }
     }
     private var dragTakers: Set<String> = []
     @ObservationIgnored public var onReport: (String, SpotRun.Report) -> Void = { _, _ in }
-    @ObservationIgnored public var partsArrival: (String, () -> Void) -> Void = { _, bring in bring() }
+    @ObservationIgnored public var partsArrival: (_ id: String, _ movesLayout: Bool, _ bring: () -> Void) -> Void = { _, _, bring in bring() }
     @ObservationIgnored public let opening: SheetOpening
     public let showLimit: TimeInterval
     let attachLimit: TimeInterval
@@ -185,9 +185,9 @@ public final class SpotRuns {
         let id = spot.id
         let sheet = SpotRun(spot: spot, runs: self, recent: recent(id), prepare: prepare)
         sheet.onReport = { [weak self] in self?.onReport(id, $0) }
-        sheet.partsArrival = { [weak self] bring in
+        sheet.partsArrival = { [weak self] movesLayout, bring in
             guard let self else { return bring() }
-            partsArrival(id, bring)
+            partsArrival(id, movesLayout, bring)
         }
         sheets[id] = sheet
         return sheet
@@ -209,11 +209,13 @@ public final class SpotRuns {
     func willOpen(_ sheet: SpotRun) {
         let id = sheet.spot.id
         if let open = openID, open != id { sheets[open]?.close() }
+        for other in sheets.values where other !== sheet { other.dropParked() }
         openID = id
     }
 
     func didClose(_ sheet: SpotRun) {
         if openID == sheet.spot.id { openID = nil }
+        sheet.take(subject: nil)
         let id = sheet.spot.id
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
@@ -247,6 +249,7 @@ public final class SpotRuns {
 
     public func closeOpen() {
         openID.flatMap { sheets[$0] }?.close()
+        sheets.values.forEach { $0.dropParked() }
     }
 
     public var firstLaunchSheet: String? {
@@ -257,10 +260,10 @@ public final class SpotRuns {
         sheets.values.contains(where: \.isShowing)
     }
 
-    public func panelClosed() {
+    public func panelClosed(keepsAnswers: Bool = false) {
         isPanelOpen = false
-        sheets.values.forEach { $0.leftPlace() }
-        sheets.values.filter(\.spot.isAttachmentSource).forEach { $0.stopShows() }
+        sheets.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
+        sheets.values.filter { !$0.spot.isCard }.forEach { $0.stopShows() }
         updateClock()
     }
 
@@ -357,12 +360,13 @@ public final class SpotRuns {
         if let log { log.add(frame, to: &frames) } else if onCall != nil { frames.append(frame) }
     }
 
-    var recordsCalls: Bool {
-        log != nil || onCall != nil
+    func records(_ spot: Spot) -> Bool {
+        (log != nil || onCall != nil) && !spot.reachesAccountKey
     }
 
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) {
-        guard !spot.reachesAccountKey else { return }
+    @discardableResult
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+        guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,
             arguments: [handler],
@@ -374,8 +378,8 @@ public final class SpotRuns {
             seconds: Date().timeIntervalSince(begin)
         )
         onCall?(record)
-        guard let log, !Self.isQuiet(event, end) else { return }
-        log.write(record)
+        if let log, !Self.isQuiet(event, end) { log.write(record) }
+        return record
     }
 
     func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {

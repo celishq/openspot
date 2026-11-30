@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class AppsSpotTests: SampleSpotsCase {
+final class AppsSpotTests: RepoSpotsCase {
     private func apps() throws -> Spot {
         try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
     }
@@ -176,7 +176,7 @@ final class AppsSpotTests: SampleSpotsCase {
             do {
                 try await apps.handle("uninstall", ["/System/Applications/Notes.app"], timeout: 60)
                 XCTFail("A system app was taken for deletion")
-            } catch SpotError.failed(_, let message) {
+            } catch SpotError.failed(_, let message, _) {
                 XCTAssertEqual(message, "Notes is part of macOS, so it cannot be deleted.")
             }
         }

@@ -6,8 +6,11 @@ final class Timeline: Sendable {
     static let byteLimit: Int64 = 2 << 30
     static let entryLimit: Int64 = 25 << 20
     static let heldText = 16 << 10
+    static let rowText = 2000
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
+    static let failureTag = "failure"
+    static let hiddenTags: Set = [failureTag]
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -15,7 +18,7 @@ final class Timeline: Sendable {
     }()
 
     struct Draft: Equatable, Sendable {
-        let kind: AttachmentValue.Kind
+        let kind: Subject.Kind
         let values: [String]
         var title: String?
         var app: String?
@@ -24,8 +27,10 @@ final class Timeline: Sendable {
         var key: String?
         var at: Date?
         var peek: [TextBlock]
+        var session: SessionPlace?
+        var tags: [String]
 
-        init(kind: AttachmentValue.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = []) {
+        init(kind: Subject.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
             self.kind = kind
             self.values = values
             self.title = title
@@ -35,23 +40,34 @@ final class Timeline: Sendable {
             self.key = key
             self.at = at
             self.peek = peek
+            self.tags = tags
         }
     }
 
     struct Query: Equatable, Sendable {
         var spots: Set<String>?
-        var within: TimeInterval?
         var text: String?
         var after: String?
         var limit: Int?
+        var about: String?
+        var order: Order?
+        var isSession: Bool?
+        var span: DateInterval?
+        var tags: Set<String> = []
+        var untags: Set<String> = []
 
-        init(spots: Set<String>? = nil, within: TimeInterval? = nil, text: String? = nil, after: String? = nil, limit: Int? = nil) {
-            self.spots = spots
-            self.within = within
-            self.text = text
-            self.after = after
-            self.limit = limit
+        var folds: Bool {
+            text == nil && order == nil && span == nil
         }
+
+        mutating func narrow(to window: DateInterval) {
+            span = span.map { $0.intersection(with: window) ?? DateInterval(start: window.start, duration: 0) } ?? window
+        }
+    }
+
+    enum Order: String, Sendable {
+        case newest
+        case oldest
     }
 
     struct Choices: Codable, Equatable, Sendable {
@@ -70,6 +86,7 @@ final class Timeline: Sendable {
     private let folder: URL
     private let byteLimit: Int64
     private let kept = Mutex(Kept())
+    private let writes = DispatchQueue(label: "openspot.timeline")
 
     init(folder: URL, byteLimit: Int64 = Timeline.byteLimit) {
         self.folder = folder
@@ -143,17 +160,27 @@ final class Timeline: Sendable {
         }
     }
 
+    func add(_ draft: Draft, of spot: String, at now: Date, then done: @escaping @Sendable (TimelineEntry) -> Void) {
+        writes.async { [self] in
+            if let entry = try? add(draft, of: spot, at: now) { done(entry) }
+        }
+    }
+
     func list(_ query: Query, at now: Date) -> [TimelineEntry]? {
         kept.withLock { kept in
             read(&kept)
             cut(&kept, at: now)
-            let since = query.within.map { now.addingTimeInterval(-$0) }
             let found = kept.entries.filter { entry in
                 entry.forgotten == nil
                     && query.spots.map { $0.contains(entry.spot) } != false
-                    && since.map { entry.at >= $0 } != false
+                    && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
+                    && query.isSession.map { $0 == (entry.session != nil) } != false
+                    && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
+                    && query.tags.isSubset(of: entry.tags ?? [])
+                    && query.untags.isDisjoint(with: entry.tags ?? [])
+                    && (query.about == entry.spot || Self.hiddenTags.intersection(entry.tags ?? []).isSubset(of: query.tags))
             }
-            var sorted = found.sorted { $0.at > $1.at }
+            var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
             if !text.text.isEmpty {
                 let search = kept.search ?? SearchList(kept.entries.sorted { $0.at > $1.at }) {
@@ -161,7 +188,15 @@ final class Timeline: Sendable {
                 }
                 kept.search = search
                 let byID = Dictionary(uniqueKeysWithValues: sorted.map { ($0.id, $0) })
-                sorted = search.matching(text).compactMap { byID[$0.id] }
+                let matched = search.matching(text).compactMap { byID[$0.id] }
+                if query.order != nil {
+                    let ids = Set(matched.map(\.id))
+                    sorted = sorted.filter { ids.contains($0.id) }
+                } else {
+                    sorted = matched.enumerated().map { (Self.shownDay(of: $0.element.at), $0.offset, $0.element) }
+                        .sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
+                        .map(\.2)
+                }
             }
             if let after = query.after {
                 guard let at = sorted.firstIndex(where: { $0.id == after }) else { return nil }
@@ -176,6 +211,23 @@ final class Timeline: Sendable {
             read(&kept)
             return kept.entries.first { $0.id == id }
         }
+    }
+
+    func sessions(of spot: String, before: Date?, limit: Int) -> [TimelineEntry] {
+        let place = folder.appendingPathComponent(Self.folderName(of: spot), isDirectory: true)
+        let files = ((try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "jsonl" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+        let last = before.map { fileDay(of: $0) }
+        let decoder = JSONDecoder()
+        var found: [TimelineEntry] = []
+        for file in files where last.map({ file.deletingPathExtension().lastPathComponent <= $0 }) ?? true {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            let entries = data.split(separator: UInt8(ascii: "\n")).compactMap { try? decoder.decode(TimelineEntry.self, from: $0) }
+            found += entries.filter { entry in entry.session != nil && entry.forgotten == nil && (before.map { entry.at < $0 } ?? true) }.sorted { $0.at > $1.at }
+            if found.count >= limit { break }
+        }
+        return Array(found.prefix(limit))
     }
 
     func forget(_ id: String, at now: Date) -> TimelineEntry? {
@@ -204,13 +256,13 @@ final class Timeline: Sendable {
             guard let index = kept.entries.firstIndex(where: { $0.id == id }), (kept.entries[index].forgotten == nil) == (forgotten != nil) else { return nil }
             kept.entries[index].forgotten = forgotten
             let entry = kept.entries[index]
-            write(day: day(of: entry.at), of: entry.spot, kept.entries)
+            write(day: fileDay(of: entry.at), of: entry.spot, kept.entries)
             return entry
         }
     }
 
     private func make(_ draft: Draft, id: String, spot: String, at: Date) throws -> TimelineEntry {
-        let place = blobs(of: spot, day: day(of: at)).appendingPathComponent(id, isDirectory: true)
+        let place = blobs(of: spot, day: fileDay(of: at)).appendingPathComponent(id, isDirectory: true)
         var value = ""
         var textFile: String?
         var files: [TimelineEntry.File] = []
@@ -219,15 +271,13 @@ final class Timeline: Sendable {
         case .text, .url:
             let text = draft.values.first ?? ""
             bytes = Int64(text.utf8.count)
-            if text.utf8.count > Self.heldText {
+            if text.utf8.count > Self.rowText {
                 let file = place.appendingPathComponent("text.txt")
                 try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
                 try Data(text.utf8).write(to: file, options: .atomic)
                 textFile = file.path
-                value = String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self)
-            } else {
-                value = text
             }
+            value = text.utf8.count > Self.heldText ? String(decoding: Data(text.utf8).prefix(Self.heldText), as: UTF8.self) : text
         case .file:
             for path in draft.values {
                 let file = keep(path, in: place)
@@ -246,7 +296,7 @@ final class Timeline: Sendable {
         }
         return TimelineEntry(
             id: id, spot: spot, at: at, kind: draft.kind, value: value, textFile: textFile, files: files, title: draft.title ?? Self.title(of: draft),
-            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, bytes: bytes, peekFile: peekFile, forgotten: nil
+            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil, tags: draft.tags.isEmpty ? nil : draft.tags
         )
     }
 
@@ -328,16 +378,16 @@ final class Timeline: Sendable {
         kept.entries.removeAll { ids.contains($0.id) }
         kept.search = nil
         for entry in gone {
-            try? FileManager.default.removeItem(at: blobs(of: entry.spot, day: day(of: entry.at)).appendingPathComponent(entry.id, isDirectory: true))
+            try? FileManager.default.removeItem(at: blobs(of: entry.spot, day: fileDay(of: entry.at)).appendingPathComponent(entry.id, isDirectory: true))
         }
         var days: Set<[String]> = []
-        for entry in gone where days.insert([entry.spot, day(of: entry.at)]).inserted {
-            write(day: day(of: entry.at), of: entry.spot, kept.entries)
+        for entry in gone where days.insert([entry.spot, fileDay(of: entry.at)]).inserted {
+            write(day: fileDay(of: entry.at), of: entry.spot, kept.entries)
         }
     }
 
     private func append(_ entry: TimelineEntry) {
-        let file = file(of: entry.spot, day: day(of: entry.at))
+        let file = file(of: entry.spot, day: fileDay(of: entry.at))
         guard let line = try? JSONEncoder().encode(entry) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         guard let handle = FileHandle(forWritingAtPath: file.path) else {
@@ -351,7 +401,7 @@ final class Timeline: Sendable {
 
     private func write(day: String, of spot: String, _ entries: [TimelineEntry]) {
         let file = file(of: spot, day: day)
-        let lines = entries.filter { $0.spot == spot && self.day(of: $0.at) == day }.compactMap { try? JSONEncoder().encode($0) }
+        let lines = entries.filter { $0.spot == spot && self.fileDay(of: $0.at) == day }.compactMap { try? JSONEncoder().encode($0) }
         guard !lines.isEmpty else {
             try? FileManager.default.removeItem(at: file)
             try? FileManager.default.removeItem(at: blobs(of: spot, day: day))
@@ -369,9 +419,13 @@ final class Timeline: Sendable {
         folder.appendingPathComponent(Self.folderName(of: spot), isDirectory: true).appendingPathComponent(day, isDirectory: true)
     }
 
-    private func day(of date: Date) -> String {
+    private func fileDay(of date: Date) -> String {
         let parts = Self.calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    private static func shownDay(of date: Date) -> Date {
+        Calendar.current.startOfDay(for: date)
     }
 
     private static func end(of date: Date, days: Int) -> Date {

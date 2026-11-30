@@ -9,14 +9,17 @@ Every spot answers the same keys, so you learn them once.
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
-| Return     | Runs the spot's one action with a title, or opens its sheet.                  |
+| Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
 | `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
-| `⌘Y`       | Opens the History of a spot whose Return runs its action.                     |
+| `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept and your sessions in it. Delete the word to see every spot. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link.  |
+| `⌘N`       | Makes a new item in a spot that keeps them, such as a link. It is also the first row of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
 
 - A press of a card, its key, a click in the menu bar and its slash command do what Return does.
+- A right click or a force click on a card, or on a row of a sheet, does what `⌘K` does.
 - The ⌘K menu of a card starts with what you do with the spot, then Settings, Edit and Change Icon, then Remove.
+- A spot whose Return runs its action, such as Dictate, shows its sheet from Open in its ⌘K menu.
 - Remove, or `⌘⌫`, moves the spot's folder to the Trash. Its data and its settings stay, so the spot has them again when
   you install it again.
 - An install of a spot whose id your spots have already asks, as Finder does: Replace moves yours to the Trash, Keep
@@ -30,14 +33,34 @@ Every spot answers the same keys, so you learn them once.
 - A card with a lock can't run yet. A press of it opens Settings at the spot; see
   [Let a spot use what it needs](#let-a-spot-use-what-it-needs).
 
+## Come back to where you were
+
+The panel keeps your place when you click outside it. Open it again within 90 seconds, and you're back on the same
+page of the same spot, with your text selected so you can type over it. After 90 seconds it opens on an empty search.
+Keep your place, in the General section of Settings, sets that time: 30 seconds, 90 seconds, 5 minutes or 1 hour.
+
+| Key        | Does                                                                          |
+| ---------- | ----------------------------------------------------------------------------- |
+| Esc        | Goes back one level: clears the text, then the page before, then the grid. On an empty grid it closes the panel. |
+| `⌘W`       | Closes the panel from anywhere. The next open starts on an empty search.      |
+| `⌘[`, `⌘]` | Goes back or forward a page within what you're doing.                         |
+| `⇧⌘[`      | Brings back what you did before, one session at a time, from a page or the grid. |
+| `⇧⌘]`      | Goes to the session after, and past the newest one back to the grid.          |
+
+- An Esc that closes the panel, or `⌘W`, ends what you were doing, so the next open is clean.
+- A click outside, the panel's key, and an action that closes the panel, such as a paste, keep your place.
+- Opening a spot by its own key starts on that spot, not on the place you left.
+- A session counts when you ran something in it or stayed on its page for 2 seconds, and two sessions of the same
+  page in a row count once. The Timeline keeps them, so `⇧⌘[` reaches them after Openspot restarts too.
+
 ## Get spots in the Store
 
 The Store is the window that shows which spots you have and where they come from. Open it with the Store card,
 with "Look in the Store" at the end of a search, or with `openspot store open`.
 
 1. Look at the sidebar. My spots holds each spot you have, under Updates, Yours and Comes with Openspot. Under
-   Stores come Openspot, the spots that ship with the app, then each folder you added with Add Store…. A store
-   shows each spot as its card, drawn from its sample data, or as its icon when it draws no card.
+   Stores come Openspot, the spots that ship with the app, then each folder or GitHub link you added with Add Store….
+   A store shows each spot as its card, drawn from its sample data, or as its icon when it draws no card.
 2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do, before you
    install it. Try shows its card at each size, from 1×1 to 4×2, beside its open sheet. Show Files lists its files,
    and a click on one shows it in Finder.
@@ -51,6 +74,10 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
   adds. Revert asks before it moves your copy to the Trash.
 - The search at the top of the sidebar keeps only the spots of the chosen place that match. Back and forward step
   through the places and pages you opened, as in Settings.
+- Add Store… takes a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
+  The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
+  names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
+  works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
 - Each act of the Store is also a command, so an agent can do it: `openspot store list`, `store get`, `store update`,
   `store revert`, `store add`, `store remove` and `store open`.
 
@@ -115,8 +142,23 @@ free slot, as `openspot grid pin <id>` does.
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
-- A spot with `every` or an action with a title starts off the grid, so a new spot doesn't fill the panel.
+- A spot you get from the Store starts off the grid, so a new spot doesn't fill the panel.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
+
+## Order the search
+
+A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
+spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
+spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
+such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
+menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
+`openspot search off <id>` turns a spot off.
+
+To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
+spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
+Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+
+While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 
 ## Hand what you work on to a spot
 
@@ -152,22 +194,42 @@ browser that Openspot already reads changes its family.
 
 ## Find what you copied
 
-Type `/timeline`, or search for Timeline, and press Return. It lists what you copied, newest first, under a heading
-for each day. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
-entry by its words.
+Type `/timeline`, or search for Timeline or Clipboard History, and press Return. It opens with `spot:clipboard` typed,
+so it lists what you copied, newest first. The last six hours show one entry a row. Older entries fold into a row for
+each hour of today, each day of this week and each week before, with how many copies and sessions it holds and the
+apps they came from. `⌘P` on such a row lists its newest entries, and Return opens them all. A search lists every entry
+that matches, one a row. Delete the word to see every entry, or search for Recent Sessions to see the places you were. It keeps each entry for as long as Keep for in its Settings says, 30 days by default. Type to find an
+entry by its words, the best match first inside each day.
+
+| Word                         | Keeps                                                          |
+| ---------------------------- | -------------------------------------------------------------- |
+| `spot:notes`                 | The entries of one spot, and your sessions in it.              |
+| `since:2h`                   | The entries of the age, such as `30m`, `2h` or `7d`, or today.  |
+| `sort:oldest`, `sort:newest` | Every entry, listed by time in that order, also as you search. |
+| `is:session`, `is:entry`     | Your sessions, or the entries that spots kept.                  |
+| `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
+| `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
 | Key        | Does                                                                  |
 | ---------- | --------------------------------------------------------------------- |
 | Return     | Copies the entry.                                                     |
 | `⌘` Return | Pastes the entry into the app you were in.                            |
 | `⌘⌫`       | Forgets the entry. Click the message that shows to put it back.       |
+| `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
-- A copied colour, such as `#ff3b30`, shows as a square of itself in its row.
+- A copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as
+  `#ff3b30`, a square of itself.
 - Timeline's Settings set Keep for, and Show in search, which adds the three newest entries that hold your words under
   the other results of the panel's search. Its `⌘K` menu holds Pause Timeline for an Hour and Resume Timeline.
-- Tab on an entry hands it to a spot that takes it, such as Translate for a text.
+- Tab on an entry hands it to a spot that takes it, such as Translate for a text. Its `⌘K` menu lists the same spots after
+  Copy, Paste and Forget.
+- When a spot fails, the Timeline keeps the failure: its stdin, stdout, stderr and exit code. Failures show only under
+  `spot:<id>` or `tag:failure`, and Return copies one. A failure that repeats stays one entry. Click the warning sign
+  on a card, or its failure message, to see them. `⌘K` on one copies a prompt for AI to fix the spot, or edits it.
+- The Timeline also lists your sessions, each with a back arrow in the corner of its icon. Return on one opens it again as it was, with its pages and its text, and
+  `⇧⌘[` goes back from there. A session of the same page moves up instead of showing twice.
 - Turn off Keep history in the Settings of Clipboard to keep no copy.
 
 ## Rename a slash command
@@ -288,7 +350,8 @@ press-bounce = 0
 | `window-corner`, `media-corner`, `mark-corner`                      | `[advanced]`        | The corners of a window, a picture and a corner mark.  |
 | `title`, `body`, `detail`, `input`                                  | `[advanced]`        | The sizes of the text in points.                       |
 | `grow`, `shrink`, `move`, `fade-in`, `fade-out`, `press`, `settle`  | `[advanced]`        | The time of each motion in seconds.                    |
-| `press-bounce`, `pressed-scale`, `lifted-scale`, `focused-scale`    | `[advanced]`        | The bounce of a press, and the scale of a card in each state. |
+| `grow-bounce`, `move-bounce`, `press-bounce`                        | `[advanced]`        | The bounce of a grow, a move and a press, from 0 to 1. |
+| `pressed-scale`, `lifted-scale`, `focused-scale`                    | `[advanced]`        | The scale of a card in each state.                     |
 | `backdrop-blur`, `halo-size`, `halo-padding`, `card-shadow-size`    | `[advanced]`        | The blur of the backdrop, how far its halo and the shadow reach. |
 | `backdrop-ease`, `halo-roundness`, `halo-inset`                     | `[advanced]`        | How slowly the blur starts across the halo, how fast its corner rounds, and how far under the tiles it reaches full strength. |
 

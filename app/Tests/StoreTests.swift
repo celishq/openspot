@@ -16,7 +16,7 @@ final class StoreTests: XCTestCase {
         places = AppPlaces(
             environment: [
                 "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": core.path,
-                "OPENSPOT_EXAMPLES": examples.path
+                "OPENSPOT_STORE": examples.path
             ],
             home: root,
             defaults: UserDefaults(suiteName: "openspot-store-\(UUID().uuidString)") ?? .standard,
@@ -147,11 +147,11 @@ final class StoreTests: XCTestCase {
     func testARemovedSourceLeavesTheHistory() async throws {
         let friends = try friends()
         await store.read()
-        await store.addSource(friends)
+        await store.addSource(friends.path)
         store.choose(.mine)
         XCTAssertTrue(store.back.contains { $0.place.source?.url.path == friends.path })
 
-        await store.removeSource(friends)
+        await store.removeSource(StoreSource(url: friends))
 
         XCTAssertFalse(store.back.contains { $0.place.source?.url.path == friends.path })
         XCTAssertFalse(store.forward.contains { $0.place.source?.url.path == friends.path })
@@ -563,14 +563,52 @@ final class StoreTests: XCTestCase {
         let friends = try friends()
         await store.read()
 
-        await store.addSource(friends)
+        await store.addSource(friends.path)
 
         XCTAssertEqual(places.config.read().stores.map(\.url.path), [friends.path])
         XCTAssertEqual(store.place, .source(StoreSource(url: friends)))
         XCTAssertEqual(marks, ["ports"])
-        await store.removeSource(friends)
+        await store.removeSource(StoreSource(url: friends))
         XCTAssertEqual(places.config.read().stores, [])
         XCTAssertEqual(store.place, .mine)
+    }
+
+    func testASwiftSpotOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
+        let friends = root.appendingPathComponent("friends", isDirectory: true)
+        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("dial.spot/dial.sh"), toml: "title = 'Dial'\nviews = ['dial.swift']")
+        try "import SwiftUI\n".write(to: friends.appendingPathComponent("dial.spot/dial.swift"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("ports.spot/ports.sh"), toml: "title = 'Ports'")
+        _ = try places.config.change { $0.add(store: StoreSource(url: friends)) }
+        let store = Store(places: places, swift: SwiftProgram(tools: root.appendingPathComponent("no-tools", isDirectory: true)))
+        await store.read()
+        store.choose(.source(StoreSource(url: friends)))
+
+        await store.open("dial")
+        let dial = store.page?.trust.first { $0.title == "Needs" }?.words
+        await store.open("ports")
+        let ports = store.page?.trust.first { $0.title == "Needs" }
+
+        XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
+        XCTAssertNil(ports)
+        await store.install("dial")
+        guard case .install(let review)? = store.ask else { return XCTFail("the install of dial asked no review") }
+        XCTAssertEqual(review.lines.first { $0.title == "Needs" }?.words, dial)
+        store.dismissAsk()
+        await store.open("dial")
+        await store.installPage()
+        XCTAssertNil(store.ask, "an install from the page asked again, as if the page showed another review")
+    }
+
+    func testAFolderWithNoSpotIsRefusedWithItsReasonAndNoToast() async throws {
+        let empty = root.appendingPathComponent("empty", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        await store.read()
+
+        let failure = await store.addSource(empty.path)
+
+        XCTAssertEqual(failure, "empty has no spot folder, so it cannot be a store. Pick a folder that holds a folder such as weather.spot.")
+        XCTAssertEqual(toasts, [])
+        XCTAssertEqual(places.config.read().stores, [])
     }
 
     func testAGoneSourceIsMarkedMissing() async throws {
@@ -579,7 +617,7 @@ final class StoreTests: XCTestCase {
 
         await store.read()
 
-        XCTAssertEqual(store.missing, [gone.standardizedFileURL.path])
+        XCTAssertEqual(store.state(of: StoreSource(url: gone)), .gone)
     }
 
     func testStoreOpenAsksTheRunningAppToShowIt() async throws {
@@ -596,5 +634,21 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(opened, ["store clock", "store search a clock"])
         XCTAssertEqual(unknown.code, 1)
         XCTAssertEqual(unknown.errors, "`nope` is not a spot of the Store. Run `openspot store list` to see each one.\n")
+    }
+
+    func testStoreOpenWithAFileShowsTheReviewOfThatSpotFolder() async throws {
+        let app = FakeRunningApp()
+        let api = CommandAPI(mac: Mac(), places: places, app: app)
+        let spot = root.appendingPathComponent("given/clock.spot")
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path), input: { "" }))()
+        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path), input: { "" }))()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["store file \(spot.path)"])
+        XCTAssertEqual(plain.code, 1)
+        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder. Give the path of a folder whose name ends in .spot.\n")
     }
 }

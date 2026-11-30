@@ -13,6 +13,26 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(chips, [])
     }
 
+    func testASourceWithASheetIsACardThatAddsItsChipOnEachOpen() async throws {
+        try taker(takes: "'text'")
+        try script("recent", toml: "title = 'Recent'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment add text=hola 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'item=a\\ntitle=A\\n' ;;
+        esac
+        """)
+
+        await open()
+        try await wait("the chip") { self.chips.first?.value != nil && self.log("done").count == 1 }
+        model.panelWillHide()
+        model.panelDidHide()
+        await open()
+        try await wait("the second open") { self.log("done").count == 2 }
+
+        XCTAssertEqual(model.entry("recent")?.spot.isOnGrid, true)
+        XCTAssertEqual(model.entry("recent")?.spot.isFound, true)
+        XCTAssertEqual(log("errors"), [])
+    }
+
     func testTheOldAttachKeyIsAnUnknownEvent() async throws {
         try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\nattach = '^com\\.apple\\.Safari$'", "true")
 
@@ -109,7 +129,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the copy") { !self.chips.isEmpty }
         XCTAssertEqual(chips.map(\.source), ["copy"])
         XCTAssertEqual(chips.map(\.app), [nil])
-        XCTAssertEqual(chips.map(\.state), [.ready(AttachmentValue(text: "hola"))])
+        XCTAssertEqual(chips.map(\.state), [.ready(Subject(text: "hola"))])
     }
 
     func testAChipOfTheFrontAppShowsTheAppsIconAndAnotherChipItsSpotsSymbol() async throws {
@@ -117,6 +137,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'text', 'url'")
         try pickSource("tab", waits: true, runs: "\(cli) attachment add url=https://example.com/a")
         try source("copy", adds: "text=hola")
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 86_400)], ofItemAtPath: spots.spotFile("copy").path)
 
         await open()
 
@@ -199,7 +220,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
         XCTAssertEqual(model.details?.tree.node("host")?.title, "example.com")
         XCTAssertNotNil(model.details?.tree.node("views"))
-        XCTAssertEqual(model.details?.lines, SpotTokens.detailsLineLimit)
+        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
         XCTAssertEqual(chips.first?.value?.payload, .url("https://example.com/a"))
     }
 
@@ -229,7 +250,7 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(log("finder-log"), [])
     }
 
-    func testASourceWhoseReadFailsAtTheOpenShowsAFailedChipThatOpensItsSettings() async throws {
+    func testASourceWhoseReadFailsWithNoFixOffersItsSettingsAsTheFixRow() async throws {
         let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
         try taker(takes: "'text'")
         try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
@@ -240,11 +261,32 @@ final class AttachmentSourceTests: AttachmentCase {
 
         await open()
 
-        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(refusal)] }
+        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: .settings(.spotOf("copy"))))] }
         XCTAssertEqual(host.notes, [])
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        XCTAssertEqual(model.visible.map(\.state.title), ["Open Settings"])
         model.runSelected()
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("copy"))
+    }
+
+    func testAFailureWithAFixShowsTheFixAsTheFirstRowAndReturnRunsIt() async throws {
+        let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
+        let pane = MacAccess.accessibility.pane?.absoluteString ?? ""
+        try taker(takes: "'text'")
+        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) echo "link=\(pane)"; echo "\(refusal)" >&2; exit 1 ;;
+        esac
+        """)
+
+        await open()
+
+        try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: MacAccess.accessibility.pane.map(Fix.url)))] }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        try await wait("the fix row") { self.model.visible.map(\.state.title) == ["Allow Accessibility"] }
+        model.runSelected()
+
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.accessibility))
     }
 }

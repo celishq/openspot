@@ -4,11 +4,6 @@ public struct CommandAction: Equatable, Sendable {
         case spot
     }
 
-    public enum After: String, Sendable {
-        case close
-        case stay
-    }
-
     public enum Kind: Equatable, Sendable {
         case frame(String)
         case command(String)
@@ -19,11 +14,15 @@ public struct CommandAction: Equatable, Sendable {
         case group(String)
         case playback
         case open
+        case hide
         case secret(String)
         case option(String)
+        case take(spot: String, action: String)
     }
 
-    public static let history = CommandAction(kind: .history, title: "History", key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
+    public static let history = CommandAction(kind: .history, title: "Timeline", key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
+
+    public static let newKey = ActionKey(name: "n", isCommand: true)
 
     public static let peek = CommandAction(kind: .peek, title: "Peek", key: ActionKey(text: "cmd+p"), scope: .item, after: .stay)
 
@@ -43,12 +42,18 @@ public struct CommandAction: Equatable, Sendable {
 
     public static let open = CommandAction(kind: .open, title: "Open", scope: .spot, after: .stay)
 
+    public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
+
     public static func command(_ offer: Manifest.Action) -> CommandAction {
-        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.closes ? .close : .stay, confirm: offer.confirm)
+        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.after, confirm: offer.confirm)
     }
 
     public static func word(_ name: String, shown word: String? = nil) -> CommandAction {
         CommandAction(kind: .word(name), title: word ?? name, scope: .spot, after: .close)
+    }
+
+    static func take(_ action: HandOff, by spot: String) -> CommandAction {
+        CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, scope: .item, after: .close, confirm: action.confirm)
     }
 
     static func secret(_ key: String, title: String) -> CommandAction {
@@ -63,7 +68,7 @@ public struct CommandAction: Equatable, Sendable {
     public let title: String
     public let key: ActionKey?
     public let scope: Scope
-    public let after: After
+    public let after: AfterPress
     public let confirm: String?
     public let placeholder: String?
 
@@ -72,7 +77,7 @@ public struct CommandAction: Equatable, Sendable {
         title: String,
         key: ActionKey? = nil,
         scope: Scope = .item,
-        after: After = .stay,
+        after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil
     ) {
@@ -84,7 +89,7 @@ public struct CommandAction: Equatable, Sendable {
         title: String,
         key: ActionKey? = nil,
         scope: Scope = .item,
-        after: After = .stay,
+        after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil
     ) {
@@ -107,8 +112,10 @@ public struct CommandAction: Equatable, Sendable {
         case .act(_, let name), .group(let name): "openspot.act." + name
         case .playback: "openspot.playback"
         case .open: "openspot.open"
+        case .hide: "openspot.hide"
         case .secret(let key): "openspot.secret." + key
         case .option(let key): "openspot.option." + key
+        case .take(let spot, let action): "openspot.take." + spot + "/" + action
         }
     }
 
@@ -129,7 +136,7 @@ public struct CommandAction: Equatable, Sendable {
             title: title,
             key: key,
             scope: scope,
-            after: block.flag("close") == false ? .stay : .close,
+            after: AfterPress(close: block.flag("close")),
             confirm: block.value("confirm"),
             placeholder: block.value("placeholder")
         )

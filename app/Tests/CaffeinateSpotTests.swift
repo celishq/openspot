@@ -135,8 +135,8 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
         XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
-        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "custom", "0", "display", "lid"])
-        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Custom…", "Until turned off", "Keep the display on", "Work with the lid closed"])
+        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "process", "display", "lid"])
+        XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "While a process runs…", "Keep the display on", "Work with the lid closed"])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.pin), [.bottom, .bottom])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isOn), [true, false])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isToggle), [true, true])
@@ -158,6 +158,16 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertTrue(lines("toasts").allSatisfy { !$0.contains("lid") })
     }
 
+    func testTheCardShowsAHoldAsSoonAsItStarts() async throws {
+        runs.quit()
+        runs = SpotRuns(environment: environment, clock: FakeClock().value, stopPause: 0.2)
+        let sheet = try sheet()
+
+        try await pick("0", in: sheet)
+
+        try await wait("the card") { sheet.shownState.subtitle == "Until off" }
+    }
+
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {
         let sheet = try sheet()
 
@@ -167,19 +177,313 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertNil(sheet.list.all.first { $0.title == "30 minutes" }?.subtitle)
     }
 
-    func testTheCustomRowAsksForMinutesAndKeepsTheMacAwakeForThem() async throws {
+    func testItsSearchFieldSaysItTakesMinutes() async throws {
         let sheet = try sheet()
-        try await wait("the custom row") { self.row("custom", in: sheet) != nil }
-        let item = try XCTUnwrap(row("custom", in: sheet))
+        XCTAssertEqual(SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord, "caffeinate")
 
-        guard case .form(let form) = await sheet.answer(toPick: item) else { return XCTFail("Custom… asked with no form") }
-        try await wait("the end of the call that asked") { sheet.calls.isEmpty }
-        var draft = FormDraft(form: form)
-        draft.set("45", for: "minutes")
-        _ = try await sheet.submit(CommandAction(id: ScriptEntry.press.name, title: item.title), item: item, draft: draft)
+        try await wait("the prompt") { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord == "or type minutes" }
+    }
 
+    func testTheSearchWordsOfAPageChangeWhenTheNextPageAnswers() async throws {
+        let sheet = try sheet()
+        try await wait("the prompt") { sheet.list.prompt == "or type minutes" }
+        let leaving = SheetPage(run: sheet, rect: .zero, query: "")
+
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+
+        XCTAssertEqual(sheet.list.prompt, "or type minutes")
+        XCTAssertEqual(leaving.fieldWord, "or type minutes")
+        try await wait("the words of the process page") { sheet.list.prompt == "processes" }
+    }
+
+    func testBackAndForwardShowTheSearchWordsOfThePageAtOnce() async throws {
+        let sheet = try sheet()
+        let words = { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord }
+        try await wait("the prompt") { words() == "or type minutes" }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+        try await wait("the words of the process page") { words() == "processes" }
+
+        for (route, expected) in [(nil, "or type minutes"), ("processes", "processes"), (nil, "or type minutes")] as [(String?, String)] {
+            sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
+            XCTAssertEqual(words(), expected, route ?? "the first sheet")
+        }
+    }
+
+    func testASearchShowsTheRowsWhoseTitleHoldsIt() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("hour")
+
+        try await wait("the found row") { sheet.list.shown.map(\.run) == ["7200"] }
+    }
+
+    func testATimeThatNoRowHoldsShowsARowThatKeepsTheMacAwakeForIt() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("45")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 45 minutes"] }
+        sheet.pick(try XCTUnwrap(sheet.list.shown.first))
         try await wait("caffeinate") { self.running().count == 1 }
         XCTAssertEqual(flags(), ["-di -t 2700"])
+    }
+
+    func testASearchStartsNoToolButOneAwk() async throws {
+        for tool in ["sed", "tr", "grep", "head", "awk"] {
+            try fake(tool, "echo \(tool) >> '\(folder.path)/tools.log'\nexec /usr/bin/\(tool) \"$@\"")
+        }
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("tools.log"))
+
+        sheet.search("45")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 45 minutes"] }
+        XCTAssertEqual(lines("tools.log"), ["awk"])
+    }
+
+    func testATimeInHoursAndMinutesShowsItsRow() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+
+        sheet.search("1h 30m")
+
+        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 1h 30m"] }
+        XCTAssertEqual(sheet.list.shown.first?.run, "5400")
+    }
+
+    func testTextThatIsNoTimeAndNoRowShowsNoRow() async throws {
+        let sheet = try sheet()
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        sheet.search("45")
+        try await wait("the row of the time") { sheet.list.shown.count == 1 }
+
+        sheet.search("banana")
+
+        try await wait("no row") { sheet.list.shown.isEmpty }
+    }
+
+    private func runProcesses(repositories: Bool = true, quiet: [String] = [], quietFor: Int = 720, place: String = "openspot") throws {
+        let me = getuid()
+        try fake("ps", """
+            echo "$*" >> '\(folder.path)/ps'
+            case "$*" in
+              *comm=*4242*) echo /usr/local/bin/claude; exit 0 ;;
+              *'tty= -p 4242'*) echo ttys001; exit 0 ;;
+              *comm=* | *'tty= -p'*) exit 1 ;;
+            esac
+            printf '%s\\n' \\
+              '   50     1 \(me) ??     3-00:00:00 /Applications/Ghostty.app/Contents/MacOS/ghostty' \\
+              '  100    50 \(me) ttys001    02:00:00 -zsh' \\
+              ' 4242   100 \(me) ttys001    01:02:03 claude --resume abc' \\
+              ' 4300  4242 \(me) ttys001       05:00 /usr/bin/sourcekit-lsp' \\
+              '   60     1 \(me) ??     3-00:00:00 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal' \\
+              '  190    60     0 ttys002       10:00 login -pfl me /bin/bash' \\
+              '  200   190 \(me) ttys002       10:00 -zsh' \\
+              ' 7000   200 \(me) ttys002 03-04:05:06 /opt/homebrew/bin/node /very/long/path/to/some/project/scripts/build-and-watch-everything.js --flag' \\
+              ' 5151   200 \(me) ttys002       00:42 make verify' \\
+              ' 8000     1     0 ttys003       00:10 /usr/sbin/root-tool' \\
+              ' 6161     1 \(me) ??     1-00:00:00 /usr/libexec/helper' \\
+              ' 6262     1 \(me) ??       02:03:04 /Applications/Xcode.app/Contents/MacOS/Xcode' \\
+              ' 6363  6262 \(me) ??       02:03:00 /Applications/Xcode.app/Contents/SharedFrameworks/SourceKit.framework/sourcekitd' \\
+              ' 6300     1 \(me) ??       02:00:00 /Applications/Xcode.app/Contents/MacOS/Xcode -second' \\
+              ' 6464     1 \(me) ??     1-00:00:00 /Applications/Openspot.app/Contents/MacOS/Openspot' \\
+              ' 6666     1 \(me) ??     1-00:00:00 /Applications/Utilities/Sync.app/Contents/MacOS/Sync' \\
+              ' 6565     1     0 ??     1-00:00:00 /Applications/Other.app/Contents/MacOS/Other'
+            """)
+        try fake("lsof", """
+            printf 'p4242\\nfcwd\\nn\(folder.path)/work/\(place)\\np5151\\nfcwd\\nn\(folder.path)/work/other/build\\n'
+            """)
+        let work = folder.appendingPathComponent("work")
+        try FileManager.default.createDirectory(at: work.appendingPathComponent(place), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: work.appendingPathComponent("other/build"), withIntermediateDirectories: true)
+        if repositories {
+            try FileManager.default.createDirectory(at: work.appendingPathComponent("openspot/.git"), withIntermediateDirectories: true)
+            try "ref: refs/heads/fix-caffeinate\n".write(to: work.appendingPathComponent("openspot/.git/HEAD"), atomically: true, encoding: .utf8)
+            try FileManager.default.createDirectory(at: work.appendingPathComponent("trees/other"), withIntermediateDirectories: true)
+            try "ref: refs/heads/feature\n".write(to: work.appendingPathComponent("trees/other/HEAD"), atomically: true, encoding: .utf8)
+            try "gitdir: ../trees/other\n".write(to: work.appendingPathComponent("other/.git"), atomically: true, encoding: .utf8)
+        }
+        try fake("lsappinfo", """
+            printf '%s\\n' \\
+              ' 1) "Ghostty" ASN:0x0-0x1: (in front) ' \\
+              '    bundleID="com.mitchellh.ghostty"' \\
+              '    bundle path="/Applications/Ghostty.app"' \\
+              '    pid = 50 token=[sess=1 pid=50] type="Foreground" flavor=3' \\
+              ' 2) "Terminal" ASN:0x0-0x2: ' \\
+              '    bundleID="com.apple.Terminal"' \\
+              '    bundle path="/System/Applications/Utilities/Terminal.app"' \\
+              '    pid = 60 token=[sess=1 pid=60] type="Foreground" flavor=3' \\
+              ' 3) "Helper" ASN:0x0-0x3: ' \\
+              '    bundleID="com.example.helper"' \\
+              '    bundle path="/Applications/Other.app/Contents/Helper.app"' \\
+              '    pid = 6363 token=[sess=1 pid=6363] type="UIElement" flavor=3' \\
+              ' 4) "Openspot" ASN:0x0-0x4: ' \\
+              '    bundleID="openspot.celis.ai"' \\
+              '    bundle path="/Applications/Openspot.app"' \\
+              '    pid = 6464 token=[sess=1 pid=6464] type="Foreground" flavor=3' \\
+              ' 5) "Xcode" ASN:0x0-0x5: ' \\
+              '    bundleID="com.apple.dt.Xcode"' \\
+              '    bundle path="/Applications/Xcode.app"' \\
+              '    pid = 6262 token=[sess=1 pid=6262] type="Foreground" flavor=3'
+            """)
+        try fake("stat", """
+            format=$2
+            shift 2
+            for file; do
+              case ' \(quiet.joined(separator: " ")) ' in
+                *" ${file#/dev/} "*) time=$(( $(/bin/date +%s) - \(quietFor) )) ;;
+                *) time=$(/bin/date +%s) ;;
+              esac
+              if [ "$format" = %m ]; then echo "$time"; else printf 'quiet\\t%s\\t%s\\n' "$file" "$time"; fi
+            done
+            """)
+        try fake("sleep", "exec /bin/sleep 0.05")
+    }
+
+    private func processRows(in sheet: SpotRun) async throws -> [SpotItem] {
+        try await wait("the process row") { self.row("process", in: sheet) != nil }
+        guard case .push(_, let route?, _, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
+        return sheet.list.all.filter { $0.section != "Apps" }
+    }
+
+    private func appRows(in sheet: SpotRun) async throws -> [SpotItem] {
+        _ = try await processRows(in: sheet)
+        return sheet.list.all.filter { $0.section == "Apps" }
+    }
+
+    func testTheProcessPageListsEachAppThatRunsWithItsIconAndRunTime() async throws {
+        try runProcesses()
+        let rows = try await appRows(in: try sheet())
+
+        XCTAssertEqual(rows.map(\.title), ["Ghostty", "Terminal", "Xcode"])
+        XCTAssertEqual(rows.map(\.subtitle), ["running 3d 0h", "running 3d 0h", "running 2h 3m"])
+        XCTAssertEqual(rows.map(\.iconFile), ["/Applications/Ghostty.app", "/System/Applications/Utilities/Terminal.app", "/Applications/Xcode.app"])
+        XCTAssertEqual(rows.map(\.run), ["pid.50", "pid.60", "pid.6262"])
+    }
+
+    func testTheProcessPageSearchesItsRowsByTheirCommand() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+        sheet.search("resume")
+
+        try await wait("the found row") { sheet.list.shown.map(\.run) == ["pid.4242"] }
+    }
+
+    func testTheProcessPageGroupsWhatEachTerminalAppStartedWithItsRunTime() async throws {
+        try runProcesses()
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
+        XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
+    }
+
+    func testASearchOfTheProcessPageReadsTheProcessesOnlyWhenThePageOpens() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+
+        for text in ["res", "mak"] {
+            sheet.search(text)
+            try await wait("the answer to \(text)") { !sheet.list.isWaiting }
+        }
+
+        XCTAssertEqual(sheet.list.shown.map(\.run), ["pid.5151"])
+        XCTAssertEqual(lines("ps").filter { $0.hasPrefix("-A") }.count, 1)
+    }
+
+    func testARowIsTitledByItsFolderAndItsBranchAndIsFoundByItsCommand() async throws {
+        try runProcesses()
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "build · feature"])
+        XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
+    }
+
+    func testARowWhoseTerminalWroteNothingForAMinuteSaysHowLongItIsQuiet() async throws {
+        try runProcesses(quiet: ["ttys001"])
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.map(\.subtitle), ["claude · quiet 12m", "make · running 42s", "node · running 3d 4h"])
+    }
+
+    func testARowQuietForMoreThanAnHourSaysItInHoursAndMinutes() async throws {
+        try runProcesses(quiet: ["ttys001"], quietFor: 5400)
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.first?.subtitle, "claude · quiet 1h 30m")
+    }
+
+    func testALongNameIsCutBetweenWholeLetters() async throws {
+        try runProcesses(repositories: false, place: "a" + String(repeating: "é", count: 30))
+        let rows = try await processRows(in: try sheet())
+
+        let title = try XCTUnwrap(rows.first?.title)
+        XCTAssertFalse(title.contains("\u{FFFD}"), title)
+        XCTAssertTrue(title.hasPrefix("aé"), title)
+        XCTAssertTrue(title.contains("…"), title)
+    }
+
+    func testAHoldOnAProcessEndsWhenItsTerminalStaysQuietForTenMinutes() async throws {
+        try runProcesses(quiet: ["ttys001"])
+        let sheet = try sheet()
+        _ = try await processRows(in: sheet)
+
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.4242" }))
+
+        try await wait("the toasts") { self.lines("toasts") == ["Caffeinate is on until claude ends", "Caffeinate is off. claude wrote nothing for 10 minutes."] }
+        try await wait("the end of caffeinate") { self.running().isEmpty }
+    }
+
+    func testARowOutsideARepositoryShowsItsFolderAlone() async throws {
+        try runProcesses(repositories: false)
+        let rows = try await processRows(in: try sheet())
+
+        XCTAssertEqual(rows.first?.title, "openspot")
+    }
+
+    func testARowWithNoFolderIsTitledByItsCommandWithItsStartAndItsEnd() async throws {
+        try runProcesses()
+        let rows = try await processRows(in: try sheet())
+
+        let detail = try XCTUnwrap(rows.last?.title)
+        XCTAssertTrue(detail.hasPrefix("node /very/lo"), detail)
+        XCTAssertTrue(detail.hasSuffix(".js --flag"), detail)
+        XCTAssertTrue(detail.contains("…"), detail)
+        XCTAssertLessThanOrEqual(detail.count, 30, detail)
+    }
+
+    func testAPickOfAProcessKeepsTheMacAwakeUntilItEnds() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        try await wait("the process row") { self.row("process", in: sheet) != nil }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
+
+        sheet.pick(try XCTUnwrap(sheet.list.all.first))
+
+        try await wait("caffeinate") { self.running().count == 1 }
+        XCTAssertEqual(flags(), ["-di -w 4242"])
+        try await wait("the toast") { self.lines("toasts").last == "Caffeinate is on until claude ends" }
+        try await wait("the card") { sheet.shownState.subtitle == "Until claude ends" }
+    }
+
+    func testAPickOfAProcessThatHasEndedKeepsCaffeinateOffAndSaysSo() async throws {
+        try runProcesses()
+        let sheet = try sheet()
+        try await wait("the process row") { self.row("process", in: sheet) != nil }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
+
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.5151" }))
+
+        try await wait("the toast") { self.lines("toasts").last == "That process has ended. Pick one that still runs." }
+        XCTAssertTrue(running().isEmpty)
     }
 
     func testTheCardOfALidHoldSaysTheLidCanClose() async throws {
@@ -238,7 +542,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
         try await wait("the end of the call") { sheet.calls.isEmpty }
         XCTAssertEqual(lidClosed(), "true")
-        XCTAssertTrue(lidRow(in: sheet)?.staysOnPick == true)
+        XCTAssertEqual(lidRow(in: sheet)?.after, .stay)
         XCTAssertTrue(running().isEmpty)
 
         try await pick("lid", in: sheet)

@@ -35,8 +35,10 @@ A value that comes from data, such as a file name, must not add a line. Print it
 
 `show` has 10 seconds to print its first block, or Openspot stops it. Other runs have no limit.
 
-A run fails when it prints `error=` or exits with a code other than 0. People see the `error` message, or else the last
-line your script wrote to stderr. When `show` prints nothing, the sheet says Nothing here yet.
+A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
+stderr. People see the `error` message, or else the last line your script wrote to stderr. When `show` prints nothing
+and writes nothing to stderr, the sheet says Nothing here yet. The Timeline keeps each failure with the whole run, under
+`spot:<id>` and `tag:failure`.
 
 A program your script starts reads the script's stdin. Close it with `</dev/null`, as in `curl "$url" </dev/null`.
 
@@ -48,8 +50,8 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | ------------ | ------------------------------------------------------------------------------------ |
 | `frame`      | The route of the page the frame is for, empty for the first sheet.                   |
 | `error`      | A failure, with its message. People see the message.                                 |
-| `title`      | The title of the card.                                                               |
-| `detail`     | The line under the card's title.                                                     |
+| `title`      | The title of the card, and of the open sheet's header while it shows this answer. |
+| `detail`     | The line under the card's title, and under the sheet's title.                       |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `value`      | The id of the block that the card and the menu bar show, when there's more than one. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |
@@ -67,7 +69,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | Kind      | Is                                     | Its own keys                                                         |
 | --------- | -------------------------------------- | -------------------------------------------------------------------- |
 | `item`    | A row of the list. A press runs `press`. | See [Items](#items).                                                |
-| `items`   | The list itself, in a frame with a layout. | none                                                             |
+| `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
 | `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |
@@ -78,16 +80,20 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `button`  | A verb people press. A press runs the button's id. | `scope`, `item` or `spot` in the ⌘K menu; `shortcut`, such as `cmd+r`; `confirm`, words that ask for a second press; in a peek, `action`, an `openspot` command, once for each one it runs in order. |
 | `field`   | A text people type.                    | `value`; `type`, `multiline`, `slider`, `search` or `hotkey`; `placeholder`; `required`; `readonly`; `min` and `max` of a slider, 0 and 100 by default; `recording`, while a `hotkey` records. |
 | `switch`  | On or off.                             | `value`, `true` or `false`; `type`, `tick` for a round tick.         |
-| `choice`  | A menu of the `option` blocks after it. | `value`, the chosen id; `type`, `list`, `swatches` or `multiple`; `color`, one colour of `swatches`. |
+| `choice`  | A menu of the `option` blocks after it. With none yet, it spins. | `value`, the chosen id; `type`, `list`, `swatches` or `multiple`; `color`, one colour of `swatches`. |
 | `option`  | One choice of a `choice`.              | `title`, its id by default; `icon`.                                  |
 | A view    | A block your SwiftUI file draws, named by the file, such as `week=`. | Any key; see [Draw your own view](../further/views.md). |
 
 A `field`, `switch` or `choice` runs its id with its new value as `value`. A text field sends as people type, and a
-slider as they drag. A `search` field searches the items. A switch or a choice closes the panel only with `close=true`.
+slider as they drag. A `search` field searches the items, and its `placeholder`, such as `Search or type minutes`,
+names what the sheet's field searches. A switch or a choice closes the panel only with `close=true`.
 
 A button is a row of the ⌘K menu when it has a `scope`, sits inside the `items` block, or is in a frame with no
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the
 footer.
+
+A button with `scope=spot` and `shortcut=cmd+n` makes a new item. While the search is empty, it is also the first row
+of the sheet's list, selected, so Return runs it.
 
 ## Keys of every block
 
@@ -109,19 +115,26 @@ footer.
 | `title`         | The first line of the row, the id by default.                             |
 | `detail`        | The line under the title.                                                 |
 | `icon`, `tone`  | The icon of the row, and a dot of its colour.                             |
+| `badge`         | An SF Symbol in the corner of the icon, such as the kind of the row.      |
 | `value`         | `true` shows a checkmark.                                                 |
 | `keywords`      | Words that find the row but don't show, split by commas.                  |
 | `place`         | Where the row sits in your spot, which the panel's search shows.          |
 | `pin`           | `top` or `bottom`: the edge the row stays at while the rest scroll.       |
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
+| `icon.<button>` | The icon of that button in the row's ⌘K menu, such as `icon.copy=doc.on.doc`. |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. |
+| `type`          | What the value is: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder` or `spot`. Without it, Openspot works it out from the value. |
+| `text.file`     | A file that holds the whole `text`, when the row shows only its start. Tab hands the whole text. |
+| `app`           | The bundle ID of the app the value came from. Tab hands it with the value. |
 | `close`         | `false` keeps the panel open after a press.                               |
 | `shake`         | `true` lets a shake be the key the row records.                           |
 | `open.title`    | The words of Return on this row.                                          |
 | `route`         | The page a press opens, with no run of `press`.                           |
 | `route.title`   | The title of that page, the row's title by default.                       |
 | `route.replace` | `true` replaces the sheet that shows.                                     |
+| `route.query`   | The text the field holds on that page, such as `on:2026-11-26 `.          |
+| `session`       | The id of a session in the timeline. A press opens it again, with no run of `press`, and keeps the panel open. |
 
 Any other key, such as `path=`, is the row's own, and comes back as `input.item.path=` when people press it.
 
@@ -156,7 +169,7 @@ lines, then your settings as `setting.<name>=` lines.
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
-| `PATH`            | The folder of the `openspot` command, then the `PATH` Openspot started with, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`. Your login shell's paths aren't on it. |
+| `PATH`            | The folder of the `openspot` command, then the `PATH` Openspot started with, then `/opt/homebrew/bin` and `/usr/local/bin`, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`. Your login shell's paths aren't on it. |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
 ## The shell helper
@@ -168,6 +181,7 @@ lines, then your settings as `setting.<name>=` lines.
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | `value <name>`                               | Prints each value of an input, such as `value item`, or of a line, such as `value setting.city`. |
 | `openspot_input`                             | Prints stdin as it came.                                                      |
+| `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as each field of a form comes. |
 | `esc <text>`                                 | Prints a text as one value, with `\n` and `\\`.                               |
 | `openspot_kv <key> <value>`                  | Prints one line, with its value escaped.                                      |
 | `openspot_item <id> <title> [detail] [icon]` | Prints a blank line, then one `item` block.                                   |

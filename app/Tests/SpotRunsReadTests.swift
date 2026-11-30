@@ -181,7 +181,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testEachScriptHasOneSheet() throws {
-        try script("cups", toml: "[on]\nevery = 30")
+        try script("cups", toml: "places = []\n[on]\nevery = 30")
         try script("tool", toml: "")
         try script("once")
 
@@ -208,13 +208,14 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAScriptThatLeavesTheFolderLosesItsSheetAndItsRead() async throws {
-        let url = try script(toml: "", "sleep 0.2\ntouch '\(path("went-on"))'")
+        let url = try script(toml: "", "sleep 3\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         sheet.show()
+        try await wait("the start of the script") { self.exists("pids") }
 
         try FileManager.default.removeItem(at: url)
         _ = try scanned()
-        try await pause(0.35)
+        try await allEnded()
 
         XCTAssertNil(runs.sheets["script"])
         XCTAssertFalse(exists("went-on"))
@@ -233,7 +234,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAPanelOpenAndASheetOpenWithinFiveSecondsRunOnce() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true\nsearch = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
 
         runs.panelOpened()
@@ -340,13 +341,14 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertEqual(sheet.panel?.parts.first?.title, "Go")
     }
 
-    func testASheetWithAFieldDropsWhatWasTypedWhenThePanelClosesAndReadsAgain() async throws {
+    func testASheetWithAFieldDropsWhatWasTypedWhenItClosesAndReadsAgain() async throws {
         try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=note\\nvalue=\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
         try await wait("the field") { sheet.panel != nil && !sheet.isShowing }
         sheet.set(try XCTUnwrap(sheet.panel?.parts.first), to: "typed")
+        sheet.close()
         runs.panelClosed()
         runs.panelOpened()
 
@@ -503,8 +505,8 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testOneSlowScriptDoesNotDelayAnother() async throws {
-        try script("slow", toml: "[on]\n\"panel.open\" = true\nsearch = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
-        try script("fast", toml: "[on]\n\"panel.open\" = true\nsearch = true", "printf 'item=f\\ntitle=F\\n'")
+        try script("slow", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
+        try script("fast", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=f\\ntitle=F\\n'")
         _ = try scanned()
 
         runs.panelOpened()

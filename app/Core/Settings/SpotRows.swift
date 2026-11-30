@@ -33,7 +33,7 @@ public struct SpotRows: Equatable, Sendable {
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, Self.valueIcon)
                 : SettingRow(
                     spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty ? nil : $0 }, kind: Self.kind(of: field),
-                    section: nil, icon: Self.valueIcon, options: field.options, default: field.defaultValue
+                    section: nil, icon: Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
@@ -43,11 +43,12 @@ public struct SpotRows: Equatable, Sendable {
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
         if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
+        if field.parameter.type == ValueType(.file, isList: true) { return .files }
         return field.parameter.type.kind == .bool ? .toggle : .field
     }
 
     private var places: [SpotPlace] {
-        SpotPlace.allCases.filter { $0 == .searchField ? isAttachmentSource : showsInMenuBar }
+        SpotPlace.chosen.filter { $0 == .searchField ? isAttachmentSource : showsInMenuBar }
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
@@ -55,6 +56,7 @@ public struct SpotRows: Equatable, Sendable {
         case .searchField: !config.hidesAttachment(of: spot)
         case .menuBar: config.arrangement.menuBar.contains(spot)
         case .window: isWindow(in: config)
+        case .grid, .search: false
         }
     }
 

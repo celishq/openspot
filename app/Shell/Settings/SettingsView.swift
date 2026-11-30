@@ -78,9 +78,7 @@ struct SettingsView: PageView {
                         PageSidebarRow(title: standing.title) {
                             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsSectionTile)
                         } trailing: {
-                            if standing.lacks {
-                                Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)
-                            }
+                            SettingsSpotMark(readiness: standing.readiness)
                         }
                         .tag(SettingsPage.spotOf(standing.id))
                     }
@@ -124,6 +122,7 @@ struct SettingsView: PageView {
             case .top(.access): accessPage
             case .top(.general): sectionPage(.general, rowsTitle: "Openspot") { needsYou }
             case .top(.look): lookPage
+            case .top(.search): searchPage
             case .account: accountPage
             case .top(let section): sectionPage(section)
             case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }

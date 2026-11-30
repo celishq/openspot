@@ -39,6 +39,22 @@ struct ReadSources: Sendable {
         return [Self.record([("url", url)] + (title.map { [("title", $0)] } ?? []) + [("app", browser.bundleID)])]
     }
 
+    func close(of bundleID: String, url: String?, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
+        let browser = try find(bundleID, in: browsers)
+        guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [Self.record([("closed", "false")])] }
+        let answer = await mac.run(browser.closing(url))
+        return [Self.record([("closed", answer?.first == "true" ? "true" : "false")])]
+    }
+
+    func open(_ url: String, in bundleID: String?, browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
+        if let bundleID {
+            let browser = try find(bundleID, in: browsers)
+            guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [] }
+        }
+        _ = await mac.run(Browser.opening(url, in: bundleID))
+        return []
+    }
+
     func tabs(of bundleID: String, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
         let browser = try find(bundleID, in: browsers)
         guard try await allows(browser.bundleID, named: name(of: browser), asks: asks),
@@ -54,7 +70,7 @@ struct ReadSources: Sendable {
 
     func selection(of bundleID: String, asks: Bool) async throws -> [TextBlock] {
         guard bundleID != Self.finder.bundleID else { return try await finder(asks: asks) }
-        guard mac.accessibility(asks: asks) == .allowed else { throw ReadRefusal(reader: "the selected text") }
+        guard mac.accessibility(asks: asks) == .allowed else { throw ReadRefusal(reader: "the selected text", access: .accessibility).error }
         guard let text = await mac.selectedText(of: bundleID).map(Self.cut), !text.allSatisfy(\.isWhitespace) else { return [] }
         return [Self.record([("text", text), ("app", bundleID)])]
     }
@@ -83,8 +99,8 @@ struct ReadSources: Sendable {
     private func allows(_ bundleID: String, named name: String, asks: Bool) async throws -> Bool {
         switch await mac.access(to: bundleID, asks: asks) {
         case .allowed: true
-        case .unknown: false
-        case .denied, .unasked: throw ReadRefusal(reader: name)
+        case .unknown, .unread: false
+        case .denied, .unasked: throw ReadRefusal(reader: name, access: .automation).error
         }
     }
 

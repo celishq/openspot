@@ -9,6 +9,7 @@ struct SpotItemsView: View {
     var keys: KeyRecording?
     let onRun: (SpotItem) -> Void
     var onPoint: (SpotItem) -> Void = { _ in }
+    var onHover: (SpotItem?) -> Void = { _ in }
     var selection: (() -> Int)?
     var onDragOut: ([SpotItem]) -> Void = { _ in }
     var failure: (String) -> String? = { _ in nil }
@@ -71,7 +72,7 @@ struct SpotItemsView: View {
     }
 
     private var emptyText: String {
-        if list.isWaiting { return "Searching" }
+        if list.isSearching { return "Searching" }
         if list.isLoading { return list.loadingWords ?? "Loading…" }
         if list.hasFailed { return "Could not load" }
         if list.search == .script && list.query.isEmpty { return "Type to search" }
@@ -115,7 +116,7 @@ struct SpotItemsView: View {
     }
 
     private var grid: some View {
-        SpotItemGrid(list: list, selection: selected, bottomInset: bottomInset, bottomFade: Self.bottomFade, onRun: onRun, onPoint: onPoint, onDragOut: onDragOut)
+        SpotItemGrid(list: list, selection: selected, bottomInset: bottomInset, bottomFade: Self.bottomFade, onRun: onRun, onPoint: onPoint, onHover: onHover, onDragOut: onDragOut)
     }
 
     private var lines: some View {
@@ -139,12 +140,12 @@ struct SpotItemsView: View {
                 .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }))
+        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {
         HStack(spacing: SpotTokens.wordsGap) {
-            SpotItemIcon(item: item, size: SpotTokens.listIconSize)
+            RowIcon(item: item)
                 .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
                 Text(item.title)
@@ -159,7 +160,9 @@ struct SpotItemsView: View {
                 }
             }
             Spacer(minLength: 0)
-            if let number = item.number {
+            if let key = list.number(of: item.run) {
+                RowHotkey(key: key, number: item.number, tone: item.tone)
+            } else if let number = item.number {
                 SpotRowNumber(number: number, tone: item.tone)
             }
             if let shortcut = item.shortcut {
@@ -181,6 +184,21 @@ struct SpotItemsView: View {
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [shakes, run = item.run] in shakes(run) }))
+    }
+}
+
+private struct RowHotkey: View {
+    let key: Int
+    let number: NumberReading?
+    let tone: MetricValue.Tone?
+    @Environment(\.spotViewPlace) private var place
+
+    var body: some View {
+        if place.showsHotkeys {
+            SpotKeyLabel(text: "cmd+\(key)", isRecording: false)
+        } else if let number {
+            SpotRowNumber(number: number, tone: tone)
+        }
     }
 }
 
@@ -255,6 +273,20 @@ private struct ItemsFollow: ViewModifier {
         content.onChange(of: selection()) { _, index in
             guard items.indices.contains(index) else { return }
             withAnimation(motion) { proxy.scrollTo(items[index].run) }
+        }
+    }
+}
+
+private struct RowIcon: View {
+    let item: SpotItem
+
+    var body: some View {
+        if let look = item.cardLook {
+            SpotAttachmentCard(look: look, badge: item.badge.map(Subject.Kind.Badge.symbol), scale: SpotTokens.listCardScale)
+                .scaleEffect(SpotTokens.listCardScale)
+                .frame(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
+        } else {
+            SpotItemIcon(item: item, size: SpotTokens.listIconSize)
         }
     }
 }

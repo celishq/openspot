@@ -2,17 +2,21 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
+        float(id, isHung: false)
+    }
+
+    func float(_ id: String, isHung: Bool) {
         guard let entry = cards.first(where: { $0.id == id }) else { return }
-        if runs.floating.contains(id), !host.isMouseDown {
+        if runs.floating.contains(id), isHung || !host.isMouseDown {
             land(id)
             return
         }
         if let sheet = sheets[id], sheet.awaitsAnswer, !runs.floating.contains(id) {
-            sheet.afterAnswer { [weak self] in self?.float(id) }
+            sheet.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
             return
         }
         runs.float(id)
-        host.float(entry, followsDrag: host.isMouseDown)
+        if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
     }
 
     func detachedPlace(of id: String) -> SheetPlace {
@@ -50,7 +54,8 @@ extension SpotsModel {
     }
 
     private func floatRows(of sheet: SpotRun, _ id: String) -> [KeyRow] {
-        let item = sheet.selectedItem
+        let selected = sheet.selectedItem
+        let item = sheet.targetItem
         let entry = card(id: id)
         let move = { (step: Int) -> @MainActor (ActionKey) -> Bool? in
             { _ in
@@ -66,7 +71,7 @@ extension SpotsModel {
             },
             .any { [self] key in
                 guard let entry, let action = sheet.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: (entry, item), in: detachedPlace(of: id))
+                run(action, on: Target(entry: entry, item: item), in: detachedPlace(of: id))
                 return true
             },
             KeyRow("escape") { [self] _ in
@@ -76,8 +81,8 @@ extension SpotsModel {
             KeyRow("up", act: move(-1)),
             KeyRow("down", act: move(1)),
             KeyRow("return") { [self] _ in
-                guard let item, let entry else { return false }
-                pick(item, of: entry, in: detachedPlace(of: id))
+                guard let selected, let entry else { return false }
+                pick(selected, of: entry, in: detachedPlace(of: id))
                 return true
             },
         ]

@@ -5,8 +5,15 @@ import SwiftUI
 final class SpotFloatPanel: NSPanel {
     private var model: SpotsModel?
     private var id = ""
+    var item: NSRect?
 
     override var canBecomeKey: Bool { true }
+
+    override func resignKey() {
+        super.resignKey()
+        guard let item, isVisible, !item.contains(NSEvent.mouseLocation) else { return }
+        model?.land(id)
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, let model, let key = event.actionKey, !textKeeps(key), model.handleFloatKey(key, in: id) { return }
@@ -15,7 +22,8 @@ final class SpotFloatPanel: NSPanel {
 
     func show(at pointer: NSPoint, isDragging: Bool) {
         let place = ScreenPlace(screens: ScreenPlace.Screen.all)
-        if let origin = place.origin(of: frame.size, under: pointer) { setFrameOrigin(origin) }
+        let origin = item.map { place.origin(ofDropdown: frame.size, under: $0) } ?? place.origin(of: frame.size, under: pointer)
+        if let origin { setFrameOrigin(origin) }
         if isDragging {
             orderFrontRegardless()
         } else {
@@ -33,7 +41,7 @@ final class SpotFloatPanel: NSPanel {
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
     }
 
-    static func make(model: SpotsModel, id: String) -> SpotFloatPanel {
+    static func make(model: SpotsModel, id: String, under item: NSRect?) -> SpotFloatPanel {
         let panel = SpotFloatPanel(
             contentRect: NSRect(x: 0, y: 0, width: SpotTokens.gridWidth, height: SpotTokens.cell),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -42,6 +50,7 @@ final class SpotFloatPanel: NSPanel {
         )
         panel.model = model
         panel.id = id
+        panel.item = item
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -50,7 +59,7 @@ final class SpotFloatPanel: NSPanel {
         panel.isReleasedWhenClosed = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let view = NSHostingView(rootView: SpotFloatView(model: model, id: id) { [weak panel] in panel?.fit($0) })
+        let view = NSHostingView(rootView: SpotFloatView(model: model, id: id, isHung: item != nil) { [weak panel] in panel?.fit($0) })
         view.sizingOptions = []
         panel.contentView = view
         return panel

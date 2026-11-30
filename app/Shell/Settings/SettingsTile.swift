@@ -38,10 +38,12 @@ struct SettingsTile: View {
         case .timer: "timer"
         case .attachment: "paperclip"
         case .read: "doc.text.magnifyingglass"
+        case .browser: "safari.fill"
         case .timeline: "clock.arrow.circlepath"
         case .network: "network"
         case .files: "folder.fill"
         case .account: "key.fill"
+        case .agent: "terminal.fill"
         }
     }
 

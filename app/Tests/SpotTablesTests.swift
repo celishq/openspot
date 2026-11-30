@@ -36,7 +36,8 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, inputs.<name> or outputs.<name>.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
         XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), "Probe cannot load: spot.toml: [settings] look has an unknown key: titel. Use default, description, icon, options, title, type.")
     }
 
@@ -131,8 +132,8 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() async throws {
-        for name in ["spots", "examples"] {
-            for spot in try SpotsFolder(url: RepoDoc.repo.appendingPathComponent(name)).scan().scripts {
+        for name in Repo.spotFolders {
+            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts {
                 guard let sampled = spot.sampled else { continue }
                 let frame = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: sampled, ScriptEntry.show.name, limit: 60)
                 XCTAssertEqual(unknownKeys(in: frame), [], spot.id)
@@ -144,5 +145,11 @@ final class SpotTablesTests: XCTestCase {
         let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
 
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
+    }
+
+    func testTheAgentUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['agent']")
+
+        XCTAssertEqual(faults, ["Mine has agent in its uses, which only a spot of Openspot takes. Remove it"])
     }
 }

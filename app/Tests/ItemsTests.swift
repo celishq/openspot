@@ -163,12 +163,19 @@ final class ItemsTests: PanelCase {
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part find has an unknown key: filter"])
     }
 
+    func testAnItemRowTakesTheSymbolOfItsBadge() async throws {
+        try await open("item=visit\ntitle=Notes\nicon=note.text\nbadge=arrow.uturn.backward\n\nitem=plain\ntitle=Plain\n")
+
+        XCTAssertEqual(try item("visit").badge, "arrow.uturn.backward")
+        XCTAssertNil(try item("plain").badge)
+    }
+
     func testAnItemRowTakesItsKeysAndItsPressSendsPress() async throws {
         try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ntone=good\nopen.title=Show\nclose=false\nhides=reveal\n")
         let entry = try XCTUnwrap(model.openEntry)
         let star = try item("star")
 
-        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], tone: .good, openTitle: "Show", staysOnPick: true))
+        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], tone: .good, openTitle: "Show", after: .stay))
         model.pick(star, of: entry)
 
         try await wait("the pick") { self.calls.contains("press star") }
@@ -232,10 +239,10 @@ final class ItemsTests: PanelCase {
         let actions = entry.spot.frameActions
 
         let sheet = try XCTUnwrap(model.runs.sheets["items"])
-        model.run(try XCTUnwrap(actions.first { $0.id == "star" }), on: (entry, try item("a")))
+        model.run(try XCTUnwrap(actions.first { $0.id == "star" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
         try await wait("the end of the star") { self.calls.contains("star a") && sheet.calls.isEmpty }
         XCTAssertEqual(host.dismissals, 0)
-        model.run(try XCTUnwrap(actions.first { $0.id == "delete" }), on: (entry, try item("a")))
+        model.run(try XCTUnwrap(actions.first { $0.id == "delete" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
 
         try await wait("the close after the delete") { self.calls.contains("delete a") && self.host.dismissals > 0 }
         XCTAssertEqual(host.dismissals, 1)

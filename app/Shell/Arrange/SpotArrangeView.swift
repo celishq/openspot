@@ -7,19 +7,14 @@ struct SpotArrangeView: View {
     let model: SpotsModel
     let size: CGSize
     let panelOrigin: CGPoint
-    var drawsCover = true
+    var desktop: DesktopPicture?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if drawsCover {
-                SpotBackdropBlur(radius: SpotTokens.backdrop.blur)
-                    .allowsHitTesting(false)
-            }
-            SpotTheme.arrangeCover
-                .contentShape(Rectangle())
+            SpotArrangeCover(desktop: desktop)
             if let layout = model.shelf.layout {
-                SpotShelf(model: model, layout: layout)
-                    .frame(width: size.width, height: layout.band.upperBound - layout.band.lowerBound)
+                SpotShelf(model: model, layout: layout, width: size.width)
+                    .frame(width: size.width, height: layout.room)
                     .offset(y: layout.band.lowerBound)
             }
             if let panel = model.shelf.layout?.panel {

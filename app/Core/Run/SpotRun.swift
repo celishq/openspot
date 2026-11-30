@@ -16,8 +16,9 @@ public final class SpotRun {
         case move(FlowMove)
         case refused(String?)
         case done
-        case attachment(AttachmentValue)
-        case attachmentFailed(String)
+        case form(ItemForm)
+        case attachment(Subject)
+        case attachmentFailed(Failure)
     }
 
     public enum ShowNeed: Sendable {
@@ -143,6 +144,10 @@ public final class SpotRun {
         access(keyPath: \.selection)
         return rows.selectedItem
     }
+
+    public var targetItem: SpotItem? {
+        selectedItem.flatMap { $0.isNewRow ? nil : $0 }
+    }
     @ObservationIgnored private var parts: SheetParts?
     public internal(set) var panel: SheetParts? {
         get {
@@ -232,11 +237,14 @@ public final class SpotRun {
     @ObservationIgnored var actCalls: [ScriptCall] = []
     @ObservationIgnored var isHeld = false
     @ObservationIgnored var heldRoute: String?
+    @ObservationIgnored var heldFor: String?
+    @ObservationIgnored var subject: Subject?
+    var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.detail != oldValue.first?.detail { settle() } }
     }
     @ObservationIgnored public var onReport: (Report) -> Void = { _ in }
-    @ObservationIgnored public var partsArrival: (() -> Void) -> Void = { $0() }
+    @ObservationIgnored public var partsArrival: (_ movesLayout: Bool, _ bring: () -> Void) -> Void = { $1() }
     @ObservationIgnored let runs: SpotRuns
     @ObservationIgnored let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
@@ -245,9 +253,11 @@ public final class SpotRun {
         didSet { settle() }
     }
     @ObservationIgnored var lastAnswer: Frame?
+    @ObservationIgnored var isParked = false
     @ObservationIgnored var shownFrame: String?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false
+    @ObservationIgnored var isShowCut = false
     @ObservationIgnored var hasAsked = false
     @ObservationIgnored var waiter: (() -> Void)?
     @ObservationIgnored var selecting: String?
@@ -273,7 +283,7 @@ public final class SpotRun {
         self.runs = runs
         self.prepare = prepare
         link = Self.link(for: spot, runs: runs)
-        rows = ItemList(recent: recent)
+        rows = ItemList(recent: recent, search: Self.search(of: nil, in: spot))
         keptState = spot.headerState
         reading = MetricReading(label: spot.name, headerSymbol: spot.headerSymbol)
         isOn = spot.headerState.active == true

@@ -10,7 +10,7 @@ final class StoreSpotTests: BuiltInCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("examples/clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("store/clock.spot/clock.sh"), toml: "title = 'Clock'")
     }
 
     func testItsCardOpensTheStoreWindowOfTheApp() async throws {
@@ -45,5 +45,18 @@ final class StoreSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["store search pomodoro"])
+    }
+
+    func testAHandedSpotFolderOpensItsReviewInTheStore() async throws {
+        let spot = try store
+        let folder = root.appendingPathComponent("given/clock.spot")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertTrue(spot.offers(Subject(files: FileKinds([folder.path], kinds: [folder.path: .folder]))))
+        XCTAssertFalse(spot.offers(Subject(files: FileKinds(["/a/shot.png"]))))
+
+        try await spot.perform("review", input: "input.file=\(folder.path)\n", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["store file \(folder.path)"])
     }
 }

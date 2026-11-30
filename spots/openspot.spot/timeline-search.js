@@ -32,11 +32,11 @@ export default {
     const sheet = openspot.call(["spot", "run", "openspot/timeline", "sheet.text", `value=${text}`, "limit=3"])
     if (sheet.code !== 0) return []
     return entries(sheet.stdout)
-      .filter((row) => row.item && row.item !== "empty")
+      .filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-"))
       .map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` }))
   },
   press(input) {
-    if (input["item.kind"] === "file") {
+    if (input["item.file"] && !input["item.text"]) {
       openspot.call(["clipboard", "copy", input["item.file"]])
     } else {
       openspot.call(["clipboard", "copy"], openspot.call(["timeline", "get", input.item]).stdout)

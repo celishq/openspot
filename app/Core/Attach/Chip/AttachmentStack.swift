@@ -17,6 +17,8 @@ public struct AttachmentStack: Equatable, Sendable {
     private(set) var spreads = false
     var isMoving = false
     private var front: FrontApp?
+    private var lead: String?
+    private var sourceOrder: [String] = []
 
     public init(fit: Int = SpotTokens.attachmentFit) {
         self.fit = fit
@@ -30,28 +32,30 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, unread: [(source: String, look: AttachmentChip.Look?)]) {
+    mutating func open(over front: FrontApp?, sources: [(source: String, look: AttachmentChip.Look?, picks: Bool)]) {
         self.front = front
+        sourceOrder = sources.map(\.source)
         selected = nil
+        lead = nil
         spreads = false
         isMoving = false
-        chips = unread.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
+        chips = sources.filter(\.picks).map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
         settle()
-        layout = AttachmentLayout(chips: chips, after: AttachmentLayout(), selection: nil, spreads: false, fit: fit)
+        place()
     }
 
-    mutating func fill(_ source: String, with value: AttachmentValue, look own: AttachmentChip.Look?) {
+    mutating func fill(_ source: String, with value: Subject, look own: AttachmentChip.Look?) {
         let held = chips.first { $0.source == source }
         let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
         let chip = AttachmentChip(source: source, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { chips.append(chip) }
+        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { insert(chip) }
         settle()
     }
 
-    mutating func fail(_ source: String, _ text: String, look own: AttachmentChip.Look?) {
-        guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(text)) }
-        chips.append(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(text)))
+    mutating func fail(_ source: String, _ failure: Failure, look own: AttachmentChip.Look?) {
+        guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(failure)) }
+        insert(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
         settle()
     }
 
@@ -62,25 +66,32 @@ public struct AttachmentStack: Equatable, Sendable {
 
     mutating func remove(_ source: String) {
         chips.removeAll { $0.source == source }
-        if selected == source { selected = chips.first?.source }
+        settle()
     }
 
-    mutating func turn(by step: Int) {
+    @discardableResult
+    mutating func turn(by step: Int) -> Bool {
         let order = chips.map(\.source)
-        guard !order.isEmpty else { return }
-        guard let selected, let index = order.firstIndex(of: selected) else {
-            self.selected = order[step < 0 ? order.count - 1 : 0]
-            return
+        guard !order.isEmpty else { return false }
+        if let selected, let index = order.firstIndex(of: selected) {
+            self.selected = order[(index + step % order.count + order.count) % order.count]
+        } else {
+            let front = (step < 0 ? layout.places.last : layout.places.first)?.chip.source
+            self.selected = front.flatMap { order.contains($0) ? $0 : nil } ?? order[0]
         }
-        self.selected = order[(index + step % order.count + order.count) % order.count]
+        let start = lead
+        reveal(forward: step > 0)
+        return lead != start
     }
 
     mutating func select(_ source: String) {
         guard chips.contains(where: { $0.source == source }) else { return }
         selected = source
+        reveal(forward: false)
     }
 
     mutating func leave() {
+        lead = selected ?? lead
         selected = nil
         spreads = false
     }
@@ -90,22 +101,37 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     mutating func fold() {
+        lead = selected ?? lead
         spreads = false
     }
 
     mutating func place() {
-        layout = AttachmentLayout(chips: chips, after: layout, selection: selected, spreads: spreads, fit: fit)
+        layout = AttachmentLayout(chips: chips, selection: selected, lead: lead, spreads: spreads, fit: fit)
     }
 
-    private func look(of app: String?, value: AttachmentValue?, own: AttachmentChip.Look?) -> AttachmentChip.Look {
+    private func look(of app: String?, value: Subject?, own: AttachmentChip.Look?) -> AttachmentChip.Look {
         if let icon = value?.icon { return AttachmentChip.Look(icon) }
         if let own, !own.isSymbol { return own }
         if app != nil, app == front?.bundleID, let path = front?.path { return .file(FileIcon(path: path)) }
         return own ?? .symbol(value?.kind.symbol ?? AttachmentChip.loadingSymbol)
     }
 
+    private mutating func insert(_ chip: AttachmentChip) {
+        let place = sourceOrder.firstIndex(of: chip.source) ?? sourceOrder.count
+        let index = chips.firstIndex { (sourceOrder.firstIndex(of: $0.source) ?? sourceOrder.count) > place } ?? chips.endIndex
+        chips.insert(chip, at: index)
+    }
+
+    private mutating func reveal(forward: Bool) {
+        guard let selected, let index = chips.firstIndex(where: { $0.source == selected }) else { return }
+        let start = lead.flatMap { lead in chips.firstIndex { $0.source == lead } } ?? 0
+        guard (index - start + chips.count) % chips.count >= fit else { return }
+        lead = forward ? chips[(index - fit + 1 + chips.count) % chips.count].source : selected
+    }
+
     private mutating func settle() {
         if chips.count > Self.limit { chips = Array(chips.prefix(Self.limit)) }
         if let selected, !chips.contains(where: { $0.source == selected }) { self.selected = chips.first?.source }
+        if let lead, !chips.contains(where: { $0.source == lead }) { self.lead = nil }
     }
 }

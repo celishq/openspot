@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "title", "icon", "detail", "keywords", "edits", "starts", "views", "source", "uses", "pages", "answers", "stay"
+        "title", "icon", "detail", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
     static let appKeys: Set<String> = ["edits", "starts"]
@@ -37,13 +37,16 @@ public struct Manifest: Equatable, Sendable {
     public let icon: String?
     public let detail: String?
     public let keywords: [String]
+    public let query: String?
     public let edits: String?
     public let starts: String?
     public let views: [String]
     public let source: [String]
     public let uses: [String]
     public let pages: [String]
+    public let places: [String]?
     public let answers: String?
+    public let state: String?
     public let settings: [Setting]
     public let actions: [Action]
     public let bindings: [Binding]
@@ -91,13 +94,16 @@ public struct Manifest: Equatable, Sendable {
         icon = text("icon")
         detail = text("detail")
         keywords = list("keywords").flatMap { $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty }
+        query = text("query")
         edits = text("edits")
         starts = text("starts")
         views = list("views")
         source = list("source")
         uses = list("uses").flatMap(Self.words)
         pages = list("pages")
+        places = script.written.contains("places") ? list("places") : nil
         answers = text("answers")
+        state = text("state")
         settings = script.settings
         actions = script.actions
         bindings = script.bindings

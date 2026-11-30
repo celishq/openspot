@@ -85,10 +85,12 @@ final class SheetStreamTests: XCTestCase {
 
     func testEndingTheStreamStopsTheScript() async throws {
         let marker = folder.appendingPathComponent("alive")
-        let url = try script("printf 'text=a\\n---\\n'\nsleep 0.3\ntouch '\(marker.path)'")
+        let pid = folder.appendingPathComponent("pid")
+        let url = try script("echo $$ > '\(pid.path)'\nprintf 'text=a\\n---\\n'\nsleep 3\ntouch '\(marker.path)'")
 
         for try await _ in ScriptProcess(url: url, limit: 60).start() { break }
-        try await Task.sleep(for: .seconds(0.5))
+        let script = try XCTUnwrap(Int32(try String(contentsOf: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        try await wait("the end of the script") { kill(script, 0) != 0 }
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
     }

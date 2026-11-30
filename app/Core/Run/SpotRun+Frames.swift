@@ -21,10 +21,14 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause }
+        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
+    }
+
+    func says(_ call: ScriptCall) -> Bool {
+        script.keepsState && (call.title != nil || call.detail != nil)
     }
 
     func callEnded(_ call: ScriptCall) {
@@ -52,7 +56,7 @@ extension SpotRun {
             changeReading { $0.markStale() }
             answerArrived()
             if reports { fail(error, tells: tells) }
-            if reports, spot.isAttachmentSource, let failure { onReport(.attachmentFailed(failure)) }
+            if reports, spot.isAttachmentSource, let failure { onReport(.attachmentFailed(Failure(failure, error: error))) }
         case .answer(let query):
             takeAnswers([], to: query)
         case .search(let query):
@@ -71,12 +75,16 @@ extension SpotRun {
     }
 
     func scriptEnded() {
-        answered = nil
+        if !isParked { answered = nil }
         list.stopLoading()
     }
 
-    static func search(of lines: Frame, in spot: Spot) -> ItemSearch {
-        spot.triggers.searchesSheet ? .script : lines.search
+    func shape(of lines: Frame) -> ListShape {
+        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys)
+    }
+
+    static func search(of lines: Frame?, in spot: Spot) -> ItemSearch {
+        spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
     func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) -> Bool {
@@ -84,9 +92,9 @@ extension SpotRun {
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {
+            if !spot.showsState { takeHeader(lines) }
             changeList {
-                $0.take(search: Self.search(of: lines, in: spot))
-                $0.take(perLine: lines.columns)
+                $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
             }
             Task { await prepare(firstScreen(of: lines.items), []) }
@@ -105,15 +113,18 @@ extension SpotRun {
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.now() }
-            if spot.showsState { takeState(lines) }
+            if route != nil, let form = ItemForm(output: lines) { return onReport(.form(form)) }
+            if spot.showsState { takeState(lines) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting
             selecting = nil
-            let search = Self.search(of: lines, in: spot)
+            let shape = shape(of: lines)
             let takeRows = {
                 self.changeList {
-                    $0.take(search: search)
-                    $0.take(perLine: lines.columns)
+                    $0.take(shape)
+                    $0.take(prompt: lines.searchPrompt)
+                    $0.take(new: self.spot.newAction)
+                    if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
                     if let kept { $0.select(run: kept) }
                 }
@@ -133,9 +144,9 @@ extension SpotRun {
         case .search(let query):
             await prepare(firstScreen(of: lines.items), [])
             guard query == list.query else { return }
+            if !spot.showsState { takeHeader(lines) }
             changeList {
-                $0.take(search: Self.search(of: lines, in: spot))
-                $0.take(perLine: lines.columns)
+                $0.take(shape(of: lines))
                 $0.answer(lines.items, to: query)
             }
         }
@@ -175,6 +186,13 @@ extension SpotRun {
         await takeAnswer(lines, frame: frame, to: .show(generation: nil, reports: false, query: list.query), keeping: act?.keeping ?? editing, answers: false)
         if !spot.showsState { state = keepingLevel(state.taking(lines)) }
         return true
+    }
+
+    private func takeHeader(_ lines: Frame) {
+        guard route == nil else { return }
+        let title = lines.root?.value(RootKey.title)
+        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail)) }
+        if header != answerHeader { answerHeader = header }
     }
 
     func takeEffects(frame: String) {
@@ -239,33 +257,19 @@ extension SpotRun {
             panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
         } else if let current = panel?.generation, panel?.holdsParts == true {
             rows()
-            guard panel?.take(lines, answering: generation ?? current, keeping: keeping) == true else { return }
+            var took = false
+            let bring = { took = self.panel?.take(lines, answering: generation ?? current, keeping: keeping) == true }
+            if lines.tree.style.animatesLayout, panel?.tree.order != lines.tree.order { partsArrival(true, bring) } else { bring() }
+            guard took else { return }
             partsAnswers += 1
             onReport(.parts)
         } else {
-            partsArrival {
+            partsArrival(false) {
                 panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
                 rows()
             }
             partsAnswers += 1
             onReport(.parts)
         }
-    }
-
-    func fail(_ error: Error, tells: Bool = true, item: String? = nil) {
-        let said = switch error as? SpotError {
-        case .failed(_, let message) where !message.isEmpty, .failedWithFix(_, let message, _) where !message.isEmpty: message
-        case .timedOut: "\(spot.name) took too long, so Openspot stopped it."
-        case .tooLarge: "\(spot.name) printed more than 32 MB in one frame, so Openspot stopped it."
-        case let error?: "\(spot.name) failed. \(error.reason)"
-        case nil: "\(spot.name) failed. \(error.localizedDescription)"
-        }
-        let text = fieldValues.hiding(said)
-        failure = text
-        if failedItem != item { failedItem = item }
-        runs.usage.failed(spot, fault: text, at: runs.now())
-        guard tells else { return Self.appLog.info("\(text, privacy: .public)") }
-        if case .failedWithFix(_, _, let fix) = error as? SpotError { return onReport(.toast(.failure(text, fix: .url(fix)))) }
-        onReport(.toast(.failure(text)))
     }
 }

@@ -6,7 +6,7 @@ extension SettingsView {
         group(rows.id) {
             HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
                 ForEach(rows.rows) { row in
-                    if let place = SpotPlace(rawValue: row.key) { placeTile(row, place, of: standing) }
+                    if let place = SpotPlace.chosen.first(where: { $0.key == row.key }) { placeTile(row, place, of: standing) }
                 }
                 Spacer(minLength: 0)
             }

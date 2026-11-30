@@ -114,6 +114,16 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
+    func testHasTellsAFieldSentEmptyFromAFieldNotSent() async throws {
+        for shell in ["/bin/sh", "/bin/dash"] {
+            let url = try script("for name in title url item none; do if openspot_has $name; then printf y; else printf n; fi; done", shell: shell)
+
+            let output = try await ScriptProcess.output(url: url, input: "input.url=example.com\ninput.title=\nitem=a\n", limit: 60)
+
+            XCTAssertEqual(output, "yyyn", shell)
+        }
+    }
+
     func testServeKeepsOneProcessForEachCallWhenTheSpotTomlSaysStayTrue() async throws {
         let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", toml: "title = 'Stays'\nstay = true")
 
@@ -582,14 +592,14 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(output, "sleep=0.3|code=0")
     }
 
-    func testEachSpotRunsWithAUTF8LocaleAndTheCommonPaths() async throws {
+    func testEachSpotRunsWithAUTF8LocaleAndTheSystemPaths() async throws {
         let url = try script("printf '%s|%s|' \"$LC_ALL\" \"$PATH\"\nprintf 'ÅÄö' | /usr/bin/tr '[:upper:]' '[:lower:]'")
 
         let output = try await ScriptProcess.output(url: url, limit: 10, base: ["HOME": folder.path, "PATH": "/usr/bin:/mine", "LC_ALL": "C", "OPENSPOT_SH": try XCTUnwrap(ProcessInfo.processInfo.environment["OPENSPOT_SH"])])
 
         let parts = output.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         XCTAssertEqual(parts.first, "en_US.UTF-8")
-        XCTAssertEqual(parts.dropFirst().first?.split(separator: ":").dropFirst().map(String.init), ["/usr/bin", "/mine", "/opt/homebrew/bin", "/usr/local/bin", "/bin", "/usr/sbin", "/sbin"])
+        XCTAssertEqual(parts.dropFirst().first?.split(separator: ":").dropFirst().map(String.init), ["/usr/bin", "/mine", "/bin", "/usr/sbin", "/sbin"])
         XCTAssertEqual(parts.last, "åäö")
     }
 

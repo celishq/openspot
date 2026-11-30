@@ -92,6 +92,11 @@ public struct SpotState: Equatable, Sendable {
         return face.changedParts(from: other.face)
     }
 
+    public struct Header: Equatable, Sendable {
+        public let title: String
+        public let detail: String?
+    }
+
     public func showing(title: String?, detail: String?) -> SpotState {
         var next = self
         next.title = title ?? self.title

@@ -3,6 +3,7 @@ import Foundation
 public struct SpotFile: Equatable, Sendable {
     public static let inlineExtension = "js"
     static let editsSpots = "spots"
+    static let draft = "draft"
 
     public let id: String
     public let spots: [Spot]
@@ -33,7 +34,7 @@ public struct SpotFile: Equatable, Sendable {
         if let action = manifest.actions.first(where: { !isApp && $0.appKey != nil }) {
             throw SpotError.fault("\(name) has an unknown key in \(action.section): \(action.appKey ?? "")")
         }
-        let icon = Icon(text: manifest.icon).map { Self.placed($0, beside: url) }
+        let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let uses = try SpotUse.set(manifest.uses, of: name)
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
@@ -51,7 +52,8 @@ public struct SpotFile: Equatable, Sendable {
         guard order == nil || manifest.triggers.search != nil else {
             throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
         }
-        let triggers = manifest.triggers.answering(order)
+        let places = Set((manifest.places ?? [SpotPlace.grid.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
+        let triggers = manifest.triggers.answering(order, places: places)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
@@ -77,7 +79,11 @@ public struct SpotFile: Equatable, Sendable {
         guard manifest.starts == nil || starts != nil else {
             throw SpotError.fault("\(name) has an unknown starts: \(manifest.starts ?? ""). Use starts = \"first-launch\".")
         }
-        let isFound = (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || triggers.lists)
+        guard manifest.state == nil || manifest.state == Self.draft else {
+            throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
+        }
+        let isDraft = manifest.state == Self.draft
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,
@@ -85,13 +91,13 @@ public struct SpotFile: Equatable, Sendable {
             kind: .list,
             icon: icon,
             subtitle: manifest.detail,
-            triggers: triggers,
+            triggers: isDraft ? Manifest.Triggers() : triggers,
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
-            isOnGrid: isFound && commands.isEmpty && triggers.every == nil,
-            commands: commands,
-            offeredActions: offeredActions,
+            isOnGrid: isFound && places.contains(.grid),
+            commands: isDraft ? [] : commands,
+            offeredActions: isDraft ? [] : offeredActions,
             settings: manifest.settings,
             views: Dictionary(manifest.views.map { (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent, Self.path($0, beside: url)) }) { first, _ in first },
             viewDates: Dictionary(manifest.views.map { Self.path($0, beside: url) }.compactMap { view in Self.viewDate(of: view, script: url).map { (view, $0) } }) { first, _ in first },
@@ -103,10 +109,21 @@ public struct SpotFile: Equatable, Sendable {
             editsSpots: manifest.edits == Self.editsSpots,
             starts: starts
         )
-        command.actions = manifest.actions
-        command.bindings = manifest.bindings
+        command.actions = isDraft ? [] : manifest.actions
+        command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
+        command.query = manifest.query
+        command.isDraft = isDraft
+        command.places = places
+        command.manifestNotes = Self.manifestNotes(of: manifest)
         self.init(id: id, spots: [command])
+    }
+
+    private static func manifestNotes(of manifest: Manifest) -> [String] {
+        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }.joined(separator: " and ")
+        return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.key == word } }.map {
+            "places takes \(authored), so Openspot leaves out \"\($0)\". The person chooses it in Settings."
+        }
     }
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
@@ -127,15 +144,7 @@ public struct SpotFile: Equatable, Sendable {
         return try? FileManager.default.attributesOfItem(atPath: view)[.modificationDate] as? Date
     }
 
-    private static func placed(_ icon: Icon, beside url: URL) -> Icon {
-        switch icon {
-        case .file(let path): .file(Self.path(path, beside: url))
-        case .image(let path): .image(Self.path(path, beside: url))
-        case .symbol, .glyph, .color: icon
-        }
-    }
-
-    private static func path(_ text: String, beside url: URL) -> String {
+    static func path(_ text: String, beside url: URL) -> String {
         text.hasPrefix("/") || WebPictures.isWeb(text) ? text : url.deletingLastPathComponent().appendingPathComponent(text).path
     }
 

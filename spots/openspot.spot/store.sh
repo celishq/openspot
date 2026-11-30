@@ -6,6 +6,9 @@ case "$1" in
   open)
     exec openspot store open
     ;;
+  review)
+    exec openspot store open --file "$(value input.file)"
+    ;;
   search)
     text=$(value text | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
     [ -z "$text" ] || openspot_item "$text" "Look in the Store for “${text}”" '' bag

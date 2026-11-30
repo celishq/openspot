@@ -29,8 +29,12 @@ public struct SpotFacts: Equatable, Sendable {
     public let triggers: Manifest.Triggers
     public internal(set) var bindings: [Manifest.Binding] = []
     public internal(set) var events: [Manifest.Event] = []
+    public internal(set) var query: String?
     public let settings: [Manifest.Setting]
     public internal(set) var isBuiltIn = false
+    public internal(set) var isDraft = false
+    public internal(set) var manifestNotes: [String] = []
+    public internal(set) var places: Set<SpotPlace> = [.grid]
     public let keywords: [String]
     public let sample: URL?
     public let editsSpots: Bool

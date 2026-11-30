@@ -31,15 +31,17 @@ struct ClipboardCalls {
         CommandAnswer.work { [mac] in
             if let limit, let runs, await !runs.isCopy(within: limit) { return "" }
             guard let mac else { return "" }
+            let app = await runs?.copyApp()
+            let source = [app.map { TextBlock.Field(key: "app", value: $0.bundleID) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
             switch ClipboardContents(of: mac) {
             case .none:
                 return ""
             case .files(let urls):
-                return TextBlock(fields: AttachmentValue.Kind.file.fields(urls.map(\.path))).text
+                return TextBlock(fields: Subject.Kind.file.fields(urls.map(\.path)) + source).text
             case .text:
                 let text = autoreleasepool { mac.text() }
                 guard text.utf8.count <= Timeline.entryLimit, text.contains(where: { !$0.isWhitespace }) else { return "" }
-                let value = TextBlock(fields: Clipboard.link(in: text).map { AttachmentValue.Kind.url.fields([$0]) } ?? AttachmentValue.Kind.text.fields([text]))
+                let value = TextBlock(fields: (Clipboard.link(in: text).map { Subject.Kind.url.fields([$0]) } ?? Subject.Kind.text.fields([text])) + source)
                 let peek = text.count > HexColor.cssLimit ? [] : HexColor(css: text)?.peek ?? []
                 return ([value] + peek).map(\.text).joined(separator: "\n")
             case .image(let kind):
@@ -52,7 +54,7 @@ struct ClipboardCalls {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let file = folder.appendingPathComponent("Copied image \(mac.count()) \(UUID().uuidString.prefix(8)).\(kind)")
                 try data.write(to: file, options: .atomic)
-                return TextBlock(fields: AttachmentValue.Kind.file.fields([file.path]) + [.init(key: "title", value: "Copied image")]).text
+                return TextBlock(fields: Subject.Kind.file.fields([file.path]) + [.init(key: "title", value: "Copied image")] + source).text
             }
         }
     }

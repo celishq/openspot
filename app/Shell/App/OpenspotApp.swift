@@ -1,6 +1,7 @@
 import AppKit
 import OpenspotCore
 import os
+import SwiftUI
 
 @main
 @MainActor
@@ -12,6 +13,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         let launch = LaunchSettings(arguments: Array(CommandLine.arguments.dropFirst()))
         #endif
         launch.apply(keepsCallData: true)
+        SearchPath.addInstalls()
         let environment = ProcessInfo.processInfo.environment
         if let call = CommandLineCall(arguments: launch.words, spot: environment[CallWords.spotVariable]) {
             SpotCommandLine.run(call, words: launch.words)
@@ -35,18 +37,19 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private(set) lazy var model = SpotsModel(host: self)
     private(set) var panel: SpotsPanel?
     let frame = NextFrame()
+    var lastChange = Transaction()
     private(set) var toast: ToastPanel?
-    private(set) var previous = PreviousApp<NSRunningApplication>()
     private(set) lazy var keys = GlobalKeys(
         model: model, toggle: { [weak self] in self?.togglePanel() },
-        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings)) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
+        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
     )
     private(set) lazy var windows = DetachedWindows(model: model)
-    private var menuBar: SpotMenuBar?
+    private(set) var menuBar: SpotMenuBar?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS
     private var motionProbe: SpotMotionProbe?
+    private var memoryProbe: SpotMemoryProbe?
     #endif
     private var update: AppUpdate?
     private var spotsWatch: SpotsWatch?
@@ -54,6 +57,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
     private let mac = SpotMac()
+    private static let launchSettles: TimeInterval = 10
     private var isLaunched = false
     private var showsAtLaunch = false
     private var openedAtLaunch: [URL] = []
@@ -89,7 +93,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         panel = SpotsPanel.make(model: model)
         menuBar = SpotMenuBar(model: model, openspotItem: item)
         #if OPENSPOT_TOOLS
-        if let panel, let probe = SpotMotionProbe(model: model, panel: panel) {
+        if let probe = SpotMemoryProbe(model: model) {
+            memoryProbe = probe
+            probe.run()
+        } else if let panel, let probe = SpotMotionProbe(model: model, panel: panel) {
             motionProbe = probe
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { probe.run(show: panel.show) }
         }
@@ -126,12 +133,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         model.runs.launched()
         panel?.warm { [weak self] in
             guard let self else { return }
-            SpotSheetWarmth.draw()
             update?.start()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }
             if isFirstLaunch {
                 Task { await self.model.beginFirstLaunch() }
-            } else {
-                model.toast(ToastNote(words: model.entryKey.openHint))
             }
         }
         isLaunched = true
@@ -210,7 +215,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     @discardableResult
     func recordFront() -> NSRunningApplication? {
         let front = NSWorkspace.shared.frontmostApplication
-        previous.show(over: front, own: .current)
+        SpotFrontApp.show(over: front)
         return front
     }
 
@@ -225,7 +230,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func showPanelForDrag() {
         guard !model.isShown || model.isWarming else { return model.followDrag() }
-        previous.show(over: nil, own: .current)
+        SpotFrontApp.show(over: nil)
         panel?.place(over: nil)
         panel?.showForDrag()
     }
@@ -253,7 +258,8 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         let scale = panel?.backingScaleFactor ?? 2
         for look in looks {
             switch look {
-            case .picture(let path), .video(let path): Task { _ = await SpotPictureStore.shared.image(SpotPictureStore.Key(path: path, changed: nil)) }
+            case .picture(let path): Task { _ = await SpotPictureStore.shared.fitted(SpotPictureStore.Key(path: path, changed: nil)) }
+            case .video(let path): Task { _ = await SpotPictureStore.shared.image(SpotPictureStore.Key(path: path, changed: nil)) }
             case .file(let path): Task { _ = await SpotPeekThumbnails.shared.image(path, scale: scale) }
             default: break
             }
@@ -262,7 +268,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
         guard fileChooser == nil else { return }
-        let back = model.isShown && !model.isWarming ? previous.app : NSWorkspace.shared.frontmostApplication
+        let back = model.isShown && !model.isWarming ? SpotFrontApp.previous : NSWorkspace.shared.frontmostApplication
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
         let chooser = SpotFileChooser(spot: spot)

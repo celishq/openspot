@@ -10,6 +10,9 @@ extension SpotTokens {
     public static let peekGap: CGFloat = 12
     public static let peekWidth: CGFloat = 340
     public static let peekHeight: CGFloat = 380
+    public static let peekBackdropSide: CGFloat = 96
+    public static let peekBackdropBlur: CGFloat = 6
+    public static let peekBackdropStrength = 0.55
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
@@ -33,17 +36,18 @@ extension SpotTokens {
     public static let toastMargin: CGFloat = 16
     public static let toastMaxWidth: CGFloat = 560
     public static let toastGlyphGap: CGFloat = 8
-    public static let toastMarkSide: CGFloat = 16
+    public static let toastIconInset: CGFloat = 9
+    public static let toastSymbolScale: CGFloat = 0.6
     public static let toastPaddingY: CGFloat = 10
     public static let toastKeySpace: CGFloat = 2
 
     public static let attachmentCard: CGFloat = 28
-    public static var attachmentCardRadius: CGFloat { min(attachmentCard * 0.25 * cardRadius / builtIn.radius.card, attachmentCard / 2) }
+    public static var attachmentCardRadius: CGFloat { attachmentIconRadius + attachmentInset }
     public static let attachmentInset: CGFloat = 1.5
     public static var attachmentIcon: CGFloat { attachmentCard - 2 * attachmentInset }
-    public static var attachmentIconRadius: CGFloat { min(attachmentIcon * 0.224 * cardRadius / builtIn.radius.card, attachmentIcon / 2) }
+    public static var attachmentIconRadius: CGFloat { attachmentIcon * IconBody.corner }
     public static var attachmentSymbol: CGFloat { attachmentIcon * 0.5 }
-    public static let attachmentBorder: CGFloat = 1
+    public static let attachmentBorder: CGFloat = 0.5
     public static var attachmentStep: CGFloat { attachmentCard * 0.25 }
     public static let attachmentShrink: CGFloat = 0.1
     public static let attachmentQuietIcon: CGFloat = 20
@@ -53,9 +57,10 @@ extension SpotTokens {
     public static let attachmentCardFade = 0.3
     public static var attachmentSpreadGap: CGFloat { attachmentCard * 0.42 }
     public static var attachmentPitch: CGFloat { attachmentCard + attachmentSpreadGap }
-    public static var attachmentBadge: CGFloat { (attachmentCard * attachmentCard / 6).squareRoot() }
-    public static var attachmentBadgeGlyph: CGFloat { attachmentBadge * 0.72 }
-    public static let attachmentBadgeNudge: CGFloat = 0.5
+    public static func badge(on tile: CGFloat) -> CGFloat { (tile * tile / 6).squareRoot() }
+    public static func badgeGlyph(on tile: CGFloat) -> CGFloat { badge(on: tile) * 0.72 }
+    public static let badgeNudge: CGFloat = 0.5
+    public static var listCardScale: CGFloat { listIconSize / attachmentCard }
     public static let attachmentNearShadowRadius: CGFloat = 2.5
     public static let attachmentNearShadowDrop: CGFloat = 2
     public static let attachmentFarShadowRadius: CGFloat = 7
@@ -64,6 +69,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
+    public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9
     public static var detailsFoot: CGFloat { padding + glyphInset }
@@ -71,20 +77,25 @@ extension SpotTokens {
     static let lineShare: CGFloat = 1.25
     static let glyphWidthShare: CGFloat = 0.55
 
-    public static var detailsWidth: CGFloat { gridWidth - 2 * (padding + glyphInset) }
+    public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
     public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
-    public static let detailsPictureGap: CGFloat = 8
+
+    static func lines(of text: String, size: Double, room: CGFloat) -> Int {
+        max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
+    }
 
     public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
         guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        let width = CGFloat(text.count) * CGFloat(layout.type.body) * glyphWidthShare
-        let room = detailsWidth - (besidePicture ? detailsPicture + detailsPictureGap : 0)
-        return min(detailsLineLimit, max(1, Int((width / room).rounded(.up))))
+        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - glyph - fieldTextGap))
     }
 
-    public static func detailsHeight(lines: Int) -> CGFloat {
-        let caption = CGFloat(layout.type.detail) * lineShare
+    public static func detailsCaptionLines(of text: String) -> Int {
+        lines(of: text, size: layout.type.detail, room: detailsWidth - glyph - fieldTextGap)
+    }
+
+    public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {
+        let caption = CGFloat(captionLines) * CGFloat(layout.type.detail) * lineShare
         let body = lines == 0 ? 0 : detailsLineGap + CGFloat(lines) * CGFloat(layout.type.body) * lineShare
         return (detailsTop + detailsFoot + caption + body).rounded(.up)
     }
@@ -148,6 +159,9 @@ extension SpotTokens {
     public static let keycapStatusGap: CGFloat = 8
     public static let keycapStatusInset: CGFloat = 16
     public static let keycapCorner: CGFloat = 8
+    public static let buttonKeyCorner: CGFloat = 5
+    public static let buttonKeyPaddingX: CGFloat = 6
+    public static let buttonKeyPaddingY: CGFloat = 2
     public static let keycapEdge: CGFloat = 2.5
     public static let keycapLitEdge: CGFloat = 2
     public static let keycapGlow: CGFloat = 2.5
@@ -155,7 +169,8 @@ extension SpotTokens {
     public static let menuMargin: CGFloat = 16
     public static let backdropLeastFade: CGFloat = 16
     public static var backdrop: Theme.Backdrop { layout.backdrop }
-    public static let backdropMaskScale: CGFloat = 0.5
+    public static let backdropMaskScale: CGFloat = 0.4
+    public static let backdropCoverScale: CGFloat = 0.25
     public static let backdropFadeSteps = 64
     public static let backdropMaskBytes = 16 * 1024 * 1024
     public static let backdropLeastBlur: CGFloat = 0.25
@@ -171,6 +186,11 @@ extension SpotTokens {
     public static let nodeBorder: CGFloat = 1
     public static let chipPaddingY: CGFloat = 5
     public static let choiceChevronGap: CGFloat = 4
+    public static let choiceCardScale: CGFloat = 0.64
+    public static var choiceCard: CGFloat { attachmentCard * choiceCardScale }
+    public static let choiceMenuIcon: CGFloat = 16
+    public static let menuRowIcon: CGFloat = 20
+    public static var choiceMenuPixels: Int { Int((choiceMenuIcon / IconBody.share * pictureScale).rounded(.up)) }
     public static let colorBarWidth: CGFloat = 4
     public static let colorBarGap: CGFloat = 8
 
@@ -258,6 +278,8 @@ extension SpotTokens {
     public static let settingsRecordCorner: CGFloat = 5
     public static let settingsKeyName: CGFloat = 150
     public static let settingsFieldWidth: CGFloat = 220
+    public static let settingsTableHeight: CGFloat = 120
+    public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
     public static let settingsLookHeight: CGFloat = 150
     public static let settingsLookSpots = 6

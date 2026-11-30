@@ -46,6 +46,7 @@ final class InlineScript: @unchecked Sendable {
     private let api: CommandAPI?
     private let callers: SpotCallers?
     private let caller: SpotCaller?
+    private var slicing: Int?
     private let sandbox: Sandbox
     private let limit: TimeInterval
     private let idle: TimeInterval
@@ -183,7 +184,10 @@ final class InlineScript: @unchecked Sendable {
         guard let held = waiting[token] else { return }
         arm(limit - held.spent)
         let start = Self.threadTime()
+        let outer = slicing
+        slicing = token
         work()
+        slicing = outer
         let used = Self.threadTime() - start
         waiting[token]?.spent += used
         do {
@@ -294,6 +298,19 @@ final class InlineScript: @unchecked Sendable {
         return values
     }
 
+    private static func object(of block: TextBlock) -> [String: Any] {
+        var values: [String: Any] = [:]
+        for field in block.fields {
+            switch values[field.key] {
+            case nil: values[field.key] = field.value
+            case let list as [String]: values[field.key] = list + [field.value]
+            case let one as String: values[field.key] = [one, field.value]
+            default: break
+            }
+        }
+        return values
+    }
+
     private func loaded() throws -> JSContext {
         if let context { return context }
         guard let context = JSContext() else { throw SpotError.failed(1, "Openspot cannot start JavaScript.") }
@@ -303,7 +320,7 @@ final class InlineScript: @unchecked Sendable {
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
             let text = input.isUndefined || input.isNull ? nil : input.toString()
             let answer = self?.ask(arguments, input: text) ?? CommandAnswer(code: 1)
-            return ["stdout": answer.output, "code": answer.code]
+            return ["stdout": answer.output, "stderr": answer.errors, "code": answer.code]
         }
         let asked: @convention(block) (JSValue, JSValue) -> JSValue? = { [weak self] token, argv in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
@@ -329,7 +346,11 @@ final class InlineScript: @unchecked Sendable {
                 return "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value."
             }
         }
+        let blocks: @convention(block) (JSValue) -> [[String: Any]] = { text in
+            TextBlock.blocks(in: text.isString ? text.toString() : "").map(Self.object)
+        }
         let openspot = JSValue(newObjectIn: context)
+        openspot?.setObject(blocks, forKeyedSubscript: "blocks" as NSString)
         openspot?.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
         openspot?.setObject(read, forKeyedSubscript: "read" as NSString)
         openspot?.setObject(keep, forKeyedSubscript: "keep" as NSString)
@@ -362,7 +383,7 @@ final class InlineScript: @unchecked Sendable {
 
     private func ask(_ arguments: [String], input: String?) -> CommandAnswer {
         guard !condition.withLock({ isOverdue }) else { return Self.late }
-        return answer(work(arguments, input: input, caller: caller, reason: nil, variables: [:]))
+        return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }))
     }
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?) -> JSValue? {
@@ -386,7 +407,7 @@ final class InlineScript: @unchecked Sendable {
         guard let context = JSContext.current() else { return nil }
         guard let held = waiting[token] else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         waiting[token]?.asks += 1
-        let work = work(arguments, input: nil, caller: held.caller, reason: held.call.reason, variables: held.call.variables)
+        let work = work(arguments, input: nil, of: held)
         var resolve: JSValue?
         let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
         let settled = Held(resolve)
@@ -401,9 +422,10 @@ final class InlineScript: @unchecked Sendable {
         return promise
     }
 
-    private func work(_ arguments: [String], input: String?, caller: SpotCaller?, reason: String?, variables: [String: String]) -> CommandAPI.Work {
-        let own = [CallWords.spotVariable: name].merging(variables) { _, new in new }
-        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: reason) else {
+    private func work(_ arguments: [String], input: String?, of held: Waiting?) -> CommandAPI.Work {
+        let caller = held?.caller ?? caller
+        let own = [CallWords.spotVariable: name].merging(held?.call.variables ?? [:]) { _, new in new }
+        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: held?.call.reason) else {
             return { CommandAnswer(errors: "openspot needs a call, such as version.\n", code: 2) }
         }
         let request = CommandRequest(arguments: arguments, folder: base["PWD"] ?? FileManager.default.currentDirectoryPath, caller: caller)
@@ -450,7 +472,7 @@ final class InlineScript: @unchecked Sendable {
         do {
             for try await frame in child.start() { frames.append(frame) }
             return CommandAnswer(output: frames.joined(separator: SheetFrames.mark + "\n"), code: 0)
-        } catch SpotError.failed(let code, _), SpotError.failedWithFix(let code, _, _) {
+        } catch SpotError.failed(let code, _, _) {
             return CommandAnswer(output: (frames + (child.failedFrame.map { [$0] } ?? [])).joined(separator: SheetFrames.mark + "\n"), errors: child.errors, code: code)
         } catch let error as SpotError {
             return CommandAnswer(errors: error.reason + "\n", code: 1)

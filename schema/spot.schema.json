@@ -33,6 +33,22 @@
         "shortcut" : {
           "type" : "string"
         },
+        "takes" : {
+          "items" : {
+            "enum" : [
+              "image",
+              "video",
+              "audio",
+              "text",
+              "link",
+              "color",
+              "file",
+              "folder",
+              "spot"
+            ]
+          },
+          "type" : "array"
+        },
         "title" : {
           "type" : "string"
         },
@@ -182,6 +198,12 @@
         "pages" : {
           "$ref" : "#/$defs/texts"
         },
+        "places" : {
+          "$ref" : "#/$defs/texts"
+        },
+        "query" : {
+          "$ref" : "#/$defs/texts"
+        },
         "settings" : {
           "additionalProperties" : {
             "anyOf" : [
@@ -200,6 +222,11 @@
         },
         "starts" : {
           "$ref" : "#/$defs/texts"
+        },
+        "state" : {
+          "enum" : [
+            "draft"
+          ]
         },
         "stay" : {
           "type" : "boolean"
@@ -279,7 +306,9 @@
         "secret",
         "[secret]",
         "choice",
-        "[choice]"
+        "[choice]",
+        "attachment",
+        "[attachment]"
       ]
     }
   },
@@ -328,6 +357,12 @@
     "pages" : {
       "$ref" : "#/$defs/texts"
     },
+    "places" : {
+      "$ref" : "#/$defs/texts"
+    },
+    "query" : {
+      "$ref" : "#/$defs/texts"
+    },
     "scripts" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/script"
@@ -352,6 +387,11 @@
     },
     "starts" : {
       "$ref" : "#/$defs/texts"
+    },
+    "state" : {
+      "enum" : [
+        "draft"
+      ]
     },
     "stay" : {
       "type" : "boolean"

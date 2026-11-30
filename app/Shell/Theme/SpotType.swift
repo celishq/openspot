@@ -38,6 +38,10 @@ enum SpotType {
         Faces.font(part, of: faces.sizes)
     }
 
+    static func toastMark(_ side: CGFloat) -> Font {
+        Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
+    }
+
     static var titleSize: CGFloat { faces.sizes.title }
     static var detailSize: CGFloat { faces.sizes.detail }
     static var title: Font { faces.title }
@@ -64,7 +68,7 @@ enum SpotType {
     static let rowIcon = Font.system(size: 14)
     static let glyph = Font.system(size: 17, weight: .semibold)
     static let mark = Font.system(size: 9, weight: .semibold)
-    static let attachmentBadge = Font.system(size: SpotTokens.attachmentBadgeGlyph, weight: .medium)
+    static let attachmentBadge = Font.system(size: SpotTokens.badgeGlyph(on: SpotTokens.attachmentCard), weight: .medium)
     static let attachmentTile = Font.system(size: SpotTokens.attachmentSymbol, weight: .medium)
     static let code = Font.system(size: 12, design: .monospaced)
     static let chevron = Font.system(size: 12, weight: .semibold)

@@ -6,6 +6,14 @@ final class SurfaceEdgeTests: XCTestCase {
         CGRect(x: 0, y: 0, width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
     }
 
+    func testAToastIsACapsuleAtEachHeight() {
+        for height in [36.0, 52, 80] {
+            let bounds = CGRect(x: 0, y: 0, width: 240, height: height)
+
+            XCTAssertTrue(SurfaceEdge(toast: bounds.size).isCircular(in: bounds), "\(height)")
+        }
+    }
+
     func testASmallAndAWideCardAreCapsulesAndEachOtherCardHasTheCornerOfASheet() {
         for size in SpotSize.all {
             let edge = SurfaceEdge(card: size)

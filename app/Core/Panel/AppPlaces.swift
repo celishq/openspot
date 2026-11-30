@@ -12,8 +12,9 @@ public struct AppPlaces: Sendable {
     public let config: ConfigFile
     public let systemKeys: SystemKeys
     public let spots: SpotsFolder
-    public let examples: StoreSource?
+    public let builtInStore: StoreSource?
     public let lock: SpotLock
+    public let fetch: Fetch
     let configFolder: URL
 
     public init(
@@ -23,8 +24,10 @@ public struct AppPlaces: Sendable {
         trash: @escaping @Sendable (URL) throws -> Void = AppPlaces.systemTrash,
         kinds: @escaping @Sendable ([String]) -> FileKinds = { FileKinds.Disk().read($0) },
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
-        disk: any ConfigDisk = LocalDisk()
+        disk: any ConfigDisk = LocalDisk(),
+        fetch: Fetch = Fetch()
     ) {
+        self.fetch = fetch
         self.environment = environment
         self.home = home
         self.defaults = defaults
@@ -38,7 +41,7 @@ public struct AppPlaces: Sendable {
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
-        examples = StoreSource.builtIn(environment: environment)
+        builtInStore = StoreSource.builtIn(environment: environment)
         lock = .standard(environment: environment, home: home)
     }
 
@@ -50,9 +53,9 @@ public struct AppPlaces: Sendable {
         AppPlaces(environment: ProcessInfo.processInfo.environment, home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard)
     }
 
-    public func readDefaultArrangement() -> SpotChoices {
-        guard let defaultConfig, let text = try? String(contentsOf: defaultConfig, encoding: .utf8) else { return SpotChoices() }
-        return Config(text: text).arrangement
+    public func readDefaultConfig() -> Config {
+        guard let defaultConfig, let text = try? String(contentsOf: defaultConfig, encoding: .utf8) else { return Config() }
+        return Config(text: text)
     }
 
     public var log: CallLog {
@@ -93,9 +96,5 @@ public struct AppPlaces: Sendable {
 
     private static func recentKey(_ id: String) -> String {
         "recent.\(id)"
-    }
-
-    public func foundStores(in config: Config) -> [StoreSource] {
-        StoreSource.all(builtIn: examples, config: config).filter { !$0.isBuiltIn || $0.exists() }
     }
 }

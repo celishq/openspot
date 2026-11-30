@@ -111,7 +111,6 @@ extension SpotsModel {
         let plain = { [self] (name: String, dx: Int, dy: Int) in
             KeyRow(name, command: nil, shift: false, act: always { self.moveSelection(dx: dx, dy: dy) })
         }
-        let held = !isArranging
         let rows: [KeyRow?] = [
             .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
@@ -123,17 +122,14 @@ extension SpotsModel {
                 return true
             },
             .any { [self] key in openSheet(on: key) ? true : nil },
-            held ? KeyRow("s", command: nil, shift: nil, words: "Size", act: always { [self] in stepSelectedSize() }) : nil,
             shifted("left", -1, 0, "⇧ Arrows"),
             shifted("up", 0, -1, nil),
             shifted("right", 1, 0, nil),
             shifted("down", 0, 1, nil),
             KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endEditing() }),
-            held ? plain("left", -1, 0) : nil,
-            held ? plain("right", 1, 0) : nil,
             plain("up", 0, -1),
             plain("down", 0, 1),
-            held ? .any { _ in true } : nil,
+            isArranging ? nil : .any { _ in true },
         ]
         return rows.compactMap { $0 }
     }
@@ -182,8 +178,15 @@ extension SpotsModel {
             if let target, let action = target.entry.spot.frameActions(for: target.item).first(where: { $0.key == ActionKey(name: "escape") }) {
                 run(action, on: target)
             } else if !stepBack() {
-                host.dismiss()
+                endSession()
             }
+            return true
+        }
+    }
+
+    var closeRow: KeyRow {
+        KeyRow("w", command: true) { [self] _ in
+            endSession()
             return true
         }
     }
@@ -197,7 +200,7 @@ extension SpotsModel {
 
     private var spotRows: [KeyRow] {
         var rows: [KeyRow] = [
-            .any { [self] key in openSheetID == nil ? nil : handleFlowKey(key) },
+            .any { [self] key in handleStepKey(key) },
             settingsRow,
         ]
         let parts = openParts
@@ -222,9 +225,10 @@ extension SpotsModel {
                     return menu != nil
                 },
                 KeyRow("escape") { [self] _ in
-                    if !stepBack() { host.dismiss() }
+                    if !stepBack() { endSession() }
                     return true
                 },
+                closeRow,
                 KeyRow("up", act: scroll(-1)),
                 KeyRow("down", act: scroll(1)),
                 .any { [self] key in
@@ -247,14 +251,19 @@ extension SpotsModel {
             peekEscapeRow,
             escapeRow,
             KeyRow("k", command: true) { [self] _ in
+                if let chip = chipTarget {
+                    openMenu(on: chip)
+                    return menu != nil
+                }
                 guard let target else { return nil }
-                guard actionMenu(on: target)?.holdsMore == true else { return false }
                 openMenu(on: target)
                 return menu != nil
             },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
+            .any { [self] key in runNumbered(key) },
             peekRow,
             .any { [self] key in openSheet(on: key) ? true : nil },
+            closeRow,
         ]
         return rows
     }

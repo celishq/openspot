@@ -107,10 +107,9 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.editing, .held)
         let rows = model.keyRows(of: .edit)
 
-        XCTAssertEqual(KeyRow.hint(of: rows), "S Size   ⇧ Arrows Move   Esc Done")
-        XCTAssertEqual(model.hint, KeyRow.hint(of: rows))
+        XCTAssertEqual(KeyRow.hint(of: rows), "⇧ Arrows Move   Esc Done")
         let added = rows + [KeyRow("x", words: "Extra") { _ in true }]
-        XCTAssertEqual(KeyRow.hint(of: added), "S Size   ⇧ Arrows Move   Esc Done   X Extra")
+        XCTAssertEqual(KeyRow.hint(of: added), "⇧ Arrows Move   Esc Done   X Extra")
     }
 
     func testOnTheGridEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
@@ -122,7 +121,11 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertFalse(model.handleKey(tab))
         XCTAssertFalse(model.handleKey(history))
-        XCTAssertFalse(model.handleKey(actions))
+        XCTAssertTrue(model.handleKey(actions))
+        XCTAssertNotNil(model.menu)
+        XCTAssertTrue(model.handleKey(escape))
+        XCTAssertNil(model.menu)
+        XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(host.dismissals, 1)
     }
@@ -841,7 +844,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.notes, ["⌃⌥S opens Shelf."])
     }
 
-    func testCommandYOpensTheHistoryOfASpotWhoseReturnRunsItsCommand() async throws {
+    func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
         try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
         await model.reload()
         model.isShown = true
@@ -849,7 +852,8 @@ final class PanelKeysTests: PanelCase {
         model.query = "dictate"
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
 
-        XCTAssertTrue(model.handleKey(history))
+        XCTAssertFalse(model.handleKey(history))
+        model.run(.open, on: try XCTUnwrap(model.target))
 
         try await wait("its rows") { self.model.openSheetID == "dictate" && self.titles == ["Said"] }
     }

@@ -2,7 +2,6 @@ import Foundation
 
 public struct AttachmentDetails: Hashable, Sendable {
     static let excerptLimit = 280
-    static let audioKinds: Set<String> = ["mp3", "m4a", "wav", "aif", "aiff", "flac", "aac", "ogg", "opus", "caf"]
     static let audioSymbol = "waveform"
     static let emptySymbol = "tray"
     static let failedSymbol = "exclamationmark.triangle"
@@ -13,10 +12,10 @@ public struct AttachmentDetails: Hashable, Sendable {
 
     let blocks: [TextBlock]
     public let tree: ViewTree
-    public let lines: Int
+    public let room: CGFloat
     public let label: String
 
-    public init(_ value: AttachmentValue) {
+    public init(_ value: Subject) {
         let text: String
         let caption: String
         switch value.payload {
@@ -35,11 +34,11 @@ public struct AttachmentDetails: Hashable, Sendable {
         label = text.isEmpty ? caption : text
         if !value.details.isEmpty {
             blocks = value.details
-            lines = SpotTokens.detailsLineLimit
+            room = SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit)
         } else {
             let picture = Self.picture(of: value)
             blocks = Self.blocks(text: text, caption: caption, symbol: value.kind.captionSymbol, picture: picture)
-            lines = SpotTokens.detailsLines(of: text, besidePicture: picture != nil)
+            room = SpotTokens.detailsHeight(lines: SpotTokens.detailsLines(of: text, besidePicture: picture != nil))
         }
         tree = Self.tree(of: blocks).tree
     }
@@ -49,15 +48,15 @@ public struct AttachmentDetails: Hashable, Sendable {
         case .ready: return nil
         case .unread, .loading: self.init(caption: chip.appName.map { "Reading \($0)…" } ?? Self.reading, symbol: AttachmentChip.loadingSymbol)
         case .empty(let words): self.init(caption: words, symbol: Self.emptySymbol)
-        case .failed(let line): self.init(caption: line, symbol: Self.failedSymbol)
+        case .failed(let failure): self.init(caption: failure.line, symbol: Self.failedSymbol)
         }
     }
 
     private init(caption: String, symbol: String) {
         label = caption
-        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil)
+        room = SpotTokens.detailsHeight(lines: 0, captionLines: min(SpotTokens.detailsCaptionLineLimit, SpotTokens.detailsCaptionLines(of: caption)))
+        blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, wraps: true)
         tree = Self.tree(of: blocks).tree
-        lines = 0
     }
 
     static func check(_ blocks: [TextBlock]) throws {
@@ -69,7 +68,7 @@ public struct AttachmentDetails: Hashable, Sendable {
     }
 
     public static func == (one: AttachmentDetails, other: AttachmentDetails) -> Bool {
-        one.blocks == other.blocks && one.lines == other.lines && one.label == other.label
+        one.blocks == other.blocks && one.room == other.room && one.label == other.label
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -77,20 +76,25 @@ public struct AttachmentDetails: Hashable, Sendable {
         hasher.combine(label)
     }
 
-    private static func picture(of value: AttachmentValue) -> String? {
-        if let thumbnail = value.wholeCopy?.thumbnail { return thumbnail.path }
-        guard case .files(let files) = value.payload, let path = files.paths.first, value.wholeCopy == nil else { return nil }
-        return audioKinds.contains((path as NSString).pathExtension.lowercased()) ? audioSymbol : path
+    private static func picture(of value: Subject) -> String? {
+        if let thumbnail = value.copy?.thumbnail { return thumbnail.path }
+        guard case .files(let files) = value.payload, let path = files.paths.first, value.copy == nil else { return nil }
+        return Subject.ContentType(ofPath: path) == .audio ? audioSymbol : path
     }
 
-    private static func blocks(text: String, caption: String, symbol: String, picture: String?) -> [TextBlock] {
+    private static func blocks(text: String, caption: String, symbol: String, picture: String?, wraps: Bool = false) -> [TextBlock] {
         func block(_ kind: String, _ id: String, _ fields: [(String, String)]) -> TextBlock {
             TextBlock(fields: [.init(key: kind, value: id)] + fields.map { .init(key: $0.0, value: $0.1) }, firstLine: "\(kind)=\(id)")
         }
         var blocks = [block("frame", "", [("class", "flex-row items-start gap-2")])]
-        if let picture { blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-8 shrink-0 rounded-inner bg-tile")])) }
+        blocks.append(block("box", "mark", [("class", "w-9 shrink-0 flex-row justify-center")]))
+        if let picture {
+            blocks.append(block("picture", "picture", [("icon", picture), ("class", "size-8 shrink-0 rounded-inner bg-tile overflow-hidden"), ("parent", "mark")]))
+        } else {
+            blocks.append(block("icon", "symbol", [("value", symbol), ("class", "text-secondary"), ("parent", "mark")]))
+        }
         blocks.append(block("box", "lines", [("class", "flex-col grow")]))
-        blocks.append(block("text", "caption", [("title", caption), ("icon", symbol), ("class", "font-detail text-secondary truncate"), ("parent", "lines")]))
+        blocks.append(block("text", "caption", [("title", caption)] + (picture == nil ? [] : [("icon", symbol)]) + [("class", "font-detail text-secondary " + (wraps ? "line-clamp-\(SpotTokens.detailsCaptionLineLimit)" : "truncate")), ("parent", "lines")]))
         if !text.isEmpty { blocks.append(block("text", "words", [("title", text), ("class", "line-clamp-2"), ("parent", "lines")])) }
         return blocks
     }

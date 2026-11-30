@@ -110,6 +110,28 @@ final class BoundViewTests: PanelCase {
         XCTAssertEqual(log("out"), ["monday"])
     }
 
+    func testEachCallOfAViewThatAnswersARunNamesTheSpotItAnswersFor() async throws {
+        try script("picker", toml: "title = 'Picker'\n[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
+        in=$(cat)
+        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.for=//p')" >> '\(path("calls"))'
+        case "$1" in
+          pick|sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
+          show) printf 'text=s\\ntitle=Show\\n' ;;
+          press) echo "out.until=$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+        esac
+        """)
+        await model.reload()
+        try await runPick()
+        let picker = try XCTUnwrap(model.sheets["picker"])
+        picker.search("mor")
+        try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("sheet.text") } }
+        picker.list.select(run: "morning")
+        model.runSelectedItem()
+        try await wait("the end of the run") { self.log("done").count == 1 }
+
+        XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "sheet.text asker", "press asker"])
+    }
+
     private func runPickInAWindow() async throws -> SpotRun {
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "picker") }
         await model.reload()

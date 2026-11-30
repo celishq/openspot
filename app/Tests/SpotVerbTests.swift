@@ -150,7 +150,7 @@ final class SpotVerbTests: XCTestCase {
         model.isShown = true
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
-        return (entry, nil)
+        return SpotsModel.Target(entry: entry, item: nil)
     }
 
     func testTheMenuOfASpotOfThePersonOffersEachActWithItsKey() async throws {
@@ -513,7 +513,7 @@ final class SpotVerbTests: XCTestCase {
 
         XCTAssertEqual(model.menuSession?.phase, .opening)
         try await wait("the growth") { model.menuSession?.phase != .opening }
-        XCTAssertEqual(host.motions.last, .sheet(isOpen: true))
+        XCTAssertEqual(host.motions.last, .grow(isOpen: true))
         XCTAssertEqual(model.menuSession?.phase, .settled)
         let open = model.menu
         host.heldEnds = []
@@ -521,7 +521,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertNil(model.menu)
         XCTAssertEqual(model.menuSession?.menu, open)
         XCTAssertEqual(model.menuSession?.phase, .closing)
-        XCTAssertEqual(host.motions.last, .sheet(isOpen: false))
+        XCTAssertEqual(host.motions.last, .grow(isOpen: false))
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.menuSession)
     }
@@ -608,9 +608,10 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertFalse(model.gridShade.isOn)
         XCTAssertEqual(model.focus(ofCard: weather), .none)
         XCTAssertFalse(model.gridShade.dims(others[0]))
-        let card = try XCTUnwrap(model.placements.first { $0.index == weather }).rect
+        let origin = SpotTokens.gridOrigin(scrollOffset: 0)
+        let card = try XCTUnwrap(model.placements.first { $0.index == weather }).rect.offsetBy(dx: origin.x, dy: origin.y)
         let rest = card.insetBy(dx: -card.width * (MotionTokens.focusedScale - 1) / 2, dy: -card.height * (MotionTokens.focusedScale - 1) / 2)
-        let placed = model.menuItemAtRest(card)
+        let placed = try XCTUnwrap(model.menuCard)
         XCTAssertEqual(placed.minX, rest.minX, accuracy: 1e-9)
         XCTAssertEqual(placed.maxY, rest.maxY, accuracy: 1e-9)
         try await wait("the grown menu") { model.menuSession?.isGrown == true }

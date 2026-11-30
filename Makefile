@@ -1,4 +1,4 @@
-.PHONY: verify test perf film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state first-launch reset-account examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state first-launch reset-account store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -28,6 +28,9 @@ test:
 
 perf:
 	sh scripts/motion-perf.sh $(N)
+
+memory:
+	sh scripts/memory-budget.sh $(N)
 
 film:
 	sh scripts/motion-film.sh
@@ -70,9 +73,9 @@ first-launch:
 reset-account:
 	rm -f .temp/openspot/account
 
-examples:
+store examples:
 	mkdir -p .temp/openspot/spots
-	cp -R examples/. .temp/openspot/spots/
+	cp -R $@/. .temp/openspot/spots/
 
 release:
 	sh scripts/release.sh publish "$(V)"
