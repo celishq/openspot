@@ -236,10 +236,10 @@ final class ActionOrderTests: AttachmentCase {
         let menu = try XCTUnwrap(model.menu)
         let bounds = ActionMenuFrame.bounds(under: SpotTokens.gridTop)
 
-        let frame = ActionMenuFrame(item: SpotsModel.chipAnchor, menu: menu, bounds: bounds)
+        let frame = ActionMenuFrame(item: AttachmentLayout.anchor, menu: menu, bounds: bounds)
 
         XCTAssertEqual(frame.rect.width, SpotTokens.menuWidth)
-        XCTAssertEqual(frame.rect.maxX, min(SpotsModel.chipAnchor.maxX, bounds.maxX), accuracy: 0.5)
+        XCTAssertEqual(frame.rect.maxX, min(AttachmentLayout.anchor.maxX, bounds.maxX), accuracy: 0.5)
     }
 
     func testTheFirstEscClearsTheSearchOfTheMenuAndTheNextClosesIt() async throws {

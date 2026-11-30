@@ -43,6 +43,17 @@ public struct AttachmentLayout: Equatable, Sendable {
         }
     }
 
+    public static var area: CGRect {
+        let field = SpotTokens.fieldRect(room: 0)
+        let width = SpotTokens.attachmentStack(count: AttachmentStack.pile) + SpotTokens.padding
+        return CGRect(x: field.maxX - width, y: field.minY, width: width, height: field.height)
+    }
+
+    public static var anchor: CGRect {
+        let field = SpotTokens.fieldRect(room: 0)
+        return CGRect(x: field.midX, y: field.minY, width: field.maxX - field.midX, height: field.height)
+    }
+
     public let places: [Place]
     public let isSpread: Bool
     public let selection: String?

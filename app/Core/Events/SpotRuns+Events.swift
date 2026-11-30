@@ -168,6 +168,13 @@ extension SpotRuns {
         SeenCopy(count: count, at: time, app: isPanelOpen ? nil : source?.frontApp)
     }
 
+    func copy(before current: Subject, of spot: String, within limit: TimeInterval?) -> Subject? {
+        let time = now()
+        guard let age = copyAge() else { return nil }
+        timelineUsed()
+        return Clipboard.copy(before: current, seen: time.addingTimeInterval(-age), in: timeline, of: spot, within: limit, at: time)
+    }
+
     func isCopy(within limit: TimeInterval) -> Bool {
         copyAge().map { $0 < limit } ?? false
     }

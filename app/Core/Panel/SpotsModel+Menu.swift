@@ -66,24 +66,13 @@ extension SpotsModel {
     }
 
     public var menuCard: CGRect? {
-        if isChipMenu { return Self.chipAnchor }
+        if isChipMenu { return AttachmentLayout.anchor }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
         return CGRect(x: card.midX - width / 2, y: card.midY - height / 2, width: width, height: height)
-    }
-
-    static var chipArea: CGRect {
-        let field = SpotTokens.fieldRect(room: 0)
-        let width = SpotTokens.attachmentStack(count: AttachmentStack.pile) + SpotTokens.padding
-        return CGRect(x: field.maxX - width, y: field.minY, width: width, height: field.height)
-    }
-
-    static var chipAnchor: CGRect {
-        let field = SpotTokens.fieldRect(room: 0)
-        return CGRect(x: field.midX, y: field.minY, width: field.maxX - field.midX, height: field.height)
     }
 
     private func fitMenuContent() {
@@ -99,7 +88,7 @@ extension SpotsModel {
 
     public func openMenu(at point: CGPoint) {
         asOnePress {
-            if openSheetID == nil, !isEditing, !attachments.chips.isEmpty, Self.chipArea.contains(point) {
+            if openSheetID == nil, !isEditing, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
             let origin = SpotTokens.gridOrigin()

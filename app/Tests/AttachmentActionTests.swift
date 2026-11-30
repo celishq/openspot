@@ -365,7 +365,7 @@ final class AttachmentActionTests: AttachmentCase {
         try source(adds: "url=\(pull) title=Fix")
         await open()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
-        let chips = SpotsModel.chipArea
+        let chips = AttachmentLayout.area
 
         model.openMenu(at: CGPoint(x: chips.midX, y: chips.midY))
 
