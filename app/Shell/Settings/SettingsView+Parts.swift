@@ -13,11 +13,7 @@ extension SettingsView {
                             SettingsTile(access: access.id, side: SpotTokens.settingsFoundTile)
                             Text(access.id.title)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            if access.status == .unread {
-                                waitMark
-                            } else {
-                                Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
-                            }
+                            SettingsAccessMark(status: access.status)
                             chevron
                         }
                     }
@@ -70,16 +66,11 @@ extension SettingsView {
             titled(row.title, row.detail ?? "")
             Spacer(minLength: SpotTokens.settingsValueGap)
             if book.value(of: row) == .unread {
-                waitMark
+                SettingsWaitMark()
             } else {
                 value(of: row)
             }
         }
-    }
-
-    var waitMark: some View {
-        ProgressView()
-            .controlSize(.small)
     }
 
     @ViewBuilder

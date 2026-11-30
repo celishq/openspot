@@ -7,8 +7,9 @@ public struct SettingsFacts: Sendable {
     let looks: [ListedTheme]
     let account: AccountStatus?
 
-    init(scan: ScanResult, config: Config, lastUses: [String: [String: Date]], system: SystemFacts, in api: CommandAPI) {
-        let scripts = scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
+    init(_ basis: SettingsBasis, system: SystemFacts, in api: CommandAPI) {
+        let (config, lastUses) = (basis.config, basis.lastUses)
+        let scripts = basis.scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
         let loaded = scripts.map { spot in
             SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: system.statuses, last: lastUses[spot.id] ?? [:], refused: system.refused.map { $0[spot.id] ?? [:] })
         }

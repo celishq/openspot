@@ -83,7 +83,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     }
 
     public var lacks: Bool {
-        readiness == .access || readiness == .review
+        readiness.lacks
     }
 
     public var lack: String {

@@ -15,11 +15,7 @@ extension SettingsView {
                             Text(access.id.title)
                                 .lineLimit(1)
                             Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            if access.status == .unread {
-                                waitMark
-                            } else if !access.isAllowed {
-                                Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
-                            }
+                            SettingsAccessMark(status: access.status, showsAllowed: false)
                             chevron
                         }
                     }
@@ -87,12 +83,8 @@ extension SettingsView {
             Text(access.id.title)
                 .lineLimit(1)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            if access.status == .unread {
-                waitMark
-            } else if access.isAllowed {
-                Text(access.status.word).foregroundStyle(.secondary)
-            } else {
-                Text(access.status.word).foregroundStyle(SpotTheme.settings(access.status))
+            SettingsAccessMark(status: access.status)
+            if !access.isAllowed, access.status != .unread {
                 Button("Allow") { act { await $0.allow(access: access.id) } }
             }
             chevron

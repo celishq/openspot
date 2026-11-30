@@ -138,11 +138,10 @@ public final class SettingsBook {
 
     private func build() {
         guard let model, let api = model.runs.api else { return }
-        let fresh = api.system.facts
-        let (scan, config, lastUses) = (model.lastScan, model.config, model.runs.usage.lastUses)
+        let basis = model.settingsBasis
         building?.cancel()
         building = Task { [weak self] in
-            let built = await Self.facts(api: api, scan: scan, config: config, lastUses: lastUses, fresh: fresh)
+            let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
             take(built.facts, index: built.index)
             if let place = landing {
@@ -153,8 +152,8 @@ public final class SettingsBook {
     }
 
     @concurrent
-    private nonisolated static func facts(api: CommandAPI, scan: ScanResult, config: Config, lastUses: [String: [String: Date]], fresh: SystemFacts) async -> (facts: SettingsFacts, index: SettingsIndex) {
-        let facts = SettingsFacts(scan: scan, config: config, lastUses: lastUses, system: fresh, in: api)
+    private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
+        let facts = SettingsFacts(basis, system: api.system.facts, in: api)
         return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all))
     }
 

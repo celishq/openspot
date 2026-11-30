@@ -5,6 +5,10 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
 
     public static let explained: [SpotReadiness] = [.ready, .access, .review]
 
+    public var lacks: Bool {
+        self == .access || self == .review
+    }
+
     public var word: String {
         switch self {
         case .access: "Needs access"
