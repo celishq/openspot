@@ -7,6 +7,22 @@ extension SpotsModel {
         }
     }
 
+    var peekPageRows: [KeyRow] {
+        [("pageup", -1.0), ("pagedown", 1.0)].map { name, step in
+            KeyRow(name) { [self] _ in
+                guard isPeeking, let peekRect else { return nil }
+                scrollPeek(by: step * (peekRect.height - SpotTokens.peekTextFrame))
+                return true
+            }
+        }
+    }
+
+    public func scrollPeek(by distance: CGFloat) {
+        let end = max(0, peekContent - (peekRect?.height ?? peekContent))
+        let next = min(max(peekScroll + distance, 0), end)
+        if next != peekScroll { peekScroll = next }
+    }
+
     var peekEscapeRow: KeyRow {
         KeyRow("escape") { [self] _ in
             guard isPeeking else { return nil }
@@ -59,10 +75,12 @@ extension SpotsModel {
     func takePeek() {
         if openSheetID == nil, isPeeking { isPeeking = false }
         let next = isPeeking ? peekedItem.flatMap(peek(of:)) : nil
-        placePeek(next, beside: next == nil ? nil : openSheet?.sheetRect)
+        placePeek(beside: next == nil ? nil : openSheet?.sheetRect)
         if let next, next != peek {
             peek = next
             if isPeekPaused { isPeekPaused = false }
+            peekContent = host.peekHeight(of: next) ?? 0
+            if peekScroll != 0 { peekScroll = 0 }
         }
         readAhead(around: next == nil ? nil : peekedItem)
     }
@@ -81,7 +99,7 @@ extension SpotsModel {
         host.readAhead(looks)
     }
 
-    private func placePeek(_ next: Peek?, beside sheet: CGRect?) {
+    private func placePeek(beside sheet: CGRect?) {
         guard let sheet, isShown else {
             guard peekRect != nil else { return }
             guard isShown else { return dropPeek() }
@@ -98,9 +116,7 @@ extension SpotsModel {
         }
         let width = SpotTokens.peekWidth
         let right = host.hasRoomRight(of: sheet, for: width + SpotTokens.peekGap)
-        let rest = min(SpotTokens.peekHeight, sheet.height)
-        let height = next.flatMap { host.peekHeight(of: $0) }.map { min(max($0, rest), host.roomBelow(sheet.minY)) } ?? rest
-        let rect = CGRect(x: right ? sheet.maxX + SpotTokens.peekGap : sheet.minX - SpotTokens.peekGap - width, y: sheet.minY, width: width, height: height)
+        let rect = CGRect(x: right ? sheet.maxX + SpotTokens.peekGap : sheet.minX - SpotTokens.peekGap - width, y: sheet.minY, width: width, height: min(SpotTokens.peekHeight, sheet.height))
         guard rect != peekRect || !isPeekOpen && !isPeekGrowing else { return }
         let isNew = peekRect == nil
         if rect != peekRect {

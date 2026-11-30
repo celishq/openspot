@@ -8,7 +8,7 @@
  * `clipboard copy`. */
 
 const limit = 60
-const heldText = 2000
+const heldText = 16000
 const recent = "6h"
 const shownGroup = 3
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]

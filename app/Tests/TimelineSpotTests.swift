@@ -299,11 +299,11 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testARowHoldsOnlyTheStartOfALongText() async throws {
-        try add(.text, String(repeating: "a", count: 5_000))
+        try add(.text, String(repeating: "a", count: 20_000))
 
         let row = try await rows().first
 
-        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, 2_000)
+        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, 16_000)
     }
 
     func testReturnCopiesAnEntryOfEachKind() async throws {

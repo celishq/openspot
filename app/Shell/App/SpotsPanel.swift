@@ -130,11 +130,6 @@ final class SpotsPanel: NSPanel {
         return rest.minX + sheet.maxX + width <= area.maxX || rest.minX + sheet.minX - width < area.minX
     }
 
-    func roomBelow(_ top: CGFloat) -> CGFloat {
-        guard let area = screen?.visibleFrame else { return .greatestFiniteMagnitude }
-        return (reachFrame ?? frame).maxY - top - area.minY - SpotTokens.halo
-    }
-
     func reach(_ rect: CGRect?) {
         reached = rect
         guard restFrame == nil else { return }
@@ -221,7 +216,7 @@ final class SpotsPanel: NSPanel {
         case .pressure: takePressure(event)
         case .keyDown: if takeKey(event) { return }
         case .keyUp: model?.releaseKey()
-        case .scrollWheel: if takeSwipe(event) { return }
+        case .scrollWheel: if takePeekScroll(event) || takeSwipe(event) { return }
         case .rightMouseDown: if takeRightClick(event) { return }
         default: break
         }
@@ -289,6 +284,15 @@ final class SpotsPanel: NSPanel {
 
     private func panelPoint(of event: NSEvent) -> CGPoint {
         CGPoint(x: event.locationInWindow.x - place.left, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - place.top)
+    }
+
+    private func takePeekScroll(_ event: NSEvent) -> Bool {
+        guard let model, model.peek != nil, let rect = model.peekRect, let view = contentView else { return false }
+        let point = view.convert(event.locationInWindow, from: nil)
+        let top = view.isFlipped ? point.y : view.bounds.height - point.y
+        guard rect.contains(CGPoint(x: point.x, y: top)) else { return false }
+        model.scrollPeek(by: -event.scrollingDeltaY)
+        return true
     }
 
     private func takeSwipe(_ event: NSEvent) -> Bool {

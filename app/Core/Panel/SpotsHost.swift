@@ -22,7 +22,6 @@ public protocol SpotsHost: AnyObject {
     func reach(_ rect: CGRect?)
     func readAhead(_ looks: [Peek.Look])
     func peekHeight(of peek: Peek) -> CGFloat?
-    func roomBelow(_ top: CGFloat) -> CGFloat
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
     func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
@@ -96,9 +95,5 @@ extension SpotsHost {
 
     public func peekHeight(of peek: Peek) -> CGFloat? {
         nil
-    }
-
-    public func roomBelow(_ top: CGFloat) -> CGFloat {
-        .greatestFiniteMagnitude
     }
 }
