@@ -181,22 +181,20 @@ extension SpotsModel {
 
     func shareSigned(_ entry: Entry) async {
         let spot = entry.spot
-        guard let signer = await accountRecord() else { return await setUpSharing(entry) }
+        guard let owner = await accountRecord() else { return await setUpSharing(entry) }
         do {
             let package = try await Self.package(sharing: spot, in: folder).get()
             guard let key = try await accountKey() else { return }
             let file = try await Self.sharedPlace(named: spot.name).get()
-            let owner = await accountRecord() ?? signer
-            let chops = files.chop(of: owner.key.npub)
-            let chop = await Task.detached(priority: .userInitiated) { chops.read() }.value
-            var shared = SharedSpot(file: file, symbol: spot.symbol, package: package, signer: owner, chop: chop, isReady: !package.needsCompile)
+            let places = files
+            let signer = await Task.detached(priority: .userInitiated) { places.readSigner(npub: owner.key.npub, handle: owner.handle) }.value
+            var shared = SharedSpot(file: file, symbol: spot.symbol, package: package, signer: signer, isReady: !package.needsCompile)
             if !shared.isReady { await showShared(shared) }
             let released = try await release(package, by: key, handle: owner.handle)
             try await Self.zipped(released, to: file).get()
-            if let last = released.releases?.last, last.publicKey != key.publicKey, let data = Data(hex: last.publicKey) {
-                let npub = Bech32.encode("npub", data)
-                let folder = files.chop(of: npub)
-                shared.author = StoreSigner(npub: npub, handle: last.handle, chop: await Task.detached(priority: .userInitiated) { folder.read() }.value)
+            if let last = released.releases?.last, last.publicKey != key.publicKey, let npub = last.npub {
+                shared.signer = await Task.detached(priority: .userInitiated) { places.readSigner(npub: npub, handle: last.handle) }.value
+                shared.isOwn = false
             }
             host.copy(file)
             toast(ToastNote(words: released.notice(name: spot.name)))

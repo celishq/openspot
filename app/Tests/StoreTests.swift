@@ -447,7 +447,7 @@ final class StoreTests: XCTestCase {
         let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
 
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer, StoreSigner(npub: key.npub, handle: "kolom", chop: .plain))
+        XCTAssertEqual(store.page?.signer, Signer(npub: key.npub, handle: "kolom", chop: .plain))
         XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: key.npub).url

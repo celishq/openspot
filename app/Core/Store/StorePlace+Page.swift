@@ -38,12 +38,11 @@ extension StorePlace {
         }
     }
 
-    private static func signer(beside spot: Spot, in places: AppPlaces) -> StoreSigner? {
+    private static func signer(beside spot: Spot, in places: AppPlaces) -> Signer? {
         let folder = spot.url.deletingLastPathComponent()
         guard let release = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last,
-              let data = Data(hex: release.publicKey) else { return nil }
-        let npub = Bech32.encode("npub", data)
-        return StoreSigner(npub: npub, handle: release.handle, chop: places.chop(of: npub).read())
+              let npub = release.npub else { return nil }
+        return places.readSigner(npub: npub, handle: release.handle)
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

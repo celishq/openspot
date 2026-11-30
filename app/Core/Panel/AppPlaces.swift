@@ -66,6 +66,10 @@ public struct AppPlaces: Sendable {
         ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(npub, isDirectory: true))
     }
 
+    public func readSigner(npub: String, handle: String?) -> Signer {
+        Signer(npub: npub, handle: handle, chop: chop(of: npub).read())
+    }
+
     public var timers: URL {
         configFolder.appendingPathComponent("timers.json")
     }

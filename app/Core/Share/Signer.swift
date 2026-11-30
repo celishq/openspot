@@ -1,6 +1,6 @@
 import Foundation
 
-public struct StoreSigner: Equatable, Sendable {
+public struct Signer: Equatable, Sendable {
     public let npub: String
     public let handle: String?
     public let chop: Chop

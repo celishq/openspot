@@ -76,6 +76,10 @@ public struct SpotRelease: Equatable, Sendable {
         tags.first { $0.count >= 2 && $0[0] == Self.handleTag }.map { $0[1] }.flatMap { AccountHandle($0) == nil ? nil : $0 }
     }
 
+    public var npub: String? {
+        Data(hex: publicKey).map { Bech32.encode("npub", $0) }
+    }
+
     public var previous: String? {
         tags.first { $0.count >= 4 && $0[0] == "e" && $0[3] == Self.previousMarker }?[1]
     }
