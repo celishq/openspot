@@ -130,6 +130,11 @@ final class SpotsPanel: NSPanel {
         return rest.minX + sheet.maxX + width <= area.maxX || rest.minX + sheet.minX - width < area.minX
     }
 
+    func roomBelow(_ top: CGFloat) -> CGFloat {
+        guard let area = screen?.visibleFrame else { return .greatestFiniteMagnitude }
+        return (reachFrame ?? frame).maxY - top - area.minY - SpotTokens.halo
+    }
+
     func reach(_ rect: CGRect?) {
         reached = rect
         guard restFrame == nil else { return }

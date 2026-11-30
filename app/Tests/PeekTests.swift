@@ -31,6 +31,20 @@ final class PeekTests: PanelCase {
         XCTAssertEqual(host.reaches, [rect])
     }
 
+    func testALongTextGrowsThePeekToItsWholeHeightAndNoFurtherThanTheScreen() async throws {
+        try await openHistory("printf 'item=a\\ntitle=Note\\ntext=long\\n\\nitem=b\\ntitle=Short\\ntext=a\\n'")
+        host.peekHeights = ["long": 600, "a": 40]
+        host.room = 500
+
+        XCTAssertTrue(model.handleKey(peekKey))
+        let long = model.peekRect?.height
+        _ = model.handleSearchKey(ActionKey(name: "down"))
+
+        let sheet = try XCTUnwrap(model.openSheet?.sheetRect)
+        XCTAssertEqual(long, 500)
+        XCTAssertEqual(model.peekRect?.height, min(SpotTokens.peekHeight, sheet.height))
+    }
+
     func testCommandPAgainClosesThePeek() async throws {
         try await openHistory("printf 'item=a\\ntitle=Note\\ntext=words\\n'")
         _ = model.handleKey(peekKey)

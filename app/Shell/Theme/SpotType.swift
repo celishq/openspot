@@ -10,6 +10,7 @@ enum SpotType {
         let detail: Font
         let input: Font
         let titleMeasure: NSFont
+        let bodyMeasure: NSFont
         let detailMeasure: NSFont
 
         init(_ sizes: Theme.TypeSizes) {
@@ -19,6 +20,7 @@ enum SpotType {
             detail = Self.font(\.detail, of: sizes)
             input = Self.font(\.input, of: sizes)
             titleMeasure = NSFont.systemFont(ofSize: sizes.title, weight: .medium)
+            bodyMeasure = NSFont.systemFont(ofSize: sizes.body)
             detailMeasure = NSFont.systemFont(ofSize: sizes.detail)
         }
 
@@ -48,6 +50,7 @@ enum SpotType {
     static var body: Font { faces.body }
     static var detail: Font { faces.detail }
     @MainActor static var titleMeasure: NSFont { faces.titleMeasure }
+    @MainActor static var bodyMeasure: NSFont { faces.bodyMeasure }
     @MainActor static var detailMeasure: NSFont { faces.detailMeasure }
     static var input: Font { faces.input }
     static let keycapSymbol = Font.system(size: 22, weight: .medium)

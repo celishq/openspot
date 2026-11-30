@@ -144,6 +144,18 @@ final class FakeHost: SpotsHost {
         reaches.append(rect)
     }
 
+    var peekHeights: [String: CGFloat] = [:]
+    var room: CGFloat = .greatestFiniteMagnitude
+
+    func peekHeight(of peek: Peek) -> CGFloat? {
+        guard case .text(let text) = peek.look else { return nil }
+        return peekHeights[text]
+    }
+
+    func roomBelow(_ top: CGFloat) -> CGFloat {
+        room
+    }
+
     var peekReads: [[Peek.Look]] = []
 
     func readAhead(_ looks: [Peek.Look]) {
