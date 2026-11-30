@@ -13,31 +13,17 @@ struct TimelineSearch: Sendable {
         let typed = text.split(whereSeparator: \.isWhitespace)
         let isTyping = text.last.map { !$0.isWhitespace } ?? false
         for (index, word) in typed.enumerated() {
-            guard let colon = word.firstIndex(of: ":"), colon > word.startIndex else {
+            guard let colon = word.firstIndex(of: ":"), colon > word.startIndex, Self.keys.contains(word[..<colon].lowercased()) else {
                 words.append(word)
                 continue
             }
             let value = String(word[word.index(after: colon)...])
+            guard !value.isEmpty else { continue }
             let key = word[..<colon].lowercased()
-            guard !value.isEmpty else {
-                if !Self.keys.contains(key) { words.append(word) }
-                continue
-            }
             if isTyping, index == typed.count - 1 {
-                switch key {
-                case "spot": query.aboutStart = value
-                case "tag": query.tagStart = value
-                case "since", "sort", "is", "on":
-                    if let typed = try? Self.query(key, value, from: query, at: now) { query = typed }
-                case "-tag": query.untags.insert(value)
-                default: words.append(word)
-                }
-                continue
-            }
-            if Self.keys.contains(key) {
-                query = try Self.query(key, value, from: query, at: now)
+                query = (try? Self.query(key, value, isStart: true, from: query, at: now)) ?? query
             } else {
-                words.append(word)
+                query = try Self.query(key, value, isStart: false, from: query, at: now)
             }
         }
         query.text = words.isEmpty ? nil : words.joined(separator: " ")
@@ -46,15 +32,15 @@ struct TimelineSearch: Sendable {
 
     private static let keys: Set = ["spot", "since", "sort", "is", "on", "tag", "-tag"]
 
-    private static func query(_ key: String, _ value: String, from base: Timeline.Query, at now: Date) throws(Fault) -> Timeline.Query {
+    private static func query(_ key: String, _ value: String, isStart: Bool, from base: Timeline.Query, at now: Date) throws(Fault) -> Timeline.Query {
         var query = base
         switch key {
-        case "spot": query.about = value
+        case "spot": query.about = TimelineName(text: value, isStart: isStart)
         case "since": query.narrow(to: DateInterval(start: try start(value, at: now), end: .distantFuture))
         case "sort": query.order = try order(value)
-        case "is": query.tags.insert(try kind(value))
+        case "is": query.tags.append(TimelineName(text: try kind(value)))
         case "on": query.narrow(to: try span(value))
-        case "tag": query.tags.insert(value)
+        case "tag": query.tags.append(TimelineName(text: value, isStart: isStart))
         default: query.untags.insert(value)
         }
         return query

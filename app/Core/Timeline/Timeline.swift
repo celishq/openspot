@@ -50,12 +50,10 @@ final class Timeline: Sendable {
         var text: String?
         var after: String?
         var limit: Int?
-        var about: String?
-        var aboutStart: String?
-        var tagStart: String?
+        var about: TimelineName?
         var order: Order?
         var span: DateInterval?
-        var tags: Set<String> = []
+        var tags: [TimelineName] = []
         var untags: Set<String> = []
 
         var folds: Bool {
@@ -175,14 +173,11 @@ final class Timeline: Sendable {
             let found = kept.entries.filter { entry in
                 entry.forgotten == nil
                     && query.spots.map { $0.contains(entry.spot) } != false
-                    && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
-                    && query.aboutStart.map { start in entry.spot.hasPrefix(start) || entry.session?.flow.pages.contains { $0.spot.hasPrefix(start) } == true } != false
-                    && query.tagStart.map { start in entry.marks.contains { $0.hasPrefix(start) } } != false
+                    && query.about.map { about in about.matches(entry.spot) || entry.session?.flow.pages.contains { about.matches($0.spot) } == true } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
-                    && query.tags.isSubset(of: entry.marks)
+                    && query.tags.allSatisfy { tag in entry.marks.contains(where: tag.matches) }
                     && query.untags.isDisjoint(with: entry.marks)
-                    && (query.about == entry.spot || query.aboutStart.map(entry.spot.hasPrefix) == true
-                        || Self.hiddenTags.intersection(entry.marks).allSatisfy { tag in query.tags.contains(tag) || query.tagStart.map(tag.hasPrefix) == true })
+                    && (query.about?.matches(entry.spot) == true || Self.hiddenTags.intersection(entry.marks).allSatisfy { tag in query.tags.contains { $0.matches(tag) } })
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")

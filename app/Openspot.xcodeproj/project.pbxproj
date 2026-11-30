@@ -1278,6 +1278,7 @@
 		E787CC83780AF0DD333E3AFD /* SpotTapWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = D804B826EE1EB3E60610605F /* SpotTapWatch.swift */; };
 		E80B85A698F3ED45801AFB87 /* OnTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30AFDF88278F203BA8D711B4 /* OnTableTests.swift */; };
 		E80BD9B5D65AE6DD82EB182B /* SearchList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACACF36A04C81F15BDA2A17 /* SearchList.swift */; };
+		E80D224A193F92D5F2F16BC9 /* TimelineName.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88ED8D1FD97B56F88671CF3 /* TimelineName.swift */; };
 		E89C25DB094C5417B86821B4 /* SessionPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD95C39B9E53A2A35D57960 /* SessionPlace.swift */; };
 		E8A0E95799F95162333B58C3 /* PowerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E610E9A1894CABBF10786B95 /* PowerService.swift */; };
 		E8AD72E2EAE5612CFCD9FD55 /* TextBlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CA1A1F50C44D2C91139D8A /* TextBlockTests.swift */; };
@@ -2856,6 +2857,7 @@
 		F84CF3184ED56FA56D25C402 /* AppPlaces+Test.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppPlaces+Test.swift"; sourceTree = "<group>"; };
 		F85BC28591B55065B183A836 /* SpotsModel+Fix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Fix.swift"; sourceTree = "<group>"; };
 		F88DACD8904B76FD2D7206B0 /* SpotSheetPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSheetPicture.swift; sourceTree = "<group>"; };
+		F88ED8D1FD97B56F88671CF3 /* TimelineName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineName.swift; sourceTree = "<group>"; };
 		F894C3208A1981A4A892F11D /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
 		F8D57520DBD5C68FBDC5AB01 /* ScheduleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTests.swift; sourceTree = "<group>"; };
 		F8D85C18C4260E958A56B23A /* AppSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSetting.swift; sourceTree = "<group>"; };
@@ -3616,6 +3618,7 @@
 				805A41DA5E5D3454CEF620C7 /* TimelineCall.swift */,
 				2222C00CF9084090CBD5EF88 /* TimelineEntry.swift */,
 				BD746CA530290217C194C64F /* TimelineGroup.swift */,
+				F88ED8D1FD97B56F88671CF3 /* TimelineName.swift */,
 				E24F3CF783054A0512FDA6C2 /* TimelineSearch.swift */,
 				F383F24BE0C7C9FD90E1578F /* TimelineSpan.swift */,
 			);
@@ -6157,6 +6160,7 @@
 				36C23432FA8D7679D5F57D90 /* TimelineCall.swift in Sources */,
 				D58E13BCF4EDDA929CE0757C /* TimelineEntry.swift in Sources */,
 				D992807F2A7038B37F786177 /* TimelineGroup.swift in Sources */,
+				E80D224A193F92D5F2F16BC9 /* TimelineName.swift in Sources */,
 				B62811856F4F0CEDE66E3425 /* TimelineSearch.swift in Sources */,
 				522A53EF88EF8AAFA6B182E8 /* TimelineSpan.swift in Sources */,
 				0A4917F2E3DD459EAEC076BC /* TimerCall.swift in Sources */,
