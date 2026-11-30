@@ -7,7 +7,6 @@ public struct ChopFolder: Sendable {
     static let artNames = [normalName, "relief.png", "relief.svg"]
     static let maskName = "finish.png"
     static let settingsName = "chop.toml"
-    static let deepest = 3.0
 
     public let url: URL
 
@@ -17,16 +16,19 @@ public struct ChopFolder: Sendable {
             return FileManager.default.fileExists(atPath: file) ? file : nil
         }
         let text = (try? String(contentsOf: url.appendingPathComponent(Self.settingsName), encoding: .utf8)) ?? ""
-        var settings: [String: String] = [:]
-        for line in text.split(whereSeparator: \.isNewline) where !line.hasPrefix("#") {
-            let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            if parts.count == 2 { settings[parts[0]] = parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"'")) }
+        var values = ((try? ConfigDocument(text: text))?.values ?? [:]).compactMapValues(Self.word).mapValues { [$0] }
+        for (key, file) in [("shape", path(Self.shapeName)), ("body", path(Self.bodyName)), ("art", Self.artNames.lazy.compactMap(path).first), ("mask", path(Self.maskName))] {
+            values[key] = file.map { [$0] }
         }
-        return Chop(
-            shape: path(Self.shapeName), body: path(Self.bodyName), art: Self.artNames.lazy.compactMap(path).first, symbol: settings["symbol"] ?? Chop.plainSymbol,
-            relief: settings["relief"].flatMap(Chop.Relief.init(rawValue:)) ?? .raised,
-            depth: settings["depth"].flatMap(Double.init).map { min(max($0, 0), Self.deepest) } ?? 1, finish: settings["finish"].flatMap(Chop.Finish.init(rawValue:)) ?? .foil,
-            shine: settings["shine"].flatMap(Double.init).map { min(max($0, 0), 1) } ?? 1, mask: path(Self.maskName)
-        )
+        return Chop(values: values)
+    }
+
+    private static func word(_ value: ConfigDocument.Value) -> String? {
+        switch value {
+        case .string(let text): text
+        case .integer(let number): String(number)
+        case .number(let number): String(number)
+        default: nil
+        }
     }
 }

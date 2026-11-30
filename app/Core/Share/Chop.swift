@@ -10,6 +10,7 @@ public struct Chop: Equatable, Sendable {
     }
 
     public static let plainSymbol = "signature"
+    static let deepest = 3.0
     public static let plain = Chop(shape: nil, body: nil, art: nil, symbol: plainSymbol, relief: .raised, depth: 1, finish: .foil, shine: 1, mask: nil)
 
     public let shape: String?
@@ -40,9 +41,9 @@ public struct Chop: Equatable, Sendable {
         art = values["art"]?.last
         symbol = values["symbol"]?.last ?? Self.plainSymbol
         relief = values["relief"]?.last.flatMap(Relief.init(rawValue:)) ?? .raised
-        depth = values["depth"]?.last.flatMap(Double.init) ?? 1
+        depth = values["depth"]?.last.flatMap(Double.init).map { min(max($0, 0), Self.deepest) } ?? 1
         finish = values["finish"]?.last.flatMap(Finish.init(rawValue:)) ?? .foil
-        shine = values["shine"]?.last.flatMap(Double.init) ?? 1
+        shine = values["shine"]?.last.flatMap(Double.init).map { min(max($0, 0), 1) } ?? 1
         mask = values["mask"]?.last
     }
 
