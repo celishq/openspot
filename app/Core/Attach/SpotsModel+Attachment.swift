@@ -5,7 +5,6 @@ extension SpotsModel {
         guard !isAttachmentOpen else { return runs.panelOpened() }
         isAttachmentOpen = !isWarming
         heldArrivals = []
-        leavesAttachment = false
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
         let feeds = !isWarming && entries.contains { !$0.spot.handOffs.isEmpty }
@@ -83,7 +82,6 @@ extension SpotsModel {
     }
 
     func leaveAttachment(cuts: Bool = false) {
-        leavesAttachment = false
         endSpread()
         var next = attachments
         let reading = next.chips.filter(\.isLoading).map(\.source)
@@ -91,11 +89,6 @@ extension SpotsModel {
         next.leave()
         settle(next, motion: .grow(isOpen: false), cuts: cuts)
         reading.forEach(runs.stopAttach)
-    }
-
-    func leaveAttachmentUnderSheet(isOpen: Bool) {
-        guard leavesAttachment else { return }
-        leaveAttachment(cuts: isOpen)
     }
 
     @discardableResult
@@ -167,18 +160,15 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Subject, to id: String, by offer: HandOff) {
-        if offer.after == .stay, isShown, place(ofSheet: id) == .panel {
-            leavesAttachment = true
-            sheets[id]?.take(subject: value)
-            presentSheet(of: id)
-            return
-        }
-        leaveAttachment()
         if offer.after == .stay {
             sheets[id]?.take(subject: value)
-            presentSheet(of: id) { showPanel() }
-            return
+            guard isShown else {
+                leaveAttachment()
+                return presentSheet(of: id) { showPanel() }
+            }
+            return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
+        leaveAttachment()
         if !offer.isDrop, isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
         if offer.isDrop { settleGive(on: id) }

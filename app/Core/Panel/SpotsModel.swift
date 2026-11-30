@@ -200,7 +200,6 @@ public final class SpotsModel {
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Subject, id: String)] = []
-    @ObservationIgnored var leavesAttachment = false
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false

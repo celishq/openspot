@@ -84,11 +84,14 @@ extension SpotsModel {
         return arrangement.isWindow(of: id) ?? defaultArrangement.isWindow(of: id) ?? false ? .window : .panel
     }
 
-    func presentSheet(of id: String, showingPanel: () -> Void = {}) {
-        guard place(ofSheet: id) == .panel else { return openWindow(id) }
+    func presentSheet(of id: String, showingPanel: () -> Void = {}, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        guard place(ofSheet: id) == .panel else {
+            openWindow(id)
+            return landed(true)
+        }
         afterShowing(showingPanel) { [weak self] in
             guard let self else { return }
-            pushFirst(id, moving: isShown)
+            pushFirst(id, moving: isShown, landed: landed)
         }
     }
 
@@ -111,18 +114,21 @@ extension SpotsModel {
         }
     }
 
-    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil) {
+    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let spot = sheets[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
-            return
+            return landed(true)
         }
-        if place(ofSheet: id) == .window { return openWindow(id) }
+        if place(ofSheet: id) == .window {
+            openWindow(id)
+            return landed(true)
+        }
         if openSheetID == nil { endFlow() }
         let page = FlowSheet(spot: id, title: title, source: source, query: query ?? sheets[id]?.spot.query)
         flow.push(page.kept)
         sheets[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
-        present(id, moving: moving)
+        present(id, moving: moving, landed: landed)
     }
 
     func leavingSheet(_ id: String?) -> ClosingSheet? {
@@ -130,9 +136,9 @@ extension SpotsModel {
         return held
     }
 
-    func present(_ id: String, moving: Bool) {
+    func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
-        sheets[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving) }
+        sheets[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving, landed: landed) }
     }
 
     public func closeSheet(moving: Bool) {
@@ -175,10 +181,11 @@ extension SpotsModel {
         if let heldLayout { lay(heldLayout) }
     }
 
-    func showSheet(_ list: String?, moving: Bool, ending: () -> Void = {}) {
+    func showSheet(_ list: String?, moving: Bool, ending: () -> Void = {}, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         asOnePress {
             guard list != openSheetID else {
                 dropWaitingPush()
+                landed(true)
                 return ending()
             }
             if let list, openSheetID != nil, transition.isOpen {
@@ -186,17 +193,19 @@ extension SpotsModel {
                     self?.transition.show(list, moves: true)
                     self?.transition.settle(list)
                 }
-                guard !swapped else { return }
+                guard !swapped else { return landed(true) }
                 change(moving ? .grow(isOpen: true) : nil, {
                     transition.show(list, moves: true)
                 }) { [weak self] in
                     self?.snap { self?.transition.settle(list) }
+                    landed(true)
                 }
                 return
             }
             dropWaitingPush()
             guard moving, hasPlace(list ?? transition.id) else {
                 cutSheet(to: list)
+                landed(true)
                 return ending()
             }
             guard let list else {
@@ -213,7 +222,7 @@ extension SpotsModel {
                 holdFieldDrop()
             }
             host.nextFrame { [weak self] in
-                self?.animate(isOpen: true) { self?.transition.start() }
+                self?.animate(isOpen: true, landed: landed) { self?.transition.start() }
             }
         }
     }
@@ -224,7 +233,7 @@ extension SpotsModel {
             fieldDrop = nil
             showsFieldDrop = false
         }
-        if list == nil { endReview() } else { leaveAttachmentUnderSheet(isOpen: true) }
+        if list == nil { endReview() }
     }
 
     func hasPlace(_ id: String?) -> Bool {
@@ -232,7 +241,7 @@ extension SpotsModel {
         return id == fieldSheet || sheets[id] != nil || SpotSheetCard.of(id, in: self) != nil
     }
 
-    private func animate(isOpen: Bool, _ body: () -> Void) {
+    private func animate(isOpen: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }, _ body: () -> Void) {
         var motion = 0
         change(.grow(isOpen: isOpen), {
             body()
@@ -249,7 +258,7 @@ extension SpotsModel {
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
             if transition.phase == .closed { endReview() }
-            leaveAttachmentUnderSheet(isOpen: transition.phase == .open)
+            landed(transition.phase == .open)
         }
     }
 
