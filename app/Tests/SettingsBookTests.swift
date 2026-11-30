@@ -142,13 +142,13 @@ final class SettingsBookTests: PanelCase {
         await model.waitingRead?.value
         let before = accesses.reads.filter { $0 == .screen }.count
         model.openSettings()
-        book.refreshMac()
+        book.refresh(.outside)
         try await wait("the open's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 1)
         XCTAssertEqual(login.reads, 1)
         accesses.set(.screen, to: .denied)
 
-        book.refreshMac()
+        book.refresh(.outside)
 
         try await wait("the focus's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 2)

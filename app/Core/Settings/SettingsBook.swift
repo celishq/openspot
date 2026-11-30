@@ -91,20 +91,15 @@ public final class SettingsBook {
         building = nil
     }
 
-    public func refresh() {
-        guard isOpen, let api = model?.runs.api else { return }
+    public func refresh(_ scope: SystemFacts.Scope = .all) {
+        guard isOpen, scope == .all || !isReading, let api = model?.runs.api else { return }
         build()
-        startReading(api.system.reads(.all, in: api))
+        startReading(api.system.reads(scope, in: api))
     }
 
     func rebuild() {
         guard isOpen else { return }
         build()
-    }
-
-    public func refreshMac() {
-        guard isOpen, !isReading, let api = model?.runs.api else { return }
-        startReading(api.system.reads(.outside, in: api))
     }
 
     var isReading: Bool {

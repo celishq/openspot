@@ -1,7 +1,7 @@
 import Foundation
 
-struct SystemFacts: Sendable {
-    enum Scope {
+public struct SystemFacts: Sendable {
+    public enum Scope: Sendable {
         case all, outside
     }
 
