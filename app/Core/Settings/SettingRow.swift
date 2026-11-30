@@ -6,7 +6,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     static let secretValue = "set"
-    static let unreadValue = "unread"
+    static let unreadValue = ""
 
     public let item: String
     public let spot: String

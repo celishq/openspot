@@ -36,7 +36,8 @@ final class KeptSystem: @unchecked Sendable {
 
     @discardableResult
     func readRefused(in api: CommandAPI) async -> SystemFact {
-        take(.refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: api.runs, stats: api.places.stats), spot: nil).refused))
+        let runs = api.runs
+        return take(.refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs?.usage.keepsDays == true ? runs : nil, stats: api.places.stats), spot: nil).refused))
     }
 
     func read(from mac: Mac, browsers: [Browser]) async -> (statuses: [MacAccess: AccessStatus], apps: [TextBlock]) {

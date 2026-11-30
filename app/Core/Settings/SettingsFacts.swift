@@ -14,7 +14,8 @@ public struct SettingsFacts: Sendable {
             SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: system.statuses, last: lastUses[spot.id] ?? [:], refused: system.refused.map { $0[spot.id] ?? [:] })
         }
         let flags = system.flags.merging(system.unreadFlags(of: api).map { ($0, SettingRow.unreadValue) }) { flag, _ in flag }
-        let rows = (try? api.settingCalls.rows(of: scripts, in: config, flags: flags)) ?? []
+        let calls = api.settingCalls
+        let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
         self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account)
     }
 

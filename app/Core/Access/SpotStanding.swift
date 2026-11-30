@@ -45,8 +45,8 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         accesses = MacAccess.allCases.filter(needs.union(maybe).contains)
         let missing = Self.missing(needs, statuses: statuses)
         let undeclared = Self.undeclared(by: spot, refused: refused ?? [:])
-        let isRead = refused != nil && needs.allSatisfy { statuses[$0] != nil }
-        readiness = !isRead ? .unread : !undeclared.isEmpty ? .review : missing.isEmpty ? .ready : .access
+        let isRead = needs.allSatisfy { statuses[$0] != nil }
+        readiness = !isRead ? .unread : !undeclared.isEmpty ? .review : !missing.isEmpty ? .access : refused == nil ? .unread : .ready
         self.missing = missing
         self.refused = undeclared
         var times: [SpotUse: Date] = [:]

@@ -68,8 +68,10 @@ struct SettingCalls {
     }
 
     func rows(of scripts: [Spot], in config: Config, flags: [AppSetting: String]?) throws -> [SettingRow] {
+        let app = flags.map { Self.appRows(config, flags: $0) } ?? []
+        guard !scripts.isEmpty else { return app }
         let kept = try secrets.read()
-        return (flags.map { Self.appRows(config, flags: $0) } ?? []) + scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
+        return app + scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
     }
 
     private static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {

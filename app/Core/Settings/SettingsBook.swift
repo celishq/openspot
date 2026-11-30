@@ -67,7 +67,7 @@ public final class SettingsBook {
     }
 
     public func value(of row: SettingRow) -> SettingValue {
-        if pending[row.item] == nil, row.value == SettingRow.unreadValue { return .unread }
+        if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
         let text = pending[row.item] ?? row.value ?? ""
         return SettingValue(text.isEmpty ? row.default ?? "" : text, of: row.kind)
     }

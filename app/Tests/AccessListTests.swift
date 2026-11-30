@@ -61,6 +61,18 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(standing.maybe, [.camera, .microphone, .input])
     }
 
+    func testAKnownMissingAccessNeedsAccessBeforeThePastUsesAreReadAndAnUnreadOneWaits() throws {
+        let script = spots.spotFile("shot")
+        try "#!/bin/sh\nopenspot screen shot\n".writeScript(to: script, toml: "")
+        let spot = Spot(id: "shot", name: "Shot", url: script, dataName: "shot")
+        let written = KeptCalls.shared.read(spot)
+
+        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .denied], last: [:], refused: nil).readiness, .access)
+        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .allowed], last: [:], refused: nil).readiness, .unread)
+        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [:], last: [:], refused: [:]).readiness, .unread)
+        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .allowed], last: [:], refused: [:]).readiness, .ready)
+    }
+
     func testAccessListPrintsEachOfTheNineAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
         reads.set(trust: .unasked)
         accesses.set(.helper, to: .denied)

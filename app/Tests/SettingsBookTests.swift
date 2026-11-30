@@ -413,6 +413,16 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("weather/token").value, SettingRow.secretValue)
     }
 
+    func testASpotValueThatReadsLikeTheMarkerIsTextAndOnlyAnEmptyAppFlagWaits() {
+        let field = SettingRow(spot: "notes", name: "Notes", key: "word", title: "Word", value: "unread", kind: .field, section: nil, icon: "")
+        let empty = SettingRow(spot: "notes", name: "Notes", key: "word", title: "Word", value: "", kind: .field, section: nil, icon: "")
+        let flag = SettingRow(spot: ReservedSetting.appSpot, name: "Openspot", key: "login", title: "Open at login", value: "", kind: .toggle, section: nil, icon: "")
+
+        XCTAssertEqual(book.value(of: field), .text("unread"))
+        XCTAssertNotEqual(book.value(of: empty), .unread)
+        XCTAssertEqual(book.value(of: flag), .unread)
+    }
+
     func testAChoiceWithNoValueShowsItsDefault() {
         let row = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["name", "date"], default: "date")
 
