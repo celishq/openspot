@@ -230,6 +230,31 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual([colour.title, colour.caption, colour.picture], ["#ff8800", "Colour", "#ff8800"])
     }
 
+    func testAMenuIsAsWideAsItsWidestRowBetweenThreeAndFourColumns() {
+        let short = SpotTokens.menuWidth(rows: [("Copy", "")], head: nil)
+        let long = SpotTokens.menuWidth(rows: [("Copy", ""), ("Translate into every language of the world", "⇧⌘T")], head: nil)
+        let longer = SpotTokens.menuWidth(rows: [(String(repeating: "word ", count: 40), "")], head: nil)
+        let headed = SpotTokens.menuWidth(rows: [("Copy", "")], head: "A page whose title is a little longer")
+
+        XCTAssertEqual(short, SpotTokens.menuWidth)
+        XCTAssertGreaterThan(long, SpotTokens.menuWidth)
+        XCTAssertLessThan(long, SpotTokens.menuMaxWidth)
+        XCTAssertEqual(longer, SpotTokens.menuMaxWidth)
+        XCTAssertGreaterThan(headed, SpotTokens.menuWidth)
+    }
+
+    func testTheMenuOfAChipKeepsItsRightEdgeUnderTheChipAsItWidens() async throws {
+        try script("long", toml: "title = 'Long'\n[actions.url]\ntitle = 'Translate into every language of the world'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
+        try await openLink()
+        let menu = try XCTUnwrap(model.menu)
+        let bounds = ActionMenuFrame.bounds(under: SpotTokens.gridTop)
+
+        let frame = ActionMenuFrame(item: SpotsModel.chipAnchor, menu: menu, bounds: bounds)
+
+        XCTAssertGreaterThan(frame.rect.width, SpotTokens.menuWidth)
+        XCTAssertEqual(frame.rect.maxX, min(SpotsModel.chipAnchor.maxX, bounds.maxX), accuracy: 0.5)
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 

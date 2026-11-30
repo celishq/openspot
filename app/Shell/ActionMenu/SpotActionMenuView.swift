@@ -24,7 +24,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
         ZStack(alignment: .topLeading) {
             if let head = menu.head {
                 let line = frame.headRect(of: menu)
-                SpotMenuHead(details: head)
+                SpotMenuHead(details: head, width: SpotTokens.menuHeadWidth(in: line.width))
                     .frame(width: line.width, height: line.height, alignment: .topLeading)
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }

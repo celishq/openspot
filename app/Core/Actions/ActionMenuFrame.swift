@@ -12,23 +12,23 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds)
+        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds, width: menu.width)
     }
 
-    public init(item: CGRect, height: CGFloat, bounds: CGRect) {
+    public init(item: CGRect, height: CGFloat, bounds: CGRect, width: CGFloat = SpotTokens.menuWidth) {
         let isOnLeft = item.midX <= bounds.midX + Self.leftTie
         var origin: CGPoint
         if item.width <= SpotTokens.cell {
-            origin = CGPoint(x: isOnLeft ? item.maxX + SpotTokens.placeGap : item.minX - SpotTokens.placeGap - SpotTokens.menuWidth, y: item.minY)
+            origin = CGPoint(x: isOnLeft ? item.maxX + SpotTokens.placeGap : item.minX - SpotTokens.placeGap - width, y: item.minY)
         } else {
             let under = item.maxY + SpotTokens.placeGap
             let over = item.minY - SpotTokens.placeGap - height
             let y = under + height <= bounds.maxY || over < bounds.minY ? under : over
-            origin = CGPoint(x: isOnLeft ? item.minX : item.maxX - SpotTokens.menuWidth, y: y)
+            origin = CGPoint(x: isOnLeft ? item.minX : item.maxX - width, y: y)
         }
-        origin.x = min(max(origin.x, bounds.minX), bounds.maxX - SpotTokens.menuWidth)
+        origin.x = min(max(origin.x, bounds.minX), bounds.maxX - width)
         origin.y = max(min(origin.y, bounds.maxY - height), bounds.minY)
-        rect = CGRect(origin: origin, size: CGSize(width: SpotTokens.menuWidth, height: height))
+        rect = CGRect(origin: origin, size: CGSize(width: width, height: height))
         stillEdge = origin.y + height / 2 < item.midY ? .bottom : .top
         side = isOnLeft ? .left : .right
     }
