@@ -142,7 +142,7 @@ extension SpotsModel {
 
     func showChipMenu() {
         guard openSheetID == nil, !isEditing, let target = chipMenuTarget() else {
-            if isChipMenu { closeMenu(leavesChip: false) }
+            if isChipMenu { closeMenu() }
             return
         }
         guard let session = menuSession, session.phase != .closing, isChipMenu else { return openMenu(on: target) }

@@ -620,7 +620,7 @@ public final class SpotsModel {
             pendingAsk = nil
             if confirming != nil { confirming = nil }
             stopRecording()
-            closeMenu(leavesChip: false)
+            closeMenu()
             endEditing(moving: false)
             isShown = false
             takeEntryKey()

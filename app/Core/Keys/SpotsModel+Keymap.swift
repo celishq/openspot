@@ -66,7 +66,7 @@ extension SpotsModel {
             },
             KeyRow("return", command: true) { [self] _ in
                 guard menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.spot else { return nil }
-                closeMenu()
+                leaveMenu()
                 return openSettings(at: .spotOf(source)) || true
             },
         ]
@@ -74,7 +74,7 @@ extension SpotsModel {
 
     private var menuRows: [KeyRow] {
         let close: @MainActor (ActionKey) -> Bool? = { [self] _ in
-            closeMenu()
+            leaveMenu()
             return true
         }
         let clearOrClose: @MainActor (ActionKey) -> Bool? = { [self] key in

@@ -71,7 +71,7 @@ struct SpotsView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .modifier(PanelSpan(grid: model.grid))
-                    .onTapGesture { model.closeMenu() }
+                    .onTapGesture { model.leaveMenu() }
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))

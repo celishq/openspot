@@ -249,11 +249,17 @@ extension SpotsModel {
         }
     }
 
-    public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
+    public func leaveMenu() {
+        asOnePress {
+            let leaves = isChipMenu && attachments.isOn
+            closeMenu()
+            if leaves { leaveAttachment() }
+        }
+    }
+
+    public func closeMenu(keepsFoot: Bool = false) {
         asOnePress {
             guard menu != nil else { return }
-            let leaves = leavesChip && isChipMenu && attachments.isOn
-            defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
@@ -302,7 +308,7 @@ extension SpotsModel {
         if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
             cutMenu()
         } else {
-            closeMenu(leavesChip: false)
+            closeMenu()
         }
         if let action = row.action {
             run(action, on: target)
