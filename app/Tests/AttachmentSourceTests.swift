@@ -218,9 +218,9 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the value") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
-        XCTAssertEqual(model.details?.tree.node("host")?.title, "example.com")
-        XCTAssertNotNil(model.details?.tree.node("views"))
-        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
+        XCTAssertEqual(model.menu?.head?.tree.node("host")?.title, "example.com")
+        XCTAssertNotNil(model.menu?.head?.tree.node("views"))
+        XCTAssertEqual(model.menu?.head?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
         XCTAssertEqual(chips.first?.value?.payload, .url("https://example.com/a"))
     }
 

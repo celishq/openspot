@@ -20,9 +20,9 @@ final class RowHandOffTests: AttachmentCase {
 
         try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value, Subject(url: "https://a.com", title: "A page"))
-        XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
+        try await wait("the menu of the row's value") { self.actions == ["keep"] }
 
-        model.runSelected()
+        pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
@@ -85,8 +85,8 @@ final class RowHandOffTests: AttachmentCase {
         try await openHistory("item=a\\ntitle=Long\\ntext=the start\\ntext.file=\(whole)\\n")
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the grid with the row's value") { self.model.attachments.isOn }
-        model.runSelected()
+        try await wait("the menu of the row's value") { self.model.attachments.isOn && self.model.menu != nil }
+        pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops").first, "input.text=the start and the rest")

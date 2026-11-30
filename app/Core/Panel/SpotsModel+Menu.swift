@@ -66,12 +66,24 @@ extension SpotsModel {
     }
 
     public var menuCard: CGRect? {
+        if isChipMenu { return Self.chipAnchor }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
         return CGRect(x: card.midX - width / 2, y: card.midY - height / 2, width: width, height: height)
+    }
+
+    static var chipArea: CGRect {
+        let field = SpotTokens.fieldRect(room: 0)
+        let width = SpotTokens.attachmentStack(count: AttachmentStack.pile) + SpotTokens.padding
+        return CGRect(x: field.maxX - width, y: field.minY, width: width, height: field.height)
+    }
+
+    static var chipAnchor: CGRect {
+        let field = SpotTokens.fieldRect(room: 0)
+        return CGRect(x: field.midX, y: field.minY, width: field.maxX - field.midX, height: field.height)
     }
 
     private func fitMenuContent() {
@@ -87,6 +99,9 @@ extension SpotsModel {
 
     public func openMenu(at point: CGPoint) {
         asOnePress {
+            if openSheetID == nil, !isEditing, !attachments.chips.isEmpty, Self.chipArea.contains(point) {
+                return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
+            }
             let origin = SpotTokens.gridOrigin()
             guard openSheetID == nil, !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
@@ -116,7 +131,7 @@ extension SpotsModel {
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
         if let value = target.chip {
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -216,9 +231,10 @@ extension SpotsModel {
         }
     }
 
-    public func closeMenu(keepsFoot: Bool = false) {
+    public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
         asOnePress {
             guard menu != nil else { return }
+            if leavesChip, menuSession?.target.chip != nil, attachments.isOn { leaveAttachment() }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
@@ -231,6 +247,14 @@ extension SpotsModel {
                 self?.menuSession = nil
                 self?.foldMenuFoot()
             })
+        }
+    }
+
+    private func cutMenu() {
+        if menuSession?.submenuRow != nil { host.hideSubmenu() }
+        snap {
+            menuSession = nil
+            if menuContentHeight != 0 { menuContentHeight = 0 }
         }
     }
 
@@ -255,7 +279,11 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return run(action, offeredBy: owner, on: target)
         }
-        closeMenu()
+        if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
+            cutMenu()
+        } else {
+            closeMenu(leavesChip: false)
+        }
         if let action = row.action {
             run(action, on: target)
         } else if let item = target.item {

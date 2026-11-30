@@ -72,6 +72,16 @@ extension SpotsModel {
         return [
             KeyRow("k", command: true, act: close),
             KeyRow("escape", act: close),
+            KeyRow("tab", shift: nil) { [self] key in
+                guard menuTarget?.chip != nil else { return nil }
+                turnAttachment(by: key.isShift ? -1 : 1)
+                return true
+            },
+            KeyRow("return", command: true) { [self] _ in
+                guard menuTarget?.chip != nil, let source = attachments.selectedChip?.source else { return nil }
+                closeMenu()
+                return openSettings(at: .spotOf(source)) || true
+            },
             KeyRow("up", act: move(-1)),
             KeyRow("down", act: move(1)),
             KeyRow("return") { [self] _ in

@@ -21,6 +21,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var body: some View {
         let rect = frame.rect(of: menu)
         ZStack(alignment: .topLeading) {
+            if let head = menu.head {
+                let line = frame.headRect(of: menu)
+                SpotMenuHead(details: head)
+                    .frame(width: line.width, height: line.height, alignment: .topLeading)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+            }
             if let line = frame.fieldRect(of: menu) {
                 field
                     .frame(width: line.width)
@@ -92,7 +98,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.menu.rows == rhs.menu.rows && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
+        lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
             && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled
     }
 }

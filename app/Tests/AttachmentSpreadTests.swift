@@ -147,7 +147,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
         try await wait("the fold") { !self.spread.isSpread }
 
-        XCTAssertEqual(host.motions.dropFirst(changes).first, .grow(isOpen: false))
+        XCTAssertTrue(host.motions.dropFirst(changes).contains(.grow(isOpen: false)))
     }
 
     func testTabsThroughAWideRowGrow() async throws {

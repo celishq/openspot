@@ -78,6 +78,7 @@ extension SpotTokens {
     static let glyphWidthShare: CGFloat = 0.55
 
     public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
+    public static var menuHeadWidth: CGFloat { menuWidth - 2 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
     public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
 

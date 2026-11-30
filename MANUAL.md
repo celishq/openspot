@@ -169,12 +169,13 @@ changes until you press Tab.
 
 | Key        | Does                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| Tab        | Shows the front card's preview and each action that takes it, then turns to the next card. |
+| Tab        | Opens the card's menu under it: its preview, then each action that takes it. Tab again turns to the next card. |
 | `⇧` Tab    | Turns to the card before.                                                             |
 | Return     | Runs the selected action with the card, such as Add to Links with a link.             |
-| Esc        | Brings back the grid. A second Esc closes the panel.                                  |
+| Esc        | Closes the menu and brings back the grid. A second Esc closes the panel.              |
 
-- Typing filters the actions that take the card. Backspace edits only the text.
+- A right click or a force click on the cards opens the same menu.
+- Typing filters the actions of the menu.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes.
 - A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`) and Open (`⌘O`) first, a link with Open and Copy URL, and a

@@ -74,8 +74,8 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(model.details?.label, "Reading Safari…")
         XCTAssertEqual(shown, [])
         unblock()
-        try await wait("the rows of the value") { self.shown == ["keep"] }
-        XCTAssertEqual(model.details?.label, "A")
+        try await wait("the menu of the value") { self.actions == ["keep"] }
+        XCTAssertEqual(model.menu?.head?.label, "A")
         try await wait("the end of the read") { !self.isReading }
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(escape))
@@ -252,7 +252,7 @@ final class AttachmentReadTests: AttachmentCase {
         unblock()
         try await wait("the value") { self.chips.first?.value != nil }
         model.query = ""
-        XCTAssertEqual(shown, ["keep"])
+        XCTAssertEqual(actions, ["keep"])
     }
 
     func testAReopenWhileAChipReadsShowsItUnreadAndTheNextTabReadsAgain() async throws {

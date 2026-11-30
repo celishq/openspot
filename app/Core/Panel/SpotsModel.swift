@@ -254,6 +254,8 @@ public final class SpotsModel {
             }
             let isGrown = menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
+            let onChip = menuSession?.target.chip != nil
+            if onChip != isChipMenu { isChipMenu = onChip }
             followGridScroll()
             takeShade()
             guard menuSession == nil else { return }
@@ -262,11 +264,12 @@ public final class SpotsModel {
     }
     public private(set) var isMenuOpen = false
     public private(set) var isMenuGrown = false
+    public private(set) var isChipMenu = false
     public private(set) var gridShade = GridShade()
 
     private func takeShade() {
         var next = GridShade()
-        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: selected, isOn: menuSession.isGrown) }
+        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: menuSession.target.chip == nil ? selected : -1, isOn: menuSession.isGrown) }
         if next != gridShade { gridShade = next }
     }
     public internal(set) var menuFrame: ActionMenuFrame?

@@ -125,12 +125,26 @@ extension SpotsModel {
             takeDetails(shown)
             selected = 0
             showVisible()
+            showChipMenu()
         }) { [weak self] in
             guard moves, var landed = self?.attachments else { return }
             landed.isMoving = false
             self?.placeAttachment(landed, .move)
         }
         hideAttachments()
+    }
+
+    func showChipMenu() {
+        guard let chip = attachments.selectedChip, attachments.isOn, openSheetID == nil, !isEditing, let value = chip.value, let source = entry(chip.source) else {
+            if menuSession?.target.chip != nil { closeMenu(leavesChip: false) }
+            return
+        }
+        let target = Target(entry: source, chip: value)
+        guard let session = menuSession, session.phase != .closing, session.target.chip != nil else { return openMenu(on: target) }
+        guard session.target.chip != value || session.target.entry.id != source.id, let menu = actionMenu(on: target) else { return }
+        var next = ActionMenuSession(menu: menu, target: target)
+        next.phase = session.phase
+        menuSession = next
     }
 
     func give(to entry: Entry) {

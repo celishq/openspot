@@ -28,6 +28,7 @@ public struct ActionMenu: Equatable, Sendable {
     private static let rowsForSearch = 3
 
     public let rows: [Row]
+    public let head: AttachmentDetails?
     public private(set) var submenu: Submenu?
 
     public struct Submenu: Equatable, Sendable {
@@ -41,7 +42,8 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var selected = 0
     public private(set) var confirming: String?
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = []) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: AttachmentDetails? = nil) {
+        self.head = head
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
@@ -112,6 +114,10 @@ public struct ActionMenu: Equatable, Sendable {
 
     public var lines: Int {
         shown.count + headers.count + (isSearchable ? 1 : 0)
+    }
+
+    public var headRoom: CGFloat {
+        head?.room ?? 0
     }
 
     public var fullLines: Int {

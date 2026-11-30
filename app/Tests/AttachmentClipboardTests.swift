@@ -31,7 +31,7 @@ final class AttachmentClipboardTests: AttachmentCase {
     private func give() async throws {
         try await wait("the value of the copy") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
-        model.runSelected()
+        pressReturn()
     }
 
     func testALongCopyIsHeldInPartAndHandedOnWhole() async throws {

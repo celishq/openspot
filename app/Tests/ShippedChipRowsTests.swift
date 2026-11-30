@@ -19,18 +19,18 @@ final class ShippedChipRowsTests: AttachmentCase {
         await open()
         try await wait("the value of the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
-        return model.visible.map { "\($0.state.title) · \($0.state.subtitle ?? "")" }
+        return actions
     }
 
     func testALinkChipOffersTheVerbsOfLinksAndSnooze() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
-        XCTAssertEqual(shown, ["Add to Links · Links", "Snooze… · Snooze", "Snooze for an hour · Snooze"])
+        XCTAssertEqual(shown, ["Add to Links", "Snooze…", "Snooze for an hour"])
     }
 
     func testATextChipOffersSaveAsASnippetAndSnooze() async throws {
         let shown = try await rows(of: "text=Dear\\ Ann title=Selected")
 
-        XCTAssertEqual(shown, ["Save as a snippet · Snippets", "Snooze… · Snooze", "Snooze for an hour · Snooze"])
+        XCTAssertEqual(shown, ["Save as a snippet", "Snooze…", "Snooze for an hour"])
     }
 }

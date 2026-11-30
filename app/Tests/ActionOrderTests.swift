@@ -25,7 +25,7 @@ final class ActionOrderTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        model.visible.map(\.state.title)
+        actions
     }
 
     func testTheOrderOfFilesPutsItsActionsFirstAlsoForAMovie() async throws {
