@@ -178,12 +178,15 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertNil(model.menuSession)
     }
 
-    func testTheSelectedCardTakesNoFocusUnderTheMenuOfAChip() async throws {
+    func testTheSelectedCardTakesNoFocusUnderTheMenuOfAChipAndEveryCardDims() async throws {
         try await openLink()
 
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
 
         XCTAssertEqual(model.focus(ofCard: model.selected), .none)
+        XCTAssertTrue(model.isChipMenu && model.gridShade.isOn)
+        XCTAssertTrue(model.placements.allSatisfy { model.gridShade.dims($0.index) })
+        XCTAssertFalse(model.gridShade.coversField)
     }
 
     func testTheHeadOfTheMenuKeepsOneHeightAndFitsItsPartsInIt() throws {

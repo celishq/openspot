@@ -19,12 +19,14 @@ struct SpotFieldView: View {
             if isGlass {
                 glass
                     .modifier(FieldPlace(isShown: model.isShown))
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
             } else {
                 searchField
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
                     .allowsHitTesting(showsField && !model.isEditing)
                 promptLayer
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
                     .opacity(model.isEditing ? MotionTokens.hiddenOpacity : 1)
                 SpotEditHeader(model: model)
@@ -64,11 +66,13 @@ struct SpotFieldView: View {
             ZStack(alignment: .topLeading) {
                 SpotFieldPrompt.glyph
                     .offset(x: glyphLeft, y: top)
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 searchText
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .modifier(SpotAttachmentCover(model: model))
