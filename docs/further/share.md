@@ -54,8 +54,9 @@ Press `⌘K` on your card, then Share (`⌘⇧C`). Or run:
 openspot spot share ports
 ```
 
-Openspot signs a release of your spot with your account, and copies `Ports.spot` to the clipboard. Paste it into a
-message. The first time, Openspot opens Account in Settings, so you can make one.
+Openspot signs a release of your spot with your account, and copies `Ports.spot` to the clipboard. The panel shows
+Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
+message. The first time, the panel asks for a handle and makes your key, then shares.
 
 - The release goes into `releases.jsonl` in your folder. Each share of changed files adds the next version, and a share
   with no change adds none. Don't edit the file: Openspot refuses a spot whose files don't match its last release.

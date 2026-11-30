@@ -5,6 +5,10 @@ extension SpotPackage {
         files(in: root).filter { $0.path != "\(root)/\(ReleaseLog.fileName)" }
     }
 
+    public var ownFiles: [File] {
+        files.filter { !$0.path.hasSuffix("/\(ReleaseLog.fileName)") }
+    }
+
     public var releases: ReleaseLog? {
         roots.first.flatMap { text(of: ReleaseLog.fileName, in: $0) }.flatMap { try? ReleaseLog(text: $0) }
     }

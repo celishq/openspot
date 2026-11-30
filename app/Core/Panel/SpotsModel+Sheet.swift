@@ -171,7 +171,7 @@ extension SpotsModel {
         for entry in entries where entry.spot.triggers.search != nil { sheets[entry.id]?.answer("") }
         runs.panelClosed()
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
-        endReview()
+        endHostedSheets()
         if let heldLayout { lay(heldLayout) }
     }
 
@@ -224,7 +224,7 @@ extension SpotsModel {
             fieldDrop = nil
             showsFieldDrop = false
         }
-        if list == nil { endReview() }
+        if list == nil { endHostedSheets() }
     }
 
     func hasPlace(_ id: String?) -> Bool {
@@ -248,7 +248,7 @@ extension SpotsModel {
                 }
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
-            if transition.phase == .closed { endReview() }
+            if transition.phase == .closed { endHostedSheets() }
         }
     }
 
@@ -278,7 +278,9 @@ extension SpotsModel {
     }
 
     func bringParts(of id: String, _ bring: () -> Void) {
-        change(transition.id == id && transition.isOpen ? PanelMotion.sheet(isOpen: true) : nil, bring)
+        let grows = growingSheet == id
+        if grows { growingSheet = nil }
+        change(grows || transition.id == id && transition.isOpen ? PanelMotion.sheet(isOpen: true) : nil, bring)
         if id == openSheetID { recordAskedField() }
     }
 

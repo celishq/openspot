@@ -1,9 +1,7 @@
 import Foundation
 
 extension SpotsModel {
-    func release(_ package: SpotPackage, named name: String) async throws -> SpotPackage? {
-        guard let key = try await accountKey() else { return nil }
-        if package.needsCompile { toast(.work("Compiling \(name)")) }
+    func release(_ package: SpotPackage, by key: AccountKey) async throws -> SpotPackage {
         let spots = folder.url
         return try await Task.detached(priority: .userInitiated) { try await package.release(by: key, keepingLogIn: spots) }.value
     }
@@ -33,9 +31,11 @@ extension SpotsModel {
 
     func accountKey() async throws -> AccountKey? {
         let account = Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false })
-        if let key = try await Task.detached(priority: .userInitiated, operation: { try await account.signing() }).value { return key }
-        toast(.failure("Set up your account, then share again."))
-        openSettings(at: .account)
-        return nil
+        return try await Task.detached(priority: .userInitiated, operation: { try await account.signing() }).value
+    }
+
+    func accountRecord() async -> AccountRecord? {
+        let store = files.account
+        return await Task.detached(priority: .userInitiated) { try? store.record() }.value
     }
 }

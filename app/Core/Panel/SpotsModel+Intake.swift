@@ -166,27 +166,74 @@ extension SpotsModel {
         }
     }
 
-    public func endReview() {
-        guard reviewed != nil else { return }
+    public func endHostedSheets() {
+        guard reviewed != nil || shareSetup != nil || sharedSpot != nil else { return }
         reviewed = nil
+        shareSetup = nil
+        sharedSpot = nil
         Task { await reload() }
     }
 
     public func share(_ entry: Entry) {
-        if isShown { host.dismiss() }
+        Task { await shareSigned(entry) }
+    }
+
+    func shareSigned(_ entry: Entry) async {
         let spot = entry.spot
-        let folder = folder
-        Task {
-            do {
-                let package = try await Self.package(sharing: spot, in: folder).get()
-                guard let released = try await release(package, named: spot.name) else { return }
-                let file = try await Self.zipped(released, named: spot.name).get()
-                host.copy(file)
-                toast(ToastNote(words: released.notice(name: spot.name)))
-            } catch {
-                toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
-            }
+        guard let signer = await accountRecord() else { return await setUpSharing(entry) }
+        do {
+            let package = try await Self.package(sharing: spot, in: folder).get()
+            guard let key = try await accountKey() else { return }
+            let file = try await Self.sharedPlace(named: spot.name).get()
+            let owner = await accountRecord() ?? signer
+            let chops = files.chop(of: owner.key.npub)
+            let chop = await Task.detached(priority: .userInitiated) { chops.read() }.value
+            var shared = SharedSpot(file: file, symbol: spot.symbol, package: package, signer: owner, chop: chop, isReady: !package.needsCompile)
+            if !shared.isReady { await showShared(shared) }
+            let released = try await release(package, by: key)
+            try await Self.zipped(released, to: file).get()
+            host.copy(file)
+            toast(ToastNote(words: released.notice(name: spot.name)))
+            if shared.isReady { return await showShared(shared) }
+            shared.isReady = true
+            if sharedSpot != nil { await showSharedAgain(shared) }
+        } catch {
+            if sharedSpot?.isReady == false { closeSheet(moving: true) }
+            toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
         }
+    }
+
+    func showSharedAgain(_ shared: SharedSpot) async {
+        sharedSpot = shared
+        await reload()
+        growingSheet = SharedSpot.id
+        sheets[SharedSpot.id]?.show(need: .change)
+    }
+
+    private func setUpSharing(_ entry: Entry) async {
+        guard let key = try? await Task.detached(priority: .userInitiated, operation: { try AccountKey.make() }).value else { return }
+        let account = Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false })
+        let id = entry.id
+        let folder = files.chop(of: key.npub)
+        let chop = await Task.detached(priority: .userInitiated) { folder.read() }.value
+        shareSetup = ShareSetup(
+            entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
+            resume: { [weak self] in await self?.resumeSharing(id) },
+            ownKey: { [weak self] in await self?.openSettings(at: .account) }
+        )
+        await reload()
+        open(ShareSetup.id)
+    }
+
+    private func resumeSharing(_ id: String) {
+        guard let entry = entries.first(where: { $0.id == id }) else { return }
+        Task { await shareSigned(entry) }
+    }
+
+    private func showShared(_ shared: SharedSpot) async {
+        sharedSpot = shared
+        await reload()
+        open(SharedSpot.id)
     }
 
     @concurrent
@@ -195,13 +242,16 @@ extension SpotsModel {
     }
 
     @concurrent
-    private nonisolated static func zipped(_ package: SpotPackage, named name: String) async -> Result<URL, Error> {
+    private nonisolated static func sharedPlace(named name: String) async -> Result<URL, Error> {
         Result {
             let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-shared/\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-            let file = place.appendingPathComponent(SpotPackage.fileName(for: name))
-            try package.zip(to: file)
-            return file
+            return place.appendingPathComponent(SpotPackage.fileName(for: name))
         }
+    }
+
+    @concurrent
+    private nonisolated static func zipped(_ package: SpotPackage, to file: URL) async -> Result<Void, Error> {
+        Result { try package.zip(to: file) }
     }
 }

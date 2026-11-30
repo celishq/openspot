@@ -124,7 +124,9 @@ extension OpenspotApp: SpotsHost {
             model.toast(.failure("Openspot cannot guard your account key on this Mac. Set a login password or Touch ID in System Settings, then try again."))
             return false
         }
-        guard (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true else { return false }
+        let passed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
+        await SpotTouchIDPrompt.waitUntilGone()
+        guard passed else { return false }
         Self.unlocks.pass(reason, at: Date())
         return true
     }

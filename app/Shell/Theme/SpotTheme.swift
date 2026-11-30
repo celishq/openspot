@@ -89,6 +89,18 @@ enum SpotTheme {
     static let capEdge = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.14))
     static let attachmentDivider = color(dark: .white.withAlphaComponent(0.08), light: .black.withAlphaComponent(0.07))
     static let well = color(dark: .black.withAlphaComponent(0.22), light: .black.withAlphaComponent(0.05))
+    static let sharedPaper = Color(white: 0.94)
+    static let sharedWorking = 0.6
+    static let chopShadow = Color.black.opacity(0.4)
+    static let chopFoilOverBody = 0.7
+    static let chopFoilColor = 1.0
+    static let chopSheenColor = 0.0
+    static let chopSealRing = Color.black.opacity(0.35)
+    static let chopSealDot = Color.white
+    static let chopFlat = 0.9
+    static let chopKeyPrefix = 0.3
+    static let chopTileRim = Color.white.opacity(0.14)
+    static let sharedGlyph = Color(red: 0.54, green: 0.31, blue: 0.69)
 
     private static func color(dark: NSColor, light: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { isDark($0) ? dark : light })

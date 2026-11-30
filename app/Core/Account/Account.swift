@@ -29,6 +29,11 @@ struct Account: Sendable {
         _ = try store.keyMadeOnce(handle: handle)
     }
 
+    func keep(_ key: AccountKey, handle: String) throws {
+        guard try store.key() == nil else { return }
+        try store.keep(AccountRecord(key: key, handle: handle, since: AccountRecord.day(of: Date())))
+    }
+
     func words() async throws -> [String] {
         guard let words = try store.key()?.words else { throw SpotError.failed(1, Self.noWords) }
         try await unlock(to: "show your account words", or: "Openspot showed no words")

@@ -35,6 +35,10 @@ public struct AccountRecord: Equatable, Sendable {
         self.init(key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), since: value(Self.sincePrefix))
     }
 
+    static func day(of date: Date) -> String {
+        date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+    }
+
     var lines: [String] {
         [key.words.map { Self.wordsPrefix + $0.joined(separator: " ") } ?? key.nsec]
             + (isBackedUp ? [Self.backedUpLine] : [])

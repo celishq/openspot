@@ -1,4 +1,4 @@
-.PHONY: verify test perf film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state first-launch examples release release-build
+.PHONY: verify test perf film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state first-launch reset-account examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -66,6 +66,9 @@ dev-state:
 first-launch:
 	pkill -f '/Debug/Openspot Nightly.app/Contents/MacOS/OpenspotNightly' || true
 	$(MAKE) dev-state EMPTY=1
+
+reset-account:
+	rm -f .temp/openspot/account
 
 examples:
 	mkdir -p .temp/openspot/spots

@@ -59,6 +59,10 @@ public struct AppPlaces: Sendable {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }
 
+    public func chop(of npub: String) -> ChopFolder {
+        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(npub, isDirectory: true))
+    }
+
     public var timers: URL {
         configFolder.appendingPathComponent("timers.json")
     }

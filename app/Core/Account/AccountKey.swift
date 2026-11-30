@@ -46,8 +46,11 @@ public struct AccountKey: Equatable, Sendable {
         self.secret = secret
     }
 
+    static let shortSide = 5
+
     static func short(_ npub: String) -> String {
-        "\(npub.prefix(9))…\(npub.suffix(4))"
+        let data = npub.firstIndex(of: "1").map { npub.index(after: $0) } ?? npub.startIndex
+        return "\(npub[..<data])\(npub[data...].prefix(shortSide))…\(npub[data...].suffix(shortSide))"
     }
 
     public var npub: String {
