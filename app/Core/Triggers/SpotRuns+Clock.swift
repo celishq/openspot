@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotRuns {
     func updateClock() {
-        hearMac()
+        watchMac()
         watchClipboard()
         watchLoad()
         schedule(tick())

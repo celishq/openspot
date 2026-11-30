@@ -36,7 +36,7 @@ public final class SpotRuns {
     @ObservationIgnored let stopPause: TimeInterval
     @ObservationIgnored let clipboardPause: Duration
     @ObservationIgnored var source: (any MacEvents)?
-    @ObservationIgnored var heard: (names: Set<String>, days: [String: Int])?
+    @ObservationIgnored var macWatch: MacWatch?
     @ObservationIgnored var clipboardWatch: Task<Void, Never>?
     @ObservationIgnored var seenCopy: SeenCopy?
     @ObservationIgnored var isAway = false

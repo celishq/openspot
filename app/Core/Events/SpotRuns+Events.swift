@@ -49,25 +49,18 @@ extension SpotRuns {
     public func listen(to source: any MacEvents) {
         self.source = source
         source.listen { [weak self] in self?.raise($0) }
-        heard = nil
-        hearMac()
+        macWatch = nil
+        watchMac()
         watchClipboard()
         watchLoad()
     }
 
-    func hearMac() {
+    func watchMac() {
         guard let source, !hasQuit else { return }
-        let triggers = sheets.values.map(\.spot.triggers)
-        let names = Set(triggers.flatMap(\.events))
-        var days: [String: Int] = [:]
-        for on in triggers {
-            for event in on.events where SpotEvent.named(event)?.reachesDays == true {
-                days[event] = max(days[event] ?? 0, on.days[event] ?? SpotEvent.days)
-            }
-        }
-        guard heard?.names != names || heard?.days != days else { return }
-        heard = (names, days)
-        source.hear(names, days: days)
+        let watch = MacWatch(listedBy: sheets.values.map(\.spot.triggers))
+        guard watch != macWatch else { return }
+        macWatch = watch
+        source.watch(watch)
     }
 
     var watchesLoad: Bool {

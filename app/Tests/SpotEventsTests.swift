@@ -8,16 +8,14 @@ final class SpotEventsTests: SpotRunsCase {
         var count = 0
         var idleSeconds: TimeInterval = 0
         private(set) var looks = 0
-        private(set) var hearings: [Set<String>] = []
-        private(set) var days: [String: Int] = [:]
+        private(set) var watches: [MacWatch] = []
 
         func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
             self.heard = heard
         }
 
-        func hear(_ names: Set<String>, days: [String: Int]) {
-            hearings.append(names)
-            self.days = days
+        func watch(_ watch: MacWatch) {
+            watches.append(watch)
         }
 
         var clipboardCount: Int {
@@ -342,30 +340,30 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testTheMacHearsOnlyTheEventsThatASpotListsAndHearsAgainOnlyWhenTheyChange() async throws {
         runs.listen(to: mac)
-        XCTAssertEqual(mac.hearings.last, [])
+        XCTAssertEqual(mac.watches.last?.names, [])
 
         try script("agenda", toml: "[on]\n\"calendar.change\" = true\n\"panel.open\" = true", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
-        XCTAssertEqual(mac.hearings.last, [EventName.calendarChange, EventName.panelOpen])
-        let heard = mac.hearings.count
+        XCTAssertEqual(mac.watches.last?.names, [EventName.calendarChange, EventName.panelOpen])
+        let heard = mac.watches.count
         _ = try scanned()
-        XCTAssertEqual(mac.hearings.count, heard)
+        XCTAssertEqual(mac.watches.count, heard)
 
         try FileManager.default.removeItem(at: folder.spotFile("agenda").deletingLastPathComponent())
         _ = try scanned()
-        XCTAssertEqual(mac.hearings.last, [])
+        XCTAssertEqual(mac.watches.last?.names, [])
     }
 
     func testTheMacWatchesTheWidestDaysThatASpotNamesAndTwoWeeksForTrue() async throws {
         runs.listen(to: mac)
         try script("soon", toml: "[on]\n\"calendar.change\" = { days = 2 }\n\"reminders.change\" = { days = 3 }", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
-        XCTAssertEqual(mac.days, [EventName.calendarChange: 2, EventName.remindersChange: 3])
+        XCTAssertEqual(mac.watches.last?.days, [EventName.calendarChange: 2, EventName.remindersChange: 3])
 
         try script("month", toml: "[on]\n\"calendar.change\" = { days = 30 }", "printf 'text=t\\ntitle=T\\n'")
         try script("plain", toml: "[on]\n\"reminders.change\" = true", "printf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
-        XCTAssertEqual(mac.days, [EventName.calendarChange: 30, EventName.remindersChange: 14])
+        XCTAssertEqual(mac.watches.last?.days, [EventName.calendarChange: 30, EventName.remindersChange: 14])
     }
 
     func testAQuitEndsTheWatchOfTheClipboard() async throws {

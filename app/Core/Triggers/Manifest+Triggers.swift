@@ -101,7 +101,7 @@ extension Manifest {
                     guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
-                case let event where Self.events.contains(event) && SpotEvent.named(event)?.reachesDays == true:
+                case let event where Self.events.contains(event) && SpotEvent.named(event)?.days != nil:
                     let wrong = fault(name, "takes true, or the days ahead it reaches, where day 1 is today, such as \"\(event)\" = { days = 30 }.")
                     switch value {
                     case .boolean(let isOn)?:

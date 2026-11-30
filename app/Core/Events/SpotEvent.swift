@@ -4,14 +4,13 @@ public struct SpotEvent: Equatable, Sendable {
     public let name: String
     public let takesValue: Bool
     public let words: String?
-    public let reachesDays: Bool
-    public static let days = 14
+    public let days: Int?
 
-    init(name: String, takesValue: Bool, words: String?, reachesDays: Bool = false) {
+    init(name: String, takesValue: Bool, words: String?, days: Int? = nil) {
         self.name = name
         self.takesValue = takesValue
         self.words = words
-        self.reachesDays = reachesDays
+        self.days = days
     }
 
     public static let all = [
@@ -29,8 +28,8 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.powerChange, takesValue: true, words: "when the power changes"),
         SpotEvent(name: EventName.diskMount, takesValue: true, words: "when a disk mounts"),
         SpotEvent(name: EventName.deviceConnect, takesValue: true, words: "when a USB device connects"),
-        SpotEvent(name: EventName.calendarChange, takesValue: false, words: "when an event of your calendars changes", reachesDays: true),
-        SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", reachesDays: true)
+        SpotEvent(name: EventName.calendarChange, takesValue: false, words: "when an event of your calendars changes", days: 14),
+        SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14)
     ]
 
     public static func named(_ name: String) -> SpotEvent? {

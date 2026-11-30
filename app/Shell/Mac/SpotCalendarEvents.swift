@@ -10,8 +10,8 @@ final class SpotCalendarEvents {
     private var wait: Task<Void, Never>?
     private var wanted: [String: Int] = [:]
 
-    func hear(_ names: Set<String>, days: [String: Int], _ heard: @escaping @MainActor (AppSignal) -> Void) {
-        let wanted = days.filter { names.contains($0.key) }
+    func watch(_ watch: MacWatch, _ heard: @escaping @MainActor (AppSignal) -> Void) {
+        let wanted = watch.days
         guard wanted != self.wanted else { return }
         stop()
         self.wanted = wanted

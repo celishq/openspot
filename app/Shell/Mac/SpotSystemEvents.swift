@@ -29,20 +29,20 @@ final class SpotSystemEvents {
         return LoadSample(busy: total - idle, total: total, memory: Int(100 - free))
     }
 
-    func hear(_ names: Set<String>, _ heard: @escaping @MainActor (AppSignal) -> Void) {
+    func watch(_ watch: MacWatch, _ heard: @escaping @MainActor (AppSignal) -> Void) {
         self.heard = heard
         let context = Unmanaged.passUnretained(self).toOpaque()
-        if names.contains(EventName.powerChange) {
+        if watch.watches(EventName.powerChange) {
             if powerSource == nil { watchPower(context) }
         } else {
             stopPower()
         }
-        if names.contains(EventName.diskMount) {
+        if watch.watches(EventName.diskMount) {
             if mounts == nil { watchMounts(heard) }
         } else {
             stopMounts()
         }
-        if names.contains(EventName.deviceConnect) {
+        if watch.watches(EventName.deviceConnect) {
             if devicePort == nil { watchDevices(context) }
         } else {
             stopDevices()

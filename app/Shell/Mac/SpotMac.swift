@@ -93,12 +93,12 @@ final class SpotMac: MacEvents {
         ]
     }
 
-    func hear(_ names: Set<String>, days: [String: Int]) {
+    func watch(_ watch: MacWatch) {
         guard let heard else { return }
-        system.hear(names, heard)
-        calendars.hear(names, days: days, heard)
+        system.watch(watch, heard)
+        calendars.watch(watch, heard)
         let center = NSWorkspace.shared.notificationCenter
-        if names.contains(EventName.frontApp) || names.contains(EventName.clipboard) {
+        if watch.watches(EventName.frontApp) || watch.watches(EventName.clipboard) {
             guard frontObserver == nil else { return }
             frontObserver = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
                 guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
