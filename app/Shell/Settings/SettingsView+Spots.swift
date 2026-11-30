@@ -42,10 +42,7 @@ extension SettingsView {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
             titled(standing.title, line)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            if standing.lacks {
-                Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)
-                Text(standing.readiness.word)
-            }
+            SettingsSpotMark(readiness: standing.readiness, isWorded: true)
             chevron
         }
     }

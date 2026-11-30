@@ -4,7 +4,7 @@ extension CommandAPI {
     func spotList() async -> SpotList {
         let config = places.config.read()
         var list = SpotList(folder: places.spots, config: config)
-        (list.statuses, list.apps) = await access.read(from: mac, browsers: config.browsers)
+        (list.statuses, list.apps) = await system.read(from: mac, browsers: config.browsers)
         list.lastUses = runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats)
         list.refused = Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused
         list.allowed = (try? places.lock.entries()) ?? []
@@ -28,19 +28,7 @@ extension CommandAPI {
         return await work()
     }
 
-    func settingsFacts() async -> SettingsFacts {
-        let list = await spotList()
-        let loaded = try? list.loaded()
-        let rows = (try? await settingCalls.rows(of: nil, config: list.config, scan: list.scan.get())) ?? []
-        let looks = ThemeCall.listed(ThemeFolder(config: places.config, builtIn: mac.theme))
-        let account = try? (account ?? Account(store: places.account, allows: { _ in false })).status()
-        return SettingsFacts(
-            accesses: loaded.map { AccessList(statuses: list.statuses, standings: $0).entries } ?? [], loaded: loaded ?? [],
-            rows: rows, looks: looks, account: account
-        )
-    }
-
-    private var settingCalls: SettingCalls {
+    var settingCalls: SettingCalls {
         SettingCalls(places: places, caller: nil, app: app, secrets: places.secrets, channel: nil, mac: mac)
     }
 }

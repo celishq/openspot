@@ -8,13 +8,13 @@ struct SpotCalls {
     let secrets: SecretStore
     let caller: Spot?
     let mac: Mac
-    let access: KeptAccess
+    let access: KeptSystem
     let api: CommandAPI
 
     init(_ context: CallContext) {
         api = context.api
         mac = context.mac
-        access = context.api.access
+        access = context.api.system
         caller = context.caller
         places = context.places
         folder = context.folder

@@ -398,6 +398,10 @@ public final class SpotsModel {
         kept.config
     }
 
+    var settingsBasis: SettingsBasis {
+        SettingsBasis(scan: lastScan, config: config, lastUses: runs.usage.lastUses)
+    }
+
     public var arrangement: SpotChoices {
         kept.config.arrangement
     }
@@ -553,6 +557,7 @@ public final class SpotsModel {
         }
         kept = next
         takeSearchSources()
+        settingsBook.rebuild()
         return true
     }
 

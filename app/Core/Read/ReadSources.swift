@@ -99,7 +99,7 @@ struct ReadSources: Sendable {
     private func allows(_ bundleID: String, named name: String, asks: Bool) async throws -> Bool {
         switch await mac.access(to: bundleID, asks: asks) {
         case .allowed: true
-        case .unknown: false
+        case .unknown, .unread: false
         case .denied, .unasked: throw ReadRefusal(reader: name, access: .automation).error
         }
     }

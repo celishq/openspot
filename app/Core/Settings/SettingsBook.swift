@@ -26,7 +26,8 @@ public final class SettingsBook {
     @ObservationIgnored var rowsRead: Task<Void, Never>?
     @ObservationIgnored private var landing: SettingsPlace?
     @ObservationIgnored private var reading: Task<Void, Never>?
-    @ObservationIgnored private var hasRead = false
+    @ObservationIgnored private var readID = 0
+    @ObservationIgnored private var building: Task<Void, Never>?
 
     public init() {}
 
@@ -66,51 +67,105 @@ public final class SettingsBook {
     }
 
     public func value(of row: SettingRow) -> SettingValue {
+        if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
         let text = pending[row.item] ?? row.value ?? ""
         return SettingValue(text.isEmpty ? row.default ?? "" : text, of: row.kind)
     }
 
     func open(at place: SettingsPlace?) {
         isOpen = true
-        landing = place
-        if let place { land(place) }
+        if let place {
+            land(place)
+            landing = lacks(place) ? place : nil
+        }
         refresh()
     }
 
     public func closed() {
         isOpen = false
         recording = nil
+        landing = nil
         reading?.cancel()
         reading = nil
+        building?.cancel()
+        building = nil
     }
 
-    public func refresh() {
+    public func refresh(_ scope: SystemFacts.Scope = .all) {
+        guard isOpen, scope == .all || !isReading, let api = model?.runs.api else { return }
+        build()
+        startReading(api.system.reads(scope, in: api))
+    }
+
+    func rebuild() {
         guard isOpen else { return }
-        reading?.cancel()
-        reading = Task { [weak self] in await self?.readFacts() }
+        build()
+    }
+
+    var isReading: Bool {
+        reading != nil
     }
 
     public func read() async {
+        guard let api = model?.runs.api else { return }
         isOpen = true
-        reading?.cancel()
-        reading = nil
-        await readFacts()
+        startReading(api.system.reads(.all, in: api))
+        await reading?.value
+        await building?.value
+        if !pending.isEmpty { pending = [:] }
     }
 
-    private func readFacts() async {
-        guard let api = model?.runs.api else { return }
-        let next = await api.settingsFacts()
-        guard !Task.isCancelled else { return }
-        hasRead = true
-        take(next)
-        if !pending.isEmpty { pending = [:] }
-        if let place = landing {
-            landing = nil
-            land(place)
+    private func startReading(_ reads: [@Sendable () async -> SystemFact]) {
+        reading?.cancel()
+        readID += 1
+        let id = readID
+        reading = Task { [weak self] in
+            await self?.readFacts(reads)
+            guard let self, self.readID == id else { return }
+            self.reading = nil
         }
     }
 
-    private func take(_ next: SettingsFacts) {
+    private func readFacts(_ reads: [@Sendable () async -> SystemFact]) async {
+        await withTaskGroup(of: SystemFact.self) { group in
+            for read in reads { group.addTask(operation: read) }
+            for await _ in group {
+                guard !Task.isCancelled else { return }
+                build()
+            }
+        }
+    }
+
+    private func build() {
+        guard let model, let api = model.runs.api else { return }
+        let basis = model.settingsBasis
+        building?.cancel()
+        building = Task { [weak self] in
+            let built = await Self.facts(basis, api: api)
+            guard let self, !Task.isCancelled else { return }
+            take(built.facts, index: built.index)
+            if let place = landing {
+                landing = nil
+                land(place)
+            }
+        }
+    }
+
+    @concurrent
+    private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
+        let facts = SettingsFacts(basis, system: api.system.facts, in: api)
+        return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all))
+    }
+
+    private func lacks(_ place: SettingsPlace) -> Bool {
+        switch place {
+        case .row(let item): rows.row(item) == nil
+        case .page(.spotOf(let id)): spots.standing(id) == nil
+        case .search, .page: false
+        }
+    }
+
+    private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
         let isIndexed = next.access == access && next.spots == spots && next.rows == rows
         if next.access != access { access = next.access }
         if next.spots != spots { spots = next.spots }
@@ -118,7 +173,7 @@ public final class SettingsBook {
         if next.looks != looks { looks = next.looks }
         if next.account != account { account = next.account }
         if !isIndexed {
-            index = SettingsIndex(accesses: access.all, standings: spots.all, rows: rows.all)
+            index = nextIndex
             match()
         }
         take(rows: rows.all)

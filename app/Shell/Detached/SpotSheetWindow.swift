@@ -75,7 +75,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
-        book?.refresh()
+        book?.refresh(.outside)
     }
 
     func windowWillClose(_ notification: Notification) {
