@@ -29,7 +29,7 @@ final class CommandLineCallTests: XCTestCase {
             .list(spot: nil, all: true, query: Timeline.Query(text: "since:1d cafe", after: "ab12", limit: 5))
         )
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--spot", "clipboard"])?.value as? TimelineCall, .list(spot: "clipboard", all: false, query: Timeline.Query()))
-        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--all", "--about", "notes"])?.value as? TimelineCall, .list(spot: nil, all: true, query: Timeline.Query(about: TimelineName(text: "notes"))))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--all", "--about", "notes"])?.value as? TimelineCall, .list(spot: nil, all: true, query: Timeline.Query(text: "spot:notes ")))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--limit", "0"])?.value as? CallFault, .unknown(["timeline", "list", "--limit", "0"]))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--text", "cafe"])?.value as? CallFault, .unknown(["timeline", "list", "--text", "cafe"]))
         XCTAssertEqual(CommandLineCall(arguments: ["timeline", "get", "ab12"])?.value as? TimelineCall, .get("ab12"))
