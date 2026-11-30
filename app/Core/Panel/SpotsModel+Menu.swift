@@ -148,7 +148,11 @@ extension SpotsModel {
 
     private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
-        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+    }
+
+    func actionOrder(of value: Subject) -> [String] {
+        config.actionOrder.list(for: value.type) ?? defaultActionOrder.list(for: value.type) ?? []
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {

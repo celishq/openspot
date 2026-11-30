@@ -1,0 +1,37 @@
+/** The actions that every thing has, whichever spot put it in front of the person: a file shows in Finder, opens, or
+ * gives its path; a link opens or is copied; a text or a colour is copied. Openspot ranks them by the person's order of
+ * each type, so they come first unless the person moves another action up. */
+
+/** Runs an `openspot` command, and fails with what it printed when it fails. */
+function run(words, stdin) {
+  const ran = openspot.call(words, stdin)
+  if (ran.code !== 0) throw new Error((ran.stderr || ran.stdout || "").trim() || `Openspot could not run ${words.join(" ")}.`)
+  return ran.stdout
+}
+
+/** Copies a text and says so with a toast. */
+function copy(text, words) {
+  run(["clipboard", "copy"], text)
+  run(["toast", words])
+}
+
+export default {
+  reveal({ file }) {
+    run(["file", "open", "--reveal", file])
+  },
+  path({ file }) {
+    copy(file, "Copied the path.")
+  },
+  open({ file }) {
+    run(["file", "open", file])
+  },
+  link({ url }) {
+    run(["browser", "open", url])
+  },
+  url({ url }) {
+    copy(url, "Copied the link.")
+  },
+  copy({ text }) {
+    copy(text, "Copied.")
+  },
+};

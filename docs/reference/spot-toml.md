@@ -110,6 +110,7 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `confirm`        | text              | The words that ask people to press a second time.      |
 | `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
 | `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
+| `copies`         | bool              | `false` skips a value that Openspot holds a copy of, such as a copied picture, whose path means nothing to people. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
 | `outputs.<name>` | a type or a table | A value it gives back, as an `out.<name>=` line.       |

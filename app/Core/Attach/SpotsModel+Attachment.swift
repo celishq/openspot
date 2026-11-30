@@ -245,7 +245,7 @@ extension SpotsModel {
         }
         guard let chip = attachments.selectedChip, entry(chip.source) != nil, let value = chip.value else { return [] }
         let search = text.isEmpty ? nil : runs.search(of: text)
-        return commands.handOffs(of: value, matching: search, limit: Self.handOffLimit).compactMap { row in
+        return commands.handOffs(of: value, matching: search, limit: Self.handOffLimit, order: actionOrder(of: value)).compactMap { row in
             entry(row.spot).map { Entry(spot: $0.spot, item: SpotItem(title: row.action.title, run: row.action.name, picture: Icon(text: row.action.icon)), role: .action, detail: row.action.detail) }
         }
     }

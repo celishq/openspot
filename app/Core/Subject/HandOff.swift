@@ -6,10 +6,12 @@ struct HandOff: Equatable, Sendable {
     let detail: String?
     let icon: String?
     let confirm: String?
+    let key: ActionKey?
     let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Subject.ContentType]
     private let takesTitle: Bool
+    private let takesCopies: Bool
     private let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
@@ -23,9 +25,11 @@ struct HandOff: Equatable, Sendable {
         detail = spot
         icon = action.icon
         confirm = action.confirm
+        key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
+        takesCopies = action.takesCopies
         drop = nil
     }
 
@@ -36,10 +40,12 @@ struct HandOff: Equatable, Sendable {
         self.detail = detail
         icon = nil
         confirm = nil
+        key = nil
         after = .close
         self.input = input
         types = [.file]
         takesTitle = false
+        takesCopies = true
         drop = kinds
     }
 
@@ -52,7 +58,7 @@ struct HandOff: Equatable, Sendable {
     }
 
     func fits(_ value: Subject) -> Bool {
-        guard types.contains(where: value.type.counts(as:)) else { return false }
+        guard types.contains(where: value.type.counts(as:)), takesCopies || value.isWhole else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 

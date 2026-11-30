@@ -49,7 +49,7 @@ struct CommandIndex {
         handOffs.replace(chipRows)
     }
 
-    mutating func handOffs(of value: Subject, matching query: SearchQuery?, limit: Int) -> [(spot: String, action: HandOff)] {
+    mutating func handOffs(of value: Subject, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: HandOff)] {
         let list = handOffs
         if fitting?.value != value {
             fits += 1
@@ -58,9 +58,12 @@ struct CommandIndex {
         let runs = fitting?.runs ?? []
         let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { handOffRows[$0.run] }
         let actions = rows.filter { !$0.action.isDrop }
-        let ranked = (actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }).prefix(limit)
+        let ranked = actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }
         let spots = Set(ranked.map(\.spot))
-        return Array((ranked + rows.filter { $0.action.isDrop && !spots.contains($0.spot) }).prefix(limit))
+        let all = ranked + rows.filter { $0.action.isDrop && !spots.contains($0.spot) }
+        guard !order.isEmpty else { return Array(all.prefix(limit)) }
+        let byID = Dictionary(all.map { (ActionOrder.id(of: $0.action.name, in: $0.spot), $0) }, uniquingKeysWith: { first, _ in first })
+        return Array(SpotsModel.ordered(all.map { ActionOrder.id(of: $0.action.name, in: $0.spot) }, by: order).compactMap { byID[$0] }.prefix(limit))
     }
 
     func entries(matching query: SearchQuery, text: String, limit: Int) -> [SpotsModel.Entry] {

@@ -177,6 +177,16 @@ changes until you press Tab.
 - Typing filters the actions that take the card. Backspace edits only the text.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes.
+- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`) and Open (`⌘O`) first, a link with Open and Copy URL, and a
+  text or a colour with Copy. A copied picture has no Show in Finder, since its file is Openspot's own copy.
+- The order of the actions of each type sits in `~/.config/openspot/config.toml`. A type with no line of its own, such as
+  `image`, takes the line of `file`, and `*` holds every other action:
+
+  ```toml
+  [action-order]
+  file = ["openspot/things.reveal", "openspot/things.path", "openspot/things.open", "*"]
+  link = ["openspot/things.link", "openspot/things.url", "*"]
+  ```
 
 Browser Tab reads Safari, Safari Technology Preview, Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge,
 Vivaldi and Opera. To read another browser, name its bundle ID and its family, `chromium` or `safari`, in
