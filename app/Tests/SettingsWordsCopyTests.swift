@@ -30,7 +30,7 @@ final class SettingsWordsCopyTests: PanelCase {
         XCTAssertEqual(board.text(), line)
         XCTAssertTrue(board.staysHere)
         XCTAssertEqual(ClipboardContents(of: board), ClipboardContents.none)
-        XCTAssertEqual(model.toasts.queue.map(\.words), ["Copied your words. Openspot clears them from the clipboard in 1 minute."])
+        XCTAssertEqual(model.toasts.queue.map(\.note.words), ["Copied your words. Openspot clears them from the clipboard in 1 minute."])
     }
 
     func testTheClipboardForgetsTheWordsAfterAMinute() {
