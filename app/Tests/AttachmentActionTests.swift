@@ -371,7 +371,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(shown, ["Save page"])
-        XCTAssertEqual(model.menuTarget?.chip?.texts, [pull])
+        XCTAssertEqual(model.menuTarget?.thing?.texts, [pull])
     }
 
     func testAReopenShowsTheGridAndNoActionRows() async throws {

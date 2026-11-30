@@ -41,7 +41,7 @@ extension SpotsModel {
 
     public func moveMenuRow(_ from: Int, to: Int) {
         asOnePress {
-            guard let session = menuSession, let menu, let value = menuThing, menu.shown.indices.contains(from), menu.shown.indices.contains(to), from != to,
+            guard let session = menuSession, let menu, let value = menuTarget?.thing, menu.shown.indices.contains(from), menu.shown.indices.contains(to), from != to,
                   let action = menu.shown[from].action, case .take(let spot, let name) = action.kind,
                   case .take(let toSpot, let toName)? = menu.shown[to].action?.kind else { return }
             let moved = ActionOrder.id(of: name, in: spot)

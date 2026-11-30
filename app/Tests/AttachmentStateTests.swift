@@ -404,6 +404,6 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(model.menuTarget?.chip?.texts, ["https://example.com/a"])
+        XCTAssertEqual(model.menuTarget?.thing?.texts, ["https://example.com/a"])
     }
 }

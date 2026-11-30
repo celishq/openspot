@@ -130,11 +130,11 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
-        if let chip = target.waiting {
-            let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(headState: chip))
-        }
-        if let value = target.chip {
+        if let chip = target.chip {
+            guard let value = chip.value else {
+                let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
+                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(headState: chip))
+            }
             return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(head: value))
         }
         let isOpenList = openSheetID == target.entry.id
@@ -176,13 +176,8 @@ extension SpotsModel {
         self.menu = menu
     }
 
-    var menuThing: Subject? {
-        guard let target = menuTarget else { return nil }
-        return target.chip ?? target.item.flatMap(Subject.init(row:))
-    }
-
     func putFirst() {
-        guard let menu, menu.putsFirst, case .take(let spot, let name)? = menu.selectedRow?.action?.kind, let value = menuThing else { return }
+        guard let menu, menu.putsFirst, case .take(let spot, let name)? = menu.selectedRow?.action?.kind, let value = menuTarget?.thing else { return }
         let id = ActionOrder.id(of: name, in: spot)
         let rest = actionOrder(of: value).filter { $0 != id }
         try? write(.rest) { $0.order(actions: [id] + (rest.contains(ActionOrder.others) ? rest : rest + [ActionOrder.others]), for: value.type) }
@@ -257,7 +252,7 @@ extension SpotsModel {
     public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
         asOnePress {
             guard menu != nil else { return }
-            let leaves = leavesChip && menuSession?.target.isChip == true && attachments.isOn
+            let leaves = leavesChip && menuSession?.target.chip != nil && attachments.isOn
             defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil
