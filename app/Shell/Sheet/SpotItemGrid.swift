@@ -50,11 +50,9 @@ struct SpotItemGrid: View {
             }
             .modifier(SpotPointerMove(at: { point in
                 if let point, let item = item(at: point, step: step, side: side) { onPoint(item) }
+            }, hover: { point in
+                onHover(point.flatMap { item(at: $0, step: step, side: side) })
             }))
-            .onContinuousHover { phase in
-                guard case .active(let place) = phase else { return onHover(nil) }
-                onHover(item(at: place, step: step, side: side))
-            }
             .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { value in
                 guard !reading.isDragging, let item = item(at: value.startLocation, step: step, side: side), let file = item.file else { return }
                 reading.isDragging = SpotFileDrag.begin([file], onDrop: { onDragOut([item]) }, onEnd: { reading.isDragging = false })

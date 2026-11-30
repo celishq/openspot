@@ -137,7 +137,9 @@ public final class SpotsModel {
         }
     }
     public internal(set) var confirming: GlobalKey?
-    public private(set) var openSheetID: String?
+    public private(set) var openSheetID: String? {
+        didSet { if openSheetID != oldValue { hoveredItem = nil } }
+    }
     public internal(set) var waiting: Set<String> = []
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?

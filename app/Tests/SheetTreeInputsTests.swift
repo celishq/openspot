@@ -124,6 +124,16 @@ final class SheetTreeInputsTests: PanelCase {
         model.openMenu(at: .zero)
 
         XCTAssertNil(model.menu)
+
+        model.hoverItem(banana)
+        XCTAssertTrue(model.handleKey(toGrid))
+        try await wait("the grid") { self.model.openSheetID == nil }
+        model.pushFirst("tree", moving: true)
+        try await wait("the sheet again") { self.model.openSheetID == "tree" && self.titles == ["Apple", "Banana"] }
+        model.openMenu(at: .zero)
+
+        XCTAssertNil(model.menu)
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
     }
 
     private let states = """

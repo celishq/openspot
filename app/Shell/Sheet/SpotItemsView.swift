@@ -140,11 +140,7 @@ struct SpotItemsView: View {
                 .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }))
-        .onContinuousHover { [list, onHover] phase in
-            guard case .active(let place) = phase else { return onHover(nil) }
-            onHover(list.lineItem(at: place.y))
-        }
+        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {
