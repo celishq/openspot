@@ -23,7 +23,7 @@ final class KeptSystem: @unchecked Sendable {
             { [self] in .statuses(await read([access], from: api.mac, browsers: [])) }
         }
         let automation: @Sendable () async -> SystemFact = { [self] in .statuses(await read([.automation], from: api.mac, browsers: api.places.config.read().browsers)) }
-        let flags: @Sendable () async -> SystemFact = { [self] in take(.flags(await readFlags(in: api))) }
+        let flags: @Sendable () async -> SystemFact = { [self] in take(.flags(await api.settingCalls.readFlags())) }
         guard scope == .all else { return accesses + [automation, flags] }
         return accesses + [
             automation,
@@ -37,12 +37,6 @@ final class KeptSystem: @unchecked Sendable {
     @discardableResult
     func readRefused(in api: CommandAPI) async -> SystemFact {
         take(.refused(Stats(days: await StatsLog.days(StatsLog.keptDays, runs: api.runs, stats: api.places.stats), spot: nil).refused))
-    }
-
-    func readFlags(in api: CommandAPI) async -> [AppSetting: String] {
-        let flags: [AppSetting: Bool?] = [.slow: await api.app?.slowMotion(nil) ?? nil, .login: api.mac.login()?.isOn(), .link: api.mac.link()?.isOn]
-        let theme = ThemeFolder(config: api.places.config, builtIn: api.mac.theme).readInUse()
-        return flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag }
     }
 
     func read(from mac: Mac, browsers: [Browser]) async -> (statuses: [MacAccess: AccessStatus], apps: [TextBlock]) {
