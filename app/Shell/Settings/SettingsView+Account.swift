@@ -5,16 +5,17 @@ import SwiftUI
 extension SettingsView {
     var accountPage: some View {
         let account = book.account
+        let isIn = account?.signedIn == true
         return Group {
-            if let account, account.signedIn {
-                title(.hero, AccountChop(account: account, chop: book.chop) { copy(account.npub ?? "") }, "", "") {}
-                group(nil) {
-                    HStack {
-                        Text(AccountStatus.line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("How It Works…") { step = .how }
-                    }
+            title(.hero, AccountChop(account: isIn ? account : nil, chop: book.chop, name: { step = .handle }) { copy(account?.npub ?? "") }, "", "") {}
+            group(nil) {
+                HStack {
+                    Text(AccountStatus.line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: SpotTokens.settingsValueGap)
+                    Button("How It Works…") { step = .how }
                 }
+            }
+            if let account, isIn {
                 group("Backup") {
                     if let sync = account.sync {
                         HStack {
@@ -41,8 +42,18 @@ extension SettingsView {
                     }
                 }
             } else {
-                title(.hero, PublisherCard(account: nil) { step = .handle }, "Sign In to Publish", AccountStatus.line, link: PageLink(title: "How It Works…") { step = .how }) {
-                    Button("Use My Own Key…") { step = .signIn }
+                group("Sign In") {
+                    HStack {
+                        titled("New key", "Openspot makes a key for you, with 12 words that bring it back.")
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        Button("Create a New Key…") { step = .handle }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    HStack {
+                        titled("Your own key", "Sign in with your 12 words or an nsec.")
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        Button("Use My Own Key…") { step = .signIn }
+                    }
                 }
             }
         }

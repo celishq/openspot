@@ -61,11 +61,20 @@ struct Account: Sendable {
         try store.markBackedUp()
     }
 
-    func signIn(_ phrase: AccountPhrase) async throws {
+    @discardableResult
+    func signIn(_ phrase: AccountPhrase, handle: String? = nil, to act: String = "sign in to your account") async throws -> AccountKey {
         guard phrase.canSignIn else { throw SpotError.failed(1, phrase.problem ?? "Type all 12 words first.") }
+        if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
         let key = try phrase.key()
-        try await unlock(to: "sign in to your account", or: "Openspot didn't sign in")
-        try store.keep(key, isBackedUp: true)
+        try await unlock(to: act, or: "Openspot didn't sign in")
+        try store.keep(AccountRecord(key: key, isBackedUp: true, handle: handle))
+        return key
+    }
+
+    func name(_ handle: String) throws {
+        guard AccountHandle(handle) != nil else { throw SpotError.failed(1, AccountHandle.rule) }
+        guard let record = try store.record() else { return }
+        try store.keep(record.named(handle))
     }
 
     func signOut() async throws {

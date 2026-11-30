@@ -13,6 +13,11 @@ extension SpotPackage {
         roots.first.flatMap { text(of: ReleaseLog.fileName, in: $0) }.flatMap { try? ReleaseLog(text: $0) }
     }
 
+    public func isReleased(built: Bool = true) -> Bool {
+        guard let root = roots.first, let log = releases else { return false }
+        return log.names(SpotDigest(released(in: root)), built: built)
+    }
+
     public func releaseLog(in root: String) throws -> ReleaseLog? {
         guard let text = text(of: ReleaseLog.fileName, in: root) else { return nil }
         let log = try ReleaseLog(text: text)

@@ -177,7 +177,7 @@ extension SpotsModel {
         for entry in entries where entry.spot.triggers.search != nil { sheets[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
-        endHostedSheets()
+        endHostedSheets(atHide: true)
         if let heldLayout { lay(heldLayout) }
     }
 

@@ -171,11 +171,16 @@ extension SpotsModel {
         [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot].compactMap { $0 }
     }
 
-    public func endHostedSheets() {
+    public func endHostedSheets(atHide: Bool = false) {
         guard !hostedSpots.isEmpty else { return }
+        let kept = atHide && shareSetup?.asksOwnKey == true ? shareSetup : nil
         reviewed = nil
-        shareSetup = nil
+        shareSetup = kept
         sharedSpot = nil
-        Task { await reload() }
+        Task {
+            await kept?.forgetWords()
+            await reload()
+            if kept != nil { sheets[ShareSetup.id]?.show(need: .change) }
+        }
     }
 }
