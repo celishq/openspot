@@ -9,7 +9,6 @@
  * `clipboard copy`. */
 
 const limit = 60
-const heldText = 16000
 const recent = "6h"
 const shownGroup = 3
 const shownWords = 6
@@ -101,12 +100,6 @@ function source(spot) {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** The start of an escaped value, cut where no escape is split. */
-function start(value) {
-  const cut = value.slice(0, heldText)
-  return cut.endsWith("\\") && !cut.endsWith("\\\\") ? cut.slice(0, -1) : cut
-}
-
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
 function session(entry, parent, when) {
   return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
@@ -139,7 +132,7 @@ function row(entry, parent, when) {
   const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
   const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `type=${entry.type}`]
-  if (kind === "url" || kind === "text") lines.push(`${kind}=${start(value)}`)
+  if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)

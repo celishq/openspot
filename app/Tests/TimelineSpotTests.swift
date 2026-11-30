@@ -317,7 +317,7 @@ final class TimelineSpotTests: BuiltInCase {
 
         let row = try await rows().first
 
-        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, 16_000)
+        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, Timeline.heldText)
     }
 
     func testReturnCopiesAnEntryOfEachKind() async throws {

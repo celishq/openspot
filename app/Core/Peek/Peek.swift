@@ -14,7 +14,7 @@ public struct Peek: Equatable, Sendable {
     static let kinds: [BlockKind] = [.text, .number, .series, .picture, .icon]
     static let words = Set((kinds + [.box]).map(\.word))
     public static let variants: Set<Style.Variant> = [.peek]
-    static let textLimit = Timeline.heldText
+    static let textLimit = 16 << 10
 
     public let run: String
     public let look: Look
