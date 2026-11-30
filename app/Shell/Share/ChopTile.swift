@@ -26,7 +26,7 @@ struct ChopTile: View {
             guard moves else { return }
             switch phase {
             case .active(let at):
-                let next = CGPoint(x: min(max(at.x / side * 2 - 1, -1), 1), y: min(max(at.y / side * 2 - 1, -1), 1))
+                let next = CardTilt.pointer(at: at, side: side)
                 withAnimation(SpotMotion.press) { lean = next }
             case .ended: withAnimation(SpotMotion.move) { lean = .zero }
             }

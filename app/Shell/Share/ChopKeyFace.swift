@@ -6,7 +6,7 @@ struct ChopKeyFace: View {
     let side: CGFloat
 
     var body: some View {
-        let shape = SpotRoundShape(radius: side * SpotTokens.chopTileRadius / SpotTokens.chopTile)
+        let shape = SpotRoundShape(radius: SpotTokens.chopRadius(side: side))
         let room = side * SpotTokens.chopTileEmblem
         ZStack {
             shape.fill(SpotTheme.accent)

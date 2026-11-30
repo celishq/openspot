@@ -22,8 +22,7 @@ struct PublisherCard: View {
         .onContinuousHover { phase in
             switch phase {
             case .active(let at):
-                let x = (at.x - place.width / 2) / (size.width / 2), y = (at.y - place.height / 2) / (size.height / 2)
-                pointer = CGPoint(x: min(max(x, -1), 1), y: min(max(y, -1), 1))
+                pointer = CardTilt.pointer(at: at, center: CGPoint(x: place.width / 2, y: place.height / 2), reach: CGSize(width: size.width / 2, height: size.height / 2))
             case .ended: pointer = nil
             }
         }

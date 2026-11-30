@@ -149,4 +149,6 @@ extension SpotTokens {
     }
     public static var playgroundTopIdeal: CGFloat { panelHeight + 120 }
     public static var playgroundStageWidth: CGFloat { gridWidth + 2 * padding }
+
+    public static func chopRadius(side: CGFloat) -> CGFloat { side * chopTileRadius / chopTile }
 }

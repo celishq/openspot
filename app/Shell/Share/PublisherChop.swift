@@ -33,7 +33,7 @@ struct PublisherChop: View {
         .contentShape(Rectangle())
         .onContinuousHover { phase in
             switch phase {
-            case .active(let at): pointer = CGPoint(x: min(max(at.x / side * 2 - 1, -1), 1), y: min(max(at.y / side * 2 - 1, -1), 1))
+            case .active(let at): pointer = CardTilt.pointer(at: at, side: side)
             case .ended: pointer = nil
             }
         }
