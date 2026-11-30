@@ -43,18 +43,18 @@ public struct AttachmentDetails: Hashable, Sendable {
         tree = Self.tree(of: blocks).tree
     }
 
-    public init?(state chip: AttachmentChip) {
+    public init?(state chip: AttachmentChip, width: CGFloat = SpotTokens.detailsWidth) {
         switch chip.state {
         case .ready: return nil
-        case .unread, .loading: self.init(caption: chip.appName.map { "Reading \($0)…" } ?? Self.reading, symbol: AttachmentChip.loadingSymbol)
-        case .empty(let words): self.init(caption: words, symbol: Self.emptySymbol)
-        case .failed(let failure): self.init(caption: failure.line, symbol: Self.failedSymbol)
+        case .unread, .loading: self.init(caption: chip.appName.map { "Reading \($0)…" } ?? Self.reading, symbol: AttachmentChip.loadingSymbol, width: width)
+        case .empty(let words): self.init(caption: words, symbol: Self.emptySymbol, width: width)
+        case .failed(let failure): self.init(caption: failure.line, symbol: Self.failedSymbol, width: width)
         }
     }
 
-    private init(caption: String, symbol: String) {
+    private init(caption: String, symbol: String, width: CGFloat) {
         label = caption
-        room = SpotTokens.detailsHeight(lines: 0, captionLines: min(SpotTokens.detailsCaptionLineLimit, SpotTokens.detailsCaptionLines(of: caption)))
+        room = SpotTokens.detailsHeight(lines: 0, captionLines: min(SpotTokens.detailsCaptionLineLimit, SpotTokens.detailsCaptionLines(of: caption, width: width)))
         blocks = Self.blocks(text: "", caption: caption, symbol: symbol, picture: nil, wraps: true)
         tree = Self.tree(of: blocks).tree
     }

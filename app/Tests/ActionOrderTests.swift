@@ -187,6 +187,14 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertGreaterThan(AttachmentDetails(value, width: SpotTokens.menuHeadWidth).room, AttachmentDetails(value).room)
     }
 
+    func testTheSelectedCardTakesNoFocusUnderTheMenuOfAChip() async throws {
+        try await openLink()
+
+        try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
+
+        XCTAssertEqual(model.focus(ofCard: model.selected), .none)
+    }
+
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 

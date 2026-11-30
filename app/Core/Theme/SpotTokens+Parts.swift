@@ -91,8 +91,8 @@ extension SpotTokens {
         return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: width - glyph - fieldTextGap))
     }
 
-    public static func detailsCaptionLines(of text: String) -> Int {
-        lines(of: text, size: layout.type.detail, room: detailsWidth - glyph - fieldTextGap)
+    public static func detailsCaptionLines(of text: String, width: CGFloat = detailsWidth) -> Int {
+        lines(of: text, size: layout.type.detail, room: width - glyph - fieldTextGap)
     }
 
     public static func detailsHeight(lines: Int, captionLines: Int = 1) -> CGFloat {

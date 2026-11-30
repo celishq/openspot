@@ -130,6 +130,10 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
+        if let chip = target.waiting {
+            let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: AttachmentDetails(state: chip, width: SpotTokens.menuHeadWidth))
+        }
         if let value = target.chip {
             return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: AttachmentDetails(value, width: SpotTokens.menuHeadWidth))
         }
@@ -253,7 +257,7 @@ extension SpotsModel {
     public func closeMenu(keepsFoot: Bool = false, leavesChip: Bool = true) {
         asOnePress {
             guard menu != nil else { return }
-            let leaves = leavesChip && menuSession?.target.chip != nil && attachments.isOn
+            let leaves = leavesChip && menuSession?.target.isChip == true && attachments.isOn
             defer { if leaves { leaveAttachment() } }
             if menuSession?.submenuRow != nil {
                 menuSession?.submenuRow = nil

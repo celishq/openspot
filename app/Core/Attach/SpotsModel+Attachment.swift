@@ -136,19 +136,17 @@ extension SpotsModel {
 
     func chipMenuTarget(in stack: AttachmentStack? = nil) -> Target? {
         let stack = stack ?? attachments
-        guard stack.isOn, let chip = stack.selectedChip, let value = chip.value, let source = entry(chip.source) else { return nil }
-        let target = Target(entry: source, chip: value)
-        return actionMenu(on: target) == nil ? nil : target
+        guard stack.isOn, let chip = stack.selectedChip, let source = entry(chip.source) else { return nil }
+        return chip.value.map { Target(entry: source, chip: $0) } ?? Target(entry: source, waiting: chip)
     }
 
     func showChipMenu() {
-        guard openSheetID == nil, !isEditing, let target = chipMenuTarget(), let value = target.chip else {
-            if menuSession?.target.chip != nil { closeMenu(leavesChip: false) }
+        guard openSheetID == nil, !isEditing, let target = chipMenuTarget() else {
+            if menuSession?.target.isChip == true { closeMenu(leavesChip: false) }
             return
         }
-        let source = target.entry
-        guard let session = menuSession, session.phase != .closing, session.target.chip != nil else { return openMenu(on: target) }
-        guard session.target.chip != value || session.target.entry.id != source.id, let menu = actionMenu(on: target) else { return }
+        guard let session = menuSession, session.phase != .closing, session.target.isChip else { return openMenu(on: target) }
+        guard !session.target.showsSameChip(as: target), let menu = actionMenu(on: target) else { return }
         var next = ActionMenuSession(menu: menu, target: target)
         next.phase = session.phase
         next.menu.holdsOption = session.menu.holdsOption

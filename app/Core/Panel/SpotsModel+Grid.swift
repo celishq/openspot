@@ -77,7 +77,7 @@ extension SpotsModel {
     }
 
     public func focus(ofCard index: Int) -> CardFocus {
-        index == selected && openSheetID == nil && isMenuGrown ? .focused : .none
+        index == selected && openSheetID == nil && isMenuGrown && !isChipMenu ? .focused : .none
     }
 
     public func tap(_ id: String) {

@@ -97,7 +97,9 @@ extension SpotsModel {
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
         noteRun()
-        if action == .peek {
+        if action.kind == .fix {
+            runChipFix()
+        } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
             perform(act, by: target.entry.spot)

@@ -258,7 +258,7 @@ final class AttachmentStateTests: AttachmentCase {
         await open()
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertEqual(shown, [])
-        XCTAssertEqual(model.details?.label, "Reading Safari…")
+        XCTAssertEqual(model.menu?.head?.label, "Reading Safari…")
 
         FileManager.default.createFile(atPath: path("release"), contents: Data())
 
