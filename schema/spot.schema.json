@@ -18,9 +18,6 @@
           },
           "type" : "object"
         },
-        "leads" : {
-          "type" : "integer"
-        },
         "offers" : {
           "items" : {
             "type" : "string"

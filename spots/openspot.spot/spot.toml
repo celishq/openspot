@@ -191,7 +191,6 @@ uses = ["clipboard", "browser"]
 
 [scripts.things.actions.reveal]
 title = "Show in Finder"
-leads = 1
 icon = "folder"
 shortcut = "cmd+r"
 offers = ["attachments"]
@@ -199,7 +198,6 @@ inputs.file = { type = "path", required = true, description = "The file to show 
 
 [scripts.things.actions.path]
 title = "Copy Path"
-leads = 2
 icon = "doc.on.doc"
 shortcut = "cmd+shift+c"
 offers = ["attachments"]
@@ -207,7 +205,6 @@ inputs.file = { type = "path", required = true, description = "The file whose pa
 
 [scripts.things.actions.open]
 title = "Open"
-leads = 3
 icon = "arrow.up.right"
 shortcut = "cmd+o"
 offers = ["attachments"]
@@ -215,7 +212,6 @@ inputs.file = { type = "file", required = true, description = "The file to open"
 
 [scripts.things.actions.paste]
 title = "Paste"
-leads = 4
 icon = "doc.on.clipboard"
 shortcut = "cmd+return"
 offers = ["attachments"]
@@ -223,7 +219,6 @@ inputs.file = { type = "file", required = true, description = "The file to paste
 
 [scripts.things.actions.link]
 title = "Open"
-leads = 1
 icon = "arrow.up.right"
 shortcut = "cmd+o"
 offers = ["attachments"]
@@ -231,7 +226,6 @@ inputs.url = { type = "url", required = true, description = "The link to open" }
 
 [scripts.things.actions.url]
 title = "Copy URL"
-leads = 2
 icon = "link"
 shortcut = "cmd+shift+c"
 offers = ["attachments"]
@@ -239,7 +233,6 @@ inputs.url = { type = "url", required = true, description = "The link to copy" }
 
 [scripts.things.actions.copy]
 title = "Copy"
-leads = 1
 icon = "doc.on.doc"
 offers = ["attachments"]
 takes = ["text", "color"]

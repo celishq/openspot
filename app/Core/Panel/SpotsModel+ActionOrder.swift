@@ -56,7 +56,6 @@ extension SpotsModel {
     }
 
     func actionOrder(of type: Subject.ContentType) -> [String] {
-        indexSpots()
-        return config.actionOrder.list(for: type) ?? commands.leads
+        config.actionOrder.list(for: type) ?? defaultActionOrder.list(for: type) ?? []
     }
 }

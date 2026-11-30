@@ -343,6 +343,7 @@ public final class SpotsModel {
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
+    @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
@@ -375,6 +376,7 @@ public final class SpotsModel {
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
         defaultSearchOrder = defaults.search.order ?? []
+        defaultActionOrder = defaults.actionOrder
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },

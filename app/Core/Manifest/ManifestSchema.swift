@@ -46,7 +46,6 @@ public enum ManifestSchema {
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
-            "leads": ["type": "integer"],
             Manifest.Action.takesKey: ["type": "array", "items": ["enum": Subject.ContentType.allCases.map(\.rawValue)]]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
