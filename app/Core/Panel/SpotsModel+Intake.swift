@@ -190,7 +190,7 @@ extension SpotsModel {
             let signer = await Task.detached(priority: .userInitiated) { places.readSigner(npub: owner.key.npub, handle: owner.handle) }.value
             var shared = SharedSpot(file: file, symbol: spot.symbol, package: package, signer: signer, isReady: !package.needsCompile)
             if !shared.isReady { await showShared(shared) }
-            let released = try await release(package, by: key, handle: owner.handle)
+            let released = try await release(package, by: AccountRecord(key: key, handle: owner.handle))
             try await Self.zipped(released, to: file).get()
             if let last = released.releases?.last, last.publicKey != key.publicKey, let npub = last.npub {
                 shared.signer = await Task.detached(priority: .userInitiated) { places.readSigner(npub: npub, handle: last.handle) }.value

@@ -53,12 +53,12 @@ public struct ReleaseLog: Equatable, Sendable {
         return SpotDigest(Array(named.files).filter { paths.contains($0.path) || !SpotDigest.isBuilt($0.path) }) == digest
     }
 
-    public func signing(_ files: [SpotPackage.File], readme: String, handle: String? = nil, by key: AccountKey, at date: Date = Date()) throws -> ReleaseLog {
-        let isOwn = last?.publicKey == key.publicKey
+    public func signing(_ files: [SpotPackage.File], readme: String, by account: AccountRecord, at date: Date = Date()) throws -> ReleaseLog {
+        let isOwn = last?.publicKey == account.key.publicKey
         let address = isOwn ? last?.address : nil
         let version = isOwn ? (last?.version ?? 0) + 1 : 1
         let release = try SpotRelease.sign(
-            files, address: address ?? Self.newAddress(), version: version, previous: last?.id, readme: readme, handle: handle, by: key, at: date
+            files, address: address ?? Self.newAddress(), version: version, previous: last?.id, readme: readme, by: account, at: date
         )
         return ReleaseLog(releases: releases + [release])
     }

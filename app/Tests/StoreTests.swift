@@ -443,7 +443,7 @@ final class StoreTests: XCTestCase {
         try SpotPackage(files: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
-        ]).signed(by: key, handle: "kolom").zip(to: file)
+        ]).signed(by: AccountRecord(key: key, handle: "kolom")).zip(to: file)
         let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
 
         _ = await store.show(file: file)

@@ -36,7 +36,7 @@ final class SpotReleaseTests: XCTestCase {
     }
 
     func testASignedReleaseNamesEachFileItsAddressItsVersionAndTheOneBefore() throws {
-        let release = try SpotRelease.sign(files, address: "a1", version: 2, previous: "ff00", readme: "Counts cups.\n", by: key(), at: Date(timeIntervalSince1970: 100))
+        let release = try SpotRelease.sign(files, address: "a1", version: 2, previous: "ff00", readme: "Counts cups.\n", by: AccountRecord(key: key()), at: Date(timeIntervalSince1970: 100))
 
         XCTAssertTrue(release.isAuthentic)
         XCTAssertEqual(release.kind, 30063)
@@ -50,17 +50,17 @@ final class SpotReleaseTests: XCTestCase {
     }
 
     func testAReleaseCarriesTheHandleOfItsSignerAndStaysAuthentic() throws {
-        let named = try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", handle: "kolom", by: key())
+        let named = try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: AccountRecord(key: key(), handle: "kolom"))
         let read = try SpotRelease(line: named.line)
 
         XCTAssertEqual(read.handle, "kolom")
         XCTAssertTrue(read.isAuthentic)
-        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: key()).handle)
-        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", handle: "k", by: key()).handle)
+        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: AccountRecord(key: key())).handle)
+        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: AccountRecord(key: key(), handle: "k")).handle)
     }
 
     func testAFirstReleaseNamesNoneBefore() throws {
-        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: key()).previous)
+        XCTAssertNil(try SpotRelease.sign(files, address: "a1", version: 1, previous: nil, readme: "", by: AccountRecord(key: key())).previous)
     }
 
     private let wild = [

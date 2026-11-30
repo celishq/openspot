@@ -398,7 +398,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testANewInstallSaysNothingOfItsSigner() throws {
-        let review = try ReviewSpot(spot: weather("Weather").signed(by: AccountKey.make()), folder: folder.appendingPathComponent("spots"))
+        let review = try ReviewSpot(spot: weather("Weather").signed(by: AccountRecord(key: AccountKey.make())), folder: folder.appendingPathComponent("spots"))
 
         let text = try shown(review)
         XCTAssertTrue(text.hasPrefix("Weather\n\n"), text)
@@ -407,9 +407,9 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAnUpdateFromTheSameKeySaysItsVersion() throws {
         let key = try AccountKey.make()
-        let first = try weather("Weather").signed(by: key)
+        let first = try weather("Weather").signed(by: AccountRecord(key: key))
         let spots = try installed(first)
-        let second = try SpotPackage(files: weather("Weather 2").files + first.files.filter { $0.path.hasSuffix("releases.jsonl") }).signed(by: key)
+        let second = try SpotPackage(files: weather("Weather 2").files + first.files.filter { $0.path.hasSuffix("releases.jsonl") }).signed(by: AccountRecord(key: key))
 
         let review = try ReviewSpot(spot: second, folder: spots)
 
@@ -419,9 +419,9 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAVersionThatAnotherKeySignedOrNoneSaysSoFirst() throws {
-        let spots = try installed(weather("Weather").signed(by: AccountKey.make()))
+        let spots = try installed(weather("Weather").signed(by: AccountRecord(key: AccountKey.make())))
 
-        for other in [try weather("Weather 2").signed(by: AccountKey.make()), try weather("Weather 2")] {
+        for other in [try weather("Weather 2").signed(by: AccountRecord(key: AccountKey.make())), try weather("Weather 2")] {
             let review = try ReviewSpot(spot: other, folder: spots)
 
             XCTAssertEqual(review.subtitle, ReviewSpot.otherKeySubtitle)
@@ -431,7 +431,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAFileChangedAfterItsSignatureIsRefused() throws {
-        let signed = try weather("Weather").signed(by: AccountKey.make())
+        let signed = try weather("Weather").signed(by: AccountRecord(key: AccountKey.make()))
         let changed = try SpotPackage(files: signed.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
 
         XCTAssertThrowsError(try ReviewSpot(spot: changed, folder: folder)) { error in

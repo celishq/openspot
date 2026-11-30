@@ -22,14 +22,14 @@ extension SpotPackage {
         return log
     }
 
-    public func signed(by key: AccountKey, handle: String? = nil, at date: Date = Date()) throws -> SpotPackage {
+    public func signed(by account: AccountRecord, at date: Date = Date()) throws -> SpotPackage {
         guard let root = roots.first else { return self }
         let path = "\(root)/\(ReleaseLog.fileName)"
         let current = try files.first { $0.path == path }.map { try ReleaseLog(text: $0.text ?? "") } ?? ReleaseLog(releases: [])
         let released = released(in: root)
         guard !current.names(SpotDigest(released)) else { return self }
         let readme = text(of: SpotReadme.name, in: root) ?? ""
-        let log = try current.signing(released, readme: readme, handle: handle, by: key, at: date)
+        let log = try current.signing(released, readme: readme, by: account, at: date)
         return try SpotPackage(files: files.filter { $0.path != path } + [File(path: path, isExecutable: false, contents: Data(log.text.utf8))])
     }
 
@@ -38,9 +38,9 @@ extension SpotPackage {
         try file.contents.write(to: folder.appendingPathComponent(file.path), options: .atomic)
     }
 
-    public func release(by key: AccountKey, handle: String? = nil, keepingLogIn spots: URL) async throws -> SpotPackage {
+    public func release(by account: AccountRecord, keepingLogIn spots: URL) async throws -> SpotPackage {
         let built = needsCompile ? try await compiled() : self
-        let signed = try built.signed(by: key, handle: handle)
+        let signed = try built.signed(by: account)
         try signed.keepReleaseLog(in: spots)
         return signed
     }

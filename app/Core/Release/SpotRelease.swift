@@ -20,13 +20,13 @@ public struct SpotRelease: Equatable, Sendable {
         version: Int,
         previous: String?,
         readme: String,
-        handle: String? = nil,
-        by key: AccountKey,
+        by account: AccountRecord,
         at date: Date = Date()
     ) throws -> SpotRelease {
+        let key = account.key
         var tags: [[String]] = [["d", "\(address)@\(version)"]]
         if let previous { tags.append(["e", previous, "", previousMarker]) }
-        if let handle, AccountHandle(handle) != nil { tags.append([handleTag, handle]) }
+        if let handle = account.handle, AccountHandle(handle) != nil { tags.append([handleTag, handle]) }
         for file in SpotDigest(files).sorted {
             tags.append(["file", file.path, file.sha256, String(file.size), file.isExecutable ? "755" : "644"])
         }
