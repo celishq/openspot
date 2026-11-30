@@ -189,6 +189,7 @@ extension SpotTokens {
     public static let choiceCardScale: CGFloat = 0.64
     public static var choiceCard: CGFloat { attachmentCard * choiceCardScale }
     public static let choiceMenuIcon: CGFloat = 16
+    public static let menuRowIcon: CGFloat = 20
     public static var choiceMenuPixels: Int { Int((choiceMenuIcon / IconBody.share * pictureScale).rounded(.up)) }
     public static let colorBarWidth: CGFloat = 4
     public static let colorBarGap: CGFloat = 8

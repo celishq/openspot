@@ -251,9 +251,9 @@ final class SpotsPanel: NSPanel {
     }
 
     private func takeRightClick(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isEditing, model.openSheetID == nil else { return false }
+        guard let model, model.isShown, !model.isEditing else { return false }
         openMenu(at: event)
-        return true
+        return model.openSheetID == nil || model.menu != nil
     }
 
     private func takeForceDrag(_ event: NSEvent) -> Bool {

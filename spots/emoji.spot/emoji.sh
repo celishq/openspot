@@ -1,33 +1,26 @@
 #!/bin/sh
 export LC_ALL=en_US.UTF-8
 . "$OPENSPOT_SH"
-saved="$OPENSPOT_DATA/tone"
-tones="none light medium-light medium medium-dark dark"
-tone=$(cat "$saved" 2>/dev/null)
-: "${tone:=none}"
+kept="$OPENSPOT_DATA/tones"
+tone_names="none light medium-light medium medium-dark dark"
 
-# Writes the tone to a temp name, then moves it, so that it is never half written.
-remember() {
-  printf '%s\n' "$1" > "$saved.$$" && mv "$saved.$$" "$saved"
-}
-
-# Prints the items of the emoji in the tone and of the symbols. It keeps them for each tone, with the times of change of
-# the app and of macOS and the languages of the Mac, and makes them again when one of these differs.
+# Prints the items of the emoji and of the symbols. It keeps them, with the times of change of the app and of macOS and
+# the languages of the Mac, and makes them again when one of these differs.
 glyph_rows() {
-  rows="$OPENSPOT_DATA/rows-$tone"
+  rows="$OPENSPOT_DATA/rows"
   set -f
   set -- $(defaults read -g AppleLanguages 2>/dev/null)
   set +f
   stamp="$(stat -n -L -f '%Fc ' "$(command -v openspot)" /System/Library/CoreServices/SystemVersion.plist 2>/dev/null)$*"
-  kept=''
-  [ -f "$rows.stamp" ] && IFS= read -r kept <"$rows.stamp"
-  if [ -s "$rows" ] && [ "$stamp" = "$kept" ]; then
+  kept_stamp=''
+  [ -f "$rows.stamp" ] && IFS= read -r kept_stamp <"$rows.stamp"
+  if [ -s "$rows" ] && [ "$stamp" = "$kept_stamp" ]; then
     cat "$rows"
     return
   fi
-  rm -f "$OPENSPOT_DATA"/rows-*.[0-9]*
+  rm -f "$OPENSPOT_DATA"/rows.[0-9]* "$OPENSPOT_DATA"/rows-* "$OPENSPOT_DATA/tone"
   whole=true
-  openspot emoji list --tone "$tone" >"$rows.$$" || whole=false
+  openspot emoji list >"$rows.$$" || whole=false
   openspot symbols list >>"$rows.$$" || whole=false
   cat "$rows.$$"
   if [ "$whole" = true ]; then
@@ -38,30 +31,74 @@ glyph_rows() {
   fi
 }
 
-# Prints the tone after this one, and the first after the last.
-next_tone() {
-  set -- $tones $tones
-  while [ "$1" != "$tone" ]; do shift; done
-  printf '%s' "$2"
+# Keeps the tone of one emoji, named by its yellow form, and forgets it when the tone is none. It writes to a temp name,
+# then moves it, so that the file is never half written.
+remember() {
+  touch "$kept"
+  awk -F '\t' -v yellow="$1" -v tone="$2" '$1 != yellow { print } END { if (tone != "none") print yellow "\t" tone }' "$kept" >"$kept.$$" &&
+    mv "$kept.$$" "$kept"
 }
 
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nfield=search\ntype=search\n\nchoice=tone\ntitle=Skin tone\nvalue=%s\n\n' "$tone"
-    printf 'option=none\ntitle=Yellow\n\noption=light\ntitle=Light\n\noption=medium-light\ntitle=Medium light\n\n'
-    printf 'option=medium\ntitle=Medium\n\noption=medium-dark\ntitle=Medium dark\n\noption=dark\ntitle=Dark\n\n'
+    printf 'frame=\nclass=gap-part\n\nfield=search\ntype=search\n\n'
     printf 'items=a\nclass=grid grid-cols-7\n\n'
     printf 'button=press\nparent=a\ntitle=Copy\n\n'
     printf 'button=paste\nparent=a\ntitle=Paste\nshortcut=cmd+return\n\n'
-    printf 'button=next-tone\nparent=a\ntitle=Next skin tone\nshortcut=cmd+t\nscope=spot\nclose=false\n\n'
-    # Each glyph sits in the items and shows only its icon: its block gets parent=a and class=sr-only under its first line.
-    glyph_rows | awk 'NF && !open { print; print "parent=a"; print "class=sr-only"; open = 1; next } !NF { open = 0 } { print }'
+    for tone_name in $tone_names; do
+      case $tone_name in
+        none) tone_title=Yellow ;;
+        *) tone_title="$(printf '%s' "$tone_name" | awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }') skin tone" ;;
+      esac
+      printf 'button=tone-%s\nparent=a\ntitle=%s\n\n' "$tone_name" "$tone_title"
+    done
+    # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it, hides
+    # only the button of that tone, and gives each other tone button its glyph; any other glyph hides every tone button.
+    touch "$kept"
+    glyph_rows | awk -v names="$tone_names" '
+      BEGIN { count = split(names, name, " ") }
+      FILENAME == ARGV[1] { split($0, pair, "\t"); tone[pair[1]] = pair[2]; next }
+      function flush(   i, forms, form, chosen, place) {
+        if (!lines) return
+        forms = ""
+        for (i = 1; i <= lines; i++) if (index(line[i], "tones=") == 1) forms = substr(line[i], 7)
+        if (forms != "") {
+          split(forms, form, " ")
+          chosen = (form[1] in tone) ? tone[form[1]] : "none"
+          place = 1
+          for (i = 1; i <= count; i++) if (name[i] == chosen) place = i
+        }
+        for (i = 1; i <= lines; i++) {
+          if (forms != "" && index(line[i], "item=") == 1) print "item=" form[place]
+          else if (forms != "" && index(line[i], "icon=") == 1) print "icon=" form[place]
+          else print line[i]
+          if (i == 1) { print "parent=a"; print "class=sr-only" }
+        }
+        if (forms != "") {
+          print "hides=tone-" chosen
+          for (i = 1; i <= count; i++) if (name[i] != chosen) print "icon.tone-" name[i] "=" form[i]
+        } else for (i = 1; i <= count; i++) print "hides=tone-" name[i]
+        print ""
+        lines = 0
+      }
+      NF { line[++lines] = $0; next }
+      { flush() }
+      END { flush() }
+    ' "$kept" -
     ;;
-  tone)
-    remember "$(value value)"
-    ;;
-  next-tone)
-    remember "$(next_tone)"
+  tone-*)
+    picked=${1#tone-}
+    set -f
+    set -- $(value item.tones)
+    set +f
+    yellow=$1
+    for tone_name in $tone_names; do
+      [ "$tone_name" = "$picked" ] && break
+      shift
+    done
+    remember "$yellow" "$picked"
+    printf '%s' "$1" | openspot clipboard copy
+    openspot toast Copied
     ;;
   press)
     printf '%s' "$(value item)" | openspot clipboard copy

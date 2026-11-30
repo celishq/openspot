@@ -30,6 +30,10 @@ extension SpotsModel {
         }
     }
 
+    public func hoverItem(_ item: SpotItem?) {
+        hoveredItem = item?.run
+    }
+
     var menuOwnsPointer: Bool {
         menu != nil
     }

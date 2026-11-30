@@ -6,7 +6,7 @@ import SwiftUI
 extension OpenspotApp: SpotsHost {
     func dismiss() {
         panel?.hide()
-        if NSApp.isActive { previous.app?.activate() }
+        if NSApp.isActive { SpotFrontApp.previous?.activate() }
     }
 
     func show() {
@@ -108,8 +108,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var frontApp: FrontApp? {
-        let front = NSWorkspace.shared.frontmostApplication
-        return (front == .current ? previous.app : front).flatMap(FrontApp.init)
+        SpotFrontApp.outside.flatMap(FrontApp.init)
     }
 
     func takeFocus() {

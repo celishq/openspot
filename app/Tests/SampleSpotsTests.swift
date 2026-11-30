@@ -213,29 +213,49 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
-    func testEmojiIsAGridWithItsToneAndNoFaults() async throws {
+    func testEmojiIsAGridThatOffersTonesOnlyOnAnEmojiThatTakesThem() async throws {
         try await withPrivateHome { folder in
             let output = try await self.fakeEmoji(in: folder).items(timeout: 60)
             let faults = try await self.fakeEmoji(in: folder).sheetFaults(timeout: 60)
+            let tones = ["tone-none", "tone-light", "tone-medium-light", "tone-medium", "tone-medium-dark", "tone-dark"]
 
             XCTAssertEqual(faults, [])
             XCTAssertEqual(output.perLine, 7)
-            XCTAssertEqual(output.items.map(\.title), ["thumbs up, none", "rightwards arrow"])
+            XCTAssertEqual(output.items.map(\.title), ["thumbs up", "rightwards arrow"])
             XCTAssertEqual(output.items.last?.subtitle, "Rightwards Arrows")
-            XCTAssertEqual(self.text(of: "tone", in: output), "none")
+            XCTAssertNil(output.parts.first { $0.id == "tone" })
+            XCTAssertEqual(output.items.first?.hides, ["tone-none"])
+            XCTAssertEqual(output.items.last?.hides, tones)
+            XCTAssertEqual(output.actions.first { $0.id == "tone-dark" }?.title, "Dark skin tone")
+            XCTAssertNil(output.actions.first { $0.id == "next-tone" })
             XCTAssertEqual(output.openTitle, "Copy")
         }
     }
 
-    func testEmojiKeepsTheToneThatThePersonChooses() async throws {
+    func testEmojiCopiesTheToneThatThePersonPicksAndKeepsItForThatEmoji() async throws {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
+            let tones = "input.item.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone", input: "input.value=dark\n", limit: 30)
-            let output = try await emoji.items(timeout: 60)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-dark", input: "input.item=👍\n" + tones, limit: 30)
+            let dark = try await emoji.items(timeout: 60)
 
-            XCTAssertEqual(self.text(of: "tone", in: output), "dark")
-            XCTAssertEqual(output.items.map(\.title), ["thumbs up, dark", "rightwards arrow"])
+            XCTAssertEqual(try self.read("clipboard", in: folder), "👍🏿")
+            XCTAssertEqual(dark.items.first?.run, "👍🏿")
+            XCTAssertEqual(dark.items.first?.glyph, "👍🏿")
+            XCTAssertEqual(dark.items.first?.hides, ["tone-dark"])
+            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-none"), .glyph("👍"))
+            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-light"), .glyph("👍🏻"))
+            XCTAssertNil(dark.items.first?.icon(ofButton: "tone-dark"))
+            XCTAssertNil(dark.items.last?.icon(ofButton: "tone-light"))
+            XCTAssertEqual(dark.items.last?.run, "→")
+
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-none", input: "input.item=👍🏿\n" + tones, limit: 30)
+            let yellow = try await emoji.items(timeout: 60)
+
+            XCTAssertEqual(try self.read("clipboard", in: folder), "👍")
+            XCTAssertEqual(yellow.items.first?.run, "👍")
+            XCTAssertEqual(yellow.items.first?.hides, ["tone-none"])
         }
     }
 
@@ -253,7 +273,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: tool.path)
             let made = try await emoji.items(timeout: 60)
 
-            XCTAssertEqual(first.items.map(\.title), ["thumbs up, none", "rightwards arrow"])
+            XCTAssertEqual(first.items.map(\.title), ["thumbs up", "rightwards arrow"])
             XCTAssertEqual(kept.items.map(\.title), first.items.map(\.title))
             XCTAssertEqual(callsWhenKept, "emoji\nsymbols\n")
             XCTAssertEqual(made.items.map(\.title), first.items.map(\.title))
@@ -296,25 +316,6 @@ final class SampleSpotsTests: RepoSpotsCase {
 
             XCTAssertEqual(failed.items.map(\.title), ["rightwards arrow"])
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: data.path).filter { $0.hasPrefix("rows") }, [])
-        }
-    }
-
-    func testEmojiMovesToTheNextToneAndWrapsAround() async throws {
-        try await withPrivateHome { folder in
-            let emoji = try self.fakeEmoji(in: folder)
-            let first = try await emoji.items(timeout: 60)
-            let tone = try XCTUnwrap(first.actions.first { $0.id == "next-tone" })
-            let row = SpotItem(title: "thumbs up", run: "👍")
-            XCTAssertEqual(tone.key, ActionKey(name: "t", isCommand: true))
-
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, tone.id, input: "input.item=\(row.run)\n", limit: 30)
-            let next = try await emoji.items(timeout: 60)
-            XCTAssertEqual(self.text(of: "tone", in: next), "light")
-
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone", input: "input.value=dark\n", limit: 30)
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, tone.id, input: "input.item=\(row.run)\n", limit: 30)
-            let wrapped = try await emoji.items(timeout: 60)
-            XCTAssertEqual(self.text(of: "tone", in: wrapped), "none")
         }
     }
 

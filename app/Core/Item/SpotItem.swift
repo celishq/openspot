@@ -12,9 +12,10 @@ public struct SpotItem: Equatable, Sendable {
         let peek: [TextBlock]
         let number: NumberReading?
         let badge: String?
+        let buttonIcons: [String: Icon]
 
-        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?) {
-            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || move != nil || !peek.isEmpty || number != nil || badge != nil else { return nil }
+        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, buttonIcons: [String: Icon]) {
+            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || !buttonIcons.isEmpty else { return nil }
             self.hides = hides
             self.shortcut = shortcut
             self.file = file
@@ -25,11 +26,12 @@ public struct SpotItem: Equatable, Sendable {
             self.peek = peek
             self.number = number
             self.badge = badge
+            self.buttonIcons = buttonIcons
         }
 
         static func == (left: Extras, right: Extras) -> Bool {
             left === right || left.hides == right.hides && left.shortcut == right.shortcut && left.file == right.file && left.fields == right.fields
-                && left.card == right.card && left.openTitle == right.openTitle && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge
+                && left.card == right.card && left.openTitle == right.openTitle && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.buttonIcons == right.buttonIcons
         }
     }
 
@@ -75,6 +77,10 @@ public struct SpotItem: Equatable, Sendable {
     public var number: NumberReading? { extras?.number }
     public var badge: String? { extras?.badge }
 
+    public func icon(ofButton id: String) -> Icon? {
+        extras?.buttonIcons[id]
+    }
+
     public var cardLook: AttachmentChip.Look? {
         guard let picture else { return nil }
         switch picture {
@@ -84,7 +90,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], buttonIcons: [String: Icon] = [:]) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -100,7 +106,7 @@ public struct SpotItem: Equatable, Sendable {
         self.after = after
         self.section = section
         self.showsWords = showsWords
-        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, move: move, peek: peek, number: number, badge: badge)
+        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, move: move, peek: peek, number: number, badge: badge, buttonIcons: buttonIcons)
     }
 
     var carried: [TextBlock.Field] {
@@ -137,13 +143,24 @@ public struct SpotItem: Equatable, Sendable {
             section: section,
             number: number,
             showsWords: !style.hidesWords,
-            peek: kind == .item && block.children.first?.fields.first?.key == BlockKind.peek.word ? block.children : []
+            peek: kind == .item && block.children.first?.fields.first?.key == BlockKind.peek.word ? block.children : [],
+            buttonIcons: Self.buttonIcons(of: block)
         )
     }
 
+    private static let buttonIcon = ItemKey.icon.rawValue + "."
+
+    private static func buttonIcons(of block: TextBlock) -> [String: Icon] {
+        var icons: [String: Icon] = [:]
+        for field in block.fields where field.key.hasPrefix(buttonIcon) {
+            icons[String(field.key.dropFirst(buttonIcon.count))] = Icon(text: field.value)
+        }
+        return icons
+    }
+
     private static func fields(of block: TextBlock) -> [TextBlock.Field] {
-        guard block.fields.dropFirst().contains(where: { ItemKey(rawValue: $0.key) == nil && !BlockKind.commonKeys.contains($0.key) && $0.key != Self.type }) else { return [] }
-        return block.fields.filter { $0.key != ViewNode.parentKey && $0.key != ViewNode.classKey }
+        guard block.fields.dropFirst().contains(where: { ItemKey(rawValue: $0.key) == nil && !BlockKind.commonKeys.contains($0.key) && $0.key != Self.type && !$0.key.hasPrefix(buttonIcon) }) else { return [] }
+        return block.fields.filter { $0.key != ViewNode.parentKey && $0.key != ViewNode.classKey && !$0.key.hasPrefix(buttonIcon) }
     }
 
     private static let type = "type"
@@ -173,6 +190,6 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     public var icon: FileIcon? {
-        image.map(FileIcon.image) ?? iconFile.map(FileIcon.init(path:))
+        picture?.fileIcon
     }
 }

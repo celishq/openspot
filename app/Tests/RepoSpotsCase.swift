@@ -262,7 +262,7 @@ class RepoSpotsCase: XCTestCase {
         #!/bin/sh
         case "$1" in
           clipboard) \(Self.fakeOpenspot(in: folder)) ;;
-          emoji) printf 'item=👍\\ntitle=thumbs up, %s\\nicon=👍\\n\\n' "$4" ;;
+          emoji) printf 'item=👍\\ntitle=thumbs up\\nicon=👍\\ntones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\\n\\n' ;;
           symbols) printf 'item=→\\ntitle=rightwards arrow\\ndetail=Rightwards Arrows\\nicon=→\\n' ;;
         esac
 

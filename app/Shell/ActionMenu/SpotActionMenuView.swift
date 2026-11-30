@@ -20,6 +20,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
 
     var body: some View {
         let rect = frame.rect(of: menu)
+        let hasIcons = menu.shown.contains { $0.icon != nil }
         ZStack(alignment: .topLeading) {
             if let line = frame.fieldRect(of: menu) {
                 field
@@ -38,7 +39,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             }
             ForEach(Array(menu.shown.enumerated()), id: \.offset) { index, row in
                 let line = frame.rowRect(index, of: menu)
-                button(row, at: index)
+                button(row, at: index, hasIcons: hasIcons)
                     .frame(width: line.width)
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
@@ -46,13 +47,17 @@ struct SpotActionMenuView: View, @MainActor Equatable {
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
     }
 
-    private func button(_ row: ActionMenu.Row, at index: Int) -> some View {
+    private func button(_ row: ActionMenu.Row, at index: Int, hasIcons: Bool) -> some View {
         let call = act(row)
         let isConfirming = call == nil && menu.confirming != nil && row.action?.id == menu.confirming
         return Button {
             onPress(index)
         } label: {
             HStack(spacing: SpotTokens.padding) {
+                if hasIcons {
+                    SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
+                        .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
+                }
                 title(of: row, isRunning: call != nil, isConfirming: isConfirming)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {

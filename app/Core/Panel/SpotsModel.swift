@@ -62,6 +62,7 @@ public final class SpotsModel {
     @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var spotList = ItemList()
     @ObservationIgnored var spotListIsStale = true
+    @ObservationIgnored var hoveredItem: String?
     @ObservationIgnored var holdsRows = false
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?
@@ -136,7 +137,9 @@ public final class SpotsModel {
         }
     }
     public internal(set) var confirming: GlobalKey?
-    public private(set) var openSheetID: String?
+    public private(set) var openSheetID: String? {
+        didSet { if openSheetID != oldValue { hoveredItem = nil } }
+    }
     public internal(set) var waiting: Set<String> = []
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?

@@ -105,6 +105,50 @@ final class SheetTreeInputsTests: PanelCase {
         try await wait("the press of add") { self.calls(in: calls).contains("add") }
     }
 
+    func testARightOrForceClickOnAnItemOfASheetOpensItsMenuAndOffAnItemOpensNone() async throws {
+        _ = try await open(list)
+        try await wait("the items") { self.titles == ["Apple", "Banana"] }
+        let banana = try XCTUnwrap(model.openItems?.shown.last)
+
+        model.hoverItem(banana)
+        model.openMenu(at: .zero)
+
+        XCTAssertEqual(model.menuTarget?.item?.run, "b")
+        XCTAssertEqual(model.menu?.rows.map(\.title).contains("Rename"), true)
+        model.runItem(banana)
+        XCTAssertNil(model.closingPick)
+        XCTAssertEqual(model.openSheet?.calls.isEmpty, true)
+
+        XCTAssertTrue(model.handleKey(escape))
+        model.hoverItem(nil)
+        model.openMenu(at: .zero)
+
+        XCTAssertNil(model.menu)
+
+        model.hoverItem(banana)
+        XCTAssertTrue(model.handleKey(toGrid))
+        try await wait("the grid") { self.model.openSheetID == nil }
+        model.pushFirst("tree", moving: true)
+        try await wait("the sheet again") { self.model.openSheetID == "tree" && self.titles == ["Apple", "Banana"] }
+        model.openMenu(at: .zero)
+
+        XCTAssertNil(model.menu)
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
+    }
+
+    func testAnItemMenuOpensByKeyAndByClickEvenWithOnlyTheRowsOfTheFooter() async throws {
+        _ = try await open("frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
+        try await wait("the items") { self.titles == ["Apple"] }
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertEqual(model.menuTarget?.item?.run, "a")
+
+        XCTAssertTrue(model.handleKey(escape))
+        model.hoverItem(model.openItems?.shown.first)
+        model.openMenu(at: .zero)
+        XCTAssertEqual(model.menuTarget?.item?.run, "a")
+    }
+
     private let states = """
     frame=\\nclass=gap-part\\n\\n\
     field=name\\ntitle=Name\\nclass=focus:bg-accent\\n\\n\

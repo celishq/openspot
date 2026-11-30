@@ -64,6 +64,15 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(try rows(tone: .medium).map(\.run), ["😀", "👍🏽"])
     }
 
+    func testAnEmojiThatTakesAToneNamesItsFormInEachToneAndOthersNameNone() throws {
+        try write(names: ["👍": "thumbs up", "😀": "grin"], order: ["😀", "👍", "👍🏻", "👍🏽", "👍🏿"])
+        let tones = { (row: SpotItem?) in row?.fields.first { $0.key == "tones" }?.value }
+
+        XCTAssertNil(tones(try rows().first))
+        XCTAssertEqual(tones(try rows().last), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
+        XCTAssertEqual(tones(try rows(tone: .dark).last), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
+    }
+
     func testAToneReachesBothPeopleOfAPairAndNotTheirHands() throws {
         try write(names: ["🧑‍🤝‍🧑": "people"], order: ["🧑‍🤝‍🧑", "🧑🏽‍🤝‍🧑🏽"])
 
