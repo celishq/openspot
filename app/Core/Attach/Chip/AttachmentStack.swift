@@ -44,19 +44,24 @@ public struct AttachmentStack: Equatable, Sendable {
         place()
     }
 
-    mutating func fill(_ source: String, at index: Int = 0, with value: Subject, look own: AttachmentChip.Look?) {
+    mutating func fill(_ source: String, with values: [Subject], look own: AttachmentChip.Look?) {
         let held = chips.first { $0.source == source }
-        guard index == 0 || !chips.contains(where: { $0.source == source && $0.value?.payload == value.payload }) else { return }
-        let app = value.app ?? (index == 0 ? held?.app : nil)
-        let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
-        let chip = AttachmentChip(source: source, index: index, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if index == 0 { chips.removeAll { $0.source == source && $0.id != source } }
-        if let at = chips.firstIndex(where: { $0.id == chip.id }) {
-            chips[at] = chip
-        } else if index > 0, let last = chips.lastIndex(where: { $0.source == source }) {
-            chips.insert(chip, at: last + 1)
+        var payloads: [Subject.Payload] = []
+        let fresh = values.filter { value in
+            guard !payloads.contains(value.payload) else { return false }
+            payloads.append(value.payload)
+            return true
+        }
+        let made = fresh.enumerated().map { index, value in
+            let app = value.app ?? (index == 0 ? held?.app : nil)
+            let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
+            return AttachmentChip(source: source, index: index, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
+        }
+        if let at = chips.firstIndex(where: { $0.source == source }) {
+            chips.removeAll { $0.source == source }
+            chips.insert(contentsOf: made, at: min(at, chips.count))
         } else {
-            insert(chip)
+            made.forEach { insert($0) }
         }
         settle()
     }

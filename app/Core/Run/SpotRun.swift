@@ -17,7 +17,7 @@ public final class SpotRun {
         case refused(String?)
         case done
         case form(ItemForm)
-        case attachment(Subject, index: Int)
+        case attachment([Subject])
         case attachmentFailed(Failure)
     }
 
