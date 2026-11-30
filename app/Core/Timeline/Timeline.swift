@@ -50,6 +50,8 @@ final class Timeline: Sendable {
         var after: String?
         var limit: Int?
         var about: String?
+        var aboutStart: String?
+        var tagStart: String?
         var order: Order?
         var isSession: Bool?
         var span: DateInterval?
@@ -65,7 +67,7 @@ final class Timeline: Sendable {
         }
     }
 
-    enum Order: String, Sendable {
+    enum Order: String, CaseIterable, Sendable {
         case newest
         case oldest
     }
@@ -174,11 +176,14 @@ final class Timeline: Sendable {
                 entry.forgotten == nil
                     && query.spots.map { $0.contains(entry.spot) } != false
                     && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
+                    && query.aboutStart.map { start in entry.spot.hasPrefix(start) || entry.session?.flow.pages.contains { $0.spot.hasPrefix(start) } == true } != false
+                    && query.tagStart.map { start in entry.tags?.contains { $0.hasPrefix(start) } == true } != false
                     && query.isSession.map { $0 == (entry.session != nil) } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
                     && query.tags.isSubset(of: entry.tags ?? [])
                     && query.untags.isDisjoint(with: entry.tags ?? [])
-                    && (query.about == entry.spot || Self.hiddenTags.intersection(entry.tags ?? []).isSubset(of: query.tags))
+                    && (query.about == entry.spot || query.aboutStart.map(entry.spot.hasPrefix) == true
+                        || Self.hiddenTags.intersection(entry.tags ?? []).allSatisfy { tag in query.tags.contains(tag) || query.tagStart.map(tag.hasPrefix) == true })
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")

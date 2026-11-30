@@ -210,6 +210,9 @@ entry by its words, the best match first inside each day.
 | `tag:work`, `-tag:work`      | The entries of a tag, or every entry without it.                |
 | `on:2026-11-26`              | The entries of a day, an hour, such as `2026-11-26T14`, or a week, such as `2026-W48`. |
 
+A word works as you type it. `spot:cli` already keeps Clipboard, and `is:s` your sessions. A word that can't be right
+yet, such as `since:2`, keeps everything until you finish it.
+
 | Key        | Does                                                                  |
 | ---------- | --------------------------------------------------------------------- |
 | Return     | Copies the entry.                                                     |

@@ -280,8 +280,8 @@ final class TimelineTests: PanelCase {
         _ = try await add(["text=tea two"])
 
         let found = try await listed(["--all", "--search", "spot:notes since:1d sort:oldest tea"], of: "reader")
-        let sort = try await call(["list", "--search", "sort:best"])
-        let since = try await call(["list", "--search", "since:soon"])
+        let sort = try await call(["list", "--search", "sort:best "])
+        let since = try await call(["list", "--search", "since:soon "])
 
         XCTAssertEqual(found.map { $0.value("text") }, ["tea one", "tea two"])
         XCTAssertEqual(sort.errors, "sort: takes newest or oldest.\n")
@@ -303,9 +303,26 @@ final class TimelineTests: PanelCase {
         }
 
         XCTAssertEqual(found.map { Set($0) }, [["Notes"], ["copied", "kept"]])
-        XCTAssertThrowsError(try TimelineSearch(text: "is:note").query(from: Timeline.Query(), at: now)) { error in
+        XCTAssertThrowsError(try TimelineSearch(text: "is:note ").query(from: Timeline.Query(), at: now)) { error in
             XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session or entry.")
         }
+    }
+
+    func testAWordStillTypedKeepsWhatItCouldBecomeAndNeverFails() throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
+        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["kept"], tags: ["work"]), of: "notes", at: now)
+        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
+        visit.session = SessionPlace(flow: Flow(), query: "tea")
+        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
+
+        let found = try ["spot:cli", "spot:clipboard", "is:s", "tag:wo", "since:2", "on:2026-1", "sort:x", "-tag:w", "spot:cli ", "is:s "].map { text in
+            try (timeline.list(TimelineSearch(text: text).query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
+        }
+
+        XCTAssertEqual(found.map { Set($0) }, [["copied"], ["copied"], ["Notes"], ["kept"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], ["copied", "kept", "Notes"], [], ["Notes"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "sort:x ").query(from: Timeline.Query(), at: now))
     }
 
     func testTagKeepsTheEntriesOfEachTagAndMinusTagLeavesThemOut() async throws {
@@ -337,7 +354,7 @@ final class TimelineTests: PanelCase {
         }
 
         XCTAssertEqual(found, [["three", "two"], ["two"], ["three", "two", "before"], ["last week"]])
-        XCTAssertThrowsError(try TimelineSearch(text: "on:soon").query(from: Timeline.Query(), at: now)) { error in
+        XCTAssertThrowsError(try TimelineSearch(text: "on:soon ").query(from: Timeline.Query(), at: now)) { error in
             XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "on: takes a day, an hour or a week, such as 2026-11-26, 2026-11-26T14 or 2026-W48.")
         }
     }

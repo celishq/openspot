@@ -288,7 +288,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testAWordWithAValueItDoesNotTakeSaysTheValuesItTakes() async throws {
-        for (text, said) in [("sort:best", "sort: takes newest or oldest."), ("since:soon", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
+        for (text, said) in [("sort:best ", "sort: takes newest or oldest."), ("since:soon ", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
             do {
                 _ = try await timeline.answer("sheet.text", input: "input.value=\(text)\n", timeout: 60)
                 XCTFail("expected a failure for \(text)")
