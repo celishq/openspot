@@ -86,6 +86,23 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(Set(chips.map(\.source)), ["tab", "copy"])
     }
 
+    func testEachAddOfOneShowIsAChipOfItsOwnAfterTheFirstAndARepeatedValueIsNone() async throws {
+        try taker(takes: "'text'")
+        try source(adds: "text=new; \(cli) attachment add text=old; \(cli) attachment add text=new; \(cli) attachment add text=older")
+
+        await open()
+        try await wait("three chips") { self.chips.compactMap(\.value) == [Subject(text: "new"), Subject(text: "old"), Subject(text: "older")] }
+        model.pressAttachment()
+        model.pressAttachment()
+
+        XCTAssertEqual(chips.map(\.source), ["tab", "tab", "tab"])
+        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(text: "old"))
+        model.panelWillHide()
+        model.panelDidHide()
+        await open()
+        try await wait("the next open") { self.log("done").count == 2 && self.chips.count == 3 }
+    }
+
     func testASourceThatEndsWithNoValueLeavesNoChip() async throws {
         try taker(takes: "'url'")
         try source(adds: nil)

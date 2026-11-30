@@ -32,6 +32,7 @@ public struct AttachmentChip: Equatable, Sendable {
 
     public static let loadingSymbol = "ellipsis"
 
+    public let id: String
     public let source: String
     public let app: String?
     public let appName: String?
@@ -42,7 +43,8 @@ public struct AttachmentChip: Equatable, Sendable {
     public private(set) var details: AttachmentDetails?
     public internal(set) var showsKind = false
 
-    public init(source: String, app: String?, appName: String? = nil, look: Look, state: State) {
+    public init(source: String, index: Int = 0, app: String?, appName: String? = nil, look: Look, state: State) {
+        id = index == 0 ? source : "\(source)#\(index)"
         self.source = source
         self.app = app
         self.appName = appName

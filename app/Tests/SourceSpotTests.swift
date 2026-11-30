@@ -167,6 +167,20 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertFalse(model.isShown)
     }
 
+    func testClipboardAddsTheCopyThenEachOlderCopyAsAChipOfItsOwn() async throws {
+        try copy("clipboard")
+        await model.reload()
+        for text in ["one", "two", "three"] {
+            board.copy(text)
+            try await wait("the kept \(text)") { self.kept().first == text }
+        }
+
+        await open()
+
+        try await wait("the copies") { self.chips.compactMap(\.value?.texts.first) == ["three", "two", "one"] }
+        XCTAssertEqual(chips.map(\.source), ["clipboard", "clipboard", "clipboard"])
+    }
+
     func testClipboardKeepsNoPassword() async throws {
         try copy("clipboard")
         try witness()

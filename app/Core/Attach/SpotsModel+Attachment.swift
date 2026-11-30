@@ -18,12 +18,12 @@ extension SpotsModel {
         runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
     }
 
-    func takeAttachment(_ value: Subject, of id: String) {
+    func takeAttachment(_ value: Subject, at index: Int, of id: String) {
         guard showMotion == nil else {
-            heldArrivals.removeAll { $0.id == id }
-            return heldArrivals.append((value, id))
+            heldArrivals.removeAll { $0.id == id && ($0.index == index || index == 0) }
+            return heldArrivals.append((value, index, id))
         }
-        settle(filled(attachments, with: value, of: id), motion: .fade)
+        settle(filled(attachments, with: value, at: index, of: id), motion: .fade)
     }
 
     func startShowMotion() {
@@ -42,7 +42,7 @@ extension SpotsModel {
         let held = heldArrivals
         heldArrivals = []
         guard !held.isEmpty else { return }
-        settle(held.reduce(attachments) { filled($0, with: $1.value, of: $1.id) }, motion: .fade)
+        settle(held.reduce(attachments) { filled($0, with: $1.value, at: $1.index, of: $1.id) }, motion: .fade)
     }
 
     func failAttachment(_ failure: Failure, of id: String) {
@@ -52,9 +52,13 @@ extension SpotsModel {
         settle(next, motion: .fade)
     }
 
-    private func filled(_ stack: AttachmentStack, with value: Subject, of id: String) -> AttachmentStack {
+    private func filled(_ stack: AttachmentStack, with value: Subject, at index: Int, of id: String) -> AttachmentStack {
         var next = stack
-        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: entry(id)?.spot.attachmentLook) } else { next.remove(id) }
+        if entry(id)?.spot.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) {
+            next.fill(id, at: index, with: value, look: entry(id)?.spot.attachmentLook)
+        } else if index == 0 {
+            next.remove(id)
+        }
         return next
     }
 

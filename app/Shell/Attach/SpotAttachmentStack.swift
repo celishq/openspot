@@ -7,11 +7,11 @@ struct SpotAttachmentStack: View {
     var body: some View {
         let attachments = model.attachments
         ZStack(alignment: .trailing) {
-            ForEach(attachments.layout.places, id: \.chip.source) { place in
+            ForEach(attachments.layout.places, id: \.chip.id) { place in
                 SpotAttachmentCard(look: place.chip.look, badge: !attachments.layout.isQuiet && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0) ? place.chip.value?.kind.badge : nil, isQuiet: attachments.layout.isQuiet)
                     .equatable()
                     .overlay(alignment: .bottom) {
-                        SpotAttachmentDot(isOn: attachments.isOn && place.chip.source == attachments.selected)
+                        SpotAttachmentDot(isOn: attachments.isOn && place.chip.id == attachments.selected)
                     }
                     .scaleEffect(place.scale)
                     .offset(x: place.x)
