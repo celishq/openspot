@@ -11,6 +11,7 @@ final class OpenCall {
     var answered: TimeInterval?
     var showedPicture = false
     var closedPanel = false
+    var movedRoute = false
     var lastHead: Frame?
     var pushed: Frame?
     var selected: String?

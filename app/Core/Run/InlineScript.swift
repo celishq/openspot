@@ -46,6 +46,7 @@ final class InlineScript: @unchecked Sendable {
     private let api: CommandAPI?
     private let callers: SpotCallers?
     private let caller: SpotCaller?
+    private var slicing: Int?
     private let sandbox: Sandbox
     private let limit: TimeInterval
     private let idle: TimeInterval
@@ -183,7 +184,10 @@ final class InlineScript: @unchecked Sendable {
         guard let held = waiting[token] else { return }
         arm(limit - held.spent)
         let start = Self.threadTime()
+        let outer = slicing
+        slicing = token
         work()
+        slicing = outer
         let used = Self.threadTime() - start
         waiting[token]?.spent += used
         do {
@@ -379,7 +383,7 @@ final class InlineScript: @unchecked Sendable {
 
     private func ask(_ arguments: [String], input: String?) -> CommandAnswer {
         guard !condition.withLock({ isOverdue }) else { return Self.late }
-        return answer(work(arguments, input: input, caller: caller, reason: nil, variables: [:]))
+        return answer(work(arguments, input: input, caller: slicing.flatMap { waiting[$0]?.caller } ?? caller, reason: nil, variables: [:]))
     }
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?) -> JSValue? {

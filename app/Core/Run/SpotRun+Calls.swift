@@ -70,7 +70,7 @@ extension SpotRun {
                     call.showedPicture = true
                     return
                 }
-                if act.closes, !lines.isPicture, script.keepsState {
+                if act.closes, !lines.isPicture, script.keepsState, !call.movedRoute {
                     call.closedPanel = true
                     onReport(.done)
                 }
@@ -196,7 +196,7 @@ extension SpotRun {
             if let undo = act.undo { state = undo }
         case (.act(let act), .ended):
             answered = nil
-            if act.closes, !call.showedPicture, !call.closedPanel { onReport(.done) }
+            if act.closes, !call.showedPicture, !call.closedPanel, !call.movedRoute { onReport(.done) }
             if let selected = call.selected, spot.hasSheet {
                 show(selecting: selected, need: .change)
             } else if !call.showedPicture, act.showsAfter {
