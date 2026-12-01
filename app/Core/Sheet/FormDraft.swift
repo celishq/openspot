@@ -2,8 +2,6 @@ import Foundation
 
 public struct FormDraft: Equatable, Sendable {
     public static let save = "\u{1}save"
-    public static let add = "\u{1}add"
-    static let addIcon = "plus"
 
     public let form: ItemForm
     public private(set) var values: [String: String]
@@ -12,7 +10,6 @@ public struct FormDraft: Equatable, Sendable {
     public private(set) var picking: String?
     public private(set) var picked: [String: Set<String>] = [:]
     public private(set) var menuTitles: [String: String] = [:]
-    public private(set) var options: [String: [SpotPart.Option]] = [:]
 
     public init(form: ItemForm, prefill: String = "") {
         self.form = form
@@ -27,7 +24,6 @@ public struct FormDraft: Equatable, Sendable {
         }
         if let first = form.fields.first(where: { $0.type == .text }), values[first.name]?.isEmpty == true { values[first.name] = prefill }
         self.values = values
-        for field in form.fields where field.type == .choice { options[field.name] = field.options }
         for field in form.fields where field.type == .choice { retitle(field) }
         if let choice = form.soleChoice {
             choices = ItemList(items: choice.options.map { option in
@@ -45,10 +41,6 @@ public struct FormDraft: Equatable, Sendable {
         if let kept = focusing(draft.focus), kept != Self.save { focus = kept }
         search(draft.choices?.query ?? "")
         if let run = draft.choices?.selectedItem?.run, choices?.shown.contains(where: { $0.run == run }) == true { choose(run) }
-        guard let name = draft.picking, form.fields.contains(where: { $0.name == name && $0.type == .choice }) else { return }
-        focus = name
-        guard pick(), let shown = choices?.shown, !shown.isEmpty else { return }
-        choices?.select(run: shown[min(draft.choices?.selected ?? 0, shown.count - 1)].run)
     }
 
     public mutating func search(_ text: String) {
@@ -90,7 +82,7 @@ public struct FormDraft: Equatable, Sendable {
 
     public func picking(_ id: String, _ isOn: Bool, in field: ItemForm.Field) -> String {
         let now = picked[field.name] ?? []
-        return (options[field.name] ?? field.options).map(\.id).filter { $0 == id ? isOn : now.contains($0) }.joined(separator: "\n")
+        return field.options.map(\.id).filter { $0 == id ? isOn : now.contains($0) }.joined(separator: "\n")
     }
 
     public mutating func set(_ text: String, for name: String) {
@@ -114,7 +106,7 @@ public struct FormDraft: Equatable, Sendable {
     }
 
     public mutating func pick() -> Bool {
-        guard let field = focusedField, field.type == .choice, let first = options[field.name]?.first else { return false }
+        guard let field = focusedField, field.type == .choice, let first = field.options.first else { return false }
         picking = field.name
         choices = list(of: field)
         choices?.select(run: field.picks == nil ? values[field.name] ?? "" : first.id)
@@ -141,22 +133,11 @@ public struct FormDraft: Equatable, Sendable {
         return option
     }
 
-    public var selectedOption: String? {
-        guard let field = pickedField, let id = choices?.selectedItem?.run, (options[field.name] ?? field.options).contains(where: { $0.id == id }) else { return nil }
-        return id
-    }
-
-    public var removable: Bool {
-        guard let field = pickedField, let id = selectedOption else { return false }
-        return (options[field.name] ?? field.options).first { $0.id == id }?.removes == true
-    }
-
     private func list(of field: ItemForm.Field) -> ItemList {
         let picks = picked[field.name]
-        let rows = (options[field.name] ?? field.options).map { option in
+        return ItemList(items: field.options.map { option in
             SpotItem(title: option.title, run: option.id, picture: option.icon, isOn: picks?.contains(option.id) ?? (option.id == values[field.name]))
-        }
-        return ItemList(items: rows + (field.adds.map { [SpotItem(title: $0, run: Self.add, picture: .symbol(Self.addIcon))] } ?? []))
+        })
     }
 
     public var focusedField: ItemForm.Field? {
@@ -182,7 +163,7 @@ public struct FormDraft: Equatable, Sendable {
         guard let field = focusedField else { return false }
         switch field.type {
         case .choice where field.picks == nil:
-            let ids = (options[field.name] ?? field.options).map(\.id)
+            let ids = field.options.map(\.id)
             guard !ids.isEmpty else { return false }
             let now = ids.firstIndex(of: values[field.name] ?? "") ?? (step > 0 ? -1 : ids.count)
             let next = ids[min(max(now + step, 0), ids.count - 1)]

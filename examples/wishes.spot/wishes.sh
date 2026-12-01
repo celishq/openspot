@@ -78,7 +78,26 @@ arrange() {
     }' | sort -t "$tab" -k1,1n -k2,2 -k3,3n
 }
 
+# Your types, the page of the types you added, where ⌘⌫ deletes one.
+showtypes() {
+  printf 'frame=\nrecents=false\n\nitems=items\n'
+  own | while IFS= read -r one; do
+    printf '\nitem=t%s\nparent=items\nicon=tag\n' "$(hex "$one")"
+    openspot_kv title "$one"
+  done
+  printf '\nbutton=remove\nparent=items\ntitle=Delete Type\nicon=trash\nshortcut=cmd+backspace\nconfirm=Press again to delete this type\nclose=false\n'
+}
+
+# A link typed in the panel's search: a row that adds it to Wishes.
+offer() {
+  url=$(clean "$(value input.text)")
+  printf 'item=add\ntitle=Add to Wishes\nicon=gift\nclose=false\nopen.title=Add Wish\nwait=Reading the page\n'
+  openspot_kv detail "$url"
+  openspot_kv url "$url"
+}
+
 show() {
+  [ "$(value input.route)" = types ] && { showtypes; return; }
   group=$(value setting.group)
   [ "$group" = Price ] || group=Type
   count=$(list | grep -c .)
@@ -103,6 +122,7 @@ show() {
         $5, sections, e($6), e(detail), e($9), e($10), e($8), e($11)
     }'
   if [ "$group" = Price ]; then by='by price range'; else by='by type'; fi
+  [ -z "$(own)" ] || printf 'item=types\nparent=items\ntitle=Your types\ndetail=The types you added, to delete\nicon=tag\npin=bottom\nroute=types\nhides=edit\nhides=remove\n\n'
   printf 'item=share\nparent=items\ntitle=Share list\ndetail=Copies your wishes as text, %s\nicon=square.and.arrow.up\npin=bottom\nopen.title=Copy List\nhides=edit\nhides=remove\n\n' "$by"
   printf 'button=edit\nparent=items\ntitle=Edit\nicon=pencil\nshortcut=cmd+e\nclose=false\nwait=Reading the page\n\n'
   printf 'button=remove\nparent=items\ntitle=Remove\nicon=trash\nshortcut=cmd+backspace\nconfirm=Press again to remove this wish\nclose=false\n'
@@ -167,13 +187,13 @@ wishform() {
   fi
   printf '\nfield=notes\ntitle=Notes\nplaceholder=Such as size M or a colour\n'
   if [ -n "${10}" ]; then openspot_kv value "${10}"; fi
-  printf '\nchoice=type\ntitle=Type\nadd=Add type…\n'
+  printf '\nchoice=type\ntitle=Type\n'
   openspot_kv value "t$(hex "${6:-Other}")"
   { types; printf '%s\n' "${6:-Other}"; } | awk 'NF && !seen[$0]++' | while IFS= read -r one; do
     printf '\noption=t%s\n' "$(hex "$one")"
     openspot_kv title "$one"
-    builtin | grep -qxF -- "$one" || printf 'remove=true\n'
   done
+  printf '\noption=new\ntitle=Add type…\nicon=plus\n'
   printf '\nfield=picture\ntitle=Picture\nplaceholder=A link to an image\n'
   if [ -n "$7" ]; then openspot_kv value "$7"; fi
 }
@@ -199,34 +219,25 @@ keep() {
   rm -f "$OPENSPOT_DATA/draft"
 }
 
-# The title of the form of the wish that input.item names: add, or the id of a wish.
-formtitle() { if [ "$item" = add ]; then echo 'New wish'; else echo 'Edit wish'; fi; }
-
-# ⌘⌫ in the Type list: deletes your own type input.value, moves its wishes to Other, and prints the form
-# of the wish again with what it holds.
+# Deletes your own type, the row <t and its name in hex> of Your types, and moves its wishes to Other.
 deltype() {
-  gone=$(unhex "$(value input.value | sed 's/^t//')")
+  gone=$(unhex "${1#t}")
   [ -n "$gone" ] || return 0
   kept=$(own | awk -v g="$gone" '$0 != g')
   list | awk -F'\t' -v OFS='\t' -v g="$gone" '$2 == g { $2 = "Other" } { print }' | save "$kept"
-  type=$(unhex "$(value input.type | sed 's/^t//')")
-  [ "$type" != "$gone" ] || type=Other
-  wishform "$(formtitle)" "$(clean "$(value input.link)")" "$(clean "$(value input.name)")" "$(clean "$(value input.price)")" '' \
-    "$type" "$(clean "$(value input.picture)")" '' '' "$(clean "$(value input.notes)")"
 }
 
-# Add type…, the last row of the Type list: the values of the wish wait in $OPENSPOT_DATA/draft while a form of one
-# field asks for the new type. Its answer comes back to the wish's own word, where retype shows the wish with it chosen.
-addtype() {
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$item" "$(clean "$(value input.link)")" "$(clean "$(value input.name)")" \
-    "$(clean "$(value input.price)")" "$(clean "$(value input.picture)")" "$(clean "$(value input.notes)")" | openspot_keep "$OPENSPOT_DATA/draft"
-  printf 'frame=\ntype=form\ntitle=New type\n\nfield=newtype\ntitle=Name\nplaceholder=Such as Plants\nrequired=true\n'
-}
-
-# The answer of New type: the wish <add or its id> comes back with the new type chosen, under the title <title>. It
-# succeeds when the call was one.
+# Add type…, an option of Type: on Save, the values of the wish <add or its id> wait in $OPENSPOT_DATA/draft while a
+# form of one field asks for the new type. Its answer brings the wish back, under the title <title>, with it chosen.
+# It succeeds when the call was one of these two.
 retype() {
   draft="$OPENSPOT_DATA/draft"
+  if [ "$(value input.type)" = new ]; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$(clean "$(value input.link)")" "$(clean "$(value input.name)")" \
+      "$(clean "$(value input.price)")" "$(clean "$(value input.picture)")" "$(clean "$(value input.notes)")" | openspot_keep "$draft"
+    printf 'frame=\ntype=form\ntitle=New type\n\nfield=newtype\ntitle=Name\nplaceholder=Such as Plants\nrequired=true\n'
+    return 0
+  fi
   new=$(clean "$(value input.newtype)")
   [ -n "$new" ] && [ -s "$draft" ] && [ "$(cut -f1 < "$draft")" = "$1" ] || return 1
   kept=$({ own; printf '%s\n' "$new"; } | awk -v B="$(builtin | tr '\n' '|')" 'BEGIN { split(B, a, "|"); for (i in a) b[a[i]] = 1 } NF && !b[$0] && !seen[$0]++')
@@ -240,7 +251,7 @@ retype() {
 add() {
   retype add 'New wish' && return
   typed=$(clean "$(value input.link)")
-  [ -n "$typed" ] || typed=$(clean "$(value input.search)")
+  [ -n "$typed" ] || typed=$(clean "$(value item.url)")
   url=$(printf '%s\n' "$typed" | link | untrack)
   if [ -z "$url" ]; then
     printf 'frame=\ntype=form\ntitle=New wish\n\nfield=link\ntitle=Link\nplaceholder=Paste a product link\nrequired=true\n'
@@ -363,8 +374,12 @@ case "$1" in
     esac
     ;;
   edit) edit "$item" ;;
-  type.add) addtype ;;
-  type.remove) deltype ;;
-  remove) if [ -n "$item" ]; then list | awk -F'\t' -v id="$item" '$1 != id' | save; fi ;;
+  search) offer ;;
+  remove)
+    case "$item" in
+      t*) deltype "$item" ;;
+      ?*) list | awk -F'\t' -v id="$item" '$1 != id' | save ;;
+    esac
+    ;;
   folder) move ;;
 esac

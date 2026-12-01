@@ -10,7 +10,6 @@ struct SpotFormView: View {
     var focused: String?
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
-    var onAdd: (String) -> Void = { _ in }
     @FocusState private var focus: String?
 
     private var shape: SpotRoundShape {
@@ -132,7 +131,7 @@ struct SpotFormView: View {
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
         case .choice:
             Menu {
-                ForEach(draft.options[field.name] ?? field.options, id: \.id) { option in
+                ForEach(field.options, id: \.id) { option in
                     if field.picks != nil {
                         Toggle(option.title, isOn: Binding(
                             get: { draft.picked[field.name]?.contains(option.id) == true },
@@ -141,9 +140,6 @@ struct SpotFormView: View {
                     } else {
                         Button(option.title) { onValue(option.id, field.name) }
                     }
-                }
-                if let adds = field.adds {
-                    Button(adds) { onAdd(field.name) }
                 }
             } label: {
                 HStack(spacing: 0) {

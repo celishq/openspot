@@ -415,9 +415,8 @@ extension SpotsModel {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
-                let search = item.pin == .top && !place.isDetached ? openItems?.query ?? "" : ""
                 let wait = startWaiting(CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait).openWords)
-                sheet.pick(item, closes: closes, search: search) { [weak self] answer in
+                sheet.pick(item, closes: closes) { [weak self] answer in
                     guard let self else { return }
                     endWaiting(wait)
                     switch answer {
@@ -429,7 +428,7 @@ extension SpotsModel {
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
                     case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))
-                    case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: search) }
+                    case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: "") }
                     }
                 }
             } else {

@@ -136,19 +136,22 @@ if [ -f "$shell" ]; then
   book 'the older list' "$data/Wishes.md" '# Wishes' '## Books' \
     '- [The Design of Everyday Things](https://shop.example/b) — 18 USD' '  ![](https://shop.example/b.jpg)' '## Plants'
   [ -f "$data/wishes.tsv" ] || { printf 'wishes.sh dropped the older wishes.tsv\n'; failed=1; }
-  frame 'a search that is no link' press "$(printf 'input.item=add\ninput.search=a sweater')" \
+  frame 'a link typed in the panel' search 'input.text=https://shop.example/x' 'item=add' 'title=Add to Wishes' \
+    'url=https://shop.example/x' 'wait=Reading the page'
+  frame 'a row of the search that holds no link' press "$(printf 'input.item=add\ninput.item.url=a sweater')" \
     'type=form' 'title=New wish' 'field=link' 'detail=A link starts with https://'
   frame 'the form of a wish' edit "input.item=$id" 'type=form' 'title=Edit wish' 'value=https://shop.example/b' \
     'value=The Design of Everyday Things' 'title=Plants'
   books=$(printf 'Books' | od -An -tx1 | tr -d ' \n')
   call edit "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design [2nd] book\ninput.price=20\ninput.notes=hardcover\ninput.type=t%s' "$id" "$books")" >/dev/null
   book 'a saved edit' "$data/Wishes.md" '- [Design \[2nd\] book](https://shop.example/b) — 20 USD — hardcover' '## Plants'
-  frame 'the edits of the type list' edit "input.item=$id" 'choice=type' 'add=Add type…' 'remove=true'
   plants=$(printf 'Plants' | od -An -tx1 | tr -d ' \n')
-  frame 'a deleted type' type.remove "$(printf 'input.item=%s\ninput.value=t%s\ninput.type=t%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id" "$plants" "$plants")" \
-    'title=Edit wish' 'value=t4f74686572' 'value=Design'
-  grep -qxF '## Plants' "$data/Wishes.md" && { printf 'wishes.sh deltype left the type\n'; failed=1; }
-  frame 'the form of a new type' type.add "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id")" 'title=New type' 'field=newtype'
+  frame 'the option that adds a type' edit "input.item=$id" 'option=new' 'title=Add type…'
+  frame 'the row of your types' show '' 'item=types' 'route=types'
+  frame 'your types' show 'input.route=types' "item=t$plants" 'title=Plants' 'button=remove' 'shortcut=cmd+backspace'
+  call remove "input.item=t$plants" >/dev/null
+  grep -qxF '## Plants' "$data/Wishes.md" && { printf 'wishes.sh remove left the type\n'; failed=1; }
+  frame 'the form of a new type' edit "$(printf 'input.item=%s\ninput.type=new\ninput.link=https://shop.example/b\ninput.name=Design' "$id")" 'title=New type' 'field=newtype'
   frame 'a wish with the new type' edit "$(printf 'input.item=%s\ninput.newtype=Plants' "$id")" 'title=Edit wish' 'value=Design' "value=t$plants"
   book 'a new type' "$data/Wishes.md" '## Plants'
 

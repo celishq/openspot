@@ -6,6 +6,7 @@ uses = ["network", "clipboard", "files"]
 
 [on]
 "panel.open" = true
+search = "^https?://"
 
 [settings]
 folder = { type = "file", title = "Keep in", icon = "folder", description = "The folder of Wishes.md, the list you can open and edit. The folder of Wishes by default." }

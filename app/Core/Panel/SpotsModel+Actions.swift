@@ -204,7 +204,7 @@ extension SpotsModel {
             closeMenu()
             let opensSheet = openSheetID != id
             if opensSheet { pushFirst(id, moving: isShown) }
-            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, tookSearch: !prefill.isEmpty)
+            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet)
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
@@ -250,37 +250,8 @@ extension SpotsModel {
     func takeFormPick(_ id: String? = nil) {
         guard var draft = form?.draft, let field = draft.pickedField else { return }
         if let id { draft.choose(id) }
-        if draft.choices?.selectedItem?.run == FormDraft.add {
-            draft.endPicking()
-            if draft != form?.draft { form?.draft = draft }
-            return change(field, .add)
-        }
         _ = draft.takePick()
         if draft != form?.draft { form?.draft = draft }
-    }
-
-    public func addOption(to name: String) {
-        guard let field = form?.draft.form.fields.first(where: { $0.name == name && $0.adds != nil }) else { return }
-        asOnePress {
-            change(field, .add)
-        }
-    }
-
-    func change(_ field: ItemForm.Field, _ change: ChoiceChange, value: String? = nil) {
-        guard let form else { return }
-        let act = CommandAction(id: change.word(of: field.name), title: field.adds ?? field.label)
-        let wait = startWaiting(act.sendWords)
-        Task {
-            defer { endWaiting(wait) }
-            do {
-                guard case .form(let next)? = try await sheets[form.entry.id]?.submit(act, item: form.item, draft: form.draft, value: value),
-                      self.form?.id == form.id else { return }
-                let kept = FormDraft(form: next, after: self.form?.draft ?? form.draft)
-                self.form?.draft = kept
-            } catch {
-                toast(.failure("\(act.title) failed. \(Self.reason(error))"))
-            }
-        }
     }
 
     public func setFormValue(_ text: String, for name: String) {
@@ -380,7 +351,6 @@ extension SpotsModel {
                 switch try await sheets[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
                     self.form = nil
-                    if form.tookSearch, openSheet?.query.isEmpty == false { openSheet?.search("") }
                     hidePanel(after: form.action.after)
                 case .form(let next)? where self.form?.id == form.id:
                     let kept = FormDraft(form: next, after: self.form?.draft ?? draft)

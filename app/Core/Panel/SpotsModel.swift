@@ -12,7 +12,6 @@ public final class SpotsModel {
         public let item: SpotItem?
         public let openedSheet: Bool
         public var route: String? = nil
-        public var tookSearch = false
     }
 
     static let searchLimit = 8
@@ -286,7 +285,7 @@ public final class SpotsModel {
     @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
-            let rect = form.map { $0.draft.pickedField.map { [draft = $0.draft] field in SpotTokens.choiceRect(options: draft.options[field.name]?.count ?? field.options.count) } ?? SpotTokens.formRect($0.draft.form) }
+            let rect = form.map { $0.draft.pickedField.map { [draft = $0.draft] field in SpotTokens.choiceRect(options: field.options.count) } ?? SpotTokens.formRect($0.draft.form) }
             if rect != formRect { formRect = rect }
             let hasChoices = form?.draft.choices != nil
             if hasChoices != formHasChoices { formHasChoices = hasChoices }
