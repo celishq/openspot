@@ -1,0 +1,191 @@
+import XCTest
+@testable import OpenspotCore
+
+final class HandleRegistryTests: XCTestCase {
+    private let domain = "registry.test"
+    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private var folder: URL!
+
+    override func setUp() {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        FakeWeb.answers.withLock { $0 = $0.filter { !$0.key.contains(domain) } }
+        FakeWeb.asked.withLock { $0 = $0.filter { $0.url?.host() != domain } }
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private var registry: HandleRegistry {
+        HandleRegistry(domain: domain, fetch: Fetch(configuration: FakeWeb.configuration))
+    }
+
+    private var store: AccountStore {
+        AccountStore.standard(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, devState: nil)
+    }
+
+    private var account: Account {
+        Account(store: store, allows: { _ in true }, registries: { [registry] in [registry] })
+    }
+
+    private var words: [String] {
+        phrase.split(separator: " ").map(String.init)
+    }
+
+    private func chain(through index: Int) throws -> AccountChain {
+        try AccountChain.derive(from: words, through: index)
+    }
+
+    private func answer(_ query: String, _ status: Int, _ body: String = "{}") {
+        FakeWeb.answers.withLock { $0["https://\(domain)/.well-known/nostr.json?\(query)"] = .init(status: status, body: Data(body.utf8), headers: [:]) }
+    }
+
+    private func entry(_ name: String, _ chain: AccountChain, key: String? = nil) -> String {
+        "{\"names\":{\"\(name)\":\"\(key ?? chain.current)\"},\"accounts\":{\"\(name)\":[\(chain.events.map(\.line).joined(separator: ","))]}}"
+    }
+
+    private var asked: [URLRequest] {
+        FakeWeb.asked.withLock { $0.filter { $0.url?.host() == domain } }
+    }
+
+    func testAHandleNamesItsRegistryOrTakesTheFirstOne() {
+        XCTAssertEqual(AccountHandle("tony@openspot.sh")?.text, "tony@openspot.sh")
+        XCTAssertEqual(AccountHandle("tony", domain: "openspot.sh")?.text, "tony@openspot.sh")
+        XCTAssertEqual(AccountHandle("tony")?.text, "tony")
+        XCTAssertNil(AccountHandle("tony@nodot"))
+        XCTAssertNil(AccountHandle("T@openspot.sh"))
+    }
+
+    func testAnEntryNamesTheHandleWithItsDomainAndTheAccountThatHoldsItsKey() async throws {
+        let first = try chain(through: 0).current
+        let chain = try chain(through: 1)
+        answer("name=tony", 200, entry("tony", chain))
+        answer("name=anna", 200, entry("anna", chain, key: first))
+        answer("name=none", 404)
+        answer("name=down", 0)
+
+        let tony = await registry.entry(named: "tony")
+        let anna = await registry.entry(named: "anna")
+        let none = await registry.entry(named: "none")
+        let down = await registry.entry(named: "down")
+
+        XCTAssertEqual(tony, .entry(handle: "tony@\(domain)", chain: chain))
+        XCTAssertEqual(anna, .entry(handle: "anna@\(domain)", chain: nil))
+        XCTAssertEqual(none, .none)
+        XCTAssertEqual(down, .unreachable)
+    }
+
+    func testAKnownHandleIsConfirmedOnlyByItsOwnRegistryAndAnAnswerKeepsIt() async throws {
+        let chain = try chain(through: 0)
+        let known = KnownHandles(url: folder)
+        answer("name=tony", 200, entry("tony", chain))
+
+        await known.refresh(chain.id, handle: "tony@\(domain)", from: [registry])
+        XCTAssertEqual(known.read(chain.id), "tony@\(domain)")
+
+        answer("name=tony", 0)
+        await known.refresh(chain.id, handle: "tony@\(domain)", from: [registry])
+        XCTAssertEqual(known.read(chain.id), "tony@\(domain)")
+
+        await known.refresh("another", handle: "tony@\(domain)", from: [registry])
+        XCTAssertNil(known.read("another"))
+
+        await known.refresh(chain.id, handle: "tony@\(domain)", from: [])
+        XCTAssertNil(known.read(chain.id))
+    }
+
+    func testAConfirmedAuthorReadsItsHandleAndItsRegistry() {
+        let confirmed = Author(account: "a1b2c3d4e5", handle: "tony@openspot.sh", chop: .plain, isConfirmed: true)
+        let unconfirmed = Author(account: "a1b2c3d4e5", handle: "tony@openspot.sh", chop: .plain)
+
+        XCTAssertEqual(confirmed.name, "@tony")
+        XCTAssertEqual(confirmed.confirmedMark, "✓ openspot.sh")
+        XCTAssertEqual(unconfirmed.name, "@tony·\(unconfirmed.suffix)")
+        XCTAssertNil(unconfirmed.confirmedMark)
+    }
+
+    func testMakingAndNamingAnAccountTakesTheFirstRegistryAndAsksNoOne() async throws {
+        try await account.make(handle: "tony")
+        XCTAssertEqual(try store.record()?.handle, "tony@\(domain)")
+
+        try account.name("anna@openspot.sh")
+        XCTAssertEqual(try store.record()?.handle, "anna@openspot.sh")
+
+        XCTAssertTrue(asked.isEmpty)
+    }
+
+    func testASignInTakesTheHandleAndTheNewestKeyThatTheRegistryHolds() async throws {
+        let chain = try chain(through: 1)
+        answer("account=\(chain.id)", 200, entry("tony", chain))
+
+        let key = try await account.signIn(AccountPhrase(phrase), signed: "old@\(domain)")
+
+        XCTAssertEqual(key.index, 1)
+        XCTAssertEqual(try store.record()?.handle, "tony@\(domain)")
+        XCTAssertEqual(try store.record()?.history, chain.events)
+    }
+
+    func testASignInWithNoAnswerTakesTheHandleOfASignedSpotAndTheFirstKey() async throws {
+        answer("account=\(try chain(through: 0).id)", 0)
+
+        let key = try await account.signIn(AccountPhrase(phrase), signed: "old@\(domain)")
+
+        XCTAssertEqual(key.index, 0)
+        XCTAssertEqual(try store.record()?.handle, "old@\(domain)")
+    }
+
+    func testReservePostsAProfileOfTheNameAndSaysWhenItIsTaken() async throws {
+        try await account.make(handle: "tony")
+        FakeWeb.answers.withLock { $0["https://\(domain)/handles"] = .init(status: 409, body: Data(), headers: [:]) }
+
+        let taken = await reason { try await self.account.reserve() }
+
+        XCTAssertEqual(taken, "Another account has tony on \(domain). Pick another handle.")
+        let body = try XCTUnwrap(asked.first { $0.httpMethod == "POST" }.flatMap(Self.body))
+        let profile = try XCTUnwrap(try JSONSerialization.jsonObject(with: body) as? [String: Any])["profile"]
+        XCTAssertEqual((profile as? [String: Any])?["content"] as? String, "{\"name\":\"tony\"}")
+    }
+
+    func testReserveRefusesAHandleOfARegistryNotInTheList() async throws {
+        try await account.make(handle: "tony@example.com")
+
+        let refused = await reason { try await self.account.reserve() }
+
+        XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Developer.")
+        XCTAssertTrue(asked.isEmpty)
+    }
+
+    func testARecordCarriesItsKeyHistoryToAnotherMac() throws {
+        let rotated = try chain(through: 0).rotated(to: AccountKey(words: words, index: 1), vouching: ["a1"])
+        let record = AccountRecord(key: try AccountKey(words: words, index: 1), history: rotated.events)
+
+        let synced = try XCTUnwrap(try AccountRecord(lines: record.lines))
+
+        XCTAssertEqual(try synced.chain(), rotated)
+        XCTAssertNotEqual(try chain(through: 1), rotated)
+    }
+
+    private func reason(_ work: () async throws -> Void) async -> String? {
+        do {
+            try await work()
+            return nil
+        } catch {
+            return (error as? SpotError)?.reason
+        }
+    }
+
+    private static func body(of request: URLRequest) -> Data? {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count <= 0 { break }
+            data.append(buffer, count: count)
+        }
+        return data
+    }
+}

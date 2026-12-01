@@ -1,8 +1,6 @@
 import Foundation
 
 public struct Author: Equatable, Sendable {
-    public static let confirmedMark = "✓ openspot.sh"
-
     public let account: String
     public let handle: String?
     public let chop: Chop
@@ -45,11 +43,20 @@ public struct Author: Equatable, Sendable {
     }
 
     public var name: String {
-        guard let handle else { return suffix }
-        return isConfirmed ? "@\(handle)" : "@\(handle)·\(suffix)"
+        guard let shown else { return suffix }
+        return isConfirmed ? shown : "\(shown)·\(suffix)"
+    }
+
+    public var confirmedMark: String? {
+        guard isConfirmed, let domain = handle.flatMap({ AccountHandle($0) })?.domain else { return nil }
+        return "✓ \(domain)"
     }
 
     var stamp: [(String, String)] {
-        [("account", account), ("title", handle.map { "@\($0)" } ?? "Unnamed"), ("detail", isConfirmed ? Self.confirmedMark : suffix)] + chop.fields
+        [("account", account), ("title", shown ?? "Unnamed"), ("detail", confirmedMark ?? suffix)] + chop.fields
+    }
+
+    private var shown: String? {
+        handle.map { "@\(AccountHandle($0)?.name ?? $0)" }
     }
 }

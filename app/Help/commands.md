@@ -149,6 +149,6 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot app restart` | Ends the running app and starts it again. A guided grant at a step that needs the start, such as Screen Recording, opens again at that step. |
 | `openspot app settings [--at <where>]` | Opens the Settings window, at a place when one is given: `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `keys`, `look`, `account`, `general`, `developer` or `search/<words>`. |
 | `openspot account show [--json]`                   | Prints the public facts of the account that signs what you share.                               |
-| `openspot account new [<handle>]` | Makes the account key, with the handle, and prints the account's record. Only Openspot's own spots can run it. |
+| `openspot account new [<handle>]` | Makes the account key, with the handle, such as `tony` or `tony@openspot.sh`, and prints the account's record. Only Openspot's own spots can run it. |
 | `openspot account sign-out` | Removes the account key from this Mac. Only Openspot's own spots can run it. |
 | `openspot account sync on` | Keeps the account key in iCloud Keychain; `off` stops it. Only Openspot's own spots can run it. |

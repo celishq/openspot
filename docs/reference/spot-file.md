@@ -51,7 +51,7 @@ event, and a later one with no `vouch`, are the same for the same words on any M
 | `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
 | `["version", <n>]`                             | Its place in the chain: the first release is 1.        |
 | `["o", <account id>]`                          | The account that signed it. Required.                  |
-| `["handle", <handle>]`                         | The handle of the account when it signed.              |
+| `["handle", <handle>]`                         | The handle of the account when it signed, such as `tony@openspot.sh`. |
 | `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
 | `["chop", "b3:<hex>"]`                         | The hash of the signer's `chop.json`.                  |
 | `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |

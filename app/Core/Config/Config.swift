@@ -20,6 +20,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var theme: String?
     public private(set) var grid = GridLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
+    public private(set) var registries: [String]?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -50,7 +51,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", "registries", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -85,6 +86,12 @@ public struct Config: Equatable, Sendable {
         case .string(let name)? where Self.restoreTimes.contains(where: { $0.name == name }): restoreWithin = name
         case nil: break
         default: faults.append("config.toml: restore-within is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
+        }
+        switch document.values["registries"] {
+        case .strings(let domains)?: registries = domains
+        case .string(let domain)?: registries = [domain]
+        case nil: break
+        default: faults.append("config.toml: registries is a list of domains, such as [\"openspot.sh\"].")
         }
         switch document.values["columns"] {
         case .integer(let count)? where GridLayout.widths.contains(count): grid = GridLayout(columns: count)
@@ -150,6 +157,11 @@ public struct Config: Equatable, Sendable {
 
     public var restoreTime: TimeInterval {
         Self.restoreTimes.first { $0.name == restoreWithin }?.seconds ?? Park.restoreTime
+    }
+
+    public mutating func set(registries domains: [String]) {
+        registries = domains
+        kept.set("registries", to: .strings(domains))
     }
 
     public mutating func set(restoreWithin name: String) {

@@ -60,12 +60,18 @@ public struct AppPlaces: Sendable {
         _ own: [String: String],
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> [String: String] {
-        let index = (devState ?? "").isEmpty ? ["OPENSPOT_HANDLES": HandleIndex.standard] : [:]
+        let index = (devState ?? "").isEmpty ? ["OPENSPOT_REGISTRIES": HandleRegistry.standard] : [:]
         return index.merging(own) { _, own in own }
     }
 
-    public var handles: HandleIndex? {
-        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0, fetch: fetch) : nil }
+    public var standardRegistries: [String] {
+        (environment["OPENSPOT_REGISTRIES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
+    }
+
+    public func readRegistries() -> [HandleRegistry] {
+        (config.read().registries ?? standardRegistries).filter(AccountHandle.isDomain).map {
+            HandleRegistry(domain: $0, fetch: Fetch(configuration: fetch.configuration, wait: HandleRegistry.wait))
+        }
     }
 
     public func readDefaultConfig() -> Config {
@@ -93,9 +99,8 @@ public struct AppPlaces: Sendable {
         Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
     }
 
-    public func refreshHandle(of account: String) async {
-        guard let handles else { return }
-        await knownHandles.refresh(account, from: handles, chains: knownChains)
+    public func refreshHandle(of account: String, handle: String?) async {
+        await knownHandles.refresh(account, handle: handle, from: readRegistries(), chains: knownChains)
     }
 
     public var knownHandles: KnownHandles {
@@ -108,13 +113,6 @@ public struct AppPlaces: Sendable {
 
     public var knownChains: KnownChains {
         KnownChains(url: configFolder, spots: spots.url)
-    }
-
-    public func readChains(of account: String) -> [AccountChain] {
-        let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
-        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
-        let kept = knownChains.read(account).map { [$0] } ?? []
-        return kept + (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
     }
 
     public func readHandle(of account: String) -> String? {
