@@ -15,11 +15,14 @@ extension SpotType {
 
     static let readmeGap = Font.system(size: 6)
 
+    static var readmeStrong: Font { .system(size: bodySize, weight: .semibold) }
+    static var readmeCode: Font { .system(size: bodySize - 1, design: .monospaced) }
+
     static func readmeHeading(_ level: Int) -> Font {
         switch level {
-        case 1: .system(size: 20, weight: .bold)
-        case 2: .system(size: 16, weight: .semibold)
-        default: strong
+        case 1: .system(size: bodySize + 5, weight: .bold)
+        case 2: .system(size: bodySize + 2, weight: .semibold)
+        default: readmeStrong
         }
     }
 

@@ -1163,6 +1163,7 @@
 		C849E5A68BE1AC1F565B905C /* CallRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC99890CC2A74D1501CD9BB6 /* CallRule.swift */; };
 		C870CBAFEB6970A2CC988C9F /* SpotHintLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F93916DDD4E4ED935810BFC /* SpotHintLine.swift */; };
 		C88742635659640C9FB6CB78 /* UpdateCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC537C0FEE988EC09B68E8 /* UpdateCall.swift */; };
+		C88D84789F26E15885A69F57 /* StoreCodeFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8912E449A272052EA4EEF1 /* StoreCodeFill.swift */; };
 		C8B21B57749954FC4C3D0FBD /* HandleRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F80C68747B11AA1BD0E38D /* HandleRegistry.swift */; };
 		C8D3DA9792D69A1394851ED1 /* DueWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC76EB086D4330531F89C8A /* DueWatch.swift */; };
 		C8FE4BD039C223902E25BD51 /* SpotColorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C387D3F42D00284C238F537 /* SpotColorBar.swift */; };
@@ -1661,6 +1662,7 @@
 		0D731A0DF8EF32E22C3D3E82 /* SearchRanks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRanks.swift; sourceTree = "<group>"; };
 		0DEF5FDD7805656647E97A4A /* SpotSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSample.swift; sourceTree = "<group>"; };
 		0DEF7FFB2E6252C8DBCFB4EE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		0E8912E449A272052EA4EEF1 /* StoreCodeFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreCodeFill.swift; sourceTree = "<group>"; };
 		0EEE3A9A4DF53C393C29B486 /* SpotProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotProof.swift; sourceTree = "<group>"; };
 		0F60B94AD09F9FA21D7C2A37 /* Fix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fix.swift; sourceTree = "<group>"; };
 		0F61985982F48DE726BF08BA /* HelpCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpCall.swift; sourceTree = "<group>"; };
@@ -3757,6 +3759,7 @@
 				C15C4179819A7D851AB1241D /* StoreAskView.swift */,
 				CA332476E097FB2E0F730F9F /* StoreCardPreview.swift */,
 				74DC7B0F94ACD48F48AD02C0 /* StoreCarriedCard.swift */,
+				0E8912E449A272052EA4EEF1 /* StoreCodeFill.swift */,
 				70BE2FE5AA411C9A643BE99D /* StoreDrag.swift */,
 				4ACBCB8AC9884C48524D9FDF /* StoreFact.swift */,
 				59D7C6B8E5DF5BFAB7C21432 /* StoreFolderForm.swift */,
@@ -6933,6 +6936,7 @@
 				61000C2C69D7684DE719A012 /* StoreAskView.swift in Sources */,
 				4F0CE5130A3CCA6AC580D1AE /* StoreCardPreview.swift in Sources */,
 				EDCCE1CEC56802104C5E8C44 /* StoreCarriedCard.swift in Sources */,
+				C88D84789F26E15885A69F57 /* StoreCodeFill.swift in Sources */,
 				B2247CDAA67427616F86D796 /* StoreDrag.swift in Sources */,
 				EA30040FB79A76F0A39E0C99 /* StoreFact.swift in Sources */,
 				F947F390592F80DBB7C10A19 /* StoreFolderForm.swift in Sources */,

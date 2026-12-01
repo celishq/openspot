@@ -24,32 +24,32 @@ struct StoreReadmeView: View {
                                 Text(item.marker)
                                     .foregroundStyle(.secondary)
                                     .frame(width: SpotTokens.storeMarkerWidth, alignment: .leading)
-                                Text(item.text)
+                                StoreReadmeText(item.text)
                             }
                             .padding(.leading, CGFloat(item.depth) * SpotTokens.storeMarkerWidth)
                         }
                     }
                 case .quote(let text):
-                    Text(text)
+                    StoreReadmeText(text)
                         .foregroundStyle(.secondary)
                         .padding(.leading, SpotTokens.storeCodePadding)
                         .overlay(alignment: .leading) {
                             Rectangle()
-                                .fill(SpotTheme.ink.opacity(SpotTheme.hover))
+                                .fill(SpotTheme.ink.opacity(SpotTheme.track))
                                 .frame(width: SpotTokens.storeQuoteBar)
                         }
                 case .code(let text):
                     Text(text)
-                        .font(SpotType.code)
+                        .font(SpotType.readmeCode)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(SpotTokens.storeCodePadding)
-                        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.mediaRadius))
+                        .background(SpotTheme.ink.opacity(SpotTheme.track), in: SpotRoundShape(radius: SpotTokens.mediaRadius))
                 case .table(let rows):
                     Grid(alignment: .leading, horizontalSpacing: SpotTokens.storeTableGap, verticalSpacing: SpotTokens.storeTileLineGap) {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                             GridRow {
                                 ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                                    Text(cell).font(index == 0 ? SpotType.strong : SpotType.body)
+                                    StoreReadmeText(cell).font(index == 0 ? SpotType.readmeStrong : SpotType.body)
                                 }
                             }
                             if index == 0 {
