@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public var clickArea: CGRect? {
-        guard !isArranging else { return nil }
+        guard arranging != .full else { return nil }
         let area = backdrop.insetBy(dx: SpotTokens.halo, dy: SpotTokens.halo)
         return peekRect.map(area.union) ?? area
     }

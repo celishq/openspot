@@ -25,8 +25,8 @@ extension SpotsModel {
     }
 
     public var showsSearch: Bool {
-        if let form { return form.draft.choices != nil && !isEditing }
-        return !isEditing && openSheet?.takesKeys != false
+        if let form { return form.draft.choices != nil && !isArranging }
+        return !isArranging && openSheet?.takesKeys != false
     }
 
     public var fieldTop: SheetTop {
@@ -171,10 +171,12 @@ extension SpotsModel {
     public func panelDidHide() {
         isPanelHidden = true
         isAttachmentOpen = false
+        attachmentEnd?.cancel()
+        attachmentEnd = nil
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
         finishPick()
-        for entry in entries where entry.spot.triggers.search != nil { sheets[entry.id]?.answer("") }
+        for entry in entries where entry.spot.answersSearch { sheets[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets(atHide: true)
@@ -415,14 +417,16 @@ extension SpotsModel {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
+                let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
                 sheet.pick(item, closes: closes) { [weak self] answer in
                     guard let self else { return }
+                    waitLine.end(wait)
                     switch answer {
                     case .form, .stopped: if closingPick?.item == item { closingPick = nil }
                     default: break
                     }
                     guard case .form(let form) = answer else { return }
-                    let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
+                    let press = CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait)
                     switch place {
                     case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
                     case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))

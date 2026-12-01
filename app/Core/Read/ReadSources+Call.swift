@@ -9,6 +9,14 @@ extension ReadSources {
 
     static let selectionRule = CallRule(use: .read, used: rule.used, flags: rule.flags, mayNeed: [.accessibility, .automation])
 
+    static func text(in context: CallContext, _ read: @escaping @Sendable (ReadSources, Bool) async throws -> String) -> CommandAPI.Work {
+        let reads = context.mac.reads
+        let asks = !context.isInShow
+        return CommandAnswer.work {
+            try await read(ReadSources(mac: try Mac.part(reads, "reads")), asks)
+        }
+    }
+
     static func work(in context: CallContext, asks: Bool? = nil, _ read: @escaping @Sendable (ReadSources, Bool) async throws -> [TextBlock]) -> CommandAPI.Work {
         let reads = context.mac.reads
         let asks = asks ?? !context.isInShow

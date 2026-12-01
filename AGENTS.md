@@ -61,12 +61,12 @@
 
 ## UX
 
-Each spot follows [Use the keys of a spot](MANUAL.md#use-the-keys-of-a-spot): Return does its main action, `⌘` Return opens
-its Settings, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
+Each spot follows [Use the keys of a spot](MANUAL.md#use-the-keys-of-a-spot): Return does its main action, `⌘,` opens
+its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  keys first, Open, each command and Float, then its fields, its menu bar and its window, with the same Not set and `⌘⌫` Remove on
-  every key row.
+  own fields first, then its keys, Open, each command and Float, then its menu bar and its window, with the same Not set and
+  `⌘⌫` Remove on every key row.
 - A card's ⌘K menu holds the standard actions in one order, which `spots/openspot.spot/actions.js` offers to every card.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
@@ -107,7 +107,7 @@ its Settings, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes
 - The soft backdrop of the panel is one fade around the content, `BackdropFade` in Core: none at the outer edge of the
   halo, full at the content, and the blur full under it by `halo-inset`, so text fades out at the edge of the tiles. It shows as the system's variable blur (`SpotBackdropBlur`) or as a tint
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
-  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. Edit Spots covers the screen with the wallpaper as it is, decoded off the main thread at the screen's pixel size when the
+  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. Arrange covers the screen with the wallpaper as it is, decoded off the main thread at the screen's pixel size when the
   mode opens and dropped when it ends (`DesktopPicture`), in a layer of its own that takes the picture once (`DesktopLayer`), so no SwiftUI update carries it; it draws no blur, and the theme's dim shows only until the picture arrives. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
@@ -248,7 +248,7 @@ interaction.
   Animation animation or a video layer. Its work on the main thread stays within the 4 ms of each frame that
   [Performance](#performance) gives, so only the views that show the moving value read it.
 - Live content may sit in a glass.
-- A view moves only while its place shows: the panel is shown, its card is in sight, and no sheet, menu, Edit Spots or
+- A view moves only while its place shows: the panel is shown, its card is in sight, and no sheet, menu, Arrange or
   motion of the panel covers it. The model decides it, and a spot's view reads it as `spot.isShown`.
 - Openspot gives a spot's view each moving piece it needs, such as `spot.media`, so a spot never writes AppKit. Such a
   piece is the one AppKit view that may sit in a view that moves.

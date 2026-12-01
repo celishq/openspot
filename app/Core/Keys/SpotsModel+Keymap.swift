@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     func takeMode() {
-        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isEditing ? .edit : form != nil ? .form : openSheetID != nil ? .sheet : .grid
+        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .grid
         if next != mode { mode = next }
     }
 
@@ -36,7 +36,7 @@ extension SpotsModel {
         switch mode {
         case .recording: recordingRows
         case .menu: menuRows
-        case .edit: editRows
+        case .arrange: arrangeRows
         case .form: formRows
         case .sheet, .grid: spotRows
         }
@@ -64,8 +64,8 @@ extension SpotsModel {
                 turnAttachment(by: key.isShift ? -1 : 1)
                 return true
             },
-            KeyRow("return", command: true) { [self] _ in
-                guard menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.spot else { return nil }
+            KeyRow(",", command: true) { [self] _ in
+                guard let source = attachments.selectedChip?.spot else { return nil }
                 leaveMenu()
                 return openSettings(at: .spotOf(source)) || true
             },
@@ -118,7 +118,7 @@ extension SpotsModel {
         ]
     }
 
-    private var editRows: [KeyRow] {
+    private var arrangeRows: [KeyRow] {
         let always = { (work: @escaping @MainActor () -> Void) -> @MainActor (ActionKey) -> Bool? in
             { _ in
                 work()
@@ -146,44 +146,49 @@ extension SpotsModel {
             shifted("up", 0, -1, nil),
             shifted("right", 1, 0, nil),
             shifted("down", 0, 1, nil),
-            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endEditing() }),
+            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
             plain("up", 0, -1),
             plain("down", 0, 1),
-            isArranging ? nil : .any { _ in true },
+            arranging == .full ? nil : .any { _ in true },
         ]
         return rows.compactMap { $0 }
     }
 
     var formRows: [KeyRow] {
         guard let form else { return [] }
-        let isList = form.draft.choices != nil
-        let isMultiple = form.draft.isMultiple
-        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
+        let draft = form.draft
+        let act = draft.returnAct
+        let change = { [self] (work: @escaping (inout FormDraft) -> Bool) -> @MainActor (ActionKey) -> Bool? in
             { [self] _ in
-                guard isList else { return nil }
-                self.form?.draft.move(by: step)
+                guard var next = self.form?.draft, work(&next) else { return nil }
+                if next != self.form?.draft { self.form?.draft = next }
                 return true
             }
         }
         return [
-            KeyRow("return", words: isList ? (isMultiple ? "Select" : "Save") : nil) { [self] _ in
-                guard isList else { return nil }
+            KeyRow("return", words: act?.words) { [self] _ in
+                guard let act, var next = self.form?.draft else { return nil }
+                if next.press(act) { submitForm() } else if next != self.form?.draft { self.form?.draft = next }
+                return true
+            },
+            KeyRow("return", command: true, words: act == .save || draft.choices != nil ? nil : FormAct.save.words) { [self] _ in
                 submitForm()
                 return true
             },
-            KeyRow("return", command: true, words: isList ? nil : "Save") { [self] _ in
-                submitForm()
-                return true
-            },
-            KeyRow("a", command: true, shift: true, words: isMultiple ? "Select all" : nil) { [self] _ in
-                guard isMultiple else { return nil }
+            KeyRow("a", command: true, shift: true, words: draft.isMultiple ? "Select all" : nil) { [self] _ in
+                guard draft.isMultiple else { return nil }
                 if let all = form.draft.selectingAll() { send(form, all) }
                 return true
             },
-            KeyRow("up", act: move(-1)),
-            KeyRow("down", act: move(1)),
-            KeyRow("escape", words: isMultiple ? "Done" : "Cancel") { [self] _ in
-                if form.draft.choices?.query.isEmpty == false { self.form?.draft.search("") } else { cancelForm() }
+            KeyRow("up", act: change { $0.step(by: -1) }),
+            KeyRow("down", act: change { $0.step(by: 1) }),
+            KeyRow("up", command: true, act: change { $0.jump(by: -1) }),
+            KeyRow("down", command: true, act: change { $0.jump(by: 1) }),
+            KeyRow("left", act: change { $0.turn(by: -1) }),
+            KeyRow("right", act: change { $0.turn(by: 1) }),
+            KeyRow("escape", words: draft.escapeWords) { [self] _ in
+                guard var next = self.form?.draft else { return nil }
+                if next.escape() { cancelForm() } else if next != self.form?.draft { self.form?.draft = next }
                 return true
             },
         ]
@@ -212,16 +217,16 @@ extension SpotsModel {
     }
 
     var settingsRow: KeyRow {
-        let shows = target.map { openSheetID == nil && $0.item == nil && hasSettings($0.entry) } ?? false
-        return KeyRow("return", command: true, words: shows ? "Settings" : nil) { [self] _ in
-            openSourceSettings() || openSelectedSettings() ? true : nil
+        let shows = spot(openedBy: Self.settingsKey) == nil && target.map { openSheetID == nil && $0.item == nil && hasSettings($0.entry) } ?? false
+        return KeyRow(",", command: true, words: shows ? "Settings" : nil) { [self] key in
+            openSheet(on: key) ? true : nil
         }
     }
+
 
     private var spotRows: [KeyRow] {
         var rows: [KeyRow] = [
             .any { [self] key in handleStepKey(key) },
-            settingsRow,
         ]
         let parts = openParts
         let partKey = KeyRow.any { [self] key in

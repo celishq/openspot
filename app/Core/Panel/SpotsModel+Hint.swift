@@ -4,8 +4,8 @@ import Observation
 extension SpotsModel {
     public var hint: String {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
-        if isArranging { return [arrangeHint, KeyRow.hint(of: keyRows(of: .edit))].joined(separator: "   ") }
-        if isEditing { return offGridCount.map { "\($0)." } ?? "" }
+        if arranging == .full { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
+        if isArranging { return offGridCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
@@ -14,7 +14,7 @@ extension SpotsModel {
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
-            return [run, "⇥ Next", menu.holdsCommandReturn ? nil : "⌘⏎ Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+            return [run, "⇥ Next", "⌘, Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
         }
         if let confirm = confirmRow.hint { return [confirm, settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ") }
         if let slashHint { return slashHint }
@@ -67,8 +67,8 @@ extension SpotsModel {
         hintTakes += 1
         let onSheet = openSheetID != nil || spotDrop != nil
         guard words != (onSheet ? sheetHint : gridHint) else { return }
-        let motion: PanelMotion? = isEditing || hintIsForEdit || fieldDrop != nil ? .fade : nil
-        hintIsForEdit = isEditing
+        let motion: PanelMotion? = isArranging || hintIsForArranging || fieldDrop != nil ? .fade : nil
+        hintIsForArranging = isArranging
         let write = { [self] in if onSheet { sheetHint = words } else { gridHint = words } }
         switch (pressChange, motion) {
         case (.move, _), (.cut, nil): host.join(write)

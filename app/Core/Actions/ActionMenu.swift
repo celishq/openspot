@@ -234,10 +234,6 @@ public struct ActionMenu: Equatable, Sendable {
         return nil
     }
 
-    public var holdsCommandReturn: Bool {
-        rows.contains { $0.action?.key == ActionKey(name: "return", isCommand: true) }
-    }
-
     public var putsFirst: Bool {
         guard holdsOption, case .take = selectedRow?.action?.kind else { return false }
         return true

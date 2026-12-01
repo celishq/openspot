@@ -141,8 +141,8 @@ extension StoreView {
             }
         }
         group("About") {
-            StoreReadmeView(lines: page.shown, name: page.spot.name)
-                .frame(maxWidth: SpotTokens.storeReadWidth, alignment: .leading)
+            ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
+                .id(page.id)
         }
         if page.trust.contains(where: { !$0.isFiles }) {
             group("What It Can Do") {
@@ -156,8 +156,8 @@ extension StoreView {
                                 ForEach(page.uses) { UseChip(use: $0) }
                             }
                         } else {
-                            KeyFill.text(line.words.joined(separator: "\n"))
-                                .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+                            MarkFill.text(line.words.joined(separator: "\n"))
+                                .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .textSelection(.enabled)
                         }

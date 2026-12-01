@@ -180,7 +180,7 @@ public struct Spot: Equatable, Sendable {
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
-    func takingRows(isWindow: Bool = false) -> Spot {
+    func takingRows(defaults: SpotChoices) -> Spot {
         guard self.host == nil else { return self }
         var spot = self
         spot.rows = SpotRows(
@@ -188,7 +188,7 @@ public struct Spot: Equatable, Sendable {
             fields: self.settings,
             tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
             keys: settingKeys,
-            isWindowByDefault: isWindow,
+            defaults: defaults,
             name: self.name
         )
         if !self.hasSheet, !self.commands.isEmpty {
@@ -255,7 +255,19 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsState: Bool {
-        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.places.contains(.search) && !self.mode.stays
+        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.showsRowsInSearch && !self.mode.stays
+    }
+
+    public var showsRowsInSearch: Bool {
+        self.places.contains(.search)
+    }
+
+    public var answersSearch: Bool {
+        self.triggers.search != nil
+    }
+
+    public var joinsSearch: Bool {
+        self.showsRowsInSearch || self.answersSearch
     }
 
     public var showsAtLaunch: Bool {
@@ -267,7 +279,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsOfferedItems: Bool {
-        self.places.contains(.search) && !self.triggers.showsOnPanel && self.triggers.every == nil
+        self.showsRowsInSearch && !self.triggers.showsOnPanel && self.triggers.every == nil
     }
 
     public var showsInSheet: Bool {
@@ -281,7 +293,7 @@ public struct Spot: Equatable, Sendable {
     public func offers(_ place: SpotPlace) -> Bool {
         guard self.host == nil, !self.isDraft else { return false }
         switch place.source {
-        case .manifest: return self.places.contains(place)
+        case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .uses: return self.isAttachmentSource
         case .window: return self.offers(.window)
         }

@@ -24,8 +24,10 @@ Lists the programs that listen on a port, such as a server you forgot on :3000. 
 It runs `lsof` when you open it, and sends nothing over the network.
 ```
 
-A line that starts with `#` is a heading, and a line can hold **bold**, `code` and links. A picture line, such as the
-one above, shows a picture or a video, from a file in the folder or a web address.
+It is Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. A picture
+line, such as the one above, shows a picture or a video, from a file in the folder or a web address. A first heading
+that repeats your spot's name is left out, since the page shows the name above it. A person can select the words, and Copy
+takes the whole readme as you wrote it.
 
 The Store shows `detail` from `spot.toml` under your spot's name:
 

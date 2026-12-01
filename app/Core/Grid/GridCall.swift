@@ -29,7 +29,7 @@ enum GridCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .edit:
-            return SpotCalls(context).editGrid()
+            return SpotCalls(context).arrange()
         case .list(let form):
             guard let app = context.app else { return CommandAnswer.notRunning("grid list") }
             return CommandAnswer.work {

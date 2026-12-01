@@ -145,20 +145,7 @@ struct SpotItemsView: View {
 
     private func rowLabel(_ item: SpotItem) -> some View {
         HStack(spacing: SpotTokens.wordsGap) {
-            SpotItemPicture(item: item, size: SpotTokens.listIconSize)
-                .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
-            VStack(alignment: .leading, spacing: SpotType.lineGap) {
-                Text(item.title)
-                    .font(SpotType.body)
-                    .foregroundStyle(SpotTheme.ink)
-                    .lineLimit(1)
-                if let subtitle = item.subtitle {
-                    Text(subtitle)
-                        .font(SpotType.detail)
-                        .modifier(SpotSecondaryText())
-                        .lineLimit(1)
-                }
-            }
+            RowLead(item: item)
             Spacer(minLength: 0)
             if let key = list.number(of: item.run) {
                 RowHotkey(key: key, number: item.number, tone: item.tone)
@@ -184,6 +171,40 @@ struct SpotItemsView: View {
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [shakes, run = item.run] in shakes(run) }))
+    }
+}
+
+private struct RowLead: View {
+    let item: SpotItem
+    @Environment(\.spotViewPlace) private var place
+    @Environment(\.spotIsShown) private var isShown
+
+    var body: some View {
+        let wait = place.model?.waitLine.words(of: item.run)
+        HStack(spacing: SpotTokens.wordsGap) {
+            if wait != nil {
+                Image(systemName: "progress.indicator")
+                    .symbolEffect(.variableColor.iterative, isActive: isShown)
+                    .font(SpotType.body)
+                    .foregroundStyle(SpotTheme.ink)
+                    .frame(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
+            } else {
+                SpotItemPicture(item: item, size: SpotTokens.listIconSize)
+                    .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
+            }
+            VStack(alignment: .leading, spacing: SpotType.lineGap) {
+                Text(item.title)
+                    .font(SpotType.body)
+                    .foregroundStyle(SpotTheme.ink)
+                    .lineLimit(1)
+                if let subtitle = wait ?? item.subtitle {
+                    Text(subtitle)
+                        .font(SpotType.detail)
+                        .modifier(SpotSecondaryText())
+                        .lineLimit(1)
+                }
+            }
+        }
     }
 }
 

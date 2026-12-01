@@ -21,7 +21,7 @@ final class CommandClientTests: XCTestCase {
         func review(_ id: String) async -> Bool { true }
         func act(_ act: CardAct, on id: String) async -> Bool { true }
         func choose(for id: String) async -> Bool { true }
-        func editGrid() async {}
+        func arrange() async {}
         func reveal(_ id: String) async -> Bool { true }
         func playground(_ file: URL?) async {}
 

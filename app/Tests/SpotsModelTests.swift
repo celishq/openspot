@@ -892,11 +892,11 @@ final class SpotsModelTests: XCTestCase {
         try script("other", toml: "", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
         model.selected = 1
-        model.beginEditing()
+        model.arrange()
 
         model.panelWillHide()
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         XCTAssertFalse(model.isShown)
         model.panelWillShow()
         XCTAssertEqual(model.selected, 0)
@@ -1023,6 +1023,244 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.form?.draft.choices?.shown.count, 3)
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
         XCTAssertNil(model.form)
+    }
+
+    func testReturnSavesAFormOfOneFieldAndCommandReturnSavesOneThatWritesLines() async throws {
+        let sent = folder.appendingPathComponent("sent").path
+        try script("list", toml: "", """
+        case "$1" in
+          add|note)
+            input=$(cat)
+            if [ -n "$input" ]; then printf '%s %s\n' "$1" "$(printf '%s' "$input" | tr '\n' ' ')" >> '\(sent)'; exit 0; fi
+            if [ "$1" = add ]; then
+              printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\n'
+            else
+              printf 'frame=\\ntype=form\\ntitle=Note\n\nfield=text\ntitle=Text\ntype=multiline\n'
+            fi ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\n\nbutton=note\ntitle=Note\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form of one field") { model.form?.draft.form.fields.count == 1 }
+        XCTAssertTrue(KeyRow.hint(of: model.formRows).hasPrefix("⏎ Save"), KeyRow.hint(of: model.formRows))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        try await wait("the save on Return") { sends().count == 1 }
+        XCTAssertTrue(sends()[0].hasPrefix("add "), sends()[0])
+        try await wait("the form closed") { model.form == nil }
+
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "note" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form of lines") { model.form?.draft.form.fields.first?.type == .multiline }
+        XCTAssertTrue(KeyRow.hint(of: model.formRows).hasPrefix("⌘⏎ Save"), KeyRow.hint(of: model.formRows))
+        XCTAssertFalse(model.handleKey(ActionKey(name: "return")))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+        try await wait("the save on Command-Return") { sends().count == 2 }
+        XCTAssertTrue(sends()[1].hasPrefix("note "), sends()[1])
+    }
+
+    func testTheArrowsWalkEachPartOfAFormWithSaveLastAndTurnAChoice() async throws {
+        try script("list", toml: "", """
+        case "$1" in
+          add) printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\nfield=name\ntitle=Name\n\nfield=note\ntitle=Note\ntype=multiline\n\nswitch=gift\ntitle=Gift\nvalue=false\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form") { model.form != nil }
+
+        XCTAssertEqual(model.form?.draft.focus.at, .field("link"))
+        XCTAssertFalse(model.handleKey(ActionKey(name: "right")))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("kind"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.form?.draft.values["kind"], "b")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.form?.draft.values["kind"], "b")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("name"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("note"))
+        XCTAssertFalse(model.handleKey(ActionKey(name: "down")))
+        model.focusFormField("name")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertEqual(model.form?.draft.focus.at, .save)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.form?.draft.focus.at, .save)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "up")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("gift"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.form?.draft.values["gift"], "true")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "up", isCommand: true)))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("link"))
+    }
+
+    func testReturnDoesTheActOfTheFocusedPartOfAForm() async throws {
+        let sent = folder.appendingPathComponent("sent").path
+        try script("list", toml: "", """
+        case "$1" in
+          add)
+            input=$(cat)
+            [ -z "$input" ] || { printf '%s %s\n' "$1" "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; }
+            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nfield=name\ntitle=Name\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\nclose=false\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form") { model.form != nil }
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("name"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        XCTAssertEqual(model.form?.draft.focus.at, .field("kind"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        XCTAssertEqual(model.form?.draft.picking, "kind")
+        XCTAssertEqual(model.form?.draft.choices?.shown.map(\.title), ["A", "B"])
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.form?.draft.values["kind"], "a")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        XCTAssertNil(model.form?.draft.picking)
+        XCTAssertEqual(model.form?.draft.values["kind"], "b")
+        XCTAssertEqual(model.form?.draft.focus.at, .field("kind"))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+        XCTAssertNil(model.form?.draft.picking)
+        XCTAssertNotNil(model.form)
+        XCTAssertTrue(sends().isEmpty)
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+        try await wait("the sent form") { sends().count == 1 }
+        XCTAssertTrue(sends()[0].contains("input.kind=b"))
+    }
+
+    func testAFormThatSendsItselfSaysItsWaitAndGivesWayToItsAnswer() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("list", toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntype=form\\ntitle=Add\\nsend=true\\nwait=Reading the page\n\nfield=link\ntitle=Link\nvalue=https://a.example\n' ;;
+          press)
+            while [ ! -e '\(gate)' ]; do sleep 0.05; done
+            printf 'frame=\\ntype=form\\ntitle=New\n\nfield=name\ntitle=Name\nvalue=Lamp\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+
+        try await wait("the form that sends itself") { model.formSaving != nil }
+        XCTAssertEqual(model.formSaving, "Reading the page…")
+        XCTAssertEqual(model.form?.draft.values["link"], "https://a.example")
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the form of the answer") { model.form?.draft.values["name"] == "Lamp" && model.formSaving == nil }
+    }
+
+    func testSaveSaysThatItSavesAtOnceAndTakesNoSecondPress() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        let sent = folder.appendingPathComponent("sent").path
+        try script("list", toml: "", """
+        case "$1" in
+          add)
+            input=$(cat)
+            [ -z "$input" ] || { echo sent >> '\(sent)'; while [ ! -e '\(gate)' ]; do sleep 0.05; done; exit 0; }
+            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\nvalue=Fern\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\nwait=Keeping the wish\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").count }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form") { model.form != nil && model.waitLine.shown == nil }
+
+        model.submitForm()
+        XCTAssertEqual(model.formSaving, "Keeping the wish…")
+        try await wait("the sent form") { sends() == 1 }
+        XCTAssertNil(model.waitLine.shown)
+        model.submitForm()
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the end of the save") { model.formSaving == nil }
+
+        XCTAssertEqual(sends(), 1)
+    }
+
+    func testTheFootSaysThatAFormWaitsForItsSpot() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("list", toml: "", """
+        case "$1" in
+          add)
+            while [ ! -e '\(gate)' ]; do sleep 0.05; done
+            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\n' ;;
+          read) while [ ! -e '\(gate).read' ]; do sleep 0.05; done
+            printf 'frame=\\ntype=form\\ntitle=Read\n\nfield=link\ntitle=Link\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\n\nbutton=read\ntitle=Read\nscope=spot\nwait=Reading the page\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+        model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "read" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the words of the spot") { model.waitLine.shown != nil }
+        XCTAssertEqual(model.waitLine.shown, WaitLine.Wait(words: "Reading the page…", run: nil))
+        FileManager.default.createFile(atPath: gate + ".read", contents: nil)
+        try await wait("the read form") { model.form != nil && model.waitLine.shown == nil }
+        model.cancelForm()
+
+        model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the waiting words") { model.waitLine.shown != nil }
+        XCTAssertEqual(model.waitLine.shown, WaitLine.Wait(words: "Loading…", run: nil))
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the form") { model.form != nil }
+        XCTAssertNil(model.waitLine.shown)
+    }
+
+    func testThePressedRowSaysItsWait() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("list", toml: "", """
+        case "$1" in
+          press)
+            while [ ! -e '\(gate)' ]; do sleep 0.05; done
+            printf 'frame=\\ntype=form\\ntitle=New\n\nfield=link\ntitle=Link\n' ;;
+          *) printf 'items=items\n\nitem=add\nparent=items\ntitle=Add\nclose=false\nwait=Reading the page\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.contains { $0.run == "add" } == true }
+        model.runItem(try XCTUnwrap(model.openItems?.shown.first { $0.run == "add" }))
+        try await wait("the words of the row") { model.waitLine.shown != nil }
+        XCTAssertEqual(model.waitLine.shown, WaitLine.Wait(words: "Reading the page…", run: "add"))
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the form") { model.form != nil && model.waitLine.shown == nil }
     }
 
     func testTheFormOfASettingMovesWithTheArrowsAndSearchesItsRows() async throws {
@@ -1201,7 +1439,6 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the press") { self.calls(in: calls).contains("copy") }
         XCTAssertEqual(model.openSheetID, "parts")
-        XCTAssertFalse(model.openSelectedSettings())
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertEqual(model.menu?.rows.map(\.title), ["Read the guide"])
@@ -1430,7 +1667,7 @@ final class SpotsModelTests: XCTestCase {
             _ = SpotSheetCard.of(id, in: model)
             _ = model.sheets[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.sheets[$0]?.sheetRect }
-            _ = (model.isEditing, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
+            _ = (model.isArranging, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
         } onChange: {
             told()
         }
@@ -1668,9 +1905,9 @@ final class SpotsModelTests: XCTestCase {
         model.followHint()
         let grid = model.gridHint
 
-        model.beginEditing()
+        model.arrange()
 
-        try await wait("the words of Edit Spots") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
+        try await wait("the words of Arrange") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
         XCTAssertEqual(host.joinedHints.last, .move)
         XCTAssertFalse(host.motions.contains(.fade))
     }
@@ -1682,7 +1919,7 @@ final class SpotsModelTests: XCTestCase {
         model.followHint()
         let grid = model.gridHint
 
-        model.beginEditing()
+        model.arrange()
 
         XCTAssertNotEqual(model.gridHint, grid)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
@@ -1825,8 +2062,8 @@ final class SpotsModelTests: XCTestCase {
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        let begin = await hintTakes { model.beginEditing() }
-        let end = await hintTakes { model.endEditing() }
+        let begin = await hintTakes { model.arrange() }
+        let end = await hintTakes { model.endArranging() }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
@@ -1838,20 +2075,20 @@ final class SpotsModelTests: XCTestCase {
         try await followThreeCards()
         XCTAssertTrue(model.showsBackdrop)
 
-        model.beginEditing()
+        model.arrange()
         XCTAssertFalse(model.showsBackdrop)
-        model.endEditing()
+        model.endArranging()
 
         XCTAssertTrue(model.showsBackdrop)
     }
 
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
         try await followThreeCards()
-        model.beginEditing()
+        model.arrange()
         await hopsEnd()
         let writes = host.hintWrites.count
 
-        model.endEditing(moving: false)
+        model.endArranging(moving: false)
 
         XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
@@ -1859,14 +2096,14 @@ final class SpotsModelTests: XCTestCase {
 
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
-        model.beginEditing()
+        model.arrange()
         model.selected = 2
         await hopsEnd()
         let writes = host.hintWrites.count
 
         let joined = host.joinedHints.count
 
-        model.endEditing()
+        model.endArranging()
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
@@ -2322,10 +2559,10 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the New spot sheet") { model.openSheetID == "new" }
 
         model.closeSheet(moving: false)
-        model.beginEditing()
+        model.arrange()
         XCTAssertTrue(model.handleKey(ActionKey(name: "n", isCommand: true)))
-        XCTAssertFalse(model.isEditing)
-        try await wait("the New spot sheet from Edit Spots") { model.openSheetID == "new" }
+        XCTAssertFalse(model.isArranging)
+        try await wait("the New spot sheet from Arrange") { model.openSheetID == "new" }
     }
 
     func testAKeywordFindsASpotAndEditGridStartsEditSpotsWithTheSearchCleared() async throws {
@@ -2335,8 +2572,8 @@ final class SpotsModelTests: XCTestCase {
         model.query = "edit spots"
         XCTAssertEqual(model.visible.first?.id, "store")
 
-        model.editGrid()
-        XCTAssertTrue(model.isEditing)
+        model.arrange()
+        XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.query, "")
     }
 

@@ -5,12 +5,15 @@ of the app.
 
 ## Use the keys of a spot
 
-Every spot answers the same keys, so you learn them once.
+Every spot answers the same keys, so you learn them once. A key means the same act on a card and on a value, such as a
+row, an entry or the card of an attachment: Return does the main act, which copies a value; `⌘` Return pastes a value
+into the app you were in; `⌘,` opens the Settings of what is selected; `⇧` widens the act of the same letter, as `⇧⌘Y`
+opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action takes one of these keys for another act.
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
-| `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
+| `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept. Delete the word to see every spot. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It is the Timeline's own key, which its Settings change. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll a long text. |
@@ -86,7 +89,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 ## Change Settings
 
 Settings is one window with every setting of Openspot and of its spots. Search for Settings in the panel and press
-Return to open it, or press `⌘`, in the panel. `⌘` Return on a card opens it at that spot.
+Return to open it, or press `⌘`, in the panel. `⌘,` on a card opens it at that spot.
 
 Its sidebar holds seven sections:
 
@@ -166,7 +169,7 @@ While you type more letters, the rows already shown keep their places, and only 
 
 When you open the panel, what Selection, Browser Tab and Clipboard read, such as the files you selected in Finder, shows
 as a small stack of cards on the right of the field. On the Settings page of each, the Search Field switch in Where It
-Shows hides or shows its card, and Access shows whether macOS lets Openspot read what it needs. `⌘` Return on a card
+Shows hides or shows its card, and Access shows whether macOS lets Openspot read what it needs. `⌘,` on a card
 opens that page, and so does Return on a card that Openspot may not read yet. Nothing else
 changes until you press Tab.
 
@@ -174,15 +177,17 @@ changes until you press Tab.
 | ---------- | ------------------------------------------------------------------------------------- |
 | Tab        | Opens the card's menu under it: its preview, then each action that takes it. Tab again turns to the next card. |
 | `⇧` Tab    | Turns to the card before.                                                             |
-| Return     | Runs the selected action with the card, such as Add to Links with a link.             |
+| Return     | Runs the selected action with the card. It copies the card until you move another action first. |
+| `⌘` Return | Pastes the card into the app you were in.                                             |
+| `⌘,`       | Opens the Settings of the spot that gave the card.                                    |
 | Esc        | Closes the menu and brings back the grid. A second Esc closes the panel.              |
 
 - A right click or a force click on the cards opens the same menu.
 - Typing filters the actions of the menu.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second card.
-- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Open
-  and Copy URL, and a text or a colour with Copy. A copied picture has no Show in Finder, since its file is Openspot's own
+- A file comes with Copy, Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Copy URL
+  and Open, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘,`), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
 - Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
   of that type, such as every image, so Return runs it next time.
@@ -194,8 +199,8 @@ changes until you press Tab.
 
   ```toml
   [action-order]
-  file = ["openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
-  link = ["openspot/things.link", "openspot/things.url", "*"]
+  file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
+  link = ["openspot/things.url", "openspot/things.link", "*"]
   ```
 
 Browser Tab reads Safari, Safari Technology Preview, Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge,

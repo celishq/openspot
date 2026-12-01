@@ -13,7 +13,7 @@ public struct SpotRows: Equatable, Sendable {
     let fields: [Manifest.Setting]
     let tiles: [SpotPlace]
     let keys: [Key]
-    let isWindowByDefault: Bool
+    let defaults: SpotChoices
     let name: String
 
     private func kept(in config: Config) -> [KeptSetting] {
@@ -29,15 +29,15 @@ public struct SpotRows: Equatable, Sendable {
         let keyRows = self.keys.map { key in row(key.act.setting, key.title, config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text, .key, key.icon) }
         let fieldRows = self.fields.map { field in
             field.isSecret
-                ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, Self.valueIcon)
+                ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
                 : SettingRow(
                     spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty ? nil : $0 }, kind: Self.kind(of: field),
-                    section: nil, icon: Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
+                    section: nil, icon: field.icon ?? Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
         let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
-        return keyRows + fieldRows + keptRows + placeRows
+        return fieldRows + keptRows + keyRows + placeRows
     }
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
@@ -47,15 +47,6 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        switch place {
-        case .attachment: !config.hidesAttachment(of: spot)
-        case .menuBar: config.arrangement.menuBar.contains(spot)
-        case .window: isWindow(in: config)
-        case .grid, .search, .float: false
-        }
-    }
-
-    private func isWindow(in config: Config) -> Bool {
-        config.arrangement.isWindow(of: spot) ?? isWindowByDefault
+        place == .attachment ? !config.hidesAttachment(of: spot) : config.arrangement.isOn(place, of: spot, over: defaults) == true
     }
 }

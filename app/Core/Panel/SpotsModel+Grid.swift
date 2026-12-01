@@ -80,7 +80,7 @@ extension SpotsModel {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = position
-            guard !isEditing else { return }
+            guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
             runShown(visible[position])
         }
@@ -95,7 +95,7 @@ extension SpotsModel {
     }
 
     public func runSelected() {
-        guard !isEditing else { return }
+        guard !isArranging else { return }
         if openSheetID != nil {
             runSelectedItem()
             return
@@ -142,7 +142,7 @@ extension SpotsModel {
 
 
     private var isOnGrid: Bool {
-        menu == nil && form == nil && openSheetID == nil && !isEditing
+        menu == nil && form == nil && openSheetID == nil && !isArranging
     }
 
 
@@ -177,23 +177,13 @@ extension SpotsModel {
         }
     }
 
-    public func openSelectedSettings() -> Bool {
-        guard isOnGrid, let entry = selectedEntry else { return false }
-        return openSettings(of: entry)
-    }
-
-    @discardableResult
-    public func openSettings(of entry: Entry) -> Bool {
-        hasSettings(entry) && openSettings(at: .spotOf(entry.id))
-    }
-
     public func hasSettings(_ entry: Entry) -> Bool {
         entry.item == nil && entry.spot.rows != nil
     }
 
     var soleHint: String? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return "⏎ \(entry.spot.commands.first?.title ?? command)   ⌘⏎ Settings   ⌘K Actions"
+        return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
     }
 
     private func runSole(_ command: String, of entry: Entry) {

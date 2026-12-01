@@ -89,18 +89,18 @@ extension SpotsModel {
     public func openMenu(at point: CGPoint) {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
-            if !isEditing, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
+            if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
             let origin = SpotTokens.gridOrigin()
-            guard !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
+            guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }
         }
     }
 
     private func openMenuOnHoveredItem() {
-        guard !isEditing, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
+        guard !isArranging, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
         sheet.list.select(run: run)
         openMenu(on: Target(entry: entry, item: item))
     }
@@ -131,7 +131,7 @@ extension SpotsModel {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
                 return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
             }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: ThingHead(value))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(

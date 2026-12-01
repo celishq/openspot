@@ -35,6 +35,26 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"))
     }
 
+    private func appFault(of toml: String) -> String? {
+        do {
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            return nil
+        } catch {
+            return (error as? SpotError)?.reason
+        }
+    }
+
+    func testAnActionOfTheAppCannotTakeAKeyThatOpenspotKeepsForAnotherAct() {
+        XCTAssertEqual(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+k'"), "T gives ⌘K to [actions.go], and Openspot keeps ⌘K for Actions. Pick another key.")
+        XCTAssertEqual(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T gives ⌘⏎ to [actions.go], and Openspot keeps ⌘⏎ for Paste. Pick another key.")
+        XCTAssertNil(appFault(of: "title = 'T'\n[actions.paste]\ntitle = 'Paste'\nshortcut = 'cmd+return'"))
+        XCTAssertNil(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'"))
+    }
+
+    func testASpotThatGivesAnActionAShortcutHearsThatItIsAnUnknownKey() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T has an unknown key in [actions.go]: shortcut")
+    }
+
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")

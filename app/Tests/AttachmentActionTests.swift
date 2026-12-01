@@ -49,7 +49,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testADropRowShowsTheTitleAndTheDetailOfItsSpot() async throws {
@@ -306,7 +306,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.selectedRow.map { menu.title(of: $0) }, "Press again to approve")
-        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘, Settings   Esc Leave")
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("review-log"), [])
 

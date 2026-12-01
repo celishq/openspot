@@ -193,7 +193,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.id, "clock")
         XCTAssertEqual(page.from, "From Openspot")
         XCTAssertEqual(page.updated, "Updated 3 Nov 2031")
-        XCTAssertEqual(page.readme, ["# Clock", "", "Tells the time."])
+        XCTAssertEqual(page.readme.text, "# Clock\n\nTells the time.\n")
         XCTAssertEqual(page.button, .install)
         XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
     }
@@ -221,38 +221,6 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(paste.samples.drawsCard)
         XCTAssertTrue(clock.samples.drawsCard)
         XCTAssertFalse(paste.samples.face.draws(on: .strip))
-    }
-
-    func testInlineCodeOfAReadmeNeverBreaksAcrossLines() async throws {
-        try "Run `claude -p /usage` or `a-b` here.\n".write(to: examples.appendingPathComponent("clock.spot/readme.md"), atomically: true, encoding: .utf8)
-
-        _ = await store.show("clock", search: nil)
-
-        guard case .text(let text)? = store.page?.shown.first else { return XCTFail("No text") }
-        XCTAssertEqual(String(text.characters), "Run claude\u{00A0}-\u{2060}p\u{00A0}/usage or a-\u{2060}b here.")
-        let code = text.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map { String(text[$0.range].characters) }
-        XCTAssertEqual(code, ["claude\u{00A0}-\u{2060}p\u{00A0}/usage", "a-\u{2060}b"])
-    }
-
-    func testWrappedLinesOfAReadmeShowAsOneParagraph() async throws {
-        let readme = "# Clock\n\nTells the time\nof each city.\n\n## Use\n\n- one\n  more\n- two\n1. first\n\n> A note\n> that wraps.\n\n```\nsh clock.sh\n  --zone Tokyo\n```\n"
-        try readme.write(to: examples.appendingPathComponent("clock.spot/readme.md"), atomically: true, encoding: .utf8)
-
-        _ = await store.show("clock", search: nil)
-
-        let shown = try XCTUnwrap(store.page?.shown).map { line -> String in
-            switch line {
-            case .heading(let level, let text): "h\(level) \(text)"
-            case .text(let text): String(text.characters)
-            case .item(let marker, let text): "\(marker) \(String(text.characters))"
-            case .quote(let text): "> \(String(text.characters))"
-            case .code(let text): "code \(text)"
-            case .media(let path, _): path
-            }
-        }
-        XCTAssertEqual(shown, [
-            "Tells the time of each city.", "h2 Use", "• one more", "• two", "1. first", "> A note that wraps.", "code sh clock.sh\n  --zone Tokyo"
-        ])
     }
 
     func testOpenWithTextSearchesTheFirstSourceThatHasAMatch() async throws {

@@ -18,7 +18,7 @@ public protocol RunningApp: Sendable {
     func review(_ id: String) async -> Bool
     func act(_ act: CardAct, on id: String) async -> Bool
     func choose(for id: String) async -> Bool
-    func editGrid() async
+    func arrange() async
     func gridSpots() async -> [ArrangedSpot]
     func pin(_ id: String) async -> GridPin
     func putOnTop(_ id: String) async -> GridTop
@@ -30,6 +30,7 @@ public protocol RunningApp: Sendable {
     func playground(_ file: URL?) async
     func changeSetting(_ key: String, of spot: String) async -> Bool
     func allows(_ reason: String) async -> Bool
+    func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value
     func slowMotion(_ isOn: Bool?) async -> Bool?
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool
     func grant() async -> AccessGrant?
@@ -104,4 +105,8 @@ extension RunningApp {
     }
 
     public func openSettings(at place: SettingsPlace?) async {}
+
+    public func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value {
+        await work()
+    }
 }

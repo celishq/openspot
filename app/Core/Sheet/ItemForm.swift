@@ -42,14 +42,26 @@ public struct ItemForm: Equatable, Sendable {
             self.picks = picks
             self.range = range
         }
+
+        public var takesFocus: Bool {
+            type == .text || type == .secret || type == .multiline
+        }
+
+        public var isStop: Bool {
+            takesFocus || type == .choice || type == .switch
+        }
     }
 
     public let title: String
     public let fields: [Field]
+    public let wait: String?
+    public let sends: Bool
 
-    public init(title: String, fields: [Field]) {
+    public init(title: String, fields: [Field], wait: String? = nil, sends: Bool = false) {
         self.title = title
         self.fields = fields
+        self.wait = wait
+        self.sends = sends
     }
 
     public var soleChoice: Field? {
@@ -60,6 +72,6 @@ public struct ItemForm: Equatable, Sendable {
         guard output.isForm, let title = output.root?.value(RootKey.title) else { return nil }
         let fields = output.fields.compactMap { $0.kind.formField(of: $0.block) }
         guard fields.count == output.fields.count else { return nil }
-        self.init(title: title, fields: fields)
+        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), sends: output.root?.flag(RootKey.send.rawValue) == true)
     }
 }

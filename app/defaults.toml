@@ -37,6 +37,7 @@ size = "small"
 [[spots]]
 id = "emoji"
 size = "small"
+search = false
 
 [[spots]]
 id = "files"
@@ -96,7 +97,7 @@ id = "openspot/timeline"
 key = "cmd+shift+y"
 
 [action-order]
-file = ["openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
-link = ["openspot/things.link", "openspot/things.url", "*"]
+file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
+link = ["openspot/things.url", "openspot/things.link", "*"]
 text = ["openspot/things.copy", "*"]
 color = ["openspot/things.copy", "*"]

@@ -25,7 +25,7 @@ final class SourceSpotTests: AttachmentCase {
     }
 
     private func state(of id: String) -> AttachmentChip.State? {
-        chips.first { $0.source == id }?.state
+        chips.first { $0.spot == id }?.state
     }
 
     func testBrowserTabReadsTheFrontTabOfTheAppInFrontWhenTabPicksIt() async throws {
@@ -65,6 +65,34 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertEqual(chips.first?.value?.payload, .files(FileKinds.Disk().read([file])))
         XCTAssertEqual(chips.first?.value?.app, "com.apple.finder")
         XCTAssertNil(chips.first?.value?.title)
+    }
+
+    func testSelectionAddsAChipForEachFileSelectedInFinder() async throws {
+        try copy("selection")
+        let files = [path("a.txt"), path("b.txt")]
+        files.forEach { FileManager.default.createFile(atPath: $0, contents: Data()) }
+        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        reads.set(front: "com.apple.finder", answers: ["com.apple.finder": files])
+
+        await open()
+
+        try await wait("a chip for each file") { self.chips.count == 2 }
+        XCTAssertEqual(chips.compactMap(\.value?.texts).sorted { $0.first ?? "" < $1.first ?? "" }, files.map { [$0] })
+        XCTAssertEqual(chips.map(\.value?.app), ["com.apple.finder", "com.apple.finder"])
+    }
+
+    func testSelectionAddsMoreFilesThanTheChipsShowAsOneChip() async throws {
+        try copy("selection")
+        let files = (1...7).map { path("\($0).txt") }
+        files.forEach { FileManager.default.createFile(atPath: $0, contents: Data()) }
+        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        reads.set(front: "com.apple.finder", answers: ["com.apple.finder": files])
+
+        await open()
+
+        try await wait("one chip of all the files") { self.chips.first?.value != nil }
+        XCTAssertEqual(chips.count, 1)
+        XCTAssertEqual(chips.first?.value?.texts, files)
     }
 
     func testSelectionAddsTheSelectedTextWhenThePanelOpens() async throws {

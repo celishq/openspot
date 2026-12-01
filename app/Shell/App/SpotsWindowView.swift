@@ -8,7 +8,7 @@ struct SpotsWindowView: View {
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
         ZStack(alignment: .topLeading) {
-            if model.isArranging, let screen = place.screen {
+            if model.arranging == .full, let screen = place.screen {
                 SpotArrangeView(model: model, size: screen, panelOrigin: origin, desktop: place.desktop)
                     .transition(.opacity)
             }

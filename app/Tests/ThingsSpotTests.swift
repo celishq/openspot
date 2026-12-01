@@ -30,11 +30,11 @@ final class ThingsSpotTests: BuiltInCase {
         let names = { (value: Thing) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
         let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
-        XCTAssertEqual(names(Thing(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open", "paste"])
+        XCTAssertEqual(names(Thing(files: FileKinds(["/a/Invoice.pdf"]))), ["file", "reveal", "path", "open", "paste"])
         XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url"])
         XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy"])
         XCTAssertEqual(names(copied), ["open", "paste"])
-        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
+        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }
 
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {
@@ -47,5 +47,15 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(defaults.faults, [])
         XCTAssertFalse(named.isEmpty)
         XCTAssertEqual(named.filter { !actions.contains($0) }, [])
+    }
+
+    func testReturnCopiesEachValueByTheShippedOrder() throws {
+        let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
+        let titles = Dictionary(uniqueKeysWithValues: try spot("things").thingActions.map { (ActionOrder.id(of: $0.name, in: "openspot/things"), $0.title) })
+
+        let firsts = defaults.actionOrder.lists.values.compactMap { $0.first.flatMap { titles[$0] } }
+
+        XCTAssertEqual(firsts.count, defaults.actionOrder.lists.count)
+        XCTAssertEqual(firsts.filter { !$0.hasPrefix("Copy") }, [])
     }
 }

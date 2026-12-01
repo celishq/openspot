@@ -97,8 +97,8 @@ struct SpotRunningApp: RunningApp {
         return await openStore(id, search: nil)
     }
 
-    func editGrid() async {
-        await model.editGrid()
+    func arrange() async {
+        await model.arrange()
     }
 
     func gridSpots() async -> [ArrangedSpot] {
@@ -168,6 +168,10 @@ struct SpotRunningApp: RunningApp {
             app.restart(after: Self.answerPause)
             return true
         }
+    }
+
+    func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value {
+        await model.holdingFocus { await work() }
     }
 
 }

@@ -8,7 +8,7 @@ final class FilesTests: XCTestCase {
     private let programs = FakePrograms()
     private var captures: [String: String] = [:]
 
-    func testAPanelOpenAddsEachFileThatCameWithinItsSpanAsOneChip() throws {
+    func testAPanelOpenAddsEachFileThatCameWithinItsSpanAsAChipOfItsOwnForTheTimeItHasLeft() throws {
         disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
         disk.add("/Users/you/Downloads/report.pdf", added: 100, before: now)
         disk.add("/Users/you/Downloads/old.zip", added: 600, before: now)
@@ -19,7 +19,15 @@ final class FilesTests: XCTestCase {
         let printed = try answer("show", "input.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Shots\nsetting.within=120")
 
         XCTAssertEqual(printed, "")
-        XCTAssertEqual(programs.said, ["openspot attachment add file=/Users/you/Shots/Screenshot.png file=/Users/you/Downloads/report.pdf"])
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png", "openspot attachment add --for 20 file=/Users/you/Downloads/report.pdf"])
+    }
+
+    func testAPanelOpenAddsMoreNewFilesThanTheChipsShowAsOneChipForTheTimeTheNewestHasLeft() throws {
+        for second in 1...7 { disk.add("/Users/you/Downloads/\(second).png", added: TimeInterval(second * 10), before: now) }
+
+        _ = try answer("show", "input.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
+
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 " + (1...7).map { "file=/Users/you/Downloads/\($0).png" }.joined(separator: " ")])
     }
 
     func testAPanelOpenAddsNothingWhenNoFileIsNew() throws {

@@ -15,7 +15,7 @@ offers = ["actions mine, core"]
 
 [scripts.actions.actions.settings]
 title = "Settings"
-shortcut = "cmd+return"
+shortcut = "cmd+,"
 close = false
 offers = ["actions"]
 
@@ -188,6 +188,12 @@ title = "Things"
 icon = "doc.on.doc"
 detail = "Show a file in Finder, open it, or copy its path, a link or a text"
 uses = ["clipboard", "browser"]
+
+[scripts.things.actions.file]
+title = "Copy"
+icon = "doc.on.doc"
+offers = ["attachments"]
+inputs.file = { type = "path", required = true, description = "The file to copy" }
 
 [scripts.things.actions.reveal]
 title = "Show in Finder"
