@@ -11,7 +11,6 @@ struct SpotFormView: View {
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
     @FocusState private var focus: String?
-    @State private var carets: [String: TextSelection] = [:]
 
     private var shape: SpotRoundShape {
         SpotRoundShape(surface.inner())
@@ -68,16 +67,17 @@ struct SpotFormView: View {
         }
         .onAppear {
             DispatchQueue.main.async {
+                FieldCaret.shared.arm()
                 focus = typed(focused?.field ?? draft.form.fields.first?.name)
             }
         }
         .onChange(of: focused) { _, stop in
             let next = typed(stop?.field)
             guard focus != next else { return }
+            if next != nil { FieldCaret.shared.arm() }
             focus = next
         }
         .onChange(of: focus) { _, name in
-            if let name { carets[name] = TextSelection(insertionPoint: (draft.values[name] ?? "").endIndex) }
             if name.map(FormStop.field) != focused, name != nil || typed(focused?.field) != nil { onFocus(name) }
         }
     }
@@ -88,10 +88,6 @@ struct SpotFormView: View {
 
     private func typed(_ name: String?) -> String? {
         draft.form.fields.first { $0.name == name && $0.takesFocus }?.name
-    }
-
-    private func caret(of field: ItemForm.Field) -> Binding<TextSelection?> {
-        Binding(get: { carets[field.name] }, set: { carets[field.name] = $0 })
     }
 
     private func value(of field: ItemForm.Field) -> Binding<String> {
@@ -108,7 +104,7 @@ struct SpotFormView: View {
                     if field.type == .secret {
                         SecureField(field.label, text: value(of: field), prompt: prompt)
                     } else {
-                        TextField(field.label, text: value(of: field), selection: caret(of: field), prompt: prompt)
+                        TextField(field.label, text: value(of: field), prompt: prompt)
                     }
                 }
                 .labelsHidden()

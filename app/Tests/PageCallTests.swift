@@ -51,6 +51,11 @@ final class PageCallTests: XCTestCase {
         )
     }
 
+    func testAPageOverTheLimitOfAFetchIsStillRead() async throws {
+        let filler = String(repeating: " ", count: 3 << 20)
+        try await assert("https://shop.example/p/big", "<title>Star ornament</title>\(filler)<span class=\"price\">€25.99</span>", ["title": "Star ornament", "price": "25.99", "currency": "EUR", "read": "true"])
+    }
+
     func testAPageThatHidesFromProgramsIsNamedByItsLinkAndMarkedUnread() async throws {
         let got = try await read("https://shop.example/seneka-moralni-lysty-p123.html", page: "<title>Just a moment...</title>", status: 403)
 

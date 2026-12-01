@@ -3,6 +3,7 @@ import Foundation
 enum PageCall: NounCall {
     case read(String, tab: Bool)
 
+    static let byteLimit = 16 << 20
     static let rule = CallRule(use: .network, used: "reached the network")
     static let agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
@@ -33,7 +34,7 @@ enum PageCall: NounCall {
         let fetch = context.places.fetch
         return CommandAnswer.work {
             let headers = ["User-Agent": Self.agent, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9"]
-            switch await fetch.answer(url, method: "GET", headers: headers, body: nil, in: fetch.session()) {
+            switch await fetch.answer(url, method: "GET", headers: headers, body: nil, in: fetch.session(), limit: Self.byteLimit) {
             case .answered(_, let address, _, let body): return PageRead(html: body, url: address.isEmpty ? url : address).block.text
             case .failed(_, let message): throw SpotError.fault(message)
             }

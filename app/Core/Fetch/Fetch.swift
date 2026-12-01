@@ -17,7 +17,7 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    public func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession) async -> FetchAnswer {
+    public func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
@@ -27,7 +27,7 @@ public struct Fetch: Sendable {
         request.httpBody = body.map { Data($0.utf8) }
         let sent = request
         return await withTaskGroup(of: FetchAnswer.self) { group in
-            group.addTask { await read(sent, in: session) }
+            group.addTask { await read(sent, in: session, limit: limit) }
             group.addTask {
                 try? await Task.sleep(for: .seconds(wait))
                 return .failed(.timeout, "\(address.host() ?? url) did not answer in \(Int(wait)) seconds.")
@@ -38,12 +38,12 @@ public struct Fetch: Sendable {
         }
     }
 
-    private func read(_ request: URLRequest, in session: URLSession) async -> FetchAnswer {
+    private func read(_ request: URLRequest, in session: URLSession, limit: Int) async -> FetchAnswer {
         let host = request.url?.host() ?? ""
         do {
             let (bytes, response) = try await session.bytes(for: request)
             guard let response = response as? HTTPURLResponse else { return .failed(.unavailable, "\(host) did not answer over http.") }
-            guard response.expectedContentLength <= Self.byteLimit else { return Self.overLimit(host) }
+            guard response.expectedContentLength <= limit else { return Self.overLimit(host, limit) }
             var body = Data()
             var chunk: [UInt8] = []
             chunk.reserveCapacity(Self.chunk)
@@ -52,10 +52,10 @@ public struct Fetch: Sendable {
                 guard chunk.count == Self.chunk else { continue }
                 autoreleasepool { body.append(contentsOf: chunk) }
                 chunk.removeAll(keepingCapacity: true)
-                if body.count > Self.byteLimit { return Self.overLimit(host) }
+                if body.count > limit { return Self.overLimit(host, limit) }
             }
             body.append(contentsOf: chunk)
-            if body.count > Self.byteLimit { return Self.overLimit(host) }
+            if body.count > limit { return Self.overLimit(host, limit) }
             let headers = response.allHeaderFields.reduce(into: [String: String]()) { kept, field in
                 kept["\(field.key)".lowercased()] = "\(field.value)"
             }
@@ -69,7 +69,7 @@ public struct Fetch: Sendable {
         }
     }
 
-    private static func overLimit(_ host: String) -> FetchAnswer {
-        .failed(.limit, "The answer of \(host) is over \(byteLimit >> 20) MB, the most a fetch takes.")
+    private static func overLimit(_ host: String, _ limit: Int) -> FetchAnswer {
+        .failed(.limit, "The answer of \(host) is over \(limit >> 20) MB, the most a fetch takes.")
     }
 }

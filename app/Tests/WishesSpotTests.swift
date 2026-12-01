@@ -140,6 +140,16 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
     }
 
+    func testALinkWhosePageFailedBeforeIsReadAgain() throws {
+        let link = "https://shop.example/p/7"
+        let context = try context(pages: [link: "title=Star ornament\nprice=18.02\ncurrency=EUR\nread=true\n"])
+        context.evaluateScript(#"store.page = JSON.stringify({ link: "\#(link)", page: { title: "", read: "false" } })"#)
+
+        let form = try call(context, "wish", ["url": link])
+
+        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Star ornament")
+    }
+
     func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
         let link = "https://shop.example/p/2"
         let context = try context(pages: [link: "title=Seneka\nread=false\n", link + " tab": "title=Seneka moralni lysty\nprice=320\ncurrency=UAH\nkind=Book\nread=true\napp=com.apple.Safari\n"])

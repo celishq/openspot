@@ -368,7 +368,7 @@ async function add(input, env) {
   let cached = null
   try { cached = JSON.parse(env.cache.get("page") || "null") } catch {}
   if (cached?.link !== link || !name) {
-    const page = cached?.link === link ? cached.page : await readPage(link, env)
+    const page = cached?.link === link && cached.page?.read === "true" ? cached.page : await readPage(link, env)
     env.cache.set("page", JSON.stringify({ link, page }))
     if (!name) return wishForm("New wish", { link, title: page.title, price: page.price, currency: page.currency, type: typeOf(page, link), picture: page.picture }, env, page)
   }
