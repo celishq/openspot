@@ -31,7 +31,7 @@ extension Thing {
             case .image: "photo"
             case .video: "film"
             case .audio: "waveform"
-            case .text: "text.alignleft"
+            case .text: "text.quote"
             case .link: "link"
             case .color: "paintpalette"
             case .file: "doc"
