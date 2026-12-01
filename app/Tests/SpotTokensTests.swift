@@ -28,6 +28,11 @@ final class SpotTokensTests: XCTestCase {
         XCTAssertEqual(SpotTokens.pictureSide(in: CGSize(width: 80, height: SpotTokens.listRow)), SpotTokens.listIconSize)
     }
 
+    func testACardScaledToAnIconSideIsThatSide() {
+        XCTAssertEqual(SpotTokens.attachmentCard * SpotTokens.cardScale(on: SpotTokens.glyph), SpotTokens.glyph, accuracy: 0.001)
+        XCTAssertEqual(SpotTokens.attachmentCard * SpotTokens.cardScale(on: SpotTokens.listIconSize), SpotTokens.listIconSize, accuracy: 0.001)
+    }
+
     func testAPictureInABiggerRoomFillsMostOfIt() {
         XCTAssertEqual(SpotTokens.pictureSide(in: CGSize(width: 100, height: 120)), 60)
     }
