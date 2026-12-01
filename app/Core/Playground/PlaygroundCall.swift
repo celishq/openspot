@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PlaygroundCommand: NounCall {
+public enum PlaygroundCall: NounCall {
     case open(String?)
 
     static let noun = CommandNoun("playground", group: .build, verbs: [

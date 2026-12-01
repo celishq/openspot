@@ -83,8 +83,8 @@ final class CommandLineCallTests: XCTestCase {
     }
 
     func testThePlaygroundCanNameAPage() {
-        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open"])?.value as? PlaygroundCommand, .open(nil))
-        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open", "block/text"])?.value as? PlaygroundCommand, .open("block/text"))
+        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open"])?.value as? PlaygroundCall, .open(nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open", "block/text"])?.value as? PlaygroundCall, .open("block/text"))
     }
 
     func testARenderNamesItsFile() {
