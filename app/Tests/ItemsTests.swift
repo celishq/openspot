@@ -123,6 +123,13 @@ final class ItemsTests: PanelCase {
         XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: sheet.top))
     }
 
+    func testAButtonInsideTheListIsAnActOfTheRowsAndNotAPartOfTheSheet() {
+        let output = Frame(text: "items=items\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\nshortcut=cmd+e\n\nbutton=new\ntitle=New\n")
+
+        XCTAssertEqual(output.actions.map(\.id), ["edit"])
+        XCTAssertEqual(output.parts.map(\.id), ["new"])
+    }
+
     func testATextItemsNumberIsNoMarkAndANumberItemWithAMaxFills() {
         let output = Frame(text: "item=mac\ntitle=This Mac\ndetail=84%\nvalue=0.84\n\nnumber=swap\ntitle=Swap\nvalue=84\nmax=100\n")
 

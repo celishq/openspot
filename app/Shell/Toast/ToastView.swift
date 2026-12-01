@@ -51,8 +51,8 @@ struct ToastView: View {
     }
 
     private func line(_ words: String) -> some View {
-        KeyFill.text(words)
-            .textRenderer(KeyFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
+        MarkFill.text(words)
+            .textRenderer(MarkFill(fill: SpotTheme.highlight.opacity(SpotTheme.track).color))
             .lineLimit(3)
             .fixedSize(horizontal: false, vertical: true)
     }

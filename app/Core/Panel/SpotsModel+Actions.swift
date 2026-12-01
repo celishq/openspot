@@ -179,8 +179,11 @@ extension SpotsModel {
             sheets[target.entry.id]?.run(action, item: target.item)
             return
         }
+        let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
         Task { [weak self] in
-            guard case .form(let form) = await sheet.answer(to: action, item: target.item, closes: closes), let self, isShown else { return }
+            let answer = await sheet.answer(to: action, item: target.item, closes: closes)
+            self?.waitLine.end(wait)
+            guard case .form(let form) = answer, let self, isShown else { return }
             show(.form(form), of: action, on: target, prefill: "")
         }
     }
@@ -236,21 +239,29 @@ extension SpotsModel {
             self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true)
             return true
         }
-        let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .close)
+        let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
         ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(action) }
         return true
     }
 
     public func chooseFormOption(_ item: SpotItem) {
         asOnePress {
-            form?.draft.choose(item.run)
-            submitForm()
+            guard var draft = form?.draft else { return }
+            if draft.tap(item.run) { form?.draft = draft; return submitForm() }
+            if draft != form?.draft { form?.draft = draft }
         }
     }
 
     public func setFormValue(_ text: String, for name: String) {
         asOnePress {
             form?.draft.set(text, for: name)
+        }
+    }
+
+    public func focusFormField(_ name: String?) {
+        guard let draft = form?.draft, draft.focus.valid(name.map(FormStop.field)) != draft.focus.at else { return }
+        asOnePress {
+            form?.draft.focus(on: name.map(FormStop.field))
         }
     }
 
@@ -266,18 +277,19 @@ extension SpotsModel {
     }
 
     func showPageForm(_ form: ItemForm, of id: String) {
-        guard openSheetID == id, let entry = entry(id), let route = sheets[id]?.route, self.form?.route != route else { return }
+        let route = sheets[id]?.route
+        guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
-        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: false, route: route)
+        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
+        if form.sends, let session = self.form, session.draft.missing == nil { send(session, session.draft) }
     }
 
     public func submitForm() {
-        guard let form else { return }
-        if let missing = form.draft.missing {
-            toast(.failure("Enter a value for \(missing.label)."))
-            return
+        guard let form, formSaving == nil else { return }
+        asOnePress {
+            if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
+            send(form, form.draft)
         }
-        send(form, form.draft)
     }
 
     private func keepOption(_ key: String, _ form: FormSession, _ draft: FormDraft) {
@@ -332,7 +344,9 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
+        formSaving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
+            defer { formSaving = nil }
             do {
                 switch try await sheets[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:

@@ -110,6 +110,20 @@ runs `press` with each value and the route as `input.route`, and Esc goes back t
 | `placeholder`          | The words a field shows while it's empty.                  |
 | `required`             | `true` keeps Return from sending while the field is empty. |
 
+## Keys in a form
+
+Return does the act of the part in focus: it moves on from a field, opens the list of a choice, flips a switch and saves
+on Save. `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
+
+A sent form can answer with another form, such as New type when people chose an Add type… option. Keep what they
+typed in the first, such as in `$OPENSPOT_DATA`, to fill it again after.
+
+## While it waits
+
+What a person pressed shows the wait. While your script reads what was sent, Save turns to a spinner and Saving….
+While it prints the form, the pressed row shows a spinner and Loading… after a moment, or the sheet's foot does for a
+button with no row. `wait` on a button or a row names what your spot does instead, such as `wait=Reading the page`.
+
 ## Next
 
 - [Run an action by name](actions.md) has every key of an action.

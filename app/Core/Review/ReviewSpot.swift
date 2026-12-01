@@ -77,7 +77,7 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Replaces, and moves the old file to the Trash", spot.replaced(in: folder)),
             Self.section("Changes what other spots call", BoundChange.lines(of: scan.scripts, in: folder)),
             Self.section("Will not load", scan.refused.map { "\($0.file): \($0.reason)" }),
-            readme.map { "\(SpotReadme.shown($0))\n\n" },
+            readme.map { "\(Readme.review($0))\n\n" },
             Self.section("Preview", rows)
         ].compactMap { $0 }.joined() + spot.files.map(Self.shown).joined(separator: "\n")
     }
@@ -167,7 +167,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     private static func canAlso(_ spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [String] {
-        let texts = spot.files.filter { !$0.path.hasSuffix(".\(SpotReadme.fileExtension)") }.compactMap(\.text)
+        let texts = spot.files.filter { !$0.path.hasSuffix(".\(Readme.fileExtension)") }.compactMap(\.text)
         func has(_ pattern: String) -> Bool {
             let found = try? NSRegularExpression(pattern: pattern)
             return texts.contains { found?.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }

@@ -165,7 +165,7 @@ public struct SpotsFolder: Sendable {
     }
 
     private static func wrapped(_ file: String, into name: String) -> String {
-        SpotID(name).folderName + "/" + (file == name + "." + SpotReadme.fileExtension ? SpotReadme.name : file)
+        SpotID(name).folderName + "/" + (file == name + "." + Readme.fileExtension ? Readme.name : file)
     }
 
     private static func stem(of name: String) -> String {

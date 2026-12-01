@@ -79,6 +79,7 @@ public struct CommandAction: Equatable, Sendable {
     public let after: AfterPress
     public let confirm: String?
     public let placeholder: String?
+    public let wait: String?
 
     public init(
         id: String,
@@ -87,9 +88,10 @@ public struct CommandAction: Equatable, Sendable {
         scope: Scope = .item,
         after: AfterPress = .stay,
         confirm: String? = nil,
-        placeholder: String? = nil
+        placeholder: String? = nil,
+        wait: String? = nil
     ) {
-        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder)
+        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait)
     }
 
     private init(
@@ -99,7 +101,8 @@ public struct CommandAction: Equatable, Sendable {
         scope: Scope = .item,
         after: AfterPress = .stay,
         confirm: String? = nil,
-        placeholder: String? = nil
+        placeholder: String? = nil,
+        wait: String? = nil
     ) {
         self.kind = kind
         self.title = title
@@ -108,6 +111,7 @@ public struct CommandAction: Equatable, Sendable {
         self.after = after
         self.confirm = confirm
         self.placeholder = placeholder
+        self.wait = wait
     }
 
     public var id: String {
@@ -148,7 +152,8 @@ public struct CommandAction: Equatable, Sendable {
             scope: scope,
             after: AfterPress(close: block.flag("close")),
             confirm: block.value("confirm"),
-            placeholder: block.value("placeholder")
+            placeholder: block.value("placeholder"),
+            wait: block.value("wait")
         )
     }
 }
