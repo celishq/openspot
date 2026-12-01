@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct StoreReadmeView: View {
-    let blocks: [StoreReadmeBlock]
+    let blocks: [ReadmeBlock]
     let readme: String
     let name: String
     @State private var isCopied = false
@@ -15,8 +15,8 @@ struct StoreReadmeView: View {
             }
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
-                case .text(let text):
-                    StoreReadmeText(text)
+                case .text(let paragraphs):
+                    StoreReadmeText(paragraphs)
                 case .list(let items):
                     VStack(alignment: .leading, spacing: SpotTokens.storeTileLineGap) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in

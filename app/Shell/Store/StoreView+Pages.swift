@@ -147,7 +147,7 @@ extension StoreView {
             }
         }
         group("About") {
-            StoreReadmeView(blocks: page.shown, readme: page.readme, name: page.spot.name)
+            StoreReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
                 .id(page.id)
         }
         if page.trust.contains(where: { !$0.isFiles }) {

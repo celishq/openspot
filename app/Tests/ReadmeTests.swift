@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class SpotReadmeTests: XCTestCase {
+final class ReadmeTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
@@ -19,7 +19,7 @@ final class SpotReadmeTests: XCTestCase {
 
         XCTAssertFalse(choices.isEmpty)
         for spot in choices {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: SpotReadme.url(beside: spot.url).path), "\(spot.name) has no readme")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: Readme.url(beside: spot.url).path), "\(spot.name) has no readme")
         }
     }
 
@@ -27,7 +27,7 @@ final class SpotReadmeTests: XCTestCase {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
         let readmes = try ["spots", "store", "examples"].flatMap { place in
             try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
-                .map { $0.appendingPathComponent(SpotReadme.name) }
+                .map { $0.appendingPathComponent(Readme.name) }
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
         }
         XCTAssertFalse(readmes.isEmpty)
@@ -42,24 +42,16 @@ final class SpotReadmeTests: XCTestCase {
         }
     }
 
-    func testALineThatHoldsOnlyAMarkdownImageIsAPictureOrAVideo() {
-        XCTAssertEqual(SpotReadme.media(in: "![The sheet](shot.png)")?.source, "shot.png")
-        XCTAssertEqual(SpotReadme.media(in: "![The sheet](shot.png)")?.caption, "The sheet")
-        XCTAssertEqual(SpotReadme.media(in: "![](demo.mov)")?.caption, "")
-        XCTAssertNil(SpotReadme.media(in: "See ![x](a.png) here"))
-        XCTAssertNil(SpotReadme.media(in: "![x](a.png) and more"))
-    }
-
     func testTheLinesNameEachPictureOrVideoInTheFolderByItsFullPath() throws {
         let readme = folder.appendingPathComponent("timer.spot/readme.md")
         try FileManager.default.createDirectory(at: readme.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "# Timer\n\n![The sheet](shot.png)\n![](/tmp/a.mov)\n![Web](https://example.com/a.jpg)\n".write(to: readme, atomically: true, encoding: .utf8)
         let folder = readme.deletingLastPathComponent().path
 
-        XCTAssertEqual(SpotReadme.lines(at: readme), ["# Timer", "", "![The sheet](\(folder)/shot.png)", "![](/tmp/a.mov)", "![Web](https://example.com/a.jpg)"])
+        XCTAssertEqual(Readme(Readme.read(at: readme), in: readme.deletingLastPathComponent()).lines, ["# Timer", "", "![The sheet](\(folder)/shot.png)", "![](/tmp/a.mov)", "![Web](https://example.com/a.jpg)"])
     }
 
     func testTheReviewShowsAPictureOrVideoByItsCaptionOrItsFileName() {
-        XCTAssertEqual(SpotReadme.shown("# Timer\n![The sheet](shot.png)\n![](demo.mov)\nCounts down."), "# Timer\n[The sheet]\n[demo.mov]\nCounts down.")
+        XCTAssertEqual(Readme.review("# Timer\n![The sheet](shot.png)\n![](demo.mov)\nCounts down."), "# Timer\n[The sheet]\n[demo.mov]\nCounts down.")
     }
 }

@@ -193,7 +193,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.id, "clock")
         XCTAssertEqual(page.from, "From Openspot")
         XCTAssertEqual(page.updated, "Updated 3 Nov 2031")
-        XCTAssertEqual(page.readme, "# Clock\n\nTells the time.\n")
+        XCTAssertEqual(page.readme.text, "# Clock\n\nTells the time.\n")
         XCTAssertEqual(page.button, .install)
         XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
     }
