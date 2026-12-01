@@ -147,7 +147,8 @@ extension StoreView {
             }
         }
         group("About") {
-            StoreReadmeView(blocks: page.shown, name: page.spot.name)
+            StoreReadmeView(blocks: page.shown, readme: page.readme, name: page.spot.name)
+                .id(page.id)
                 .frame(maxWidth: SpotTokens.storeReadWidth, alignment: .leading)
         }
         if page.trust.contains(where: { !$0.isFiles }) {

@@ -3,7 +3,9 @@ import SwiftUI
 
 struct StoreReadmeView: View {
     let blocks: [StoreReadmeBlock]
+    let readme: String
     let name: String
+    @State private var isCopied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.storeBlockGap) {
@@ -67,6 +69,12 @@ struct StoreReadmeView: View {
                     }
                 case .rule:
                     Divider()
+                }
+            }
+            if !blocks.isEmpty {
+                Button(isCopied ? "✓ Copied" : "Copy") {
+                    try? SpotClipboard().copy(text: readme)
+                    isCopied = true
                 }
             }
         }
