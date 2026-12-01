@@ -8,7 +8,7 @@ public struct SpotCatalog: Sendable {
         public let size: SpotSize
         public let hasSample: Bool
         public let store: StoreSource?
-        public let version: SpotVersion?
+        public let revision: SpotRevision?
         public let copy: SpotUpdate.State?
         let isCore: Bool
 
@@ -52,13 +52,13 @@ public struct SpotCatalog: Sendable {
         let mine = own.files.compactMap { file in
             file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
                 let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { SpotUpdate.state(of: $0, in: folder.url, lock: lock) } }
-                return item(spot, id: file.id, isAdded: true, version: copy?.version, copy: copy?.state)
+                return item(spot, id: file.id, isAdded: true, revision: copy?.revision, copy: copy?.state)
             }
         }
         let stored = stores.flatMap { store in
             store.spots().filter { !ownIDs.contains($0.id) }.compactMap { file in
                 file.spots.first.map { spot in
-                    item(spot, id: file.id, isAdded: false, store: store, version: lock == nil ? nil : try? SpotVersion(of: spot.url.deletingLastPathComponent()))
+                    item(spot, id: file.id, isAdded: false, store: store, revision: lock == nil ? nil : try? SpotRevision(of: spot.url.deletingLastPathComponent()))
                 }
             }
         }
@@ -71,12 +71,12 @@ public struct SpotCatalog: Sendable {
     }
 
     private func item(
-        _ spot: Spot, id: String, isAdded: Bool, isCore: Bool = false, store: StoreSource? = nil, version: SpotVersion? = nil,
+        _ spot: Spot, id: String, isAdded: Bool, isCore: Bool = false, store: StoreSource? = nil, revision: SpotRevision? = nil,
         copy: SpotUpdate.State? = nil
     ) -> Item {
         Item(
             id: id, spot: spot, isAdded: isAdded, size: arrangement.size(of: id) ?? spot.size,
-            hasSample: SpotSample.exists(for: spot, runsScript: store == nil), store: store, version: version, copy: copy, isCore: isCore
+            hasSample: SpotSample.exists(for: spot, runsScript: store == nil), store: store, revision: revision, copy: copy, isCore: isCore
         )
     }
 
@@ -94,7 +94,7 @@ public struct SpotCatalog: Sendable {
         let expecting = try found.source.readPackage()
         return SpotInstall(
             id: id, name: found.name, source: found.folder, origin: found.source.origin(of: found.folder), expecting: expecting,
-            reviewed: expecting == nil ? try SpotVersion.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config, trash: places.trash
+            reviewed: expecting == nil ? try SpotRevision.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config, trash: places.trash
         )
     }
 
@@ -128,7 +128,7 @@ public struct SpotCatalog: Sendable {
             path = item.package?.path
             store = item.store?.url.path
             readme = SpotReadme.lines(at: SpotReadme.url(beside: item.spot.url))
-            updated = item.version?.day(now: now)
+            updated = item.revision?.day(now: now)
             copy = item.copy == .current ? nil : item.copy?.rawValue
         }
     }

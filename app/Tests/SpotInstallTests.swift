@@ -60,7 +60,7 @@ final class SpotInstallTests: XCTestCase {
 
         let entry = try XCTUnwrap(try places.lock.entries().first)
         XCTAssertEqual(entry.source, source.appendingPathComponent("clock.spot").path)
-        XCTAssertEqual(entry.version, try SpotVersion(of: source.appendingPathComponent("clock.spot")).text)
+        XCTAssertEqual(entry.revision, try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
     }
 
     func testInstallMakesTheSpotSearchableAndLeavesItOffTheGrid() async throws {

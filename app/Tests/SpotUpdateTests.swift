@@ -65,7 +65,7 @@ final class SpotUpdateTests: XCTestCase {
     }
 
     private func version(_ id: String) throws -> String? {
-        try places.lock.entries().first { $0.paths == ["\(id).spot"] }?.version
+        try places.lock.entries().first { $0.paths == ["\(id).spot"] }?.revision
     }
 
     func testStoreListTakesTheNewerVersionOfAnUntouchedCopy() async throws {
@@ -75,7 +75,7 @@ final class SpotUpdateTests: XCTestCase {
         let row = try await listed("clock")
 
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try version("clock"), try SpotVersion(of: source.appendingPathComponent("clock.spot")).text)
+        XCTAssertEqual(try version("clock"), try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
         XCTAssertNil(row?.value("copy"))
         XCTAssertEqual(row?.value("updated"), "25 Nov 2031")
     }
@@ -167,7 +167,7 @@ final class SpotUpdateTests: XCTestCase {
 
         XCTAssertEqual(answer.output, "Reverted Clock to its version of 25 Nov 2031. Your edited copy is in the Trash.\n")
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try version("clock"), try SpotVersion(of: source.appendingPathComponent("clock.spot")).text)
+        XCTAssertEqual(try version("clock"), try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
         XCTAssertTrue(FileManager.default.fileExists(atPath: data.path))
         let trashed = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: trash.path).first)
         XCTAssertEqual(try String(contentsOf: trash.appendingPathComponent(trashed).appendingPathComponent("clock.sh"), encoding: .utf8), "#!/bin/sh\necho mine\n")

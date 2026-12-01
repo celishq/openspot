@@ -83,8 +83,8 @@ public enum SpotSource: Equatable, Sendable {
         return false
     }
 
-    func version() throws -> SpotVersion? {
-        try find().map { try SpotVersion(of: $0) }
+    func revision() throws -> SpotRevision? {
+        try find().map { try SpotRevision(of: $0) }
     }
 
     func add(

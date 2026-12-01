@@ -15,7 +15,7 @@ extension StorePlace {
             let from = own.origin == .core ? "From Openspot" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
             let text = Self.readme(beside: own.spot)
             return StorePage(
-                id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
+                id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
                 preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), author: Self.author(beside: own.spot, in: places), isFile: false
             )
@@ -30,7 +30,7 @@ extension StorePlace {
             )
             let text = Self.readme(beside: spot)
             return StorePage(
-                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
+                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
                 files: Self.files(review?.lines, beside: spot), author: Self.author(beside: spot, in: places), isFile: source.isFile

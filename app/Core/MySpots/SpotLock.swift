@@ -11,7 +11,7 @@ public struct SpotLock: Equatable, Sendable {
         public var spot: String?
         public var account: String?
         public var release: String?
-        public var version: String?
+        public var revision: String?
 
         public var name: String {
             SpotID(path: paths.first ?? source).name
@@ -27,7 +27,7 @@ public struct SpotLock: Equatable, Sendable {
             }
         }
 
-        public init(source: String, commit: String?, paths: [String], hash: String?, uses: [SpotUse], canDo: [String] = [], spot: String? = nil, account: String? = nil, release: String? = nil, version: String? = nil) {
+        public init(source: String, commit: String?, paths: [String], hash: String?, uses: [SpotUse], canDo: [String] = [], spot: String? = nil, account: String? = nil, release: String? = nil, revision: String? = nil) {
             self.source = source
             self.commit = commit
             self.paths = paths
@@ -37,7 +37,37 @@ public struct SpotLock: Equatable, Sendable {
             self.spot = spot
             self.account = account
             self.release = release
-            self.version = version
+            self.revision = revision
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case source, commit, paths, hash, uses, canDo, spot, account, release, revision, version
+        }
+
+        public init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            try self.init(
+                source: values.decode(String.self, forKey: .source), commit: values.decodeIfPresent(String.self, forKey: .commit),
+                paths: values.decode([String].self, forKey: .paths), hash: values.decodeIfPresent(String.self, forKey: .hash),
+                uses: values.decode([SpotUse].self, forKey: .uses), canDo: values.decodeIfPresent([String].self, forKey: .canDo) ?? [],
+                spot: values.decodeIfPresent(String.self, forKey: .spot), account: values.decodeIfPresent(String.self, forKey: .account),
+                release: values.decodeIfPresent(String.self, forKey: .release),
+                revision: values.decodeIfPresent(String.self, forKey: .revision) ?? values.decodeIfPresent(String.self, forKey: .version)
+            )
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encode(source, forKey: .source)
+            try values.encodeIfPresent(commit, forKey: .commit)
+            try values.encode(paths, forKey: .paths)
+            try values.encodeIfPresent(hash, forKey: .hash)
+            try values.encode(uses, forKey: .uses)
+            try values.encode(canDo, forKey: .canDo)
+            try values.encodeIfPresent(spot, forKey: .spot)
+            try values.encodeIfPresent(account, forKey: .account)
+            try values.encodeIfPresent(release, forKey: .release)
+            try values.encodeIfPresent(revision, forKey: .revision)
         }
 
         var addedLine: String {
@@ -99,7 +129,7 @@ public struct SpotLock: Equatable, Sendable {
             let command = updating ?? "openspot spot add \(source.text) --yes"
             let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work).files != expecting.files { throw Self.changed }
-                if let reviewed, try paths.first.map({ try SpotVersion.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
+                if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work)
                 if old == nil, !isConfirmed {
                     let confirm = asking ?? "Openspot added nothing. Run `openspot spot add \(source.text) --yes` to add it."
@@ -135,7 +165,7 @@ public struct SpotLock: Equatable, Sendable {
             }
             let entry = Entry(
                 source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.verdict?.release.spot,
-                account: facts?.verdict?.account.id, release: facts?.verdict?.release.id, version: try source.version()?.text
+                account: facts?.verdict?.account.id, release: facts?.verdict?.release.id, revision: try source.revision()?.text
             )
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (naming != nil || $0.source != source.text) } + [entry])
             return old == nil ? entry.addedLine : entry.updatedLine
@@ -148,7 +178,7 @@ public struct SpotLock: Equatable, Sendable {
                 throw SpotError.fault("`openspot spot add` did not add \(id), so spots.lock holds no record of it. Add `\(use.rawValue)` to `uses` in its spot.toml.")
             }
             let uses = SpotUse.allCases.filter { entry.uses.contains($0) || $0 == use }
-            try record(Entry(source: entry.source, commit: entry.commit, paths: entry.paths, hash: entry.hash, uses: uses, canDo: entry.canDo, spot: entry.spot, account: entry.account, release: entry.release))
+            try record(Entry(source: entry.source, commit: entry.commit, paths: entry.paths, hash: entry.hash, uses: uses, canDo: entry.canDo, spot: entry.spot, account: entry.account, release: entry.release, revision: entry.revision))
             return "Allowed \(entry.name) to use \(use.rawValue).\n"
         }
     }
@@ -180,7 +210,7 @@ public struct SpotLock: Equatable, Sendable {
                 entries[index] = Entry(
                     source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
                     spot: facts?.verdict?.release.spot, account: facts?.verdict?.account.id, release: facts?.verdict?.release.id,
-                    version: entry.version == nil ? nil : try origin.version()?.text
+                    revision: entry.revision == nil ? nil : try origin.revision()?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 added += entry.addedLine

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SpotVersion: Comparable, Hashable, Sendable {
+public struct SpotRevision: Comparable, Hashable, Sendable {
     static let hashLength = 7
     private static let dateFormat = "yyyy-MM-dd'T'HH:mm'Z'"
     private static let stand = "*"
@@ -42,7 +42,7 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         "\(Self.formatter().string(from: date))-\(hash)"
     }
 
-    public func isNewer(than other: SpotVersion) -> Bool {
+    public func isNewer(than other: SpotRevision) -> Bool {
         hash != other.hash && date >= other.date
     }
 
@@ -56,7 +56,7 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         "Updated \(day(now: now))"
     }
 
-    public static func < (one: SpotVersion, other: SpotVersion) -> Bool {
+    public static func < (one: SpotRevision, other: SpotRevision) -> Bool {
         one.text < other.text
     }
 
