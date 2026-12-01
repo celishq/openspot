@@ -18,6 +18,6 @@ public struct SpotSamples: Equatable, Sendable {
     }
 
     static func read(of spot: Spot, count: Int = .max) -> SpotSamples {
-        SpotSamples(SpotSample.read(of: spot, count: count), spot: spot)
+        SpotSamples(SpotSample.read(in: spot.folder, kinds: spot.kinds, count: count), spot: spot)
     }
 }

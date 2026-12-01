@@ -10,24 +10,23 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
     public let text: String
     public let frame: Frame
 
-    public static func read(of spot: Spot, count: Int = .max) -> [SpotSample] {
-        let kinds = spot.kinds
-        return files(beside: spot.url).prefix(count).compactMap { url in
+    public static func read(in folder: URL, kinds: [BlockKind] = BlockKind.all, count: Int = .max) -> [SpotSample] {
+        files(in: folder).prefix(count).compactMap { url in
             (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: $0, kinds: kinds)) }
         }
     }
 
     public static func named(_ name: String, of spot: Spot) -> SpotSample? {
-        read(of: spot).first { $0.id == name || $0.id == "\(name).\(fileExtension)" }
+        read(in: spot.folder, kinds: spot.kinds).first { $0.id == name || $0.id == "\(name).\(fileExtension)" }
     }
 
     public static func missing(_ name: String, of spot: Spot) -> String {
-        let names = files(beside: spot.url).map { $0.deletingPathExtension().lastPathComponent }
+        let names = files(in: spot.folder).map { $0.deletingPathExtension().lastPathComponent }
         return names.isEmpty ? "\(spot.name) has no samples. Save a frame in samples/, such as samples/1-full.frame." : "\(spot.name) has no sample \(name). Name one of \(names.joined(separator: ", "))."
     }
 
-    public static func exists(for spot: Spot) -> Bool {
-        !files(beside: spot.url).isEmpty
+    public static func exists(in folder: URL) -> Bool {
+        !files(in: folder).isEmpty
     }
 
     static func ordered(_ names: [String]) -> [String] {
@@ -40,9 +39,9 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
         return words.prefix(1).uppercased() + words.dropFirst()
     }
 
-    static func files(beside file: URL) -> [URL] {
-        let folder = file.deletingLastPathComponent().appendingPathComponent(folderName, isDirectory: true)
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return ordered(names).map { folder.appendingPathComponent($0) }
+    static func files(in folder: URL) -> [URL] {
+        let samples = folder.appendingPathComponent(folderName, isDirectory: true)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: samples.path)) ?? []
+        return ordered(names).map { samples.appendingPathComponent($0) }
     }
 }

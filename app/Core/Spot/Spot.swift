@@ -246,6 +246,10 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
+    public var folder: URL {
+        self.url.deletingLastPathComponent()
+    }
+
     public var headerState: SpotState {
         SpotState(title: self.name, subtitle: self.subtitle, isOnGrid: self.isOnGrid)
     }

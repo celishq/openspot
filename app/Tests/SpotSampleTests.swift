@@ -31,30 +31,30 @@ final class SpotSampleTests: XCTestCase {
         try write("item=a\ntitle=First\n", to: "1-five-minutes-left.frame")
         try write("item=c\ntitle=Note\n", to: "notes.txt")
 
-        let samples = SpotSample.read(of: timer)
+        let samples = SpotSample.read(in: timer.folder)
 
         XCTAssertEqual(samples.map(\.title), ["Five minutes left", "Almost done"])
         XCTAssertEqual(samples.map { $0.frame.items.map(\.title) }, [["First"], ["Second"]])
     }
 
     func testASpotWithNoSamplesFolderHasNoSample() throws {
-        XCTAssertEqual(SpotSample.read(of: try spot()), [])
-        XCTAssertFalse(SpotSample.exists(for: try spot()))
+        XCTAssertEqual(SpotSample.read(in: try spot().folder), [])
+        XCTAssertFalse(SpotSample.exists(in: try spot().folder))
     }
 
     func testANameOfOnlyAnOrderHasNoTitle() throws {
         let timer = try spot()
         try write("item=a\ntitle=First\n", to: "1.frame")
 
-        XCTAssertEqual(SpotSample.read(of: timer).map(\.title), [""])
-        XCTAssertTrue(SpotSample.exists(for: timer))
+        XCTAssertEqual(SpotSample.read(in: timer.folder).map(\.title), [""])
+        XCTAssertTrue(SpotSample.exists(in: timer.folder))
     }
 
     func testAScriptNamedSampleBesideASpotIsNoSampleAndNoSpot() throws {
         let timer = try spot()
         try "#!/bin/sh\nprintf 'item=s\\ntitle=Ran\\n'\n".writeScript(to: timer.url.deletingLastPathComponent().appendingPathComponent("sample.sh"))
 
-        XCTAssertEqual(SpotSample.read(of: try spot()), [])
+        XCTAssertEqual(SpotSample.read(in: try spot().folder), [])
         XCTAssertEqual(try SpotFile(file: timer.url, id: "timer")?.spots.count, 1)
     }
 
@@ -62,7 +62,7 @@ final class SpotSampleTests: XCTestCase {
         let cups = try spot("title = 'Cups'\nviews = ['liquid.swift']", named: "cups")
         try write("frame=\nclass=gap-part\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
 
-        let sample = try XCTUnwrap(SpotSample.read(of: cups).first)
+        let sample = try XCTUnwrap(SpotSample.read(in: cups.folder, kinds: cups.kinds).first)
 
         XCTAssertEqual(sample.frame.tree.node("glass")?.source?.hasSuffix("/cups.spot/liquid.swift"), true)
     }

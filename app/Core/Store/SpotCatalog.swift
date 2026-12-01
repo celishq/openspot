@@ -76,7 +76,7 @@ public struct SpotCatalog: Sendable {
     ) -> Item {
         Item(
             id: id, spot: spot, isAdded: isAdded, size: arrangement.size(of: id) ?? spot.size,
-            hasSample: SpotSample.exists(for: spot), store: store, revision: revision, copy: copy, isCore: isCore
+            hasSample: SpotSample.exists(in: spot.folder), store: store, revision: revision, copy: copy, isCore: isCore
         )
     }
 

@@ -134,8 +134,8 @@ final class SpotTablesTests: XCTestCase {
     func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() throws {
         var count = 0
         for name in Repo.spotFolders {
-            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts {
-                for file in SpotSample.files(beside: spot.url) {
+            for folder in Set(try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts.map(\.folder)) {
+                for file in SpotSample.files(in: folder) {
                     count += 1
                     XCTAssertEqual(unknownKeys(in: try String(contentsOf: file, encoding: .utf8)), [], file.path)
                 }

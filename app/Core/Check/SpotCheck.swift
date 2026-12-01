@@ -97,13 +97,13 @@ public struct SpotCheck: Sendable {
                 findings.append(found(Self.reason(error)))
             }
         }
-        var sampled = Set<String>()
-        for script in scan.scripts where sampled.insert(script.url.deletingLastPathComponent().path).inserted {
-            for name in SpotSample.oldNames where FileManager.default.fileExists(atPath: script.url.deletingLastPathComponent().appendingPathComponent(name).path) {
-                let fault = "the Store shows no \(name). Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
-                findings.append(Finding(spot: script.id, file: script.url.deletingLastPathComponent().appendingPathComponent(name).path, fault: fault))
+        var sampled = Set<URL>()
+        for script in scan.scripts where sampled.insert(script.folder).inserted {
+            for old in SpotSample.oldNames.map(script.folder.appendingPathComponent) where FileManager.default.fileExists(atPath: old.path) {
+                let fault = "the Store shows no \(old.lastPathComponent). Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
+                findings.append(Finding(spot: script.id, file: old.path, fault: fault))
             }
-            for file in SpotSample.files(beside: script.url) {
+            for file in SpotSample.files(in: script.folder) {
                 guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 findings += Self.sampleFaults(of: text, named: file.lastPathComponent, in: script).map { Finding(spot: script.id, file: file.path, fault: $0) }
             }
