@@ -25,7 +25,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot spot run <id> [word] [<name>=<value>...]` | Runs one word of a spot as Openspot does, and prints what it printed.    |
 | `openspot spot log <id>`                            | Prints the last runs of a spot, with their stdin, stdout, stderr and exit code. |
 | `openspot check spots [--json] [folder]`            | Loads and runs each spot of a folder once, and prints a `fault` block for each mistake. |
-| `openspot playground open [file]`                   | Shows a spot in a panel of its own, and runs it again each time you save. |
+| `openspot playground open [<page>]`                 | Opens the Playground, where you change a frame of each block and see what it draws. |
 | `openspot spot actions [id]`                        | Prints each action of a spot and each command of its uses, with their inputs and outputs. |
 | `openspot schema`                                   | Prints the JSON Schema of `spot.toml`.                                   |
 | `openspot types [id]`                               | Writes `openspot.d.ts` beside a `.js` spot, or `Openspot.swift` beside a `.swift` spot. |

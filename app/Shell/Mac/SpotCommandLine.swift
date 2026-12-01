@@ -49,6 +49,8 @@ enum SpotCommandLine {
             SpotStorePicture.run(path: path, place: place, spot: spot, review: review, isTrying: isTrying, add: add, link: link, isLight: isLight)
         case RenderCall.settings(let at, let path, let isLight) as RenderCall:
             SettingsPicture.run(path: path, at: at, isLight: isLight)
+        case RenderCall.playground(let at, let path, let isLight) as RenderCall:
+            PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
             SpotTranslation.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
