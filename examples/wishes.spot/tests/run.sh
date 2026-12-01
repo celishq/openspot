@@ -143,13 +143,12 @@ if [ -f "$shell" ]; then
   books=$(printf 'Books' | od -An -tx1 | tr -d ' \n')
   call edit "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design [2nd] book\ninput.price=20\ninput.notes=hardcover\ninput.type=t%s' "$id" "$books")" >/dev/null
   book 'a saved edit' "$data/Wishes.md" '- [Design \[2nd\] book](https://shop.example/b) — 20 USD — hardcover' '## Plants'
-  frame 'the acts of the type list' edit "input.item=$id" 'button=addtype' 'parent=type' 'title=Add type…' \
-    'button=deltype' 'shortcut=cmd+backspace' 'hides=deltype'
+  frame 'the edits of the type list' edit "input.item=$id" 'choice=type' 'add=Add type…' 'remove=true'
   plants=$(printf 'Plants' | od -An -tx1 | tr -d ' \n')
-  frame 'a deleted type' deltype "$(printf 'input.item=%s\ninput.option=t%s\ninput.type=t%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id" "$plants" "$plants")" \
+  frame 'a deleted type' type.remove "$(printf 'input.item=%s\ninput.value=t%s\ninput.type=t%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id" "$plants" "$plants")" \
     'title=Edit wish' 'value=t4f74686572' 'value=Design'
   grep -qxF '## Plants' "$data/Wishes.md" && { printf 'wishes.sh deltype left the type\n'; failed=1; }
-  frame 'the form of a new type' addtype "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id")" 'title=New type' 'field=newtype'
+  frame 'the form of a new type' type.add "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id")" 'title=New type' 'field=newtype'
   frame 'a wish with the new type' edit "$(printf 'input.item=%s\ninput.newtype=Plants' "$id")" 'title=Edit wish' 'value=Design' "value=t$plants"
   book 'a new type' "$data/Wishes.md" '## Plants'
 

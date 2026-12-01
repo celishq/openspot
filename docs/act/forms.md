@@ -115,10 +115,10 @@ runs `press` with each value and the route as `input.route`, and Esc goes back t
 Return does the act of the part in focus: it moves on from a field, opens the list of a choice, flips a switch and saves
 on Save. `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
 
-A `button` whose `parent` is a `choice` acts in the list of that choice, and runs its id with the values of the form.
-With no `shortcut`, such as Add type…, it's the last row of the list. With a `shortcut`, such as `cmd+backspace` for
-Delete type, it acts at once on the selected option, which it gets as `input.option`. An option with `hides=<button id>`
-is one that button leaves alone. Print the form again to show what changed; the values people typed stay.
+A choice can change its own options. `add=Add type…` on the choice puts that row last in its list, and choosing it
+runs `<choice id>.add`, such as `type.add`. `remove=true` on an option lets `⌘⌫` delete it, which runs
+`<choice id>.remove` at once with the option's id as `value`. Each gets the values of the form. Print a form to answer:
+the form again to show what changed, where the values people typed stay, or a new one, such as New type.
 
 ## While it waits
 

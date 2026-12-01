@@ -5,13 +5,13 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         public let id: String
         public let title: String
         public let icon: Icon?
-        public let hides: Set<String>
+        public let removes: Bool
 
-        public init(id: String, title: String, icon: String? = nil, hides: Set<String> = []) {
+        public init(id: String, title: String, icon: String? = nil, removes: Bool = false) {
             self.id = id
             self.title = title
             self.icon = Icon(text: icon)
-            self.hides = hides
+            self.removes = removes
         }
     }
 
@@ -124,7 +124,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     static func options(of block: TextBlock) -> [Option] {
         block.children.compactMap { child in
-            child.value("option").map { Option(id: $0, title: child.value("title") ?? $0, icon: child.value("icon"), hides: Set(child.values("hides"))) }
+            child.value("option").map { Option(id: $0, title: child.value("title") ?? $0, icon: child.value("icon"), removes: child.flag("remove") == true) }
         }
     }
 

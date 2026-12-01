@@ -79,7 +79,7 @@ private struct SheetContentView: View {
                         focused: form.focus,
                         onFocus: { model.focusFormField($0) },
                         onSave: { model.submitForm() },
-                        onAct: { model.runFormAct($0, of: $1) }
+                        onAdd: { model.addOption(to: $0) }
                     )
                 } else {
                     if top.hasField { Color.clear.frame(height: SpotTokens.listRow) }

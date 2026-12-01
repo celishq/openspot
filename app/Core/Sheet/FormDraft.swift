@@ -2,6 +2,8 @@ import Foundation
 
 public struct FormDraft: Equatable, Sendable {
     public static let save = "\u{1}save"
+    public static let add = "\u{1}add"
+    static let addIcon = "plus"
 
     public let form: ItemForm
     public private(set) var values: [String: String]
@@ -144,13 +146,9 @@ public struct FormDraft: Equatable, Sendable {
         return id
     }
 
-    public func act(named id: String) -> CommandAction? {
-        pickedField?.acts.first { $0.id == id && $0.key == nil }
-    }
-
-    public func offers(_ act: CommandAction) -> Bool {
+    public var removable: Bool {
         guard let field = pickedField, let id = selectedOption else { return false }
-        return (options[field.name] ?? field.options).first { $0.id == id }?.hides.contains(act.id) == false
+        return (options[field.name] ?? field.options).first { $0.id == id }?.removes == true
     }
 
     private func list(of field: ItemForm.Field) -> ItemList {
@@ -158,7 +156,7 @@ public struct FormDraft: Equatable, Sendable {
         let rows = (options[field.name] ?? field.options).map { option in
             SpotItem(title: option.title, run: option.id, picture: option.icon, isOn: picks?.contains(option.id) ?? (option.id == values[field.name]))
         }
-        return ItemList(items: rows + field.acts.filter { $0.key == nil }.map { SpotItem(title: $0.title, run: $0.id) })
+        return ItemList(items: rows + (field.adds.map { [SpotItem(title: $0, run: Self.add, picture: .symbol(Self.addIcon))] } ?? []))
     }
 
     public var focusedField: ItemForm.Field? {

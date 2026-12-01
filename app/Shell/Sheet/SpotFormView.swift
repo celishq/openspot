@@ -10,7 +10,7 @@ struct SpotFormView: View {
     var focused: String?
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
-    var onAct: (String, String) -> Void = { _, _ in }
+    var onAdd: (String) -> Void = { _ in }
     @FocusState private var focus: String?
 
     private var shape: SpotRoundShape {
@@ -142,8 +142,8 @@ struct SpotFormView: View {
                         Button(option.title) { onValue(option.id, field.name) }
                     }
                 }
-                ForEach(field.acts.filter { $0.key == nil }, id: \.id) { act in
-                    Button(act.title) { onAct(act.id, field.name) }
+                if let adds = field.adds {
+                    Button(adds) { onAdd(field.name) }
                 }
             } label: {
                 HStack(spacing: 0) {

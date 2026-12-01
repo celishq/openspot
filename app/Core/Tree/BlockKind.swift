@@ -194,6 +194,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let choice = BlockKind(
         name: "choice",
+        keys: ["add"],
         control: { block in
             switch block.value("type") {
             case "swatches": .swatches(block.values("color"), value: block.value("value"))
@@ -207,13 +208,10 @@ public struct BlockKind: Sendable, Equatable {
         },
         field: { block, name, label in
             let options = SpotPart.options(of: block)
-            let acts = block.children.compactMap { child in
-                child.fields.first.flatMap { $0.key == BlockKind.button.word ? CommandAction(id: $0.value, block: child) : nil }
-            }
             guard block.value("type") == "multiple" else {
-                return ItemForm.Field(name: name, label: label, type: .choice, value: block.value("value") ?? options.first?.id, options: options, acts: acts)
+                return ItemForm.Field(name: name, label: label, type: .choice, value: block.value("value") ?? options.first?.id, options: options, adds: block.value("add"))
             }
-            return ItemForm.Field(name: name, label: label, type: .choice, value: options.first?.id, options: options, picks: Set(block.values("value")), acts: acts)
+            return ItemForm.Field(name: name, label: label, type: .choice, value: options.first?.id, options: options, picks: Set(block.values("value")), adds: block.value("add"))
         }
     )
 
@@ -226,7 +224,7 @@ public struct BlockKind: Sendable, Equatable {
         return ["the list \(block.fields.first?.value ?? "") has hotkeys=\(hotkeys), which takes only true"] + keyFaults(in: block)
     })
 
-    public static let option = BlockKind(name: "option", keys: ["hides"])
+    public static let option = BlockKind(name: "option", keys: ["remove"])
 
     public static let box = BlockKind(name: "box")
 

@@ -223,7 +223,8 @@ extension SpotRun {
         show(need: .change)
     }
 
-    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, inputs: [TextBlock.Field] = []) async throws -> CallAnswer {
+    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, value: String? = nil) async throws -> CallAnswer {
+        let inputs = value.map { [TextBlock.Field(key: Self.valueInput, value: $0)] } ?? []
         let word: String? = if case .word(let name) = action.kind { name } else { nil }
         let call = word == nil ? action.callName : ScriptEntry.command.name
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
@@ -274,7 +275,7 @@ extension SpotRun {
         if runs.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
-    private static let valueInput = "value"
+    static let valueInput = "value"
     static let itemInput = "item"
     static let searchInput = "search"
 

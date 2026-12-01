@@ -250,30 +250,30 @@ extension SpotsModel {
     func takeFormPick(_ id: String? = nil) {
         guard var draft = form?.draft, let field = draft.pickedField else { return }
         if let id { draft.choose(id) }
-        if let id = draft.choices?.selectedItem?.run, let act = draft.act(named: id) {
+        if draft.choices?.selectedItem?.run == FormDraft.add {
             draft.endPicking()
             if draft != form?.draft { form?.draft = draft }
-            return runFormAct(act)
+            return change(field, .add)
         }
         _ = draft.takePick()
         if draft != form?.draft { form?.draft = draft }
     }
 
-    public func runFormAct(_ id: String, of name: String) {
-        guard let act = form?.draft.form.fields.first(where: { $0.name == name })?.acts.first(where: { $0.id == id }) else { return }
+    public func addOption(to name: String) {
+        guard let field = form?.draft.form.fields.first(where: { $0.name == name && $0.adds != nil }) else { return }
         asOnePress {
-            runFormAct(act)
+            change(field, .add)
         }
     }
 
-    func runFormAct(_ act: CommandAction, option: String? = nil) {
+    func change(_ field: ItemForm.Field, _ change: ChoiceChange, value: String? = nil) {
         guard let form else { return }
+        let act = CommandAction(id: change.word(of: field.name), title: field.adds ?? field.label)
         let wait = startWaiting(act.sendWords)
-        let inputs = option.map { [TextBlock.Field(key: Self.optionInput, value: $0)] } ?? []
         Task {
             defer { endWaiting(wait) }
             do {
-                guard case .form(let next)? = try await sheets[form.entry.id]?.submit(act, item: form.item, draft: form.draft, inputs: inputs),
+                guard case .form(let next)? = try await sheets[form.entry.id]?.submit(act, item: form.item, draft: form.draft, value: value),
                       self.form?.id == form.id else { return }
                 let kept = FormDraft(form: next, after: self.form?.draft ?? form.draft)
                 self.form?.draft = kept
@@ -397,7 +397,6 @@ extension SpotsModel {
 
 extension SpotsModel {
     static let waitPause: Duration = .milliseconds(300)
-    static let optionInput = "option"
 
     func startWaiting(_ words: String) -> UUID {
         let id = UUID()

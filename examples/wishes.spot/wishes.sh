@@ -167,15 +167,13 @@ wishform() {
   fi
   printf '\nfield=notes\ntitle=Notes\nplaceholder=Such as size M or a colour\n'
   if [ -n "${10}" ]; then openspot_kv value "${10}"; fi
-  printf '\nchoice=type\ntitle=Type\n'
+  printf '\nchoice=type\ntitle=Type\nadd=Add type…\n'
   openspot_kv value "t$(hex "${6:-Other}")"
   { types; printf '%s\n' "${6:-Other}"; } | awk 'NF && !seen[$0]++' | while IFS= read -r one; do
     printf '\noption=t%s\n' "$(hex "$one")"
     openspot_kv title "$one"
-    builtin | grep -qxF -- "$one" && printf 'hides=deltype\n'
+    builtin | grep -qxF -- "$one" || printf 'remove=true\n'
   done
-  printf '\nbutton=addtype\nparent=type\ntitle=Add type…\n'
-  printf '\nbutton=deltype\nparent=type\ntitle=Delete type\nshortcut=cmd+backspace\n'
   printf '\nfield=picture\ntitle=Picture\nplaceholder=A link to an image\n'
   if [ -n "$7" ]; then openspot_kv value "$7"; fi
 }
@@ -204,10 +202,10 @@ keep() {
 # The title of the form of the wish that input.item names: add, or the id of a wish.
 formtitle() { if [ "$item" = add ]; then echo 'New wish'; else echo 'Edit wish'; fi; }
 
-# Delete type, ⌘⌫ in the Type list: deletes your own type input.option, moves its wishes to Other, and prints the form
+# ⌘⌫ in the Type list: deletes your own type input.value, moves its wishes to Other, and prints the form
 # of the wish again with what it holds.
 deltype() {
-  gone=$(unhex "$(value input.option | sed 's/^t//')")
+  gone=$(unhex "$(value input.value | sed 's/^t//')")
   [ -n "$gone" ] || return 0
   kept=$(own | awk -v g="$gone" '$0 != g')
   list | awk -F'\t' -v OFS='\t' -v g="$gone" '$2 == g { $2 = "Other" } { print }' | save "$kept"
@@ -365,8 +363,8 @@ case "$1" in
     esac
     ;;
   edit) edit "$item" ;;
-  addtype) addtype ;;
-  deltype) deltype ;;
+  type.add) addtype ;;
+  type.remove) deltype ;;
   remove) if [ -n "$item" ]; then list | awk -F'\t' -v id="$item" '$1 != id' | save; fi ;;
   folder) move ;;
 esac

@@ -203,7 +203,11 @@ extension SpotsModel {
             KeyRow("down", command: true, act: jump(1)),
             KeyRow("left", act: turn(-1)),
             KeyRow("right", act: turn(1)),
-        ] + actRows(of: form.draft) + [
+            KeyRow("backspace", command: true, words: form.draft.removable && searchText.isEmpty ? "Remove" : nil) { [self] _ in
+                guard searchText.isEmpty, let draft = self.form?.draft, draft.removable, let field = draft.pickedField, let id = draft.selectedOption else { return nil }
+                change(field, .remove, value: id)
+                return true
+            },
             KeyRow("escape", words: isMultiple || form.draft.pickedField?.picks != nil ? "Done" : form.draft.picking != nil ? "Back" : "Cancel") { [self] _ in
                 if form.draft.choices?.query.isEmpty == false {
                     self.form?.draft.search("")
@@ -215,18 +219,6 @@ extension SpotsModel {
                 return true
             },
         ]
-    }
-
-    private func actRows(of draft: FormDraft) -> [KeyRow] {
-        (draft.pickedField?.acts ?? []).compactMap { act in
-            guard let key = act.key else { return nil }
-            let offers = draft.offers(act) && searchText.isEmpty
-            return KeyRow(key.name, command: key.isCommand, shift: key.isShift, words: offers ? act.title : nil) { [self] _ in
-                guard offers, let option = form?.draft.selectedOption else { return nil }
-                runFormAct(act, option: option)
-                return true
-            }
-        }
     }
 
     private func returnWords(of draft: FormDraft) -> String {

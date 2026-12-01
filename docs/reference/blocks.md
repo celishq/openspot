@@ -77,11 +77,11 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `series`  | Points over time, a bar each.          | `value`, points split by commas, `-` for a gap; `add`, points after the last; `keep`, the most it holds, 60 by default and 600 at most; `max`, `unit`, `display`. |
 | `icon`    | An icon alone.                         | `value`, the icon.                                                   |
 | `picture` | An image that fills its room.          | `icon`, the image.                                                   |
-| `button`  | A verb people press. A press runs the button's id. | `scope`, `item` or `spot` in the ⌘K menu; `shortcut`, such as `cmd+r`; `confirm`, words that ask for a second press; `wait`, what the sheet's foot says while its form waits, such as Reading the page; `parent`, a `choice` whose list it acts in; in a peek, `action`, an `openspot` command, once for each one it runs in order. |
+| `button`  | A verb people press. A press runs the button's id. | `scope`, `item` or `spot` in the ⌘K menu; `shortcut`, such as `cmd+r`; `confirm`, words that ask for a second press; `wait`, what the sheet's foot says while its form waits, such as Reading the page; in a peek, `action`, an `openspot` command, once for each one it runs in order. |
 | `field`   | A text people type.                    | `value`; `type`, `multiline`, `slider`, `search` or `hotkey`; `placeholder`; `required`; `readonly`; `min` and `max` of a slider, 0 and 100 by default; `recording`, while a `hotkey` records. |
 | `switch`  | On or off.                             | `value`, `true` or `false`; `type`, `tick` for a round tick.         |
-| `choice`  | A menu of the `option` blocks after it. With none yet, it spins. | `value`, the chosen id; `type`, `list`, `swatches` or `multiple`; `color`, one colour of `swatches`. |
-| `option`  | One choice of a `choice`.              | `title`, its id by default; `icon`; `hides`, the id of a button of the choice that does not act on it. |
+| `choice`  | A menu of the `option` blocks after it. With none yet, it spins. | `value`, the chosen id; `type`, `list`, `swatches` or `multiple`; `color`, one colour of `swatches`; in a form, `add`, the title of a last row that runs `<id>.add`. |
+| `option`  | One choice of a `choice`.              | `title`, its id by default; `icon`; in a form, `remove`, `true` lets `⌘⌫` run `<choice id>.remove` with its id as `value`. |
 | A view    | A block your SwiftUI file draws, named by the file, such as `week=`. | Any key; see [Draw your own view](../further/views.md). |
 
 A `field`, `switch` or `choice` runs its id with its new value as `value`. A text field sends as people type, and a
