@@ -7,7 +7,7 @@ final class ActionsSpotTests: BuiltInCase {
 
         XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove"])
         XCTAssertEqual(actions.offeredActions.map(\.origins), [[.mine, .core], [], [.mine], [], [], [], [], [], [.mine]])
-        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["⇧⌘C", "⌘⏎", "⌘E", "", "", "", "", "", "⌘⌫"])
+        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "⌘⌫"])
         XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil])
         XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay])
         XCTAssertNil(actions.offeredActions[8].action.confirm)

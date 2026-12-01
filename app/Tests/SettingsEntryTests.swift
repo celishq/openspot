@@ -19,16 +19,45 @@ final class SettingsEntryTests: PanelCase {
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
     }
 
-    func testCommandReturnOnACardOpensSettingsAtItsSpotAndNoSheet() async throws {
+    func testCommandReturnOnACardOpensNoSettings() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         try await open(selecting: "draw")
 
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘⏎ Settings")
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
+        _ = model.handleKey(ActionKey(name: "return", isCommand: true))
+
+        XCTAssertEqual(host.settingsOpens, 0)
+    }
+
+    func testCommandCommaOnACardOpensSettingsAtItsSpot() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try await open(selecting: "draw")
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(host.settingsOpens, 1)
         XCTAssertEqual(book.page, .spotOf("draw"))
-        XCTAssertNil(model.openSheetID)
+    }
+
+    func testTheHintNamesNoSettingsKeyWhenASpotIsBoundToCommandComma() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try script("keys", toml: "title = 'Keys'", "printf 'item=a\\ntitle=Apple\\n'")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
+        try "[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
+        try await open(selecting: "draw")
+
+        XCTAssertEqual(model.hint, "⏎ Open")
+    }
+
+    func testCommandCommaInASheetOpensSettingsAtTheSpotOfTheSheet() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try await open(selecting: "draw")
+        model.pushFirst("draw", moving: false)
+        try await wait("the sheet") { self.model.openSheetID == "draw" }
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
+
+        XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
     func testTheSettingsActionOfACardOpensSettingsAtItsSpot() async throws {
@@ -90,16 +119,6 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(host.settingsOpens, 1)
-    }
-
-    func testCommandCommaOpensSettingsWithNoSetup() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
-        try await open(selecting: "draw")
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-
-        XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(book.page, .general)
     }
 
     func testAPublishWithNoAccountOpensSettingsAtTheAccount() async throws {

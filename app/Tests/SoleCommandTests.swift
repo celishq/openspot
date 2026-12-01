@@ -57,7 +57,7 @@ final class SoleCommandTests: XCTestCase {
 
         model.query = "dictate"
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
-        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         model.run(try entry("dictate"))
 
         try await wait("the command") { host.confirms == ["Ran dictate"] }
@@ -76,7 +76,7 @@ final class SoleCommandTests: XCTestCase {
 
         model.run(try entry("wipe"))
 
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(host.dismissals, 0)
         model.run(try entry("wipe"))
         try await wait("the command") { host.confirms == ["Ran wipe"] }
@@ -93,11 +93,11 @@ final class SoleCommandTests: XCTestCase {
 
         model.run(try entry("wipe"))
 
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(host.dismissals, 0)
         model.run(try entry("wipe"))
         try await wait("the command") { host.confirms == ["Ran wipe"] }
-        XCTAssertEqual(model.hint, "⏎ Wipe   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
     }
 
     func testAGlobalKeyOfACommandWithConfirmShowsItsCardAskingAndReturnRunsIt() async throws {
@@ -110,7 +110,7 @@ final class SoleCommandTests: XCTestCase {
         model.press(key)
 
         XCTAssertEqual(model.selectedEntry?.id, "wipe")
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(host.shows, 1)
         try await wait("the panel") { self.model.isShown }
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
@@ -143,7 +143,7 @@ final class SoleCommandTests: XCTestCase {
 
         XCTAssertEqual(try entry("dictate").spot.soleCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
-        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.rows.map(\.title), ["Dictate", "Open", "Hide from Search"])
@@ -238,7 +238,7 @@ final class SoleCommandTests: XCTestCase {
         model.press(GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w")))))
 
         XCTAssertEqual(host.shows, 1)
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
         try await wait("the panel") { self.model.isShown }
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
         try await wait("the command") { host.confirms == ["Ran wipe"] }

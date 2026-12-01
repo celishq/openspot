@@ -15,7 +15,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testTabSelectsTheFirstChipAndShowsItsPreviewAndTheSpotsThatTakeIt() async throws {
@@ -23,7 +23,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["keep"])
         XCTAssertEqual(model.menu?.selected, 0)
@@ -143,7 +143,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.pressAttachment()
 
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.hintTakes - takes, 1)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
         XCTAssertEqual(host.hintWrites.count, writes)
@@ -324,7 +324,6 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertFalse(model.openSelectedSettings())
         XCTAssertTrue(model.attachments.isOn)
     }
 
@@ -357,7 +356,7 @@ final class AttachmentStateTests: AttachmentCase {
         try await wait("the copy") { self.model.attachments.chips.count == 2 }
 
         XCTAssertEqual(model.menu?.selected, 1)
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
     }
 
     func testEditSpotsShowsTheCardsWhileAChipIsSelected() async throws {

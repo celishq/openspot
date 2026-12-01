@@ -19,6 +19,7 @@ public struct CommandAction: Equatable, Sendable {
         case option(String)
         case take(spot: String, action: String)
         case fix
+        case settings
     }
 
     public static let history = CommandAction(kind: .history, title: "Timeline", key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
@@ -56,6 +57,8 @@ public struct CommandAction: Equatable, Sendable {
     static func take(_ action: ThingAction, by spot: String) -> CommandAction {
         CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
     }
+
+    static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
 
     static func fix(_ title: String) -> CommandAction {
         CommandAction(kind: .fix, title: title, scope: .item, after: .stay)
@@ -122,6 +125,7 @@ public struct CommandAction: Equatable, Sendable {
         case .option(let key): "openspot.option." + key
         case .take(let spot, let action): "openspot.take." + spot + "/" + action
         case .fix: "openspot.fix"
+        case .settings: "openspot.settings"
         }
     }
 

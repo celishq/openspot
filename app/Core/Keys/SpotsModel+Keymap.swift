@@ -64,8 +64,8 @@ extension SpotsModel {
                 turnAttachment(by: key.isShift ? -1 : 1)
                 return true
             },
-            KeyRow("return", command: true) { [self] _ in
-                guard menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.spot else { return nil }
+            KeyRow(",", command: true) { [self] _ in
+                guard let source = attachments.selectedChip?.spot else { return nil }
                 leaveMenu()
                 return openSettings(at: .spotOf(source)) || true
             },
@@ -212,16 +212,16 @@ extension SpotsModel {
     }
 
     var settingsRow: KeyRow {
-        let shows = target.map { openSheetID == nil && $0.item == nil && hasSettings($0.entry) } ?? false
-        return KeyRow("return", command: true, words: shows ? "Settings" : nil) { [self] _ in
-            openSourceSettings() || openSelectedSettings() ? true : nil
+        let shows = spot(openedBy: Self.settingsKey) == nil && target.map { openSheetID == nil && $0.item == nil && hasSettings($0.entry) } ?? false
+        return KeyRow(",", command: true, words: shows ? "Settings" : nil) { [self] key in
+            openSheet(on: key) ? true : nil
         }
     }
+
 
     private var spotRows: [KeyRow] {
         var rows: [KeyRow] = [
             .any { [self] key in handleStepKey(key) },
-            settingsRow,
         ]
         let parts = openParts
         let partKey = KeyRow.any { [self] key in

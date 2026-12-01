@@ -25,7 +25,7 @@ final class ActionOrderTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testTheOrderOfFilesPutsItsActionsFirstAlsoForAMovie() async throws {
@@ -71,7 +71,7 @@ final class ActionOrderTests: AttachmentCase {
         model.hold(.option)
 
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first"])
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first", "Settings"])
         XCTAssertTrue(model.hint.hasPrefix("⌥⏎ Always first"))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         model.hold([])
@@ -97,7 +97,7 @@ final class ActionOrderTests: AttachmentCase {
         model.hold([])
 
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save"])
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save", "Settings"])
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         try await wait("the run of keep") { self.log("keep-drops").count == 2 }
         XCTAssertNil(model.config.actionOrder.lists[.link])
@@ -293,7 +293,7 @@ final class ActionOrderTests: AttachmentCase {
 
         XCTAssertEqual(shown, [])
         XCTAssertEqual(model.menu?.miss, "No action matches “zzz”")
-        XCTAssertEqual(model.menu?.lines, lines - 1)
+        XCTAssertEqual(model.menu?.lines, lines - 2)
         model.searchMenu("")
         XCTAssertNil(model.menu?.miss)
     }

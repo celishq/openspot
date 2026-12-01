@@ -169,6 +169,12 @@ esac
   `app=`, the bundle ID of the app whose icon the chip shows, and `icon=`, which takes what `icon` in `spot.toml`
   takes. With none of these, it takes them on stdin, as `openspot browser tab` prints them, and adds nothing when stdin
   holds no value.
+- Each call adds a chip of its own, and several `file=` in one call make one chip of all the files. A chip's id comes
+  from its value, so a value added again in the same open stays one chip. `--id <id>`, before the value, names the chip,
+  and a later call with the same id replaces it.
+- A chip lasts until the panel closes. `--for <time>`, such as `--for 90` or `--for 2m`, keeps it that long instead, also
+  across opens of the panel, and it leaves when its time ends, even while the panel shows. Files gives each new file the
+  time it has left of its 2 minutes.
 - After the value, on stdin, more blocks draw its details under the field in place of its title, where a class with
   the [`details:`](../reference/classes.md#variants) prefix applies. They take `text`, `number`, `series`, `picture` and `icon` blocks and a
   first block of the frame's own keys, such as `class`, in the room of two lines. A block of any other kind fails with
