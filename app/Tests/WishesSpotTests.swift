@@ -140,6 +140,17 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
     }
 
+    func testSaveReadsNoPageEvenWhenTheLinkChanged() throws {
+        let link = "https://shop.example/p/8"
+        let context = try context(files: ["Wishes.md": book], pages: [link: "title=Lamp\nprice=40\ncurrency=EUR\nread=true\n"])
+
+        try call(context, "press", ["item": "add", "link": link])
+        try call(context, "press", ["item": "add", "link": link + "/blue", "name": "Lamp", "price": "40 EUR", "type": hex("Home")])
+
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('page read')).length"), "1")
+        XCTAssertTrue(value(context, "files['Wishes.md']").contains("[Lamp](https://shop.example/p/8/blue) — 40 EUR"), value(context, "files['Wishes.md']"))
+    }
+
     func testALinkWhosePageFailedBeforeIsReadAgain() throws {
         let link = "https://shop.example/p/7"
         let context = try context(pages: [link: "title=Star ornament\nprice=18.02\ncurrency=EUR\nread=true\n"])
