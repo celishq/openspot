@@ -98,6 +98,229 @@ footer.
 A button with `scope=spot` and `shortcut=cmd+n` makes a new item. While the search is empty, it is also the first row
 of the sheet's list, selected, so Return runs it.
 
+## A frame of each kind
+
+The Playground opens each of these frames, so you can change it and see what it draws.
+
+### `item`
+
+```ini
+frame=
+
+item=4120
+title=:3000
+detail=node
+icon=network
+
+item=5432
+title=:5432
+detail=postgres
+icon=cylinder
+```
+
+### `items`
+
+```ini
+frame=
+class=gap-part
+
+text=heading
+title=Ports
+
+items=list
+class=grow
+hotkeys=true
+
+item=4120
+parent=list
+title=:3000
+detail=node
+
+item=5432
+parent=list
+title=:5432
+detail=postgres
+```
+
+### `box`
+
+```ini
+frame=
+class=gap-part
+
+box=row
+class=flex-row gap-part
+
+text=left
+parent=row
+class=grow
+title=Left
+
+text=right
+parent=row
+class=grow
+title=Right
+```
+
+### `peek`
+
+```ini
+frame=
+
+item=note
+title=Groceries
+detail=4 things
+
+peek=preview
+parent=note
+
+text=body
+parent=preview
+title=Milk, bread, eggs and tea
+```
+
+### `text`
+
+```ini
+frame=
+class=gap-part
+
+text=song
+title=Night drive
+detail=2:14 / 3:40
+color=#ff9500
+```
+
+### `number`
+
+```ini
+frame=
+class=gap-part
+
+number=battery
+title=Battery
+value=68
+max=100
+unit=%
+type=ring
+```
+
+### `series`
+
+```ini
+frame=
+class=gap-part
+
+series=load
+title=Load
+value=3,5,4,8,6,-,7,9
+unit=%
+```
+
+### `icon`
+
+```ini
+frame=
+class=gap-part items-center
+
+icon=weather
+class=h-20
+value=cloud.sun.fill
+```
+
+### `picture`
+
+```ini
+frame=
+class=gap-part
+
+picture=art
+class=h-56
+icon=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
+```
+
+### `button`
+
+```ini
+frame=
+class=flex-row gap-part
+
+button=refresh
+class=grow
+title=Refresh
+icon=arrow.clockwise
+shortcut=cmd+r
+
+button=clear
+class=grow
+title=Clear
+confirm=Clear all?
+```
+
+### `field`
+
+```ini
+frame=
+class=gap-part
+
+field=name
+title=Name
+placeholder=Type a name
+
+field=volume
+title=Volume
+type=slider
+value=40
+```
+
+### `switch`
+
+```ini
+frame=
+class=gap-part
+
+switch=awake
+title=Keep awake
+value=true
+```
+
+### `choice`
+
+```ini
+frame=
+class=gap-part
+
+choice=quality
+title=Quality
+value=high
+
+option=high
+title=High quality
+
+option=low
+title=Low quality
+```
+
+### `option`
+
+```ini
+frame=
+class=gap-part
+
+choice=folder
+class=h-32
+type=list
+value=documents
+
+option=documents
+title=Documents
+icon=doc
+
+option=downloads
+title=Downloads
+icon=arrow.down.circle
+```
+
 ## Keys of every block
 
 | Key      | Is                                                                    |
