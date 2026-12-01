@@ -31,7 +31,7 @@ enum SpotStorePicture {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
             } else {
-                if let shot, store.page?.shots.contains(shot) != true {
+                if let shot, store.page?.samples.shots.contains(shot) != true {
                     fail("\(spot ?? "") has no sample that draws as \(shot.name). Add a frame to its samples folder.")
                 }
                 draw(StoreView(store: store, model: model, shot: shot), to: path, isLight: isLight)

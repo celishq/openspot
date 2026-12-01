@@ -7,11 +7,11 @@ struct StoreShots: View {
     @Binding var shot: StoreShot?
 
     var body: some View {
-        let shown = shot ?? page.mainShot
+        let shown = shot ?? page.samples.mainShot
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
-            if page.shots.count > 1, let shown {
+            if page.samples.shots.count > 1, let shown {
                 Picker("Size", selection: Binding(get: { shown }, set: { shot = $0 })) {
-                    ForEach(page.shots, id: \.self) { Text($0.label).tag($0) }
+                    ForEach(page.samples.shots, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -19,7 +19,7 @@ struct StoreShots: View {
             }
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-                    ForEach(page.samples) { sample in
+                    ForEach(page.samples.all) { sample in
                         StorePreviewUnit(label: sample.title) { picture(of: sample, as: shown) }
                     }
                 }

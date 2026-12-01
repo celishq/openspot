@@ -214,13 +214,13 @@ final class StoreTests: XCTestCase {
         store.choose(.source(.builtIn(examples)))
 
         let clock = try XCTUnwrap(store.cards.first { $0.id == "clock" })
-        XCTAssertEqual(clock.preview.size, .wide)
-        XCTAssertTrue(clock.preview.face.draws(on: .wide))
+        XCTAssertEqual(clock.samples.size, .wide)
+        XCTAssertTrue(clock.samples.face.draws(on: .wide))
         let paste = try XCTUnwrap(store.cards.first { $0.id == "paste" })
-        XCTAssertEqual(paste.preview.size, .strip)
-        XCTAssertFalse(paste.preview.drawsCard)
-        XCTAssertTrue(clock.preview.drawsCard)
-        XCTAssertFalse(paste.preview.face.draws(on: .strip))
+        XCTAssertEqual(paste.samples.size, .strip)
+        XCTAssertFalse(paste.samples.drawsCard)
+        XCTAssertTrue(clock.samples.drawsCard)
+        XCTAssertFalse(paste.samples.face.draws(on: .strip))
     }
 
     func testInlineCodeOfAReadmeNeverBreaksAcrossLines() async throws {
@@ -302,7 +302,7 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste")
-        XCTAssertEqual(store.page?.preview.size, .wide)
+        XCTAssertEqual(store.page?.samples.size, .wide)
 
         await store.installPage()
 
@@ -416,9 +416,9 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        XCTAssertEqual(sampled.samples.map(\.title), ["Evening", "Late"])
-        XCTAssertEqual(sampled.preview.face, sampled.samples.first?.frame.face)
-        XCTAssertEqual(plain.samples, [])
+        XCTAssertEqual(sampled.samples.all.map(\.title), ["Evening", "Late"])
+        XCTAssertEqual(sampled.samples.face, sampled.samples.all.first?.frame.face)
+        XCTAssertEqual(plain.samples.all, [])
     }
 
     func testThePageOffersEachCardSizeThatASampleDrawsAndThenTheSheet() async throws {
@@ -432,10 +432,10 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        let drawn = SpotSize.all.filter { size in page.samples.contains { $0.frame.face.draws(on: size) } }
-        XCTAssertEqual(page.shots, drawn.map(StoreShot.card) + [.sheet])
-        XCTAssertEqual(page.mainShot, .card(page.preview.size))
-        XCTAssertEqual(plain.shots, [])
+        let drawn = SpotSize.all.filter { size in page.samples.all.contains { $0.frame.face.draws(on: size) } }
+        XCTAssertEqual(page.samples.shots, drawn.map(StoreShot.card) + [.sheet])
+        XCTAssertEqual(page.samples.mainShot, .card(page.samples.size))
+        XCTAssertEqual(plain.samples.shots, [])
     }
 
     private func sample(_ text: String, to path: String) throws {

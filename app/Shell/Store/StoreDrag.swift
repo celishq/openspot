@@ -21,7 +21,7 @@ final class StoreDrag {
 
     func move(_ card: StoreCard, to point: CGPoint, grab: CGPoint) {
         if carry?.id != card.id {
-            carry = StoreCarry(id: card.id, size: card.preview.size, point: point, grab: grab)
+            carry = StoreCarry(id: card.id, size: card.samples.size, point: point, grab: grab)
         } else {
             carry?.move(to: point)
         }

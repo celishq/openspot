@@ -15,13 +15,10 @@ extension StorePlace {
             let from = own.origin == .core ? "" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
             let text = Self.readme(beside: own.spot)
             let proof = Self.signed(beside: own.spot, in: places, now: now)
-            let samples = SpotSample.read(of: own.spot)
-            let preview = StorePreview(face: samples.first?.frame.face ?? .empty, spot: own.spot)
-            let shots = StoreShot.all(of: samples)
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
-                trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: samples,
-                shots: shots, mainShot: StoreShot.main(of: shots, size: preview.size), preview: preview, files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
+                trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: SpotSamples.read(of: own.spot),
+                files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -34,13 +31,10 @@ extension StorePlace {
             )
             let text = Self.readme(beside: spot)
             let proof = Self.signed(beside: spot, in: places, now: now)
-            let samples = SpotSample.read(of: spot)
-            let preview = StorePreview(face: samples.first?.frame.face ?? .empty, spot: spot)
-            let shots = StoreShot.all(of: samples)
             return StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
-                samples: samples, shots: shots, mainShot: StoreShot.main(of: shots, size: preview.size), preview: preview,
+                samples: SpotSamples.read(of: spot),
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile
             )
         }

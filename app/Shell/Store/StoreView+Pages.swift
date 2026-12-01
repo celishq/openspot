@@ -98,8 +98,8 @@ extension StoreView {
         }
         Section {} header: {
             Group {
-                if page.samples.isEmpty {
-                    StoreSizes(spot: page.spot, face: page.preview.face, sizes: [page.preview.size], width: SpotTokens.storeRowWidth)
+                if page.samples.all.isEmpty {
+                    StoreSizes(spot: page.spot, face: page.samples.face, sizes: [page.samples.size], width: SpotTokens.storeRowWidth)
                         .offset(x: -SpotTokens.pageTileBleed)
                 } else {
                     StoreShots(model: model, page: page, shot: $shot)
