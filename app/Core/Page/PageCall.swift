@@ -27,8 +27,9 @@ enum PageCall: NounCall {
         guard case .read(let url, let tab) = self else { return nil }
         if tab {
             let config = context.places.config
-            return ReadSources.work(in: context) { sources, asks in
-                try await sources.page(of: url, in: config.read().browsers, asks: asks).map { [$0] } ?? []
+            return ReadSources.text(in: context) { sources, asks in
+                let html = try await sources.tab(showing: url, html: true, in: config.read().browsers, asks: asks)
+                return html.isEmpty ? "" : PageRead(html: html, url: url).block.text
             }
         }
         let fetch = context.places.fetch

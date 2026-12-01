@@ -61,23 +61,4 @@ final class PageCallTests: XCTestCase {
 
         XCTAssertEqual(got, ["title": "Seneka moralni lysty", "read": "false"])
     }
-
-    func testWithTabItReadsThePageFromAnOpenTabOfTheSameLink() async throws {
-        let folder = try temporaryFolder()
-        let reads = FakeReads()
-        reads.set(installed: ["com.apple.Safari"], answers: [
-            "URL of tabs of windows": ["https://www.shop.example/p/5?ref=x", "Oak desk", "1", "2", "true"],
-            "source of tab 2 of window 1": [#"<title>Oak desk</title><meta property="product:price:amount" content="250"><meta property="product:price:currency" content="USD">"#],
-        ])
-        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, defaults: .standard, defaultConfig: nil)
-
-        let answer = try await XCTUnwrap(CommandAPI(mac: Mac(reads: reads), places: places).work(for: .test(["page", "read", "https://shop.example/p/5", "--tab"]), input: { "" }))()
-
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        let got = TextBlock.blocks(in: answer.output).first
-        XCTAssertEqual(got?.value("title"), "Oak desk")
-        XCTAssertEqual(got?.value("price"), "250")
-        XCTAssertEqual(got?.value("currency"), "USD")
-        XCTAssertEqual(got?.value("app"), "com.apple.Safari")
-    }
 }
