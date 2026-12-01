@@ -255,6 +255,7 @@ extension SpotTokens {
     public static let settingsAccountPadding: CGFloat = 8
     public static let settingsAccountInset: CGFloat = 10
     public static let settingsFormWidth: CGFloat = 640
+    public static let pageMargin: CGFloat = 24
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
     public static let settingsRowTile: CGFloat = 22

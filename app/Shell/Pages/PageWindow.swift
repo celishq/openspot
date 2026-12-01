@@ -21,17 +21,18 @@ struct PageWindow<Sidebar: View, Content: View>: View {
                 .navigationSplitViewColumnWidth(min: SpotTokens.settingsSidebarMin, ideal: SpotTokens.settingsSidebarIdeal, max: SpotTokens.settingsSidebarMax)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
-            ScrollViewReader { proxy in
-                Form {
-                    content()
+            GeometryReader { space in
+                ScrollViewReader { proxy in
+                    Form {
+                        content()
+                    }
+                    .formStyle(.grouped)
+                    .contentMargins(.horizontal, max(SpotTokens.pageMargin, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+                    .scrollPosition($position)
+                    .id(shown)
+                    .onAppear { show(target, in: proxy) }
+                    .onChange(of: target) { show(target, in: proxy) }
                 }
-                .formStyle(.grouped)
-                .scrollPosition($position)
-                .frame(maxWidth: SpotTokens.settingsFormWidth)
-                .frame(maxWidth: .infinity)
-                .id(shown)
-                .onAppear { show(target, in: proxy) }
-                .onChange(of: target) { show(target, in: proxy) }
             }
             .onChange(of: shown) {
                 scroll.reset()
