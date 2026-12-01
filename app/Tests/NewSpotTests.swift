@@ -177,7 +177,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(seen.contains("state = \"draft\""), seen)
     }
 
-    func testADoneBuildTakesTheDraftOffItsSpotAndPushesItToTheTopOfTheGrid() async throws {
+    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfTheGridAndAQuickBuildShowsNoToast() async throws {
         try fake("claude", """
         printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
         chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
@@ -199,7 +199,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertFalse(toml.contains("state"), toml)
         let calls = try saved("calls")
         XCTAssertTrue(calls.contains("grid top log-run-distance"), calls)
-        XCTAssertTrue(calls.contains("toast --id build-"), calls)
+        XCTAssertFalse(calls.contains("toast --id build-"), calls)
         XCTAssertTrue(calls.contains("toast --remove build-"), calls)
     }
 
@@ -233,23 +233,56 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(cyrillic.contains("Build the spot in the folder \(spots.path)/spot.spot."), cyrillic)
     }
 
-    func testABuildInOpenspotTellsTheAgentHowToReportEachStep() async throws {
-        try fake("claude", "cat > '\(root.path)/asked'")
+    private func stepOfAnAgent(_ name: String, printing line: String, until words: String) async throws -> (step: String, asked: String) {
+        try fake(name, """
+        cat > '\(root.path)/asked'
+        printf '%s\\n' '\(line)'
+        tries=0
+        until grep -rqs '\(words)' "$OPENSPOT_DATA/builds"; do
+          [ $tries -lt 300 ] || exit 1
+          sleep 0.1
+          tries=$((tries + 1))
+        done
+        """)
         try forgetWays()
-
-        var failure = ""
-        do { _ = try await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) } catch { failure = "\(error)" }
-
-        let asked = try XCTUnwrap(try? saved("asked"), failure)
-        XCTAssertTrue(asked.contains("spot run openspot/new step build=b"), asked)
+        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=\(name)\nsetting.place=openspot\n", timeout: 60)
+        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
+        let step = try XCTUnwrap(paths.first { $0.contains("/builds/b") && $0.hasSuffix("/step") })
+        return (try saved(step), try saved("asked"))
     }
 
-    func testAStepThatTheAgentReportsBecomesTheStepOfItsBuild() async throws {
-        _ = try await newSpot().answer("step", input: "input.build=b1\ninput.words=Writing view.html\n", timeout: 60)
+    func testTheStepOfAClaudeBuildIsTheLastActionInItsStreamAndThePromptAsksForNoReport() async throws {
+        let line = #"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"/s/log.spot/view.html","content":"x"}}]}}"#
+
+        let seen = try await stepOfAnAgent("claude", printing: line, until: "Writing view.html")
+
+        XCTAssertEqual(seen.step, "Writing view.html")
+        XCTAssertFalse(seen.asked.contains("openspot/new step"), seen.asked)
+    }
+
+    func testTheStepOfACodexBuildNamesTheOpenspotCommandItRuns() async throws {
+        let line = #"{"type":"item.started","item":{"type":"command_execution","command":"bash -lc \"/x/openspot\" check spots ."}}"#
+
+        let seen = try await stepOfAnAgent("codex", printing: line, until: "Checking the spot")
+
+        XCTAssertEqual(seen.step, "Checking the spot")
+    }
+
+    func testAFailedClaudeBuildShowsTheErrorOfItsStream() async throws {
+        try fake("claude", #"echo '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Credit balance is too low"}'; exit 1"#)
+        try forgetWays()
+
+        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
 
         let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let step = try XCTUnwrap(paths.first { $0.hasSuffix("builds/b1/step") })
-        XCTAssertEqual(try saved(step), "Writing view.html")
+        let said = try XCTUnwrap(paths.first { $0.hasSuffix("/said") })
+        XCTAssertEqual(try saved(said), "Credit balance is too low")
+    }
+
+    func testTheStepCallIsGone() async throws {
+        let answer = try? await newSpot().answer("step", input: "input.build=b1\ninput.words=Writing view.html\n", timeout: 60)
+
+        XCTAssertNil(answer)
     }
 
     func testAFailedAgentShowsItsLastLine() async throws {
@@ -271,7 +304,7 @@ final class NewSpotTests: BuiltInCase {
         _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=codex\nsetting.place=openspot\n", timeout: 60)
 
         let args = try saved("args")
-        XCTAssertTrue(args.hasPrefix("exec --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true"), args)
+        XCTAssertTrue(args.hasPrefix("exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true"), args)
         XCTAssertTrue(try saved("asked").contains("<request>\nLog my run distance\n</request>"))
     }
 

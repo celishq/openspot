@@ -6,9 +6,66 @@ draft_words() {
   printf 'Build the spot in the folder %s. Its spot.toml says state = "draft", so the spot shows nowhere while you build it: keep that line, and New spot takes it off when you are done.' "$1"
 }
 
-# Prints the words of the prompt that ask the agent to report each step of the build $1 with the command $2.
-step_words() {
-  printf 'Before each step, such as reading the guide, writing a file, checking or rendering the spot, run %s spot run openspot/new step build=%s words="<the step in a few words, such as Writing view.html>" < /dev/null, so that Openspot shows how far you are.' "$2" "$1"
+# Turns each line of the stream of Claude Code or Codex into the step it shows: what the agent does now, or the words it
+# says. A line that is not JSON goes as it is, as {"said": ...}.
+steps_jq='
+def base: tostring | split("/") | last;
+def run: (if type == "array" then join(" ") else tostring end) as $c |
+  if ($c | test("openspot[\"]? +guide")) then "Reading the guide"
+  elif ($c | test("openspot[\"]? +check")) then "Checking the spot"
+  elif ($c | test("openspot[\"]? +render")) then "Rendering the spot"
+  elif ($c | test("openspot[\"]? +prompt")) then "Reading the spot"
+  elif ($c | test("(^|[^A-Za-z0-9_-])swiftc? ")) then "Compiling the view"
+  else "Running " + ($c | sub("^(/bin/)?(ba|z)?sh +-l?c +"; "") | sub("^[\"\u0027]+"; "") | split(" ")[0] | base | sub("[\"\u0027]+$"; "")) end;
+def said: tostring | split("\n") | map(select(test("\\S"))) | first // empty | .[0:80];
+(fromjson? // {said: .}) |
+if .said then empty
+elif .type == "assistant" then .message.content[]? |
+  if .type == "text" then .text | said
+  elif .type != "tool_use" then empty
+  elif .name == "Read" then "Reading " + (.input.file_path | base)
+  elif .name == "Write" then "Writing " + (.input.file_path | base)
+  elif .name == "Edit" or .name == "MultiEdit" then "Editing " + (.input.file_path | base)
+  elif .name == "Glob" or .name == "Grep" then "Looking through files"
+  elif .name == "Bash" then .input.command | run
+  else empty end
+elif .type == "item.started" and .item.type == "command_execution" then .item.command | run
+elif .type == "item.completed" and .item.type == "file_change" then "Writing " + (.item.changes[0].path | base)
+elif .type == "item.completed" and .item.type == "agent_message" then .item.text | said
+else empty end'
+
+# The same stream turned into the words of a failure: each line that is not JSON, and the error of a JSON line.
+failure_jq='
+(fromjson? // {said: .}) |
+if .said then .said
+elif .type == "result" and .is_error then .result // .subtype
+elif .type == "error" then .message
+elif .type == "turn.failed" then .error.message
+else empty end'
+
+# Prints the step of the last action in the agent's log $1, or nothing. It reads only the log's end, and a line cut there is
+# not JSON, so it shows nothing.
+action() {
+  tail -c 262144 "$1" 2>/dev/null | /usr/bin/jq -Rr "$steps_jq" 2>/dev/null | tail -n 1
+}
+
+# Prints the time since the build $1 began, such as 1:05.
+elapsed() {
+  since=$(get "$1" began)
+  [ -n "$since" ] || return 0
+  s=$(($(date +%s) - since))
+  printf '%d:%02d' $((s / 60)) $((s % 60))
+}
+
+# Prints the step of the build $1 with its time, such as Writing view.html · 1:05.
+step_line() {
+  printf '%s · %s' "$(get "$1" step)" "$(elapsed "$1")"
+}
+
+# Says whether the sheet of New spot shows.
+in_sight() {
+  case "$nl$(openspot panel state 2>/dev/null)" in *"${nl}open=true$nl"*"${nl}sheet=$OPENSPOT_ID$nl"*) return 0 ;; esac
+  return 1
 }
 
 # Runs the command word $1 with the words after it in the person's shell, so that their aliases and PATH work, in the
@@ -24,8 +81,8 @@ moved() {
   openspot emit step build="$1" > /dev/null 2>&1 || true
 }
 
-# Prints a frame that says how far the run is and its step, which the card of New spot shows, and shows the step in
-# the build's toast, which stays until the build ends.
+# Prints a frame that says how far the run is and its step, which the card of New spot shows. While the sheet is out of
+# sight, from a few seconds into the build, the build's toast shows the step too, sent again before it leaves.
 progress() {
   # The Edit sheet of a spot hears no step of New spot, so its own run draws it again at each step.
   if [ -n "${OPENSPOT_EDIT-}" ]; then
@@ -33,11 +90,15 @@ progress() {
     printf -- '---\n'
     return
   fi
-  step=$(get "$build" step)
-  openspot toast --id "build-$build" "$work ${step:-}" > /dev/null 2>&1 || true
+  status=$(step_line "$build")
+  if [ "$(($(date +%s) - began))" -ge 5 ] && ! in_sight; then
+    openspot toast --id "build-$build" --detail "$status" "$work" > /dev/null 2>&1 || true
+  else
+    openspot toast --remove "build-$build" > /dev/null 2>&1 || true
+  fi
   printf 'frame=\n'
   openspot_kv title "$work"
-  openspot_kv detail "$step"
+  openspot_kv detail "$status"
   printf 'progress=%s\n\n---\n' "$1"
 }
 
@@ -55,8 +116,7 @@ publish() {
 }
 
 # Runs the agent $3 with no window for the build $1, with the prompt $4 on its stdin. The run prints its title, the step
-# that the agent last reported and its progress, which the card of New spot shows. An agent that reports no step shows
-# for how long it has worked.
+# that the agent's stream last showed with its time, and its progress, which the card of New spot shows.
 run() {
   build=$1
   kind=$(way_of "$3" '' kind)
@@ -67,6 +127,8 @@ run() {
   name=$(get "$1" spot)
   if is_draft "$name"; then work='Building a spot…'; else work="Changing $name…"; fi
   put "$1" pid "$$"
+  began=$(date +%s)
+  put "$1" began "$began"
   put "$1" state running
   agent_pid=
   trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot toast --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; moved "$build"; exit 0' TERM INT
@@ -87,28 +149,29 @@ run() {
         put "$build" session "$session"
         set -- --session-id "$session"
       fi
-      set -- -p "$@" --permission-mode acceptEdits --add-dir "$folder" \
+      set -- -p "$@" --output-format stream-json --verbose --permission-mode acceptEdits --add-dir "$folder" \
         --allowedTools Read Write Edit Glob Grep "Bash($openspot_path:*)" "Bash(\"$openspot_path\":*)" "Bash(openspot:*)" \
         "Bash(chmod:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(swift:*)" "Bash(swiftc:*)"
       ;;
-    codex) set -- exec --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true -C "$folder" - ;;
+    codex) set -- exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true -C "$folder" - ;;
     *) echo "Openspot cannot run $3 with no window." >&2; exit 1 ;;
   esac
   printf '%s' "$words" | in_shell "$line" "$@" > "$log" 2>&1 &
   agent_pid=$!
-  began=$(date +%s)
   shown=$start
   fill=3
+  ticks=0
   while kill -0 "$agent_pid" 2>/dev/null; do
     sleep 1
-    now=$(get "$build" step)
-    if [ "$now" = "$start" ] || [ "${now#Working for }" != "$now" ]; then
-      minutes=$((($(date +%s) - began) / 60))
-      [ "$minutes" -lt 1 ] || { now="Working for $minutes min"; put "$build" step "$now"; }
+    ticks=$((ticks + 1))
+    now=$(action "$log")
+    if [ -n "$now" ] && [ "$now" != "$shown" ]; then
+      shown=$now
+      put "$build" step "$now"
+      [ "$fill" -ge 90 ] || fill=$((fill + 4))
+    elif [ $((ticks % 4)) -ne 0 ]; then
+      continue
     fi
-    [ "$now" != "$shown" ] || continue
-    shown=$now
-    [ "$fill" -ge 90 ] || fill=$((fill + 4))
     progress "0.$(printf '%02d' "$fill")"
     moved "$build"
   done
@@ -117,7 +180,7 @@ run() {
   agent_pid=
   if [ "$code" -ne 0 ] || ! has_script "$name"; then
     if [ "$code" -ne 0 ]; then
-      said=$(awk 'NF { last = $0 } END { print last }' "$log" | cut -c 1-160)
+      said=$(/usr/bin/jq -Rr "$failure_jq" "$log" 2>/dev/null | awk 'NF { last = $0 } END { print last }' | cut -c 1-160)
     else
       said='The agent is done, but made no spot.'
     fi

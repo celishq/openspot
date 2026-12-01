@@ -23,9 +23,7 @@ if [ "$1" = "--run" ]; then
       printf 'state = "draft"\n' >"$place/spots/$made.spot/spot.toml"
       prompt="$prompt
 
-$(draft_words "$place/spots/$made.spot")
-
-$(step_words b1 openspot)"
+$(draft_words "$place/spots/$made.spot")"
     fi
   else
     prompt="You have the \`openspot\` command of the Openspot Mac app on your PATH. $(cat "$tasks/$task/prompt")"
