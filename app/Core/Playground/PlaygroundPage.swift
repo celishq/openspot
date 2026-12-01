@@ -38,10 +38,6 @@ public struct PlaygroundPage: Hashable, Identifiable, Sendable {
         }
     }
 
-    static var examples: [PlaygroundPage] {
-        SheetExamples.all.map { PlaygroundPage(kind: .example, title: $0.name, text: $0.text) }
-    }
-
     private static func fence(in text: String) -> String {
         let lines = text.components(separatedBy: "\n").drop { !$0.hasPrefix("```") }.dropFirst().prefix { $0 != "```" }
         return lines.map { $0 + "\n" }.joined()

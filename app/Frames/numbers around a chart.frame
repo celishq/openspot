@@ -1,0 +1,35 @@
+frame=
+class=grid grid-cols-2 gap-part
+
+number=cpu
+class=h-20
+value=42%
+title=CPU
+
+number=memory
+class=h-20
+value=61%
+title=Memory
+
+box=chart
+class=col-span-2 relative h-32
+
+series=history
+parent=chart
+class=absolute inset-0
+value=2,4,3,6,8,5
+
+button=refresh
+parent=chart
+class=absolute top-0 right-0 rounded-full
+icon=arrow.clockwise
+
+number=disk
+class=h-20
+value=312 GB
+title=Disk free
+
+number=battery
+class=h-20
+value=68%
+title=Battery

@@ -6,7 +6,7 @@ import Observation
 public final class Playground {
     public private(set) var mine: [PlaygroundPage] = []
     public private(set) var blocks: [PlaygroundPage] = []
-    public let examples: [PlaygroundPage]
+    public private(set) var examples: [PlaygroundPage] = []
     public private(set) var trail: PageTrail<String>
     public private(set) var query = ""
     public private(set) var found: [PlaygroundPage] = []
@@ -17,13 +17,13 @@ public final class Playground {
     @ObservationIgnored private var edits: [String: String] = [:]
     @ObservationIgnored private let frames: PlaygroundFrames
     @ObservationIgnored private let guide: URL?
+    @ObservationIgnored private let shipped: PlaygroundFrames?
 
-    public init(guide: URL?, frames: PlaygroundFrames) {
+    public init(guide: URL?, examples: URL?, frames: PlaygroundFrames) {
         self.guide = guide
+        shipped = examples.map(PlaygroundFrames.init)
         self.frames = frames
-        examples = PlaygroundPage.examples
-        trail = PageTrail(examples.first?.place ?? "")
-        show()
+        trail = PageTrail("")
     }
 
     public var title: String {
@@ -33,8 +33,9 @@ public final class Playground {
     public func read() {
         let text = guide.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         blocks = PlaygroundPage.blocks(in: Guide(text: text, pages: [:]))
+        examples = shipped?.read(as: .example) ?? []
         mine = frames.read()
-        if trail.back.isEmpty, trail.forward.isEmpty, let first = blocks.first { trail.land(first.place) }
+        if trail.back.isEmpty, trail.forward.isEmpty, let first = (blocks + examples).first { trail.land(first.place) }
         show()
     }
 

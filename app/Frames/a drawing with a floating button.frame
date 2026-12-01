@@ -1,0 +1,22 @@
+frame=
+class=gap-part
+
+box=page
+class=relative h-32
+
+field=note
+parent=page
+class=absolute inset-0
+type=multiline
+grow=false
+value=Buy milk\nCall the bank
+
+box=corner
+parent=page
+class=absolute inset-0 justify-end items-end p-2
+
+button=save
+parent=corner
+class=bg-accent rounded-full
+icon=checkmark
+shortcut=cmd+return

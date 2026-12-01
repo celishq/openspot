@@ -45,7 +45,10 @@ final class PlaygroundTests: XCTestCase {
     private func playground(in folder: URL? = nil, guide: String = PlaygroundTests.guide) throws -> Playground {
         let file = try temporaryFolder().appendingPathComponent("DOCS.md")
         try guide.write(to: file, atomically: true, encoding: .utf8)
-        let playground = Playground(guide: file, frames: PlaygroundFrames(folder: try folder ?? temporaryFolder()))
+        let examples = try temporaryFolder()
+        try "frame=\n\nitem=b\n".write(to: examples.appendingPathComponent("b list.frame"), atomically: true, encoding: .utf8)
+        try "frame=\n\nitem=a\n".write(to: examples.appendingPathComponent("a list.frame"), atomically: true, encoding: .utf8)
+        let playground = Playground(guide: file, examples: examples, frames: PlaygroundFrames(folder: try folder ?? temporaryFolder()))
         playground.read()
         return playground
     }
@@ -62,7 +65,8 @@ final class PlaygroundTests: XCTestCase {
     func testTheExamplesFollowTheBlocks() throws {
         let playground = try playground()
 
-        XCTAssertEqual(playground.examples.map(\.title), SheetExamples.all.map(\.name))
+        XCTAssertEqual(playground.examples.map(\.title), ["a list", "b list"])
+        XCTAssertEqual(playground.examples.first?.place, "example/a list")
         XCTAssertEqual(playground.page.place, "block/item")
     }
 
@@ -76,9 +80,12 @@ final class PlaygroundTests: XCTestCase {
         }
     }
 
-    func testEachExampleHasNoFaults() {
-        for example in SheetExamples.all {
-            XCTAssertEqual(FrameCheck(text: example.text).sheetFaults, [], example.name)
+    func testEachShippedExampleHasNoFaults() {
+        let examples = PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example)
+
+        XCTAssertFalse(examples.isEmpty)
+        for example in examples {
+            XCTAssertEqual(FrameCheck(text: example.text).sheetFaults, [], example.title)
         }
     }
 

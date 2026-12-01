@@ -138,9 +138,101 @@ final class SpotTablesTests: XCTestCase {
         return check.output.isPicture ? check.partFaults.filter { $0.contains("has an unknown key") } : []
     }
 
-    func testEachSheetExampleAndEachFrameOfTheDocsHoldsOnlyKeysOfTheTables() throws {
-        for example in SheetExamples.all + [SheetExamples.tiles] {
-            XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.name)
+    func testEachShippedExampleAndEachFrameOfTheDocsHoldsOnlyKeysOfTheTables() throws {
+        let tiles = """
+        frame=
+        class=gap-part
+
+        choice=tone
+        title=Skin tone
+        value=none
+
+        option=none
+        title=Yellow
+
+        option=light
+        title=Light
+
+        items=a
+        class=grid grid-cols-7
+
+        button=open
+        parent=a
+        title=Copy
+
+        item=grin
+        parent=a
+        title=Grinning face
+        icon=😀
+
+        item=joy
+        parent=a
+        title=Tears of joy
+        icon=😂
+
+        item=love
+        parent=a
+        title=Heart eyes
+        icon=😍
+
+        item=think
+        parent=a
+        title=Thinking face
+        icon=🤔
+
+        item=party
+        parent=a
+        title=Party face
+        icon=🥳
+
+        item=cool
+        parent=a
+        title=Sunglasses
+        icon=😎
+
+        item=wave
+        parent=a
+        title=Waving hand
+        icon=👋
+
+        item=dog
+        parent=a
+        title=Dog face
+        icon=🐶
+
+        item=fox
+        parent=a
+        title=Fox
+        icon=🦊
+
+        item=flower
+        parent=a
+        title=Cherry blossom
+        icon=🌸
+
+        item=fire
+        parent=a
+        title=Fire
+        icon=🔥
+
+        item=pizza
+        parent=a
+        title=Pizza
+        icon=🍕
+
+        item=rocket
+        parent=a
+        title=Rocket
+        icon=🚀
+
+        item=heart
+        parent=a
+        title=Red heart
+        icon=❤️
+        """
+        XCTAssertEqual(FrameCheck(text: tiles).partFaults, [])
+        for example in PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example) {
+            XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.title)
         }
         for doc in try [RepoDoc("PROTOCOL.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
             for fence in doc.fences where fence.language == "ini" {

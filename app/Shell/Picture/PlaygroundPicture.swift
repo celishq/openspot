@@ -6,7 +6,7 @@ import SwiftUI
 enum PlaygroundPicture {
     static func run(path: String, at place: String?, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
-        let playground = Playground(guide: SpotMac().mac.guide, frames: PlaygroundFrames(folder: AppPlaces.standard.playground))
+        let playground = Playground(guide: SpotMac().mac.guide, examples: SpotMac().mac.frames, frames: PlaygroundFrames(folder: AppPlaces.standard.playground))
         playground.read()
         guard playground.open(at: place) else {
             FileHandle.standardError.write(Data("`\(place ?? "")` is no page of the Playground.\n".utf8))

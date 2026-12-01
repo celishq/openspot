@@ -16,7 +16,7 @@ enum PlaygroundWindow {
     }
 
     private static func make(model: SpotsModel) -> (Playground, SpotSheetWindow) {
-        let playground = Playground(guide: SpotMac().mac.guide, frames: PlaygroundFrames(folder: model.files.playground))
+        let playground = Playground(guide: SpotMac().mac.guide, examples: SpotMac().mac.frames, frames: PlaygroundFrames(folder: model.files.playground))
         playground.read()
         let window = SpotSheetWindow.make(pages: "Playground", name: "playground-window", content: PlaygroundView(playground: playground))
         window.closed = {
