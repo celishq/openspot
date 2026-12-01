@@ -13,6 +13,6 @@ struct ChopKeyText: View {
     private var words: Text {
         let prefix = "npub"
         guard short.hasPrefix(prefix) else { return Text(short).foregroundStyle(ink) }
-        return Text(prefix).foregroundStyle(ink.opacity(SpotTheme.chopKeyPrefix)) + Text(short.dropFirst(prefix.count)).foregroundStyle(ink)
+        return Text("\(Text(prefix).foregroundStyle(ink.opacity(SpotTheme.chopKeyPrefix)))\(Text(short.dropFirst(prefix.count)).foregroundStyle(ink))")
     }
 }

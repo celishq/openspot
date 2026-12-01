@@ -681,7 +681,7 @@ public final class SpotsModel {
             if holdsRows { asOnePress { updateVisible() } }
         case .parts:
             if id == openSheetID { recordAskedField() }
-        case .frame(let frame):
+        case .frame:
             markFound(id)
             if id == openSheetID { takeKeyField() }
         case .landed:

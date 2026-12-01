@@ -7,7 +7,7 @@ struct StoreTile: View {
     let drag: StoreDrag
     @State private var isHovered = false
     @State private var previewRect = CGRect.zero
-    private static let space = "store-tile"
+    private nonisolated static let space = "store-tile"
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.storeTilePadding) {

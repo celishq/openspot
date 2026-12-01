@@ -934,7 +934,8 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the newer answer") { sheet.list.shown.map(\.run) == ["n"] }
         XCTAssertTrue(exists("stopped"))
         openGate()
-        try await wait("the toast after the late answer") { toasts == ["Done"] }
+        try await wait("the toast after the late answer") { toasts.contains("Done") }
+        XCTAssertEqual(toasts, ["Done"])
         XCTAssertEqual(sheet.list.shown.map(\.run), ["n"])
     }
     private func slowStaying(limit: TimeInterval = 1) throws -> (sheet: SpotRun, told: () -> [String]) {

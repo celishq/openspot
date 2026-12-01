@@ -6,7 +6,7 @@ final class SpotSampleTests: XCTestCase {
     private var folder: URL!
     private let runs = SpotRuns()
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sample-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }

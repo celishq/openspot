@@ -170,9 +170,10 @@ final class NewSpotTests: BuiltInCase {
         try fake("claude", "cat \"$PWD/log-run-distance.spot/spot.toml\" > '\(root.path)/seen'")
         try forgetWays()
 
-        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        var failure = ""
+        do { _ = try await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) } catch { failure = "\(error)" }
 
-        let seen = try saved("seen")
+        let seen = try XCTUnwrap(try? saved("seen"), failure)
         XCTAssertTrue(seen.contains("state = \"draft\""), seen)
     }
 
@@ -236,9 +237,10 @@ final class NewSpotTests: BuiltInCase {
         try fake("claude", "cat > '\(root.path)/asked'")
         try forgetWays()
 
-        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        var failure = ""
+        do { _ = try await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) } catch { failure = "\(error)" }
 
-        let asked = try saved("asked")
+        let asked = try XCTUnwrap(try? saved("asked"), failure)
         XCTAssertTrue(asked.contains("spot run openspot/new step build=b"), asked)
     }
 
