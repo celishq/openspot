@@ -7,6 +7,7 @@ public struct AccountRecord: Equatable, Sendable {
     private static let handlePrefix = "handle "
     private static let sincePrefix = "since "
     private static let keyPrefix = "key "
+    private static let eventPrefix = "event "
 
     public let key: AccountKey
     public let account: String?
@@ -14,14 +15,16 @@ public struct AccountRecord: Equatable, Sendable {
     public private(set) var handle: String?
     public private(set) var isUnclaimed: Bool
     public let since: String?
+    public let history: [NostrEvent]
 
-    public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, isUnclaimed: Bool = false, since: String? = nil) {
+    public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, isUnclaimed: Bool = false, since: String? = nil, history: [NostrEvent] = []) {
         self.key = key
         account = key.account
         self.isBackedUp = isBackedUp
         self.handle = handle.flatMap { $0.isEmpty ? nil : $0 }
         self.isUnclaimed = isUnclaimed && self.handle != nil
         self.since = since
+        self.history = history
     }
 
     init?(lines: [String]) throws {
@@ -38,20 +41,26 @@ public struct AccountRecord: Equatable, Sendable {
         } else {
             return nil
         }
-        self.init(key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), isUnclaimed: rest.contains(Self.unclaimedLine), since: value(Self.sincePrefix))
+        let history = rest.filter { $0.hasPrefix(Self.eventPrefix) }.compactMap { try? NostrEvent(line: String($0.dropFirst(Self.eventPrefix.count))) }
+        self.init(
+            key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), isUnclaimed: rest.contains(Self.unclaimedLine),
+            since: value(Self.sincePrefix), history: history
+        )
     }
 
     public func chain(known chains: KnownChains? = nil) throws -> AccountChain {
         guard let words = key.words else { throw SpotError.fault("Sign in with your 12 words to share, since a key alone cannot start an account.") }
-        if let account, let kept = chains?.read(account), kept.keys.indices.contains(key.index), kept.keys[key.index] == key.publicKey {
-            return try kept.through(key.index)
+        let own = history.isEmpty ? nil : try? AccountChain(events: history)
+        for chain in [own, account.flatMap { chains?.read($0) }].compactMap(\.self) where chain.id == account && chain.keys.indices.contains(key.index) && chain.keys[key.index] == key.publicKey {
+            return try chain.through(key.index)
         }
         return try AccountChain.derive(from: words, through: key.index)
     }
 
-    func named(_ handle: String) -> AccountRecord {
+    func named(_ handle: String?) -> AccountRecord {
         var named = self
         named.handle = handle
+        named.isUnclaimed = named.isUnclaimed && handle != nil
         return named
     }
 
@@ -72,5 +81,6 @@ public struct AccountRecord: Equatable, Sendable {
             + (handle.map { [Self.handlePrefix + $0] } ?? [])
             + (isUnclaimed ? [Self.unclaimedLine] : [])
             + (since.map { [Self.sincePrefix + $0] } ?? [])
+            + history.map { Self.eventPrefix + $0.line }
     }
 }

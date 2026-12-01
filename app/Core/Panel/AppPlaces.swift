@@ -65,7 +65,7 @@ public struct AppPlaces: Sendable {
     }
 
     public var handles: HandleIndex? {
-        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0, fetch: fetch) : nil }
+        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0, fetch: Fetch(configuration: fetch.configuration, wait: HandleIndex.wait)) : nil }
     }
 
     public func readDefaultConfig() -> Config {
@@ -108,13 +108,6 @@ public struct AppPlaces: Sendable {
 
     public var knownChains: KnownChains {
         KnownChains(url: configFolder, spots: spots.url)
-    }
-
-    public func readChains(of account: String) -> [AccountChain] {
-        let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
-        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
-        let kept = knownChains.read(account).map { [$0] } ?? []
-        return kept + (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
     }
 
     public func readHandle(of account: String) -> String? {

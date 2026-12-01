@@ -19,6 +19,9 @@ struct AccountChop: View {
                 if let account, account.signedIn {
                     if account.handle != nil, let author {
                         heading(author.name)
+                        if account.isUnclaimed == true {
+                            Text("Not reserved on openspot.sh yet").font(SpotType.accountKey).foregroundStyle(.secondary)
+                        }
                     } else {
                         Button("Add Handle…", action: name).buttonStyle(.link).font(SpotType.accountKey)
                     }

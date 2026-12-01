@@ -62,16 +62,15 @@ extension SettingsBook {
 
     public func signIn(_ phrase: String, handle: String = "") async -> String? {
         let typed = AccountPhrase(phrase)
-        let name = handle.isEmpty ? (try? typed.key()).flatMap { readHandle(signedBy: $0) } : handle
-        let known = (try? typed.key())?.account.map { model?.files.readChains(of: $0) ?? [] } ?? []
-        return await failure { try await $0.signIn(typed, handle: name, known: known) }
+        let signed = handle.isEmpty ? (try? typed.key()).flatMap { readHandle(signedBy: $0) } : nil
+        return await failure { try await $0.signIn(typed, handle: handle.isEmpty ? nil : handle, signed: signed) }
     }
 
     public func replaceKey(_ phrase: String) async -> String? {
         var vouched = 0
         let failure = await failure { vouched = try await $0.replaceKey(AccountPhrase(phrase)) }
         guard failure == nil else { return failure }
-        model?.claimHandle()
+        model?.refreshAccount()
         say(Self.replacedLine(vouched: vouched))
         return nil
     }
@@ -110,13 +109,15 @@ extension SettingsBook {
 
     private func failure(_ work: (Account) async throws -> Void) async -> String? {
         guard let keyAccount else { return nil }
+        let failure: String?
         do {
             try await work(keyAccount)
-            await read()
-            return nil
+            failure = nil
         } catch {
-            return Self.reason(error)
+            failure = Self.reason(error)
         }
+        await read()
+        return failure
     }
 
     private static func reason(_ error: Error) -> String {

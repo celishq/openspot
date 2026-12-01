@@ -43,7 +43,7 @@ extension SpotsModel {
             let chop = await Self.readChop(files.chop(of: chain.id))
             let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
             try await Self.keep(proof, blobs: package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
-            claimHandle()
+            refreshAccount()
             try await send(package.proving(proof, blob: blob), in: page, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
@@ -61,11 +61,11 @@ extension SpotsModel {
         if sharedSpot != nil { await showSharedAgain(shared) }
     }
 
-    public func claimHandle() {
+    public func refreshAccount() {
         let account = self.account
         Task.detached(priority: .utility) { [weak self] in
             do {
-                try await account.claimAgain()
+                try await account.refresh()
             } catch {
                 await self?.toast(.failure(Self.reason(error)))
             }

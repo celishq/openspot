@@ -3,6 +3,7 @@ import Foundation
 public struct HandleIndex: Sendable {
     public static let standard = "https://openspot.sh"
     static let kind = 0
+    static let wait: TimeInterval = 10
 
     public let base: String
     public let fetch: Fetch
@@ -30,8 +31,7 @@ public struct HandleIndex: Sendable {
         case .answered(let status, _, _, _) where (200..<300).contains(status): return true
         case .answered(409, _, _, _): throw SpotError.fault("Another account has @\(record.handle ?? ""). Pick another handle.")
         case .answered(429, _, _, _): throw SpotError.fault("A handle can change once in 30 days. Try again later.")
-        case .answered(let status, _, _, _): throw SpotError.fault("\(base) did not keep your handle. It answered \(status).")
-        case .failed: return false
+        case .answered, .failed: return false
         }
     }
 

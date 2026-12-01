@@ -81,6 +81,10 @@ public actor ShareSetup {
         case "sign-in":
             phrase = fields?.value("input.phrase") ?? phrase
             ownHandle = AccountHandle.suggestion(from: fields?.value("input.own-handle") ?? ownHandle)
+            guard (try? AccountPhrase(phrase).key())?.words != nil || !AccountPhrase(phrase).canSignIn else {
+                problem = AccountPhrase.nsecNote
+                break
+            }
             do {
                 let signedIn = try await account.signIn(AccountPhrase(phrase), handle: ownHandle.isEmpty ? nil : ownHandle, to: "sign in and sign your spot")
                 problem = nil

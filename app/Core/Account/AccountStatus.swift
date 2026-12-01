@@ -15,6 +15,7 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     public let id: String?
     public let npub: String?
     public let handle: String?
+    public var isUnclaimed: Bool? = nil
     public let since: String?
     public let backedUp: Bool?
     public let sync: Bool?
@@ -24,7 +25,7 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     }
 
     var blocks: [[(String, String?)]] {
-        [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
+        [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("unclaimed", isUnclaimed.map(String.init)), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
     }
 }
 

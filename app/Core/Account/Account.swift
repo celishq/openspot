@@ -21,6 +21,7 @@ struct Account: Sendable {
             id: record?.account,
             npub: record?.key.npub,
             handle: record?.handle,
+            isUnclaimed: record?.isUnclaimed == true ? true : nil,
             since: record?.since,
             backedUp: record?.isBackedUp,
             sync: record == nil || !store.canSync() ? nil : try store.isSyncing()
@@ -34,8 +35,11 @@ struct Account: Sendable {
     }
 
     func keep(_ key: AccountKey, handle: String?) async throws {
-        guard try store.key() == nil else { return }
-        try store.keep(try await claimed(AccountRecord(key: key, handle: handle, since: AccountRecord.day(of: Date()))))
+        let kept = try store.record()
+        guard kept == nil || kept?.key == key else { return }
+        let record = kept ?? AccountRecord(key: key, since: AccountRecord.day(of: Date()))
+        try store.keep(record)
+        try await take(handle, over: record)
     }
 
     func handle(of phrase: AccountPhrase) async -> String? {
@@ -43,10 +47,18 @@ struct Account: Sendable {
         return await handles.handle(of: id)
     }
 
-    func claimAgain() async throws {
-        guard let handles, let record = try store.record(), record.isUnclaimed else { return }
-        guard try await handles.claim(record, chains: chains), try store.record() == record else { return }
-        try store.keep(record.claimed(true))
+    func refresh() async throws {
+        guard let handles, var record = try store.record(), let id = record.account else { return }
+        if let words = record.key.words, let chain = await handles.lookup(id)?.chain, chain.keys.count - 1 > record.key.index,
+           let current = try? record.chain(known: chains), chain.holds(current) {
+            _ = try? chains?.newest(chain)
+            record = AccountRecord(
+                key: try AccountKey(words: words, index: chain.keys.count - 1), isBackedUp: record.isBackedUp, handle: record.handle,
+                isUnclaimed: record.isUnclaimed, since: record.since, history: chain.events
+            )
+            try store.keep(record)
+        }
+        try await claim(record)
     }
 
     func words() async throws -> [String] {
@@ -77,19 +89,27 @@ struct Account: Sendable {
     }
 
     @discardableResult
-    func signIn(_ phrase: AccountPhrase, handle: String? = nil, known: [AccountChain] = [], to act: String = "sign in to your account") async throws -> AccountKey {
+    func signIn(_ phrase: AccountPhrase, handle: String? = nil, signed: String? = nil, known: [AccountChain] = [], to act: String = "sign in to your account") async throws -> AccountKey {
         guard phrase.canSignIn else { throw SpotError.failed(1, phrase.problem ?? "Type all 12 words first.") }
         if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
         let first = try phrase.key()
-        let id = first.account
-        let indexed = if let id, let handles { await handles.lookup(id) } else { nil as (handle: String?, chain: AccountChain?)? }
-        let chain = indexed?.chain
-        let newest = (known + (chain.map { [$0] } ?? [])).filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
-        let key = try first.words.map { try AccountKey(words: $0, index: newest) } ?? first
         try await unlock(to: act, or: "Openspot didn't sign in")
+        guard let words = first.words, let id = first.account else {
+            try store.keep(AccountRecord(key: first, isBackedUp: true))
+            return first
+        }
+        let indexed = await handles?.lookup(id)
+        let found = known + (indexed?.chain.map { [$0] } ?? []) + (chains?.every(of: id) ?? [])
+        let chain = found.filter { $0.id == id }.max { $0.keys.count < $1.keys.count }
         if let chain { _ = try? chains?.newest(chain) }
-        let record = AccountRecord(key: key, isBackedUp: true, handle: handle)
-        try store.keep(handle != nil && handle == indexed?.handle ? record : try await claimed(record))
+        let key = try AccountKey(words: words, index: (chain?.keys.count ?? 1) - 1)
+        let name = handle ?? indexed?.handle ?? signed
+        let record = AccountRecord(key: key, isBackedUp: true, handle: name, history: chain?.events ?? [])
+        guard let handles, let name, name != indexed?.handle else {
+            try store.keep(record)
+            return key
+        }
+        try store.keep(record.claimed(try await handles.claim(record, chains: chains)))
         return key
     }
 
@@ -102,14 +122,17 @@ struct Account: Sendable {
         let chain = try record.chain(known: chains).rotated(to: next, vouching: vouched)
         try await unlock(to: "replace your key", or: "your key stays")
         try chains?.keep(chain)
-        try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, isUnclaimed: true, since: record.since))
+        try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, isUnclaimed: true, since: record.since, history: chain.events))
         return vouched.count
     }
 
     func name(_ handle: String) async throws {
         guard AccountHandle(handle) != nil else { throw SpotError.failed(1, AccountHandle.rule) }
         guard let record = try store.record() else { return }
-        try store.keep(try await claimed(record.named(handle), unlessIndexed: true))
+        if let id = record.account, record.handle != handle, await handles?.handle(of: id) == handle {
+            return try store.keep(record.named(handle).claimed(true))
+        }
+        try await take(handle, over: record)
     }
 
     func signOut() async throws {
@@ -122,10 +145,30 @@ struct Account: Sendable {
         try store.setSyncing(isOn)
     }
 
-    private func claimed(_ record: AccountRecord, unlessIndexed: Bool = false) async throws -> AccountRecord {
-        guard let handles, let handle = record.handle else { return record }
-        if unlessIndexed, let id = record.account, await handles.handle(of: id) == handle { return record.claimed(true) }
-        return record.claimed(try await handles.claim(record, chains: chains))
+    private func take(_ handle: String?, over record: AccountRecord) async throws {
+        guard handle != record.handle || record.isUnclaimed else { return }
+        let named = record.named(handle).claimed(false)
+        try store.keep(named)
+        try await claim(named)
+    }
+
+    private func claim(_ record: AccountRecord) async throws {
+        guard let handles, record.isUnclaimed else { return }
+        let isKept: Bool
+        do {
+            isKept = try await handles.claim(record, chains: chains)
+        } catch {
+            let indexed = if let id = record.account { await handles.handle(of: id) } else { nil as String? }
+            if let current = try store.record(), current.handle == record.handle { try store.keep(current.named(indexed).claimed(true)) }
+            throw error
+        }
+        guard isKept, let current = try store.record(), current.key == record.key else { return }
+        guard current.handle == record.handle else {
+            let again = current.claimed(false)
+            try store.keep(again)
+            return try await claim(again)
+        }
+        try store.keep(current.claimed(true))
     }
 
     private func unlock(to act: String, or outcome: String) async throws {
