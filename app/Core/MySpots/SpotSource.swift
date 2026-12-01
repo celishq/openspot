@@ -42,6 +42,13 @@ public enum SpotSource: Equatable, Sendable {
         self = .builtIn(builtIn.url.appendingPathComponent(String(text.dropFirst(Self.builtInPrefix.count)), isDirectory: true))
     }
 
+    var isPublished: Bool {
+        switch self {
+        case .git, .github: true
+        case .folder, .file, .builtIn: false
+        }
+    }
+
     public var text: String {
         switch self {
         case .git(let text): text
@@ -142,11 +149,10 @@ public enum SpotSource: Equatable, Sendable {
             }
         case .folder, .builtIn, .github:
             guard let url = local else { return (nil, []) }
-            let name = naming ?? Self.spotName(url.lastPathComponent)
-            try Self.checkFree([name], in: folder, replacing: replacing)
-            try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(name))
-            try Self.rename(work.appendingPathComponent(name), from: SpotID(path: Self.spotName(url.lastPathComponent)).name)
-            return (nil, [name])
+            let own = Self.spotName(url.lastPathComponent)
+            try Self.checkFree([naming ?? own], in: folder, replacing: replacing)
+            try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(own))
+            return (nil, [own])
         case .file(let url):
             let spot = try SpotPackage(contentsOf: url)
             let paths = spot.files.map(\.path)

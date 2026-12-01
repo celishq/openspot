@@ -1,0 +1,82 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class SpotPublishTests: XCTestCase {
+    private var root: URL!
+    private var places: AppPlaces!
+    private var app: FakeRunningApp!
+
+    private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
+    private var store: URL { root.appendingPathComponent("store", isDirectory: true) }
+
+    override func setUp() async throws {
+        root = try temporaryFolder()
+        places = .test(["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path])
+        app = FakeRunningApp()
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Cups'")
+    }
+
+    private func call(_ words: [String], app: FakeRunningApp? = nil) async throws -> CommandAnswer {
+        let api = CommandAPI(mac: Mac(), places: places, app: app ?? self.app)
+        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path), input: { "" })))()
+    }
+
+    private func signIn() throws {
+        try places.account.keep(AccountRecord(key: DemoAccount.alice.key(), isBackedUp: true, handle: "alice"))
+    }
+
+    func testPublishWritesTheSignedSpotIntoTheStoreAndLeavesTheAuthorsFolderWithNoProof() async throws {
+        try signIn()
+
+        let first = try await call(["spot", "publish", "cups", store.path])
+        let again = try await call(["spot", "publish", "cups", store.path])
+        try "#!/bin/sh\necho 'title=More cups'\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"))
+        let changed = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertEqual(first.code, 0, first.errors)
+        XCTAssertTrue(first.output.hasPrefix("Published Cups Version 1, signed by @alice"), first.output)
+        XCTAssertTrue(again.output.hasPrefix("Published Cups Version 1"), again.output)
+        XCTAssertTrue(changed.output.hasPrefix("Published Cups Version 2"), changed.output)
+        let proof = try SpotPackage(contentsOf: store.appendingPathComponent("cups.spot")).checkedProof()
+        XCTAssertEqual(proof.version, 2)
+        XCTAssertEqual(places.proofs.read(account: proof.owner.id, spot: proof.last.spot), proof)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/\(SpotProof.folder)").path))
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["sign your spot", "sign your spot"])
+    }
+
+    func testPublishNeedsAnAccountAndTheApp() async throws {
+        let none = try await call(["spot", "publish", "cups", store.path])
+        let api = CommandAPI(mac: Mac(), places: places)
+        let noApp = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "publish", "cups", store.path], folder: root.path), input: { "" })))()
+
+        XCTAssertEqual(none.errors, "This Mac has no account to sign Cups. Share a spot once in the panel to make one.\n")
+        XCTAssertEqual(noApp.code, 3)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    }
+
+    func testAnInstallFromAFolderStoreNeedsAProofAndASpotAddOfAFolderDoesNot() async throws {
+        let friends = root.appendingPathComponent("friends", isDirectory: true)
+        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        let catalog = SpotCatalog(folder: places.spots, arrangement: places.config.read().arrangement, stores: [StoreSource(url: friends)])
+
+        let install = try XCTUnwrap(try catalog.install("clock", in: places))
+        var refusal: String?
+        do { _ = try await install.run(isConfirmed: true) } catch { refusal = (error as? SpotError)?.reason }
+        let added = try await call(["spot", "add", friends.appendingPathComponent("clock.spot").path, "--yes"])
+
+        XCTAssertEqual(refusal, "No one signed this spot, so Openspot added nothing. Ask its author to publish it with `openspot spot publish`.")
+        XCTAssertEqual(added.code, 0, added.errors)
+    }
+
+    func testASpotAddOfAGitRepositoryNeedsAProof() async throws {
+        let repo = try GitRepo(at: root.appendingPathComponent("sources/coffee"))
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'"], isSigned: false)
+
+        let answer = try await call(["spot", "add", repo.url.path, "--yes"])
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertTrue(answer.errors.contains("No one signed this spot"), answer.errors)
+    }
+}

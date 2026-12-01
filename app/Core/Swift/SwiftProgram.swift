@@ -221,7 +221,7 @@ public struct SwiftProgram: Sendable {
             let source = try Data(contentsOf: script)
             let more = try Self.sources(named: (try? Manifest(beside: script).script(script).source) ?? [], beside: script)
             let program = URL(fileURLWithPath: Self.path(beside: script.path, hash: Self.name(of: source, with: more)))
-            try await build(source: source, with: more).write(to: program)
+            if !FileManager.default.fileExists(atPath: program.path) { try await build(source: source, with: more).write(to: program) }
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
             let folder = script.deletingLastPathComponent()
             for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != program.lastPathComponent && Self.isProgram(old, of: script.lastPathComponent) {

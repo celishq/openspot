@@ -68,8 +68,16 @@ message. The first time, the panel asks for a handle and makes your key, then sh
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
 - Your files go as they are, so check them for secrets first.
 
-To offer your spot in the Store instead, put its folder in a folder of spots that your friend adds with Add Store…, or
-push it to a public GitHub repository and send its link, such as `github.com/you/spots`.
+To offer your spot in the Store instead, publish it into a folder of spots that your friend adds with Add Store…, or into
+a public GitHub repository whose link you send, such as `github.com/you/spots`:
+
+```text
+openspot spot publish ports ~/Developer/spots
+```
+
+It signs the spot as Share does, after Touch ID in the app, and writes its signed folder, with `.openspot/`, into
+`~/Developer/spots/ports.spot/`, in place of an older copy. Commit and push that folder. An install from a store needs
+the proof, so a spot that you copy there by hand doesn't install.
 
 ## Add a shared spot
 

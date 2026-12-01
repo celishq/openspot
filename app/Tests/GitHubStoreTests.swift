@@ -6,6 +6,7 @@ final class GitHubStoreTests: XCTestCase {
     private var root: URL!
     private var places: AppPlaces!
     private var owner = ""
+    private var published: [String: SpotProof] = [:]
     private let first = String(repeating: "a", count: 40)
     private let second = String(repeating: "b", count: 40)
 
@@ -43,6 +44,7 @@ final class GitHubStoreTests: XCTestCase {
         for (path, toml) in files {
             let name = (path as NSString).lastPathComponent
             try "#!/bin/sh\necho \(name)\n".writeScript(to: top.appendingPathComponent(path).appendingPathComponent(SpotID(path: name).name + ".sh"), toml: toml)
+            published[path] = try top.appendingPathComponent(path).signSpot(over: published[path])
         }
         let archive = work.appendingPathComponent("archive.tar.gz")
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/tar"), arguments: ["-czf", archive.path, "-C", work.path, top.lastPathComponent])

@@ -116,15 +116,7 @@ extension SpotsModel {
 
     @concurrent
     private nonisolated static func sharing(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) async -> Result<(String, SpotPackage, SpotProof?), Error> {
-        Result {
-            let place = spot.url.deletingLastPathComponent()
-            let id = try SpotPackage.spotID(in: place)
-            let package = try SpotPackage(sharing: spot, from: folder.scan()).sharing(only: Manifest(folder: place).share)
-            let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
-            let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)
-            let written = SpotDigest(package.releaseFiles).written
-            return (id, package, kept.first { SpotDigest(Array($0.last.files)).written == written } ?? own)
-        }
+        Result { try Publication.read(spot, in: folder, owner: owner, proofs: proofs) }
     }
 
     @concurrent

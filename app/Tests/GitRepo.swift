@@ -10,12 +10,13 @@ struct GitRepo {
     }
 
     @discardableResult
-    func commit(_ files: [String: String], message: String = "change") throws -> String {
+    func commit(_ files: [String: String], message: String = "change", isSigned: Bool = true) throws -> String {
         for (path, text) in files {
             let file = url.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             if path.hasSuffix(".sh") { try text.writeScript(to: file) } else { try text.write(to: file, atomically: true, encoding: .utf8) }
         }
+        if isSigned { try url.signSpot() }
         try git(["add", "--all"])
         try git(["commit", "--quiet", "--message", message])
         return try git(["rev-parse", "HEAD"]).trimmingCharacters(in: .whitespacesAndNewlines)

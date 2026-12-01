@@ -1,4 +1,4 @@
-.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo signing-demo dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo signing-demo sign-store dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -62,6 +62,9 @@ toast-demo:
 
 signing-demo:
 	sh scripts/signing-demo.sh
+
+sign-store:
+	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done
 
 dev-state:
 	rm -rf .temp/openspot

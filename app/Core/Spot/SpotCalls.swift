@@ -6,6 +6,7 @@ struct SpotCalls {
     let app: (any RunningApp)?
     let runs: SpotRuns?
     let secrets: SecretStore
+    let account: Account?
     let caller: Spot?
     let mac: Mac
     let access: KeptSystem
@@ -23,6 +24,7 @@ struct SpotCalls {
         app = context.app
         runs = context.runs
         secrets = context.secrets
+        account = context.account
     }
 
     func list(core: Bool, form: PrintForm) -> CommandAPI.Work {
@@ -230,6 +232,18 @@ struct SpotCalls {
             } catch {
                 throw SpotError.failed(1, "\(url.lastPathComponent) does not pass. \((error as? SpotError)?.reason ?? error.localizedDescription)")
             }
+        }
+    }
+
+    func publish(_ id: String, to store: String) -> CommandAPI.Work {
+        guard let account else { return CommandAnswer.notRunning("spot publish") }
+        return CommandAnswer.work { [places, folder] in
+            let place = { (path: String) -> URL in
+                let expanded = (path as NSString).expandingTildeInPath
+                return expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded, isDirectory: true) : folder.appendingPathComponent(expanded, isDirectory: true)
+            }
+            let spot = id.contains("/") ? place(id) : nil
+            return try await Publication(places: places, account: account).publish(id, at: spot, to: place(store))
         }
     }
 

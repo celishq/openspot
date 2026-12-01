@@ -159,6 +159,9 @@ Each process of a spot runs in a sandbox, which holds `network` and `files` to w
 A shared spot holds `.openspot/proof.jsonl`: the account events of each person who signed it, and every release,
 oldest first. [The .spot file](docs/reference/spot-file.md) says what they hold and how Openspot checks them. Openspot
 refuses a `.spot` file that no one signed or whose files don't match its last release. A spot reads nothing from it.
+The same holds for a spot of a store, a folder or a GitHub repository, and for `openspot spot add` of a git URL: its
+author publishes it with `openspot spot publish`. Only the Openspot store that comes with the app, and a folder that
+you add with `openspot spot add <folder>`, need no proof.
 
 - A release names the account that signed it, the handle of its signer and the hash of the signer's chop. The review
   and the Store list every account that signed a release of the spot, its owner first, each with its chop, its name and

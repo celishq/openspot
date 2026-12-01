@@ -453,7 +453,7 @@ public struct ViewLibrary: Sendable {
             let source = script.deletingLastPathComponent().appendingPathComponent(name)
             guard seen.insert(source.standardizedFileURL).inserted, let data = try? Data(contentsOf: source) else { continue }
             let library = URL(fileURLWithPath: Self.path(beside: source.path, text: data))
-            try await build(source: data, named: name, kinds: SwiftBuild.kinds).write(to: library)
+            if !FileManager.default.fileExists(atPath: library.path) { try await build(source: data, named: name, kinds: SwiftBuild.kinds).write(to: library) }
             let folder = source.deletingLastPathComponent()
             for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != library.lastPathComponent && Self.isLibrary(old, of: source.lastPathComponent) {
                 try FileManager.default.removeItem(at: folder.appendingPathComponent(old))

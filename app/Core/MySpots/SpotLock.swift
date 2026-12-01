@@ -121,6 +121,7 @@ public struct SpotLock: Equatable, Sendable {
         naming: String? = nil,
         asking: String? = nil,
         updating: String? = nil,
+        needsProof: Bool = false,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await locked {
@@ -143,6 +144,9 @@ public struct SpotLock: Equatable, Sendable {
                 }
                 if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.proof == nil {
                     throw SpotError.fault("No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
+                }
+                if needsProof || source.isPublished, new.proof == nil {
+                    throw SpotError.fault("No one signed this spot, so Openspot added nothing. Ask its author to publish it with `openspot spot publish`.")
                 }
                 if let old, !isConfirmed, let account = old.account, let release = old.release {
                     let kept = "Openspot kept the one you have. Run `\(command)` to update it."
