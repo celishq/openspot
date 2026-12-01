@@ -93,7 +93,7 @@ struct SettingsView: PageView {
     private var accountRow: some View {
         let account = book.account
         return HStack(spacing: SpotTokens.settingsGroupGap) {
-            SettingsAvatar(side: SpotTokens.settingsAccountTile, key: account?.signedIn == true ? account?.npub : nil, chop: book.chop)
+            SettingsAvatar(side: SpotTokens.settingsAccountTile, key: account?.signedIn == true ? account?.id : nil, chop: book.author?.chop ?? .plain)
             VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
                 Text(account?.signedIn == true ? account?.handle.map { "@\($0)" } ?? "Account" : "Sign In")
                     .fontWeight(.medium)

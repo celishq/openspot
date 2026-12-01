@@ -7,8 +7,8 @@ enum SpotStorePicture {
     private static let settle = 1.5
     private static let far = CGPoint(x: -9000, y: -9000)
 
-    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool, add: String?, link: String?) -> Never {
-        SpotPicture.start()
+    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool, add: String?, link: String?, isLight: Bool) -> Never {
+        SpotPicture.start(isLight: isLight)
         let store = Store(places: .standard)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         Task { @MainActor in
@@ -29,15 +29,15 @@ enum SpotStorePicture {
             }
             if let add {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
-                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path)
+                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
             } else if isTrying {
                 guard let page = store.page, let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs) else {
                     fail("\(spot ?? "") has no sample data to try.")
                 }
                 let sample = StoreSample(id: page.id, output: output)
-                draw(StoreTry(model: model, spot: page.spot, output: sample.output, hasSheet: sample.hasSheet) {}, to: path)
+                draw(StoreTry(model: model, spot: page.spot, output: sample.output, hasSheet: sample.hasSheet) {}, to: path, isLight: isLight)
             } else {
-                draw(StoreView(store: store, model: model), to: path)
+                draw(StoreView(store: store, model: model), to: path, isLight: isLight)
             }
         }
         NSApplication.shared.run()
@@ -53,11 +53,12 @@ enum SpotStorePicture {
         exit(1)
     }
 
-    private static func draw(_ view: some View, to path: String) {
+    private static func draw(_ view: some View, to path: String, isLight: Bool) {
         let content = view
             .environment(\.spotDrawsGlass, false)
             .environment(\.spotMoves, false)
         let window = SpotSheetWindow.make(pages: "Store", name: "store-picture", content: content)
+        window.appearance = NSAppearance(named: isLight ? .aqua : .darkAqua)
         window.setFrameOrigin(far)
         window.orderBack(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + settle) {

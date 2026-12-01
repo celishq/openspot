@@ -50,7 +50,14 @@ public struct AppPlaces: Sendable {
     }
 
     public static var standard: AppPlaces {
-        AppPlaces(environment: ProcessInfo.processInfo.environment, home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard)
+        AppPlaces(
+            environment: ["OPENSPOT_HANDLES": HandleIndex.standard].merging(ProcessInfo.processInfo.environment) { _, own in own },
+            home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard
+        )
+    }
+
+    public var handles: HandleIndex? {
+        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0, fetch: fetch) : nil }
     }
 
     public func readDefaultConfig() -> Config {
@@ -62,20 +69,53 @@ public struct AppPlaces: Sendable {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }
 
-    public func chop(of npub: String) -> ChopFolder {
-        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(npub, isDirectory: true))
+    public func chop(of account: String) -> ChopFolder {
+        ChopFolder(url: proofs.chop(of: account))
     }
 
-    public func readSigner(npub: String, handle: String?) -> Signer {
-        Signer(npub: npub, handle: handle, chop: chop(of: npub).read())
+    public func readAuthors(of proof: SpotProof, staged: Proofs? = nil) -> [Author] {
+        proof.authors().map { author in
+            let own = chop(of: author.account)
+            let chop = FileManager.default.fileExists(atPath: own.url.path) ? own.read() : staged.map { ChopFolder(url: $0.chop(of: author.account)).read() } ?? .plain
+            return author.with(chop, isConfirmed: author.handle != nil && knownHandles.read(author.account) == author.handle)
+        }
     }
 
-    public func readHandle(signedBy key: AccountKey) -> String? {
+    public func readAuthor(account: String, handle: String?) -> Author {
+        Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
+    }
+
+    public func refreshHandle(of account: String) async {
+        guard let handles else { return }
+        await knownHandles.refresh(account, from: handles, chains: knownChains)
+    }
+
+    public var knownHandles: KnownHandles {
+        KnownHandles(url: configFolder.appendingPathComponent(Proofs.accountsName, isDirectory: true))
+    }
+
+    public var proofs: Proofs {
+        Proofs(url: configFolder)
+    }
+
+    public var knownChains: KnownChains {
+        KnownChains(url: configFolder, spots: spots.url)
+    }
+
+    public func readChains(of account: String) -> [AccountChain] {
         let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
-        return roots.compactMap { ReleaseLog(installed: $0, in: spots.url) }
+        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
+        let kept = knownChains.read(account).map { [$0] } ?? []
+        return kept + (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
+    }
+
+    public func readHandle(of account: String) -> String? {
+        let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
+        let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
+        return (installed + proofs.read(of: account))
             .flatMap(\.releases)
-            .filter { $0.publicKey == key.publicKey && $0.handle != nil }
-            .max { $0.createdAt < $1.createdAt }?
+            .filter { $0.account == account && $0.handle != nil }
+            .max { $0.event.createdAt < $1.event.createdAt }?
             .handle
     }
 

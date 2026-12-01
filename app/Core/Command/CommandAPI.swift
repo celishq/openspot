@@ -17,7 +17,7 @@ public final class CommandAPI: @unchecked Sendable {
     public init(mac: Mac, places: AppPlaces, raise: (@Sendable (AppSignal) async -> Void)? = nil, app: (any RunningApp)? = nil, runs: SpotRuns? = nil, nouns: [CommandNoun] = CommandNoun.all) {
         self.mac = mac
         self.places = places
-        account = app.map { app in Account(store: places.account, allows: { await app.allows($0) }) }
+        account = app.map { app in Account(store: places.account, allows: { await app.allows($0) }, chains: places.knownChains) }
         self.runs = runs
         self.raise = raise
         self.app = app

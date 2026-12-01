@@ -12,6 +12,7 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     ]
 
     public let signedIn: Bool
+    public let id: String?
     public let npub: String?
     public let handle: String?
     public let since: String?
@@ -23,12 +24,12 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     }
 
     var blocks: [[(String, String?)]] {
-        [[("item", "account"), ("signedIn", String(signedIn)), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
+        [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
     }
 }
 
 extension AccountStatus {
-    public init(npub: String, handle: String?, since: String?) {
-        self.init(signedIn: true, npub: npub, handle: handle, since: since, backedUp: nil, sync: nil)
+    public init(id: String?, npub: String, handle: String?, since: String?) {
+        self.init(signedIn: true, id: id, npub: npub, handle: handle, since: since, backedUp: nil, sync: nil)
     }
 }

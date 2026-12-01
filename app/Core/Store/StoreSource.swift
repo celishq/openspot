@@ -1,6 +1,8 @@
 import Foundation
 
 public enum StoreSource: Hashable, Sendable {
+    static let chopsName = ".chops"
+
     case builtIn(URL)
     case folder(URL)
     case file(URL, hash: String)
@@ -12,11 +14,12 @@ public enum StoreSource: Hashable, Sendable {
 
     public init(file url: URL) throws {
         let package = try SpotPackage(contentsOf: url)
-        let hash = SpotDigest(package.files).hash
+        let hash = BLAKE3.hash(Data((SpotDigest(package.files).hash + (package.proof?.text ?? "")).utf8)).hex
         let staged = Self.staged(hash)
         if !FileManager.default.fileExists(atPath: staged.path) {
             let work = staged.deletingLastPathComponent().appendingPathComponent("\(hash)-\(UUID().uuidString)", isDirectory: true)
             try package.add(to: work)
+            if let proof = package.proof { Proofs(url: work.appendingPathComponent(Self.chopsName, isDirectory: true)).keepChops(of: proof) { package.blobs[$0] } }
             do {
                 try FileManager.default.moveItem(at: work, to: staged)
             } catch {
@@ -25,6 +28,10 @@ public enum StoreSource: Hashable, Sendable {
             }
         }
         self = .file(URL(fileURLWithPath: url.standardizedFileURL.path), hash: hash)
+    }
+
+    static func chops(beside spot: URL) -> Proofs {
+        Proofs(url: spot.deletingLastPathComponent().appendingPathComponent(chopsName, isDirectory: true))
     }
 
     private static func staged(_ hash: String) -> URL {

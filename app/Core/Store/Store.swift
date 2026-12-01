@@ -139,6 +139,7 @@ public final class Store {
         guard opening == id else { return }
         opening = nil
         page = next
+        for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account) } }
     }
 
     public func closePage() {
@@ -308,7 +309,7 @@ public final class Store {
             let source = chosen ?? sources.first { $0.fetch(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
-                updated: (try? SpotVersion(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, clash: nil, install: install,
+                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, clash: nil, install: install,
                 clashes: install.clashes()
             )
         }

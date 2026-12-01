@@ -58,21 +58,31 @@ Openspot signs a release of your spot with your account, and copies `Ports.spot`
 Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
 message. The first time, the panel asks for a handle and makes your key, then shares.
 
-- The release goes into `releases.jsonl` in your folder. Each share of changed files adds the next version, and a share
-  with no change adds none: it copies the file with the stamp of the account that signed it, and asks for no account
-  and no Touch ID. Don't edit the file: Openspot refuses a spot whose files don't match its last release.
-- The file leaves out hidden files and the `tests` folder. Openspot never sends the program it built from a Swift spot.
-  It builds a new one from your sources.
+- Openspot keeps the release, and writes only an `id` into your `spot.toml`, on the first share. Each share of changed
+  files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
+  that signed it, and asks for no account and no Touch ID.
+- The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
+- With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
+  `tests` folder. Openspot builds a Swift spot before it signs, and sends the built program and views with their
+  sources, so your friend runs it without the developer tools.
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
 - Your files go as they are, so check them for secrets first.
 
-To offer your spot in the Store instead, put its folder in a folder of spots that your friend adds with Add Store…, or
-push it to a public GitHub repository and send its link, such as `github.com/you/spots`.
+To offer your spot in the Store instead, publish it into a folder of spots that your friend adds with Add Store…, or into
+a public GitHub repository whose link you send, such as `github.com/you/spots`:
+
+```text
+openspot spot publish ports ~/Developer/spots
+```
+
+It signs the spot as Share does, after Touch ID in the app, and writes its signed folder, with `.openspot/`, into
+`~/Developer/spots/ports.spot/`, in place of an older copy. Commit and push that folder. An install from a store needs
+the proof, so a spot that you copy there by hand doesn't install.
 
 ## Add a shared spot
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
-readme, the trust lines, and under Signed By your handle and key with the stamp of your key. Install shows the review first, and adds the file as they saw it: a file changed since is
+readme, the trust lines, and under Signed By your chop, your name and the versions you signed, with each other signer below. Install shows the review first, and adds the file as they saw it: a file changed since is
 refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder or a git URL:
 
 ```text
@@ -80,7 +90,11 @@ openspot spot add ~/Downloads/Ports.spot
 ```
 
 When you share a new version, adding it again updates the spot. An update that adds a use waits for their yes. One
-signed by another account says so.
+signed by another account says so, and Openspot adds no file that no one signed.
+
+A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs, and
+the spot becomes yours: a fork, whose page lists you first and marks the signer it was forked from. When its maker shares a release on top of
+yours, the people who have their spot take it as an update.
 
 A spot that a friend installs from a store updates from it by itself, until they edit it. They see the day of each
 version, such as "Updated 3 Nov", never a hash.

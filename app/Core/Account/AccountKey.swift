@@ -5,9 +5,9 @@ import P256K
 
 public struct AccountKey: Equatable, Sendable {
     private static let hardened: UInt32 = 1 << 31
-    private static let path: [UInt32] = [44 | hardened, 1237 | hardened, hardened, 0, 0]
 
     public let words: [String]?
+    public let index: Int
     public let publicKey: String
     private let secret: Data
 
@@ -18,31 +18,32 @@ public struct AccountKey: Equatable, Sendable {
         return try AccountKey(words: Self.words(of: entropy))
     }
 
-    public init(words: [String]) throws {
+    public init(words: [String], index: Int = 0) throws {
         let words = words.map { $0.lowercased() }
         guard words.count == 12 else { throw SpotError.fault("An account key has 12 words, and this has \(words.count).") }
         var bits: [Bool] = []
         for word in words {
-            guard let index = AccountWords.all.firstIndex(of: word) else { throw SpotError.fault("\(word) is not a word of an account key.") }
-            for bit in 0..<11 { bits.append(index >> (10 - bit) & 1 == 1) }
+            guard let position = AccountWords.all.firstIndex(of: word) else { throw SpotError.fault("\(word) is not a word of an account key.") }
+            for bit in 0..<11 { bits.append(position >> (10 - bit) & 1 == 1) }
         }
         let entropy = Data(stride(from: 0, to: 128, by: 8).map { UInt8(Self.number(bits[$0..<$0 + 8])) })
         guard Self.number(bits[128...]) == Self.checksum(of: entropy) else {
             throw SpotError.fault("These words are not an account key: one of them is wrong.")
         }
-        try self.init(words: words, secret: Self.secret(of: Self.seed(of: words.joined(separator: " "))))
+        try self.init(words: words, index: index, secret: Self.secret(of: Self.seed(of: words.joined(separator: " ")), index: index))
     }
 
     public init(nsec: String) throws {
         guard let secret = Bech32.decode(nsec.trimmingCharacters(in: .whitespacesAndNewlines), prefix: "nsec"), secret.count == 32 else {
             throw SpotError.fault("This is not an nsec.")
         }
-        try self.init(words: nil, secret: secret)
+        try self.init(words: nil, index: 0, secret: secret)
     }
 
-    private init(words: [String]?, secret: Data) throws {
+    private init(words: [String]?, index: Int, secret: Data) throws {
         publicKey = Data(try P256K.Schnorr.PrivateKey(dataRepresentation: secret).xonly.bytes).hex
         self.words = words
+        self.index = index
         self.secret = secret
     }
 
@@ -61,10 +62,10 @@ public struct AccountKey: Equatable, Sendable {
         Bech32.encode("nsec", secret)
     }
 
-    public func sign(_ digest: Data) throws -> Data {
+    public func sign(_ digest: Data, isRepeatable: Bool = false) throws -> Data {
         var message = Array(digest)
         var random = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, 32, &random)
+        if !isRepeatable { _ = SecRandomCopyBytes(kSecRandomDefault, 32, &random) }
         return try P256K.Schnorr.PrivateKey(dataRepresentation: secret).signature(message: &message, auxiliaryRand: &random, strict: true).dataRepresentation
     }
 
@@ -102,9 +103,26 @@ public struct AccountKey: Equatable, Sendable {
         return Data(seed)
     }
 
-    private static func secret(of seed: Data) throws -> Data {
+    public func next() throws -> AccountKey {
+        guard let words else { throw SpotError.fault("A key without its words has no next key.") }
+        return try AccountKey(words: words, index: index + 1)
+    }
+
+    public var account: String? {
+        words.flatMap { try? AccountChain.derive(from: $0, through: index).id }
+    }
+
+    public var publicKeyHash: String {
+        Self.hash(of: publicKey)
+    }
+
+    static func hash(of publicKey: String) -> String {
+        Data(CryptoKit.SHA256.hash(data: Data(hex: publicKey) ?? Data())).hex
+    }
+
+    private static func secret(of seed: Data, index account: Int) throws -> Data {
         var node = Data(HMAC<SHA512>.authenticationCode(for: seed, using: SymmetricKey(data: Data("Bitcoin seed".utf8))))
-        for index in path {
+        for index in [44 | hardened, 1237 | hardened, UInt32(account) | hardened, 0, 0] {
             let key = Data(node.prefix(32))
             let parent = try P256K.Signing.PrivateKey(dataRepresentation: key)
             let head = index >= hardened ? Data([0]) + key : parent.publicKey.dataRepresentation

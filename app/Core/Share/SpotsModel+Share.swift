@@ -7,20 +7,23 @@ extension SpotsModel {
 
     func shareSigned(_ entry: Entry, unlocked: AccountKey? = nil) async {
         let spot = entry.spot
+        let place = spot.url.deletingLastPathComponent()
         do {
-            var package = try await Self.package(sharing: spot, in: folder).get()
             let owner = await accountRecord()
+            let proofs = files.proofs
+            let (id, read, base) = try await Self.sharing(spot, in: folder, owner: owner?.account, proofs: proofs).get()
+            var package = read
+            let blob: @Sendable (String) -> Data? = { proofs.readBlob($0) ?? (try? Data(contentsOf: place.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).appendingPathComponent($0))) }
             var shared: SharedSpot?
-            if package.isReleased(built: false), let last = package.releases?.last, let npub = last.npub {
-                var page = SharedSpot(
+            if let base, SpotDigest(Array(base.last.files)).written == SpotDigest(package.releaseFiles).written {
+                let page = SharedSpot(
                     file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
-                    signer: await signer(npub: npub, handle: last.handle), isReady: !package.needsCompile
+                    author: await author(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
                 )
-                page.isOwn = last.publicKey == owner?.key.publicKey
+                shared = page
                 if !page.isReady { await showShared(page) }
                 package = try await Self.compiled(package).get()
-                if package.isReleased() { return try await send(package, in: page, of: spot) }
-                shared = page
+                if (try? base.check(package.releaseFiles)) != nil { return try await send(package.proving(base, blob: blob), in: page, of: spot) }
             }
             guard let owner else {
                 if shared?.isReady == false { closeSheet(moving: true) }
@@ -29,18 +32,19 @@ extension SpotsModel {
             let allowed = unlocked?.publicKey == owner.key.publicKey ? unlocked : nil
             let asked = if let allowed { allowed } else { try await accountKey() }
             guard let key = asked else { return }
-            let file = if let shared { shared.file } else { try await Self.sharedPlace(named: spot.name).get() }
-            var page = SharedSpot(
-                file: file, symbol: spot.symbol, package: package,
-                signer: await signer(npub: owner.key.npub, handle: owner.handle), isReady: shared?.isReady ?? !package.needsCompile
+            let chain = try owner.chain(known: files.knownChains)
+            let page = SharedSpot(
+                file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
+                author: await author(account: chain.id, handle: owner.handle), isReady: !package.needsCompile
             )
-            if !page.isReady { shared == nil ? await showShared(page) : await showSharedAgain(page) }
-            let released = try await release(package, by: AccountRecord(key: key, handle: owner.handle))
-            if let last = released.releases?.last, last.publicKey != key.publicKey, let npub = last.npub {
-                page.signer = await signer(npub: npub, handle: last.handle)
-                page.isOwn = false
-            }
-            try await send(released, in: page, of: spot)
+            shared = page
+            if !page.isReady { await showShared(page) }
+            package = try await Self.compiled(package).get()
+            let chop = await Self.readChop(files.chop(of: chain.id))
+            let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
+            try await Self.keep(proof, blobs: package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
+            claimHandle()
+            try await send(package.proving(proof, blob: blob), in: page, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
             toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
@@ -57,9 +61,23 @@ extension SpotsModel {
         if sharedSpot != nil { await showSharedAgain(shared) }
     }
 
-    private func signer(npub: String, handle: String?) async -> Signer {
+    public func claimHandle() {
+        guard let index = files.handles else { return }
+        let store = files.account
+        let chains = files.knownChains
+        Task.detached(priority: .utility) { [weak self] in
+            guard let record = try? store.record(), record.handle != nil else { return }
+            do {
+                try await index.claim(record, chains: chains)
+            } catch {
+                await self?.toast(.failure(Self.reason(error)))
+            }
+        }
+    }
+
+    private func author(account: String, handle: String?) async -> Author {
         let places = files
-        return await Task.detached(priority: .userInitiated) { places.readSigner(npub: npub, handle: handle) }.value
+        return await Task.detached(priority: .userInitiated) { places.readAuthor(account: account, handle: handle) }.value
     }
 
     func showSharedAgain(_ shared: SharedSpot) async {
@@ -72,12 +90,12 @@ extension SpotsModel {
     private func setUpSharing(_ entry: Entry) async {
         guard let key = try? await Task.detached(priority: .userInitiated, operation: { try AccountKey.make() }).value else { return }
         let id = entry.id
-        let folder = files.chop(of: key.npub)
+        let folder = files.chop(of: key.account ?? "")
         let chop = await Task.detached(priority: .userInitiated) { folder.read() }.value
         shareSetup = ShareSetup(
             entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
-            signedHandle: { [files] key in await Task.detached(priority: .userInitiated) { files.readHandle(signedBy: key) }.value }
+            signedHandle: { [files] key in await Task.detached(priority: .userInitiated) { key.account.flatMap(files.readHandle(of:)) }.value }
         )
         await reload()
         open(ShareSetup.id)
@@ -89,14 +107,29 @@ extension SpotsModel {
     }
 
     private func showShared(_ shared: SharedSpot) async {
+        let places = files
+        Task.detached(priority: .utility) { await places.refreshHandle(of: shared.author.account) }
         sharedSpot = shared
         await reload()
         open(SharedSpot.id)
     }
 
     @concurrent
-    private nonisolated static func package(sharing spot: Spot, in folder: SpotsFolder) async -> Result<SpotPackage, Error> {
-        Result { try SpotPackage(sharing: spot, from: folder.scan()) }
+    private nonisolated static func sharing(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) async -> Result<(String, SpotPackage, SpotProof?), Error> {
+        Result { try Publication.read(spot, in: folder, owner: owner, proofs: proofs) }
+    }
+
+    @concurrent
+    private nonisolated static func keep(_ proof: SpotProof, blobs: [Data], in proofs: Proofs) async -> Result<Void, Error> {
+        Result {
+            try proofs.keep(proof)
+            try proofs.keepBlobs(blobs)
+        }
+    }
+
+    @concurrent
+    private nonisolated static func readChop(_ folder: ChopFolder) async -> (files: ChopFiles, hash: String, blobs: [Data])? {
+        ChopFiles.read(folder)
     }
 
     @concurrent
@@ -124,7 +157,7 @@ extension SpotsModel {
     }
 
     private var account: Account {
-        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false })
+        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains)
     }
 
     private func accountKey() async throws -> AccountKey? {
@@ -135,10 +168,5 @@ extension SpotsModel {
     private func accountRecord() async -> AccountRecord? {
         let store = files.account
         return await Task.detached(priority: .userInitiated) { try? store.record() }.value
-    }
-
-    private func release(_ package: SpotPackage, by account: AccountRecord) async throws -> SpotPackage {
-        let spots = folder.url
-        return try await Task.detached(priority: .userInitiated) { try await package.release(by: account, keepingLogIn: spots) }.value
     }
 }

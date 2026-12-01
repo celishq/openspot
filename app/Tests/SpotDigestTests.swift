@@ -22,6 +22,10 @@ final class SpotDigestTests: XCTestCase {
         XCTAssertNotEqual(try spot().digest(of: "tools.spot").hash, try spot("#!/bin/sh\necho Clock\n").digest(of: "tools.spot").hash)
     }
 
+    func testADigestNamesEachFileByTheFingerprintOfARelease() throws {
+        XCTAssertEqual(try spot().digest(of: "tools.spot").files, [Release.File(path: "tools.spot/timer.sh", contents: Data("#!/bin/sh\necho Timer\n".utf8), isExecutable: true)])
+    }
+
     func testAModeChangeIsAChange() throws {
         let plain = try SpotPackage(files: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: false, contents: Data("#!/bin/sh\necho Timer\n".utf8))])
 
@@ -33,12 +37,6 @@ final class SpotDigestTests: XCTestCase {
         let library = SpotPackage.File(path: "tools.spot/glass.view", isExecutable: false, contents: Data([2]))
 
         XCTAssertEqual(try spot(extra: [program, library]).digest(of: "tools.spot").written, try spot().digest(of: "tools.spot"))
-    }
-
-    func testADigestLeavesOutTheReleaseLog() throws {
-        let log = SpotPackage.File(path: "tools.spot/releases.jsonl", isExecutable: false, contents: Data("{}\n".utf8))
-
-        XCTAssertEqual(try spot(extra: [log]).digest(of: "tools.spot"), try spot().digest(of: "tools.spot"))
     }
 
     func testAWriteReplacesTheOldSpotFolderWhole() throws {

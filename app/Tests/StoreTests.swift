@@ -402,7 +402,7 @@ final class StoreTests: XCTestCase {
         try SpotPackage(files: [
             .init(path: "\(id).spot/\(id).sh", isExecutable: true, contents: Data(body.utf8)),
             .init(path: "\(id).spot/spot.toml", isExecutable: false, contents: Data(toml.utf8))
-        ]).zip(to: file)
+        ]).proven().zip(to: file)
         return file
     }
 
@@ -438,28 +438,74 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
-        let key = try AccountKey.make()
+        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [
+        let cups = try SpotPackage(files: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
-        ]).signed(by: AccountRecord(key: key, handle: "kolom")).zip(to: file)
-        let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
+        ])
+        try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
+        let plain = root.appendingPathComponent("Mugs.spot")
+        try SpotPackage(files: [
+            .init(path: "mugs.spot/mugs.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "mugs.spot/spot.toml", isExecutable: false, contents: Data("title = 'Mugs'".utf8))
+        ]).zip(to: plain)
 
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer, Signer(npub: key.npub, handle: "kolom", chop: .plain))
+        XCTAssertEqual(store.page?.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1])])
         XCTAssertEqual(store.page?.isFile, true)
 
-        let chop = places.chop(of: key.npub).url
+        let chop = places.chop(of: account.id).url
         try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)
         try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
         _ = await store.show(file: plain)
         _ = await store.show(file: file)
-        XCTAssertEqual(store.page?.signer?.chop.symbol, "star")
+        XCTAssertEqual(store.page?.authors.first?.chop.symbol, "star")
 
         _ = await store.show(file: plain)
         XCTAssertEqual(store.page?.id, "mugs")
-        XCTAssertNil(store.page?.signer)
+        XCTAssertEqual(store.page?.authors, [])
+    }
+
+    private func chopped(_ symbol: String, by words: [String], over base: SpotProof?, script: String, swapping isSwapped: Bool = false) throws -> SpotPackage {
+        let chop = ChopFolder(url: root.appendingPathComponent("chop-\(UUID().uuidString)", isDirectory: true))
+        try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
+        try Data("symbol = \"\(symbol)\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
+        let travel = try XCTUnwrap(ChopFiles.read(chop))
+        let cups = try SpotPackage(files: [
+            .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8)),
+            .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
+        ])
+        let proof = try cups.signed(spot: "c1", over: base, by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: symbol, chop: travel.hash)
+        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let earlier = base.flatMap { _ in try? SpotPackage(contentsOf: root.appendingPathComponent("Cups.spot")).blobs } ?? [:]
+        return cups.proving(proof) { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] ?? earlier[hash] }
+    }
+
+    func testAnOpenedForkNamesEveryAuthorOwnerFirstWithTheChopItsReleaseNames() async throws {
+        let bob = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
+        let file = root.appendingPathComponent("Cups.spot")
+        let first = try chopped("star", by: SpotPackage.testWords, over: nil, script: "#!/bin/sh\n")
+        try first.zip(to: file)
+        try chopped("leaf", by: bob, over: first.proof, script: "#!/bin/sh\necho fork\n").zip(to: file)
+
+        _ = await store.show(file: file)
+
+        let authors = try XCTUnwrap(store.page?.authors)
+        XCTAssertEqual(authors.map(\.handle), ["leaf", "star"])
+        XCTAssertEqual(authors.map(\.signed), ["Version 2", "Version 1"])
+        XCTAssertEqual(authors.map(\.isForkSource), [false, true])
+        XCTAssertEqual(authors.map(\.chop.symbol), ["leaf", "star"])
+    }
+
+    func testAChopWhoseFilesDoNotMatchItsReleaseShowsTheMarkOfTheID() async throws {
+        let file = root.appendingPathComponent("Cups.spot")
+        try chopped("star", by: SpotPackage.testWords, over: nil, script: "#!/bin/sh\n", swapping: true).zip(to: file)
+
+        _ = await store.show(file: file)
+
+        XCTAssertEqual(store.page?.authors.map(\.chop), [.plain])
     }
 
     func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
@@ -482,6 +528,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
         XCTAssertEqual(toasts, ["Installed Cups."])
         XCTAssertEqual(store.page?.button, .installed)
+    }
+
+    func testInstallOfAFileSignedAgainOverTheSameFilesAddsItsOwnProof() async throws {
+        let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
+        _ = await store.show(file: file)
+        try FileManager.default.removeItem(at: file)
+        _ = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
+        let signed = try SpotPackage(contentsOf: file).proof?.text
+        _ = await store.show(file: file)
+
+        try await installed("cups")
+
+        XCTAssertEqual(toasts, ["Installed Cups."])
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/.openspot/proof.jsonl"), encoding: .utf8), signed)
     }
 
     func testInstallOfAnOpenedFileRefusesAFileChangedSince() async throws {

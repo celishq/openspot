@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SpotVersion: Comparable, Hashable, Sendable {
+public struct SpotRevision: Comparable, Hashable, Sendable {
     static let hashLength = 7
     private static let dateFormat = "yyyy-MM-dd'T'HH:mm'Z'"
     private static let stand = "*"
@@ -25,9 +25,9 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         let root = spot.lastPathComponent
         let files = try Self.shared(in: spot)
         let digest = try SpotDigest(walking: files, in: parent)
-        let released = SpotDigest(Array(digest.files).filter { $0.path != "\(root)/\(ReleaseLog.fileName)" })
-        let release = ReleaseLog(installed: root, in: parent).flatMap { $0.names(released, built: false) ? $0.last : nil }
-        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.createdAt)) } ?? files.map { path in
+        let proof = SpotProof(installedIn: spot)
+        let release = proof.flatMap { proof in (try? SpotPackage(contentsOf: spot)).flatMap { (try? proof.check($0.releaseFiles)) == nil ? nil : proof.last } }
+        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.map { path in
             try FileManager.default.attributesOfItem(atPath: parent.appendingPathComponent(path).path)[.modificationDate] as? Date ?? .distantPast
         }.max() ?? .distantPast
         self.init(date: date, hash: Self.hash(of: digest, root: root))
@@ -42,7 +42,7 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         "\(Self.formatter().string(from: date))-\(hash)"
     }
 
-    public func isNewer(than other: SpotVersion) -> Bool {
+    public func isNewer(than other: SpotRevision) -> Bool {
         hash != other.hash && date >= other.date
     }
 
@@ -56,7 +56,7 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
         "Updated \(day(now: now))"
     }
 
-    public static func < (one: SpotVersion, other: SpotVersion) -> Bool {
+    public static func < (one: SpotRevision, other: SpotRevision) -> Bool {
         one.text < other.text
     }
 
@@ -79,7 +79,7 @@ public struct SpotVersion: Comparable, Hashable, Sendable {
                 let kind = (only as NSString).pathExtension
                 parts = [kind.isEmpty ? stand : "\(stand).\(kind)"]
             }
-            return SpotDigest.File(path: parts.joined(separator: "/"), sha256: file.sha256, size: file.size, isExecutable: file.isExecutable)
+            return Release.File(path: parts.joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
         }
         return String(SpotDigest(files).hash.prefix(hashLength))
     }

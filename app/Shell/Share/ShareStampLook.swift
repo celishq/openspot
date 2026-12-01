@@ -37,7 +37,7 @@ struct ShareStampLook: View {
 
     static func make(_ values: [String: [String]], _ card: [String: Any], _ send: @escaping (String) -> Void) -> AnyView {
         AnyView(ShareStampLook(
-            key: values["npub"]?.last ?? "", handle: values["title"]?.last ?? "", short: values["detail"]?.last ?? "",
+            key: values["account"]?.last ?? "", handle: values["title"]?.last ?? "", short: values["detail"]?.last ?? "",
             chop: Chop(values: values), isPreview: values["preview"]?.last == "true", label: values["label"]?.last
         ))
     }

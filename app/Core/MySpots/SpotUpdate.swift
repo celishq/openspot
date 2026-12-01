@@ -17,11 +17,11 @@ public struct SpotUpdate: Sendable {
         now = clock.now
     }
 
-    public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, version: SpotVersion)? {
-        guard let version = entry.version.flatMap(SpotVersion.init(text:)), let path = entry.paths.first else { return nil }
-        guard (try? SpotVersion.hash(of: spots.appendingPathComponent(path))) == version.hash else { return (.edited, version) }
-        guard let newer = lock.origin(of: entry).find().flatMap({ try? SpotVersion(of: $0) }), newer.isNewer(than: version) else { return (.current, version) }
-        return (.update, version)
+    public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, revision: SpotRevision)? {
+        guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let path = entry.paths.first else { return nil }
+        guard (try? SpotRevision.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
+        guard let newer = lock.origin(of: entry).find().flatMap({ try? SpotRevision(of: $0) }), newer.isNewer(than: revision) else { return (.current, revision) }
+        return (.update, revision)
     }
 
     public func run(_ id: String?, isConfirmed: Bool, reviewed: String? = nil) async throws -> String {
@@ -66,7 +66,7 @@ public struct SpotUpdate: Sendable {
     }
 
     public func readSourceHash(_ id: String) throws -> String? {
-        try lock.origin(of: try entry(id)).find().map { try SpotVersion.hash(of: $0) }
+        try lock.origin(of: try entry(id)).find().map { try SpotRevision.hash(of: $0) }
     }
 
     public func name(of id: String) throws -> String {
@@ -106,7 +106,7 @@ public struct SpotUpdate: Sendable {
     }
 
     private func day(of source: URL) throws -> String {
-        try SpotVersion(of: source).day(now: now())
+        try SpotRevision(of: source).day(now: now())
     }
 
     private func entry(_ id: String) throws -> SpotLock.Entry {

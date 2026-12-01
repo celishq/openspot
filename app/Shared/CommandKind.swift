@@ -1,6 +1,6 @@
 enum CommandKind {
     static let live: Set<String> = [
-        "batch", "app status", "update check", "update install", "spot open", "spot review", "setting change",
+        "batch", "app status", "update check", "update install", "spot open", "spot review", "spot publish", "setting change",
         "power lid-closed", "power readings", "toast", "toast --remove", "select", "route push", "route back", "route close",
         "timer add", "timer remove", "attachment add", "browser tab", "browser tabs", "browser open", "browser close", "selection read", "front app", "access list", "access ask", "access grant", "app restart", "app settings", "cache get", "cache age", "cache set", "session open", "session back", "session forward", "panel open", "panel close", "panel type", "panel key", "panel press", "panel state", "panel wait"
     ]

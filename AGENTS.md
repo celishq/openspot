@@ -27,13 +27,14 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [spots/AGENTS.md](spots/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
-  them into the spots of a Debug build.
+  them into the spots of a Debug build. `make sign-store` signs each of them in place with `openspot spot publish`, as the account of the app that the
+  `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
 - `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `spots/` or
-  `~/.config/openspot`. The build fills it once from `spots/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts.
+  `~/.config/openspot`. The build fills it once from `spots/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
 
 ## Writing
 

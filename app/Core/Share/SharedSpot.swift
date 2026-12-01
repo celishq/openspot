@@ -10,16 +10,15 @@ public struct SharedSpot: Equatable, Sendable {
     public let file: URL
     let symbol: String
     let fileCount: Int
-    var signer: Signer
-    var isOwn = true
+    var author: Author
     var isReady: Bool
 
-    init(file: URL, symbol: String, package: SpotPackage, signer: Signer, isReady: Bool = true) {
+    init(file: URL, symbol: String, package: SpotPackage, author: Author, isReady: Bool = true) {
         self.isReady = isReady
         self.file = file
         self.symbol = symbol
-        self.signer = signer
-        fileCount = package.ownFiles.count
+        self.author = author
+        fileCount = package.files.count
     }
 
     public var spot: Spot {
@@ -51,9 +50,8 @@ public struct SharedSpot: Equatable, Sendable {
                 ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
             ] + (isReady ? [("path", file.path)] : [("working", "true")])),
             TextBlock(Self.stampKind, "stamp", [
-                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("title", signer.handle.map { "@\($0)" } ?? (isOwn ? "Your key" : "Another key")), ("detail", signer.short),
-                ("npub", signer.npub), ("label", "signed by")
-            ] + signer.chop.fields)
+                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("label", "signed by")
+            ] + author.stamp)
         ]
         blocks.append(TextBlock("box", "end", [("class", "pt-6")]))
         blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))

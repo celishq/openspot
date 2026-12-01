@@ -18,7 +18,7 @@ public struct SpotInstall: Equatable, Sendable {
     }
 
     public func review(lacksTools: Bool = false) throws -> ReviewSpot {
-        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools)
+        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools, chains: lock.chains(beside: spots))
     }
 
     public func clashes() -> Bool {
@@ -35,7 +35,7 @@ public struct SpotInstall: Equatable, Sendable {
         let asking = "Openspot installed nothing. Run `\(command)\(clash.map { " --\($0.rawValue)" } ?? "") --yes` to install it."
         _ = try await lock.add(
             origin, to: spots, isConfirmed: isConfirmed, replaces: clash == .replace ? [folder] : [], expecting: expecting, reviewed: reviewed, naming: folder,
-            asking: asking, discard: trash
+            asking: asking, needsProof: !origin.isBuiltIn, discard: trash
         )
         try leaveOffGrid(folder)
         return clash == .keepBoth ? "Installed \(name) as \(SpotID(path: folder).name).\n" : "Installed \(name).\n"

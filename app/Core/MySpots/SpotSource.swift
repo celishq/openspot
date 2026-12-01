@@ -42,6 +42,13 @@ public enum SpotSource: Equatable, Sendable {
         self = .builtIn(builtIn.url.appendingPathComponent(String(text.dropFirst(Self.builtInPrefix.count)), isDirectory: true))
     }
 
+    var isPublished: Bool {
+        switch self {
+        case .git, .github: true
+        case .folder, .file, .builtIn: false
+        }
+    }
+
     public var text: String {
         switch self {
         case .git(let text): text
@@ -83,8 +90,8 @@ public enum SpotSource: Equatable, Sendable {
         return false
     }
 
-    func version() throws -> SpotVersion? {
-        try find().map { try SpotVersion(of: $0) }
+    func revision() throws -> SpotRevision? {
+        try find().map { try SpotRevision(of: $0) }
     }
 
     func add(
@@ -114,6 +121,13 @@ public enum SpotSource: Equatable, Sendable {
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: work.appendingPathComponent(path), to: target)
         }
+        for root in Set(paths.compactMap { $0.split(separator: "/").first.map(String.init) }) {
+            let proof = work.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)
+            guard FileManager.default.fileExists(atPath: proof.path) else { continue }
+            let target = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)
+            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+            try FileManager.default.moveItem(at: proof, to: target)
+        }
         return (commit, paths)
     }
 
@@ -135,11 +149,10 @@ public enum SpotSource: Equatable, Sendable {
             }
         case .folder, .builtIn, .github:
             guard let url = local else { return (nil, []) }
-            let name = naming ?? Self.spotName(url.lastPathComponent)
-            try Self.checkFree([name], in: folder, replacing: replacing)
-            try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(name))
-            try Self.rename(work.appendingPathComponent(name), from: SpotID(path: Self.spotName(url.lastPathComponent)).name)
-            return (nil, [name])
+            let own = Self.spotName(url.lastPathComponent)
+            try Self.checkFree([naming ?? own], in: folder, replacing: replacing)
+            try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(own))
+            return (nil, [own])
         case .file(let url):
             let spot = try SpotPackage(contentsOf: url)
             let paths = spot.files.map(\.path)

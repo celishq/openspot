@@ -50,7 +50,7 @@ public struct SwiftProgram: Sendable {
 
     func runnable(for script: URL, builds: Bool = true) -> URL {
         guard script.pathExtension == Self.sourceExtension, let name = try? Self.name(of: script, with: []) else { return script }
-        if isShipped(script), let carried = Self.carried(of: script, named: name) { return carried }
+        if let carried = Self.carried(of: script, named: name), isShipped(script) || Self.isReleased(carried) { return carried }
         let program = cache.appendingPathComponent(name)
         if Self.isWhole(program) {
             markUsed(program)
@@ -76,6 +76,7 @@ public struct SwiftProgram: Sendable {
         else { return nil }
         let program = cache.appendingPathComponent(name)
         return { [self] in
+            if Self.isReleased(carried) { return carried }
             if Self.isWhole(program) { return program }
             return await hasTools() ? script : carried
         }
@@ -84,7 +85,7 @@ public struct SwiftProgram: Sendable {
     func built(_ script: URL, with names: [String]) async throws -> URL {
         let name = try Self.name(of: script, with: names)
         let carried = Self.carried(of: script, named: name)
-        if isShipped(script), let carried { return carried }
+        if let carried, isShipped(script) || Self.isReleased(carried) { return carried }
         let program = cache.appendingPathComponent(name)
         if Self.isWhole(program) {
             markUsed(program)
@@ -220,7 +221,7 @@ public struct SwiftProgram: Sendable {
             let source = try Data(contentsOf: script)
             let more = try Self.sources(named: (try? Manifest(beside: script).script(script).source) ?? [], beside: script)
             let program = URL(fileURLWithPath: Self.path(beside: script.path, hash: Self.name(of: source, with: more)))
-            try await build(source: source, with: more).write(to: program)
+            if !FileManager.default.fileExists(atPath: program.path) { try await build(source: source, with: more).write(to: program) }
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
             let folder = script.deletingLastPathComponent()
             for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != program.lastPathComponent && Self.isProgram(old, of: script.lastPathComponent) {

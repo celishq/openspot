@@ -1,4 +1,4 @@
-.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo dev-state dev-sign dev-revoke first-launch reset-account store examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo signing-demo sign-store dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -60,6 +60,12 @@ attachment-demo:
 toast-demo:
 	sh scripts/toast-demo.sh
 
+signing-demo:
+	sh scripts/signing-demo.sh
+
+sign-store:
+	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done
+
 dev-state:
 	rm -rf .temp/openspot
 	mkdir -p .temp/openspot/spots
@@ -76,6 +82,9 @@ dev-revoke:
 first-launch:
 	pkill -f '/Debug/Openspot Nightly.app/Contents/MacOS/OpenspotNightly' || true
 	$(MAKE) dev-state EMPTY=1
+
+account:
+	sh scripts/account.sh $(if $(filter default,$(origin AS)),,$(AS))
 
 reset-account:
 	rm -f .temp/openspot/account

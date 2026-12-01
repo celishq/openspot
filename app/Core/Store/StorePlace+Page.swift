@@ -14,10 +14,11 @@ extension StorePlace {
             let entry = own.origin == .core ? nil : (try? places.lock.entries())?.first { $0.holds(id) }
             let from = own.origin == .core ? "From Openspot" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
             let text = Self.readme(beside: own.spot)
+            let proof = Self.signed(beside: own.spot, in: places, now: now)
             return StorePage(
-                id: id, spot: own.spot, from: from, updated: own.version?.updatedLine(now: now), readme: text.lines, shown: text.shown,
+                id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), signer: Self.signer(beside: own.spot, in: places), isFile: false
+                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -26,23 +27,24 @@ extension StorePlace {
             let lacksTools = source.isBuiltIn ? false : !(await swift.hasTools())
             let review = try? ReviewSpot(
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
-                lacksTools: lacksTools
+                lacksTools: lacksTools, chains: places.knownChains
             )
             let text = Self.readme(beside: spot)
+            let proof = Self.signed(beside: spot, in: places, now: now)
             return StorePage(
-                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotVersion(of: spotFolder))?.updatedLine(now: now),
+                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: Self.files(review?.lines, beside: spot), signer: Self.signer(beside: spot, in: places), isFile: source.isFile
+                files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile
             )
         }
     }
 
-    private static func signer(beside spot: Spot, in places: AppPlaces) -> Signer? {
+    private static func signed(beside spot: Spot, in places: AppPlaces, now: Date) -> (authors: [Author], runs: [SignedRun], releases: [SignedRelease]) {
         let folder = spot.url.deletingLastPathComponent()
-        guard let release = ReleaseLog(installed: folder.lastPathComponent, in: folder.deletingLastPathComponent())?.last,
-              let npub = release.npub else { return nil }
-        return places.readSigner(npub: npub, handle: release.handle)
+        guard let proof = SpotProof(installedIn: folder) else { return ([], [], []) }
+        let authors = places.readAuthors(of: proof, staged: StoreSource.chops(beside: folder))
+        return (authors, proof.runs(of: authors, now: now), proof.releases(of: authors, now: now))
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

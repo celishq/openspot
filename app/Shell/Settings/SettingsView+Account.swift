@@ -7,7 +7,7 @@ extension SettingsView {
         let account = book.account
         let isIn = account?.signedIn == true
         return Group {
-            title(.hero, AccountChop(account: isIn ? account : nil, chop: book.chop, name: { step = .handle }) { copy(account?.npub ?? "") }, "", "") {}
+            title(.hero, AccountChop(account: isIn ? account : nil, author: book.author, name: { step = .handle }) { copy(account?.npub ?? "") }, "", "") {}
             group(nil) {
                 HStack {
                     Text(AccountStatus.line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -32,6 +32,11 @@ extension SettingsView {
                         Spacer(minLength: SpotTokens.settingsValueGap)
                         saved(account)
                         Button("Show My Words…") { step = .words }
+                    }
+                    HStack {
+                        titled("Replace key", "When your key may have leaked. Your words make the next one, and your account stays.")
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        Button("Replace Key…") { step = .replace }
                     }
                 }
                 Section {

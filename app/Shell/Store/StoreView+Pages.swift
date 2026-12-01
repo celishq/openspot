@@ -106,28 +106,26 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
-        if let signer = page.signer {
+        if !page.runs.isEmpty {
             Section {} header: {
+                let showsAll = allSigners == page.id
                 VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
-                    Text("Signed By").font(SpotType.settingsGroup)
-                    HStack(alignment: .center, spacing: SpotTokens.settingsValueGap) {
-                        HStack(spacing: SpotTokens.chopRowGap) {
-                            ChopTile(key: signer.npub, chop: signer.chop)
-                            VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
-                                if let handle = signer.handle { Text("@\(handle)").font(SpotType.title).lineLimit(1) }
-                                ChopKeyText(short: signer.short, ink: AnyShapeStyle(.primary))
-                            }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Signed By").font(SpotType.settingsGroup)
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        if page.releases.count > 1 {
+                            Button(showsAll ? "Show Less" : "Show All") { allSigners = showsAll ? nil : page.id }
+                                .buttonStyle(.link)
+                                .foregroundStyle(SpotTheme.accent)
                         }
-                        .padding(SpotTokens.chopGap)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
-                        .padding(.leading, -SpotTokens.pageTileBleed)
-                        Text(signer.handle == nil ? "This key signed this version." : "This key signed this version. A handle is the signer's own word, and the key proves who signed.")
-                            .font(SpotType.settingsPageLine)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    ChopBarrelCard(runs: page.runs, releases: page.releases, showsAll: showsAll)
+                        .id(page.id)
+                        .padding(.horizontal, -SpotTokens.pageTileBleed)
+                    Text(page.runs.count > 1 ? "Each chop signed a run of versions. Click one, drag, or press ↑ or ↓ to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)

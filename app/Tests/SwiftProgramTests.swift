@@ -182,22 +182,67 @@ final class SwiftProgramTests: XCTestCase {
         XCTAssertEqual(compiled, spot)
     }
 
-    func testAShareLeavesOutEachProgramAndBuildsOneFromTheSourcesItShips() async throws {
+    func testAShareKeepsTheProgramOfItsSourceAndLeavesOutEachOther() async throws {
         let built = program(of: "#!/bin/sh\n")
         try script("hello.swift", "#!/bin/sh\n", toml: "title = 'Hello'")
-        try script(built, "#!/bin/sh\necho unproven\n")
+        try script(built, "#!/bin/sh\necho carried\n")
         try script("hello.program", "#!/bin/sh\n")
         try script("hello.\(String(repeating: "0", count: 64)).program", "#!/bin/sh\n")
         let place = SpotsFolder(url: folder)
         let scan = try place.scan()
 
         let spot = try SpotPackage(sharing: try XCTUnwrap(scan.spots.first), from: scan)
-        let compiled = try await spot.compiled(by: tools())
 
-        XCTAssertEqual(spot.files.map(\.path), ["hello.spot/hello.swift", "hello.spot/spot.toml"])
-        XCTAssertTrue(spot.needsCompile)
-        XCTAssertEqual(compiled.files.map(\.path), ["hello.spot/hello.swift", "hello.spot/spot.toml", "hello.spot/\(built)"])
-        XCTAssertEqual(compiled.files.last?.contents, Data("built".utf8))
+        XCTAssertEqual(spot.files.map(\.path), ["hello.spot/\(built)", "hello.spot/hello.swift", "hello.spot/spot.toml"])
+        XCTAssertFalse(spot.needsCompile)
+    }
+
+    private func carrying() throws -> SwiftProgram {
+        let place = folder.appendingPathComponent("tools")
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try "#!/bin/sh\nexit 0\n".writeScript(to: place.appendingPathComponent("xcode-select"))
+        try "#!/bin/sh\nexit 0\n".writeScript(to: place.appendingPathComponent("swiftc"))
+        try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && printf '#!/bin/sh\\necho text=carried\\n' > \"$2\"; shift; done\n"
+            .writeScript(to: place.appendingPathComponent("lipo"))
+        return SwiftProgram(tools: place)
+    }
+
+    private func sharedHello() async throws -> SpotPackage {
+        let spot = try SpotPackage(files: [
+            .init(path: "hello.spot/hello.swift", isExecutable: true, contents: Data("#!/bin/sh\necho text=source\n".utf8)),
+            .init(path: "hello.spot/spot.toml", isExecutable: false, contents: Data("title = 'Hello'\n".utf8))
+        ])
+        return try await spot.compiled(by: carrying()).proven()
+    }
+
+    func testASharedSwiftSpotInstallsWithItsBuiltProgramSignedAndRunsItWithNoBuild() async throws {
+        let built = program(of: "#!/bin/sh\necho text=source\n")
+        let file = folder.appendingPathComponent("Hello.spot")
+        try await sharedHello().zip(to: file)
+        let opened = try SpotPackage(contentsOf: file)
+        let spots = folder.appendingPathComponent("spots", isDirectory: true)
+
+        XCTAssertTrue(try opened.checkedProof().last.files.map(\.path).contains(built))
+        XCTAssertNil(try ReviewSpot(spot: opened, folder: spots, lacksTools: true).lines.first { $0.title == ReviewLine.needsTitle })
+        try opened.add(to: spots)
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first)
+        let runs = SpotRuns(swift: try counting(compiler: "exit 2"))
+        defer { runs.quit() }
+
+        let answer = try await runs.answer(of: spot, ScriptEntry.show.name)
+
+        XCTAssertEqual(answer, "text=carried\n")
+        XCTAssertEqual(builds, 0)
+    }
+
+    func testABuiltProgramChangedAfterItsReleaseFailsTheCheck() async throws {
+        let built = program(of: "#!/bin/sh\necho text=source\n")
+        let shared = try await sharedHello()
+        let changed = try SpotPackage(files: shared.files.map { file in
+            file.path.hasSuffix(built) ? .init(path: file.path, isExecutable: true, contents: Data("#!/bin/sh\necho text=other\n".utf8)) : file
+        }).proving(XCTUnwrap(shared.proof))
+
+        XCTAssertThrowsError(try changed.checkedProof()) { XCTAssertEqual(($0 as? SpotError)?.reason, "\(built) changed after the spot was signed.") }
     }
 
     func testAProgramIsNotASpotOfItsOwn() throws {

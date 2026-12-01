@@ -1,6 +1,7 @@
 import Foundation
 
 public struct ChopFolder: Sendable {
+    static let folderName = "chop"
     static let shapeName = "shape.svg"
     static let bodyName = "body.png"
     static let normalName = "normal.png"

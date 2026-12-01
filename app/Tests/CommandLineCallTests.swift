@@ -109,6 +109,9 @@ final class CommandLineCallTests: XCTestCase {
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--try", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isTrying: true)
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--try", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--light", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isLight: true)
+        )
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "a.png"])?.value as? RenderCall, .settings(at: nil, path: "a.png", isLight: false))
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "--at", "access/screen", "--light", "a.png"])?.value as? RenderCall, .settings(at: "access/screen", path: "a.png", isLight: true))
         XCTAssertEqual(CommandLineCall(arguments: ["render"])?.value as? CallFault, .unknown(["render"]))

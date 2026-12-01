@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsAccountSheet: View {
     enum Step: String, Identifiable {
-        case how, handle, signIn, words, check, leave
+        case how, handle, signIn, words, check, leave, replace
 
         var id: Self {
             self
@@ -40,6 +40,7 @@ struct SettingsAccountSheet: View {
             case .words: wordsStep
             case .check: checkStep
             case .leave: leave
+            case .replace: replace
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -159,6 +160,37 @@ struct SettingsAccountSheet: View {
             } else {
                 step = nil
                 book.say("Signed in")
+            }
+        }
+    }
+
+    private var replace: some View {
+        Group {
+            title("Replace your key", "Type your 12 words. They make your next key, and your account, its handle and its spots stay yours.")
+            TextEditor(text: $phrase)
+                .font(.body.monospaced())
+                .frame(height: SpotTokens.settingsPhraseHeight)
+                .scrollContentBackground(.hidden)
+                .padding(SpotTokens.settingsPhrasePadding)
+                .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
+            if let failure {
+                fact(failure, "exclamationmark.triangle", SpotTheme.settingsClash)
+            }
+            buttons {
+                Button("Replace Key") { replaceNow() }
+                    .disabled(!AccountPhrase(phrase).canSignIn)
+            }
+        }
+        .onChange(of: phrase) { failure = nil }
+    }
+
+    private func replaceNow() {
+        let typed = phrase
+        Task {
+            if let failure = await book.replaceKey(typed) {
+                self.failure = failure
+            } else {
+                step = nil
             }
         }
     }

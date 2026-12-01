@@ -59,7 +59,7 @@ final class AccountCallsTests: XCTestCase {
 
         let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
-        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nbackedUp=false\n")
+        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nbackedUp=false\n")
     }
 
     func testNoVerbPrintsOrTakesAWord() async throws {
@@ -135,6 +135,50 @@ final class AccountCallsTests: XCTestCase {
 
         XCTAssertTrue(facts.output.contains("\nhandle=tony\n"), facts.output)
         XCTAssertNotNil(facts.output.range(of: "\nsince=\\d{4}-\\d{2}-\\d{2}\n", options: .regularExpression), facts.output)
+    }
+
+    func testReplaceKeyTakesTheNextKeyOfTheWordsAndKeepsTheAccount() async throws {
+        try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
+        let before = try XCTUnwrap(try store.record())
+
+        let wrong = await reason { try await self.secret.replaceKey(AccountPhrase("legal winner thank year wave sausage worth useful legal winner thank yellow")) }
+        try await secret.replaceKey(AccountPhrase(phrase))
+
+        let after = try XCTUnwrap(try store.record())
+        XCTAssertEqual(wrong, "These are not the words of your account.")
+        XCTAssertEqual(after.key.index, 1)
+        XCTAssertEqual(after.account, before.account)
+        XCTAssertEqual(after.handle, "kolom")
+        XCTAssertEqual(try after.chain().current, after.key.publicKey)
+        XCTAssertEqual(try AccountStore.standard(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, devState: nil).record()?.key, after.key)
+    }
+
+    func testReplaceKeyVouchesForTheLastReleaseOfEachSpotOfTheAccountAndSignsWithTheKeptChain() async throws {
+        try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
+        let record = try XCTUnwrap(try store.record())
+        let spot = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let proof = try spot.signed(spot: "cups0", over: nil, by: record.chain(), key: record.key, handle: "kolom")
+        try Proofs(url: folder).keep(proof)
+        let chains = KnownChains(url: folder, spots: nil)
+        var account = secret
+        account.chains = chains
+
+        let vouched = try await account.replaceKey(AccountPhrase(phrase))
+
+        let kept = try XCTUnwrap(chains.read(proof.owner.id))
+        XCTAssertEqual(vouched, 1)
+        XCTAssertTrue(kept.events.last?.tags.contains(["vouch", proof.last.id]) == true)
+        XCTAssertEqual(try XCTUnwrap(try store.record()).chain(known: chains), kept)
+        XCTAssertEqual(SettingsBook.replacedLine(vouched: 1), "Replaced your key. It vouches for 1 spot you signed. A spot that this Mac doesn't know needs one new share.")
+    }
+
+    func testASignInTakesTheNewestKeyThatTheAccountsOnThisMacName() async throws {
+        let words = phrase.split(separator: " ").map(String.init)
+        let chain = try AccountChain.derive(from: words, through: 2)
+
+        try await secret.signIn(AccountPhrase(phrase), known: [chain])
+
+        XCTAssertEqual(try store.record()?.key.index, 2)
     }
 
     func testAKeyIsMadeOnce() async throws {
