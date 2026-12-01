@@ -5,6 +5,6 @@ import Foundation
 extension SpotRun {
     @discardableResult
     func drop(paths: [String]) -> Bool {
-        drop(Subject(files: FileKinds.Disk().read(paths)))
+        drop(Thing(files: FileKinds.Disk().read(paths)))
     }
 }

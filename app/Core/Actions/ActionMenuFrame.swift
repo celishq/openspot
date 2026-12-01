@@ -12,23 +12,24 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines), bounds: bounds)
+        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds)
     }
 
     public init(item: CGRect, height: CGFloat, bounds: CGRect) {
+        let width = SpotTokens.menuWidth
         let isOnLeft = item.midX <= bounds.midX + Self.leftTie
         var origin: CGPoint
         if item.width <= SpotTokens.cell {
-            origin = CGPoint(x: isOnLeft ? item.maxX + SpotTokens.placeGap : item.minX - SpotTokens.placeGap - SpotTokens.menuWidth, y: item.minY)
+            origin = CGPoint(x: isOnLeft ? item.maxX + SpotTokens.placeGap : item.minX - SpotTokens.placeGap - width, y: item.minY)
         } else {
             let under = item.maxY + SpotTokens.placeGap
             let over = item.minY - SpotTokens.placeGap - height
             let y = under + height <= bounds.maxY || over < bounds.minY ? under : over
-            origin = CGPoint(x: isOnLeft ? item.minX : item.maxX - SpotTokens.menuWidth, y: y)
+            origin = CGPoint(x: isOnLeft ? item.minX : item.maxX - width, y: y)
         }
-        origin.x = min(max(origin.x, bounds.minX), bounds.maxX - SpotTokens.menuWidth)
+        origin.x = min(max(origin.x, bounds.minX), bounds.maxX - width)
         origin.y = max(min(origin.y, bounds.maxY - height), bounds.minY)
-        rect = CGRect(origin: origin, size: CGSize(width: SpotTokens.menuWidth, height: height))
+        rect = CGRect(origin: origin, size: CGSize(width: width, height: height))
         stillEdge = origin.y + height / 2 < item.midY ? .bottom : .top
         side = isOnLeft ? .left : .right
     }
@@ -43,7 +44,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
     }
 
     public func rect(of menu: ActionMenu) -> CGRect {
-        rect(height: SpotTokens.menuHeight(rows: menu.lines))
+        rect(height: SpotTokens.menuHeight(rows: menu.lines) + menu.headRoom)
     }
 
     public func fieldRect(of menu: ActionMenu) -> CGRect? {
@@ -53,6 +54,11 @@ public struct ActionMenuFrame: Equatable, Sendable {
 
     public func rowRect(_ index: Int, of menu: ActionMenu) -> CGRect {
         line(menu.line(ofShown: index) + (menu.isSearchable && stillEdge == .top ? 1 : 0), of: menu)
+    }
+
+    public func headRect(of menu: ActionMenu) -> CGRect {
+        let menuRect = rect(of: menu)
+        return CGRect(x: menuRect.minX, y: menuRect.minY, width: menuRect.width, height: menu.headRoom)
     }
 
     public func headerRect(_ header: ActionMenu.Header, of menu: ActionMenu) -> CGRect {
@@ -67,7 +73,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
         let menuRect = rect(of: menu)
         return CGRect(
             x: menuRect.minX + SpotTokens.menuPadding,
-            y: menuRect.minY + SpotTokens.menuPadding + CGFloat(index) * Self.step,
+            y: menuRect.minY + menu.headRoom + SpotTokens.menuPadding + CGFloat(index) * Self.step,
             width: menuRect.width - 2 * SpotTokens.menuPadding,
             height: SpotTokens.menuRow
         )

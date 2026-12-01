@@ -1,14 +1,15 @@
 import Foundation
 
-struct HandOff: Equatable, Sendable {
+struct ThingAction: Equatable, Sendable {
     let name: String
     let title: String
     let detail: String?
     let icon: String?
     let confirm: String?
+    let key: ActionKey?
     let after: AfterPress
     private let input: Manifest.Parameter
-    private let types: [Subject.ContentType]
+    private let types: [Thing.ContentType]
     private let takesTitle: Bool
     private let drop: DropKinds?
 
@@ -23,6 +24,7 @@ struct HandOff: Equatable, Sendable {
         detail = spot
         icon = action.icon
         confirm = action.confirm
+        key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
         takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
@@ -36,6 +38,7 @@ struct HandOff: Equatable, Sendable {
         self.detail = detail
         icon = nil
         confirm = nil
+        key = nil
         after = .close
         self.input = input
         types = [.file]
@@ -51,12 +54,20 @@ struct HandOff: Equatable, Sendable {
         input.pattern != nil
     }
 
-    func fits(_ value: Subject) -> Bool {
-        guard types.contains(where: value.type.counts(as:)) else { return false }
+    func takes(_ type: Thing.ContentType) -> Bool {
+        types.contains(where: type.counts(as:))
+    }
+
+    func names(_ type: Thing.ContentType) -> Bool {
+        types.contains(type)
+    }
+
+    func fits(_ value: Thing) -> Bool {
+        guard types.contains(where: value.type.counts(as:)), input.type.kind != .path || value.isWhole else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
-    func message(for value: Subject) -> Message {
+    func message(for value: Thing) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
         let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
@@ -64,21 +75,21 @@ struct HandOff: Equatable, Sendable {
 
     private static let title = "title"
 
-    private static func types(of type: ValueType) -> [Subject.ContentType] {
+    private static func types(of type: ValueType) -> [Thing.ContentType] {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
-        case .file: [.file]
-        default: Subject.ContentType.allCases
+        case .file, .path: [.file]
+        default: Thing.ContentType.allCases
         }
     }
 
-    private static func type(_ type: ValueType, takes kind: Subject.Kind) -> Bool {
+    private static func type(_ type: ValueType, takes kind: Thing.Kind) -> Bool {
         if type.kind == .attachment { return !type.isList }
         return switch kind {
         case .url: type == ValueType(.url)
         case .text: type == ValueType(.text)
-        case .file: type.kind == .file
+        case .file: type.kind == .file || type.kind == .path
         }
     }
 }

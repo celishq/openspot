@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Subject: Equatable, Sendable {
+public struct Thing: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case file
         case url
@@ -60,13 +60,13 @@ public struct Subject: Equatable, Sendable {
         if case .clipboard(let copy) = rest { copy } else { nil }
     }
 
-    func whole(from board: (any MacClipboard)?) throws -> Subject {
+    func whole(from board: (any MacClipboard)?) throws -> Thing {
         switch rest {
         case nil:
             return self
         case .file(let file):
             guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { throw SpotError.fault("Openspot cannot find the whole text. Copy it again.") }
-            return Subject(.text(text), type: type, title: title, app: app, icon: icon, details: details)
+            return Thing(.text(text), type: type, title: title, app: app, icon: icon, details: details)
         case .clipboard(let copy):
             guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
             guard let whole = try Clipboard(board: board).whole(of: self, copy: copy) else { throw SpotError.fault(Clipboard.changed) }
@@ -95,7 +95,7 @@ public struct Subject: Equatable, Sendable {
     }
 }
 
-extension Subject.Kind {
+extension Thing.Kind {
     public enum Badge: Hashable, Sendable {
         case symbol(String)
         case letter(String)
@@ -107,10 +107,6 @@ extension Subject.Kind {
         case .text: "text.quote"
         case .file: "doc"
         }
-    }
-
-    public var captionSymbol: String {
-        self == .text ? "textformat" : symbol
     }
 
     public var badge: Badge {

@@ -5,7 +5,7 @@ extension SpotsModel {
         if let entry = openEntry {
             return Target(entry: entry, item: openSheet?.targetItem)
         }
-        guard content != .attachment, let entry = selectedEntry else { return nil }
+        guard let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
         return Target(entry: entry, item: nil)
     }
@@ -97,7 +97,9 @@ extension SpotsModel {
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
         noteRun()
-        if action == .peek {
+        if action.kind == .fix {
+            runChipFix()
+        } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
             perform(act, by: target.entry.spot)
@@ -107,9 +109,9 @@ extension SpotsModel {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
-            guard let value = target.item.flatMap(Subject.init(row:)) ?? target.chip,
-                  let offer = entry(spot)?.spot.handOffs.first(where: { $0.name == name && $0.fits(value) }) else { return }
-            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.source == chip }) { [weak self] failure in
+            guard let value = target.thing,
+                  let offer = entry(spot)?.spot.thingActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
+            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.spot == chip }) { [weak self] failure in
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
             }
         } else if action.kind == .playback {

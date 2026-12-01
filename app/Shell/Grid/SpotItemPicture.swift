@@ -7,7 +7,7 @@ struct SpotItemPicture: View {
 
     var body: some View {
         if let look = item.cardLook {
-            SpotAttachmentCard(look: look, badge: item.badge.map(Subject.Kind.Badge.symbol), scale: SpotTokens.cardScale(on: size))
+            SpotAttachmentCard(look: look, badge: item.badge.map(Thing.Kind.Badge.symbol), scale: SpotTokens.cardScale(on: size))
                 .scaleEffect(SpotTokens.cardScale(on: size))
                 .frame(width: size, height: size)
         } else {

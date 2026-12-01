@@ -265,7 +265,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("no row") { sheet.list.shown.isEmpty }
     }
 
-    private func runProcesses(repositories: Bool = true, quiet: [String] = [], quietFor: Int = 720, place: String = "openspot") throws {
+    private func runProcesses(repositories: Bool = true, quiet: [String] = [], quietFor: Int = 750, place: String = "openspot") throws {
         let me = getuid()
         try fake("ps", """
             echo "$*" >> '\(folder.path)/ps'
@@ -413,7 +413,7 @@ final class CaffeinateSpotTests: XCTestCase {
     }
 
     func testARowQuietForMoreThanAnHourSaysItInHoursAndMinutes() async throws {
-        try runProcesses(quiet: ["ttys001"], quietFor: 5400)
+        try runProcesses(quiet: ["ttys001"], quietFor: 5430)
         let rows = try await processRows(in: try sheet())
 
         XCTAssertEqual(rows.first?.subtitle, "claude · quiet 1h 30m")

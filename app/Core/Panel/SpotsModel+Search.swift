@@ -23,20 +23,12 @@ extension SpotsModel {
     }
 
     public func updateVisible() {
-        showDetails(shownDetails(of: query), with: showVisible)
+        showVisible()
     }
 
     func showVisible() {
         visibleUpdates += 1
         let text = query.trimmingCharacters(in: .whitespaces)
-        if showsAttachment(of: query) {
-            indexSpots()
-            if slash != nil { slash = nil }
-            content = .attachment
-            foundSpots = []
-            takeVisible(attachmentRows())
-            return
-        }
         guard !text.isEmpty else {
             if slash != nil { slash = nil }
             content = .cards
@@ -107,7 +99,7 @@ extension SpotsModel {
         holdsRows = false
         let isFixed = content.isFixed
         if isGridFixed != isFixed { isGridFixed = isFixed }
-        let top = detailsRoom
+        let top: CGFloat = 0
         if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
             if placed.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
@@ -157,7 +149,6 @@ extension SpotsModel {
 
     func takeQuery(_ text: String) {
         hideAttachments(for: text)
-        showDetails(shownDetails(of: text))
         query = text
     }
 

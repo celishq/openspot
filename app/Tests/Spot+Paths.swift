@@ -3,6 +3,6 @@ import Foundation
 
 extension Spot {
     func takes(paths: [String]) -> Bool {
-        takes(Subject(files: FileKinds.Disk().read(paths)))
+        takes(Thing(files: FileKinds.Disk().read(paths)))
     }
 }

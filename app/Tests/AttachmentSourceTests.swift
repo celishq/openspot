@@ -129,7 +129,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the copy") { !self.chips.isEmpty }
         XCTAssertEqual(chips.map(\.source), ["copy"])
         XCTAssertEqual(chips.map(\.app), [nil])
-        XCTAssertEqual(chips.map(\.state), [.ready(Subject(text: "hola"))])
+        XCTAssertEqual(chips.map(\.state), [.ready(Thing(text: "hola"))])
     }
 
     func testAChipOfTheFrontAppShowsTheAppsIconAndAnotherChipItsSpotsSymbol() async throws {
@@ -218,9 +218,9 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the value") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
-        XCTAssertEqual(model.details?.tree.node("host")?.title, "example.com")
-        XCTAssertNotNil(model.details?.tree.node("views"))
-        XCTAssertEqual(model.details?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
+        XCTAssertEqual(model.menu?.head?.tree.node("host")?.title, "example.com")
+        XCTAssertNotNil(model.menu?.head?.tree.node("views"))
+        XCTAssertEqual(model.menu?.head?.room, SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
         XCTAssertEqual(chips.first?.value?.payload, .url("https://example.com/a"))
     }
 
@@ -264,8 +264,8 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: .settings(.spotOf("copy"))))] }
         XCTAssertEqual(host.notes, [])
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
-        XCTAssertEqual(model.visible.map(\.state.title), ["Open Settings"])
-        model.runSelected()
+        XCTAssertEqual(actions, ["Open Settings"])
+        pressReturn()
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("copy"))
     }
@@ -284,8 +284,8 @@ final class AttachmentSourceTests: AttachmentCase {
 
         try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: MacAccess.accessibility.pane.map(Fix.url)))] }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
-        try await wait("the fix row") { self.model.visible.map(\.state.title) == ["Allow Accessibility"] }
-        model.runSelected()
+        try await wait("the fix row") { self.actions == ["Allow Accessibility"] }
+        pressReturn()
 
         XCTAssertEqual(model.settingsBook.page, .accessOf(.accessibility))
     }

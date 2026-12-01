@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RowHandOffTests: AttachmentCase {
+final class RowThingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {
@@ -19,10 +19,10 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(url: "https://a.com", title: "A page"))
-        XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
+        XCTAssertEqual(model.attachments.selectedChip?.value, Thing(url: "https://a.com", title: "A page"))
+        try await wait("the menu of the row's value") { self.actions == ["keep"] }
 
-        model.runSelected()
+        pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
@@ -35,7 +35,7 @@ final class RowHandOffTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("the grid with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, Subject(text: "two\nlines", title: "Note"))
+        XCTAssertEqual(model.attachments.selectedChip?.value, Thing(text: "two\nlines", title: "Note"))
     }
 
     func testTabOnARowWithNoValueDoesNothingToTheSheet() async throws {
@@ -85,8 +85,8 @@ final class RowHandOffTests: AttachmentCase {
         try await openHistory("item=a\\ntitle=Long\\ntext=the start\\ntext.file=\(whole)\\n")
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the grid with the row's value") { self.model.attachments.isOn }
-        model.runSelected()
+        try await wait("the menu of the row's value") { self.model.attachments.isOn && self.model.menu != nil }
+        pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops").first, "input.text=the start and the rest")
@@ -106,6 +106,30 @@ final class RowHandOffTests: AttachmentCase {
 
         XCTAssertEqual(titles, ["Open", "Peek", "keep"])
         XCTAssertFalse(titles.contains("words"))
+    }
+
+    func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
+        try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
+        try taker(takes: "'url'")
+        try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
+
+        let titles = try menuOnTheRow()
+
+        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+    }
+
+    func testOptionMarksOnlyAnActionThatTakesTheRowsValueAlwaysFirst() async throws {
+        try taker(takes: "'url'")
+        try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
+        _ = try menuOnTheRow()
+
+        model.hold(.option)
+        let own = try XCTUnwrap(model.menu).shown.map { try XCTUnwrap(model.menu).title(of: $0) }
+        model.menu?.move(by: 2)
+        let taken = try XCTUnwrap(model.menu).shown.map { try XCTUnwrap(model.menu).title(of: $0) }
+
+        XCTAssertEqual(own, ["Open", "Peek", "keep"])
+        XCTAssertEqual(taken, ["Open", "Peek", "keep · Always first"])
     }
 
     func testAnActionOfTheMenuOnARowHandsItTheRowsValue() async throws {

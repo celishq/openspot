@@ -4,10 +4,11 @@ import SwiftUI
 struct SpotMenuDim: ViewModifier {
     let model: SpotsModel
     let index: Int?
+    var aroundChip = false
 
     func body(content: Content) -> some View {
         let shade = model.gridShade
-        let dims = index.map(shade.dims) ?? (shade.isOn && shade.coversField)
+        let dims = aroundChip ? shade.isOn && model.isChipMenu : index.map(shade.dims) ?? (shade.isOn && shade.coversField)
         content.opacity(dims ? SpotTheme.menuDim : 1)
     }
 }

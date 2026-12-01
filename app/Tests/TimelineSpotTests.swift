@@ -36,7 +36,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     @discardableResult
-    private func add(_ kind: Subject.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
+    private func add(_ kind: Thing.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
         try XCTUnwrap(try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], title: title), of: "clipboard", at: at)).id
     }
 
@@ -162,7 +162,7 @@ final class TimelineSpotTests: BuiltInCase {
 
     func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
         let safari = "/Applications/Safari.app"
-        for (at, kind, value) in [(0.0, Subject.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
+        for (at, kind, value) in [(0.0, Thing.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
             try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
         }
 
@@ -499,7 +499,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["cafe 3", "cafe 2", "cafe 1"])
         XCTAssertEqual(rows.first?.subtitle?.hasPrefix("Timeline · "), true)
         XCTAssertEqual(rows.first?.subtitle?.hasSuffix(" · 2 lines"), true)
-        XCTAssertEqual(rows.first.flatMap(Subject.init(row:)), Subject(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
+        XCTAssertEqual(rows.first.flatMap(Thing.init(row:)), Thing(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
         XCTAssertEqual(rows.first?.openTitle, "Copy")
     }
 

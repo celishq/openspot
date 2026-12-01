@@ -329,18 +329,6 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
-    func testFilesCopiesThePath() async throws {
-        try await withPrivateHome { folder in
-            let files = try XCTUnwrap(try self.scan.spots.first { $0.name == "Files" })
-
-            try await files.perform("copy", input: "input.item=/a/b é.txt\n", timeout: 60)
-
-            XCTAssertEqual(self.toasts(in: folder), ["Copied"])
-            XCTAssertEqual(try self.read("clipboard", in: folder), "/a/b é.txt")
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("direct").path))
-        }
-    }
-
     func testEmojiPastesThePickAndPutsBackTheClipboard() async throws {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
@@ -365,8 +353,8 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
-    func testAppsAndFilesOfferToShowInFinder() async throws {
-        let commands = try ["Apps", "Files"].map { name in try XCTUnwrap(try scan.spots.first { $0.name == name }) }
+    func testAppsOffersToShowInFinder() async throws {
+        let commands = try ["Apps"].map { name in try XCTUnwrap(try scan.spots.first { $0.name == name }) }
         try await withPrivateHome { _ in
             for command in commands {
                 let actions = try await command.items(timeout: 60).actions

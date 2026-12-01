@@ -183,6 +183,61 @@ pages = ["key", "agent"]
 [scripts.welcome.on]
 "sheet.open" = true
 
+[scripts.things]
+title = "Things"
+icon = "doc.on.doc"
+detail = "Show a file in Finder, open it, or copy its path, a link or a text"
+uses = ["clipboard", "browser"]
+
+[scripts.things.actions.reveal]
+title = "Show in Finder"
+icon = "folder"
+shortcut = "cmd+r"
+offers = ["attachments"]
+inputs.file = { type = "path", required = true, description = "The file to show in Finder" }
+
+[scripts.things.actions.path]
+title = "Copy Path"
+icon = "doc.on.doc"
+shortcut = "cmd+shift+c"
+offers = ["attachments"]
+inputs.file = { type = "path", required = true, description = "The file whose path to copy" }
+
+[scripts.things.actions.open]
+title = "Open"
+icon = "arrow.up.right"
+shortcut = "cmd+o"
+offers = ["attachments"]
+inputs.file = { type = "file", required = true, description = "The file to open" }
+
+[scripts.things.actions.paste]
+title = "Paste"
+icon = "doc.on.clipboard"
+shortcut = "cmd+return"
+offers = ["attachments"]
+inputs.file = { type = "file", required = true, description = "The file to paste into the app in front" }
+
+[scripts.things.actions.link]
+title = "Open"
+icon = "arrow.up.right"
+shortcut = "cmd+o"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, description = "The link to open" }
+
+[scripts.things.actions.url]
+title = "Copy URL"
+icon = "link"
+shortcut = "cmd+shift+c"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, description = "The link to copy" }
+
+[scripts.things.actions.copy]
+title = "Copy"
+icon = "doc.on.doc"
+offers = ["attachments"]
+takes = ["text", "color"]
+inputs.text = { type = "text", required = true, description = "The text to copy" }
+
 [scripts.timeline]
 title = "Timeline"
 icon = "clock.arrow.circlepath"

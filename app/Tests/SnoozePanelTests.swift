@@ -181,9 +181,8 @@ final class SnoozePanelTests: AttachmentCase {
         await open()
         try await wait("the value of the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
-        let row = try XCTUnwrap(model.visible.firstIndex { $0.state.title == title }, "\(model.visible.map(\.state.title))")
-        model.selected = row
-        model.runSelected()
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == title }, "\(model.menu?.shown.map(\.title) ?? [])")
+        model.pressMenu(row: row)
     }
 
     func testSnoozeOnAChipOpensTheSheetOnItAndATileSnoozesIt() async throws {

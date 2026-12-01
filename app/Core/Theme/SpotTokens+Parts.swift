@@ -78,6 +78,21 @@ extension SpotTokens {
     static let glyphWidthShare: CGFloat = 0.55
 
     public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
+    public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
+    public static func menuHeadWidth(in width: CGFloat) -> CGFloat {
+        width - 2 * menuHeadInset
+    }
+    public static let menuHeadTitleLines = 2
+    public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
+    public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
+
+    static var menuHeadCharacters: Int {
+        Int(((menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
+    }
+    public static func menuHeadContent(room: CGFloat) -> CGFloat {
+        max(0, room - 2 * menuPadding - dividerHeight)
+    }
+
     public static var peekTextWidth: CGFloat { peekWidth - 4 * padding }
     public static var peekTextFrame: CGFloat { 5 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
@@ -212,6 +227,7 @@ extension SpotTokens {
     public static let toneDotShiftParts: CGFloat = 12
     public static let dragIconSide: CGFloat = 32
     public static let dragFan: CGFloat = 6
+    public static let menuDragStart: CGFloat = 6
 
     public static let playgroundSize = CGSize(width: 1180, height: 940)
     public static let playgroundTextWidth: CGFloat = 320

@@ -60,7 +60,7 @@ final class SpotPictureStore {
         let shortSide = Self.shortSide
         let load = Task.detached(priority: .userInitiated) { () -> CGImage? in
             guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            guard Subject.ContentType(ofPath: path) == .video else { return Self.picture(at: path, shortSide: shortSide) }
+            guard Thing.ContentType(ofPath: path) == .video else { return Self.picture(at: path, shortSide: shortSide) }
             return await Self.still(of: path, shortSide: shortSide)
         }
         loads[key] = load

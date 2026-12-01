@@ -17,7 +17,7 @@ extension Manifest {
         public let inputs: [Parameter]
         public let outputs: [Parameter]
         public let offers: [String]
-        let takes: [Subject.ContentType]?
+        let takes: [Thing.ContentType]?
         let shortcut: String?
         let close: Bool?
         let when: String?
@@ -32,7 +32,7 @@ extension Manifest {
             var outputs: [Parameter] = []
             var appValues: [String: [String]] = [:]
             var appOrder: [String] = []
-            var takes: [Subject.ContentType]?
+            var takes: [Thing.ContentType]?
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -44,9 +44,9 @@ extension Manifest {
                     case .strings(let texts): texts
                     default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
                     }
-                    let types = words.compactMap(Subject.ContentType.init(rawValue:))
+                    let types = words.compactMap(Thing.ContentType.init(rawValue:))
                     guard types.count == words.count, !types.isEmpty else {
-                        throw fault("has a type in takes that Openspot doesn't know. Use \(Subject.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
+                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
                     }
                     takes = types
                 } else if Self.appKeys.contains(key) {

@@ -68,7 +68,7 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func drop(_ value: Subject) -> Bool {
+    public func drop(_ value: Thing) -> Bool {
         guard spot.takes(value), case .files(let files) = value.payload else { return false }
         waitingFiles.append(ScriptEntry.drop.message(files.paths))
         startWaitingFiles()
@@ -170,7 +170,7 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: HandOff, with value: Subject) {
+    func run(_ offer: ThingAction, with value: Thing) {
         press(offer.message(for: value))
     }
 

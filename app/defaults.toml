@@ -94,3 +94,9 @@ size = "large"
 [[spots]]
 id = "openspot/timeline"
 key = "cmd+shift+y"
+
+[action-order]
+file = ["openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
+link = ["openspot/things.link", "openspot/things.url", "*"]
+text = ["openspot/things.copy", "*"]
+color = ["openspot/things.copy", "*"]

@@ -58,9 +58,28 @@ extension SpotsModel {
         return [cancel]
     }
 
+    private var chipMenuRows: [KeyRow] {
+        [
+            KeyRow("tab", shift: nil) { [self] key in
+                turnAttachment(by: key.isShift ? -1 : 1)
+                return true
+            },
+            KeyRow("return", command: true) { [self] _ in
+                guard menu?.holdsCommandReturn != true, let source = attachments.selectedChip?.spot else { return nil }
+                leaveMenu()
+                return openSettings(at: .spotOf(source)) || true
+            },
+        ]
+    }
+
     private var menuRows: [KeyRow] {
         let close: @MainActor (ActionKey) -> Bool? = { [self] _ in
-            closeMenu()
+            leaveMenu()
+            return true
+        }
+        let clearOrClose: @MainActor (ActionKey) -> Bool? = { [self] key in
+            guard menu?.query.isEmpty == false else { return close(key) }
+            searchMenu("")
             return true
         }
         let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
@@ -69,12 +88,13 @@ extension SpotsModel {
                 return true
             }
         }
-        return [
+        return (isChipMenu ? chipMenuRows : []) + [
             KeyRow("k", command: true, act: close),
-            KeyRow("escape", act: close),
+            KeyRow("escape", act: clearOrClose),
             KeyRow("up", act: move(-1)),
             KeyRow("down", act: move(1)),
             KeyRow("return") { [self] _ in
+                putFirst()
                 pressMenu()
                 return true
             },
@@ -251,10 +271,6 @@ extension SpotsModel {
             peekEscapeRow,
             escapeRow,
             KeyRow("k", command: true) { [self] _ in
-                if let chip = chipTarget {
-                    openMenu(on: chip)
-                    return menu != nil
-                }
                 guard let target else { return nil }
                 openMenu(on: target)
                 return menu != nil

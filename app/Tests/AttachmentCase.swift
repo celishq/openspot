@@ -72,6 +72,18 @@ class AttachmentCase: PanelCase {
         """)
     }
 
+    var actions: [String] {
+        model.menu?.shown.map(\.title) ?? []
+    }
+
+    func pressReturn() {
+        _ = model.handleKey(ActionKey(name: "return"))
+    }
+
+    func pressAction(_ title: String) throws {
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == title }, "no action \(title)"))
+    }
+
     func open() async {
         await model.reload()
         model.isShown = true

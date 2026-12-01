@@ -2,11 +2,11 @@ import Foundation
 
 public struct ValueType: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case text, number, bool, date, duration, url, file, secret, choice, attachment
+        case text, number, bool, date, duration, url, file, path, secret, choice, attachment
     }
 
     public static let names = Kind.allCases.map(\.rawValue).joined(separator: ", ")
-    static let settingNames = Kind.allCases.filter { $0 != .attachment }.map(\.rawValue).joined(separator: ", ")
+    static let settingNames = Kind.allCases.filter { $0 != .attachment && $0 != .path }.map(\.rawValue).joined(separator: ", ")
 
     public let kind: Kind
     public let isList: Bool
@@ -34,7 +34,7 @@ public struct ValueType: Equatable, Sendable {
         case .date: Self.date(value) != nil
         case .duration: Double(value).map { $0.isFinite && $0 >= 0 } == true
         case .url: URL(string: value)?.scheme?.isEmpty == false
-        case .file: value.hasPrefix("/")
+        case .file, .path: value.hasPrefix("/")
         case .choice: options.contains(value)
         }
     }
@@ -48,6 +48,7 @@ public struct ValueType: Equatable, Sendable {
         case .duration: "a number of seconds"
         case .url: "a URL, such as https://example.com"
         case .file: "a path that starts with /"
+        case .path: "a path that starts with /, of a file the person keeps"
         case .secret: "a secret"
         case .choice: "one of its options"
         case .attachment: "a link, a text or files"
@@ -62,7 +63,7 @@ public struct ValueType: Equatable, Sendable {
         case .date: ["type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"]
         case .duration: ["type": "number", "minimum": 0]
         case .url: ["type": "string", "format": "uri"]
-        case .file: ["type": "string", "pattern": "^/"]
+        case .file, .path: ["type": "string", "pattern": "^/"]
         case .choice: ["enum": options]
         }
     }

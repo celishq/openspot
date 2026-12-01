@@ -31,7 +31,9 @@ public final class SpotsModel {
 
     private func takeCards() {
         let next = entries.filter { $0.id != fieldSheet }
-        if next != cards { cards = next }
+        guard next != cards else { return }
+        cards = next
+        takeContextMenuOrders()
     }
     @ObservationIgnored private var entryPlaces: [String: Int] = [:]
     public private(set) var cards: [Entry] = []
@@ -41,7 +43,6 @@ public final class SpotsModel {
             takeCards()
             spotListIsStale = true
             askAnswers()
-            takeDetails()
             showVisible()
             prepareCardGlyphs()
         }
@@ -50,7 +51,6 @@ public final class SpotsModel {
         didSet {
             guard query != oldValue else { return }
             noteQuery()
-            takeDetails()
             if query.trimmingCharacters(in: .whitespaces).isEmpty { noteMiss() }
             selected = 0
             askAnswers()
@@ -80,14 +80,6 @@ public final class SpotsModel {
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
     public private(set) var promptWord = SearchPrompt.grid
-    public internal(set) var details: AttachmentDetails? {
-        didSet {
-            let room = details?.room ?? 0
-            if detailsRoom != room { detailsRoom = room }
-            if let details, heldDetails != details { heldDetails = details }
-        }
-    }
-    public private(set) var heldDetails: AttachmentDetails?
     public internal(set) var peek: Peek?
     public internal(set) var peekRect: CGRect?
     public internal(set) var peekSource: CGRect?
@@ -99,7 +91,6 @@ public final class SpotsModel {
     @ObservationIgnored var peekRead: [Peek.Look] = []
     public internal(set) var peekScroll: CGFloat = 0
     @ObservationIgnored var peekContent: CGFloat = 0
-    public private(set) var detailsRoom: CGFloat = 0
     @ObservationIgnored var attachmentWatch: Task<Void, Never>?
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
@@ -207,7 +198,7 @@ public final class SpotsModel {
     }
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Subject, id: String)] = []
+    @ObservationIgnored var heldArrivals: [(value: Thing, id: String)] = []
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false
@@ -226,6 +217,7 @@ public final class SpotsModel {
 
     public func hold(_ modifiers: Shortcut.Modifiers) {
         holdCommand(modifiers.contains(.command))
+        holdOption(modifiers.contains(.option))
         guard recording != nil, let code = keys.hold(modifiers) else { return }
         record(code: code, modifiers: modifiers)
     }
@@ -262,6 +254,8 @@ public final class SpotsModel {
             }
             let isGrown = menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
+            let onChip = menuSession?.target.chip != nil
+            if onChip != isChipMenu { isChipMenu = onChip }
             followGridScroll()
             takeShade()
             guard menuSession == nil else { return }
@@ -270,11 +264,13 @@ public final class SpotsModel {
     }
     public private(set) var isMenuOpen = false
     public private(set) var isMenuGrown = false
+    public private(set) var isChipMenu = false
+    public internal(set) var contextMenuOrders: [ContextMenuOrder] = []
     public private(set) var gridShade = GridShade()
 
     private func takeShade() {
         var next = GridShade()
-        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: selected, isOn: menuSession.isGrown) }
+        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: isChipMenu ? -1 : selected, isOn: menuSession.isGrown) }
         if next != gridShade { gridShade = next }
     }
     public internal(set) var menuFrame: ActionMenuFrame?
@@ -349,6 +345,7 @@ public final class SpotsModel {
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
+    @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
@@ -364,6 +361,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var kept = KeptConfig() {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
+            if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
         }
     }
     @ObservationIgnored private(set) var gridBuilds = 0
@@ -380,6 +378,7 @@ public final class SpotsModel {
         let defaults = files.readDefaultConfig()
         defaultArrangement = defaults.arrangement
         defaultSearchOrder = defaults.search.order ?? []
+        defaultActionOrder = defaults.actionOrder
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },
@@ -700,8 +699,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .attachment(let value):
-            takeAttachment(value, of: id)
+        case .attachment(let value, let key):
+            takeAttachment(value, of: AttachmentChip.id(of: id, key: key))
         case .attachmentFailed(let failure):
             failAttachment(failure, of: id)
         }
@@ -709,7 +708,7 @@ public final class SpotsModel {
 
     public func chooseFiles(for id: String) -> Bool {
         guard let sheet = sheets[id], sheet.spot.takesDrops else { return false }
-        host.chooseFiles(for: sheet.spot) { sheet.drop(Subject(files: FileKinds.Disk().read($0))) }
+        host.chooseFiles(for: sheet.spot) { sheet.drop(Thing(files: FileKinds.Disk().read($0))) }
         return true
     }
 

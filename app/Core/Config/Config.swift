@@ -21,6 +21,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var grid = GridLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var search = SearchChoices()
+    public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
     public private(set) var isReadable = true
     private var kept = ConfigDocument()
@@ -49,7 +50,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", SearchChoices.orderKey] + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -57,6 +58,7 @@ public struct Config: Equatable, Sendable {
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
         stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
+        actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document.values["panel-key"], named: "panel-key", or: .standard)
         fixKey = shortcut(document.values["fix-key"], named: "fix-key", or: .fix)
@@ -126,6 +128,17 @@ public struct Config: Equatable, Sendable {
         default: return
         }
         if let shortcut { kept.set(name, to: .string(shortcut.text)) } else { kept.remove(name) }
+    }
+
+    mutating func order(actions ids: [String]?, for type: Thing.ContentType) {
+        actionOrder.set(ids, for: type)
+        var table = kept.sections.first { $0.name == ActionOrder.section } ?? ConfigDocument.Table(ActionOrder.section)
+        table[type.rawValue] = ids.map(ConfigDocument.Value.strings)
+        if let index = kept.sections.firstIndex(where: { $0.name == ActionOrder.section }) {
+            kept.sections[index] = table
+        } else {
+            kept.sections.append(table)
+        }
     }
 
     public mutating func set(theme: String) {

@@ -19,6 +19,8 @@ public struct Mac: Sendable {
     public var pages: URL?
     public var theme: URL?
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
+    public var openFiles: (@MainActor @Sendable ([URL]) async -> Void)?
+    public var revealFiles: (@MainActor @Sendable ([URL]) async -> Void)?
     public var locale: @Sendable () -> Locale
 
     public init(
@@ -40,6 +42,8 @@ public struct Mac: Sendable {
         pages: URL? = Bundle.main.url(forResource: "Help", withExtension: nil),
         theme: URL? = ThemeFolder.builtInURL,
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
+        openFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
+        revealFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
         locale: @escaping @Sendable () -> Locale = { .autoupdatingCurrent }
     ) {
         self.locale = locale
@@ -61,6 +65,8 @@ public struct Mac: Sendable {
         self.pages = pages
         self.theme = theme
         self.openText = openText
+        self.openFiles = openFiles
+        self.revealFiles = revealFiles
     }
 
     static func part<Part>(_ part: Part?, _ name: String) throws -> Part {

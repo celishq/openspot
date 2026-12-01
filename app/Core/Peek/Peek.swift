@@ -22,7 +22,7 @@ public struct Peek: Equatable, Sendable {
     public let caption: String?
 
     public init?(item: SpotItem) {
-        let value = Subject(row: item)
+        let value = Thing(row: item)
         let look: Look
         if let tree = Self.tree(of: item.peek) {
             look = .blocks(tree)
