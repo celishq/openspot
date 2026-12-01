@@ -1,0 +1,46 @@
+frame=
+class=gap-part
+
+box=top
+class=grid grid-cols-2 gap-part
+
+choice=items
+parent=top
+class=h-32
+type=list
+value=address
+
+option=address
+title=Address
+
+option=signature
+title=Signature
+
+option=link
+title=Meeting link
+
+box=side
+parent=top
+class=relative
+
+field=preview
+parent=side
+class=absolute inset-0
+type=multiline
+grow=false
+value=Rosenthaler Str. 40\n10178 Berlin
+readonly=true
+
+box=corner
+parent=side
+class=absolute inset-0 justify-end items-end p-2
+
+button=copy
+parent=corner
+class=rounded-full
+title=Copy
+
+button=paste
+class=bg-accent
+title=Paste
+shortcut=cmd+return

@@ -1,0 +1,59 @@
+frame=
+class=gap-part
+
+choice=source
+value=auto
+
+option=auto
+title=Automatic
+
+option=en
+title=English
+
+field=input
+class=grow
+type=multiline
+value=Good morning
+placeholder=Type or paste text
+
+box=middle
+class=flex-row items-center gap-part
+
+box=line
+parent=middle
+class=grow h-px bg-tile
+
+button=swap
+parent=middle
+class=rounded-full
+icon=arrow.up.arrow.down
+shortcut=cmd+shift+s
+
+choice=target
+value=fr
+
+option=fr
+title=French
+
+option=de
+title=German
+
+box=result
+class=relative grow
+
+field=output
+parent=result
+class=absolute inset-0
+type=multiline
+value=Bonjour
+readonly=true
+
+box=corner
+parent=result
+class=absolute inset-0 justify-end items-end p-2
+
+button=copy
+parent=corner
+class=rounded-full
+title=Copy
+shortcut=cmd+return

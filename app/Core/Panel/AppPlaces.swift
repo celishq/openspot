@@ -137,6 +137,10 @@ public struct AppPlaces: Sendable {
         configFolder.appendingPathComponent("Clipboard", isDirectory: true)
     }
 
+    public var playground: URL {
+        configFolder.appendingPathComponent("playground", isDirectory: true)
+    }
+
     public var timeline: URL {
         configFolder.appendingPathComponent("timeline", isDirectory: true)
     }

@@ -217,14 +217,14 @@ final class CommandAPITests: XCTestCase {
     }
 
     func testACallThatTheShellDoesOrThatNeedsTheAppHasNoWorkInCoreWithNoApp() throws {
-        for arguments in [["render", "sheet", "a.png"], ["helper", "calc"], ["spot", "open", "notes", "--select"], ["playground", "open"]] {
+        for arguments in [["render", "sheet", "a.png"], ["helper", "calc"], ["spot", "open", "notes", "--select"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
             XCTAssertNil(CommandAPI(mac: host, places: .test()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))
         }
     }
 
     func testACallThatStartsScriptsForASandboxedCallerRunsAloneInItsSandbox() throws {
-        for arguments in [["check", "spots"], ["check", "spots", "--json"], ["spot", "run", "notes"], ["playground", "open"]] {
+        for arguments in [["check", "spots"], ["check", "spots", "--json"], ["spot", "run", "notes"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
             XCTAssertNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }, isSandboxed: true), arguments.joined(separator: " "))
             XCTAssertNotNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))

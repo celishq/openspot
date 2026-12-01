@@ -28,7 +28,7 @@ final class SpotMemoryProbe {
             read("idle")
             await measure("settings") { _ = self.model.openSettings() }
             await measure("store") { Task { _ = await StoreWindow.show(model: self.model, id: nil, search: nil) } }
-            await measure("playground") { Task { await SpotPlayground.show(path: nil) } }
+            await measure("playground") { Task { _ = await PlaygroundWindow.show(model: self.model, at: nil) } }
             await measure("settings again") { _ = self.model.openSettings() }
             await measure("store again") { Task { _ = await StoreWindow.show(model: self.model, id: nil, search: nil) } }
             await measurePanel()
