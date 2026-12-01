@@ -63,7 +63,7 @@ extension SettingsBook {
     public func signIn(_ phrase: String, handle: String = "") async -> String? {
         let typed = AccountPhrase(phrase)
         let name = handle.isEmpty ? (try? typed.key()).flatMap { readHandle(signedBy: $0) } : handle
-        let known = (try? typed.key()).flatMap { try? AccountRecord(key: $0).chain().id }.map { model?.files.readChains(of: $0) ?? [] } ?? []
+        let known = (try? typed.key())?.account.map { model?.files.readChains(of: $0) ?? [] } ?? []
         return await failure { try await $0.signIn(typed, handle: name, known: known) }
     }
 
@@ -85,7 +85,7 @@ extension SettingsBook {
     }
 
     private func readHandle(signedBy key: AccountKey) -> String? {
-        (try? AccountRecord(key: key).chain().id).flatMap { model?.files.readHandle(of: $0) }
+        key.account.flatMap { model?.files.readHandle(of: $0) }
     }
 
     public func line(of phrase: String) -> [String: String] {

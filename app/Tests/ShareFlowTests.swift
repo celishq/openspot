@@ -104,7 +104,7 @@ final class ShareFlowTests: PanelCase {
 
     func testTheReadyPageShowsTheChopOfTheKeyThatSignsAndNoOtherKeysChop() async throws {
         let key = try store.keyMadeOnce(handle: "kolom")
-        for (account, finish) in [(try AccountRecord(key: key).chain().id, "none"), ("other", "sheen")] {
+        for (account, finish) in [(try XCTUnwrap(key.account), "none"), ("other", "sheen")] {
             let own = model.files.chop(of: account).url
             try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
             try "finish = \"\(finish)\"\n".write(to: own.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
@@ -167,7 +167,7 @@ final class ShareFlowTests: PanelCase {
         defer { dropSharedFile() }
 
         XCTAssertEqual(part("stamp")?.title, "@kolom")
-        XCTAssertEqual(part("stamp")?.detail, AccountChain.suffix(of: try AccountRecord(key: first).chain().id))
+        XCTAssertEqual(part("stamp")?.detail, AccountChain.suffix(of: try XCTUnwrap(first.account)))
     }
 
     func testASignInWithNoHandleTakesTheHandleOfASpotThatItsKeySignedOnThisMac() async throws {
@@ -212,7 +212,7 @@ final class ShareFlowTests: PanelCase {
         XCTAssertNil(try store.key())
         XCTAssertEqual(host.asked, ["sign your spot"])
         XCTAssertEqual(part("stamp")?.title, "@kolom")
-        XCTAssertEqual(part("stamp")?.detail, AccountChain.suffix(of: try AccountRecord(key: first).chain().id))
+        XCTAssertEqual(part("stamp")?.detail, AccountChain.suffix(of: try XCTUnwrap(first.account)))
         XCTAssertTrue(host.confirms.contains { $0.hasPrefix("Hello copied") })
     }
 

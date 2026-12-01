@@ -35,6 +35,14 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(try AccountChain.derive(from: words, through: 2), try AccountChain.begin(with: key(aliceWords)).rotated(to: key(aliceWords, 1)).rotated(to: key(aliceWords, 2)))
     }
 
+    func testEachKeyOfTheWordsNamesTheAccountAndAKeyWithoutWordsNamesNone() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+
+        XCTAssertEqual(try key(aliceWords).account, alice.id)
+        XCTAssertEqual(try key(aliceWords, 2).account, alice.id)
+        XCTAssertNil(try AccountKey(nsec: key(aliceWords).nsec).account)
+    }
+
     func testAKeyThatTheAccountNeverNamedCannotReplaceTheKey() throws {
         let alice = try AccountChain.begin(with: key(aliceWords))
         XCTAssertThrowsError(try alice.rotated(to: key(aliceWords, 2)))

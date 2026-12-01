@@ -67,7 +67,7 @@ struct Account: Sendable {
         guard phrase.canSignIn else { throw SpotError.failed(1, phrase.problem ?? "Type all 12 words first.") }
         if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
         let first = try phrase.key()
-        let id = try? AccountRecord(key: first).chain().id
+        let id = first.account
         let newest = known.filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
         let key = try first.words.map { try AccountKey(words: $0, index: newest) } ?? first
         try await unlock(to: act, or: "Openspot didn't sign in")

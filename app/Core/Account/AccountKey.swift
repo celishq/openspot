@@ -108,6 +108,10 @@ public struct AccountKey: Equatable, Sendable {
         return try AccountKey(words: words, index: index + 1)
     }
 
+    public var account: String? {
+        words.flatMap { try? AccountChain.derive(from: $0, through: index).id }
+    }
+
     public var publicKeyHash: String {
         Self.hash(of: publicKey)
     }

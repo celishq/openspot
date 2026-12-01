@@ -15,7 +15,7 @@ public struct AccountRecord: Equatable, Sendable {
 
     public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, since: String? = nil) {
         self.key = key
-        account = key.words.flatMap { try? AccountChain.derive(from: $0, through: key.index).id }
+        account = key.account
         self.isBackedUp = isBackedUp
         self.handle = handle.flatMap { $0.isEmpty ? nil : $0 }
         self.since = since

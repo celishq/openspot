@@ -23,7 +23,7 @@ public actor ShareSetup {
         self.entry = entry
         self.account = account
         self.key = key
-        id = (try? AccountRecord(key: key).chain().id) ?? ""
+        id = key.account ?? ""
         self.chop = chop
         self.handle = handle
         self.resume = resume

@@ -87,12 +87,12 @@ extension SpotsModel {
     private func setUpSharing(_ entry: Entry) async {
         guard let key = try? await Task.detached(priority: .userInitiated, operation: { try AccountKey.make() }).value else { return }
         let id = entry.id
-        let folder = files.chop(of: (try? AccountRecord(key: key).chain().id) ?? "")
+        let folder = files.chop(of: key.account ?? "")
         let chop = await Task.detached(priority: .userInitiated) { folder.read() }.value
         shareSetup = ShareSetup(
             entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
-            signedHandle: { [files] key in await Task.detached(priority: .userInitiated) { (try? AccountRecord(key: key).chain().id).flatMap(files.readHandle(of:)) }.value }
+            signedHandle: { [files] key in await Task.detached(priority: .userInitiated) { key.account.flatMap(files.readHandle(of:)) }.value }
         )
         await reload()
         open(ShareSetup.id)
