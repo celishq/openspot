@@ -27,42 +27,29 @@ public struct PlaygroundPage: Hashable, Identifiable, Sendable {
         place
     }
 
-    static func blocks(guide: String) -> [PlaygroundPage] {
-        var kinds: [(name: String, detail: String)] = []
-        var frames: [String: String] = [:]
-        var section = ""
-        var heading = ""
-        var fence: [String]?
-        for line in guide.components(separatedBy: "\n") {
-            if var lines = fence {
-                if line == "```" {
-                    if section == "A frame of each kind" { frames[heading] = lines.map { $0 + "\n" }.joined() }
-                    fence = nil
-                } else {
-                    lines.append(line)
-                    fence = lines
-                }
-            } else if line.hasPrefix("```") {
-                fence = []
-            } else if line.hasPrefix("## ") {
-                section = String(line.dropFirst(3))
-            } else if line.hasPrefix("### ") {
-                heading = plain(String(line.dropFirst(4)))
-            } else if section == "Kinds of block", line.hasPrefix("| `") {
-                let cells = line.split(separator: "|").map { plain($0.trimmingCharacters(in: .whitespaces)) }
-                guard cells.count == 3 else { continue }
-                kinds.append((cells[0], cells[1] + " " + cells[2]))
-            }
+    static func blocks(in guide: Guide) -> [PlaygroundPage] {
+        let frames = guide.section(named: "a-frame-of-each-kind").map { GuideTopic.all(in: $0.text, level: "### ") } ?? []
+        let rows = guide.section(named: "kinds-of-block").flatMap { Guide.tables(in: $0.text).first }?.dropFirst(2) ?? []
+        return rows.compactMap { row in
+            let cells = row.split(separator: "|").map { plain($0.trimmingCharacters(in: .whitespaces)) }
+            guard cells.count == 3, row.contains("| `") else { return nil }
+            let frame = frames.first { plain($0.title) == cells[0] }.map { fence(in: $0.text) } ?? ""
+            return PlaygroundPage(kind: .block, title: cells[0], detail: cells[1] + " " + cells[2], text: frame)
         }
-        return kinds.map { PlaygroundPage(kind: .block, title: $0.name, detail: $0.detail, text: frames[$0.name] ?? "") }
     }
 
     static var examples: [PlaygroundPage] {
         SheetExamples.all.map { PlaygroundPage(kind: .example, title: $0.name, text: $0.text) }
     }
 
+    private static func fence(in text: String) -> String {
+        let lines = text.components(separatedBy: "\n").drop { !$0.hasPrefix("```") }.dropFirst().prefix { $0 != "```" }
+        return lines.map { $0 + "\n" }.joined()
+    }
+
     private static func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: #"\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+        text.replacingOccurrences(of: #" \(`openspot guide [^`]*`\)"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
             .replacingOccurrences(of: "`", with: "")
     }
 }

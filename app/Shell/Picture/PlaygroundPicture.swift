@@ -9,8 +9,7 @@ enum PlaygroundPicture {
 
     static func run(path: String, at place: String?, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
-        let guide = Bundle.main.url(forResource: "DOCS", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        let playground = Playground(guide: guide, frames: PlaygroundFrames(folder: AppPlaces.standard.playground))
+        let playground = Playground(guide: SpotMac().mac.guide, frames: PlaygroundFrames(folder: AppPlaces.standard.playground))
         playground.read()
         guard playground.open(at: place) else {
             FileHandle.standardError.write(Data("`\(place ?? "")` is no page of the Playground.\n".utf8))

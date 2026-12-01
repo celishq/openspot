@@ -5,7 +5,7 @@ import Observation
 @Observable
 public final class Playground {
     public private(set) var mine: [PlaygroundPage] = []
-    public let blocks: [PlaygroundPage]
+    public private(set) var blocks: [PlaygroundPage] = []
     public let examples: [PlaygroundPage]
     public private(set) var trail: PageTrail<String>
     public private(set) var query = ""
@@ -16,12 +16,13 @@ public final class Playground {
     public private(set) var page = PlaygroundPage(kind: .mine, title: "", text: "")
     @ObservationIgnored private var edits: [String: String] = [:]
     @ObservationIgnored private let frames: PlaygroundFrames
+    @ObservationIgnored private let guide: URL?
 
-    public init(guide: String, frames: PlaygroundFrames) {
+    public init(guide: URL?, frames: PlaygroundFrames) {
+        self.guide = guide
         self.frames = frames
-        blocks = PlaygroundPage.blocks(guide: guide)
         examples = PlaygroundPage.examples
-        trail = PageTrail((blocks.first ?? examples.first)?.place ?? "")
+        trail = PageTrail(examples.first?.place ?? "")
         show()
     }
 
@@ -30,7 +31,10 @@ public final class Playground {
     }
 
     public func read() {
+        let text = guide.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        blocks = PlaygroundPage.blocks(in: Guide(text: text, pages: [:]))
         mine = frames.read()
+        if trail.back.isEmpty, trail.forward.isEmpty, let first = blocks.first { trail.land(first.place) }
         show()
     }
 

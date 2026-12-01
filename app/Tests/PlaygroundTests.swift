@@ -42,8 +42,10 @@ final class PlaygroundTests: XCTestCase {
     ```
     """
 
-    private func playground(in folder: URL? = nil) throws -> Playground {
-        let playground = Playground(guide: Self.guide, frames: PlaygroundFrames(folder: try folder ?? temporaryFolder()))
+    private func playground(in folder: URL? = nil, guide: String = PlaygroundTests.guide) throws -> Playground {
+        let file = try temporaryFolder().appendingPathComponent("DOCS.md")
+        try guide.write(to: file, atomically: true, encoding: .utf8)
+        let playground = Playground(guide: file, frames: PlaygroundFrames(folder: try folder ?? temporaryFolder()))
         playground.read()
         return playground
     }
@@ -65,8 +67,7 @@ final class PlaygroundTests: XCTestCase {
     }
 
     func testEachKindOfTheReferenceHasAFrameWithNoFaults() throws {
-        let guide = try RepoDoc("docs/reference/blocks.md").text
-        let blocks = Playground(guide: guide, frames: PlaygroundFrames(folder: try temporaryFolder())).blocks
+        let blocks = try playground(guide: try RepoDoc("docs/reference/blocks.md").text).blocks
 
         XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option"])
         for block in blocks {
