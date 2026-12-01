@@ -71,14 +71,23 @@ struct StoreReadmeView: View {
                     Divider()
                 }
             }
-            if !blocks.isEmpty {
-                Button(isCopied ? "✓ Copied" : "Copy") {
-                    try? SpotClipboard().copy(text: readme)
-                    isCopied = true
-                }
-            }
         }
         .font(SpotType.body)
         .textSelection(.enabled)
+        .frame(maxWidth: SpotTokens.storeReadWidth, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            if !blocks.isEmpty {
+                Button {
+                    try? SpotClipboard().copy(text: readme)
+                    isCopied = true
+                } label: {
+                    Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help(isCopied ? "Copied" : "Copy the readme")
+            }
+        }
     }
 }
