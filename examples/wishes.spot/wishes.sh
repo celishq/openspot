@@ -120,6 +120,9 @@ show() {
       if ($12 != "") detail = detail " · " $12
       printf "item=%s\nparent=s%d\ntitle=%s\ndetail=%s\nicon=%s\nurl=%s\nkeywords=%s,%s\nopen.title=Open in Browser\n\n", \
         $5, sections, e($6), e(detail), e($9), e($10), e($8), e($11)
+      if ($9 ~ /^https:\/\//)
+        printf "peek=p%s\nparent=%s\nclass=flex-col gap-part\n\npicture=i%s\nparent=p%s\nicon=%s\n\ntext=n%s\nparent=p%s\ntitle=%s\nclass=font-title\n\ntext=d%s\nparent=p%s\ntitle=%s\n\n", \
+          $5, $5, $5, $5, e($9), $5, $5, e($6), $5, $5, e(detail)
     }'
   if [ "$group" = Price ]; then by='by price range'; else by='by type'; fi
   [ -z "$(own)" ] || printf 'item=types\nparent=items\ntitle=Your types\ndetail=The types you added, to delete\nicon=tag\npin=bottom\nroute=types\nhides=edit\nhides=remove\n\n'
@@ -169,7 +172,7 @@ fetch() {
 wishform() {
   printf 'frame=\ntype=form\n'
   openspot_kv title "$1"
-  printf '\nfield=link\ntitle=Link\nrequired=true\n'
+  printf '\nfield=link\ntitle=Link\nplaceholder=A product link, if it has one\n'
   openspot_kv value "$2"
   printf '\nfield=name\ntitle=Name\nrequired=true\nplaceholder=What it is\n'
   if [ -n "$3" ]; then openspot_kv value "$3"; fi
@@ -253,9 +256,17 @@ add() {
   typed=$(clean "$(value input.link)")
   [ -n "$typed" ] || typed=$(clean "$(value item.url)")
   url=$(printf '%s\n' "$typed" | link | untrack)
+  name=$(clean "$(value input.name)")
+  if [ -z "$url" ] && [ -n "$name" ]; then
+    keep "w$(date +%s)$$" ''
+    return
+  fi
+  if [ -z "$url" ] && [ -n "$typed" ]; then
+    wishform 'New wish' '' "$typed" '' '' Other '' '' '' ''
+    return
+  fi
   if [ -z "$url" ]; then
-    printf 'frame=\ntype=form\ntitle=New wish\n\nfield=link\ntitle=Link\nplaceholder=Paste a product link\nrequired=true\n'
-    if [ -n "$typed" ]; then printf 'detail=A link starts with https://\ntone=warn\n'; fi
+    printf 'frame=\ntype=form\ntitle=New wish\n\nfield=link\ntitle=Link or name\nplaceholder=Paste a product link, or type what it is\nrequired=true\n'
     return
   fi
   there=$(found "$url")

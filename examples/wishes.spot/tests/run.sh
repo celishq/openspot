@@ -138,14 +138,20 @@ if [ -f "$shell" ]; then
   [ -f "$data/wishes.tsv" ] || { printf 'wishes.sh dropped the older wishes.tsv\n'; failed=1; }
   frame 'a link typed in the panel' search 'input.text=https://shop.example/x' 'item=add' 'title=Add to Wishes' \
     'url=https://shop.example/x' 'wait=Reading the page'
-  frame 'a row of the search that holds no link' press "$(printf 'input.item=add\ninput.item.url=a sweater')" \
-    'type=form' 'title=New wish' 'field=link' 'detail=A link starts with https://'
+  frame 'a text that is no link' press "$(printf 'input.item=add\ninput.item.url=a sweater')" \
+    'type=form' 'title=New wish' 'field=name' 'value=a sweater'
   frame 'the form of a wish' edit "input.item=$id" 'type=form' 'title=Edit wish' 'value=https://shop.example/b' \
     'value=The Design of Everyday Things' 'title=Plants'
   books=$(printf 'Books' | od -An -tx1 | tr -d ' \n')
   call edit "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design [2nd] book\ninput.price=20\ninput.notes=hardcover\ninput.type=t%s' "$id" "$books")" >/dev/null
   book 'a saved edit' "$data/Wishes.md" '- [Design \[2nd\] book](https://shop.example/b) — 20 USD — hardcover' '## Plants'
   plants=$(printf 'Plants' | od -An -tx1 | tr -d ' \n')
+  other=$(printf 'Other' | od -An -tx1 | tr -d ' \n')
+  call press "$(printf 'input.item=add\ninput.link=\ninput.name=Red scarf\ninput.picture=https://shop.example/s.jpg\ninput.type=t%s' "$other")" >/dev/null
+  book 'a wish with no link' "$data/Wishes.md" '- Red scarf'
+  frame 'a wish with no link in the list' show '' 'title=Red scarf'
+  scarf=$(call show '' | awk '/^item=/ { id = substr($0, 6) } $0 == "title=Red scarf" { print id; exit }')
+  frame 'the peek of a wish' show '' "peek=p$scarf" "parent=$scarf" "parent=p$scarf" 'icon=https://shop.example/s.jpg' 'class=font-title'
   frame 'the option that adds a type' edit "input.item=$id" 'option=new' 'title=Add type…'
   frame 'the row of your types' show '' 'item=types' 'route=types'
   frame 'your types' show 'input.route=types' "item=t$plants" 'title=Plants' 'button=remove' 'shortcut=cmd+backspace'

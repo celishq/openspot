@@ -109,7 +109,7 @@ if ($mode eq 'write') {
             $link =~ s/ /%20/g;
             $link =~ s/\(/%28/g;
             $link =~ s/\)/%29/g;
-            my $line = "- [$shown]($link)";
+            my $line = $link ne '' ? "- [$shown]($link)" : "- $title";
             $line .= " $dash $price" . ($currency ne '' ? " $currency" : '') if $price ne '';
             $line .= " $dash $notes" if $notes ne '';
             print "$line\n";

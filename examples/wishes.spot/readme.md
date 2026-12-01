@@ -3,7 +3,8 @@
 Wishes keeps the things you want to buy, each with its name, its picture and its price.
 
 - **Add a wish.** Paste a product link into the panel's search, and press Return on **Add to Wishes**. Or press Return
-  on **Add wish** in Wishes, and paste the link. Wishes reads the page and
+  on **Add wish** in Wishes, and paste the link. A wish needs no link: type what it is instead, and the form opens with
+  it as the name. Wishes reads the page and
   fills in the name, the price, the type and the picture, which you can change. The arrows move between the fields and
   the Save button, and `⌘↓` jumps to Save. Return moves on from a field and opens the list of types on Type. Press
   Return on Save, or `⌘⏎` anywhere, to keep the wish.
@@ -13,6 +14,7 @@ Wishes keeps the things you want to buy, each with its name, its picture and its
   press Return: the wish comes back with it. To delete a type you added, open **Your types**, at the bottom, and press
   `⌘⌫` on it; its wishes move to Other. Books, Clothes and the other types that come with Wishes always stay.
 - **Open a wish.** Press Return on it, and its page opens in your browser.
+- **Peek at a wish.** `⌘P` shows its picture large, with its name and price.
 - **Edit a wish.** `⌘E` opens the same form, with its link, name, price, type and picture. A wish that has no
   picture or price reads its page again for them. `⌘⌫` removes a wish.
 - **Share the list.** Press Return on **Share list**, at the bottom, and paste the list into any message.
