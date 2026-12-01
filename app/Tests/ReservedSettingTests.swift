@@ -7,8 +7,8 @@ final class ReservedSettingTests: XCTestCase {
     }
 
     func testASettingOfAPlaceOfASpotRunsTheCallThatDoesTheWork() {
-        XCTAssertEqual(call("setting", "set", "--spot", "notes", "menubar", "true")?.value as? SettingCall, .menuBar(spot: "notes", isShown: true))
-        XCTAssertEqual(call("setting", "set", "--spot", "notes", "window", "true")?.value as? SettingCall, .window(spot: "notes", isWindow: true))
+        XCTAssertEqual(call("setting", "set", "--spot", "notes", "menubar", "true")?.value as? SettingCall, .place(spot: "notes", place: .menuBar, isOn: true))
+        XCTAssertEqual(call("setting", "set", "--spot", "notes", "window", "true")?.value as? SettingCall, .place(spot: "notes", place: .window, isOn: true))
         XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "false")?.value as? SettingCall, .set(spot: "selection", key: "attachment", value: "false"))
         XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "true")?.value as? SettingCall, .set(spot: "selection", key: "attachment", value: nil))
         XCTAssertEqual(

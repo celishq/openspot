@@ -57,7 +57,6 @@
 		0A4917F2E3DD459EAEC076BC /* TimerCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 099667C2B8B798A4F8BA74D3 /* TimerCall.swift */; };
 		0A8E2048318FEB0B036B9FCE /* ScreenPlace+Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE66F66030A2669E2B8E269 /* ScreenPlace+Mac.swift */; };
 		0AB3AEE92F3EE6CB12B2680D /* MacPower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486CBAD271C8BE0DBFE7DE4D /* MacPower.swift */; };
-		0ADF42882D864E2AD3BB1165 /* MenuBarCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD3FFEA6EB0A7BA1DB890786 /* MenuBarCalls.swift */; };
 		0B087A1B91F03302612D2763 /* PushedRuns.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFCB7D87F4F87274548C8CF4 /* PushedRuns.swift */; };
 		0B3D1FB7573B1CC89E38536C /* CalendarCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75CC51A4CDD7E126E5348564 /* CalendarCalls.swift */; };
 		0B44A01656F9FE8809733623 /* FlowMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC75BE434C3A71C5ABFAF9B /* FlowMove.swift */; };
@@ -2600,7 +2599,6 @@
 		BC410CE29F7A50C87DB64664 /* MenuBarMarkItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarMarkItemView.swift; sourceTree = "<group>"; };
 		BCE8F5092E5D141C6097C690 /* SpotClash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotClash.swift; sourceTree = "<group>"; };
 		BD1E16DE8BF25ABB6C288C06 /* ActionMenuFrameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenuFrameTests.swift; sourceTree = "<group>"; };
-		BD3FFEA6EB0A7BA1DB890786 /* MenuBarCalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarCalls.swift; sourceTree = "<group>"; };
 		BD5330859B3A63E91199D476 /* CommandHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandHold.swift; sourceTree = "<group>"; };
 		BD70FD0BDE402F1CC3C8861A /* RemindersCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersCall.swift; sourceTree = "<group>"; };
 		BD746CA530290217C194C64F /* TimelineGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineGroup.swift; sourceTree = "<group>"; };
@@ -4347,7 +4345,6 @@
 				2295D4372DE07B3BB08B694B /* KeptFile.swift */,
 				AB6602BFEF7AB92D069ACDBA /* LaunchSettings.swift */,
 				45234DF2EDDDE638CF5A26EA /* LocalDisk.swift */,
-				BD3FFEA6EB0A7BA1DB890786 /* MenuBarCalls.swift */,
 				8E63E66D33252D7F1CC9E976 /* SecretStore.swift */,
 				EF7AFF4562BFF1696EC3F90B /* SpotChoices.swift */,
 			);
@@ -5940,7 +5937,6 @@
 				B123D0EECC421723A1ED54EB /* Manifest+Triggers.swift in Sources */,
 				568AD074743B5BEAAED5178C /* Manifest.swift in Sources */,
 				711DEBC2B9CAF4CD9E20E240 /* ManifestSchema.swift in Sources */,
-				0ADF42882D864E2AD3BB1165 /* MenuBarCalls.swift in Sources */,
 				B0D089B8FF6D404C955F2B35 /* MenuBarMark.swift in Sources */,
 				369092A85027F83D75E844FC /* Message.swift in Sources */,
 				EE8D400662E90A8B58819ED0 /* MetricKind.swift in Sources */,

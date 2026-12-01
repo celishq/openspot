@@ -6,8 +6,7 @@ public enum SettingCall: NounCall {
     case remove(spot: String, key: String)
     case list(spot: String?, form: PrintForm)
     case change(spot: String, key: String)
-    case menuBar(spot: String, isShown: Bool)
-    case window(spot: String, isWindow: Bool)
+    case place(spot: String, place: SpotPlace, isOn: Bool)
     case key(spot: String, act: GlobalKey.Act, key: String?)
     case appKey(name: String, key: String?)
     case login(Bool)
@@ -105,8 +104,8 @@ public enum SettingCall: NounCall {
         case nil: break
         }
         switch key {
-        case SpotPlace.menuBar.key: return on("changes the menu bar") { .menuBar(spot: spot, isShown: $0) }
-        case SpotPlace.window.key: return on("changes how a spot opens") { .window(spot: spot, isWindow: $0) }
+        case SpotPlace.menuBar.key: return on("changes the menu bar") { .place(spot: spot, place: .menuBar, isOn: $0) }
+        case SpotPlace.window.key: return on("changes how a spot opens") { .place(spot: spot, place: .window, isOn: $0) }
         case SpotPlace.searchField.key where value != nil:
             guard let flag else { return CallFault.refused("`attachment` takes `true` or `false`, such as `openspot setting set --spot \(spot) attachment false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
@@ -124,8 +123,8 @@ public enum SettingCall: NounCall {
         case .get(let spot, _) where other(spot): CallRule(use: .spots, used: "read a setting of another spot")
         case .list(let spot?, _) where !other(spot): CallRule()
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
-        case .menuBar: CallRule(use: .app, used: "changed the menu bar")
-        case .window: CallRule(use: .app, used: "changed how a spot opens")
+        case .place(_, .menuBar, _): CallRule(use: .app, used: "changed the menu bar")
+        case .place: CallRule(use: .app, used: "changed how a spot opens")
         case .key, .appKey: CallRule(use: .app, used: "changed a key")
         case .login: CallRule(use: .app, used: "changed whether Openspot opens at login")
         case .link: CallRule(use: .app, used: "changed the openspot command in Terminal")
@@ -145,8 +144,7 @@ public enum SettingCall: NounCall {
         case .remove(let spot, let key): settings.remove(key, of: spot)
         case .list(let spot, let form): settings.list(of: spot, form)
         case .change(let spot, let key): settings.change(key, of: spot)
-        case .menuBar(let spot, let isShown): MenuBarCalls(places: context.places, app: context.app).show(spot, isShown)
-        case .window(let spot, let isWindow): settings.window(of: spot, isWindow)
+        case .place(let spot, let place, let isOn): settings.place(place, of: spot, isOn)
         case .key(let spot, let act, let key): keys.set(act, of: spot, to: key)
         case .appKey(let name, let key): keys.set(app: name, to: key)
         case .login(let isOn): apps.login(isOn)

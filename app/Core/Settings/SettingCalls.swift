@@ -82,12 +82,12 @@ struct SettingCalls {
         ]) { flag, _ in flag })
     }
 
-    func window(of spot: String, _ isWindow: Bool) -> CommandAPI.Work {
+    func place(_ place: SpotPlace, of spot: String, _ isOn: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            if isWindow, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(.window) == false {
-                throw SpotError.failed(1, "\(spot) does not name \"window\" in its places, so it cannot open in a window.")
+            if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
+                throw SpotError.failed(1, "\(spot) does not name \"\(place.key)\" in its places, so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
             }
-            let config = try places.config.change { $0.arrangement.set(isWindow: isWindow, of: spot) }
+            let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }
             await app?.configChanged(.spots([spot]), to: config)
             return ""
         }
