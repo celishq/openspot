@@ -29,28 +29,28 @@ struct SettingsPlacePicture: View {
         isOn ? 1 : MotionTokens.hiddenOpacity
     }
 
-    private var field: some View {
+    private func fieldStrip(@ViewBuilder _ end: () -> some View) -> some View {
         HStack(spacing: 0) {
             SpotFieldPrompt.glyph
             Spacer(minLength: 0)
-            SpotAttachmentCard(look: look)
-                .opacity(shown)
+            end()
         }
         .padding(.horizontal, SpotTokens.attachmentReach)
         .frame(width: SpotTokens.settingsPlaceFieldWidth, height: SpotTokens.layout.fieldHeight)
         .background { SpotRoundShape(SurfaceEdge(card: .strip)).fill(SpotTheme.attachmentFace) }
+    }
+
+    private var field: some View {
+        fieldStrip {
+            SpotAttachmentCard(look: look)
+                .opacity(shown)
+        }
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
     private var search: some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
-            HStack(spacing: 0) {
-                SpotFieldPrompt.glyph
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, SpotTokens.attachmentReach)
-            .frame(width: SpotTokens.settingsPlaceFieldWidth, height: SpotTokens.layout.fieldHeight)
-            .background { SpotRoundShape(SurfaceEdge(card: .strip)).fill(SpotTheme.attachmentFace) }
+            fieldStrip { EmptyView() }
             HStack(spacing: SpotTokens.attachmentReach) {
                 SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
                 Text(spot.name)
