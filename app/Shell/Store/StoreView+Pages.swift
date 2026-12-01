@@ -53,7 +53,7 @@ extension StoreView {
     }
 
     private func placeLine(_ source: StoreSource?) -> String {
-        guard let source else { return store.summary }
+        guard let source else { return "" }
         return source.isBuiltIn ? "Spots made to show what Openspot can do." : source.address
     }
 

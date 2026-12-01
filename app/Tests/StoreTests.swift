@@ -198,12 +198,11 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
     }
 
-    func testMySpotsGroupYoursApartFromTheOnesThatComeWithOpenspot() async throws {
+    func testMySpotsIsOneListOfYoursAndTheOnesThatComeWithOpenspot() async throws {
         await store.read()
 
-        XCTAssertEqual(store.groups.map(\.title), ["Yours", "Comes with Openspot"])
-        XCTAssertEqual(store.groups.map { $0.cards.map(\.id) }, [["mine"], ["timer"]])
-        XCTAssertEqual(store.summary, "1 yours · 1 comes with Openspot")
+        XCTAssertEqual(store.groups.map(\.title), [nil])
+        XCTAssertEqual(store.groups.map { $0.cards.map(\.id) }, [["mine", "timer"]])
         store.choose(.source(.builtIn(examples)))
         XCTAssertEqual(store.groups.map(\.title), [nil])
     }
@@ -295,7 +294,7 @@ final class StoreTests: XCTestCase {
         await store.open("timer")
 
         XCTAssertEqual(store.page?.button, .locked)
-        XCTAssertEqual(store.page?.from, "From Openspot")
+        XCTAssertEqual(store.page?.from, "")
     }
 
     func testInstallFromTheOpenPageCopiesAtOnceWithItsSampleCard() async throws {
@@ -435,6 +434,25 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.button, .install)
         XCTAssertEqual(page.trust.first, ReviewLine(title: "Uses", words: ["clipboard"]))
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
+    }
+
+    func testACardOfMySpotsNamesTheAccountThatSignedItAndAnUnsignedOneNamesNone() async throws {
+        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let account = try AccountChain.derive(from: words, through: 0)
+        let file = root.appendingPathComponent("Cups.spot")
+        let cups = try SpotPackage(files: [
+            .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
+        ])
+        try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
+        _ = await store.show(file: file)
+        await store.installPage()
+
+        store.choose(.mine)
+
+        let cards = Dictionary(uniqueKeysWithValues: store.cards.map { ($0.id, $0.author) })
+        XCTAssertEqual(cards["cups"], Author(account: account.id, handle: "kolom", chop: .plain).name)
+        XCTAssertEqual(cards["timer"], .some(nil))
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {

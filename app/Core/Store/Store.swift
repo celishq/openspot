@@ -10,7 +10,6 @@ public final class Store {
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
-    public private(set) var summary = ""
     public private(set) var page: StorePage?
     public private(set) var ask: StoreAsk?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
@@ -269,8 +268,6 @@ public final class Store {
         if next != cards { cards = next }
         let grouped = StoreGroup.of(next, at: place)
         if grouped != groups { groups = grouped }
-        let said = place == .mine ? StoreGroup.summary(of: shelves[.mine]?.all ?? []) : ""
-        if said != summary { summary = said }
     }
 
     @concurrent
@@ -287,7 +284,9 @@ public final class Store {
         let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
-        let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map { StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0)) }
+        let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
+            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: SpotProof(installedIn: $0.spot.url.deletingLastPathComponent()).map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name })
+        }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
