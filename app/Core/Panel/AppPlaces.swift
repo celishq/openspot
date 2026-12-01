@@ -51,9 +51,17 @@ public struct AppPlaces: Sendable {
 
     public static var standard: AppPlaces {
         AppPlaces(
-            environment: ["OPENSPOT_HANDLES": HandleIndex.standard].merging(ProcessInfo.processInfo.environment) { _, own in own },
+            environment: standardEnvironment(ProcessInfo.processInfo.environment),
             home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard
         )
+    }
+
+    static func standardEnvironment(
+        _ own: [String: String],
+        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
+    ) -> [String: String] {
+        let index = (devState ?? "").isEmpty ? ["OPENSPOT_HANDLES": HandleIndex.standard] : [:]
+        return index.merging(own) { _, own in own }
     }
 
     public var handles: HandleIndex? {

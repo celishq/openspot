@@ -131,6 +131,18 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
             }
+        } else {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
+                    Text("Signed By").font(SpotType.settingsGroup)
+                    Text("Unsigned · no one vouches for this spot.")
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
+                .foregroundStyle(.primary)
+                .textCase(nil)
+            }
         }
         group("About") {
             StoreReadmeView(lines: page.shown, name: page.spot.name)
