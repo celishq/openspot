@@ -10,7 +10,7 @@ struct SettingsContextMenu: View {
         if let order = orders.first(where: { $0.type == type }) ?? orders.first {
             Section {
                 HStack(alignment: .top, spacing: SpotTokens.settingsCompactGap) {
-                    types
+                    types(shown: order.type)
                     Divider()
                     menu(of: order)
                 }
@@ -18,10 +18,10 @@ struct SettingsContextMenu: View {
         }
     }
 
-    private var types: some View {
+    private func types(shown: Thing.ContentType) -> some View {
         VStack(spacing: SpotTokens.settingsLineGap) {
             ForEach(orders) { order in
-                row(of: order.type, isShown: order.type == type)
+                row(of: order.type, isShown: order.type == shown)
             }
         }
         .frame(width: SpotTokens.settingsTypeList)
