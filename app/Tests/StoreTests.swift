@@ -446,7 +446,11 @@ final class StoreTests: XCTestCase {
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
         try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
-        let plain = try spotFile("mugs", "#!/bin/sh\n", toml: "title = 'Mugs'")
+        let plain = root.appendingPathComponent("Mugs.spot")
+        try SpotPackage(files: [
+            .init(path: "mugs.spot/mugs.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "mugs.spot/spot.toml", isExecutable: false, contents: Data("title = 'Mugs'".utf8))
+        ]).zip(to: plain)
 
         _ = await store.show(file: file)
         XCTAssertEqual(store.page?.author, Author(account: account.id, handle: "kolom", chop: .plain))

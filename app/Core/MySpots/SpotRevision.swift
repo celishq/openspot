@@ -79,7 +79,7 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
                 let kind = (only as NSString).pathExtension
                 parts = [kind.isEmpty ? stand : "\(stand).\(kind)"]
             }
-            return SpotDigest.File(path: parts.joined(separator: "/"), sha256: file.sha256, size: file.size, isExecutable: file.isExecutable)
+            return Release.File(path: parts.joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
         }
         return String(SpotDigest(files).hash.prefix(hashLength))
     }

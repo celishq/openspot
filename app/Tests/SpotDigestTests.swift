@@ -22,6 +22,10 @@ final class SpotDigestTests: XCTestCase {
         XCTAssertNotEqual(try spot().digest(of: "tools.spot").hash, try spot("#!/bin/sh\necho Clock\n").digest(of: "tools.spot").hash)
     }
 
+    func testADigestNamesEachFileByTheFingerprintOfARelease() throws {
+        XCTAssertEqual(try spot().digest(of: "tools.spot").files, [Release.File(path: "tools.spot/timer.sh", contents: Data("#!/bin/sh\necho Timer\n".utf8), isExecutable: true)])
+    }
+
     func testAModeChangeIsAChange() throws {
         let plain = try SpotPackage(files: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: false, contents: Data("#!/bin/sh\necho Timer\n".utf8))])
 
