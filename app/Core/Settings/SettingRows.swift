@@ -47,7 +47,7 @@ public struct SettingRows: Equatable, Sendable {
         let all = rows(of: spot)
         let rows = all.filter { place in !SpotPlace.tiles.contains { $0.key == place.key } }
         let places = SpotPlace.tiles.compactMap { place in all.first { $0.key == place.key } }
-        let kinds: [(String, Set<SettingRow.Kind>)] = [("Shortcuts", [.key]), ("Settings", [.field, .text, .secret, .choice, .toggle, .files])]
+        let kinds: [(String, Set<SettingRow.Kind>)] = [("Settings", [.field, .text, .secret, .choice, .toggle, .files]), ("Shortcuts", [.key])]
         let groups = kinds.map { title, kinds in Group(id: title, rows: rows.filter { kinds.contains($0.kind) }) }
         return (groups + [Group(id: Self.placesGroup, rows: places)]).filter { !$0.rows.isEmpty }
     }

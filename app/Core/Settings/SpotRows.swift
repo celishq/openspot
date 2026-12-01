@@ -29,7 +29,7 @@ public struct SpotRows: Equatable, Sendable {
         let keyRows = self.keys.map { key in row(key.act.setting, key.title, config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text, .key, key.icon) }
         let fieldRows = self.fields.map { field in
             field.isSecret
-                ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, Self.valueIcon)
+                ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
                 : SettingRow(
                     spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty ? nil : $0 }, kind: Self.kind(of: field),
                     section: nil, icon: field.icon ?? Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue

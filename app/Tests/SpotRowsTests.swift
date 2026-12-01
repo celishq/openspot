@@ -71,12 +71,12 @@ final class SpotRowsTests: XCTestCase {
     }
 
     func testASpotsOwnSettingsComeBeforeItsKeysEachWithItsOwnIcon() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("list"), toml: "title = 'List'\n\n[settings]\nfolder = { type = 'file', title = 'Keep in', icon = 'folder' }\ngroup = { type = 'choice', options = ['Type', 'Price'], default = 'Type' }")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("list"), toml: "title = 'List'\n\n[settings]\nfolder = { type = 'file', title = 'Keep in', icon = 'folder' }\ntoken = { type = 'secret', icon = 'key' }\ngroup = { type = 'choice', options = ['Type', 'Price'], default = 'Type' }")
 
         let rows = try rows(of: "list")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "group", "open"])
-        XCTAssertEqual(rows.map(\.icon).prefix(2), ["folder", "slider.horizontal.3"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open"])
+        XCTAssertEqual(rows.map(\.icon).prefix(3), ["folder", "key", "slider.horizontal.3"])
     }
 
     func testASettingShowsItsDescriptionUnderItsTitle() throws {
