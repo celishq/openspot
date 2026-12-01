@@ -16,9 +16,18 @@ final class SpotsPanel: NSPanel {
     private var reachFrame: NSRect?
     private var reached: CGRect?
     private var desktopRead: Task<Void, Never>?
+    private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
+        self?.ignoresMouseEvents = !inside
+    }
 
     var contentFrame: NSRect {
         reachFrame ?? NSRect(x: frame.minX + place.left, y: frame.maxY - place.top - SpotTokens.panelHeight, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight)
+    }
+
+    private var clickFrame: NSRect {
+        guard NSEvent.pressedMouseButtons == 0, let area = model?.clickArea else { return .infinite }
+        let panel = contentFrame
+        return NSRect(x: panel.minX + area.minX, y: panel.maxY - area.maxY, width: area.width, height: area.height)
     }
 
     override var canBecomeKey: Bool { true }
@@ -75,12 +84,14 @@ final class SpotsPanel: NSPanel {
         endWarming()
         model?.isOpenForDrag = false
         open { makeKeyAndOrderFront(nil) }
+        pointer.start()
     }
 
     func showForDrag() {
         endWarming()
         model?.prepareForDrag()
         open { orderFrontRegardless() }
+        pointer.start()
     }
 
     private func open(ordering order: () -> Void) {
@@ -204,6 +215,7 @@ final class SpotsPanel: NSPanel {
             guard self.model?.isShown == false else { return }
             self.orderOut(nil)
             self.screenBackdrop?.orderOut(nil)
+            self.pointer.stop()
             self.alphaValue = 1
             self.ignoresMouseEvents = false
             self.model?.panelDidHide()
