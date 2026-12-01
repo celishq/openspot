@@ -34,7 +34,7 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url"])
         XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy"])
         XCTAssertEqual(names(copied), ["open", "paste"])
-        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
+        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⇧⌘V", "⌘O", "⇧⌘C", ""])
     }
 
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {

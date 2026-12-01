@@ -74,7 +74,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(model.menu?.head?.label, "Reading Safari…")
         XCTAssertEqual(shown, [])
         unblock()
-        try await wait("the menu of the value") { self.actions == ["keep"] }
+        try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
         try await wait("the end of the read") { !self.isReading }
         XCTAssertTrue(model.handleKey(tab))
@@ -192,7 +192,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(chips.map(\.state), [.loading])
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
         unblock()
-        try await wait("the value of the second read") { self.shown == ["keep"] }
+        try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
     }
 
     func testANewReadStopsTheReadItReplacesAndOnlyItsValueLands() async throws {
@@ -207,7 +207,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
         try await wait("the end of the replaced read") { self.model.runs.usage.counts["tab"]?.runs == 1 }
         unblock()
-        try await wait("the value of the second read") { self.shown == ["keep"] }
+        try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
         try await wait("the end of the second read") { self.log("done") == ["0"] }
     }
 
@@ -235,6 +235,34 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertNil(model.menu)
     }
 
+    func testTheMenuOfAReadChipEndsWithSettingsWhichCommandReturnOpens() async throws {
+        try taker(takes: "'url'")
+        try source(adds: add)
+        await open()
+        try await wait("the value of the chip") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+
+        XCTAssertEqual(shown, ["keep", "Settings"])
+        XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+
+        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+    }
+
+    func testTheSettingsRowOfAChipOpensTheSettingsOfItsSource() async throws {
+        try taker(takes: "'url'")
+        try source(adds: add)
+        await open()
+        try await wait("the value of the chip") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+
+        try pressAction("Settings")
+
+        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+    }
+
     func testAReopenWhileAChipReadsShowsItUnreadAndTheNextTabReadsAgain() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
@@ -250,7 +278,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the stop of the read") { !self.isReading }
         unblock()
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the value of the second read") { self.shown == ["keep"] }
+        try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
         XCTAssertEqual(log("tab-log"), ["pick", "pick"])
     }
 

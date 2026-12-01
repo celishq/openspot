@@ -49,7 +49,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testADropRowShowsTheTitleAndTheDetailOfItsSpot() async throws {

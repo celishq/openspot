@@ -211,7 +211,7 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var holdsCommandReturn: Bool {
-        rows.contains { $0.action?.key == ActionKey(name: "return", isCommand: true) }
+        rows.contains { $0.action?.key == ActionKey(name: "return", isCommand: true) && $0.action?.kind != .settings }
     }
 
     public var putsFirst: Bool {

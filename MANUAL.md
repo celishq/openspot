@@ -180,8 +180,8 @@ changes until you press Tab.
 - Typing filters the actions of the menu.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second card.
-- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Open
-  and Copy URL, and a text or a colour with Copy. A copied picture has no Show in Finder, since its file is Openspot's own
+- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⇧⌘V`) first, a link with Open
+  and Copy URL, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘` Return), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
 - Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
   of that type, such as every image, so Return runs it next time.

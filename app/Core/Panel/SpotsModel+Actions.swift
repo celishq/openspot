@@ -99,6 +99,8 @@ extension SpotsModel {
         noteRun()
         if action.kind == .fix {
             runChipFix()
+        } else if action.kind == .settings {
+            openSettings(at: .spotOf(target.entry.id))
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {

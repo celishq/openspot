@@ -213,7 +213,7 @@ inputs.file = { type = "file", required = true, description = "The file to open"
 [scripts.things.actions.paste]
 title = "Paste"
 icon = "doc.on.clipboard"
-shortcut = "cmd+return"
+shortcut = "cmd+shift+v"
 offers = ["attachments"]
 inputs.file = { type = "file", required = true, description = "The file to paste into the app in front" }
 
