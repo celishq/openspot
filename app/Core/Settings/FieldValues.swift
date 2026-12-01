@@ -11,7 +11,7 @@ struct FieldValues: Equatable, Sendable {
         var lines: [TextBlock.Field] = []
         var secrets: [String] = []
         for field in spot.settings {
-            let value = field.isSecret ? kept[field.id] : plain[field.id].flatMap { $0.isEmpty ? nil : $0 } ?? field.defaultValue
+            let value = field.isSecret ? kept[field.id] : plain[field.id].flatMap { $0.isEmpty && !field.parameter.type.isList ? nil : $0 } ?? field.defaultValue
             guard let value, !value.isEmpty else { continue }
             if field.isSecret {
                 secrets.append(value)

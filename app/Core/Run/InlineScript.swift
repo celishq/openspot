@@ -433,7 +433,7 @@ final class InlineScript: @unchecked Sendable {
            let work = api.work(for: api.admit(call, request: request), request: request, input: { input ?? "" }) {
             return work
         }
-        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox.uses, base: base)
+        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
         child.channel = caller.flatMap { callers?.channel(for: $0) }
         return { await Self.answer(of: child) }
     }

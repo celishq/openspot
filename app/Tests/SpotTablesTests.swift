@@ -58,7 +58,7 @@ final class SpotTablesTests: XCTestCase {
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), "Probe cannot load: spot.toml: [settings] look has an unknown key: titel. Use default, description, icon, options, title, type.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), "Probe cannot load: spot.toml: [settings] look has an unknown key: titel. Use default, description, icon, options, title, type, writes.")
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
@@ -71,6 +71,30 @@ final class SpotTablesTests: XCTestCase {
             "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, or a list such as [text]."
         )
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
+    }
+
+    func testOnlyAListOfFoldersTakesWritesAndAListDefault() {
+        XCTAssertNil(fault(of: "title = 'T'\n[settings]\nfolders = { type = '[file]', writes = true, default = ['/a', '~/b'] }"))
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[settings]\ncity = { type = 'text', writes = true }"),
+            "Probe cannot load: spot.toml: [settings] city has writes, which only a [file] setting takes."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[settings]\ncity = { type = 'text', default = ['a', 'b'] }"),
+            "Probe cannot load: spot.toml: [settings] city takes one value in default."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[settings]\nfolders = { type = '[file]', default = ['b'] }"),
+            "Probe cannot load: spot.toml: [settings] folders has a default that is not a path that starts with /: b."
+        )
+    }
+
+    func testAListDefaultHoldsOneValueALineWithTheHomeFolderForATilde() throws {
+        let manifest = try Manifest(text: "title = 'T'\n[settings]\nfolders = { type = '[file]', writes = true, default = ['/a', '~/b'] }", folder: "/none")
+        let folders = try XCTUnwrap(manifest.settings.first)
+
+        XCTAssertEqual(folders.defaultValue, "/a\n" + NSString(string: "~/b").expandingTildeInPath)
+        XCTAssertTrue(folders.writes)
     }
 
     func testARowHoldsKeysOfItsOwnWhichACheckDoesNotReport() async throws {

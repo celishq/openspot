@@ -34,6 +34,10 @@ extension Manifest {
             parameter.defaultValue
         }
 
+        public var writes: Bool {
+            parameter.writes
+        }
+
         public var isSecret: Bool {
             parameter.type == ValueType(.secret)
         }

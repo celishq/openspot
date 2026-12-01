@@ -53,14 +53,14 @@ public final class ScriptProcess: @unchecked Sendable {
     var fix: @Sendable () -> URL? = { nil }
     var channel: RunChannel?
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Set<SpotUse>? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), build: (@Sendable () async throws -> URL)? = nil) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), build: (@Sendable () async throws -> URL)? = nil) {
         self.name = name
         self.clock = clock
         self.build = build
         building = build != nil
         self.base = base
         self.folder = folder
-        self.sandbox = sandbox.map(Sandbox.init)
+        self.sandbox = sandbox
         errorText = ErrorTail(limit: errorLimit)
         self.dataName = dataName
         self.variables = variables

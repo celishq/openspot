@@ -1,9 +1,10 @@
 import Foundation
 
-struct Sandbox: Equatable, Sendable {
+public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
 
     let uses: Set<SpotUse>
+    var folders: [String]?
 
     func words(data: String, temp: String, home: String) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
@@ -31,6 +32,9 @@ struct Sandbox: Equatable, Sendable {
         guard !uses.contains(.files) else { return nil }
         var folders = [("TEMP", temp), ("USERTEMP", Self.userTemp), ("CACHE", Self.cache), ("TMP", "/private/tmp"), ("DEV", "/dev")]
         if let data { folders.insert(("DATA", data), at: 0) }
+        if let writes = self.folders, !writes.isEmpty {
+            folders += writes.enumerated().map { ("WRITES\($0.offset)", $0.element) } + [("TRASH", home + "/.Trash")]
+        }
         if uses.contains(.screen) {
             folders += [("SHOTS", Self.screenshots(home: home)), ("DESKTOP", home + "/Desktop"), ("MOVIES", home + "/Movies")]
         }

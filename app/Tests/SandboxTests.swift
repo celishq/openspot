@@ -110,6 +110,45 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "listed")
     }
 
+    private func writing() throws -> SpotRun {
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        try FileManager.default.createDirectory(atPath: home + "/.Trash", withIntermediateDirectories: true)
+        for name in ["a", "b"] { try FileManager.default.createDirectory(at: outside.appendingPathComponent(name), withIntermediateDirectories: true) }
+        try script(toml: "[settings]\nfolders = { type = '[file]', writes = true, default = ['\(outside.path)/a'] }", """
+        r=
+        echo a > '\(outside.path)/a/w' 2>/dev/null && r="${r}a "
+        echo a > '\(outside.path)/b/w' 2>/dev/null && r="${r}b "
+        echo a > '\(outside.path)/w' 2>/dev/null && r="${r}outside "
+        echo a > "$HOME/.Trash/careful-$$" 2>/dev/null && r="${r}trash" && rm -f "$HOME/.Trash/careful-$$"
+        printf 'text=t\\ntitle=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWritesToTheFoldersOfItsWritesSettingAndTheTrashAlone() async throws {
+        let result = try await result(of: writing())
+
+        XCTAssertEqual(result, "a trash")
+    }
+
+    func testThePersonsFoldersTakeThePlaceOfTheDefaultFolders() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "folders", value: outside.appendingPathComponent("b").path)])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "b trash")
+    }
+
+    func testAPersonWhoRemovesEveryFolderLeavesTheSpotNoFolderToWrite() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "folders", value: "")])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "none")
+    }
+
     func testTheSandboxLeavesAppleEventsToTheSpot() {
         let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
 

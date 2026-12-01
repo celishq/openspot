@@ -134,8 +134,13 @@ public struct Spot: Equatable, Sendable {
         SpotUse.reachesAccountKey(self.uses, isBuiltIn: self.isBuiltIn)
     }
 
-    var fence: Set<SpotUse>? {
-        SpotUse.runsOutsideTheSandbox(self.uses, isBuiltIn: self.isBuiltIn) ? nil : self.uses
+    func fence(in settings: [String: [String: String]]) -> Sandbox? {
+        SpotUse.runsOutsideTheSandbox(self.uses, isBuiltIn: self.isBuiltIn) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
+    }
+
+    func writes(in settings: [String: [String: String]]) -> [String]? {
+        guard let field = self.settings.first(where: \.writes) else { return nil }
+        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init)
     }
 
     public var fault: FaultSpot? {
