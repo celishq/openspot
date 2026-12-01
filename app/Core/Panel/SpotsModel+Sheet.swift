@@ -25,8 +25,8 @@ extension SpotsModel {
     }
 
     public var showsSearch: Bool {
-        if let form { return form.draft.choices != nil && !isEditing }
-        return !isEditing && openSheet?.takesKeys != false
+        if let form { return form.draft.choices != nil && !isArranging }
+        return !isArranging && openSheet?.takesKeys != false
     }
 
     public var fieldTop: SheetTop {

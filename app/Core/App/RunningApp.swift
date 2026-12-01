@@ -18,7 +18,7 @@ public protocol RunningApp: Sendable {
     func review(_ id: String) async -> Bool
     func act(_ act: CardAct, on id: String) async -> Bool
     func choose(for id: String) async -> Bool
-    func editGrid() async
+    func arrange() async
     func gridSpots() async -> [ArrangedSpot]
     func pin(_ id: String) async -> GridPin
     func putOnTop(_ id: String) async -> GridTop

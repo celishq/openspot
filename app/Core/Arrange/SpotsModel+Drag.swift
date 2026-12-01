@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func dragSpot(_ id: String, by translation: CGSize) {
-        guard isEditing, query.isEmpty, resize == nil else { return }
+        guard isArranging, query.isEmpty, resize == nil else { return }
         if drag?.id != id {
             guard let start = visible.firstIndex(where: { $0.id == id }) else { return }
             let entry = visible[start]
@@ -17,7 +17,7 @@ extension SpotsModel {
         }
         pointerMove = translation
         guard let drag else { return }
-        let moved = drag.capped(translation, within: isArranging ? .infinite : windowInGrid)
+        let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInGrid)
         if lift.offset != moved { lift.offset = moved }
         let corner = inPanel(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
@@ -48,7 +48,7 @@ extension SpotsModel {
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
-            let isOut = host.isPointerOverWindow || (isArranging && !drag.holds(movedBy: translation))
+            let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffGrid(entry) {
                 let corner = SpotTokens.gridOrigin(scrollOffset: gridScroll)
                 let slot = shelf.slot(at: CGPoint(x: corner.x + drag.homeRect.minX + translation.width, y: corner.y + drag.homeRect.minY + translation.height), size: entry.size)
@@ -100,7 +100,7 @@ extension SpotsModel {
         if landing == id { landing = nil }
         if drag == nil, carry?.entry.id == id { carry = nil }
         if drag == nil, lift.offset != .zero { lift.offset = .zero }
-        endKeyEditing()
+        endQuickArranging()
     }
 
     private var windowInGrid: CGRect {

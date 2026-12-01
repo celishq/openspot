@@ -116,7 +116,7 @@ public final class SpotsModel {
     func takePlacements() {
         let free = grid.freeCells(around: placements)
         if free != freeCells { freeCells = free }
-        let shown = content.isFixed && isEditing ? grid.height + laidOutTop : SpotPlacement.height(of: placements)
+        let shown = content.isFixed && isArranging ? grid.height + laidOutTop : SpotPlacement.height(of: placements)
         let height = SpotTokens.contentHeight(gridHeight: max(shown, laidOutTop))
         if height != gridHeight { gridHeight = height }
         takeShade()
@@ -276,7 +276,7 @@ public final class SpotsModel {
     public internal(set) var menuContentHeight: CGFloat = 0
     public internal(set) var gridHint = HintWords("")
     public internal(set) var sheetHint = HintWords("")
-    @ObservationIgnored var hintIsForEdit = false
+    @ObservationIgnored var hintIsForArranging = false
     @ObservationIgnored var followsHint = false
     @ObservationIgnored public internal(set) var hintTakes = 0
     @ObservationIgnored var hintIsStale = false
@@ -305,16 +305,15 @@ public final class SpotsModel {
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     @ObservationIgnored var askedWindows: Set<String> = []
-    public internal(set) var editing: EditSession? {
+    public internal(set) var arranging: ArrangeMode? {
         didSet {
-            guard isEditing != (oldValue != nil) else { return }
+            guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
         }
     }
-    public var isEditing: Bool { editing != nil }
-    public var isArranging: Bool { editing == .arrange }
-    public var showsBackdrop: Bool { !isArranging }
+    public var isArranging: Bool { arranging != nil }
+    public var showsBackdrop: Bool { arranging != .full }
     public let shelf = Shelf()
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -525,7 +524,7 @@ public final class SpotsModel {
         guard let entry = card(id: id) else { return false }
         closeMenu()
         form = nil
-        endEditing(moving: false)
+        endArranging(moving: false)
         if openSheetID != nil { closeSheet(moving: false) }
         showPanel()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
@@ -637,7 +636,7 @@ public final class SpotsModel {
             if confirming != nil { confirming = nil }
             stopRecording()
             closeMenu()
-            endEditing(moving: false)
+            endArranging(moving: false)
             isShown = false
             takeEntryKey()
         }

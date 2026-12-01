@@ -28,7 +28,7 @@ final class SpotsModelDragTests: XCTestCase {
         }
         await model.reload()
         model.dragRest = .zero
-        model.beginEditing()
+        model.arrange()
     }
 
     override func tearDown() async throws {
@@ -209,7 +209,7 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     private func holdEditing() {
-        model.endEditing()
+        model.endArranging()
         model.hold([.command])
         model.point(at: pointOnGrid)
     }
@@ -230,8 +230,8 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testArrangeOffersItsKeysAndNoHideKey() {
-        model.endEditing()
-        model.beginEditing()
+        model.endArranging()
+        model.arrange()
         XCTAssertEqual(model.hint, "All your spots are on the grid.   ⇧ Arrows Move   Esc Done")
     }
 
@@ -250,7 +250,7 @@ final class SpotsModelDragTests: XCTestCase {
         _ = model.handleKey(ActionKey(name: "escape"))
         model.dropSpot(by: translation)
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertNil(model.drag)
         XCTAssertEqual(cells, home)
         XCTAssertEqual(model.selected, 3)
@@ -276,7 +276,7 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testTheGridHoldsSevenRowsAndASpotWithNoRoomIsLeftForSearch() async throws {
-        model.endEditing()
+        model.endArranging()
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
@@ -295,7 +295,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.cancelDrag()
 
         model.tip = SpotTip(id: "b", anchor: .leadingCorner, text: "Turn off")
-        model.endEditing()
+        model.endArranging()
         XCTAssertNil(model.tip)
     }
 
@@ -404,7 +404,7 @@ final class SpotsModelDragTests: XCTestCase {
         _ = model.handleKey(ActionKey(name: "escape"))
         model.dropResize()
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertNil(model.resize)
         XCTAssertEqual(model.placements[2].size, .wide)
         XCTAssertEqual(place(of: "d").cell, GridCell(row: 1, column: 2))
@@ -443,34 +443,34 @@ final class SpotsModelDragTests: XCTestCase {
         let rows = SpotPlacement.height(of: model.placements)
         XCTAssertEqual(model.gridHeight, SpotTokens.contentHeight(gridHeight: model.grid.height))
 
-        model.endEditing()
+        model.endArranging()
 
         XCTAssertEqual(model.gridHeight, SpotTokens.contentHeight(gridHeight: rows))
     }
 
     func testAHeldCommandAloneStartsNoEditing() {
-        model.endEditing()
+        model.endArranging()
 
         model.hold([.command])
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testAPointerMoveOverTheGridWithCommandHeldStartsEditingAndTheReleaseEndsIt() {
-        model.endEditing()
+        model.endArranging()
         let placements = model.placements
 
         model.hold([.command])
         model.point(at: pointOnGrid)
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.placements, placements)
         model.hold([])
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testACommandReleasedDuringADragEndsEditingOnceTheCardLands() {
-        model.endEditing()
+        model.endArranging()
         host.heldEnds = []
         model.hold([.command])
         model.point(at: pointOnGrid)
@@ -478,42 +478,42 @@ final class SpotsModelDragTests: XCTestCase {
         model.dragSpot("d", by: translation)
 
         model.hold([])
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         model.dropSpot(by: translation)
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         host.heldEnds?.forEach { $0() }
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         XCTAssertEqual(place(of: "d").cell, GridCell(row: 3, column: 0))
     }
 
     func testArrangeStaysWhenCommandIsReleased() {
-        model.endEditing()
-        model.editGrid()
+        model.endArranging()
+        model.arrange()
 
         model.hold([.command])
         model.hold([])
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
     }
 
     func testACommandHeldOverTheGridWhileASearchShowsStartsNoEditing() {
-        model.endEditing()
+        model.endArranging()
         model.query = "a"
 
         model.hold([.command])
         model.point(at: pointOnGrid)
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
     }
 
     private func fillTheGrid() async throws {
-        model.endEditing()
+        model.endArranging()
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         await model.reload()
-        model.beginEditing()
+        model.arrange()
     }
 
     func testALiveDragStillPushesWhenASpotIsLeftOut() async throws {
@@ -550,31 +550,31 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testAKeyWithCommandEndsTheEditOfAHeldCommandAndAnotherMoveStartsNone() {
-        model.endEditing()
+        model.endArranging()
         model.hold([.command])
         model.point(at: pointOnGrid)
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
 
         _ = model.handleKey(ActionKey(name: "s", isCommand: true))
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         XCTAssertNil(files.config.read().arrangement.size(of: "a"))
         model.point(at: pointOnGrid)
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         model.hold([])
         model.hold([.command])
         model.point(at: pointOnGrid)
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
     }
 
     func testAHideForgetsAHeldCommand() {
-        model.endEditing()
+        model.endArranging()
         model.hold([.command])
 
         model.panelWillHide()
         model.point(at: pointOnGrid)
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testTheFreeCellsAreKeptForTheSlotsToDraw() {
@@ -625,7 +625,7 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testNoCardLiftsOutsideEditSpots() {
-        model.endEditing()
+        model.endArranging()
 
         model.dragSpot("d", by: move("d", to: row0))
         model.resizeSpot("c", by: down)

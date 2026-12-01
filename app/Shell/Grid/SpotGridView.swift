@@ -38,7 +38,7 @@ struct SpotGridView: View {
             )
         }
         return ZStack(alignment: .topLeading) {
-            if model.isEditing {
+            if model.isArranging {
                 GridSlots(cells: model.freeCells)
                 landing(of: drag, in: placements)
                     .frame(width: frame.width, height: height)
@@ -56,13 +56,13 @@ struct SpotGridView: View {
                     model: model
                 )
                 .equatable()
-                .simultaneousGesture(moveGesture(of: entry), including: model.isEditing ? .all : .subviews)
+                .simultaneousGesture(moveGesture(of: entry), including: model.isArranging ? .all : .subviews)
                 .modifier(SpotEditControls(
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffGrid: model.isEditing && !card.isLifted && model.takesOffGrid(entry),
-                    sizes: model.isEditing && !card.isLifted ? model.sizes(of: entry) : [],
+                    takesOffGrid: model.isArranging && !card.isLifted && model.takesOffGrid(entry),
+                    sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
                 ))

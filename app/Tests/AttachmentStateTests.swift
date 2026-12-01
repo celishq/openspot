@@ -363,7 +363,7 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         XCTAssertTrue(model.handleKey(tab))
 
-        model.beginEditing()
+        model.arrange()
 
     }
 

@@ -36,7 +36,7 @@ extension SpotsModel {
             return takeVisible(cards.filter(\.isOnGrid))
         }
         indexSpots()
-        let command = isEditing ? nil : SlashCommand(query)
+        let command = isArranging ? nil : SlashCommand(query)
         if command != nil, slash == nil { commands = CommandIndex(cards) }
         let rows = command.map(commandEntries) ?? []
         let next = rows.isEmpty ? nil : command
@@ -92,7 +92,7 @@ extension SpotsModel {
         }
         takeVisible(next)
         Set(foundSpots.compactMap { $0.item == nil ? nil : $0.spot.id }).forEach(runs.want)
-        if !isEditing { missedSearch.landed(query, found: visible.contains { $0.spot.triggers.search?.isLast != true }) }
+        if !isArranging { missedSearch.landed(query, found: visible.contains { $0.spot.triggers.search?.isLast != true }) }
     }
 
     private func takeVisible(_ next: [Entry]) {

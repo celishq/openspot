@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func resizeSpot(_ id: String, by translation: CGSize, grip: CGPoint = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)) {
-        guard isEditing, query.isEmpty, drag == nil else { return }
+        guard isArranging, query.isEmpty, drag == nil else { return }
         if resize?.id != id {
             guard let index = visible.firstIndex(where: { $0.id == id }) else { return resizeShelfSpot(id, by: translation, grip: grip) }
             gesture = .size(SpotResize(id: id, index: index, placements: placements, choices: sizes(of: visible[index]), grid: grid))
@@ -21,7 +21,7 @@ extension SpotsModel {
     }
 
     private func resizeShelfSpot(_ id: String, by translation: CGSize, grip: CGPoint) {
-        guard isArranging, pin == nil else { return }
+        guard arranging == .full, pin == nil else { return }
         if shelfResize?.id != id {
             guard let size = shelf.size(of: id) else { return }
             gesture = .shelfSize(SizeChoice(id: id, start: size, choices: shelf.sizes(of: id)))
@@ -55,7 +55,7 @@ extension SpotsModel {
             guard let resize else { return }
             pointerMove = nil
             guard resize.size != resize.start else { return cancelResize() }
-            saveLayout(resize.layout(of: resize.size), selecting: resize.id, ending: { gesture = nil }, landed: { self.endKeyEditing() })
+            saveLayout(resize.layout(of: resize.size), selecting: resize.id, ending: { gesture = nil }, landed: { self.endQuickArranging() })
         }
     }
 
@@ -87,6 +87,6 @@ extension SpotsModel {
             gesture = nil
             updateVisible()
         }
-        endKeyEditing()
+        endQuickArranging()
     }
 }
