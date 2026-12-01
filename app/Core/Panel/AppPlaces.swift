@@ -57,7 +57,7 @@ public struct AppPlaces: Sendable {
     }
 
     public var handles: HandleIndex? {
-        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0) : nil }
+        environment["OPENSPOT_HANDLES"].flatMap { $0.hasPrefix("https://") ? HandleIndex(base: $0, fetch: fetch) : nil }
     }
 
     public func readDefaultConfig() -> Config {
@@ -74,8 +74,12 @@ public struct AppPlaces: Sendable {
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {
-        if let handles { Task.detached(priority: .utility) { [knownHandles] in await knownHandles.refresh(account, from: handles) } }
-        return Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
+        Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
+    }
+
+    public func refreshHandle(of account: String) async {
+        guard let handles else { return }
+        await knownHandles.refresh(account, from: handles)
     }
 
     public var knownHandles: KnownHandles {

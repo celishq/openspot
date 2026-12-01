@@ -139,6 +139,7 @@ public final class Store {
         guard opening == id else { return }
         opening = nil
         page = next
+        if let account = next?.author?.account { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: account) } }
     }
 
     public func closePage() {

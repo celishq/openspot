@@ -104,6 +104,8 @@ extension SpotsModel {
     }
 
     private func showShared(_ shared: SharedSpot) async {
+        let places = files
+        Task.detached(priority: .utility) { await places.refreshHandle(of: shared.author.account) }
         sharedSpot = shared
         await reload()
         open(SharedSpot.id)
