@@ -12,7 +12,7 @@ extension StorePlace {
             guard let own else { return nil }
             let review = (try? folder.scan()).flatMap { try? ReviewSpot(spot: SpotPackage(sharing: own.spot, from: $0), folder: folder.url, core: folder.core) }
             let entry = own.origin == .core ? nil : (try? places.lock.entries())?.first { $0.holds(id) }
-            let from = own.origin == .core ? "From Openspot" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
+            let from = own.origin == .core ? "" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
             let text = Self.readme(beside: own.spot)
             let proof = Self.signed(beside: own.spot, in: places, now: now)
             return StorePage(

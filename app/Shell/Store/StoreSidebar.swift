@@ -56,7 +56,11 @@ struct StoreSidebar: View {
     private func sourceRow(_ source: StoreSource) -> some View {
         let state = store.state(of: source)
         return PageSidebarRow(title: source.name) {
-            SettingsTile(symbol: state == .gone ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
+            if source.isBuiltIn {
+                AppIconTile(side: SpotTokens.settingsSectionTile)
+            } else {
+                SettingsTile(symbol: state == .gone ? "questionmark.folder.fill" : source.symbol, color: SpotTheme.storeSource(source), side: SpotTokens.settingsSectionTile)
+            }
         } trailing: {
             if let mark = state.mark {
                 Text(mark)

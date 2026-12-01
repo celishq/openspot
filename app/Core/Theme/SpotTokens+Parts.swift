@@ -426,4 +426,6 @@ extension SpotTokens {
     public static let sharedProgressWidth: CGFloat = 120
     public static let sharedGlyphDrop: CGFloat = 8
     public static let storeMediaHeight: CGFloat = 240
+    public static let appIconMargin: CGFloat = 100.0 / 1024
+    public static let foldedRows = 3
 }
