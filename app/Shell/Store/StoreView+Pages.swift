@@ -94,10 +94,15 @@ extension StoreView {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
             }
+            if !page.samples.forms.isEmpty, model != nil {
+                Button("Try") { isTrying = true }
+                    .buttonStyle(.bordered)
+            }
             button(page)
         }
         Section {} header: {
-            StoreSampleRow(model: model, page: page, showsAll: Binding(get: { allSamples == page.id }, set: { allSamples = $0 ? page.id : nil }))
+            StoreSizes(spot: page.spot, face: page.samples.face, sizes: [page.samples.size], width: SpotTokens.storeRowWidth)
+                .offset(x: -SpotTokens.pageTileBleed)
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
                 .textCase(nil)
@@ -230,6 +235,13 @@ extension StoreView {
         switch button {
         case .edited: "Edited"
         case .install, .installed, .update, .locked: "Installed"
+        }
+    }
+
+    @ViewBuilder
+    var trySheet: some View {
+        if let model, let page = store.page {
+            StoreTry(model: model, spot: page.spot, forms: page.samples.forms) { isTrying = false }
         }
     }
 }

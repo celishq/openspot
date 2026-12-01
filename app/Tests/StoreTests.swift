@@ -399,7 +399,6 @@ final class StoreTests: XCTestCase {
         let forms = try XCTUnwrap(store.page?.samples.forms)
 
         XCTAssertEqual(forms.map(\.cards), [SpotSize.all, []])
-        XCTAssertEqual(store.page?.samples.hasMore, true)
         XCTAssertEqual(forms.last?.hasSheet, true)
         XCTAssertFalse(forms.contains(where: \.isEmpty))
     }

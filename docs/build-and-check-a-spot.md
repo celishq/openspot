@@ -91,7 +91,8 @@ openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 ```
 
 Each draws the sample with your spot's views, as the Store does, and runs none of its code. Once your spot is added,
-`openspot render store --spot weather store.png` draws its page with each sample side by side.
+`openspot render store --spot weather --try store.png` draws its Try in the Store, with each sample at each size beside
+its sheet.
 
 ## When a call fails
 

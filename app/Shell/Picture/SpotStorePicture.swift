@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 enum SpotStorePicture {
-    static func run(path: String, place: String?, spot: String?, review: String?, add: String?, link: String?, isLight: Bool) -> Never {
+    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool, add: String?, link: String?, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
         let store = Store(places: .standard)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
@@ -27,6 +27,9 @@ enum SpotStorePicture {
             if let add {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
+            } else if isTrying {
+                guard let page = store.page, !page.samples.forms.isEmpty else { fail("\(spot ?? "") has no samples to try.") }
+                draw(StoreTry(model: model, spot: page.spot, forms: page.samples.forms) {}, to: path, isLight: isLight)
             } else {
                 draw(StoreView(store: store, model: model), to: path, isLight: isLight)
             }
