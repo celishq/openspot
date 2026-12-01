@@ -892,11 +892,11 @@ final class SpotsModelTests: XCTestCase {
         try script("other", toml: "", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
         model.selected = 1
-        model.beginEditing()
+        model.arrange()
 
         model.panelWillHide()
 
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         XCTAssertFalse(model.isShown)
         model.panelWillShow()
         XCTAssertEqual(model.selected, 0)
@@ -1667,7 +1667,7 @@ final class SpotsModelTests: XCTestCase {
             _ = SpotSheetCard.of(id, in: model)
             _ = model.sheets[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.sheets[$0]?.sheetRect }
-            _ = (model.isEditing, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
+            _ = (model.isArranging, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
         } onChange: {
             told()
         }
@@ -1905,9 +1905,9 @@ final class SpotsModelTests: XCTestCase {
         model.followHint()
         let grid = model.gridHint
 
-        model.beginEditing()
+        model.arrange()
 
-        try await wait("the words of Edit Spots") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
+        try await wait("the words of Arrange") { model.gridHint == HintWords(model.hint) && model.gridHint != grid }
         XCTAssertEqual(host.joinedHints.last, .move)
         XCTAssertFalse(host.motions.contains(.fade))
     }
@@ -1919,7 +1919,7 @@ final class SpotsModelTests: XCTestCase {
         model.followHint()
         let grid = model.gridHint
 
-        model.beginEditing()
+        model.arrange()
 
         XCTAssertNotEqual(model.gridHint, grid)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
@@ -2062,8 +2062,8 @@ final class SpotsModelTests: XCTestCase {
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        let begin = await hintTakes { model.beginEditing() }
-        let end = await hintTakes { model.endEditing() }
+        let begin = await hintTakes { model.arrange() }
+        let end = await hintTakes { model.endArranging() }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
@@ -2075,20 +2075,20 @@ final class SpotsModelTests: XCTestCase {
         try await followThreeCards()
         XCTAssertTrue(model.showsBackdrop)
 
-        model.beginEditing()
+        model.arrange()
         XCTAssertFalse(model.showsBackdrop)
-        model.endEditing()
+        model.endArranging()
 
         XCTAssertTrue(model.showsBackdrop)
     }
 
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
         try await followThreeCards()
-        model.beginEditing()
+        model.arrange()
         await hopsEnd()
         let writes = host.hintWrites.count
 
-        model.endEditing(moving: false)
+        model.endArranging(moving: false)
 
         XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
@@ -2096,14 +2096,14 @@ final class SpotsModelTests: XCTestCase {
 
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
-        model.beginEditing()
+        model.arrange()
         model.selected = 2
         await hopsEnd()
         let writes = host.hintWrites.count
 
         let joined = host.joinedHints.count
 
-        model.endEditing()
+        model.endArranging()
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
@@ -2559,10 +2559,10 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the New spot sheet") { model.openSheetID == "new" }
 
         model.closeSheet(moving: false)
-        model.beginEditing()
+        model.arrange()
         XCTAssertTrue(model.handleKey(ActionKey(name: "n", isCommand: true)))
-        XCTAssertFalse(model.isEditing)
-        try await wait("the New spot sheet from Edit Spots") { model.openSheetID == "new" }
+        XCTAssertFalse(model.isArranging)
+        try await wait("the New spot sheet from Arrange") { model.openSheetID == "new" }
     }
 
     func testAKeywordFindsASpotAndEditGridStartsEditSpotsWithTheSearchCleared() async throws {
@@ -2573,7 +2573,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.visible.first?.id, "store")
 
         model.editGrid()
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.query, "")
     }
 

@@ -83,7 +83,7 @@ final class EmptySearchTests: PanelCase {
         model.panelWillShow()
 
         search("timezone")
-        model.beginEditing()
+        model.arrange()
         model.panelDidHide()
 
         XCTAssertEqual(searches, [:])

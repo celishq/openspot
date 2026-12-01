@@ -263,7 +263,7 @@ final class SpotsPanel: NSPanel {
     }
 
     private func takeRightClick(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isEditing else { return false }
+        guard let model, model.isShown, !model.isArranging else { return false }
         openMenu(at: event)
         return model.openSheetID == nil || model.menu != nil
     }

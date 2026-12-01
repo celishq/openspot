@@ -7,18 +7,18 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    public func beginEditing() {
-        begin(.arrange)
+    public func arrange() {
+        begin(.full)
     }
 
-    private func begin(_ session: EditSession) {
+    private func begin(_ mode: ArrangeMode) {
         asOnePress {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if session == .arrange { host.arrange(true) }
+            if mode == .full { host.arrange(true) }
             change(.move) {
-                editing = session
+                arranging = mode
                 query = ""
                 shelf.open()
                 updateVisible()
@@ -30,32 +30,32 @@ extension SpotsModel {
     public func editGrid() {
         if openSheetID != nil { closeSheet(moving: false) }
         showPanel()
-        beginEditing()
+        arrange()
     }
 
-    func editByKey() {
-        guard command == .held, !isEditing, openSheetID == nil, menu == nil, form == nil, recording == nil,
+    func arrangeByKey() {
+        guard command == .held, !isArranging, openSheetID == nil, menu == nil, form == nil, recording == nil,
               query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        begin(.held)
+        begin(.quick)
     }
 
     func holdCommand(_ isHeld: Bool) {
         guard isHeld != (command != .up) else { return }
         command = isHeld ? .held : .up
-        if !isHeld { endKeyEditing() }
+        if !isHeld { endQuickArranging() }
     }
 
     func spoilCommand(by key: ActionKey) {
         guard key.isCommand, command != .up else { return }
         if command != .spoiled { command = .spoiled }
-        guard editing == .held else { return }
+        guard arranging == .quick else { return }
         if gesture != nil { dropGesture() }
-        endEditing(moving: false)
+        endArranging(moving: false)
     }
 
-    func endKeyEditing() {
-        guard editing == .held, command == .up, gesture == nil, landing == nil else { return }
-        endEditing()
+    func endQuickArranging() {
+        guard arranging == .quick, command == .up, gesture == nil, landing == nil else { return }
+        endArranging()
     }
 
     public func takesOffGrid(_ entry: Entry) -> Bool {
@@ -80,13 +80,13 @@ extension SpotsModel {
         }
     }
 
-    public func endEditing(moving: Bool = true) {
+    public func endArranging(moving: Bool = true) {
         asOnePress {
-            guard isEditing else { return }
+            guard isArranging else { return }
             stopDragWait()
-            let wasArranging = isArranging
+            let wasFull = arranging == .full
             change(moving ? .move : nil, {
-                editing = nil
+                arranging = nil
                 tip = nil
                 gesture = nil
                 landing = nil
@@ -98,7 +98,7 @@ extension SpotsModel {
                 shelf.reset()
                 updateVisible()
             }, completion: { [self] in
-                if wasArranging, !isArranging { host.arrange(false) }
+                if wasFull, arranging != .full { host.arrange(false) }
             })
         }
     }

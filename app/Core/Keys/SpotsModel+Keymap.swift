@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     func takeMode() {
-        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isEditing ? .edit : form != nil ? .form : openSheetID != nil ? .sheet : .grid
+        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .grid
         if next != mode { mode = next }
     }
 
@@ -36,7 +36,7 @@ extension SpotsModel {
         switch mode {
         case .recording: recordingRows
         case .menu: menuRows
-        case .edit: editRows
+        case .arrange: arrangeRows
         case .form: formRows
         case .sheet, .grid: spotRows
         }
@@ -118,7 +118,7 @@ extension SpotsModel {
         ]
     }
 
-    private var editRows: [KeyRow] {
+    private var arrangeRows: [KeyRow] {
         let always = { (work: @escaping @MainActor () -> Void) -> @MainActor (ActionKey) -> Bool? in
             { _ in
                 work()
@@ -146,10 +146,10 @@ extension SpotsModel {
             shifted("up", 0, -1, nil),
             shifted("right", 1, 0, nil),
             shifted("down", 0, 1, nil),
-            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endEditing() }),
+            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
             plain("up", 0, -1),
             plain("down", 0, 1),
-            isArranging ? nil : .any { _ in true },
+            arranging == .full ? nil : .any { _ in true },
         ]
         return rows.compactMap { $0 }
     }

@@ -28,7 +28,7 @@ final class ArrangeHoldTests: PanelCase {
 
         holdOverTheGrid()
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.hint, "2 spots are off the grid.")
     }
 
@@ -37,7 +37,7 @@ final class ArrangeHoldTests: PanelCase {
 
         holdOverTheGrid()
 
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.hint, "")
     }
 
@@ -45,10 +45,10 @@ final class ArrangeHoldTests: PanelCase {
         try await spots(["a"], off: ["b"])
         holdOverTheGrid()
 
-        model.beginEditing()
+        model.arrange()
         model.hold([])
 
-        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.arranging == .full)
         XCTAssertTrue(model.hint.hasPrefix("1 spot is off the grid. Drag it in to pin it."))
     }
 

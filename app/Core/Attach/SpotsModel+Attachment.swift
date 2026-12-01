@@ -130,7 +130,7 @@ extension SpotsModel {
 
     public func pressAttachment() {
         asOnePress {
-            guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty else { return }
+            guard openSheetID == nil, !isArranging, !attachments.chips.isEmpty else { return }
             turnAttachment(by: 1)
         }
     }
@@ -164,7 +164,7 @@ extension SpotsModel {
     }
 
     func showChipMenu() {
-        guard openSheetID == nil, !isEditing, let target = chipMenuTarget() else {
+        guard openSheetID == nil, !isArranging, let target = chipMenuTarget() else {
             if isChipMenu { closeMenu() }
             return
         }
@@ -214,7 +214,7 @@ extension SpotsModel {
 
     func takeTab(back: Bool) -> Bool? {
         if handRow() { return true }
-        guard openSheetID == nil, !isEditing else { return nil }
+        guard openSheetID == nil, !isArranging else { return nil }
         if slash != nil { return completeSlash() }
         if handSearchRow() { return true }
         guard !attachments.chips.isEmpty else { return nil }
@@ -223,7 +223,7 @@ extension SpotsModel {
     }
 
     private func handRow() -> Bool {
-        guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(Thing.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        guard let id = openSheetID, !isArranging, let value = openItems?.selectedItem.flatMap(Thing.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
         closeSheet(moving: true)
         attach(value, of: id)
         return true
@@ -245,7 +245,7 @@ extension SpotsModel {
     }
 
     var attachmentHint: String? {
-        guard openSheetID == nil, !isEditing, !attachments.chips.isEmpty, !attachments.isOn, attachments.layout.isQuiet else { return nil }
+        guard openSheetID == nil, !isArranging, !attachments.chips.isEmpty, !attachments.isOn, attachments.layout.isQuiet else { return nil }
         return "⇥ Attach"
     }
 
@@ -260,7 +260,7 @@ extension SpotsModel {
     }
 
     func showsAttachment(of query: String, in stack: AttachmentStack? = nil) -> Bool {
-        (stack ?? attachments).isOn && !isEditing && !query.trimmingCharacters(in: .whitespaces).hasPrefix("/")
+        (stack ?? attachments).isOn && !isArranging && !query.trimmingCharacters(in: .whitespaces).hasPrefix("/")
     }
 
     static let thingActionLimit = 5

@@ -21,9 +21,9 @@ final class PanelClickAreaTests: PanelCase {
 
     func testArrangeTakesEveryClick() async throws {
         await model.reload()
-        model.beginEditing()
+        model.arrange()
 
-        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.arranging == .full)
         XCTAssertNil(model.clickArea)
     }
 }

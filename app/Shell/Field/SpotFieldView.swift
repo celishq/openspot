@@ -24,15 +24,15 @@ struct SpotFieldView: View {
             } else {
                 searchField
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
-                    .allowsHitTesting(showsField && !model.isEditing)
+                    .allowsHitTesting(showsField && !model.isArranging)
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
-                    .opacity(model.isEditing ? MotionTokens.hiddenOpacity : 1)
-                SpotEditHeader(model: model)
+                    .opacity(model.isArranging ? MotionTokens.hiddenOpacity : 1)
+                SpotArrangeHeader(model: model)
                     .modifier(SpotFaded())
-                    .opacity(model.isEditing ? 1 : MotionTokens.hiddenOpacity)
-                    .allowsHitTesting(model.isEditing)
+                    .opacity(model.isArranging ? 1 : MotionTokens.hiddenOpacity)
+                    .allowsHitTesting(model.isArranging)
             }
         }
         .modifier(FieldDim(isDim: model.dimsField))
@@ -88,7 +88,7 @@ struct SpotFieldView: View {
             }
             .morph(progress, opacity: crossing)
             .modifier(SpotFaded())
-            .opacity(model.showsFieldDrop || model.isEditing ? MotionTokens.hiddenOpacity : 1)
+            .opacity(model.showsFieldDrop || model.isArranging ? MotionTokens.hiddenOpacity : 1)
             .allowsHitTesting(!model.showsFieldDrop)
             .modifier(SpotShownFade(isShown: model.isShown))
             if let drop = model.fieldDrop {

@@ -1,14 +1,14 @@
 import OpenspotCore
 import SwiftUI
 
-struct SpotEditHeader: View {
+struct SpotArrangeHeader: View {
     let model: SpotsModel
 
     var body: some View {
         let rect = SpotFieldView.rect
         let columns = model.grid.columns
         HStack {
-            Text(model.isArranging ? "Arranging spots" : "Edit Spots")
+            Text(model.arranging == .full ? "Arranging spots" : "Arrange spots")
                 .font(SpotType.input)
                 .foregroundStyle(SpotTheme.ink)
             Spacer()
@@ -18,10 +18,10 @@ struct SpotEditHeader: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            if model.isArranging {
-                SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endEditing() }
+            if model.arranging == .full {
+                SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endArranging() }
             } else {
-                SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.beginEditing() }
+                SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.arrange() }
                     .help("Arrange")
             }
         }

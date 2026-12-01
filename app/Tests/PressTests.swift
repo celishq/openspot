@@ -130,7 +130,7 @@ final class PressTests: PanelCase {
 
     func testChangingTheColumnsWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
         try await showGrid("notes")
-        model.beginEditing()
+        model.arrange()
 
         let takes = await takes(stale: true) { model.set(columns: 6) }
 
@@ -140,7 +140,7 @@ final class PressTests: PanelCase {
 
     func testTakingASpotOffTheGridWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
         try await showGrid("notes", "mail")
-        model.beginEditing()
+        model.arrange()
 
         let takes = await takes(stale: true) { model.takeOffGrid("notes") }
 

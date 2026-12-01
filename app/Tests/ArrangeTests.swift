@@ -44,13 +44,13 @@ final class ArrangeTests: PanelCase {
         try await spots(off + on)
         for id in off { model.takeOffGrid(id) }
         model.shelf.place(screen: CGSize(width: 1440, height: 900), panelOrigin: CGPoint(x: 520, y: 40))
-        model.beginEditing()
+        model.arrange()
     }
 
     func testArrangeListsYourSpotsOffTheGridByName() async throws {
         try await arrangeWithOff(["zeta", "alpha", "mango"], on: ["a", "b"])
 
-        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.arranging == .full)
         XCTAssertEqual(Set(order), ["a", "b"])
         XCTAssertEqual(model.shelf.offGrid.map(\.id), ["alpha", "mango", "zeta"])
         XCTAssertEqual(shelf, ["alpha", "mango", "zeta"])
@@ -72,7 +72,7 @@ final class ArrangeTests: PanelCase {
         try await spots(["wordcount", "soundwave"]) { ["wordcount": "Word Count", "soundwave": "Sound Wave"][$0] ?? $0 }
         for id in ["wordcount", "soundwave"] { model.takeOffGrid(id) }
         model.shelf.place(screen: CGSize(width: 1440, height: 900), panelOrigin: CGPoint(x: 520, y: 40))
-        model.beginEditing()
+        model.arrange()
 
         model.searchShelf("count word")
         XCTAssertEqual(shelf, ["wordcount"])
@@ -116,11 +116,11 @@ final class ArrangeTests: PanelCase {
         XCTAssertGreaterThan(bottom, 0)
         model.shelf.scrolled(to: bottom)
 
-        model.endEditing(moving: false)
+        model.endArranging(moving: false)
         XCTAssertEqual(model.shelf.scroll, bottom)
         XCTAssertEqual(model.shelf.inSight, cards(model.shelf.layout?.inSight(scroll: bottom)))
 
-        model.beginEditing()
+        model.arrange()
         XCTAssertEqual(model.shelf.scroll, 0)
         XCTAssertEqual(model.shelf.inSight, cards(model.shelf.layout?.inSight(scroll: 0)))
     }
@@ -129,13 +129,13 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
 
         model.editGrid()
-        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.arranging == .full)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
         XCTAssertFalse(model.handleKey(ActionKey(name: "left")))
         model.searchShelf("x")
 
         XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
         XCTAssertEqual(model.shelf.query, "")
         XCTAssertEqual(host.arranged, [true, false])
     }
@@ -421,7 +421,7 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(escape))
 
-        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.arranging == .full)
         XCTAssertNil(model.resizedShelfCard)
         XCTAssertEqual(model.shelf.size(of: "zeta"), .wide)
     }
@@ -433,8 +433,8 @@ final class ArrangeTests: PanelCase {
         model.pin("alpha")
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), alpha)
 
-        model.endEditing()
-        model.beginEditing()
+        model.endArranging()
+        model.arrange()
 
         XCTAssertEqual(shelf, ["mango", "zeta"])
         XCTAssertEqual(model.shelf.origin(of: "mango"), alpha)

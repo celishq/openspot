@@ -52,12 +52,12 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(model.mode, .grid)
 
-        model.beginEditing()
-        XCTAssertEqual(model.mode, .edit)
+        model.arrange()
+        XCTAssertEqual(model.mode, .arrange)
         model.toggleRecording(id: "alpha")
         XCTAssertEqual(model.mode, .recording)
         model.stopRecording()
-        model.endEditing()
+        model.endArranging()
         XCTAssertEqual(model.mode, .grid)
 
         try await openList()
@@ -76,9 +76,9 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertTrue(model.cardsPlay)
 
-        model.beginEditing()
+        model.arrange()
         XCTAssertFalse(model.cardsPlay)
-        model.endEditing()
+        model.endArranging()
         XCTAssertTrue(model.cardsPlay)
 
         model.isShown = false
@@ -104,8 +104,8 @@ final class PanelKeysTests: PanelCase {
         try await showGrid()
         model.hold([.command])
         model.point(at: .grid(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
-        XCTAssertEqual(model.editing, .held)
-        let rows = model.keyRows(of: .edit)
+        XCTAssertEqual(model.arranging, .quick)
+        let rows = model.keyRows(of: .arrange)
 
         XCTAssertEqual(KeyRow.hint(of: rows), "⇧ Arrows Move   Esc Done")
         let added = rows + [KeyRow("x", words: "Extra") { _ in true }]
@@ -254,18 +254,18 @@ final class PanelKeysTests: PanelCase {
 
     func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {
         try await showGrid()
-        model.beginEditing()
+        model.arrange()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
         for key in [enter, tab, actions, settings, history] { _ = model.handleKey(key) }
         XCTAssertNil(model.menu)
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.dismissals, 0)
-        XCTAssertTrue(model.isEditing)
+        XCTAssertTrue(model.isArranging)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "right", isShift: true)))
         XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isEditing)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
