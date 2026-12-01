@@ -163,7 +163,8 @@ The same holds for a spot of a store, a folder or a GitHub repository, and for `
 author publishes it with `openspot spot publish`. Only the Openspot store that comes with the app, and a folder that
 you add with `openspot spot add <folder>`, need no proof.
 
-- A release names the account that signed it, the handle of its signer and the hash of the signer's chop. The review
+- A release names the account that signed it, the handle of its signer and the hash of the signer's chop. Its version
+  is its place in the spot's history, whoever signed it, so a fork of Version 3 is Version 4. The review
   and the Store list every account that signed a release of the spot, its owner first, each with its chop, its name and
   the versions it signed, and mark the account the spot was forked from. The account proves who signed. The handle is
   the signer's own word, so two accounts can carry the same one.

@@ -49,7 +49,7 @@ event, and a later one with no `vouch`, are the same for the same words on any M
 | ---------------------------------------------- | ------------------------------------------------------ |
 | `["d", "<spot id>@<version>"]`                 | Required.                                              |
 | `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
-| `["version", <n>]`                             | The count of releases of this account, this one too.   |
+| `["version", <n>]`                             | Its place in the chain: the first release is 1.        |
 | `["o", <account id>]`                          | The account that signed it. Required.                  |
 | `["handle", <handle>]`                         | The handle of the account when it signed.              |
 | `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
@@ -74,7 +74,8 @@ names; otherwise it shows the mark made from the account id.
 
 1. Each event matches its `id` and its signature.
 2. Each account's events follow each other by `prev`, and each is signed by the key that the one before named.
-3. Each release follows the one before it by `parent`, names the same spot id, and is signed by a key of its account.
+3. Each release follows the one before it by `parent`, names the same spot id and the next version, and is signed by a
+   key of its account. A fork goes on counting: a fork of Version 3 is Version 4.
    A release by a key that its account has replaced counts only when a later release of the same account is signed by a
    newer key, or a later account event vouches for it or for a later release of the same account.
 4. Each account is checked against the newest chain of its events that this Mac knows: from the spots you added, the

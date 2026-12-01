@@ -9,13 +9,13 @@ struct SigningDemo {
 
     static let outcomes: [String: Outcome] = [
         "Alice Versions 1-2.spot": Outcome(passes: true, words: ["Signed by @alice", "Version 2 of cups0demo"]),
-        "Bob's Fork.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 1 of cups0demo", "Forked from @alice", "Version 2"]),
-        "Alice Signs Bob's Change.spot": Outcome(passes: true, words: ["Signed by @alice", "Version 3 of cups0demo"]),
+        "Bob's Fork.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 3 of cups0demo", "Forked from @alice", "Version 2"]),
+        "Alice Signs Bob's Change.spot": Outcome(passes: true, words: ["Signed by @alice", "Version 4 of cups0demo"]),
         "Dave Replaced His Key.spot": Outcome(passes: true, words: ["Signed by @dave", "Version 2 of teas0demo"]),
         "Old Key Nothing Vouches For.spot": Outcome(passes: false, words: ["A release is signed by a key that its account replaced, and nothing that the account signed later vouches for it."]),
         "Changed After Signing.spot": Outcome(passes: false, words: ["cups.sh changed after the spot was signed."]),
-        "Three Authors.spot": Outcome(passes: true, words: ["Signed by @carol", "Forked from @alice", "Version 3"]),
-        "Twelve Runs.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 4 of cups0demo", "Forked from @alice"])
+        "Three Authors.spot": Outcome(passes: true, words: ["Signed by @carol", "Version 5 of cups0demo", "Forked from @alice", "Version 4"]),
+        "Twelve Runs.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 13 of cups0demo", "Forked from @alice"])
     ]
 
     private static let start = Date(timeIntervalSince1970: 1_793_000_000)

@@ -27,7 +27,7 @@ extension SpotPackage {
 
     public func signed(spot: String, over base: SpotProof?, by account: AccountChain, key: AccountKey, handle: String?, chop: String? = nil, at date: Date = Date()) throws -> SpotProof {
         guard let root = roots.first else { throw SpotError.fault("This file holds no spot.") }
-        let version = (base?.releases.filter { $0.account == account.id }.count ?? 0) + 1
+        let version = (base?.releases.count ?? 0) + 1
         let release = try Release.sign(
             releaseFiles(in: root), spot: spot, version: version, account: account.id, handle: handle, parent: base?.last.id,
             readme: text(of: SpotReadme.name, in: root) ?? "", chop: chop, by: key, at: date

@@ -23,7 +23,7 @@ public struct SpotProof: Equatable, Sendable {
             guard let account = accounts.first(where: { $0.id == release.account }), let place = account.place(of: release.event.publicKey) else {
                 throw SpotError.fault("A release is signed by a key that its account does not hold.")
             }
-            guard release.version == releases[...index].filter({ $0.account == release.account }).count else {
+            guard release.version == index + 1 else {
                 throw SpotError.fault("A release gives a version that does not match the releases before it.")
             }
             if place < account.keys.count - 1, !releases[index...].contains(where: { later in

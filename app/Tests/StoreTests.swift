@@ -494,7 +494,7 @@ final class StoreTests: XCTestCase {
 
         let authors = try XCTUnwrap(store.page?.authors)
         XCTAssertEqual(authors.map(\.handle), ["leaf", "star"])
-        XCTAssertEqual(authors.map(\.signed), ["Version 1", "Version 1"])
+        XCTAssertEqual(authors.map(\.signed), ["Version 2", "Version 1"])
         XCTAssertEqual(authors.map(\.isForkSource), [false, true])
         XCTAssertEqual(authors.map(\.chop.symbol), ["leaf", "star"])
     }

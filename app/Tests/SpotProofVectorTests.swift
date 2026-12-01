@@ -24,6 +24,7 @@ final class SpotProofVectorTests: XCTestCase {
         XCTAssertEqual(proof.author.name, "@bob·\(proof.accounts[1].suffix)")
         XCTAssertEqual(proof.fork?.handle, "alice")
         XCTAssertEqual(proof.fork?.version, 2)
+        XCTAssertEqual(proof.version, 3)
         XCTAssertEqual(files("3").map(\.hash), [BLAKE3.name(of: Data("#!/bin/sh\necho 3 cups\n".utf8)), BLAKE3.name(of: Data("id = \"k3j9q2m8x7\"\ntitle = \"Cups\"\nshare = [\"cups.sh\"]\n".utf8))])
     }
 

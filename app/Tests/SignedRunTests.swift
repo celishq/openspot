@@ -14,7 +14,7 @@ final class SignedRunTests: XCTestCase {
     private func release(_ proof: SpotProof?, _ words: String, _ handle: String, day: Double) throws -> SpotProof {
         let key = try key(words)
         let account = try AccountChain.begin(with: key)
-        let version = (proof?.releases.filter { $0.account == account.id }.count ?? 0) + 1
+        let version = (proof?.releases.count ?? 0) + 1
         let files = [Release.File(path: "cups.sh", contents: Data("\(handle) \(version)".utf8), isExecutable: true)]
         let release = try Release.sign(files, spot: "k3j9", version: version, account: account.id, handle: handle, parent: proof?.last.id, readme: "", by: key, at: start + day * 86_400)
         return try proof?.adding(release, by: account) ?? SpotProof(accounts: [account], releases: [release])
@@ -38,9 +38,9 @@ final class SignedRunTests: XCTestCase {
         let alice = runs[0].author.name
         XCTAssertEqual(runs.map(\.line), [
             "Versions 1–2 · \(day(1))",
-            "Version 1 · a change on \(alice) Version 2 · \(day(2))",
-            "Version 3 · a change on \(runs[1].author.name) Version 1 · \(day(3))",
-            "Version 1 · forked from \(alice) Version 3 · \(day(4))"
+            "Version 3 · a change on \(alice) Version 2 · \(day(2))",
+            "Version 4 · a change on \(runs[1].author.name) Version 3 · \(day(3))",
+            "Version 5 · forked from \(alice) Version 4 · \(day(4))"
         ])
     }
 

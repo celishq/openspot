@@ -14,7 +14,7 @@ final class SpotProofTests: XCTestCase {
     }
 
     private func release(_ proof: SpotProof?, _ account: AccountChain, _ key: AccountKey, _ text: String, handle: String) throws -> SpotProof {
-        let version = (proof?.releases.filter { $0.account == account.id }.count ?? 0) + 1
+        let version = (proof?.releases.count ?? 0) + 1
         let release = try Release.sign(files(text), spot: "k3j9", version: version, account: account.id, handle: handle, parent: proof?.last.id, readme: "", by: key, at: Date(timeIntervalSince1970: 100))
         return try proof?.adding(release, by: account) ?? SpotProof(accounts: [account], releases: [release])
     }
@@ -103,7 +103,7 @@ final class SpotProofTests: XCTestCase {
         let fork = try SpotProof(text: release(alices, bob, key(bobWords), "3", handle: "bob").text)
 
         XCTAssertEqual(fork.owner.id, bob.id)
-        XCTAssertEqual(fork.version, 1)
+        XCTAssertEqual(fork.version, 3)
         XCTAssertEqual(fork.fork?.account, alice.id)
         XCTAssertEqual(fork.fork?.version, 2)
     }
@@ -116,7 +116,7 @@ final class SpotProofTests: XCTestCase {
         let update = try release(bobs, alice, key(aliceWords), "3", handle: "alice")
 
         XCTAssertEqual(update.owner.id, alice.id)
-        XCTAssertEqual(update.version, 2)
+        XCTAssertEqual(update.version, 3)
         XCTAssertNil(update.fork)
     }
 
@@ -151,7 +151,7 @@ final class SpotProofTests: XCTestCase {
         let authors = fork.authors()
 
         XCTAssertEqual(authors.map(\.account), [bob.id, alice.id])
-        XCTAssertEqual(authors.map(\.signed), ["Versions 1–2", "Versions 1–2"])
+        XCTAssertEqual(authors.map(\.signed), ["Versions 3–4", "Versions 1–2"])
         XCTAssertEqual(authors.map(\.isForkSource), [false, true])
         XCTAssertEqual(authors.map(\.handle), ["bob", "alice"])
         XCTAssertEqual(try release(alices, alice, key(aliceWords), "3", handle: "alice").authors().map(\.signed), ["Versions 1–3"])
