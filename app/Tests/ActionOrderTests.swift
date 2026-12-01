@@ -213,6 +213,19 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(file.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "text=caption", "picture=picture"])
     }
 
+    func testAFileReadFromDiskShowsItsSizeAndItsDayInTheFacts() throws {
+        let folder = try temporaryFolder()
+        let file = folder.appendingPathComponent("Invoice.pdf")
+        try Data(count: 2_400_000).write(to: file)
+        let day = Date(timeIntervalSinceNow: -86_400)
+        try FileManager.default.setAttributes([.modificationDate: day], ofItemAtPath: file.path)
+
+        let facts = ThingFacts(Subject(files: FileKinds.Disk().read([file.path])))
+
+        XCTAssertEqual(facts.caption, "\(folder.lastPathComponent) · PDF · \(Int64(2_400_000).formatted(.byteCount(style: .file))) · Yesterday")
+        XCTAssertEqual(ThingFacts.day(day.addingTimeInterval(86_400)), "Today")
+    }
+
     func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
         let long = "Invoice for the services of November 2026 final version two.pdf"
         let file = ThingFacts(Subject(files: FileKinds(["/Users/a/Downloads/\(long)"])))

@@ -32,9 +32,19 @@ struct ThingFacts: Equatable, Sendable {
             let ending = (path as NSString).pathExtension.uppercased()
             let kind = value.type == .folder ? "Folder" : ending.isEmpty ? "File" : ending
             title = Self.middle(name, keeping: SpotTokens.menuHeadCharacters)
-            caption = value.copy == nil ? "\(folder) · \(kind)" : kind
+            let stamp = files.stamp(of: path)
+            let size = stamp?.size.map { $0.formatted(.byteCount(style: .file)) }
+            let day = stamp?.modified.map { Self.day($0) }
+            caption = ((value.copy == nil ? [folder, kind] : [kind]) + [size, day].compactMap { $0 }).joined(separator: " · ")
             picture = Self.picture(of: value)
         }
+    }
+
+    static func day(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        return sameYear ? date.formatted(.dateTime.month(.abbreviated).day()) : date.formatted(.dateTime.month(.abbreviated).day().year())
     }
 
     static func middle(_ text: String, keeping limit: Int) -> String {
