@@ -48,6 +48,14 @@ final class SpotPromptTests: XCTestCase {
         XCTAssertFalse(text.contains(" \(app) "))
     }
 
+    func testANewOrAChangedSpotIsDoneOnlyWhenItsSamplesLookRightInTheStore() {
+        for text in [prompt().building("Show the weather"), prompt().changing(weather, wish: "Show the rain too")] {
+            XCTAssertTrue(text.contains("samples"), text)
+            XCTAssertTrue(text.contains("render card <size> sample.png < <the sample>"), text)
+            XCTAssertTrue(text.contains("render sheet sample.png < <the sample>"), text)
+        }
+    }
+
     func testEachPromptGivesItsPartsInOneOrderWithTheRequestLast() {
         let texts = [
             prompt().building("Show the weather"),

@@ -14,7 +14,7 @@ and it holds 64 MB at most. A spot you share holds 25 MB at most; see
 | `spot.toml`      | This file. Required.                                                                |
 | `<name>.<ext>`   | The script, named like the folder, such as `ports.sh` or `ports.js`. Required.      |
 | `readme.md`      | The page the Store shows about your spot.                                           |
-| `sample.sh`      | A script that prints what your spot shows, with made-up data.                       |
+| `samples/`       | Frames of what your spot shows, with made-up data, for the Store; see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store). |
 
 People choose where your spot shows, as [Choose where a spot shows](../../MANUAL.md#choose-where-a-spot-shows) says.
 

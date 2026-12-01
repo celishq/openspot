@@ -8,7 +8,8 @@ ports.spot/
   spot.toml
   ports.sh
   readme.md
-  sample.sh
+  samples/
+    1-dev-servers.frame
 ```
 
 ## Write its page
@@ -36,15 +37,20 @@ detail = "Stop what listens on a port"
 
 ## Show it with made-up data
 
-`sample.sh` prints what your spot shows, without reading anything on the Mac:
+`samples/1-dev-servers.frame` holds what your spot shows, with made-up ports:
 
-```sh
-#!/bin/sh
-printf 'item=4120\ntitle=:3000\ndetail=node\n\nitem=812\ntitle=:5432\ndetail=postgres\n'
+```ini
+item=4120
+title=:3000
+detail=node
+
+item=812
+title=:5432
+detail=postgres
 ```
 
-Make it executable. Try on your spot's page in the Store shows your sheet with it, so people see your spot before they
-add it. Put what it prints in `sample.frame` beside it, and a store shows it without running your code.
+Your spot's page in the Store shows each sample side by side, and runs none of your code;
+see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
 
 ## Share it
 

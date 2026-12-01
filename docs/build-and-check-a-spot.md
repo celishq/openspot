@@ -58,6 +58,41 @@ openspot render spot weather sheet.png
 
 The first draws the card, the second the sheet. Open the pictures: a run can print the right lines and still look wrong.
 
+## Show it in the Store
+
+The Store shows your spot by its samples: frames that it could print, with made-up data, each in a file of the
+`samples` folder beside its script. Openspot draws them and runs none of your code, so people see your spot before they
+add it.
+
+```text
+weather.spot/
+  weather.sh
+  samples/
+    1-sunny-morning.frame
+    2-storm-warning.frame
+```
+
+Save 2 to 4 samples, each a moment that shows what your spot does, such as a full day, a warning and a quiet hour. The
+number orders them, and the words after it are the caption under each. The first is the card that the Store shows. A
+sample holds the blocks that your spot prints:
+
+```ini
+item=kyiv
+title=Kyiv
+detail=Sunny, 21°
+```
+
+Start from what `openspot spot run weather show` prints, then put made-up data in place of the person's own. Look at
+each sample as a sheet, and as a card at each size that your card draws:
+
+```text
+openspot render sheet sample.png < weather.spot/samples/1-sunny-morning.frame
+openspot render card wide sample.png < weather.spot/samples/1-sunny-morning.frame
+```
+
+Once your spot is added, `openspot render store --spot weather --shot wide store.png` draws its page with each sample
+side by side, at a size or, with `--shot sheet`, as the sheet.
+
 ## When a call fails
 
 ```text
