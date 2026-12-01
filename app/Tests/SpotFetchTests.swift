@@ -89,6 +89,30 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(title, "limit")
     }
 
+    func testASpotThatDeclaresAFetchLimitReadsABiggerAnswer() async throws {
+        answer("https://fetch.test/page", body: String(repeating: "a", count: 3 << 20))
+        let sheet = try fetching(uses: "uses = ['network']\nfetch-limit = '4MB'\n", """
+        const body = await (await env.fetch("https://fetch.test/page")).text()
+        return `item=${text}\\ntitle=${body.length}\\n`
+        """)
+
+        let title = try await titled(sheet, "page")
+
+        XCTAssertEqual(title, String(3 << 20))
+    }
+
+    func testAFetchLimitOverTheMostOfOpenspotIsRefused() throws {
+        let url = folder.spotFile("huge", extension: "js")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "export default {}\n".write(to: url, atomically: true, encoding: .utf8)
+        try "uses = ['network']\nfetch-limit = '64MB'\n".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try SpotFile(file: url, id: "huge")) { error in
+            guard case SpotError.fault(let line) = error else { return XCTFail("\(error)") }
+            XCTAssertEqual(line, "Huge has fetch-limit = \"64MB\". Name up to 32MB, such as fetch-limit = \"16MB\".")
+        }
+    }
+
     func testAnAnswerThatNeverComesFailsAsTimeoutAfterTheWait() async throws {
         runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 0.3)
         let sheet = try fetching("""

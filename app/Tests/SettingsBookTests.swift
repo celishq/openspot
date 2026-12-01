@@ -594,8 +594,8 @@ final class SettingsBookTests: PanelCase {
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
-        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Shortcuts", "Settings", "Where It Shows"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[1].rows.map(\.key), ["city", "keep"])
+        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Shortcuts", "Where It Shows"])
+        XCTAssertEqual(book.rows.groups(of: "cups")[0].rows.map(\.key), ["city", "keep"])
         XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups can’t run yet")
         XCTAssertEqual(cups.banner?.line, "It needs Screen Recording from macOS.")

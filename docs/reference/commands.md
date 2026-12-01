@@ -44,7 +44,10 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot route close`                              | Takes each sheet of your spot off.                                       |
 | `openspot setting get <key>`                        | Prints a setting, such as a `secret`, which never comes on stdin.        |
 | `openspot setting set <key> [value]`                | Keeps a setting, or removes it with no value.                            |
-| `openspot file open <path>... [--reveal]`         | Opens each file in its app, or with `--reveal` shows them selected in Finder. |
+| `openspot file open <path>... [--reveal]`         | Opens each file in its app, or with `--reveal` shows them selected in Finder. A relative path is in the spot's data folder, or, typed in a terminal, in its folder. |
+| `openspot file read <path>`                        | Prints the text of a file. A relative path, such as `Wishes.md`, is in the spot's data folder, and `~/` is the home folder. |
+| `openspot file write <path>`                       | Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes; any other folder must be there already. Outside the data folder and temp folders, it needs `files` in `uses`. From JavaScript, `openspot.call(["file", "write", path], text)` gives it the text. |
+| `openspot file remove <path> [--force]`            | Moves a file to the Trash, or with `--force` deletes it for good. A relative path is in the spot's data folder. Outside the data folder and temp folders, it needs `files` in `uses`. It removes no folder. |
 | `openspot folder pick`                              | Prints the folder people pick, or nothing after Cancel.                  |
 | `openspot timer add <time> <action> [<name>=<value>...]` | Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id. It needs `timer` in `uses`. |
 | `openspot timer list`                               | Prints an item for each timer of your spot.                              |

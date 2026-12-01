@@ -30,6 +30,7 @@ Each key of the top level, before the first table.
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
 | `query`    | text   | The text the field of its sheet holds when the sheet opens, such as `spot:clipboard `. An opener's own text, such as `--query` of `openspot spot open`, comes first. |
 | `uses`     | [text] | What it needs from the Mac; see [Uses](#uses).                                             |
+| `fetch-limit` | text | The most that one `env.fetch` of the spot reads, such as `"16MB"`, up to `"32MB"`. `"2MB"` by default. |
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
 | `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["grid"]`; A spot with no `"grid"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |

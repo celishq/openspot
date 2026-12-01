@@ -80,6 +80,12 @@ struct Browser: Equatable, Sendable {
         """
     }
 
+    func source(window: String, tab: String) -> String {
+        let place = "tab \(tab) of window \(window)"
+        let read = family == .safari ? "source of \(place)" : "execute \(place) javascript \"document.documentElement.outerHTML\""
+        return "tell application id \"\(bundleID)\" to return \(read)"
+    }
+
     var tabsScript: String {
         """
         tell application id "\(bundleID)"
