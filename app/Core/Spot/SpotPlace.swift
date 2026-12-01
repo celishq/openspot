@@ -35,7 +35,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public var hasTile: Bool {
-        self != .grid && self != .search
+        self != .grid
     }
 
     public var key: String {
@@ -61,6 +61,16 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .menuBar: "Show in the menu bar"
         case .window: "Open in a window"
         case .float: "Float at the pointer"
+        }
+    }
+
+    var change: String {
+        switch self {
+        case .grid: "the grid"
+        case .search: "the search"
+        case .attachment: "the search field"
+        case .menuBar: "the menu bar"
+        case .window, .float: "how a spot opens"
         }
     }
 

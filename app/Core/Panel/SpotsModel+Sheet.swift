@@ -176,7 +176,7 @@ extension SpotsModel {
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
         finishPick()
-        for entry in entries where entry.spot.triggers.search != nil { sheets[entry.id]?.answer("") }
+        for entry in entries where entry.spot.answersSearch { sheets[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets(atHide: true)
