@@ -64,7 +64,8 @@ final class FileCallTests: XCTestCase {
             let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { stdin }))
             return await work()
         }
-        let own = data.appendingPathComponent("lists-\(UUID().uuidString.prefix(8))/Wishes.md").path
+        let shelf = "lists-\(UUID().uuidString.prefix(8))"
+        let own = data.appendingPathComponent("\(shelf)/Wishes.md").path
         let away = outside.appendingPathComponent("Wishes.md").path
 
         let kept = try await answer(["file", "write", own], fenced, stdin: "# Wishes\n")
@@ -73,6 +74,9 @@ final class FileCallTests: XCTestCase {
         let allowed = try await answer(["file", "write", away], free, stdin: "# Notes\n")
         let readAway = try await answer(["file", "read", away], fenced)
         let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], fenced)
+        let relative = try await answer(["file", "read", "\(shelf)/Wishes.md"], fenced)
+        let tilde = try await answer(["file", "read", "~/" + away.dropFirst(home.path.count + 1)], fenced)
+        let gone = try await answer(["file", "write", outside.appendingPathComponent("gone/Wishes.md").path], free, stdin: "# Gone\n")
 
         XCTAssertEqual(kept.code, 0, kept.errors)
         XCTAssertEqual(read.output, "# Wishes\n")
@@ -81,6 +85,10 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(readAway.output, "# Notes\n")
         XCTAssertNotEqual(missing.code, 0)
         XCTAssertTrue(missing.errors.hasPrefix("Openspot cannot find "), missing.errors)
+        XCTAssertEqual(relative.output, "# Wishes\n")
+        XCTAssertEqual(tilde.output, "# Notes\n")
+        XCTAssertNotEqual(gone.code, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("gone").path))
         try? FileManager.default.removeItem(at: URL(fileURLWithPath: own).deletingLastPathComponent())
     }
 }

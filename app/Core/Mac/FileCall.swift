@@ -10,8 +10,8 @@ public enum FileCall: NounCall {
             guard let fit = words.fit, !fit.rest.isEmpty else { return nil }
             return Self.open(fit.rest, reveals: fit.has("--reveal"))
         },
-        CommandVerb("read", "<path>", "Prints the text of the file.") { $0.one.map(Self.read) },
-        CommandVerb("write", "<path>", "Writes stdin as the whole file, and makes its folder. A spot writes outside its data folder and temp folders only with `files` in its uses.", rule: CallRule(used: "wrote a file", inShow: .changes("writes a file"), flags: .readsInput)) { $0.one.map(Self.write) }
+        CommandVerb("read", "<path>", "Prints the text of the file. A relative path is in the spot's data folder.") { $0.one.map(Self.read) },
+        CommandVerb("write", "<path>", "Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes. Elsewhere the folder must be there, and a spot writes outside its data folder and temp folders only with `files` in its uses.", rule: CallRule(used: "wrote a file", inShow: .changes("writes a file"), flags: .readsInput)) { $0.one.map(Self.write) }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
@@ -29,22 +29,38 @@ public enum FileCall: NounCall {
                 return ""
             }
         case .read(let path):
-            let file = URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL
+            let file = Self.file(path, in: context)
             return CommandAnswer.work {
                 guard let data = FileManager.default.contents(atPath: file.path) else { throw SpotError.fault(Self.missing(path)) }
                 return String(decoding: data, as: UTF8.self)
             }
         case .write(let path):
-            let file = URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL
+            let file = Self.file(path, in: context)
             if let refusal = Self.refusal(of: file, path: path, in: context) { return refusal }
             let input = context.input
+            let data = Self.data(of: context)
             return CommandAnswer.work {
                 let text = await input()
-                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                let place = file.deletingLastPathComponent()
+                if let data, place.path.hasPrefix(data.path) {
+                    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+                } else if !FileManager.default.fileExists(atPath: place.path) {
+                    throw SpotError.fault(Self.missing(place.path))
+                }
                 try Data(text.utf8).write(to: file, options: .atomic)
                 return ""
             }
         }
+    }
+
+    private static func data(of context: CallContext) -> URL? {
+        context.caller?.dataName.map { ScriptProcess.dataFolder(base: ProcessInfo.processInfo.environment, dataName: $0).standardizedFileURL }
+    }
+
+    private static func file(_ path: String, in context: CallContext) -> URL {
+        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let expanded = path == "~" ? home : path.hasPrefix("~/") ? home + path.dropFirst(1) : path
+        return URL(fileURLWithPath: expanded, relativeTo: data(of: context) ?? context.folder).standardizedFileURL
     }
 
     private static func missing(_ path: String) -> String {
