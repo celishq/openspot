@@ -434,7 +434,7 @@ final class StoreTests: XCTestCase {
 
         let drawn = SpotSize.all.filter { size in page.samples.contains { $0.frame.face.draws(on: size) } }
         XCTAssertEqual(page.shots, drawn.map(StoreShot.card) + [.sheet])
-        XCTAssertTrue(page.shots.contains(.card(page.preview.size)))
+        XCTAssertEqual(page.mainShot, .card(page.preview.size))
         XCTAssertEqual(plain.shots, [])
     }
 

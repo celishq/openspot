@@ -87,7 +87,7 @@ public struct SpotPrompt: Equatable, Sendable {
         [
             Self.simplest,
             "Give it 2 to 4 samples of made-up data, as the guide's Show it in the Store says.",
-            "It's done when \(quoted) check spots --json \"\(folder.path)\" prints [], its card looks right in \(quoted) render spot \(id) --card wide card.png, and each of its samples looks right in \(quoted) render sheet sample.png < <the sample>, and in \(quoted) render card <size> sample.png < <the sample> at each size that its card draws.",
+            "It's done when \(quoted) check spots --json \"\(folder.path)\" prints [], its card looks right in \(quoted) render spot \(id) --card wide card.png, and each of its samples looks right in \(quoted) render sheet sample.png < <the sample>, with --view <its view> when it draws its own, and in \(quoted) render card <size> sample.png < <the sample> at each size that its card draws.",
             "At the end, run \(quoted) spot open \(id) --select, and tell me what the spot runs on my Mac."
         ]
     }

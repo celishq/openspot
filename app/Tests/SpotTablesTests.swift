@@ -159,6 +159,20 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertTrue(faults.contains { $0.hasPrefix("the sample 3-odd.frame: ") && $0.contains("has an unknown key") }, "\(faults)")
     }
 
+    func testASampleLeftBesideTheScriptIsReportedByACheck() async throws {
+        let spot = folder.appendingPathComponent("probe.spot")
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try "item=a\ntitle=Kept\n".write(to: spot.appendingPathComponent("sample.frame"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: spot.appendingPathComponent("sample.sh"))
+
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
+
+        XCTAssertEqual(faults.filter { $0.contains("sample.") }, [
+            "the Store shows no sample.frame. Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame",
+            "the Store shows no sample.sh. Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
+        ])
+    }
+
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
         let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
 

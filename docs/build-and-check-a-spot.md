@@ -90,8 +90,9 @@ openspot render sheet sample.png < weather.spot/samples/1-sunny-morning.frame
 openspot render card wide sample.png < weather.spot/samples/1-sunny-morning.frame
 ```
 
-Once your spot is added, `openspot render store --spot weather --shot wide store.png` draws its page with each sample
-side by side, at a size or, with `--shot sheet`, as the sheet.
+A spot with [its own view](further/views.md) adds `--view <file>` to `render sheet`, since a sample on stdin names no
+spot. Once your spot is added, `openspot render store --spot weather --shot wide store.png` draws its page with each
+sample side by side, at a size or, with `--shot sheet`, as the sheet, each with its views.
 
 ## When a call fails
 

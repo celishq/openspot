@@ -28,6 +28,10 @@ public enum StoreShot: Hashable, Sendable {
         }
     }
 
+    static func main(of shots: [StoreShot], size: SpotSize) -> StoreShot? {
+        shots.contains(.card(size)) ? .card(size) : shots.first
+    }
+
     static func all(of samples: [SpotSample]) -> [StoreShot] {
         let cards = SpotSize.all.filter { size in samples.contains { $0.frame.face.draws(on: size) } }
         let sheet = samples.contains { !$0.frame.items.isEmpty || !SheetParts(output: $0.frame).parts.isEmpty }

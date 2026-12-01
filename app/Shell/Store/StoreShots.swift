@@ -7,8 +7,7 @@ struct StoreShots: View {
     @Binding var shot: StoreShot?
 
     var body: some View {
-        let main = StoreShot.card(page.preview.size)
-        let shown = [shot, main].compactMap { $0 }.first(where: page.shots.contains) ?? page.shots.first
+        let shown = shot ?? page.mainShot
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             if page.shots.count > 1, let shown {
                 Picker("Size", selection: Binding(get: { shown }, set: { shot = $0 })) {
@@ -20,7 +19,7 @@ struct StoreShots: View {
             }
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-                    ForEach(Array(page.samples.enumerated()), id: \.offset) { _, sample in
+                    ForEach(page.samples) { sample in
                         StorePreviewUnit(label: sample.title) { picture(of: sample, as: shown) }
                     }
                 }

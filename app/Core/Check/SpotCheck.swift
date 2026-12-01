@@ -97,7 +97,12 @@ public struct SpotCheck: Sendable {
                 findings.append(found(Self.reason(error)))
             }
         }
-        for script in scan.scripts {
+        var sampled = Set<String>()
+        for script in scan.scripts where sampled.insert(script.url.deletingLastPathComponent().path).inserted {
+            for name in SpotSample.oldNames where FileManager.default.fileExists(atPath: script.url.deletingLastPathComponent().appendingPathComponent(name).path) {
+                let fault = "the Store shows no \(name). Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
+                findings.append(Finding(spot: script.id, file: script.url.deletingLastPathComponent().appendingPathComponent(name).path, fault: fault))
+            }
             for file in SpotSample.files(beside: script.url) {
                 guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 findings += Self.sampleFaults(of: text, named: file.lastPathComponent, in: script).map { Finding(spot: script.id, file: file.path, fault: $0) }
@@ -169,7 +174,7 @@ public struct SpotCheck: Sendable {
     static func sampleFaults(of text: String, named name: String, in script: Spot) -> [String] {
         let check = FrameCheck(text: text, kinds: script.kinds, isApp: script.isBuiltIn)
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
-        let drawsNothing = StoreShot.all(of: [SpotSample(title: "", text: text, frame: check.output)]).isEmpty
+        let drawsNothing = StoreShot.all(of: [SpotSample(id: name, title: "", text: text, frame: check.output)]).isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
     }
 

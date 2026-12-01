@@ -1,9 +1,11 @@
 import Foundation
 
-public struct SpotSample: Equatable, Sendable {
+public struct SpotSample: Identifiable, Equatable, Sendable {
     public static let folderName = "samples"
     public static let fileExtension = "frame"
+    static let oldNames = ["sample.frame", "sample.sh"]
 
+    public let id: String
     public let title: String
     public let text: String
     public let frame: Frame
@@ -11,7 +13,7 @@ public struct SpotSample: Equatable, Sendable {
     public static func read(of spot: Spot, count: Int = .max) -> [SpotSample] {
         let kinds = spot.kinds
         return files(beside: spot.url).prefix(count).compactMap { url in
-            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: $0, kinds: kinds)) }
+            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: $0, kinds: kinds)) }
         }
     }
 
