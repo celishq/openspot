@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreReadmeView: View {
+struct ReadmeView: View {
     let blocks: [ReadmeBlock]
     let readme: String
     let name: String
@@ -16,7 +16,7 @@ struct StoreReadmeView: View {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .text(let paragraphs):
-                    StoreReadmeText(paragraphs)
+                    ReadmeText(paragraphs)
                 case .list(let items):
                     VStack(alignment: .leading, spacing: SpotTokens.storeTileLineGap) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -24,13 +24,13 @@ struct StoreReadmeView: View {
                                 Text(item.marker)
                                     .foregroundStyle(.secondary)
                                     .frame(width: SpotTokens.storeMarkerWidth, alignment: .leading)
-                                StoreReadmeText(item.text)
+                                ReadmeText(item.text)
                             }
                             .padding(.leading, CGFloat(item.depth) * SpotTokens.storeMarkerWidth)
                         }
                     }
                 case .quote(let text):
-                    StoreReadmeText(text)
+                    ReadmeText(text)
                         .foregroundStyle(.secondary)
                         .padding(.leading, SpotTokens.storeCodePadding)
                         .overlay(alignment: .leading) {
@@ -49,7 +49,7 @@ struct StoreReadmeView: View {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                             GridRow {
                                 ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                                    StoreReadmeText(cell).font(index == 0 ? SpotType.readmeStrong : SpotType.body)
+                                    ReadmeText(cell).font(index == 0 ? SpotType.readmeStrong : SpotType.body)
                                 }
                             }
                             if index == 0 {

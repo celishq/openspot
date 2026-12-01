@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreReadmeText: View {
+struct ReadmeText: View {
     let shown: Text
 
     init(_ paragraphs: [ReadmeBlock.Paragraph]) {
@@ -31,11 +31,11 @@ struct StoreReadmeText: View {
         shown = styled.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self].reduce(Text(verbatim: "")) { shown, part in
             let piece = Text(AttributedString(styled[part.1]))
             guard part.0?.contains(.code) == true else { return Text("\(shown)\(piece)") }
-            return Text("\(shown)\(space)\(piece.customAttribute(StoreCodeFill.Code()))\(space)")
+            return Text("\(shown)\(space)\(piece.customAttribute(CodeFill.Code()))\(space)")
         }
     }
 
     var body: some View {
-        shown.textRenderer(StoreCodeFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+        shown.textRenderer(CodeFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
     }
 }

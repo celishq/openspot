@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreCodeFill: TextRenderer {
+struct CodeFill: TextRenderer {
     struct Code: TextAttribute {}
 
     let fill: Color
