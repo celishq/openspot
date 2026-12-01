@@ -14,6 +14,10 @@ public enum SpotReadme {
         return (String(line[middle.upperBound..<line.index(before: line.endIndex)]), String(line[line.index(line.startIndex, offsetBy: 2)..<middle.lowerBound]))
     }
 
+    static func read(at url: URL) -> String {
+        (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    }
+
     static func lines(at url: URL) -> [String] {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         let folder = url.deletingLastPathComponent()

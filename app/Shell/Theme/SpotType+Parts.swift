@@ -13,6 +13,16 @@ extension SpotType {
     static let itemGlyphShare = 0.8
     static let itemSymbolShare: CGFloat = 0.7
 
+    static let readmeGap = Font.system(size: 6)
+
+    static func readmeHeading(_ level: Int) -> Font {
+        switch level {
+        case 1: .system(size: 20, weight: .bold)
+        case 2: .system(size: 16, weight: .semibold)
+        default: strong
+        }
+    }
+
     static func slotNumber(size: CGFloat) -> Font {
         .system(size: size, weight: .semibold, design: .rounded)
     }

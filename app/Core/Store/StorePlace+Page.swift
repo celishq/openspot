@@ -16,7 +16,7 @@ extension StorePlace {
             let text = Self.readme(beside: own.spot)
             let proof = Self.signed(beside: own.spot, in: places, now: now)
             return StorePage(
-                id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
+                id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.text, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
                 preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
             )
@@ -33,7 +33,7 @@ extension StorePlace {
             let proof = Self.signed(beside: spot, in: places, now: now)
             return StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
-                readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
+                readme: text.text, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile
             )
@@ -55,10 +55,10 @@ extension StorePlace {
         StoreFile.read(lines?.first(where: \.isFiles)?.words ?? [], in: spot.url.deletingLastPathComponent().deletingLastPathComponent())
     }
 
-    private static func readme(beside spot: Spot) -> (lines: [String], shown: [StoreReadmeLine]) {
-        let lines = SpotReadme.lines(at: SpotReadme.url(beside: spot.url))
-        let shown = StoreReadmeLine.paragraphs(lines)
-        return (lines, shown.first == .heading(level: 1, text: spot.name) ? Array(shown.dropFirst()) : shown)
+    private static func readme(beside spot: Spot) -> (text: String, shown: [StoreReadmeBlock]) {
+        let url = SpotReadme.url(beside: spot.url)
+        let text = SpotReadme.read(at: url)
+        return (text, StoreReadmeBlock.blocks(of: text, in: url.deletingLastPathComponent(), title: spot.name))
     }
 
     private static func name(ofSource entry: SpotLock.Entry, in places: AppPlaces, config: Config) -> String {
