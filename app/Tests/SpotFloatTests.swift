@@ -36,7 +36,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     private func script(_ name: String, toml: String, _ body: String) throws {
-        try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['grid', 'window']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
     private func key(_ spot: String) throws -> GlobalKey {

@@ -45,8 +45,10 @@ final class PlacesTests: PanelCase {
         await model.reload()
 
         let rows = try XCTUnwrap(try entry("plain").spot.rows).rows(in: model.config, secrets: [:])
-        XCTAssertEqual(rows.map(\.key), ["open", "float"])
+        XCTAssertEqual(rows.map(\.key), ["open"])
         XCTAssertEqual(model.menuBarMarks.map(\.id), [])
+        model.float("plain")
+        XCTAssertEqual(host.floats, [])
         model.press("plain")
         try await wait("the sheet of plain") { self.model.openSheetID == "plain" }
         XCTAssertEqual(host.windows, [])

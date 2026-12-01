@@ -2,6 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
+        guard entry(id)?.spot.canOpenInWindow == true else { return }
         float(id, isHung: false)
     }
 
