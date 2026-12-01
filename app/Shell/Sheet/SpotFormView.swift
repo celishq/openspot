@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SpotFormView: View {
     @Environment(\.spotSurfaceEdge) private var surface
+    @Environment(\.spotIsShown) private var isShown
     let draft: FormDraft
     let onValue: (String, String) -> Void
     var onChoose: (SpotItem) -> Void = { _ in }
@@ -10,6 +11,7 @@ struct SpotFormView: View {
     var focused: FormStop?
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
+    var saving: String?
     @FocusState private var focus: String?
 
     private var shape: SpotRoundShape {
@@ -55,12 +57,18 @@ struct SpotFormView: View {
                 }
             }
             Button(action: onSave) {
-                Text("Save")
-                    .font(SpotType.body.weight(.medium))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: SpotTokens.listRow)
-                    .spotFill(isActive: true, in: shape)
-                    .contentShape(shape)
+                HStack(spacing: SpotTokens.hintGroupGap) {
+                    if saving != nil {
+                        Image(systemName: "progress.indicator")
+                            .symbolEffect(.variableColor.iterative, isActive: isShown)
+                    }
+                    Text(saving ?? "Save")
+                }
+                .font(SpotType.body.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .frame(height: SpotTokens.listRow)
+                .spotFill(isActive: true, in: shape)
+                .contentShape(shape)
             }
             .buttonStyle(.plain)
             .modifier(StopRing(isFocused: focused == .save, hasBox: true))
@@ -98,13 +106,17 @@ struct SpotFormView: View {
     private func control(for field: ItemForm.Field) -> some View {
         switch field.type {
         case .text, .secret:
-            HStack(spacing: 0) {
-                let prompt = Text(field.placeholder ?? field.label).foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
+            ZStack(alignment: .leading) {
+                if (draft.values[field.name] ?? "").isEmpty {
+                    Text(field.placeholder ?? field.label)
+                        .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
+                        .allowsHitTesting(false)
+                }
                 Group {
                     if field.type == .secret {
-                        SecureField(field.label, text: value(of: field), prompt: prompt)
+                        SecureField(field.label, text: value(of: field))
                     } else {
-                        TextField(field.label, text: value(of: field), prompt: prompt)
+                        TextField(field.label, text: value(of: field))
                     }
                 }
                 .labelsHidden()
@@ -179,6 +191,7 @@ struct SpotFormView: View {
 
     private struct StopRing: ViewModifier {
         @Environment(\.spotSurfaceEdge) private var surface
+    @Environment(\.spotIsShown) private var isShown
         let isFocused: Bool
         let hasBox: Bool
 

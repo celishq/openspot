@@ -1153,6 +1153,38 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(sends()[0].contains("input.kind=b"))
     }
 
+    func testSaveSaysThatItSavesAtOnceAndTakesNoSecondPress() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        let sent = folder.appendingPathComponent("sent").path
+        try script("list", toml: "", """
+        case "$1" in
+          add)
+            input=$(cat)
+            [ -z "$input" ] || { echo sent >> '\(sent)'; while [ ! -e '\(gate)' ]; do sleep 0.05; done; exit 0; }
+            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\nvalue=Fern\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\nwait=Keeping the wish\n\nitem=a\ntitle=Apple\n' ;;
+        esac
+        """)
+        let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").count }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
+        let entry = try XCTUnwrap(model.openEntry)
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try await wait("the form") { model.form != nil && model.waitLine.words == nil }
+
+        model.submitForm()
+        XCTAssertEqual(model.formSaving, "Keeping the wish…")
+        try await wait("the sent form") { sends() == 1 }
+        model.submitForm()
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the end of the save") { model.formSaving == nil }
+
+        XCTAssertEqual(sends(), 1)
+    }
+
     func testTheFootSaysThatAFormWaitsForItsSpot() async throws {
         let gate = folder.appendingPathComponent("gate").path
         try script("list", toml: "", """

@@ -275,7 +275,7 @@ extension SpotsModel {
     }
 
     public func submitForm() {
-        guard let form else { return }
+        guard let form, formSaving == nil else { return }
         asOnePress {
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, form.draft)
@@ -335,8 +335,12 @@ extension SpotsModel {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
         let wait = waitLine.start(form.action.wait, or: "Saving")
+        formSaving = "\(form.action.wait ?? "Saving")…"
         Task {
-            defer { waitLine.end(wait) }
+            defer {
+                waitLine.end(wait)
+                formSaving = nil
+            }
             do {
                 switch try await sheets[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
