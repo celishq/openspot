@@ -52,7 +52,7 @@ extension SettingsView {
                 typeList(orders, shown: order.type)
                 Divider()
                 VStack(spacing: SpotTokens.pageTileGap) {
-                    SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, grabs: true, selection: { -1 })
+                    SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, showsHandles: true, selection: { -1 })
                         .id(order.type)
                         .background(Color.clear.spotGlass(in: SpotRoundShape(radius: SpotActionMenuView.radius)))
                     Text("\(line)Drag an action to change its place. In the panel, ⌥⏎ makes an action first.")
