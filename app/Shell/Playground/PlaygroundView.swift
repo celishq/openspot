@@ -27,11 +27,7 @@ struct PlaygroundView: PageView {
             Divider()
             HSplitView {
                 VStack(spacing: 0) {
-                    TextEditor(text: Binding(get: { playground.text }, set: { playground.edit($0) }))
-                        .font(SpotType.code)
-                        .scrollContentBackground(.hidden)
-                        .autocorrectionDisabled()
-                        .padding(SpotTokens.padding)
+                    FrameEditor(text: playground.text) { playground.edit($0) }
                     Divider()
                     faults
                         .padding(SpotTokens.padding)
