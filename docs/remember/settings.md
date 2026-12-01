@@ -25,7 +25,7 @@ case "$1" in
 esac
 ```
 
-Open Team clock. It shows the time in Tokyo, with Asia/Tokyo under it. Press `⌘` Return on its card to open Settings
+Open Team clock. It shows the time in Tokyo, with Asia/Tokyo under it. Press `⌘,` on its card to open Settings
 at Team clock, and pick another city under City.
 
 ## How it works

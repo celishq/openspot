@@ -35,11 +35,24 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"))
     }
 
-    func testAnActionCannotTakeAKeyThatOpenspotKeepsForAnotherAct() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+k'"), "Probe cannot load: spot.toml: [actions.go] takes ⌘K, which Openspot keeps for Actions. Pick another key.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "Probe cannot load: spot.toml: [actions.go] takes ⌘⏎, which Openspot keeps for Paste. Pick another key.")
-        XCTAssertFalse(fault(of: "title = 'T'\n[actions.paste]\ntitle = 'Paste'\nshortcut = 'cmd+return'")?.contains("keeps for") ?? false)
-        XCTAssertFalse(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'")?.contains("keeps for") ?? false)
+    private func appFault(of toml: String) -> String? {
+        do {
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            return nil
+        } catch {
+            return (error as? SpotError)?.reason
+        }
+    }
+
+    func testAnActionOfTheAppCannotTakeAKeyThatOpenspotKeepsForAnotherAct() {
+        XCTAssertEqual(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+k'"), "T gives ⌘K to [actions.go], and Openspot keeps ⌘K for Actions. Pick another key.")
+        XCTAssertEqual(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T gives ⌘⏎ to [actions.go], and Openspot keeps ⌘⏎ for Paste. Pick another key.")
+        XCTAssertNil(appFault(of: "title = 'T'\n[actions.paste]\ntitle = 'Paste'\nshortcut = 'cmd+return'"))
+        XCTAssertNil(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'"))
+    }
+
+    func testASpotThatGivesAnActionAShortcutHearsThatItIsAnUnknownKey() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T has an unknown key in [actions.go]: shortcut")
     }
 
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {

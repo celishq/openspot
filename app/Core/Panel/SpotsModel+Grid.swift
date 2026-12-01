@@ -193,7 +193,7 @@ extension SpotsModel {
 
     var soleHint: String? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return "⏎ \(entry.spot.commands.first?.title ?? command)   ⌘, Settings   ⌘K Actions"
+        return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
     }
 
     private func runSole(_ command: String, of entry: Entry) {

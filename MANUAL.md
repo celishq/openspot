@@ -88,7 +88,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 ## Change Settings
 
 Settings is one window with every setting of Openspot and of its spots. Search for Settings in the panel and press
-Return to open it, or press `⌘`, in the panel. `⌘` Return on a card opens it at that spot.
+Return to open it, or press `⌘`, in the panel. `⌘,` on a card opens it at that spot.
 
 Its sidebar holds seven sections:
 
@@ -168,7 +168,7 @@ While you type more letters, the rows already shown keep their places, and only 
 
 When you open the panel, what Selection, Browser Tab and Clipboard read, such as the files you selected in Finder, shows
 as a small stack of cards on the right of the field. On the Settings page of each, the Search Field switch in Where It
-Shows hides or shows its card, and Access shows whether macOS lets Openspot read what it needs. `⌘` Return on a card
+Shows hides or shows its card, and Access shows whether macOS lets Openspot read what it needs. `⌘,` on a card
 opens that page, and so does Return on a card that Openspot may not read yet. Nothing else
 changes until you press Tab.
 
@@ -198,8 +198,8 @@ changes until you press Tab.
 
   ```toml
   [action-order]
-  file = ["openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
-  link = ["openspot/things.link", "openspot/things.url", "*"]
+  file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
+  link = ["openspot/things.url", "openspot/things.link", "*"]
   ```
 
 Browser Tab reads Safari, Safari Technology Preview, Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge,

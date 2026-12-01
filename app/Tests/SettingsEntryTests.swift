@@ -41,6 +41,16 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
+    func testTheHintNamesNoSettingsKeyWhenASpotIsBoundToCommandComma() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try script("keys", toml: "title = 'Keys'", "printf 'item=a\\ntitle=Apple\\n'")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
+        try "[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
+        try await open(selecting: "draw")
+
+        XCTAssertEqual(model.hint, "⏎ Open")
+    }
+
     func testCommandCommaInASheetOpensSettingsAtTheSpotOfTheSheet() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         try await open(selecting: "draw")

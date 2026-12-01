@@ -10,8 +10,8 @@ struct KeyMeaning: Sendable {
         ("cmd+p", "Peek"), ("cmd+w", "Close"), ("cmd+[", "Back"), ("cmd+]", "Forward"),
     ].compactMap { text, act in ActionKey(text: text).map { KeyMeaning(key: $0, act: act) } }
 
-    static func fault(of key: ActionKey, title: String?) -> String? {
+    static func act(keeping key: ActionKey, from title: String?) -> String? {
         guard let kept = kept.first(where: { $0.key == key }), kept.act != title else { return nil }
-        return "takes \(key.label), which Openspot keeps for \(kept.act). Pick another key."
+        return kept.act
     }
 }
