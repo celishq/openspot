@@ -1248,6 +1248,7 @@
 		D2F8C48037284F93B6DEB772 /* BindingEdgesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD03376B36B8E902F1A2559 /* BindingEdgesTests.swift */; };
 		D31690D85BCC0701D6EE09A1 /* AccessCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51CAC24E8E84661AF4D332F0 /* AccessCall.swift */; };
 		D31F7363E1B4615D3736464D /* CommandGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05B3AFD676664E3670248265 /* CommandGroup.swift */; };
+		D3355EA0EB8735FA80D9E6F4 /* PlaygroundTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E2361B9B8DC021415EFCE9 /* PlaygroundTile.swift */; };
 		D3BA22518EBB43EB9CAFBD42 /* Playground.swift in Sources */ = {isa = PBXBuildFile; fileRef = A050BF2D9A52342E2FE1616B /* Playground.swift */; };
 		D3BA40E3BDB326E87C6146E2 /* PagePicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2A1B781129B26379CE2B08 /* PagePicture.swift */; };
 		D3EED9BD4420D13A5ED6FE6F /* SpotRuns+Clock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5FCF1E7221A404170F7B58F /* SpotRuns+Clock.swift */; };
@@ -2451,6 +2452,7 @@
 		9264BC141AE672A4D60B2D5C /* ManifestSchemaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestSchemaTests.swift; sourceTree = "<group>"; };
 		92723660B306B51B22E61058 /* PictureFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureFileTests.swift; sourceTree = "<group>"; };
 		92A4BCB2AF5BC515EE265370 /* RemindersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersTests.swift; sourceTree = "<group>"; };
+		92E2361B9B8DC021415EFCE9 /* PlaygroundTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundTile.swift; sourceTree = "<group>"; };
 		931425D527B34732405F5B7A /* UseRefusal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseRefusal.swift; sourceTree = "<group>"; };
 		932ED086E56E457F0CDF55F3 /* FieldValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValues.swift; sourceTree = "<group>"; };
 		93663A45528172B75D5DDE16 /* SizeChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizeChoice.swift; sourceTree = "<group>"; };
@@ -3734,6 +3736,7 @@
 			children = (
 				63239114DEBB2444CB51AC63 /* PlaygroundSheet.swift */,
 				B27B5C7E4750DF871ACF8729 /* PlaygroundSidebar.swift */,
+				92E2361B9B8DC021415EFCE9 /* PlaygroundTile.swift */,
 				BB811168EAB071680E02124F /* PlaygroundView.swift */,
 				B7AF922FFA17DD1291C17A05 /* PlaygroundWindow.swift */,
 			);
@@ -6720,6 +6723,7 @@
 				0903555D65752E02A29517F2 /* PlaygroundPicture.swift in Sources */,
 				F74AAF3870326CA07E08DD54 /* PlaygroundSheet.swift in Sources */,
 				151FB5F3F4FBFB1EB4769ACA /* PlaygroundSidebar.swift in Sources */,
+				D3355EA0EB8735FA80D9E6F4 /* PlaygroundTile.swift in Sources */,
 				7111583165A2A29D9D0D28A1 /* PlaygroundView.swift in Sources */,
 				17B0CAC21A567417E28F6462 /* PlaygroundWindow.swift in Sources */,
 				AE2353839B697A74C83D091D /* PowerDaemon.swift in Sources */,

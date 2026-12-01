@@ -3,14 +3,16 @@ import Foundation
 public struct PlaygroundPage: Hashable, Identifiable, Sendable {
     public let place: PlaygroundPlace
     public let detail: String
+    public let keys: String
     public let text: String
     let words: String
 
-    init(_ place: PlaygroundPlace, detail: String = "", text: String) {
+    init(_ place: PlaygroundPlace, detail: String = "", keys: String = "", text: String) {
         self.place = place
         self.detail = detail
+        self.keys = keys
         self.text = text
-        words = "\(place.name) \(detail)".folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        words = "\(place.name) \(detail) \(keys)".folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
     public var title: String {
@@ -28,7 +30,7 @@ public struct PlaygroundPage: Hashable, Identifiable, Sendable {
             let cells = row.split(separator: "|").map { plain($0.trimmingCharacters(in: .whitespaces)) }
             guard cells.count == 3, row.contains("| `") else { return nil }
             let frame = frames.first { plain($0.title) == cells[0] }.map { fence(in: $0.text) } ?? ""
-            return PlaygroundPage(PlaygroundPlace(.block, cells[0]), detail: cells[1] + " " + cells[2], text: frame)
+            return PlaygroundPage(PlaygroundPlace(.block, cells[0]), detail: cells[1], keys: cells[2], text: frame)
         }
     }
 

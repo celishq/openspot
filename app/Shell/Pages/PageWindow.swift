@@ -7,6 +7,7 @@ struct PageWindow<Sidebar: View, Content: View>: View {
     let visit: Int
     let reveal: CGFloat
     var target: String?
+    var width = SpotTokens.settingsFormWidth
     let query: Binding<String>
     let back: (() -> Void)?
     let forward: (() -> Void)?
@@ -27,7 +28,7 @@ struct PageWindow<Sidebar: View, Content: View>: View {
                 }
                 .formStyle(.grouped)
                 .scrollPosition($position)
-                .frame(maxWidth: SpotTokens.settingsFormWidth)
+                .frame(maxWidth: width)
                 .frame(maxWidth: .infinity)
                 .id(shown)
                 .onAppear { show(target, in: proxy) }

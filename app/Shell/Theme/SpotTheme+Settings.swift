@@ -26,6 +26,10 @@ extension SpotTheme {
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
+    static let playgroundBlock = Color.blue
+    static let playgroundExample = Color.orange
+    static let playgroundMine = Color.green
+
     static let storeMine = Color.blue
     static let storeDropFill = 0.25
 

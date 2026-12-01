@@ -58,7 +58,8 @@ final class PlaygroundTests: XCTestCase {
 
         XCTAssertEqual(blocks.map(\.title), ["item", "text"])
         XCTAssertEqual(blocks.map(\.place.place), ["block/item", "block/text"])
-        XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press. See Items.")
+        XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press.")
+        XCTAssertEqual(blocks.first?.keys, "See Items.")
         XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n")
     }
 
