@@ -62,13 +62,10 @@ extension SpotsModel {
     }
 
     public func claimHandle() {
-        guard let index = files.handles else { return }
-        let store = files.account
-        let chains = files.knownChains
+        let account = self.account
         Task.detached(priority: .utility) { [weak self] in
-            guard let record = try? store.record(), record.handle != nil else { return }
             do {
-                try await index.claim(record, chains: chains)
+                try await account.claimAgain()
             } catch {
                 await self?.toast(.failure(Self.reason(error)))
             }
@@ -95,7 +92,11 @@ extension SpotsModel {
         shareSetup = ShareSetup(
             entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
-            signedHandle: { [files] key in await Task.detached(priority: .userInitiated) { key.account.flatMap(files.readHandle(of:)) }.value }
+            signedHandle: { [files] key in
+                guard let id = key.account else { return nil }
+                if let indexed = await files.handles?.handle(of: id) { return indexed }
+                return await Task.detached(priority: .userInitiated) { files.readHandle(of: id) }.value
+            }
         )
         await reload()
         open(ShareSetup.id)
@@ -157,7 +158,7 @@ extension SpotsModel {
     }
 
     private var account: Account {
-        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains)
+        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains, handles: files.handles)
     }
 
     private func accountKey() async throws -> AccountKey? {

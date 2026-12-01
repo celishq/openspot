@@ -106,14 +106,9 @@ struct SettingsAccountSheet: View {
 
     private func create() {
         guard !handle.isEmpty else { return }
-        let handle = handle
-        guard account?.signedIn == true else {
-            step = nil
-            Task { await book.makeAccount(handle: handle) }
-            return
-        }
+        let handle = handle, isIn = account?.signedIn == true
         Task {
-            if let failure = await book.name(account: handle) {
+            if let failure = isIn ? await book.name(account: handle) : await book.makeAccount(handle: handle) {
                 self.failure = failure
             } else {
                 step = nil
@@ -150,6 +145,10 @@ struct SettingsAccountSheet: View {
         }
         .onChange(of: phrase) { failure = nil }
         .onChange(of: handle) { failure = nil }
+        .task(id: phrase) {
+            guard handle.isEmpty, let found = await book.handle(of: phrase), handle.isEmpty else { return }
+            handle = found
+        }
     }
 
     private func signInNow() {

@@ -63,9 +63,13 @@ public actor ShareSetup {
                 problem = AccountHandle.rule
                 break
             }
-            problem = nil
-            try account.keep(key, handle: handle)
-            await resume(nil)
+            do {
+                try await account.keep(key, handle: handle)
+                problem = nil
+                await resume(nil)
+            } catch let error as SpotError {
+                problem = error.reason
+            }
         case "own", "new":
             let isOwn = arguments.first == "own"
             ownKeyPage.withLock { $0 = isOwn }

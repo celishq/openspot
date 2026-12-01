@@ -40,7 +40,7 @@ final class HandleIndexTests: XCTestCase {
             try await HandleIndex(base: "https://handles.test", fetch: Fetch(configuration: FakeWeb.configuration)).claim(record)
             XCTFail("A taken handle is refused.")
         } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "Another account has @kolom. Pick another handle in Settings › Account.")
+            XCTAssertEqual((error as? SpotError)?.reason, "Another account has @kolom. Pick another handle.")
         }
     }
 

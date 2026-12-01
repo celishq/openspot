@@ -146,6 +146,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         if !openedAtLaunch.isEmpty { model.openInStore(openedAtLaunch) }
         model.runs.listen(to: mac)
         await model.resumeGrant()
+        model.claimHandle()
     }
 
     @concurrent

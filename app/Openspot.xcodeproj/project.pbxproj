@@ -1045,6 +1045,7 @@
 		B5D9314DD52323AA2B33C8D4 /* LookPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 387A940BAB6751C382BE6C77 /* LookPictures.swift */; };
 		B601E166271674D8DBFE9FEF /* CalendarEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C5B6013A7D3A8A2D7C7E232 /* CalendarEntryTests.swift */; };
 		B62811856F4F0CEDE66E3425 /* TimelineSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24F3CF783054A0512FDA6C2 /* TimelineSearch.swift */; };
+		B638736E4132C605D513DA4B /* AccountClaimTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE79DE581DFC4908DDF5CB84 /* AccountClaimTests.swift */; };
 		B6582E815802148F1D739482 /* ThemeScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17BC46FD789F75D966FBF24 /* ThemeScan.swift */; };
 		B669D32D223B250B3AFC539A /* ListedTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC933B5DBF73563F3DDB53 /* ListedTheme.swift */; };
 		B6745FC2B9BCEA2156209D7F /* PenExampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424C4697CEBCCA92D20C9FF8 /* PenExampleTests.swift */; };
@@ -2881,6 +2882,7 @@
 		DD8B0BEC3E58E400CAC054E4 /* FakeRunningApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeRunningApp.swift; sourceTree = "<group>"; };
 		DD9D2BCA9B9D255E63A92912 /* ActionMenuFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenuFrame.swift; sourceTree = "<group>"; };
 		DDE02EAD5117ED95F24F992A /* ArrangeHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeHoldTests.swift; sourceTree = "<group>"; };
+		DE79DE581DFC4908DDF5CB84 /* AccountClaimTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountClaimTests.swift; sourceTree = "<group>"; };
 		DE95D0331FEDA075EF518F27 /* SheetAnswerHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetAnswerHeaderTests.swift; sourceTree = "<group>"; };
 		DEA38C251A8C6154D8E4C7E8 /* InlineScript.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = InlineScript.js; sourceTree = "<group>"; };
 		DEA51B4D1510652701D2C7AD /* DoomExampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoomExampleTests.swift; sourceTree = "<group>"; };
@@ -3969,6 +3971,7 @@
 				52BC0C983A56275335244DB2 /* AccessGrantTests.swift */,
 				0682A40C9AC1B068E9BFA1A2 /* AccessListTests.swift */,
 				D105963DD8FBB6CA84AD55E1 /* AccountCallsTests.swift */,
+				DE79DE581DFC4908DDF5CB84 /* AccountClaimTests.swift */,
 				D63CA59E8E4DA82123127215 /* AccountFolderTests.swift */,
 				16D725D0AEF6830053274F42 /* AccountHandleTests.swift */,
 				2E7B57E206D38CD8333B57E9 /* AccountKeyTests.swift */,
@@ -6942,6 +6945,7 @@
 				6FD53C943CD62804B65841BD /* AccessGrantTests.swift in Sources */,
 				6FE374AA85A34E9EAE7D23AC /* AccessListTests.swift in Sources */,
 				B4FD1A627AF3CF9E324EE5F5 /* AccountCallsTests.swift in Sources */,
+				B638736E4132C605D513DA4B /* AccountClaimTests.swift in Sources */,
 				CBF58FE317F27CC6D59C9D83 /* AccountFolderTests.swift in Sources */,
 				5197C3CFC06C03CDA52CFBB5 /* AccountHandleTests.swift in Sources */,
 				176EFEDFD14C131FF1BFBFDC /* AccountKeyTests.swift in Sources */,

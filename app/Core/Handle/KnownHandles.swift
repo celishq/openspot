@@ -10,7 +10,7 @@ public struct KnownHandles: Sendable {
     }
 
     public func refresh(_ account: String, from index: HandleIndex, chains: KnownChains? = nil) async {
-        let (handle, chain) = await index.lookup(account)
+        guard let (handle, chain) = await index.lookup(account) else { return }
         if let chain { _ = try? chains?.newest(chain) }
         guard read(account) != handle else { return }
         let file = file(of: account)

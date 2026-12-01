@@ -3,12 +3,12 @@ import Foundation
 extension SettingsBook {
     private var keyAccount: Account? {
         guard let model else { return nil }
-        return Account(store: model.files.account, allows: { [weak model] reason in await model?.allows(reason) ?? false }, chains: model.files.knownChains)
+        return Account(store: model.files.account, allows: { [weak model] reason in await model?.allows(reason) ?? false }, chains: model.files.knownChains, handles: model.files.handles)
     }
 
-    public func makeAccount(handle: String?) async {
-        await act { try $0.make(handle: handle) }
-        model?.claimHandle()
+    @discardableResult
+    public func makeAccount(handle: String?) async -> String? {
+        await failure { try await $0.make(handle: handle) }
     }
 
     public func signOut() async {
@@ -82,9 +82,13 @@ extension SettingsBook {
     }
 
     public func name(account handle: String) async -> String? {
-        let failure = await failure { try $0.name(handle) }
-        if failure == nil { model?.claimHandle() }
-        return failure
+        await failure { try await $0.name(handle) }
+    }
+
+    public func handle(of phrase: String) async -> String? {
+        let typed = AccountPhrase(phrase)
+        guard let keyAccount, let key = try? typed.key() else { return nil }
+        return await keyAccount.handle(of: typed) ?? readHandle(signedBy: key)
     }
 
     public func readSignedHandle() -> String? {
