@@ -97,7 +97,7 @@ final class PlaygroundTests: XCTestCase {
 
         XCTAssertEqual(playground.text, "frame=\nclass=gap-part glow\n\ntext=b\ntitle=B\n")
         XCTAssertEqual(SheetParts(output: playground.output).parts.map(\.id), ["b"])
-        XCTAssertEqual(playground.faults, ["the root has an unknown class: glow"])
+        XCTAssertEqual(playground.faults, [FrameFault(words: "the root has an unknown class: glow", line: 2)])
     }
 
     func testBackReturnsToThePageLeftWithItsEdit() throws {
@@ -164,5 +164,13 @@ final class PlaygroundTests: XCTestCase {
         XCTAssertEqual(PlaygroundPlace(.mine, "Frame 1").place, "mine/Frame 1")
         XCTAssertNil(PlaygroundPlace(place: "gone"))
         XCTAssertNil(PlaygroundPlace(place: "glow/text"))
+    }
+
+    func testFaultsComeInTheOrderOfTheirLines() throws {
+        let playground = try playground()
+
+        playground.edit("frame=\nclass=gap-part glow\n\ntext=song\ntitle=A\nshade=dark\n")
+
+        XCTAssertEqual(playground.faults.map(\.line), [2, 6])
     }
 }

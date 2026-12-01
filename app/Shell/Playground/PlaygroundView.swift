@@ -27,11 +27,12 @@ struct PlaygroundView: PageView {
             Divider()
             HSplitView {
                 VStack(spacing: 0) {
-                    FrameEditor(text: playground.text) { playground.edit($0) }
+                    FrameEditor(text: playground.text, faults: Set(playground.faults.compactMap(\.line))) { playground.edit($0) }
                     Divider()
                     faults
                         .padding(SpotTokens.padding)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.background)
                 }
                 .frame(minWidth: SpotTokens.playgroundEditorMin, maxWidth: .infinity, maxHeight: .infinity)
                 PlaygroundSheet(output: playground.output, title: playground.page.title)
@@ -40,18 +41,26 @@ struct PlaygroundView: PageView {
         }
     }
 
-    @ViewBuilder
     private var faults: some View {
         VStack(alignment: .leading, spacing: SpotType.lineGap) {
             if playground.faults.isEmpty {
                 Label("No faults", systemImage: "checkmark.circle")
                     .foregroundStyle(.secondary)
+            } else {
+                Text(playground.faults.count == 1 ? "1 fault" : "\(playground.faults.count) faults")
+                    .font(SpotType.settingsGroup)
+                    .foregroundStyle(SpotTheme.warn)
             }
             ForEach(Array(playground.faults.enumerated()), id: \.offset) { _, fault in
-                Label(fault, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(SpotTheme.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.playgroundGutterGap) {
+                    Text(fault.line.map { "Line \($0)" } ?? "Frame")
+                        .font(SpotType.code)
+                        .foregroundStyle(.secondary)
+                    Text(fault.words)
+                        .foregroundStyle(SpotTheme.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
             }
         }
     }

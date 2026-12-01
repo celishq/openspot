@@ -4,6 +4,7 @@ import SwiftUI
 
 struct FrameEditor: NSViewRepresentable {
     let text: String
+    let faults: Set<Int>
     let onEdit: (String) -> Void
 
     func makeCoordinator() -> FrameEditorLink {
@@ -25,6 +26,7 @@ struct FrameEditor: NSViewRepresentable {
         view.textContainerInset = SpotTokens.playgroundEditorInset
         view.delegate = context.coordinator
         let gutter = FrameGutter(scrollView: scroll, orientation: .verticalRuler)
+        gutter.faults = faults
         gutter.clientView = view
         scroll.verticalRulerView = gutter
         scroll.hasVerticalRuler = true
@@ -36,6 +38,10 @@ struct FrameEditor: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.onEdit = onEdit
+        if let gutter = scroll.verticalRulerView as? FrameGutter, gutter.faults != faults {
+            gutter.faults = faults
+            gutter.needsDisplay = true
+        }
         guard let view = scroll.documentView as? NSTextView, view.string != text else { return }
         view.string = text
         FrameEditorLink.colour(view)

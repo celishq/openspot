@@ -12,7 +12,7 @@ public final class Playground {
     public private(set) var found: [PlaygroundPage] = []
     public private(set) var text = ""
     public private(set) var output = Frame.empty
-    public private(set) var faults: [String] = []
+    public private(set) var faults: [FrameFault] = []
     public private(set) var page = PlaygroundPage(PlaygroundPlace(.block, ""), text: "")
     @ObservationIgnored private var pages: [PlaygroundPlace: PlaygroundPage] = [:]
     @ObservationIgnored private var edits: [PlaygroundPlace: String] = [:]
@@ -123,7 +123,7 @@ public final class Playground {
         if let shown = pages[trail.now.value], shown != page { page = shown }
         let next = edits[trail.now.value] ?? page.text
         let check = FrameCheck(text: next)
-        let nextFaults = next.isEmpty ? [] : check.sheetFaults
+        let nextFaults = next.isEmpty ? [] : FrameFault.faults(check.sheetFaults, in: next).sorted { ($0.line ?? .max) < ($1.line ?? .max) }
         if next != text { text = next }
         if check.output != output { output = check.output }
         if nextFaults != faults { faults = nextFaults }
