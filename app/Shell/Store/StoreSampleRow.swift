@@ -49,12 +49,12 @@ struct StoreSampleRow: View {
     }
 
     private func group(_ forms: SampleForms) -> some View {
-        HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-            if forms.hasSheet, let model {
-                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
-            }
+        WrapRow(spacing: SpotTokens.pageTileGap) {
             if !forms.rows.isEmpty {
                 cards(forms)
+            }
+            if forms.hasSheet, let model {
+                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
             }
         }
     }
