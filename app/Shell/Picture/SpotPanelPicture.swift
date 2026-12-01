@@ -27,14 +27,14 @@ enum SpotPanelPicture {
                 await model.waitForShows()
             }
             model.selected = -1
-            if scene.isHeld, let first = model.placements.first {
+            if scene.arranging == .quick, let first = model.placements.first {
                 model.hold([.command])
                 model.point(at: .grid(CGPoint(x: first.rect.midX, y: first.rect.midY)))
             }
             let shapes = [(SpotFieldView.rect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
                 ($0.rect.offsetBy(dx: SpotTokens.halo, dy: SpotTokens.gridTop), SurfaceEdge(card: $0.size).radius)
             }
-            let grid = scene.isHeld ? SpotTokens.gridTop + model.grid.height : SpotTokens.gridTop
+            let grid = scene.arranging == .quick ? SpotTokens.gridTop + model.grid.height : SpotTokens.gridTop
             let bottom = max(shapes.map(\.0.maxY).max() ?? SpotTokens.gridTop, grid) + SpotTokens.hintBlock + SpotTokens.halo
             let size = CGSize(width: SpotTokens.panelWidth, height: min(bottom, SpotTokens.panelHeight))
             let seed = URL(fileURLWithPath: path).lastPathComponent
