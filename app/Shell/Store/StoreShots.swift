@@ -22,6 +22,9 @@ struct StoreShots: View {
                     ForEach(page.samples.all) { sample in
                         StorePreviewUnit(label: sample.title) { picture(of: sample, as: shown) }
                     }
+                    if page.samples.all.isEmpty {
+                        StoreCardPreview(spot: page.spot, face: .empty, size: page.samples.size, scale: 1)
+                    }
                 }
                 .padding(.horizontal, SpotTokens.pageTileBleed)
             }

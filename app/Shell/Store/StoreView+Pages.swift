@@ -97,17 +97,10 @@ extension StoreView {
             button(page)
         }
         Section {} header: {
-            Group {
-                if page.samples.all.isEmpty {
-                    StoreSizes(spot: page.spot, face: page.samples.face, sizes: [page.samples.size], width: SpotTokens.storeRowWidth)
-                        .offset(x: -SpotTokens.pageTileBleed)
-                } else {
-                    StoreShots(model: model, page: page, shot: $shot)
-                }
-            }
-            .padding(.bottom, SpotTokens.settingsHeadingGap)
-            .foregroundStyle(.primary)
-            .textCase(nil)
+            StoreShots(model: model, page: page, shot: $shot)
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
+                .foregroundStyle(.primary)
+                .textCase(nil)
         }
         if !page.runs.isEmpty {
             Section {} header: {
