@@ -80,6 +80,18 @@ final class AccountClaimTests: XCTestCase {
         XCTAssertEqual(claims, 0)
     }
 
+    func testASignInTakesTheNewestKeyThatTheIndexKnows() async throws {
+        let words = try XCTUnwrap(AccountPhrase(phrase).key().words)
+        let chain = try AccountChain.derive(from: words, through: 1)
+        answer("/ids/\(try id)", 200, "{\"handle\":\"kolom\",\"account\":[\(chain.events.map(\.line).joined(separator: ","))]}")
+
+        let key = try await account.signIn(AccountPhrase(phrase), handle: "kolom")
+
+        XCTAssertEqual(key.index, 1)
+        XCTAssertEqual(try store.record()?.key.index, 1)
+        XCTAssertEqual(claims, 0)
+    }
+
     func testASignInWithAnotherHandleClaimsItAndSaysWhenItIsTaken() async throws {
         answer("/ids/\(try id)", 404)
         answer("/handles", 409)

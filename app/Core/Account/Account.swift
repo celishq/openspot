@@ -82,10 +82,14 @@ struct Account: Sendable {
         if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
         let first = try phrase.key()
         let id = first.account
-        let newest = known.filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
+        let indexed = if let id, let handles { await handles.lookup(id) } else { nil as (handle: String?, chain: AccountChain?)? }
+        let chain = indexed?.chain
+        let newest = (known + (chain.map { [$0] } ?? [])).filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
         let key = try first.words.map { try AccountKey(words: $0, index: newest) } ?? first
         try await unlock(to: act, or: "Openspot didn't sign in")
-        try store.keep(try await claimed(AccountRecord(key: key, isBackedUp: true, handle: handle), unlessIndexed: true))
+        if let chain { _ = try? chains?.newest(chain) }
+        let record = AccountRecord(key: key, isBackedUp: true, handle: handle)
+        try store.keep(handle != nil && handle == indexed?.handle ? record : try await claimed(record))
         return key
     }
 
