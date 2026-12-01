@@ -3,7 +3,6 @@ import Foundation
 public enum SearchPrompt {
     public static let verb = "Search"
     public static let grid = "spots"
-    public static let actions = "actions"
 
     public static func word(placeholder: String) -> String {
         let lead = verb + " "
