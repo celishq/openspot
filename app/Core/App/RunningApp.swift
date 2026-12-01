@@ -30,6 +30,7 @@ public protocol RunningApp: Sendable {
     func playground(_ file: URL?) async
     func changeSetting(_ key: String, of spot: String) async -> Bool
     func allows(_ reason: String) async -> Bool
+    func pickFolder(_ pick: @escaping @MainActor @Sendable () async -> URL?) async -> URL?
     func slowMotion(_ isOn: Bool?) async -> Bool?
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool
     func grant() async -> AccessGrant?
@@ -104,4 +105,8 @@ extension RunningApp {
     }
 
     public func openSettings(at place: SettingsPlace?) async {}
+
+    public func pickFolder(_ pick: @escaping @MainActor @Sendable () async -> URL?) async -> URL? {
+        await pick()
+    }
 }

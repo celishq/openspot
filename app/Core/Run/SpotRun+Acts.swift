@@ -121,16 +121,20 @@ extension SpotRun {
         press(picking(item), closes: closes)
     }
 
-    public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
-        press(picking(item), closes: closes, then: answered)
+    public func pick(_ item: SpotItem, closes: Bool = false, search: String = "", then answered: @escaping @MainActor (CallAnswer) -> Void) {
+        press(picking(item, search: search), closes: closes, then: answered)
     }
 
     public func answer(toPick item: SpotItem, closes: Bool = false) async -> CallAnswer {
         await answer(toPress: picking(item), closes: closes)
     }
 
-    private func picking(_ item: SpotItem) -> Message {
-        guard item.isToggle else { return ScriptEntry.press.message([item.run], then: item.carried) }
+    private func picking(_ item: SpotItem, search: String = "") -> Message {
+        guard item.isToggle else {
+            var message = ScriptEntry.press.message([item.run], then: item.carried)
+            if !search.isEmpty { message.inputs.append(TextBlock.Field(key: Self.searchInput, value: search)) }
+            return message
+        }
         var message = Self.setting(item.run, to: item.isOn ? "false" : "true")
         message.inputs += item.carried
         return message
@@ -272,6 +276,7 @@ extension SpotRun {
 
     private static let valueInput = "value"
     static let itemInput = "item"
+    static let searchInput = "search"
 
     private static func key(part id: String) -> String {
         "part:\(id)"

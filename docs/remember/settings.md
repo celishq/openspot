@@ -38,8 +38,8 @@ setting.zone=Asia/Tokyo
 
 Until someone picks a value, the line holds the `default`. A setting with no value and no default sends no line.
 
-People find your settings on your spot's page in Settings, below its keys. Each row shows the setting's `title` and
-its value, or Not set.
+People find your settings on your spot's page in Settings, above its keys. Each row shows the setting's `icon`, its
+`title` and its value, its `default` until people pick one, or Not set.
 
 Openspot asks for a `choice` itself, with a menu of its `options`, and for a `secret` in its own form. A `bool` is a
 switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another; your spot gets one line for each. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.

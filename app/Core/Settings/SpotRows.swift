@@ -32,12 +32,12 @@ public struct SpotRows: Equatable, Sendable {
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, Self.valueIcon)
                 : SettingRow(
                     spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty ? nil : $0 }, kind: Self.kind(of: field),
-                    section: nil, icon: Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
+                    section: nil, icon: field.icon ?? Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
         let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
-        return keyRows + fieldRows + keptRows + placeRows
+        return fieldRows + keptRows + keyRows + placeRows
     }
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
