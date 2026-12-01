@@ -162,8 +162,8 @@ extension StoreView {
                                 ForEach(page.uses) { UseChip(use: $0) }
                             }
                         } else {
-                            KeyFill.text(line.words.joined(separator: "\n"))
-                                .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+                            MarkFill.text(line.words.joined(separator: "\n"))
+                                .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .textSelection(.enabled)
                         }

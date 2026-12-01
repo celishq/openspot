@@ -31,11 +31,11 @@ struct ReadmeText: View {
         shown = styled.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self].reduce(Text(verbatim: "")) { shown, part in
             let piece = Text(AttributedString(styled[part.1]))
             guard part.0?.contains(.code) == true else { return Text("\(shown)\(piece)") }
-            return Text("\(shown)\(space)\(piece.customAttribute(CodeFill.Code()))\(space)")
+            return Text("\(shown)\(space)\(piece.customAttribute(MarkFill.Mark()))\(space)")
         }
     }
 
     var body: some View {
-        shown.textRenderer(CodeFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+        shown.textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color, shape: .rounded))
     }
 }
