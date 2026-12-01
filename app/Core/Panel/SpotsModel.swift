@@ -286,11 +286,11 @@ public final class SpotsModel {
     @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
-            let rect = form.map { $0.draft.pickedField.map { [draft = $0.draft] field in SpotTokens.choiceRect(options: field.options.count) } ?? SpotTokens.formRect($0.draft.form) }
+            let rect = form.map { $0.draft.pickedField.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect($0.draft.form) }
             if rect != formRect { formRect = rect }
             let hasChoices = form?.draft.choices != nil
             if hasChoices != formHasChoices { formHasChoices = hasChoices }
-            let pickWord = form?.draft.pickedField?.label
+            let pickWord = form?.draft.isWhole == true ? nil : form?.draft.pickedField?.label
             if pickWord != formPickWord { formPickWord = pickWord }
             let isMultiple = form?.draft.isMultiple == true
             if isMultiple != formIsMultiple { formIsMultiple = isMultiple }

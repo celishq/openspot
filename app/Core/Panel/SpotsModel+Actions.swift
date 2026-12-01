@@ -238,20 +238,10 @@ extension SpotsModel {
 
     public func chooseFormOption(_ item: SpotItem) {
         asOnePress {
-            if form?.draft.picking != nil {
-                takeFormPick(item.run)
-            } else {
-                form?.draft.choose(item.run)
-                submitForm()
-            }
+            guard var draft = form?.draft else { return }
+            if draft.tap(item.run) { form?.draft = draft; return submitForm() }
+            if draft != form?.draft { form?.draft = draft }
         }
-    }
-
-    func takeFormPick(_ id: String? = nil) {
-        guard var draft = form?.draft, let field = draft.pickedField else { return }
-        if let id { draft.choose(id) }
-        _ = draft.takePick()
-        if draft != form?.draft { form?.draft = draft }
     }
 
     public func setFormValue(_ text: String, for name: String) {
@@ -261,9 +251,9 @@ extension SpotsModel {
     }
 
     public func focusFormField(_ name: String?) {
-        guard let draft = form?.draft, draft.focusing(name) != draft.focus else { return }
+        guard let draft = form?.draft, draft.focus.valid(name.map(FormStop.field)) != draft.focus.at else { return }
         asOnePress {
-            form?.draft.focus(on: name)
+            form?.draft.focus(on: name.map(FormStop.field))
         }
     }
 

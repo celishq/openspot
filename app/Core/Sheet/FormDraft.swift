@@ -1,19 +1,17 @@
 import Foundation
 
 public struct FormDraft: Equatable, Sendable {
-    public static let save = "\u{1}save"
-
     public let form: ItemForm
     public private(set) var values: [String: String]
     public private(set) var choices: ItemList?
-    public private(set) var focus: String?
+    public private(set) var focus: FormFocus
     public private(set) var picking: String?
     public private(set) var picked: [String: Set<String>] = [:]
     public private(set) var menuTitles: [String: String] = [:]
 
     public init(form: ItemForm, prefill: String = "") {
         self.form = form
-        focus = form.fields.first { $0.takesFocus }?.name
+        focus = FormFocus(form: form)
         var values: [String: String] = [:]
         for field in form.fields { values[field.name] = field.value ?? "" }
         if form.soleChoice == nil {
@@ -26,141 +24,102 @@ public struct FormDraft: Equatable, Sendable {
         self.values = values
         for field in form.fields where field.type == .choice { retitle(field) }
         if let choice = form.soleChoice {
-            choices = ItemList(items: choice.options.map { option in
-                SpotItem(
-                    title: option.title, run: option.id, picture: option.icon,
-                    isOn: choice.picks?.contains(option.id) ?? (option.id == choice.value)
-                )
-            })
-            choices?.select(run: values[choice.name] ?? "")
+            if let picks = choice.picks { picked[choice.name] = Set(picks) }
+            open(choice, at: values[choice.name] ?? "")
         }
     }
 
     public init(form: ItemForm, after draft: FormDraft) {
         self.init(form: form)
-        if let kept = focusing(draft.focus), kept != Self.save { focus = kept }
+        if let kept = focus.valid(draft.focus.at), kept != .save { focus.move(to: kept) }
         search(draft.choices?.query ?? "")
         if let run = draft.choices?.selectedItem?.run, choices?.shown.contains(where: { $0.run == run }) == true { choose(run) }
     }
 
-    public mutating func search(_ text: String) {
-        guard choices?.search(text) == true else { return }
-        takeChoice()
+    public var isWhole: Bool {
+        form.soleChoice != nil
     }
 
     public var isMultiple: Bool {
         form.soleChoice?.picks != nil
     }
 
-    public func selectingAll() -> FormDraft? {
-        guard let choice = form.soleChoice, let picks = choice.picks else { return nil }
-        let rest = choice.options.map(\.id).filter { !picks.contains($0) }
-        guard !rest.isEmpty else { return nil }
-        var draft = self
-        draft.values[choice.name] = rest.joined(separator: "\n")
-        return draft
-    }
-
-    public mutating func move(by step: Int) {
-        choices?.move(by: step)
-        takeChoice()
-    }
-
-    public mutating func choose(_ id: String) {
-        choices?.select(run: id)
-        takeChoice()
-    }
-
-    private mutating func takeChoice() {
-        guard let choice = form.soleChoice, let id = choices?.selectedItem?.run else { return }
-        values[choice.name] = id
-    }
-
-    public func picks(of field: ItemForm.Field) -> [String] {
-        (values[field.name] ?? "").split(separator: "\n").map(String.init)
-    }
-
-    public func picking(_ id: String, _ isOn: Bool, in field: ItemForm.Field) -> String {
-        let now = picked[field.name] ?? []
-        return field.options.map(\.id).filter { $0 == id ? isOn : now.contains($0) }.joined(separator: "\n")
-    }
-
-    public mutating func set(_ text: String, for name: String) {
-        values[name] = text
-        if let field = form.fields.first(where: { $0.name == name && $0.type == .choice }) { retitle(field) }
-    }
-
-    private mutating func retitle(_ field: ItemForm.Field) {
-        if field.picks != nil {
-            let picks = Set(picks(of: field))
-            picked[field.name] = picks
-            let titles = field.options.filter { picks.contains($0.id) }.map(\.title)
-            menuTitles[field.name] = titles.isEmpty ? (field.placeholder ?? "None") : titles.joined(separator: ", ")
-        } else {
-            menuTitles[field.name] = field.options.first { $0.id == values[field.name] }?.title ?? field.placeholder ?? field.label
-        }
-    }
-
     public var pickedField: ItemForm.Field? {
         form.fields.first { $0.name == picking }
     }
 
-    public mutating func pick() -> Bool {
-        guard let field = focusedField, field.type == .choice, let first = field.options.first else { return false }
-        picking = field.name
-        choices = list(of: field)
-        choices?.select(run: field.picks == nil ? values[field.name] ?? "" : first.id)
+    public var focusedField: ItemForm.Field? {
+        form.fields.first { .field($0.name) == focus.at }
+    }
+
+    public var returnAct: FormAct? {
+        if let field = pickedField {
+            if isWhole { return isMultiple ? .select : .save }
+            return field.picks == nil ? .choose : .tick
+        }
+        switch focusedField?.type {
+        case .choice: return focusedField?.options.isEmpty == false ? .choose : .save
+        case .switch: return .turn
+        case .text, .secret: return focus.stops.count > 2 ? .next : .save
+        case .multiline: return nil
+        default: return .save
+        }
+    }
+
+    public var escapeWords: String {
+        if isMultiple || pickedField?.picks != nil { return "Done" }
+        return picking != nil && !isWhole ? "Back" : "Cancel"
+    }
+
+    public mutating func press(_ act: FormAct) -> Bool {
+        switch act {
+        case .choose where picking != nil, .tick: takePick()
+        case .choose: pick()
+        case .turn: _ = turn(by: 1)
+        case .next: focus.move(to: focus.moved(by: 1))
+        case .select, .save: return true
+        }
+        return false
+    }
+
+    public mutating func tap(_ id: String) -> Bool {
+        choose(id)
+        if isWhole { return true }
+        takePick()
+        return false
+    }
+
+    public mutating func escape() -> Bool {
+        if choices?.query.isEmpty == false {
+            search("")
+        } else if picking != nil, !isWhole {
+            picking = nil
+            choices = nil
+        } else {
+            return true
+        }
+        return false
+    }
+
+    public mutating func step(by step: Int) -> Bool {
+        if choices != nil {
+            choices?.move(by: step)
+            takeChoice()
+            return true
+        }
+        guard focusedField?.type != .multiline else { return false }
+        focus.move(to: focus.moved(by: step))
         return true
     }
 
-    public mutating func endPicking() {
-        picking = nil
-        choices = nil
-    }
-
-    public mutating func takePick() -> SpotPart.Option? {
-        guard let field = pickedField, let id = choices?.selectedItem?.run, let option = field.options.first(where: { $0.id == id }) else { return nil }
-        guard field.picks != nil else {
-            set(id, for: field.name)
-            endPicking()
-            return option
-        }
-        set(picking(id, picked[field.name]?.contains(id) != true, in: field), for: field.name)
-        let query = choices?.query ?? ""
-        choices = list(of: field)
-        choices?.search(query)
-        choices?.select(run: id)
-        return option
-    }
-
-    private func list(of field: ItemForm.Field) -> ItemList {
-        let picks = picked[field.name]
-        return ItemList(items: field.options.map { option in
-            SpotItem(title: option.title, run: option.id, picture: option.icon, isOn: picks?.contains(option.id) ?? (option.id == values[field.name]))
-        })
-    }
-
-    public var focusedField: ItemForm.Field? {
-        form.fields.first { $0.name == focus }
-    }
-
-    public var stops: [String] {
-        form.fields.filter(\.isStop).map(\.name) + [Self.save]
-    }
-
-    public func focusing(_ name: String?) -> String? {
-        guard let name, stops.contains(name) else { return nil }
-        return name
-    }
-
-    public func focus(movedBy step: Int) -> String? {
-        let names = stops
-        guard let now = names.firstIndex(where: { $0 == focus }) else { return step > 0 ? names.first : names.last }
-        return names[min(max(now + step, 0), names.count - 1)]
+    public mutating func jump(by step: Int) -> Bool {
+        guard choices == nil else { return false }
+        focus.move(to: focus.moved(by: step * focus.stops.count))
+        return true
     }
 
     public mutating func turn(by step: Int) -> Bool {
-        guard let field = focusedField else { return false }
+        guard choices == nil, let field = focusedField else { return false }
         switch field.type {
         case .choice where field.picks == nil:
             let ids = field.options.map(\.id)
@@ -177,8 +136,41 @@ public struct FormDraft: Equatable, Sendable {
         }
     }
 
-    public mutating func focus(on name: String?) {
-        focus = focusing(name)
+    public mutating func focus(on stop: FormStop?) {
+        focus.move(to: stop)
+    }
+
+    public mutating func search(_ text: String) {
+        guard choices?.search(text) == true else { return }
+        takeChoice()
+    }
+
+    public func selectingAll() -> FormDraft? {
+        guard let choice = form.soleChoice, let picks = choice.picks else { return nil }
+        let rest = choice.options.map(\.id).filter { !picks.contains($0) }
+        guard !rest.isEmpty else { return nil }
+        var draft = self
+        draft.values[choice.name] = rest.joined(separator: "\n")
+        return draft
+    }
+
+    public mutating func choose(_ id: String) {
+        choices?.select(run: id)
+        takeChoice()
+    }
+
+    public func picks(of field: ItemForm.Field) -> [String] {
+        (values[field.name] ?? "").split(separator: "\n").map(String.init)
+    }
+
+    public func picking(_ id: String, _ isOn: Bool, in field: ItemForm.Field) -> String {
+        let now = picked[field.name] ?? []
+        return field.options.map(\.id).filter { $0 == id ? isOn : now.contains($0) }.joined(separator: "\n")
+    }
+
+    public mutating func set(_ text: String, for name: String) {
+        values[name] = text
+        if let field = form.fields.first(where: { $0.name == name && $0.type == .choice }) { retitle(field) }
     }
 
     public var missing: ItemForm.Field? {
@@ -189,5 +181,54 @@ public struct FormDraft: Equatable, Sendable {
 
     public var inputs: [TextBlock.Field] {
         values.sorted { $0.key < $1.key }.map { .init(key: $0.key, value: $0.value) }
+    }
+
+    private mutating func takeChoice() {
+        guard isWhole, let field = pickedField, let id = choices?.selectedItem?.run else { return }
+        values[field.name] = id
+    }
+
+    private mutating func pick() {
+        guard let field = focusedField, field.type == .choice, let first = field.options.first else { return }
+        open(field, at: field.picks == nil ? values[field.name] ?? "" : first.id)
+    }
+
+    private mutating func open(_ field: ItemForm.Field, at id: String) {
+        picking = field.name
+        choices = list(of: field)
+        choices?.select(run: id)
+    }
+
+    private mutating func takePick() {
+        guard let field = pickedField, let id = choices?.selectedItem?.run else { return }
+        guard field.picks != nil else {
+            set(id, for: field.name)
+            picking = nil
+            choices = nil
+            return
+        }
+        set(picking(id, picked[field.name]?.contains(id) != true, in: field), for: field.name)
+        let query = choices?.query ?? ""
+        open(field, at: id)
+        choices?.search(query)
+        choices?.select(run: id)
+    }
+
+    private mutating func retitle(_ field: ItemForm.Field) {
+        if field.picks != nil {
+            let picks = Set(picks(of: field))
+            picked[field.name] = picks
+            let titles = field.options.filter { picks.contains($0.id) }.map(\.title)
+            menuTitles[field.name] = titles.isEmpty ? (field.placeholder ?? "None") : titles.joined(separator: ", ")
+        } else {
+            menuTitles[field.name] = field.options.first { $0.id == values[field.name] }?.title ?? field.placeholder ?? field.label
+        }
+    }
+
+    private func list(of field: ItemForm.Field) -> ItemList {
+        let picks = picked[field.name]
+        return ItemList(items: field.options.map { option in
+            SpotItem(title: option.title, run: option.id, picture: option.icon, isOn: picks?.contains(option.id) ?? (option.id == values[field.name]))
+        })
     }
 }

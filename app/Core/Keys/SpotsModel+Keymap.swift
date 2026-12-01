@@ -156,93 +156,42 @@ extension SpotsModel {
 
     var formRows: [KeyRow] {
         guard let form else { return [] }
-        let isList = form.draft.choices != nil
-        let isMultiple = form.draft.isMultiple
-        let writesLines = !isList && form.draft.focusedField?.type == .multiline
-        let returnWords = writesLines ? nil : returnWords(of: form.draft)
-        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
+        let draft = form.draft
+        let act = draft.returnAct
+        let change = { [self] (work: @escaping (inout FormDraft) -> Bool) -> @MainActor (ActionKey) -> Bool? in
             { [self] _ in
-                if isList {
-                    self.form?.draft.move(by: step)
-                    return true
-                }
-                guard let draft = self.form?.draft, draft.focusedField?.type != .multiline else { return nil }
-                let next = draft.focus(movedBy: step)
-                if next != draft.focus { self.form?.draft.focus(on: next) }
-                return true
-            }
-        }
-        let jump = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] key in isList ? nil : move(step * form.draft.stops.count)(key) }
-        }
-        let turn = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] _ in
-                guard !isList, var draft = self.form?.draft, draft.turn(by: step) else { return nil }
-                if draft != self.form?.draft { self.form?.draft = draft }
+                guard var next = self.form?.draft, work(&next) else { return nil }
+                if next != self.form?.draft { self.form?.draft = next }
                 return true
             }
         }
         return [
-            KeyRow("return", words: returnWords) { [self] _ in
-                guard !writesLines else { return nil }
-                pressReturn()
+            KeyRow("return", words: act?.words) { [self] _ in
+                guard let act, var next = self.form?.draft else { return nil }
+                if next.press(act) { submitForm() } else if next != self.form?.draft { self.form?.draft = next }
                 return true
             },
-            KeyRow("return", command: true, words: returnWords == "Save" || isList ? nil : "Save") { [self] _ in
+            KeyRow("return", command: true, words: act == .save || draft.choices != nil ? nil : FormAct.save.words) { [self] _ in
                 submitForm()
                 return true
             },
-            KeyRow("a", command: true, shift: true, words: isMultiple ? "Select all" : nil) { [self] _ in
-                guard isMultiple else { return nil }
+            KeyRow("a", command: true, shift: true, words: draft.isMultiple ? "Select all" : nil) { [self] _ in
+                guard draft.isMultiple else { return nil }
                 if let all = form.draft.selectingAll() { send(form, all) }
                 return true
             },
-            KeyRow("up", act: move(-1)),
-            KeyRow("down", act: move(1)),
-            KeyRow("up", command: true, act: jump(-1)),
-            KeyRow("down", command: true, act: jump(1)),
-            KeyRow("left", act: turn(-1)),
-            KeyRow("right", act: turn(1)),
-            KeyRow("escape", words: isMultiple || form.draft.pickedField?.picks != nil ? "Done" : form.draft.picking != nil ? "Back" : "Cancel") { [self] _ in
-                if form.draft.choices?.query.isEmpty == false {
-                    self.form?.draft.search("")
-                } else if form.draft.picking != nil {
-                    self.form?.draft.endPicking()
-                } else {
-                    cancelForm()
-                }
+            KeyRow("up", act: change { $0.step(by: -1) }),
+            KeyRow("down", act: change { $0.step(by: 1) }),
+            KeyRow("up", command: true, act: change { $0.jump(by: -1) }),
+            KeyRow("down", command: true, act: change { $0.jump(by: 1) }),
+            KeyRow("left", act: change { $0.turn(by: -1) }),
+            KeyRow("right", act: change { $0.turn(by: 1) }),
+            KeyRow("escape", words: draft.escapeWords) { [self] _ in
+                guard var next = self.form?.draft else { return nil }
+                if next.escape() { cancelForm() } else if next != self.form?.draft { self.form?.draft = next }
                 return true
             },
         ]
-    }
-
-    private func returnWords(of draft: FormDraft) -> String {
-        if let field = draft.pickedField { return field.picks == nil ? "Choose" : "Tick" }
-        if draft.choices != nil { return draft.isMultiple ? "Select" : "Save" }
-        switch draft.focusedField?.type {
-        case .choice: return draft.focusedField?.options.isEmpty == false ? "Choose" : "Save"
-        case .switch: return "Switch"
-        case .text, .secret: return draft.stops.count > 2 ? "Next" : "Save"
-        default: return "Save"
-        }
-    }
-
-    private func pressReturn() {
-        guard var draft = form?.draft else { return }
-        if draft.picking != nil { return takeFormPick() }
-        if draft.choices != nil { return submitForm() }
-        switch draft.focusedField?.type {
-        case .choice:
-            guard draft.pick() else { return submitForm() }
-        case .switch:
-            _ = draft.turn(by: 1)
-        case .text?, .secret?:
-            guard draft.stops.count > 2 else { return submitForm() }
-            draft.focus(on: draft.focus(movedBy: 1))
-        default:
-            return submitForm()
-        }
-        if draft != form?.draft { form?.draft = draft }
     }
 
     var escapeWords: String {

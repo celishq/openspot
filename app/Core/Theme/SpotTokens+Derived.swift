@@ -102,7 +102,6 @@ extension SpotTokens {
     }
 
     public static func formRect(_ form: ItemForm) -> CGRect {
-        if let choice = form.soleChoice { return choiceRect(options: choice.options.count) }
         let height = sheetFieldDrop + formFieldsHeight(form) + formFieldGap + listRow + padding
         return CGRect(x: halo, y: halo, width: gridWidth, height: height)
     }

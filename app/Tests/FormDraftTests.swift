@@ -25,10 +25,10 @@ final class FormDraftTests: XCTestCase {
 
     func testAFormThatComesBackAfterSaveFocusesItsFirstTextField() {
         var sent = FormDraft(form: form)
-        sent.focus(on: FormDraft.save)
-        XCTAssertEqual(sent.focus, FormDraft.save)
+        sent.focus(on: .save)
+        XCTAssertEqual(sent.focus.at, .save)
 
-        XCTAssertEqual(FormDraft(form: form, after: sent).focus, "title")
+        XCTAssertEqual(FormDraft(form: form, after: sent).focus.at, .field("title"))
     }
 
     func testAChoiceKeepsTheTitleOfItsOptionWhenItChanges() throws {
@@ -89,16 +89,17 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.choices?.shown.map(\.title), ["A", "B", "C"])
         XCTAssertEqual(draft.choices?.selectedItem?.run, "b")
         XCTAssertEqual(draft.choices?.shown.map(\.isOn), [false, true, false])
-        draft.move(by: 1)
+        _ = draft.step(by: 1)
         XCTAssertEqual(draft.values["editor"], "c")
-        draft.move(by: 3)
+        _ = draft.step(by: 3)
         XCTAssertEqual(draft.values["editor"], "c")
         draft.choose("a")
         XCTAssertEqual(draft.values["editor"], "a")
         XCTAssertEqual(draft.choices?.selectedItem?.run, "a")
         XCTAssertEqual(draft.choices?.shown.map(\.isOn), [false, true, false])
         let longer = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Editor\n\nchoice=editor\ntitle=Editor\n\noption=a\n\noption=b\n\noption=c\n\noption=d\n")))
-        XCTAssertLessThan(SpotTokens.formRect(form).height, SpotTokens.formRect(longer).height)
+        let rows = [draft, FormDraft(form: longer)].map { SpotTokens.choiceRect(options: $0.pickedField?.options.count ?? 0).height }
+        XCTAssertLessThan(rows[0], rows[1])
     }
 
     func testAChoiceOfSeveralMarksEachPickAndSendsTheOptionThatAPressTurnsOrEachOneThatSelectAllTurnsOn() throws {
@@ -131,7 +132,7 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.choices?.shown.map(\.isOn), [true, false, true])
         XCTAssertEqual(draft.choices?.shown.map(\.symbol), ["calendar", nil, "list.bullet"])
         XCTAssertEqual(draft.choices?.selectedItem?.run, "a")
-        draft.move(by: 1)
+        _ = draft.step(by: 1)
         XCTAssertEqual(draft.values["shown"], "b")
         XCTAssertEqual(draft.selectingAll()?.values["shown"], "b")
         XCTAssertEqual(draft.values["shown"], "b")
@@ -174,5 +175,44 @@ final class FormDraftTests: XCTestCase {
 
         draft.set("Name", for: "title")
         XCTAssertNil(draft.missing)
+    }
+
+    func testAFormOfOnlyAChoiceIsThePickOfThatChoiceAndReturnSendsIt() throws {
+        let one = ItemForm(title: "Kind", fields: [.init(name: "kind", label: "Kind", type: .choice, value: "a", options: [.init(id: "a", title: "A"), .init(id: "b", title: "B")])])
+        var draft = FormDraft(form: one)
+
+        XCTAssertEqual(draft.picking, "kind")
+        XCTAssertEqual(draft.returnAct, .save)
+        XCTAssertEqual(draft.escapeWords, "Cancel")
+        XCTAssertTrue(draft.tap("b"))
+        XCTAssertEqual(draft.values["kind"], "b")
+        XCTAssertTrue(draft.escape())
+    }
+
+    func testReturnNamesTheActOfTheFocusedPartAndDoesIt() throws {
+        let form = ItemForm(title: "New", fields: [
+            .init(name: "name", label: "Name"),
+            .init(name: "kind", label: "Kind", type: .choice, value: "a", options: [.init(id: "a", title: "A"), .init(id: "b", title: "B")]),
+            .init(name: "gift", label: "Gift", type: .switch, value: "false"),
+            .init(name: "note", label: "Note", type: .multiline)
+        ])
+        var draft = FormDraft(form: form)
+
+        XCTAssertEqual(draft.returnAct, .next)
+        XCTAssertFalse(draft.press(.next))
+        XCTAssertEqual(draft.returnAct, .choose)
+        XCTAssertFalse(draft.press(.choose))
+        XCTAssertEqual([draft.returnAct, draft.escapeWords] as [AnyHashable?], [FormAct.choose, "Back"])
+        XCTAssertTrue(draft.step(by: 1))
+        XCTAssertFalse(draft.press(.choose))
+        XCTAssertEqual([draft.values["kind"], draft.picking], ["b", nil])
+        draft.focus(on: .field("gift"))
+        XCTAssertEqual(draft.returnAct, .turn)
+        XCTAssertFalse(draft.press(.turn))
+        XCTAssertEqual(draft.values["gift"], "true")
+        draft.focus(on: .field("note"))
+        XCTAssertNil(draft.returnAct)
+        draft.focus(on: .save)
+        XCTAssertTrue(draft.press(try XCTUnwrap(draft.returnAct)))
     }
 }

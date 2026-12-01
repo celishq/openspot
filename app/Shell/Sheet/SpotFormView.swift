@@ -7,10 +7,11 @@ struct SpotFormView: View {
     let onValue: (String, String) -> Void
     var onChoose: (SpotItem) -> Void = { _ in }
     var selection: (() -> Int)?
-    var focused: String?
+    var focused: FormStop?
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
     @FocusState private var focus: String?
+    @State private var carets: [String: TextSelection] = [:]
 
     private var shape: SpotRoundShape {
         SpotRoundShape(surface.inner())
@@ -36,7 +37,7 @@ struct SpotFormView: View {
                                     .modifier(SpotSecondaryText())
                                     .frame(height: SpotTokens.formLabelHeight)
                                 control(for: field)
-                                    .modifier(StopRing(isFocused: focused == field.name && field.type != .switch, hasBox: true))
+                                    .modifier(StopRing(isFocused: focused == .field(field.name) && field.type != .switch, hasBox: true))
                             }
                             .padding(.vertical, ringRoom)
                             .id(field.name)
@@ -49,8 +50,8 @@ struct SpotFormView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: SpotTokens.formFieldsHeight(draft.form) + 2 * ringRoom)
                 .padding(-ringRoom)
-                .onChange(of: focused) { _, name in
-                    guard let name, name != FormDraft.save else { return }
+                .onChange(of: focused) { _, stop in
+                    guard let name = stop?.field else { return }
                     scroll.scrollTo(name)
                 }
             }
@@ -63,22 +64,21 @@ struct SpotFormView: View {
                     .contentShape(shape)
             }
             .buttonStyle(.plain)
-            .modifier(StopRing(isFocused: focused == FormDraft.save, hasBox: true))
+            .modifier(StopRing(isFocused: focused == .save, hasBox: true))
         }
         .onAppear {
             DispatchQueue.main.async {
-                FieldCaret.shared.arm()
-                focus = typed(focused ?? draft.form.fields.first?.name)
+                focus = typed(focused?.field ?? draft.form.fields.first?.name)
             }
         }
-        .onChange(of: focused) { _, name in
-            let next = typed(name)
+        .onChange(of: focused) { _, stop in
+            let next = typed(stop?.field)
             guard focus != next else { return }
-            if next != nil { FieldCaret.shared.arm() }
             focus = next
         }
         .onChange(of: focus) { _, name in
-            if name != focused, name != nil || typed(focused) != nil { onFocus(name) }
+            if let name { carets[name] = TextSelection(insertionPoint: (draft.values[name] ?? "").endIndex) }
+            if name.map(FormStop.field) != focused, name != nil || typed(focused?.field) != nil { onFocus(name) }
         }
     }
 
@@ -88,6 +88,10 @@ struct SpotFormView: View {
 
     private func typed(_ name: String?) -> String? {
         draft.form.fields.first { $0.name == name && $0.takesFocus }?.name
+    }
+
+    private func caret(of field: ItemForm.Field) -> Binding<TextSelection?> {
+        Binding(get: { carets[field.name] }, set: { carets[field.name] = $0 })
     }
 
     private func value(of field: ItemForm.Field) -> Binding<String> {
@@ -104,7 +108,7 @@ struct SpotFormView: View {
                     if field.type == .secret {
                         SecureField(field.label, text: value(of: field), prompt: prompt)
                     } else {
-                        TextField(field.label, text: value(of: field), prompt: prompt)
+                        TextField(field.label, text: value(of: field), selection: caret(of: field), prompt: prompt)
                     }
                 }
                 .labelsHidden()
@@ -166,7 +170,7 @@ struct SpotFormView: View {
                 .controlSize(.small)
                 .labelsHidden()
                 .tint(SpotTheme.accent)
-                .modifier(StopRing(isFocused: focused == field.name, hasBox: false))
+                .modifier(StopRing(isFocused: focused == .field(field.name), hasBox: false))
                 .frame(height: SpotTokens.listRow)
         case .slider:
             let range = field.range ?? 0...100
