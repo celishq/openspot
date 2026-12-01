@@ -141,8 +141,7 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     public func keepsIconColumn(_ part: SpotPart) -> Bool {
-        if case .round = part.press, part.detail == nil { return false }
-        return part.icon == nil && !part.fillsHeight && parts.contains { $0.icon != nil && !$0.fillsHeight }
+        part.showsWords && part.icon == nil && !part.fillsHeight && parts.contains { $0.icon != nil && !$0.fillsHeight }
     }
 
     public var selectedPart: SpotPart? {

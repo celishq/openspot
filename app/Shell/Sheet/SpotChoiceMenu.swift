@@ -10,7 +10,7 @@ enum SpotChoiceMenu {
         for option in options {
             cell.addItem(withTitle: option.title)
             cell.lastItem?.representedObject = option.id
-            cell.lastItem?.image = icons[option.id] ?? symbol(of: option.icon)
+            cell.lastItem?.image = icons[option.id]
         }
         let chosen = options.firstIndex { $0.id == value } ?? 0
         cell.selectItem(at: chosen)
@@ -23,19 +23,14 @@ enum SpotChoiceMenu {
     static func icons(of options: [SpotPart.Option]) async -> [String: NSImage] {
         var icons: [String: NSImage] = [:]
         for option in options {
-            let picture: CGImage? = switch option.icon {
-            case .file(let path): await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels)
-            case .image(let path): await SpotIconStore.shared.image(.image(path))
+            icons[option.id] = switch option.icon {
+            case .file(let path): await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels).map(bodied)
+            case .image(let path): await SpotIconStore.shared.image(.image(path)).map(bodied)
+            case .symbol(let name): NSImage(systemSymbolName: name, accessibilityDescription: nil)
             default: nil
             }
-            if let picture { icons[option.id] = bodied(picture) }
         }
         return icons
-    }
-
-    private static func symbol(of icon: Icon?) -> NSImage? {
-        guard case .symbol(let name) = icon else { return nil }
-        return NSImage(systemSymbolName: name, accessibilityDescription: nil)
     }
 
     private static func bodied(_ picture: CGImage) -> NSImage {

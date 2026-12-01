@@ -594,7 +594,7 @@ case "$1" in
     all_ways=$found
     sheet "$typed"
     ;;
-  describe | new.step) sheet "$typed" ;;
+  describe | new.build) sheet "$typed" ;;
   agent | place)
     chose=$(value input.value)
     [ -n "$chose" ] || exit 0

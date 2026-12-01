@@ -162,6 +162,11 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         press != .none
     }
 
+    public var showsWords: Bool {
+        if case .round = press { return detail != nil }
+        return true
+    }
+
     public var isEditable: Bool {
         if case .text(_, _, false) = control { return true }
         return false

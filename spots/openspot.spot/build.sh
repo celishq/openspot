@@ -6,47 +6,15 @@ draft_words() {
   printf 'Build the spot in the folder %s. Its spot.toml says state = "draft", so the spot shows nowhere while you build it: keep that line, and New spot takes it off when you are done.' "$1"
 }
 
-# Turns each line of the stream of Claude Code or Codex into the step it shows: what the agent does now, or the words it
-# says. A line that is not JSON goes as it is, as {"said": ...}.
-steps_jq='
-def base: tostring | split("/") | last;
-def run: (if type == "array" then join(" ") else tostring end) as $c |
-  if ($c | test("openspot[\"]? +guide")) then "Reading the guide"
-  elif ($c | test("openspot[\"]? +check")) then "Checking the spot"
-  elif ($c | test("openspot[\"]? +render")) then "Rendering the spot"
-  elif ($c | test("openspot[\"]? +prompt")) then "Reading the spot"
-  elif ($c | test("(^|[^A-Za-z0-9_-])swiftc? ")) then "Compiling the view"
-  else "Running " + ($c | sub("^(/bin/)?(ba|z)?sh +-l?c +"; "") | sub("^[\"\u0027]+"; "") | split(" ")[0] | base | sub("[\"\u0027]+$"; "")) end;
-def said: tostring | split("\n") | map(select(test("\\S"))) | first // empty | .[0:80];
-(fromjson? // {said: .}) |
-if .said then empty
-elif .type == "assistant" then .message.content[]? |
-  if .type == "text" then .text | said
-  elif .type != "tool_use" then empty
-  elif .name == "Read" then "Reading " + (.input.file_path | base)
-  elif .name == "Write" then "Writing " + (.input.file_path | base)
-  elif .name == "Edit" or .name == "MultiEdit" then "Editing " + (.input.file_path | base)
-  elif .name == "Glob" or .name == "Grep" then "Looking through files"
-  elif .name == "Bash" then .input.command | run
-  else empty end
-elif .type == "item.started" and .item.type == "command_execution" then .item.command | run
-elif .type == "item.completed" and .item.type == "file_change" then "Writing " + (.item.changes[0].path | base)
-elif .type == "item.completed" and .item.type == "agent_message" then .item.text | said
-else empty end'
-
-# The same stream turned into the words of a failure: each line that is not JSON, and the error of a JSON line.
-failure_jq='
-(fromjson? // {said: .}) |
-if .said then .said
-elif .type == "result" and .is_error then .result // .subtype
-elif .type == "error" then .message
-elif .type == "turn.failed" then .error.message
-else empty end'
+# Reads the agent's stream on stdin with the definition $1 of agent-stream.jq, and prints a line for each line that has one.
+stream() {
+  /usr/bin/jq -Rr -L "${0%/*}" "include \"agent-stream\"; $1" 2>/dev/null
+}
 
 # Prints the step of the last action in the agent's log $1, or nothing. It reads only the log's end, and a line cut there is
 # not JSON, so it shows nothing.
 action() {
-  tail -c 262144 "$1" 2>/dev/null | /usr/bin/jq -Rr "$steps_jq" 2>/dev/null | tail -n 1
+  tail -c 262144 "$1" 2>/dev/null | stream step | tail -n 1
 }
 
 # Prints the time since the build $1 began, such as 1:05.
@@ -76,13 +44,12 @@ in_shell() {
   "$(person_shell)" -ic "set +m; $line \"\$@\"" "$line" "$@"
 }
 
-# Tells the sheet that a build moved, so that it shows the new step.
-moved() {
-  openspot emit step build="$1" > /dev/null 2>&1 || true
+# Tells the sheet that the build $1 changed, so that it shows its new step or state.
+build_changed() {
+  openspot emit build build="$1" > /dev/null 2>&1 || true
 }
 
-# Prints a frame that says how far the run is and its step, which the card of New spot shows with sparkles in place of
-# its icon.
+# Prints a frame with the run's title and its step, which the card of New spot shows with sparkles in place of its icon.
 progress() {
   # The Edit sheet of a spot hears no step of New spot, so its own run draws it again at each step.
   if [ -n "${OPENSPOT_EDIT-}" ]; then
@@ -93,14 +60,14 @@ progress() {
   printf 'frame=\nicon=sparkles\n'
   openspot_kv title "$work"
   openspot_kv detail "$(step_line "$build")"
-  printf 'progress=%s\n\n---\n' "$1"
+  printf '\n---\n'
 }
 
-# Shows the build's step in its toast while the sheet is out of sight, from a few seconds into the build, and else takes
-# the toast away. A toast leaves 5 seconds after it shows, so it is sent again before then.
+# Shows the build's step in a toast of work while the sheet is out of sight, from a few seconds into the build, and else
+# takes the toast away.
 notice() {
   if [ "$(($(date +%s) - began))" -ge 5 ] && ! in_sight; then
-    openspot toast --id "build-$build" --detail "$(step_line "$build")" "$work" > /dev/null 2>&1 || true
+    openspot toast --work --id "build-$build" --detail "$(step_line "$build")" "$work" > /dev/null 2>&1 || true
   else
     openspot toast --remove "build-$build" > /dev/null 2>&1 || true
   fi
@@ -120,7 +87,7 @@ publish() {
 }
 
 # Runs the agent $3 with no window for the build $1, with the prompt $4 on its stdin. The run prints its title, the step
-# that the agent's stream last showed with its time, each second, and its progress, which the card of New spot shows.
+# that the agent's stream last showed with its time, each second, which the card of New spot shows.
 run() {
   build=$1
   kind=$(way_of "$3" '' kind)
@@ -135,12 +102,12 @@ run() {
   put "$1" began "$began"
   put "$1" state running
   agent_pid=
-  trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot toast --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; moved "$build"; exit 0' TERM INT
+  trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot toast --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; build_changed "$build"; exit 0' TERM INT
   start='Starting the agent…'
   put "$1" step "$start"
   put "$1" said ''
-  progress 0.03
-  moved "$1"
+  progress
+  build_changed "$1"
   session=$(get "$1" session)
   openspot_path=$(command -v openspot)
   cd "$folder" || exit 1
@@ -163,7 +130,6 @@ run() {
   printf '%s' "$words" | in_shell "$line" "$@" > "$log" 2>&1 &
   agent_pid=$!
   shown=$start
-  fill=3
   ticks=0
   while kill -0 "$agent_pid" 2>/dev/null; do
     sleep 1
@@ -172,32 +138,31 @@ run() {
     if [ -n "$now" ] && [ "$now" != "$shown" ]; then
       shown=$now
       put "$build" step "$now"
-      [ "$fill" -ge 90 ] || fill=$((fill + 4))
     fi
     [ $((ticks % 4)) -ne 0 ] || [ -n "${OPENSPOT_EDIT-}" ] || notice
-    progress "0.$(printf '%02d' "$fill")"
-    moved "$build"
+    progress
+    build_changed "$build"
   done
   wait "$agent_pid"
   code=$?
   agent_pid=
   if [ "$code" -ne 0 ] || ! has_script "$name"; then
     if [ "$code" -ne 0 ]; then
-      said=$(/usr/bin/jq -Rr "$failure_jq" "$log" 2>/dev/null | awk 'NF { last = $0 } END { print last }' | cut -c 1-160)
+      said=$(stream failure < "$log" | awk 'NF { last = $0 } END { print last }' | cut -c 1-160)
     else
       said='The agent is done, but made no spot.'
     fi
     openspot toast --remove "build-$build" > /dev/null 2>&1 || true
     put "$build" state failed
     put "$build" said "${said:-The agent stopped and gave no answer.}"
-    moved "$build"
+    build_changed "$build"
     [ -z "${OPENSPOT_EDIT-}" ] || { sheet ''; printf -- '---\n'; }
     echo "The agent stopped: ${said:-it gave no answer}." >&2
     exit 1
   fi
   # The build is done before its spot shows, so that the spot never comes while New spot still shows it as build.
   put "$build" state ready
-  moved "$build"
+  build_changed "$build"
   publish "$build"
   openspot toast --remove "build-$build" > /dev/null 2>&1 || true
   openspot toast "$name is ready." > /dev/null 2>&1 || true

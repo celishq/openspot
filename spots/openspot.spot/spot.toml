@@ -85,13 +85,13 @@ pages = ["build/*", "builds"]
 [scripts.new.on]
 "sheet.open" = true
 search = "\\S"
-"new.step" = true
+"new.build" = true
 
 [scripts.new.bindings]
 new = { spot = "openspot/new" }
 
-[scripts.new.events.step]
-build = { type = "text", required = true, description = "The build that moved" }
+[scripts.new.events.build]
+build = { type = "text", required = true, description = "The build that changed" }
 
 [scripts.new.settings]
 agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Make sends the prompt to" }
