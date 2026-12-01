@@ -733,6 +733,7 @@ final class SpotVerbTests: XCTestCase {
         let friends = folder.appendingPathComponent("friends")
         let body = "#!/bin/sh\nif [ -f \"$OPENSPOT_DATA/kept\" ]; then t=kept; else : > \"$OPENSPOT_DATA/kept\"; t=new; fi\nprintf 'item=a\\ntitle=%s\\n' \"$t\"\n"
         try body.writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try friends.appendingPathComponent("clock.spot").signSpot()
         _ = try model.files.config.change { $0.add(store: StoreSource(url: friends)) }
         let installed = try await call(["store", "get", "clock"])
         XCTAssertEqual(installed.code, 0, installed.errors)
