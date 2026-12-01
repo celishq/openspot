@@ -180,8 +180,8 @@ final class AttachmentActionTests: AttachmentCase {
         try await wait("the action") { self.log("later-log").count == 3 }
         XCTAssertEqual(log("later-log"), ["keep", "input.url=\(pull)", "input.title=Fix"])
         let spot = try XCTUnwrap(model.sheets["later"]?.spot)
-        XCTAssertTrue(spot.thingActions.contains { $0.fits(Subject(text: "a")) })
-        XCTAssertTrue(spot.thingActions.contains { $0.fits(Subject(files: FileKinds(["/a/b.pdf"]))) })
+        XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(text: "a")) })
+        XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(files: FileKinds(["/a/b.pdf"]))) })
     }
 
     private func takes(_ extra: String) async throws -> Spot {
@@ -190,8 +190,8 @@ final class AttachmentActionTests: AttachmentCase {
         return try XCTUnwrap(model.sheets["later"]?.spot)
     }
 
-    private func image(_ name: String = "/a/shot.png") -> Subject {
-        Subject(files: FileKinds([name]))
+    private func image(_ name: String = "/a/shot.png") -> Thing {
+        Thing(files: FileKinds([name]))
     }
 
     func testAnActionThatTakesImagesFitsOnlyAnImage() async throws {
@@ -199,28 +199,28 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertTrue(spot.offers(image()))
         XCTAssertFalse(spot.offers(image("/a/notes.pdf")))
-        XCTAssertFalse(spot.offers(Subject(text: "words")))
+        XCTAssertFalse(spot.offers(Thing(text: "words")))
     }
 
     func testAFileInputTakesEveryFileTypeAndATakesNarrowsIt() async throws {
         let any = try await takes("inputs.file = { type = 'file', required = true }")
         XCTAssertTrue(any.offers(image()))
-        XCTAssertTrue(any.offers(Subject(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+        XCTAssertTrue(any.offers(Thing(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
 
         let spots = try await takes("takes = ['spot']\ninputs.file = { type = 'file', required = true }")
         XCTAssertFalse(spots.offers(image()))
-        XCTAssertTrue(spots.offers(Subject(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
+        XCTAssertTrue(spots.offers(Thing(files: FileKinds(["/a/c.spot"], kinds: ["/a/c.spot": .folder]))))
     }
 
     func testATextInputTakesNoLinkAndNoColourUnlessItSaysSo() async throws {
         let text = try await takes("inputs.text = { type = 'text', required = true }")
-        XCTAssertTrue(text.offers(Subject(text: "words")))
-        XCTAssertFalse(text.offers(Subject(text: "#ff8800")))
-        XCTAssertFalse(text.offers(Subject(url: pull)))
+        XCTAssertTrue(text.offers(Thing(text: "words")))
+        XCTAssertFalse(text.offers(Thing(text: "#ff8800")))
+        XCTAssertFalse(text.offers(Thing(url: pull)))
 
         let colors = try await takes("takes = ['color']\ninputs.text = { type = 'text', required = true }")
-        XCTAssertTrue(colors.offers(Subject(text: "#ff8800")))
-        XCTAssertFalse(colors.offers(Subject(text: "words")))
+        XCTAssertTrue(colors.offers(Thing(text: "#ff8800")))
+        XCTAssertFalse(colors.offers(Thing(text: "words")))
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {

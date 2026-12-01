@@ -1,6 +1,6 @@
 import Foundation
 
-extension Subject {
+extension Thing {
     public enum ContentType: String, CaseIterable, Sendable {
         case image
         case video

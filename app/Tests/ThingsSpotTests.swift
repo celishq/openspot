@@ -27,12 +27,12 @@ final class ThingsSpotTests: BuiltInCase {
 
     func testAFileAndALinkGetTheirActionsButACopiedPictureGetsNoShowInFinder() throws {
         let things = try spot("things")
-        let names = { (value: Subject) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
-        let copied = Subject(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
+        let names = { (value: Thing) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
+        let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
-        XCTAssertEqual(names(Subject(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open", "paste"])
-        XCTAssertEqual(names(Subject(url: "https://example.com")), ["link", "url"])
-        XCTAssertEqual(names(Subject(text: "#ff8800")), ["copy"])
+        XCTAssertEqual(names(Thing(files: FileKinds(["/a/Invoice.pdf"]))), ["reveal", "path", "open", "paste"])
+        XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url"])
+        XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy"])
         XCTAssertEqual(names(copied), ["open", "paste"])
         XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }

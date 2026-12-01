@@ -25,7 +25,7 @@ public struct AttachmentChip: Equatable, Sendable {
     public enum State: Equatable, Sendable {
         case unread
         case loading
-        case ready(Subject)
+        case ready(Thing)
         case empty(String)
         case failed(Failure)
     }
@@ -59,7 +59,7 @@ public struct AttachmentChip: Equatable, Sendable {
         self.state = state
     }
 
-    public var value: Subject? {
+    public var value: Thing? {
         guard case .ready(let value) = state else { return nil }
         return value
     }

@@ -29,8 +29,8 @@ extension SpotsModel {
             if case .chip(let chip) = place { chip } else { nil }
         }
 
-        public var thing: Subject? {
-            chip?.value ?? item.flatMap(Subject.init(row:))
+        public var thing: Thing? {
+            chip?.value ?? item.flatMap(Thing.init(row:))
         }
     }
 }

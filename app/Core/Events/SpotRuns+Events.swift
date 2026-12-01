@@ -124,12 +124,12 @@ extension SpotRuns {
         clipboardWatch != nil
     }
 
-    func keptValue(of count: Int) -> Subject?? {
+    func keptValue(of count: Int) -> Thing?? {
         guard let seenCopy, seenCopy.count == count, seenCopy.isRead else { return nil }
         return .some(seenCopy.value)
     }
 
-    func keep(_ value: Subject?, of count: Int) {
+    func keep(_ value: Thing?, of count: Int) {
         if seenCopy?.count != count { seenCopy = seen(count, at: now()) }
         seenCopy?.value = value
         seenCopy?.isRead = true
@@ -178,7 +178,7 @@ extension SpotRuns {
         SeenCopy(count: count, at: time, app: isPanelOpen ? nil : source?.frontApp)
     }
 
-    func copy(before current: Subject, of spot: String, within limit: TimeInterval?) -> Subject? {
+    func copy(before current: Thing, of spot: String, within limit: TimeInterval?) -> Thing? {
         let time = now()
         guard let age = copyAge() else { return nil }
         timelineUsed()

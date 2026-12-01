@@ -11,7 +11,7 @@ public struct DropKinds: Equatable, Sendable {
         anyFile = words.contains("*")
         folders = words.contains("folder")
         extensions = words.subtracting(["", "*", "folder"]).reduce(into: []) { endings, word in
-            let named = Subject.ContentType(rawValue: word)?.endings ?? []
+            let named = Thing.ContentType(rawValue: word)?.endings ?? []
             endings.formUnion(named.isEmpty ? [word] : named)
         }
         isDeclared = !words.isEmpty
@@ -29,7 +29,7 @@ public struct DropKinds: Equatable, Sendable {
         files || takesFolders
     }
 
-    func takes(_ value: Subject) -> Bool {
+    func takes(_ value: Thing) -> Bool {
         guard case .files(let files) = value.payload else { return false }
         return !files.paths.isEmpty && files.paths.allSatisfy { takes(path: $0, kind: files.kind(of: $0)) }
     }

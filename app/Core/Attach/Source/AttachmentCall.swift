@@ -71,7 +71,7 @@ enum AttachmentCall: NounCall {
             if let limit, await !runs.isCopy(within: limit) { return CommandAnswer() }
             guard let board else { return CommandAnswer() }
             let count = board.count()
-            let value: Subject?
+            let value: Thing?
             if case .some(let kept) = await runs.keptValue(of: count) {
                 value = kept
             } else {
@@ -89,22 +89,22 @@ enum AttachmentCall: NounCall {
 
     static let previous = "previous"
     private static let notes = ["title", "app", "icon"]
-    private static let keys = Subject.Kind.allCases.map(\.rawValue) + notes
+    private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
     private static func add(_ fields: [TextBlock.Field], details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value
         let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
-        guard let (kind, values) = Subject.Kind.value(in: fields) else {
+        guard let (kind, values) = Thing.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "\(oneKind)\n", code: 2) }
         }
         return {
-            let payload: Subject.Payload = switch kind {
+            let payload: Thing.Payload = switch kind {
             case .url: .url(values[0])
             case .text: .text(values[0])
             case .file: .files(FileKinds.Disk().read(values))
             }
-            let value = Subject(payload, title: title, app: app, icon: icon, details: details)
+            let value = Thing(payload, title: title, app: app, icon: icon, details: details)
             _ = await runs.take(SpotEffect.attachment(value), from: caller)
             return CommandAnswer()
         }

@@ -196,7 +196,7 @@ public final class SpotsModel {
     }
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Subject, id: String)] = []
+    @ObservationIgnored var heldArrivals: [(value: Thing, id: String)] = []
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false
@@ -706,7 +706,7 @@ public final class SpotsModel {
 
     public func chooseFiles(for id: String) -> Bool {
         guard let sheet = sheets[id], sheet.spot.takesDrops else { return false }
-        host.chooseFiles(for: sheet.spot) { sheet.drop(Subject(files: FileKinds.Disk().read($0))) }
+        host.chooseFiles(for: sheet.spot) { sheet.drop(Thing(files: FileKinds.Disk().read($0))) }
         return true
     }
 

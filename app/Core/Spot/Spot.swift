@@ -312,7 +312,7 @@ public struct Spot: Equatable, Sendable {
         !uses.contains(.attachment) || triggers.opensSheet
     }
 
-    public func takes(_ value: Subject) -> Bool {
+    public func takes(_ value: Thing) -> Bool {
         self.triggers.drop.takes(value)
     }
 
@@ -324,7 +324,7 @@ public struct Spot: Equatable, Sendable {
         fileIcon.map(AttachmentChip.Look.file) ?? (symbol.isEmpty ? nil : .symbol(symbol))
     }
 
-    func offers(_ value: Subject) -> Bool {
+    func offers(_ value: Thing) -> Bool {
         self.thingActions.contains { $0.fits(value) }
     }
 

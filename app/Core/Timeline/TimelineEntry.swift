@@ -10,7 +10,7 @@ struct TimelineEntry: Codable, Equatable, Sendable {
     let id: String
     let spot: String
     let at: Date
-    let kind: Subject.Kind
+    let kind: Thing.Kind
     let value: String
     let textFile: String?
     let files: [File]
@@ -44,11 +44,11 @@ struct TimelineEntry: Codable, Equatable, Sendable {
         return TextBlock(fields: fields).text
     }
 
-    var type: Subject.ContentType {
+    var type: Thing.ContentType {
         switch kind {
-        case .file: Subject(files: FileKinds(files.map(\.path))).type
+        case .file: Thing(files: FileKinds(files.map(\.path))).type
         case .url: .link
-        case .text: Subject(text: value).type
+        case .text: Thing(text: value).type
         }
     }
 

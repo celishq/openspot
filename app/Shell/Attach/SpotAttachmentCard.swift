@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SpotAttachmentCard: View, Equatable {
     let look: AttachmentChip.Look
-    var badge: Subject.Kind.Badge? = nil
+    var badge: Thing.Kind.Badge? = nil
     var isQuiet = false
     var scale: CGFloat = 1
 
@@ -74,7 +74,7 @@ struct SpotAttachmentCard: View, Equatable {
     }
 
     @ViewBuilder
-    private func glyph(of badge: Subject.Kind.Badge) -> some View {
+    private func glyph(of badge: Thing.Kind.Badge) -> some View {
         switch badge {
         case .symbol(let symbol): Image(systemName: symbol)
         case .letter(let letter): Text(verbatim: letter)

@@ -299,8 +299,8 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("both values") { self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.value, Subject(url: "https://a.com/x", title: "A page", app: "com.apple.Safari"))
-        XCTAssertEqual(chips.first { $0.source == "selection" }?.value, Subject(text: "two\nlines", app: "com.apple.Safari"))
+        XCTAssertEqual(chips.first { $0.source == "tab" }?.value, Thing(url: "https://a.com/x", title: "A page", app: "com.apple.Safari"))
+        XCTAssertEqual(chips.first { $0.source == "selection" }?.value, Thing(text: "two\nlines", app: "com.apple.Safari"))
         try await wait("the end of both reads") { self.log("done") == ["0", "0"] }
     }
 

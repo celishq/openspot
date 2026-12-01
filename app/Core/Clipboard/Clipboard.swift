@@ -16,14 +16,14 @@ struct Clipboard {
         return copied
     }
 
-    func value(count: Int, images: URL) -> Subject? {
+    func value(count: Int, images: URL) -> Thing? {
         let value = read(count: count, images: images)
         return board.count() == count ? value : nil
     }
 
-    func whole(of value: Subject, copy: ClipboardCopy) throws -> Subject? {
+    func whole(of value: Thing, copy: ClipboardCopy) throws -> Thing? {
         guard board.count() == copy.count else { return nil }
-        guard let image = copy.image else { return autoreleasepool { Subject(.text(board.text()), title: value.title, app: value.app, icon: value.icon) } }
+        guard let image = copy.image else { return autoreleasepool { Thing(.text(board.text()), title: value.title, app: value.app, icon: value.icon) } }
         let folder = image.deletingLastPathComponent()
         for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != image.lastPathComponent && old != copy.thumbnail {
             try? FileManager.default.removeItem(at: old)
@@ -61,16 +61,16 @@ struct Clipboard {
         return CGImageDestinationFinalize(destination) ? png as Data : nil
     }
 
-    private func read(count: Int, images: URL) -> Subject? {
+    private func read(count: Int, images: URL) -> Thing? {
         switch ClipboardContents(of: board) {
         case .none:
             return nil
         case .files(let urls):
-            return Subject(files: FileKinds.Disk().read(urls.map(\.path)))
+            return Thing(files: FileKinds.Disk().read(urls.map(\.path)))
         case .image(let kind):
             let file = images.appendingPathComponent("Copied image \(count).\(kind)")
             let thumbnail = autoreleasepool { board.image().flatMap(Self.thumbnail) }.flatMap { Self.save($0, as: images.appendingPathComponent("Copied image \(count) preview.png")) }
-            return Subject(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
+            return Thing(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
         case .text:
             return autoreleasepool { Self.held(board.text(), count: count) }
         }
@@ -81,11 +81,11 @@ struct Clipboard {
         return (line.hasPrefix("https://") || line.hasPrefix("http://")) && !line.contains(where: \.isWhitespace) ? line : nil
     }
 
-    private static func held(_ text: String, count: Int) -> Subject? {
+    private static func held(_ text: String, count: Int) -> Thing? {
         guard text.contains(where: { !$0.isWhitespace }) else { return nil }
         guard text.utf8.count > heldLength else {
-            return link(in: text).map { Subject(url: $0) } ?? Subject(text: text, title: "Copied text")
+            return link(in: text).map { Thing(url: $0) } ?? Thing(text: text, title: "Copied text")
         }
-        return Subject(.text(String(text.prefix(heldLength))), title: "Copied text", rest: .clipboard(ClipboardCopy(count: count, image: nil)))
+        return Thing(.text(String(text.prefix(heldLength))), title: "Copied text", rest: .clipboard(ClipboardCopy(count: count, image: nil)))
     }
 }

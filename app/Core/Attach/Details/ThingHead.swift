@@ -13,7 +13,7 @@ public struct ThingHead: Hashable, Sendable {
     public let room: CGFloat
     public let label: String
 
-    init(_ value: Subject) {
+    init(_ value: Thing) {
         let facts = ThingFacts(value)
         guard value.details.isEmpty else {
             self.init(label: facts.title, blocks: value.details, room: SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))

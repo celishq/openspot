@@ -191,23 +191,23 @@ final class ActionOrderTests: AttachmentCase {
 
     func testTheHeadOfTheMenuKeepsOneHeightAndFitsItsPartsInIt() throws {
         let chip = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .loading)))
-        let heads = [Subject(url: "https://example.com/a", title: "A"), Subject(text: String(repeating: "word ", count: 80)), Subject(files: FileKinds(["/a/Invoice.pdf"]))].map { ThingHead($0) } + [chip]
+        let heads = [Thing(url: "https://example.com/a", title: "A"), Thing(text: String(repeating: "word ", count: 80)), Thing(files: FileKinds(["/a/Invoice.pdf"]))].map { ThingHead($0) } + [chip]
 
         XCTAssertEqual(Set(heads.map(\.room)), [SpotTokens.menuHeadRoom])
         XCTAssertEqual(2 * SpotTokens.menuPadding + SpotTokens.menuHeadContent(room: SpotTokens.menuHeadRoom) + SpotTokens.dividerHeight, SpotTokens.menuHeadRoom, accuracy: 0.001)
     }
 
     func testALinkOrATextTakesTwoLinesForItsTitleAndAFileOne() {
-        let classes = { (value: Subject) in ThingHead(value).blocks.first { $0.firstLine == "text=words" }?.value("class") ?? "" }
+        let classes = { (value: Thing) in ThingHead(value).blocks.first { $0.firstLine == "text=words" }?.value("class") ?? "" }
 
-        XCTAssertTrue(classes(Subject(url: "https://example.com/a", title: "A")).contains("line-clamp-2"))
-        XCTAssertTrue(classes(Subject(text: "Dear Ann")).contains("line-clamp-2"))
-        XCTAssertTrue(classes(Subject(files: FileKinds(["/a/Invoice.pdf"]))).contains("truncate"))
+        XCTAssertTrue(classes(Thing(url: "https://example.com/a", title: "A")).contains("line-clamp-2"))
+        XCTAssertTrue(classes(Thing(text: "Dear Ann")).contains("line-clamp-2"))
+        XCTAssertTrue(classes(Thing(files: FileKinds(["/a/Invoice.pdf"]))).contains("truncate"))
     }
 
     func testTheHeadPutsItsWordsFirstAndItsIconOrPictureAfterThem() throws {
         let failed = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
-        let file = ThingHead(Subject(files: FileKinds(["/a/Invoice.pdf"])))
+        let file = ThingHead(Thing(files: FileKinds(["/a/Invoice.pdf"])))
 
         XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "icon=symbol"])
         XCTAssertEqual(file.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "text=caption", "picture=picture"])
@@ -220,7 +220,7 @@ final class ActionOrderTests: AttachmentCase {
         let day = Date(timeIntervalSinceNow: -86_400)
         try FileManager.default.setAttributes([.modificationDate: day], ofItemAtPath: file.path)
 
-        let facts = ThingFacts(Subject(files: FileKinds.Disk().read([file.path])))
+        let facts = ThingFacts(Thing(files: FileKinds.Disk().read([file.path])))
 
         XCTAssertEqual(facts.caption, "\(folder.lastPathComponent) · PDF · \(Int64(2_400_000).formatted(.byteCount(style: .file))) · Yesterday")
         XCTAssertEqual(ThingFacts.day(day.addingTimeInterval(86_400)), "Today")
@@ -228,10 +228,10 @@ final class ActionOrderTests: AttachmentCase {
 
     func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
         let long = "Invoice for the services of November 2026 final version two.pdf"
-        let file = ThingFacts(Subject(files: FileKinds(["/Users/a/Downloads/\(long)"])))
-        let link = ThingFacts(Subject(url: "https://github.com/o/r/pull/12", title: "Fix the menu"))
-        let text = ThingFacts(Subject(text: "Dear Ann,\nthank you"))
-        let colour = ThingFacts(Subject(text: "#ff8800"))
+        let file = ThingFacts(Thing(files: FileKinds(["/Users/a/Downloads/\(long)"])))
+        let link = ThingFacts(Thing(url: "https://github.com/o/r/pull/12", title: "Fix the menu"))
+        let text = ThingFacts(Thing(text: "Dear Ann,\nthank you"))
+        let colour = ThingFacts(Thing(text: "#ff8800"))
 
         XCTAssertEqual(file.caption, "Downloads · PDF")
         XCTAssertTrue(file.title.hasSuffix("two.pdf") && file.title.contains("…"), file.title)
@@ -292,8 +292,8 @@ final class ActionOrderTests: AttachmentCase {
         try script("clips", toml: "title = 'Clips'\n[actions.cut]\ntitle = 'Cut'\noffers = ['attachments']\ninputs.file = { type = 'path', required = true }", "true")
         await open()
         let spot = try XCTUnwrap(model.sheets["clips"]?.spot)
-        let file = Subject(files: FileKinds(["/a/shot.png"]))
-        let copied = Subject(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
+        let file = Thing(files: FileKinds(["/a/shot.png"]))
+        let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
         XCTAssertTrue(spot.offers(file))
         XCTAssertFalse(spot.offers(copied))

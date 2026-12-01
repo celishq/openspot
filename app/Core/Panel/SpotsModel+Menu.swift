@@ -158,10 +158,10 @@ extension SpotsModel {
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        Subject(row: item).map { takes(of: $0, from: id, limit: Self.thingActionLimit) } ?? []
+        Thing(row: item).map { takes(of: $0, from: id, limit: Self.thingActionLimit) } ?? []
     }
 
-    private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
+    private func takes(of value: Thing, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
         return commands.thingActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
     }
@@ -177,7 +177,7 @@ extension SpotsModel {
         try? write(.rest) { $0.order(actions: ActionOrder.first(id, in: actionOrder(of: value)), for: value.type) }
     }
 
-    func actionOrder(of value: Subject) -> [String] {
+    func actionOrder(of value: Thing) -> [String] {
         actionOrder(of: value.type)
     }
 

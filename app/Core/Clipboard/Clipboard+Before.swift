@@ -1,7 +1,7 @@
 import Foundation
 
 extension Clipboard {
-    static func copy(before current: Subject, seen: Date, in timeline: Timeline, of spot: String, within limit: TimeInterval?, at time: Date) -> Subject? {
+    static func copy(before current: Thing, seen: Date, in timeline: Timeline, of spot: String, within limit: TimeInterval?, at time: Date) -> Thing? {
         var query = Timeline.Query()
         query.spots = [spot]
         query.isSession = false
@@ -10,12 +10,12 @@ extension Clipboard {
         query.span = limit.map { DateInterval(start: time.addingTimeInterval(-$0), end: time.addingTimeInterval(1)) }
         let entries = timeline.list(query, at: time) ?? []
         guard let entry = entries.first(where: { $0.at < seen && texts(of: $0) != current.texts }) else { return nil }
-        let payload: Subject.Payload = switch entry.kind {
+        let payload: Thing.Payload = switch entry.kind {
         case .url: .url(entry.value)
         case .text: .text(entry.value)
         case .file: .files(FileKinds.Disk().read(texts(of: entry)))
         }
-        return Subject(payload, title: entry.title, app: entry.app, rest: entry.textFile.map(Subject.Rest.file))
+        return Thing(payload, title: entry.title, app: entry.app, rest: entry.textFile.map(Thing.Rest.file))
     }
 
     private static func texts(of entry: TimelineEntry) -> [String] {

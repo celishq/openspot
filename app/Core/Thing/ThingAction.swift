@@ -9,7 +9,7 @@ struct ThingAction: Equatable, Sendable {
     let key: ActionKey?
     let after: AfterPress
     private let input: Manifest.Parameter
-    private let types: [Subject.ContentType]
+    private let types: [Thing.ContentType]
     private let takesTitle: Bool
     private let drop: DropKinds?
 
@@ -54,20 +54,20 @@ struct ThingAction: Equatable, Sendable {
         input.pattern != nil
     }
 
-    func takes(_ type: Subject.ContentType) -> Bool {
+    func takes(_ type: Thing.ContentType) -> Bool {
         types.contains(where: type.counts(as:))
     }
 
-    func names(_ type: Subject.ContentType) -> Bool {
+    func names(_ type: Thing.ContentType) -> Bool {
         types.contains(type)
     }
 
-    func fits(_ value: Subject) -> Bool {
+    func fits(_ value: Thing) -> Bool {
         guard types.contains(where: value.type.counts(as:)), input.type.kind != .path || value.isWhole else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
-    func message(for value: Subject) -> Message {
+    func message(for value: Thing) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
         let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
@@ -75,16 +75,16 @@ struct ThingAction: Equatable, Sendable {
 
     private static let title = "title"
 
-    private static func types(of type: ValueType) -> [Subject.ContentType] {
+    private static func types(of type: ValueType) -> [Thing.ContentType] {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
         case .file, .path: [.file]
-        default: Subject.ContentType.allCases
+        default: Thing.ContentType.allCases
         }
     }
 
-    private static func type(_ type: ValueType, takes kind: Subject.Kind) -> Bool {
+    private static func type(_ type: ValueType, takes kind: Thing.Kind) -> Bool {
         if type.kind == .attachment { return !type.isList }
         return switch kind {
         case .url: type == ValueType(.url)

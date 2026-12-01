@@ -4,6 +4,6 @@ struct SeenCopy {
     let count: Int
     let at: Date
     var app: FrontApp?
-    var value: Subject?
+    var value: Thing?
     var isRead = false
 }

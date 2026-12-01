@@ -222,17 +222,17 @@ final class SpotDropTests: XCTestCase {
     func testAStarTakesFilesAndNoUrlOrText() {
         let card = command(drop: ["*"])
 
-        XCTAssertFalse(card.takes(Subject(url: "https://example.com")))
-        XCTAssertFalse(card.takes(Subject(text: "hola")))
-        XCTAssertTrue(card.takes(Subject(files: FileKinds.Disk().read([file("a.mov")]))))
+        XCTAssertFalse(card.takes(Thing(url: "https://example.com")))
+        XCTAssertFalse(card.takes(Thing(text: "hola")))
+        XCTAssertTrue(card.takes(Thing(files: FileKinds.Disk().read([file("a.mov")]))))
     }
 
     func testFilesAreTakenByTheirExtensionsAsADragIs() {
         let card = command(drop: ["mov"])
 
-        XCTAssertTrue(card.takes(Subject(files: FileKinds.Disk().read([file("a.mov")]))))
-        XCTAssertFalse(card.takes(Subject(files: FileKinds.Disk().read([file("a.txt")]))))
-        XCTAssertFalse(card.takes(Subject(url: "https://example.com")))
+        XCTAssertTrue(card.takes(Thing(files: FileKinds.Disk().read([file("a.mov")]))))
+        XCTAssertFalse(card.takes(Thing(files: FileKinds.Disk().read([file("a.txt")]))))
+        XCTAssertFalse(card.takes(Thing(url: "https://example.com")))
     }
 
     func testADropThatTheCardDoesNotTakeRunsNothing() async throws {

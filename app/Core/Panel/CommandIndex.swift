@@ -8,7 +8,7 @@ struct CommandIndex {
     private var spots: [String: Spot] = [:]
     private var thingActions = ItemList()
     private var thingActionRows: [String: (spot: String, action: ThingAction)] = [:]
-    private var fitting: (value: Subject, runs: Set<String>)?
+    private var fitting: (value: Thing, runs: Set<String>)?
     private(set) var fits = 0
 
     init() {}
@@ -49,7 +49,7 @@ struct CommandIndex {
         thingActions.replace(chipRows)
     }
 
-    mutating func thingActions(of value: Subject, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: ThingAction)] {
+    mutating func thingActions(of value: Thing, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: ThingAction)] {
         let list = thingActions
         if fitting?.value != value {
             fits += 1

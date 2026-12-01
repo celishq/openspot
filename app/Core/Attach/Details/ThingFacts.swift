@@ -7,7 +7,7 @@ struct ThingFacts: Equatable, Sendable {
     let caption: String
     let picture: String?
 
-    init(_ value: Subject) {
+    init(_ value: Thing) {
         switch value.payload {
         case .url(let url):
             title = value.title ?? url
@@ -53,9 +53,9 @@ struct ThingFacts: Equatable, Sendable {
         return String(text.prefix(limit - 1 - tail)) + "…" + String(text.suffix(tail))
     }
 
-    private static func picture(of value: Subject) -> String? {
+    private static func picture(of value: Thing) -> String? {
         if let thumbnail = value.copy?.thumbnail { return thumbnail.path }
         guard case .files(let files) = value.payload, let path = files.paths.first, value.copy == nil else { return nil }
-        return Subject.ContentType(ofPath: path) == .audio ? audioSymbol : path
+        return Thing.ContentType(ofPath: path) == .audio ? audioSymbol : path
     }
 }

@@ -6,13 +6,13 @@ extension SpotsModel {
         if next != contextMenuOrders { contextMenuOrders = next }
     }
 
-    public func contextMenuTypes() -> [Subject.ContentType] {
-        Subject.ContentType.allCases.filter { type in
+    public func contextMenuTypes() -> [Thing.ContentType] {
+        Thing.ContentType.allCases.filter { type in
             ownsOrder(of: type) || cards.contains { $0.spot.fault == nil && $0.spot.thingActions.contains { !$0.isDrop && $0.names(type) } }
         }
     }
 
-    public func contextMenuActions(of type: Subject.ContentType) -> [OrderedAction] {
+    public func contextMenuActions(of type: Thing.ContentType) -> [OrderedAction] {
         var actions: [OrderedAction] = []
         for card in cards where card.spot.fault == nil {
             for offer in card.spot.thingActions where !offer.isDrop && offer.takes(type) {
@@ -22,22 +22,22 @@ extension SpotsModel {
         return ActionOrder.ranked(actions, by: actionOrder(of: type), id: \.id)
     }
 
-    public func sharedOrder(of type: Subject.ContentType) -> Subject.ContentType? {
+    public func sharedOrder(of type: Thing.ContentType) -> Thing.ContentType? {
         guard config.actionOrder.lists[type] == nil, type != .file, type.counts(as: .file) else { return nil }
         return .file
     }
 
-    public func ownsOrder(of type: Subject.ContentType) -> Bool {
+    public func ownsOrder(of type: Thing.ContentType) -> Bool {
         config.actionOrder.lists[type] != nil
     }
 
-    public func orderActions(_ ids: [String], of type: Subject.ContentType) {
+    public func orderActions(_ ids: [String], of type: Thing.ContentType) {
         asOnePress {
             try? write(.rest) { $0.order(actions: ActionOrder.closed(ids), for: type) }
         }
     }
 
-    public func resetActionOrder(of type: Subject.ContentType) {
+    public func resetActionOrder(of type: Thing.ContentType) {
         asOnePress {
             try? write(.rest) { $0.order(actions: nil, for: type) }
         }
@@ -55,7 +55,7 @@ extension SpotsModel {
         }
     }
 
-    func actionOrder(of type: Subject.ContentType) -> [String] {
+    func actionOrder(of type: Thing.ContentType) -> [String] {
         config.actionOrder.list(for: type) ?? defaultActionOrder.list(for: type) ?? []
     }
 }

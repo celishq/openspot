@@ -282,7 +282,7 @@ private struct RowIcon: View {
 
     var body: some View {
         if let look = item.cardLook {
-            SpotAttachmentCard(look: look, badge: item.badge.map(Subject.Kind.Badge.symbol), scale: SpotTokens.listCardScale)
+            SpotAttachmentCard(look: look, badge: item.badge.map(Thing.Kind.Badge.symbol), scale: SpotTokens.listCardScale)
                 .scaleEffect(SpotTokens.listCardScale)
                 .frame(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
         } else {

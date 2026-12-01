@@ -5,7 +5,7 @@ enum SpotEffect: Equatable, Sendable {
     case dropToast(String)
     case select(String)
     case route(FlowMove)
-    case attachment(Subject, key: String? = nil)
+    case attachment(Thing, key: String? = nil)
 }
 
 extension SpotEffect {

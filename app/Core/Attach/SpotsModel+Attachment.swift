@@ -18,7 +18,7 @@ extension SpotsModel {
         runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
     }
 
-    func takeAttachment(_ value: Subject, of id: String) {
+    func takeAttachment(_ value: Thing, of id: String) {
         guard showMotion == nil else {
             heldArrivals.removeAll { $0.id == id }
             return heldArrivals.append((value, id))
@@ -53,7 +53,7 @@ extension SpotsModel {
         settle(next, motion: .fade)
     }
 
-    private func filled(_ stack: AttachmentStack, with value: Subject, of id: String) -> AttachmentStack {
+    private func filled(_ stack: AttachmentStack, with value: Thing, of id: String) -> AttachmentStack {
         var next = stack
         let spot = entry(AttachmentChip.spot(of: id))?.spot
         if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: spot?.attachmentLook) } else { next.remove(id) }
@@ -153,7 +153,7 @@ extension SpotsModel {
         menuSession = next
     }
 
-    func give(_ value: Subject, to id: String, by offer: ThingAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
+    func give(_ value: Thing, to id: String, by offer: ThingAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
         guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
@@ -169,7 +169,7 @@ extension SpotsModel {
         }
     }
 
-    private func hand(_ value: Subject, to id: String, by offer: ThingAction) {
+    private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
             sheets[id]?.take(subject: value)
             guard isShown else {
@@ -200,20 +200,20 @@ extension SpotsModel {
     }
 
     private func handRow() -> Bool {
-        guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(Subject.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        guard let id = openSheetID, !isEditing, let value = openItems?.selectedItem.flatMap(Thing.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
         closeSheet(moving: true)
         attach(value, of: id)
         return true
     }
 
     private func handSearchRow() -> Bool {
-        guard let entry = selectedEntry, searchRow(of: entry) != nil, let value = entry.item.flatMap(Subject.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
+        guard let entry = selectedEntry, searchRow(of: entry) != nil, let value = entry.item.flatMap(Thing.init(row:)), cards.contains(where: { $0.spot.offers(value) }) else { return false }
         query = ""
         attach(value, of: entry.spot.id)
         return true
     }
 
-    private func attach(_ value: Subject, of id: String) {
+    private func attach(_ value: Thing, of id: String) {
         var next = attachments
         next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
         next.select(id)

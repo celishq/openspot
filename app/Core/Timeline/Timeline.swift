@@ -18,7 +18,7 @@ final class Timeline: Sendable {
     }()
 
     struct Draft: Equatable, Sendable {
-        let kind: Subject.Kind
+        let kind: Thing.Kind
         let values: [String]
         var title: String?
         var app: String?
@@ -30,7 +30,7 @@ final class Timeline: Sendable {
         var session: SessionPlace?
         var tags: [String]
 
-        init(kind: Subject.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
+        init(kind: Thing.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
             self.kind = kind
             self.values = values
             self.title = title

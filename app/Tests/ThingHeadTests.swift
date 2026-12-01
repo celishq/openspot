@@ -8,8 +8,8 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testALinkShowsItsTitleOverItsHostAndFilesTheirCountAndFolder() {
-        let link = ThingHead(Subject(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
-        let files = ThingHead(Subject(files: FileKinds(["/a/docs/one.md", "/a/docs/two.md"])))
+        let link = ThingHead(Thing(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
+        let files = ThingHead(Thing(files: FileKinds(["/a/docs/one.md", "/a/docs/two.md"])))
 
         XCTAssertEqual([node("words", of: link)?.title, node("caption", of: link)?.title], ["SwiftUI", "developer.apple.com"])
         XCTAssertEqual([node("words", of: files)?.title, node("caption", of: files)?.title], ["2 files", "docs"])
@@ -17,19 +17,19 @@ final class ThingHeadTests: XCTestCase {
 
     func testAFileShowsItselfAsAPictureAndAudioAWaveform() {
         func picture(_ path: String) -> Icon? {
-            node("picture", of: ThingHead(Subject(files: FileKinds([path]))))?.icon
+            node("picture", of: ThingHead(Thing(files: FileKinds([path]))))?.icon
         }
 
         XCTAssertEqual(picture("/a/shot.PNG"), .image("/a/shot.PNG"))
         XCTAssertEqual(picture("/a/talk.mov"), .image("/a/talk.mov"))
         XCTAssertEqual(picture("/a/notes.md"), .file("/a/notes.md"))
         XCTAssertEqual(picture("/a/song.mp3"), .symbol("waveform"))
-        XCTAssertNil(node("picture", of: ThingHead(Subject(text: "words"))))
+        XCTAssertNil(node("picture", of: ThingHead(Thing(text: "words"))))
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
         let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\ntitle=A\nclass=details:hidden\n\ntext=b\ntitle=B\nclass=strip:hidden\n")
-        let details = ThingHead(Subject(.url("https://example.com"), details: blocks))
+        let details = ThingHead(Thing(.url("https://example.com"), details: blocks))
 
         XCTAssertEqual(details.tree.node("a")?.style.resolved(for: ThingHead.variants).isHidden, true)
         XCTAssertNotEqual(details.tree.node("b")?.style.resolved(for: ThingHead.variants).isHidden, true)
