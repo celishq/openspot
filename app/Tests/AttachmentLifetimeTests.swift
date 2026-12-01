@@ -39,8 +39,9 @@ final class AttachmentLifetimeTests: AttachmentCase {
         hide()
         clock.advance(by: 20)
 
-        await open()
-        try await wait("the second open") { self.log("done").count == 2 }
+        await model.reload()
+        model.panelWillShow()
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown }
 
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a")])
         try await wait("the watch of the chip's end") { self.clock.isSleeping(for: 40) }
@@ -87,5 +88,16 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try await wait("the add") { self.log("done").count == 1 }
         XCTAssertEqual(log("errors"), ["`openspot attachment add --for` takes a time, such as 90 or 2m."])
         XCTAssertEqual(chips, [])
+    }
+
+    func testAKeptChipOfAPickSourceTakesThePlaceOfItsUnreadChipAtTheNextOpen() {
+        var stack = AttachmentStack()
+        let start = Date(timeIntervalSince1970: 1000)
+        stack.open(over: nil, sources: [("tab", .symbol("globe"), true)], at: start)
+        stack.fill("tab#a", with: Thing(url: "https://example.com/a"), look: nil, until: start.addingTimeInterval(60))
+
+        stack.open(over: nil, sources: [("tab", .symbol("globe"), true)], at: start.addingTimeInterval(20))
+
+        XCTAssertEqual(stack.chips.map(\.source), ["tab#a"])
     }
 }

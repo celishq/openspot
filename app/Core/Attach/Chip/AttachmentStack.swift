@@ -40,7 +40,7 @@ public struct AttachmentStack: Equatable, Sendable {
         spreads = false
         isMoving = false
         let kept = chips.filter { chip in chip.until.map { $0 > now } == true && sourceOrder.contains(chip.spot) }
-        chips = sources.filter(\.picks).map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
+        chips = sources.filter { source in source.picks && !kept.contains { $0.spot == source.source } }.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
         kept.forEach { insert($0) }
         settle()
         place()

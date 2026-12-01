@@ -81,6 +81,20 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertEqual(chips.map(\.value?.app), ["com.apple.finder", "com.apple.finder"])
     }
 
+    func testSelectionAddsMoreFilesThanTheChipsShowAsOneChip() async throws {
+        try copy("selection")
+        let files = (1...7).map { path("\($0).txt") }
+        files.forEach { FileManager.default.createFile(atPath: $0, contents: Data()) }
+        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        reads.set(front: "com.apple.finder", answers: ["com.apple.finder": files])
+
+        await open()
+
+        try await wait("one chip of all the files") { self.chips.first?.value != nil }
+        XCTAssertEqual(chips.count, 1)
+        XCTAssertEqual(chips.first?.value?.texts, files)
+    }
+
     func testSelectionAddsTheSelectedTextWhenThePanelOpens() async throws {
         try copy("selection")
         reads.set(front: "com.apple.Safari", selected: "two words")

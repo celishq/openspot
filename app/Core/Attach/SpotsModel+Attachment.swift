@@ -31,7 +31,7 @@ extension SpotsModel {
     func watchAttachmentEnd() {
         attachmentEnd?.cancel()
         attachmentEnd = nil
-        guard isShown, let end = attachments.end else { return }
+        guard !isPanelHidden, let end = attachments.end else { return }
         let clock = runs.clock
         let wait = max(0, end.timeIntervalSince(clock.now()))
         attachmentEnd = Task { [weak self] in
