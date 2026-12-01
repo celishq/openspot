@@ -47,6 +47,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot file open <path>... [--reveal]`         | Opens each file in its app, or with `--reveal` shows them selected in Finder. |
 | `openspot file read <path>`                        | Prints the text of a file.                                               |
 | `openspot file write <path>`                       | Writes stdin as the whole file, and makes its folder. Outside the spot's data folder and temp folders, it needs `files` in `uses`. From JavaScript, `openspot.call(["file", "write", path], text)` gives it the text. |
+| `openspot page read <url> [--tab]`                 | Prints the `title`, `price`, `currency`, `picture` and `type` of a product page, and `read=false` when the page hid from Openspot. It needs `network` in `uses`. With `--tab` it reads the page from an open browser tab of the same link instead, needs `read`, and adds `app`. |
 | `openspot folder pick`                              | Prints the folder people pick, or nothing after Cancel.                  |
 | `openspot timer add <time> <action> [<name>=<value>...]` | Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id. It needs `timer` in `uses`. |
 | `openspot timer list`                               | Prints an item for each timer of your spot.                              |
