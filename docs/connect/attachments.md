@@ -123,6 +123,8 @@ A timer of such an action takes the same lines, such as `openspot timer add <tim
 With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
 action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
+The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
+list, Return runs `press` with its values and the chip's value, and Esc closes the sheet.
 
 ```toml
 [actions.snooze]
