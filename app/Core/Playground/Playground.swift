@@ -7,23 +7,23 @@ public final class Playground {
     public private(set) var mine: [PlaygroundPage] = []
     public private(set) var blocks: [PlaygroundPage] = []
     public private(set) var examples: [PlaygroundPage] = []
-    public private(set) var trail: PageTrail<String>
+    public private(set) var trail = PageTrail(PlaygroundPlace(.block, ""))
     public private(set) var query = ""
     public private(set) var found: [PlaygroundPage] = []
     public private(set) var text = ""
     public private(set) var output = Frame.empty
     public private(set) var faults: [String] = []
-    public private(set) var page = PlaygroundPage(kind: .mine, title: "", text: "")
-    @ObservationIgnored private var edits: [String: String] = [:]
+    public private(set) var page = PlaygroundPage(PlaygroundPlace(.block, ""), text: "")
+    @ObservationIgnored private var pages: [PlaygroundPlace: PlaygroundPage] = [:]
+    @ObservationIgnored private var edits: [PlaygroundPlace: String] = [:]
     @ObservationIgnored private let frames: PlaygroundFrames
-    @ObservationIgnored private let guide: URL?
     @ObservationIgnored private let shipped: PlaygroundFrames?
+    @ObservationIgnored private let guide: URL?
 
     public init(guide: URL?, examples: URL?, frames: PlaygroundFrames) {
         self.guide = guide
         shipped = examples.map(PlaygroundFrames.init)
         self.frames = frames
-        trail = PageTrail("")
     }
 
     public var title: String {
@@ -35,13 +35,14 @@ public final class Playground {
         blocks = PlaygroundPage.blocks(in: Guide(text: text, pages: [:]))
         examples = shipped?.read(as: .example) ?? []
         mine = frames.read()
+        index()
         if trail.back.isEmpty, trail.forward.isEmpty, let first = (blocks + examples).first { trail.land(first.place) }
         show()
     }
 
-    public func open(at place: String?) -> Bool {
+    public func open(at place: PlaygroundPlace?) -> Bool {
         guard let place else { return true }
-        guard page(place) != nil else { return false }
+        guard pages[place] != nil else { return false }
         save()
         query = ""
         trail.land(place)
@@ -49,7 +50,7 @@ public final class Playground {
         return true
     }
 
-    public func go(_ place: String) {
+    public func go(_ place: PlaygroundPlace) {
         guard place != trail.now.value || !query.isEmpty else { return }
         save()
         let remembers = query.isEmpty
@@ -88,34 +89,38 @@ public final class Playground {
         let taken = Set(mine.map(\.title))
         let name = (1...).lazy.map { "Frame \($0)" }.first { !taken.contains($0) } ?? "Frame"
         frames.write(text, named: name)
-        mine.append(PlaygroundPage(kind: .mine, title: name, text: text))
-        go(PlaygroundPage(kind: .mine, title: name, text: text).place)
+        let made = PlaygroundPage(PlaygroundPlace(.mine, name), text: text)
+        mine.append(made)
+        index()
+        go(made.place)
     }
 
-    public func remove(_ place: String) {
-        guard let gone = mine.first(where: { $0.place == place }) else { return }
-        frames.remove(named: gone.title)
-        mine.removeAll { $0 == gone }
+    public func remove(_ place: PlaygroundPlace) {
+        guard place.kind == .mine, pages[place] != nil else { return }
+        frames.remove(named: place.name)
+        mine.removeAll { $0.place == place }
         edits[place] = nil
+        index()
         trail.keep { $0 != place }
-        if trail.now.value == place { trail.land(blocks.first?.place ?? examples.first?.place ?? "") }
+        if trail.now.value == place, let first = (blocks + examples).first { trail.land(first.place) }
         show()
     }
 
     public func save() {
         let place = trail.now.value
-        guard let edit = edits[place], let index = mine.firstIndex(where: { $0.place == place }) else { return }
-        frames.write(edit, named: mine[index].title)
-        mine[index] = PlaygroundPage(kind: .mine, title: mine[index].title, text: edit)
+        guard place.kind == .mine, let edit = edits[place], let index = mine.firstIndex(where: { $0.place == place }) else { return }
+        frames.write(edit, named: place.name)
+        mine[index] = PlaygroundPage(place, text: edit)
         edits[place] = nil
+        self.index()
     }
 
-    private func page(_ place: String) -> PlaygroundPage? {
-        (mine + blocks + examples).first { $0.place == place }
+    private func index() {
+        pages = Dictionary((mine + blocks + examples).map { ($0.place, $0) }) { first, _ in first }
     }
 
     private func show() {
-        if let shown = page(trail.now.value), shown != page { page = shown }
+        if let shown = pages[trail.now.value], shown != page { page = shown }
         let next = edits[trail.now.value] ?? page.text
         let check = FrameCheck(text: next)
         let nextFaults = next.isEmpty ? [] : check.sheetFaults

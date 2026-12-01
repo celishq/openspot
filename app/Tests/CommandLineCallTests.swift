@@ -114,7 +114,7 @@ final class CommandLineCallTests: XCTestCase {
         )
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "a.png"])?.value as? RenderCall, .settings(at: nil, path: "a.png", isLight: false))
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "--at", "access/screen", "--light", "a.png"])?.value as? RenderCall, .settings(at: "access/screen", path: "a.png", isLight: true))
-        XCTAssertEqual(CommandLineCall(arguments: ["render", "playground", "--at", "block/text", "a.png"])?.value as? RenderCall, .playground(at: "block/text", path: "a.png", isLight: false))
+        XCTAssertEqual(CommandLineCall(arguments: ["render", "playground", "--at", "block/text", "a.png"])?.value as? RenderCall, .playground(at: PlaygroundPlace(.block, "text"), path: "a.png", isLight: false))
         XCTAssertEqual(CommandLineCall(arguments: ["render"])?.value as? CallFault, .unknown(["render"]))
     }
 

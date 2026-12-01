@@ -134,7 +134,7 @@ struct SpotRunningApp: RunningApp {
         await model.reveal(id)
     }
 
-    func playground(at place: String?) async -> Bool {
+    func playground(at place: PlaygroundPlace?) async -> Bool {
         await PlaygroundWindow.show(model: model, at: place)
     }
 

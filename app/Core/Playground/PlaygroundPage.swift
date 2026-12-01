@@ -1,29 +1,23 @@
 import Foundation
 
 public struct PlaygroundPage: Hashable, Identifiable, Sendable {
-    public enum Kind: String, Sendable {
-        case block, example, mine
-    }
-
-    public let kind: Kind
-    public let title: String
+    public let place: PlaygroundPlace
     public let detail: String
     public let text: String
     let words: String
 
-    init(kind: Kind, title: String, detail: String = "", text: String) {
-        self.kind = kind
-        self.title = title
+    init(_ place: PlaygroundPlace, detail: String = "", text: String) {
+        self.place = place
         self.detail = detail
         self.text = text
-        words = "\(title) \(detail)".folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        words = "\(place.name) \(detail)".folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
-    public var place: String {
-        "\(kind.rawValue)/\(title)"
+    public var title: String {
+        place.name
     }
 
-    public var id: String {
+    public var id: PlaygroundPlace {
         place
     }
 
@@ -34,7 +28,7 @@ public struct PlaygroundPage: Hashable, Identifiable, Sendable {
             let cells = row.split(separator: "|").map { plain($0.trimmingCharacters(in: .whitespaces)) }
             guard cells.count == 3, row.contains("| `") else { return nil }
             let frame = frames.first { plain($0.title) == cells[0] }.map { fence(in: $0.text) } ?? ""
-            return PlaygroundPage(kind: .block, title: cells[0], detail: cells[1] + " " + cells[2], text: frame)
+            return PlaygroundPage(PlaygroundPlace(.block, cells[0]), detail: cells[1] + " " + cells[2], text: frame)
         }
     }
 

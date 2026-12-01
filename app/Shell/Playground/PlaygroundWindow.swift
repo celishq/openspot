@@ -6,7 +6,7 @@ import SwiftUI
 enum PlaygroundWindow {
     private static var kept: (playground: Playground, window: SpotSheetWindow)?
 
-    static func show(model: SpotsModel, at place: String?) async -> Bool {
+    static func show(model: SpotsModel, at place: PlaygroundPlace?) async -> Bool {
         let (playground, window) = if let kept { kept } else { make(model: model) }
         kept = (playground, window)
         guard playground.open(at: place) else { return false }

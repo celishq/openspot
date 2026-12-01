@@ -25,7 +25,7 @@ struct PlaygroundView: PageView {
     }
 
     private var shown: String {
-        playground.query.isEmpty ? playground.page.place : "search/\(playground.query)"
+        playground.query.isEmpty ? playground.page.place.place : "search/\(playground.query)"
     }
 
     @ViewBuilder
@@ -56,7 +56,7 @@ struct PlaygroundView: PageView {
                     .textSelection(.enabled)
             }
         }
-        if page.kind == .mine {
+        if page.place.kind == .mine {
             group(nil) {
                 Button("Remove Frame", role: .destructive) { playground.remove(page.place) }
             }

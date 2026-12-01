@@ -24,7 +24,7 @@ final class CommandSocketTests: XCTestCase {
         func choose(for id: String) async -> Bool { true }
         func editGrid() async {}
         func reveal(_ id: String) async -> Bool { true }
-        func playground(at place: String?) async -> Bool { true }
+        func playground(at place: PlaygroundPlace?) async -> Bool { true }
 
         func changeSetting(_ key: String, of spot: String) async -> Bool {
             FileManager.default.createFile(atPath: folder.appendingPathComponent("started").path, contents: nil)

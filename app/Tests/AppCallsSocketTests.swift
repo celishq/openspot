@@ -174,12 +174,14 @@ final class AppCallsSocketTests: XCTestCase {
         listen(app: app)
 
         let answer = try ask(["playground", "open", "block/text"], cwd: outside)
-        let gone = try ask(["playground", "open", "gone"], cwd: outside)
+        let gone = try ask(["playground", "open", "block/gone"], cwd: outside)
+        let unknown = try ask(["playground", "open", "gone"], cwd: outside)
 
         XCTAssertEqual(answer.code, 0)
         XCTAssertEqual(gone.code, 1)
-        XCTAssertEqual(gone.stderr, "`gone` is no page of the Playground. Give a page such as block/text or example/<name>, or no page.\n")
+        XCTAssertEqual(unknown.code, 1)
+        XCTAssertEqual(unknown.stderr, "`gone` is no page of the Playground. Give a page such as block/text or example/<name>, or no page.\n")
         let opened = await app.opened
-        XCTAssertEqual(opened, ["playground block/text", "playground gone"])
+        XCTAssertEqual(opened, ["playground block/text", "playground block/gone"])
     }
 }

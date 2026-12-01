@@ -9,11 +9,11 @@ public struct PlaygroundFrames: Sendable {
         self.folder = folder
     }
 
-    func read(as kind: PlaygroundPage.Kind = .mine) -> [PlaygroundPage] {
+    func read(as kind: PlaygroundPlace.Kind = .mine) -> [PlaygroundPage] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return files.filter { $0.pathExtension == Self.fileExtension }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            .map { PlaygroundPage(kind: kind, title: $0.deletingPathExtension().lastPathComponent, text: (try? String(contentsOf: $0, encoding: .utf8)) ?? "") }
+            .map { PlaygroundPage(PlaygroundPlace(kind, $0.deletingPathExtension().lastPathComponent), text: (try? String(contentsOf: $0, encoding: .utf8)) ?? "") }
     }
 
     func write(_ text: String, named name: String) {

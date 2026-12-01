@@ -57,7 +57,7 @@ final class PlaygroundTests: XCTestCase {
         let blocks = try playground().blocks
 
         XCTAssertEqual(blocks.map(\.title), ["item", "text"])
-        XCTAssertEqual(blocks.map(\.place), ["block/item", "block/text"])
+        XCTAssertEqual(blocks.map(\.place.place), ["block/item", "block/text"])
         XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press. See Items.")
         XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n")
     }
@@ -66,8 +66,8 @@ final class PlaygroundTests: XCTestCase {
         let playground = try playground()
 
         XCTAssertEqual(playground.examples.map(\.title), ["a list", "b list"])
-        XCTAssertEqual(playground.examples.first?.place, "example/a list")
-        XCTAssertEqual(playground.page.place, "block/item")
+        XCTAssertEqual(playground.examples.first?.place.place, "example/a list")
+        XCTAssertEqual(playground.page.place.place, "block/item")
     }
 
     func testEachKindOfTheReferenceHasAFrameWithNoFaults() throws {
@@ -103,13 +103,13 @@ final class PlaygroundTests: XCTestCase {
         let playground = try playground()
         playground.edit("frame=\n\nitem=z\n")
 
-        playground.go("block/text")
+        playground.go(PlaygroundPlace(.block, "text"))
         playground.goBack()
 
-        XCTAssertEqual(playground.page.place, "block/item")
+        XCTAssertEqual(playground.page.place.place, "block/item")
         XCTAssertEqual(playground.text, "frame=\n\nitem=z\n")
         playground.goForward()
-        XCTAssertEqual(playground.page.place, "block/text")
+        XCTAssertEqual(playground.page.place.place, "block/text")
     }
 
     func testASearchKeepsThePagesWhoseWordsMatch() throws {
@@ -117,20 +117,20 @@ final class PlaygroundTests: XCTestCase {
 
         playground.search("WORDS")
 
-        XCTAssertEqual(playground.found.map(\.place), ["block/text"])
+        XCTAssertEqual(playground.found.map(\.place.place), ["block/text"])
     }
 
     func testNewMakesAFrameOfYourOwnFromThePageShownAndKeepsIt() throws {
         let folder = try temporaryFolder()
         let playground = try playground(in: folder)
-        playground.go("block/text")
+        playground.go(PlaygroundPlace(.block, "text"))
 
         playground.makeFrame()
         playground.edit("frame=\n\nitem=mine\n")
         playground.makeFrame()
 
         XCTAssertEqual(playground.mine.map(\.title), ["Frame 1", "Frame 2"])
-        XCTAssertEqual(playground.page.place, "mine/Frame 2")
+        XCTAssertEqual(playground.page.place.place, "mine/Frame 2")
         XCTAssertEqual(playground.text, "frame=\n\nitem=mine\n")
         let again = try self.playground(in: folder)
         XCTAssertEqual(again.mine.map(\.text), ["frame=\n\nitem=mine\n", "frame=\n\nitem=mine\n"])
@@ -141,20 +141,27 @@ final class PlaygroundTests: XCTestCase {
         let playground = try playground(in: folder)
         playground.makeFrame()
 
-        playground.remove("mine/Frame 1")
+        playground.remove(PlaygroundPlace(.mine, "Frame 1"))
 
         XCTAssertEqual(playground.mine, [])
-        XCTAssertEqual(playground.page.place, "block/item")
-        XCTAssertFalse(playground.trail.back.contains { $0.value == "mine/Frame 1" })
+        XCTAssertEqual(playground.page.place.place, "block/item")
+        XCTAssertFalse(playground.trail.back.contains { $0.value == PlaygroundPlace(.mine, "Frame 1") })
         XCTAssertEqual(try self.playground(in: folder).mine, [])
     }
 
     func testOpenLandsOnAKnownPageOnly() throws {
         let playground = try playground()
 
-        XCTAssertTrue(playground.open(at: "block/text"))
-        XCTAssertFalse(playground.open(at: "block/glow"))
-        XCTAssertEqual(playground.page.place, "block/text")
+        XCTAssertTrue(playground.open(at: PlaygroundPlace(.block, "text")))
+        XCTAssertFalse(playground.open(at: PlaygroundPlace(.block, "glow")))
+        XCTAssertEqual(playground.page.place.place, "block/text")
         XCTAssertTrue(playground.trail.back.isEmpty)
+    }
+
+    func testAPlaceReadsItsKindAndNameAndPrintsThemBack() {
+        XCTAssertEqual(PlaygroundPlace(place: "example/text in, text out"), PlaygroundPlace(.example, "text in, text out"))
+        XCTAssertEqual(PlaygroundPlace(.mine, "Frame 1").place, "mine/Frame 1")
+        XCTAssertNil(PlaygroundPlace(place: "gone"))
+        XCTAssertNil(PlaygroundPlace(place: "glow/text"))
     }
 }

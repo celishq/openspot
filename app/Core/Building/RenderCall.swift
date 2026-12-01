@@ -7,7 +7,7 @@ public enum RenderCall: NounCall {
     case panel(String, scene: PanelScene = PanelScene())
     case store(String, place: String?, spot: String?, review: String?, isTrying: Bool = false, add: String? = nil, link: String? = nil, isLight: Bool = false)
     case settings(at: String?, path: String, isLight: Bool)
-    case playground(at: String?, path: String, isLight: Bool)
+    case playground(at: PlaygroundPlace?, path: String, isLight: Bool)
 
     private static let rule = CallRule(flags: .ownProcess)
 
@@ -46,8 +46,9 @@ public enum RenderCall: NounCall {
             return Self.settings(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"))
         },
         CommandVerb("playground", "[--at <page>] [--light] <file.png>", "Draws the Playground window, opened at a page as `playground open` opens it, dark or light.", rule: rule) { words in
-            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
-            return Self.playground(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"))
+            let at = words.fit?.value("--at")
+            guard let fit = words.fit, fit.rest.count == 1, at == nil || at.flatMap(PlaygroundPlace.init(place:)) != nil else { return nil }
+            return Self.playground(at: at.flatMap(PlaygroundPlace.init(place:)), path: fit.rest[0], isLight: fit.has("--light"))
         }
     ])
 
