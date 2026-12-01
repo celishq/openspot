@@ -218,8 +218,8 @@ function list(env) {
   blocks.push({ field: "search", type: "search", placeholder: "Search wishes" })
   blocks.push({ items: "items" })
   blocks.push({
-    item: "add", parent: "items", title: "Add wish", icon: "plus.circle.fill", pin: "top", close: "false", "open.title": "Add Wish",
-    wait: "Reading the page", hides: ["edit", "remove"], detail: wishes.length ? undefined : "Press Return, then paste a product link",
+    item: "add", parent: "items", title: "Add wish", icon: "plus.circle.fill", pin: "top", route: "add", "route.title": "New wish",
+    hides: ["edit", "remove"], detail: wishes.length ? undefined : "Press Return, then paste a product link",
   })
   let section = null, sections = 0
   for (const { section: name, wish } of arrange(wishes, group)) {
@@ -248,7 +248,7 @@ function list(env) {
     item: "share", parent: "items", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
     icon: "square.and.arrow.up", pin: "bottom", "open.title": "Copy List", hides: ["edit", "remove"],
   })
-  blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false", wait: "Reading the page" })
+  blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" })
   blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to remove this wish", close: "false" })
   return blocks
 }
@@ -474,6 +474,12 @@ async function retype(id, title, input, env) {
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
 }
 
+/** After a save: the page of the form goes back to the list, and a sheet opened on a chip's link closes. */
+async function leave(input, env) {
+  if (input.route) await env.route.back()
+  else if (!input.item) await env.route.close()
+}
+
 async function add(input, env) {
   const asked = await retype("add", "New wish", input, env)
   if (asked) return asked
@@ -481,13 +487,10 @@ async function add(input, env) {
   const link = untrack(linkIn(typed))
   const name = clean(input.name)
   if (!link && name) {
-    await keep(`w${Date.now()}`, input, env, "")
+    if (await keep(`w${Date.now()}`, input, env, "")) await leave(input, env)
     return
   }
   if (!link && typed) return wishForm("New wish", { title: typed }, env)
-  if (!link) {
-    return [{ frame: "", type: "form", title: "New wish" }, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true" }]
-  }
   const { wishes } = parse(readBook(env))
   const there = wishes.find((wish) => wish.link === link)
   if (there) {
@@ -504,7 +507,9 @@ async function add(input, env) {
   }
   const kept = await keep(`w${Date.now()}`, input, env, cached?.page?.currency || "")
   env.cache.set("page", "")
-  if (kept) await env.select(kept)
+  if (!kept) return
+  await env.select(kept)
+  await leave(input, env)
 }
 
 /** The form of a wish that is there. A wish that lacks its picture or its price reads its page again for them. */
@@ -515,7 +520,9 @@ async function edit(id, input, env) {
   if (!wish) return
   if (clean(input.name)) {
     const kept = await keep(id, input, env, wish.currency)
-    if (kept) await env.select(kept)
+    if (!kept) return
+    await env.select(kept)
+    await leave(input, env)
     return
   }
   const shown = { ...wish }
@@ -561,18 +568,25 @@ async function move(env) {
 
 export default {
   show(input, env) {
-    return input.route === "types" ? typesPage(env) : list(env)
+    const route = String(input.route ?? "")
+    if (route === "types") return typesPage(env)
+    if (route === "add") return [{ frame: "", type: "form", title: "New wish" }, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true" }]
+    if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
+    if (input.url) return add(input, env)
+    return list(env)
   },
 
   async press(input, env) {
-    if (input.item === "add") return add(input, env)
+    const route = String(input.route ?? "")
+    if (route === "add" || input.item === "add" || (!input.item && input.url)) return add(input, env)
+    if (route.startsWith("edit/")) return edit(route.slice(5), input, env)
     if (input.item === "share") return share(env)
     const link = input["item.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input.item)?.link
     if (link) await env.browser.open(link)
   },
 
-  edit(input, env) {
-    return edit(input.item, input, env)
+  async edit(input, env) {
+    await env.route.push(`edit/${input.item}`, { title: "Edit wish" })
   },
 
   wish(input, env) {
