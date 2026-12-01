@@ -72,14 +72,11 @@ public final class SpotsModel {
         didSet {
             let covered = attachments.layout.spreadCount > AttachmentStack.pile
             if isFieldCovered != covered { isFieldCovered = covered }
-            let word = attachments.isOn ? SearchPrompt.actions : SearchPrompt.grid
-            if promptWord != word { promptWord = word }
         }
     }
     public internal(set) var isAttachmentHidden = false
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
-    public private(set) var promptWord = SearchPrompt.grid
     public internal(set) var peek: Peek?
     public internal(set) var peekRect: CGRect?
     public internal(set) var peekSource: CGRect?
