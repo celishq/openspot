@@ -91,4 +91,47 @@ final class FileCallTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("gone").path))
         try? FileManager.default.removeItem(at: URL(fileURLWithPath: own).deletingLastPathComponent())
     }
+    @MainActor
+    func testFileRemoveMovesAFileToTheTrashAndWithForceDeletesIt() async throws {
+        let folder = try temporaryFolder()
+        let runs = SpotRuns()
+        let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
+        let trashed = Acts()
+        let name = "openspot-test-\(UUID().uuidString)"
+        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil)
+        let api = CommandAPI(mac: Mac(), places: places, runs: runs)
+        func answer(_ arguments: [String]) async throws -> CommandAnswer {
+            let request = CommandRequest(arguments: arguments, folder: folder.path, caller: fenced)
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
+            return await work()
+        }
+        let shelf = "remove-\(UUID().uuidString.prefix(8))"
+        let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "list")["OPENSPOT_DATA"]), isDirectory: true).standardizedFileURL
+        let place = data.appendingPathComponent(shelf, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try "a".write(to: place.appendingPathComponent("a.md"), atomically: true, encoding: .utf8)
+        try "b".write(to: place.appendingPathComponent("b.md"), atomically: true, encoding: .utf8)
+        let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
+        let away = home.appendingPathComponent("Documents/fr-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: away, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: away) }
+        let outside = away.appendingPathComponent("c.md")
+        try "c".write(to: outside, atomically: true, encoding: .utf8)
+
+        let soft = try await answer(["file", "remove", "\(shelf)/a.md"])
+        let hard = try await answer(["file", "remove", "\(shelf)/b.md", "--force"])
+        let missing = try await answer(["file", "remove", "\(shelf)/none.md"])
+        let whole = try await answer(["file", "remove", shelf, "--force"])
+        let refused = try await answer(["file", "remove", outside.path])
+
+        XCTAssertEqual([soft.code, hard.code], [0, 0], soft.errors + hard.errors)
+        XCTAssertEqual(trashed.all, ["a.md"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: place.appendingPathComponent("b.md").path))
+        XCTAssertEqual(missing.errors, "Openspot cannot find \(shelf)/none.md. Check the path, or copy the file again.\n")
+        XCTAssertEqual(whole.errors, "Openspot removes only a file, and \(place.path) is a folder. Name a file in it.\n")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: place.path))
+        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(outside.path). Name a file in its data folder or a temp folder, or add `files` to `uses` in its spot.toml.\n")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
+    }
 }

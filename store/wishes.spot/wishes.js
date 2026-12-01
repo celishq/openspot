@@ -395,7 +395,7 @@ async function share(env) {
 }
 
 /** Keep in, in the Settings of Wishes: asks for a folder and keeps the list there. A folder that holds a Wishes.md
- * already keeps its own list. Else the list is copied into it, and the one it leaves stays as it was. */
+ * already keeps its own list. Else the list moves into it, and the one it leaves goes to the Trash. */
 async function move(env) {
   const picked = clean(await env.folder.pick())
   if (!picked || picked === clean(env.settings.folder)) return
@@ -406,9 +406,10 @@ async function move(env) {
       await env.toast(`Wishes can't write Wishes.md in ${picked}.`)
       return
     }
+    openspot.call(["file", "remove", book(env)])
   }
   await env.setting.set("folder", picked)
-  await env.toast(!there && text ? `Copied your list to ${picked}/Wishes.md.` : `Wishes now reads ${picked}/Wishes.md.`)
+  await env.toast(!there && text ? `Moved your list to ${picked}/Wishes.md.` : `Wishes now reads ${picked}/Wishes.md.`)
 }
 
 export default {

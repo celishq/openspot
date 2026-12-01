@@ -41,6 +41,7 @@ final class WishesSpotTests: XCTestCase {
               files[words[2]] = stdin
               return { stdout: "", stderr: "", code: 0 }
             }
+            if (words[0] === "file" && words[1] === "remove") delete files[words[2]]
             if (words[0] === "clipboard") clipboard = stdin
             return { stdout: "", stderr: "", code: 0 }
           },
@@ -196,13 +197,15 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(value(context, "clipboard"), "My wishlist\n\nBooks\n• The Design of Everyday Things — $18\n  https://shop.example/b\n\nPlants\n• Fern — €12\n  Note: in a pot\n  https://plants.example/fern\n\nOther\n• Red scarf\n")
     }
 
-    func testKeepInCopiesTheListIntoThePickedFolderAndAFolderThatIsGoneIsNotWritten() throws {
+    func testKeepInMovesTheListIntoThePickedFolderAndAFolderThatIsGoneIsNotWritten() throws {
         let moved = try context(files: ["Wishes.md": book], picked: "/Vault")
         try call(moved, "folder")
         let gone = try context(files: ["Wishes.md": book], settings: "{ folder: '/gone' }")
         try call(gone, "remove", ["item": "x"])
 
         XCTAssertEqual(value(moved, "files['/Vault/Wishes.md']"), book)
+        XCTAssertEqual(value(moved, "'Wishes.md' in files"), "false")
+        XCTAssertTrue(value(moved, "calls.join('|')").contains("file remove Wishes.md|"))
         XCTAssertTrue(value(moved, "calls.join('|')").contains("setting set folder /Vault"))
         XCTAssertTrue(value(gone, "calls.join('|')").contains("toast Wishes can't write Wishes.md in /gone."))
     }

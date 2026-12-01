@@ -4,6 +4,7 @@ public enum FileCall: NounCall {
     case open([String], reveals: Bool)
     case read(String)
     case write(String)
+    case remove(String, force: Bool)
 
     static let noun = CommandNoun("file", group: .mac, verbs: [
         CommandVerb("open", "<path>... [--reveal]", "Opens each file in its app, or with --reveal shows them selected in Finder.", rule: CallRule(used: "opened a file", inShow: .changes("opens a file"))) { words in
@@ -11,7 +12,11 @@ public enum FileCall: NounCall {
             return Self.open(fit.rest, reveals: fit.has("--reveal"))
         },
         CommandVerb("read", "<path>", "Prints the text of the file. A relative path is in the spot's data folder.") { $0.one.map(Self.read) },
-        CommandVerb("write", "<path>", "Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes. Elsewhere the folder must be there, and a spot writes outside its data folder and temp folders only with `files` in its uses.", rule: CallRule(used: "wrote a file", inShow: .changes("writes a file"), flags: .readsInput)) { $0.one.map(Self.write) }
+        CommandVerb("write", "<path>", "Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes. Elsewhere the folder must be there, and a spot writes outside its data folder and temp folders only with `files` in its uses.", rule: CallRule(used: "wrote a file", inShow: .changes("writes a file"), flags: .readsInput)) { $0.one.map(Self.write) },
+        CommandVerb("remove", "<path> [--force]", "Moves the file to the Trash, or with --force deletes it for good. A relative path is in the spot's data folder, and a spot removes a file outside its data folder and temp folders only with `files` in its uses.", rule: CallRule(used: "removed a file", inShow: .changes("removes a file"))) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.remove(fit.rest[0], force: fit.has("--force"))
+        }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
@@ -48,6 +53,17 @@ public enum FileCall: NounCall {
                     throw SpotError.fault(Self.missing(place.path))
                 }
                 try Data(text.utf8).write(to: file, options: .atomic)
+                return ""
+            }
+        case .remove(let path, let force):
+            let file = Self.file(path, in: context)
+            if let refusal = Self.refusal(of: file, path: path, in: context) { return refusal }
+            let trash = context.places.trash
+            return CommandAnswer.work {
+                var folder: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: file.path, isDirectory: &folder) else { throw SpotError.fault(Self.missing(path)) }
+                guard !folder.boolValue else { throw SpotError.fault("Openspot removes only a file, and \(file.path) is a folder. Name a file in it.") }
+                if force { try FileManager.default.removeItem(at: file) } else { try trash(file) }
                 return ""
             }
         }
