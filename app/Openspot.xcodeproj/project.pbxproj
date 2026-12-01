@@ -1405,6 +1405,7 @@
 		EF9B57452FEC8C32767A31EF /* SearchPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D30D2DF9B2F27BD0DFC463D /* SearchPrompt.swift */; };
 		EFB8638231E0F2959E669DC6 /* PageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C13F071B94590575FCB94CB9 /* PageWindow.swift */; };
 		EFBA67FF90E4F395F41BB99C /* Theme+Colours.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3952D147A3F724DAC0B98EF4 /* Theme+Colours.swift */; };
+		EFD39EC7B8893C69EDA9ECBE /* AppIconTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB582D6157E4599A6A611887 /* AppIconTile.swift */; };
 		F00FF157CE208CB40EC30A5C /* PageTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E36EB40941F9E1BE549FA2C /* PageTrail.swift */; };
 		F040669722CDCB1A5D768AD7 /* SettingsGrantSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B45A99ABD0FAD9D147AF16 /* SettingsGrantSheet.swift */; };
 		F06DA01EFA9273EEC5F5DA07 /* SpotsModel+Drag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79DFA80B8470228C32B23A49 /* SpotsModel+Drag.swift */; };
@@ -3055,6 +3056,7 @@
 		FB4E04619BF6C214E76148DA /* FailureFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FailureFixTests.swift; sourceTree = "<group>"; };
 		FB56C67269490CCF87FDEEB3 /* Release.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Release.swift; sourceTree = "<group>"; };
 		FB56CAAADCC15D5DC54C5776 /* SpotsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsView.swift; sourceTree = "<group>"; };
+		FB582D6157E4599A6A611887 /* AppIconTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconTile.swift; sourceTree = "<group>"; };
 		FBA169F033B45493E534D3A4 /* SheetPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetPlace.swift; sourceTree = "<group>"; };
 		FBDEB1C28AC5D94CF343F230 /* WorkWindowsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkWindowsTests.swift; sourceTree = "<group>"; };
 		FC3DA32C21E8F7869BC48D1A /* SpotReads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotReads.swift; sourceTree = "<group>"; };
@@ -3728,6 +3730,7 @@
 		48197078D3040971F88A30A4 /* Store */ = {
 			isa = PBXGroup;
 			children = (
+				FB582D6157E4599A6A611887 /* AppIconTile.swift */,
 				2F228D74C6F609E95E8B9BFD /* ChopBarrelCard.swift */,
 				AB925DAD6D8B5006CF1605CE /* ChopBarrelChop.swift */,
 				3EDE31654A341C84E652B59D /* ChopBarrelLines.swift */,
@@ -6565,6 +6568,7 @@
 			files = (
 				FB94D9ACA7BE6872F5B151EA /* AccountChop.swift in Sources */,
 				EAB944BC17CCEE79B8E04851 /* AppCommandLink.swift in Sources */,
+				EFD39EC7B8893C69EDA9ECBE /* AppIconTile.swift in Sources */,
 				DE120A47634E46AA826F29FF /* AppLogin.swift in Sources */,
 				F8AA74D967663BD2D8598070 /* AppPresence.swift in Sources */,
 				C77C92F46C4B3EA723DB2E9B /* AppUpdate.swift in Sources */,

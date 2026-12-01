@@ -22,15 +22,13 @@ extension SettingsView {
                 }
             }
             if !rest.isEmpty {
-                folding("Not Used by Any Spot", isFolded: $isFolded) {
-                    lines(rest) { access in
-                        row(open: .accessOf(access.id)) {
-                            SettingsTile(access: access.id, side: SpotTokens.settingsRowTile)
-                            Text(access.id.title)
-                                .lineLimit(1)
-                            Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            chevron
-                        }
+                folding("Not Used by Any Spot", rest, isFolded: $isFolded) { access in
+                    row(open: .accessOf(access.id)) {
+                        SettingsTile(access: access.id, side: SpotTokens.settingsRowTile)
+                        Text(access.id.title)
+                            .lineLimit(1)
+                        Spacer(minLength: SpotTokens.settingsTrailingGap)
+                        chevron
                     }
                 }
             }

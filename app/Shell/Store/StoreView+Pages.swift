@@ -62,6 +62,8 @@ extension StoreView {
             SettingsSpotIcon(spot: card.spot, side: SpotTokens.settingsRowTile)
             titled(card.spot.name, card.spot.subtitle ?? " ")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Text(card.author ?? "Unsigned")
+                .foregroundStyle(.secondary)
             switch card.mark {
             case .update:
                 Button("Update") { Task { await store.update(card.id) } }
@@ -171,26 +173,24 @@ extension StoreView {
             }
         }
         if !page.files.isEmpty {
-            folding("Files", isFolded: $areFilesFolded) {
-                ForEach(page.files) { file in
-                    row(action: { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }) {
-                        Image(systemName: file.symbol)
-                            .foregroundStyle(.secondary)
-                            .frame(width: SpotTokens.storeMarkerWidth)
-                        Text(file.name)
-                        Spacer(minLength: SpotTokens.settingsTrailingGap)
-                        Text(file.size)
-                            .foregroundStyle(.secondary)
-                    }
-                    .help("Show in Finder")
+            folding("Files", page.files, isFolded: $areFilesFolded) { file in
+                row(action: { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }) {
+                    Image(systemName: file.symbol)
+                        .foregroundStyle(.secondary)
+                        .frame(width: SpotTokens.storeMarkerWidth)
+                    Text(file.name)
+                    Spacer(minLength: SpotTokens.settingsTrailingGap)
+                    Text(file.size)
+                        .foregroundStyle(.secondary)
                 }
+                .help("Show in Finder")
             }
         }
     }
 
     private func pageLine(_ page: StorePage) -> String {
         let state = page.button == .edited ? "Edited, updates paused" : page.updated
-        return ([page.from] + [state].compactMap { $0 }).joined(separator: " · ")
+        return ([page.from] + [state].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -234,9 +234,8 @@ extension StoreView {
 
     private func badge(_ button: StoreButton) -> String {
         switch button {
-        case .locked: "Comes with Openspot"
         case .edited: "Edited"
-        case .install, .installed, .update: "Installed"
+        case .install, .installed, .update, .locked: "Installed"
         }
     }
 
