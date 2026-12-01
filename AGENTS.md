@@ -27,7 +27,7 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [spots/AGENTS.md](spots/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
-  them into the spots of a Debug build. `make sign-store` signs each of them in place with `openspot spot publish`, as the account of the app that the
+  them into the spots of a Debug build. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
   `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.

@@ -65,6 +65,7 @@ signing-demo:
 
 sign-store:
 	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done
+	for spot in spots/*.spot; do [ "$$spot" = spots/openspot.spot ] || openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/spots" || exit 1; done
 
 dev-state:
 	rm -rf .temp/openspot
