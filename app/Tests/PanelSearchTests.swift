@@ -164,6 +164,22 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
     }
 
+    func testTheSearchRowOfASpotsSettingsTakesItsRowsOutOfAnOpenSearch() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        await model.reload()
+        takeCalls()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "openspot"
+        try await wait("the row") { self.shown.contains { $0.hasPrefix("apps\n") } }
+
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"]), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
+    }
+
     func testASpotSwitchedOutOfTheSearchGivesNoAnswer() async throws {
         try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
