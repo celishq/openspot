@@ -12,7 +12,7 @@ public enum StoreSource: Hashable, Sendable {
 
     public init(file url: URL) throws {
         let package = try SpotPackage(contentsOf: url)
-        let hash = BLAKE3.hash(Data((SpotDigest(package.files).hash + (package.proof ?? "")).utf8)).hex
+        let hash = BLAKE3.hash(Data((SpotDigest(package.files).hash + (package.proof?.text ?? "")).utf8)).hex
         let staged = Self.staged(hash)
         if !FileManager.default.fileExists(atPath: staged.path) {
             let work = staged.deletingLastPathComponent().appendingPathComponent("\(hash)-\(UUID().uuidString)", isDirectory: true)

@@ -33,4 +33,17 @@ final class SpotFileProofTests: XCTestCase {
 
         XCTAssertThrowsError(try SpotPackage(contentsOf: folder).checkedProof()) { XCTAssertEqual(($0 as? SpotError)?.reason, "spot.toml changed after the spot was signed.") }
     }
+
+    func testAFolderReadsItsProofOnceAndAProofThatIsNotEventsStopsTheRead() throws {
+        let folder = try temporaryFolder().appendingPathComponent("cups.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent(SpotProof.folder), withIntermediateDirectories: true)
+        try Data("title = \"Cups\"\n".utf8).write(to: folder.appendingPathComponent("spot.toml"))
+        let proven = try SpotPackage(contentsOf: folder).proven()
+        try Data(try XCTUnwrap(proven.proof).text.utf8).write(to: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName))
+
+        XCTAssertEqual(try SpotPackage(contentsOf: folder).proof, proven.proof)
+
+        try Data("not an event\n".utf8).write(to: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName))
+        XCTAssertThrowsError(try SpotPackage(contentsOf: folder)) { XCTAssertEqual(($0 as? SpotError)?.reason, "A line of the proof is not a Nostr event.") }
+    }
 }

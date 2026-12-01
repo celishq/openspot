@@ -495,7 +495,7 @@ final class StoreTests: XCTestCase {
         _ = await store.show(file: file)
         try FileManager.default.removeItem(at: file)
         _ = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
-        let signed = try SpotPackage(contentsOf: file).proof
+        let signed = try SpotPackage(contentsOf: file).proof?.text
         _ = await store.show(file: file)
 
         try await installed("cups")

@@ -25,7 +25,7 @@ public struct SpotPackage: Equatable, Sendable {
     private static let hiddenIsolate: ClosedRange<UInt32> = 0x2066...0x2069
 
     public let files: [File]
-    public internal(set) var proof: String?
+    public internal(set) var proof: SpotProof?
     public internal(set) var blobs: [String: Data] = [:]
 
     public init(files: [File]) throws {
@@ -50,7 +50,7 @@ public struct SpotPackage: Equatable, Sendable {
         if Self.type(of: url) == .typeDirectory {
             var total = 0
             try self.init(files: try Self.files(at: url, path: url.lastPathComponent, total: &total, limit: Self.sizeLimit))
-            proof = Self.proof(in: url)
+            proof = try Self.proof(in: url)
             blobs = Self.blobs(in: url)
             return
         }
@@ -77,7 +77,7 @@ public struct SpotPackage: Equatable, Sendable {
             for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
             try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
             try self.init(paths: [root], in: place)
-            proof = Self.proof(in: place.appendingPathComponent(root))
+            proof = try Self.proof(in: place.appendingPathComponent(root))
             blobs = Self.blobs(in: place.appendingPathComponent(root))
             return
         }
@@ -104,7 +104,7 @@ public struct SpotPackage: Equatable, Sendable {
         var total = 0
         try self.init(files: try paths.flatMap { try Self.files(at: folder.appendingPathComponent($0), path: $0, total: &total, limit: Self.sizeLimit) })
         if roots.count == 1, let root = roots.first {
-            proof = Self.proof(in: folder.appendingPathComponent(root))
+            proof = try Self.proof(in: folder.appendingPathComponent(root))
             blobs = Self.blobs(in: folder.appendingPathComponent(root))
         }
     }
@@ -221,12 +221,12 @@ public struct SpotPackage: Equatable, Sendable {
         guard roots.count == 1, let root = roots.first, let proof else { return }
         let place = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder, isDirectory: true)
         try FileManager.default.createDirectory(at: place.appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
-        try Data(proof.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
+        try Data(proof.text.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
         for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(name), options: .atomic) }
     }
 
-    private static func proof(in folder: URL) -> String? {
-        try? String(contentsOf: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName), encoding: .utf8)
+    private static func proof(in folder: URL) throws -> SpotProof? {
+        try (try? String(contentsOf: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName), encoding: .utf8)).map(SpotProof.init(text:))
     }
 
     static func isSafe(entry: String) -> Bool {

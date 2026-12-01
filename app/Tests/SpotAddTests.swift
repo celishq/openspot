@@ -576,7 +576,7 @@ final class SpotAddTests: XCTestCase {
             try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
         }
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).proven(over: SpotProof(text: first.proof ?? "")).zip(to: tea)
+        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).proven(over: first.proof).zip(to: tea)
 
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
 

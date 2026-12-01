@@ -414,7 +414,7 @@ final class ReviewSpotTests: XCTestCase {
     func testAnUpdateFromTheSameAccountSaysItsVersion() throws {
         let first = try signed(weather("Weather"), by: alice)
         let spots = try installed(first)
-        let second = try signed(weather("Weather 2"), by: alice, over: SpotProof(text: first.proof ?? ""))
+        let second = try signed(weather("Weather 2"), by: alice, over: first.proof)
 
         let review = try ReviewSpot(spot: second, folder: spots)
 
@@ -426,7 +426,7 @@ final class ReviewSpotTests: XCTestCase {
         let first = try signed(weather("Weather"), by: alice)
         let spots = try installed(first)
 
-        let review = try ReviewSpot(spot: signed(weather("Weather 2"), by: bob, over: SpotProof(text: first.proof ?? "")), folder: spots)
+        let review = try ReviewSpot(spot: signed(weather("Weather 2"), by: bob, over: first.proof), folder: spots)
 
         XCTAssertEqual(review.subtitle, ReviewSpot.otherKeySubtitle)
         let text = try shown(review)
@@ -446,7 +446,7 @@ final class ReviewSpotTests: XCTestCase {
     func testAFileChangedAfterItsSignatureIsRefused() throws {
         let proven = try signed(weather("Weather"), by: alice)
         let changed = try SpotPackage(files: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
-            .proving(SpotProof(text: proven.proof ?? ""))
+            .proving(try XCTUnwrap(proven.proof))
 
         XCTAssertThrowsError(try ReviewSpot(spot: changed, folder: folder)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "weather.sh changed after the spot was signed.")
