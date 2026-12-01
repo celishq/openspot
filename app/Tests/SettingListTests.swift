@@ -59,7 +59,7 @@ final class SettingListTests: XCTestCase {
         [
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/float", key: "float", title: "Float", value: nil, kind: "key", section: "spot"),
+            Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/city", key: "city", title: "City", value: "Paris", kind: "field", section: "spot"),
             Row(item: "weather/token", key: "token", title: "Token", value: "set", kind: "secret", section: "spot"),
             Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),

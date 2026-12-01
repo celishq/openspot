@@ -574,6 +574,18 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
+    func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
+        try script("board", toml: "title = 'Board'\nplaces = ['grid', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        await read()
+
+        let groups = book.rows.groups(of: "board")
+        XCTAssertEqual(groups.map(\.id), ["Shortcuts", "Where It Shows"])
+        XCTAssertEqual(groups[0].rows.map(\.key), ["open"])
+        XCTAssertEqual(groups[1].rows.map(\.key), ["window", "float"])
+        XCTAssertEqual(groups[1].rows.map(\.title), ["Open in a window", "Float at the pointer"])
+        XCTAssertEqual(groups[1].rows.map(\.kind), [.toggle, .key])
+    }
+
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
         try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['grid', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)

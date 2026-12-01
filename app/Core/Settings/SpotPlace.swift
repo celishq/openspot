@@ -6,9 +6,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case searchField = "attachment"
     case menuBar = "menubar"
     case window
+    case float
 
     public static let authored: Set<SpotPlace> = [.grid, .search, .menuBar, .window]
-    public static let chosen: [SpotPlace] = [.searchField, .menuBar, .window]
+    public static let chosen: [SpotPlace] = [.searchField, .menuBar, .window, .float]
 
     public var key: String {
         rawValue
@@ -21,6 +22,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchField: "Search Field"
         case .menuBar: "Menu Bar"
         case .window: "Window"
+        case .float: "Float"
         }
     }
 
@@ -31,6 +33,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchField: "Show beside the search field"
         case .menuBar: "Show in the menu bar"
         case .window: "Open in a window"
+        case .float: "Float at the pointer"
         }
     }
 
@@ -41,13 +44,14 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchField: "paperclip"
         case .menuBar: "menubar.rectangle"
         case .window: "macwindow"
+        case .float: "rectangle.on.rectangle"
         }
     }
 
     public var info: String? {
         switch self {
         case .searchField: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
-        case .grid, .search, .menuBar, .window: nil
+        case .grid, .search, .menuBar, .window, .float: nil
         }
     }
 }

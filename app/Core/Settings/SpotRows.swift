@@ -54,7 +54,7 @@ public struct SpotRows: Equatable, Sendable {
             case .searchField: isAttachmentSource
             case .menuBar: showsInMenuBar
             case .window: opensInWindow
-            case .grid, .search: false
+            case .grid, .search, .float: false
             }
         }
     }
@@ -64,7 +64,7 @@ public struct SpotRows: Equatable, Sendable {
         case .searchField: !config.hidesAttachment(of: spot)
         case .menuBar: config.arrangement.menuBar.contains(spot)
         case .window: isWindow(in: config)
-        case .grid, .search: false
+        case .grid, .search, .float: false
         }
     }
 

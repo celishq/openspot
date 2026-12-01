@@ -177,7 +177,7 @@ public struct Spot: Equatable, Sendable {
     private var settingKeys: [SpotRows.Key] {
         let icon = picture
         let commands = self.commands.map { SpotRows.Key(act: .command($0.id), title: $0.title ?? "", icon: $0.icon ?? icon) }
-        let float = canOpenInWindow ? [SpotRows.Key(act: .float, title: "Float", icon: icon)] : []
+        let float = canOpenInWindow ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 

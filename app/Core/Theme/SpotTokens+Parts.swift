@@ -253,6 +253,9 @@ extension SpotTokens {
     public static let settingsPlaceWindowHeight: CGFloat = 46
     public static let settingsPlaceWindowRadius: CGFloat = 6
     public static let settingsPlaceWindowIcon: CGFloat = 20
+    public static let settingsPlaceFloatWidth: CGFloat = 46
+    public static let settingsPlaceFloatHeight: CGFloat = 34
+    public static let settingsPlacePointer: CGFloat = 12
     public static let settingsInfoWidth: CGFloat = 240
     public static let settingsInfoPadding: CGFloat = 12
     public static let settingsChipTile: CGFloat = 18
