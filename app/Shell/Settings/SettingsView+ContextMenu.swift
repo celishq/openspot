@@ -29,20 +29,21 @@ extension SettingsView {
 
     private func typeTile(_ type: Thing.ContentType, isShown: Bool) -> some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        return HStack(spacing: SpotTokens.settingsLookWords) {
-            Image(systemName: type.symbol)
-            Text(type.title)
-                .lineLimit(1)
+        return Button { contextType = type } label: {
+            HStack(spacing: SpotTokens.settingsLookWords) {
+                Image(systemName: type.symbol)
+                Text(type.title)
+                    .lineLimit(1)
+            }
+            .font(SpotType.settingsPageLine)
+            .frame(maxWidth: .infinity)
+            .frame(height: SpotTokens.settingsTypeTile)
+            .background(shape.fill(Color.primary.opacity(SpotTheme.settingsQuietFill)))
+            .overlay(shape.strokeBorder(isShown ? Color.accentColor : .clear, lineWidth: SpotTokens.settingsLookRing))
+            .contentShape(shape)
         }
-        .font(SpotType.settingsPageLine)
-        .frame(maxWidth: .infinity)
-        .frame(height: SpotTokens.settingsTypeTile)
-        .background(shape.fill(Color.primary.opacity(SpotTheme.settingsQuietFill)))
-        .overlay(shape.strokeBorder(isShown ? Color.accentColor : .clear, lineWidth: SpotTokens.settingsLookRing))
-        .contentShape(shape)
-        .onTapGesture { contextType = type }
-        .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
-        .help(type.title)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 
     private func menuPreview(_ order: ContextMenuOrder) -> some View {
@@ -53,6 +54,7 @@ extension SettingsView {
         return Section {
             VStack(spacing: SpotTokens.pageTileGap) {
                 SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, selection: { -1 })
+                    .id(order.type)
                     .background(Color.clear.spotGlass(in: SpotRoundShape(radius: SpotActionMenuView.radius)))
                 Text("\(line)Drag an action to change its place. In the panel, ⌥⏎ makes an action first.")
                     .font(SpotType.settingsLine)

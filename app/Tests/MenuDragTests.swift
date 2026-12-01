@@ -23,6 +23,13 @@ final class MenuDragTests: XCTestCase {
         XCTAssertEqual(drag.offset(of: 3), 0)
     }
 
+    func testARowLetGoLandsOnTheSlotOfItsNewPlace() throws {
+        let drag = try XCTUnwrap(MenuDrag(from: 3, lift: -1.7 * step, rows: 0..<5))
+
+        XCTAssertEqual(drag.place, -1.7 * step)
+        XCTAssertEqual(drag.slot, -2 * step)
+    }
+
     func testADragStaysInsideTheRowsThatMove() throws {
         let drag = try XCTUnwrap(MenuDrag(from: 3, lift: -10 * step, rows: 2..<5))
 
