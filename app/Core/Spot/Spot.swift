@@ -181,7 +181,7 @@ public struct Spot: Equatable, Sendable {
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
-    func takingRows(isWindow: Bool = false) -> Spot {
+    func takingRows(defaults: SpotChoices) -> Spot {
         guard self.host == nil else { return self }
         var spot = self
         spot.rows = SpotRows(
@@ -189,7 +189,7 @@ public struct Spot: Equatable, Sendable {
             fields: self.settings,
             tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
             keys: settingKeys,
-            isWindowByDefault: isWindow,
+            defaults: defaults,
             name: self.name
         )
         if !self.hasSheet, !self.commands.isEmpty {

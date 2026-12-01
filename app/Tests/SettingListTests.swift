@@ -126,9 +126,19 @@ final class SettingListTests: XCTestCase {
 
     func testASpotThatCannotShowInTheMenuBarHasNoMenuBarOrWindowRow() throws {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
-        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], isWindowByDefault: false, name: "")
+        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], defaults: SpotChoices(), name: "")
 
         XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]), [])
+    }
+
+    func testTheSearchRowFollowsTheShippedDefaultsUntilThePersonChoosesAgain() throws {
+        let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
+        let defaults = SpotChoices(choices: [SpotChoices.Choice(id: "calc", isInSearch: false)])
+        let settings = SpotRows(spot: "calc", fields: [], tiles: [.search], keys: [], defaults: defaults, name: "")
+        try "[[spots]]\nid = \"calc\"\nsearch = true\n".write(to: folder.appendingPathComponent("chosen.toml"), atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]).first { $0.key == "search" }?.value, "false")
+        XCTAssertEqual(settings.rows(in: ConfigFile(url: folder.appendingPathComponent("chosen.toml")).read(), secrets: [:]).first { $0.key == "search" }?.value, "true")
     }
 
     func testEachKeyOfTheListIsOneThatSettingSetTakes() async throws {

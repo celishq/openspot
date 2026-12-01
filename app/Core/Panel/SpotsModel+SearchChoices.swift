@@ -31,7 +31,7 @@ extension SpotsModel {
     }
 
     func isInSearch(_ id: String) -> Bool {
-        (arrangement.isInSearch(of: id) ?? defaultArrangement.isInSearch(of: id)) != false
+        arrangement.isInSearch(of: id, over: defaultArrangement)
     }
 
     static let otherSources = "*"

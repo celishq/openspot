@@ -57,6 +57,10 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.isInSearch
     }
 
+    public func isInSearch(of id: String, over defaults: SpotChoices) -> Bool {
+        (isInSearch(of: id) ?? defaults.isInSearch(of: id)) != false
+    }
+
     public func cells(of id: String) -> [Int: GridCell]? {
         choice(of: id)?.cells
     }
@@ -71,6 +75,10 @@ public struct SpotChoices: Equatable, Sendable {
 
     public var menuBar: Set<String> {
         Set(choices.filter { $0.isInMenuBar == true }.map(\.id))
+    }
+
+    func only(_ id: String) -> SpotChoices {
+        SpotChoices(choices: choice(of: id).map { [$0] } ?? [])
     }
 
     public func names(_ id: String) -> Bool {
