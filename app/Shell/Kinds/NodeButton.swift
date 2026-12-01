@@ -126,7 +126,7 @@ private struct ButtonDrawing: View {
 
     @ViewBuilder
     private func words(_ words: String, font: Font) -> some View {
-        if let call, let title = call.title {
+        if let call, let title = call.status?.title {
             SpotShine(words: title, font: font)
         } else if let call {
             HStack(spacing: SpotTokens.placeGap / 2) {

@@ -501,8 +501,8 @@ final class SpotDropTests: XCTestCase {
 
         try await wait("the frame") { sheet.calls.first?.status != nil }
         XCTAssertEqual(sheet.calls.first?.handler, "drop")
-        XCTAssertEqual(sheet.calls.first?.title, "42%")
-        XCTAssertEqual(sheet.calls.first?.fill, 0.42)
+        XCTAssertEqual(sheet.calls.first?.status?.title, "42%")
+        XCTAssertEqual(sheet.calls.first?.status?.fill, 0.42)
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the toast") { toasts == ["Done"] }
         XCTAssertEqual(frames.last, "frame=\ntitle=42%\nprogress=0.42\n")

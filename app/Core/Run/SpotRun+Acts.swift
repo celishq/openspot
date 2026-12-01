@@ -44,7 +44,7 @@ extension SpotRun {
 
     public var shownState: SpotState {
         guard let call = acts.first else { return state }
-        return state.showing(title: call.title, detail: call.detail)
+        return state.showing(title: call.status?.title, detail: call.status?.detail)
     }
 
     public var sheetState: SpotState {

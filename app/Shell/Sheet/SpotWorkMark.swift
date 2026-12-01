@@ -18,7 +18,7 @@ struct SpotWorkMark: View {
 
     var body: some View {
         ZStack {
-            if let fill = call?.fill {
+            if let fill = call?.status?.fill {
                 SpotRing(
                     fill: fill,
                     line: isLarge ? SpotTokens.workThickLine : SpotTokens.workThinLine,

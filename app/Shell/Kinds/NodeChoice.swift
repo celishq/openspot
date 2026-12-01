@@ -26,6 +26,7 @@ private struct ChoiceDrawing: View {
     let menuOpening: () -> SheetParts.MenuOpening?
     let onSet: (String) -> Void
     @Environment(\.spotSurfaceEdge) private var surface
+    @State private var icons: [String: NSImage] = [:]
 
     var body: some View {
         if isCard {
@@ -114,7 +115,7 @@ private struct ChoiceDrawing: View {
             }
         }
         .fixedSize()
-        .task(id: options) { await SpotChoiceMenu.prepare(options) }
+        .task(id: options) { icons = await SpotChoiceMenu.icons(of: options) }
         .accessibilityHidden(true)
         .overlay {
             GeometryReader { room in
@@ -135,7 +136,7 @@ private struct ChoiceDrawing: View {
     }
 
     private func popUp(_ options: [SpotPart.Option], value: String?, over rect: CGRect) {
-        SpotChoiceMenu.popUp(options: options, value: value, over: rect) { onSet($0) }
+        SpotChoiceMenu.popUp(options: options, icons: icons, value: value, over: rect) { onSet($0) }
     }
 
     private func swatches(_ colors: [String], value: String?) -> some View {

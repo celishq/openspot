@@ -13,7 +13,7 @@ public final class ScriptCall: Identifiable {
     public let id = UUID()
     public let handler: String
     public let started: Date
-    public private(set) var status: TextBlock?
+    public private(set) var status: CallStatus?
     public private(set) var isStopped = false
     @ObservationIgnored let key: String
     @ObservationIgnored var halt: () -> Void = {}
@@ -30,22 +30,11 @@ public final class ScriptCall: Identifiable {
 
     nonisolated deinit {}
 
-    public var fill: Double? {
-        status?.number("progress").map { min(max($0, 0), 1) }
-    }
-
-    public var title: String? {
-        status?.value("title")
-    }
-
-    public var detail: String? {
-        status?.value("detail")
-    }
-
     func take(_ output: Frame) {
         heard += 1
         guard !output.isPicture else { return }
-        status = output.root
+        let next = output.root.map(CallStatus.init)
+        if next != status { status = next }
     }
 
     func stop() {

@@ -34,7 +34,7 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `openspot toast [--id <id>] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
+| `openspot toast [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
 | `openspot toast --remove <id>`                      | Takes your toast with the id away.                                       |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field: `file=` once for each file, `url=` or `text=`. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
@@ -94,6 +94,7 @@ openspot toast --remove upload
 | Option             | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--id <id>`        | Its id. A later toast of your spot with the same id changes it in place.              |
+| `--work`           | Work that runs: a spinner in place of the icon, and no time limit. It stays until `--remove` or your spot's next toast. |
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
 | `--detail <words>` | A second, quieter line under the title.                                               |
 | `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |

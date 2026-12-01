@@ -85,7 +85,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
-        try await wait("the running call") { sheet.calls.first?.title == "Other" }
+        try await wait("the running call") { sheet.calls.first?.status?.title == "Other" }
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
         XCTAssertEqual(sheet.state.title, "Script")
         openGate()
@@ -95,7 +95,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         try script(toml: "", """
         case "$1" in
           show) printf 'item=a\\ntitle=A\\n' ;;
-          press) printf 'frame=\\nprogress=0.4\\ntitle=Copying\\ndetail=2 of 5\\n---\\n'; \(untilRelease) ;;
+          press) printf 'frame=\\nprogress=0.4\\ntitle=Copying\\ndetail=2 of 5\\nicon=sparkles\\n---\\n'; \(untilRelease) ;;
         esac
         """)
         let sheet = try sheet()
@@ -104,9 +104,8 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
-        try await wait("the progress") { sheet.calls.first?.fill == 0.4 }
-        XCTAssertEqual(sheet.calls.first?.title, "Copying")
-        XCTAssertEqual(sheet.calls.first?.detail, "2 of 5")
+        try await wait("the progress") { sheet.calls.first?.status?.fill == 0.4 }
+        XCTAssertEqual(sheet.calls.first?.status, CallStatus(title: "Copying", detail: "2 of 5", icon: .symbol("sparkles"), fill: 0.4))
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
         openGate()
     }
@@ -125,7 +124,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
         try await wait("the gauge") { sheet.panel?.parts.map(\.id) == ["g"] }
-        XCTAssertNil(sheet.calls.first?.fill)
+        XCTAssertNil(sheet.calls.first?.status?.fill)
         openGate()
     }
 
