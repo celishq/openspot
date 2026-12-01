@@ -38,6 +38,36 @@ public struct ChopBarrel: Equatable, Sendable {
         )
     }
 
+    public func front(from start: Double, dragged distance: CGFloat) -> Double {
+        let pulled = start + (distance < 0 ? -1 : 1) * away(along: abs(distance))
+        if pulled < 0 { return pulled * SpotTokens.chopBarrelStretch }
+        if pulled > owner { return owner + (pulled - owner) * SpotTokens.chopBarrelStretch }
+        return pulled
+    }
+
+    public func settle(from start: Double, flung distance: CGFloat) -> Int {
+        nearest(to: front(from: start, dragged: distance))
+    }
+
+    public func linesOpacity(of index: Int, front: Double) -> Double {
+        let away = abs(min(max(front, 0), owner) - Double(index))
+        return min(max((0.5 - away) / SpotTokens.chopBarrelLinesFade + 0.5, 0), 1)
+    }
+
+    public func nearest(to front: Double) -> Int {
+        Int(min(max(front, 0), owner).rounded())
+    }
+
+    private func away(along distance: CGFloat) -> Double {
+        let first = curve + SpotTokens.chopBarrelLead
+        guard distance > first else { return distance / first }
+        let step = SpotTokens.chopBarrelSide + SpotTokens.chopBarrelSpacing
+        let closer = SpotTokens.chopBarrelCloser
+        let left = 1 - (distance - first) * (1 - closer) / step
+        guard left > 0 else { return owner + 1 }
+        return 1 + log(left) / log(closer)
+    }
+
     private var radius: CGFloat {
         height / 2 - SpotTokens.chopBarrelLanePad - SpotTokens.chopBarrelSide / 2
     }

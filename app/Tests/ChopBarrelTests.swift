@@ -80,4 +80,69 @@ final class ChopBarrelTests: XCTestCase {
             }
         }
     }
+
+    func testSizeOpacityAndMarkChangeLittleForALittleTurn() {
+        let barrel = ChopBarrel(count: 12)
+        for step in 0..<(11 * 200) {
+            let one = barrel.places(front: Double(step) / 200)
+            let next = barrel.places(front: Double(step + 1) / 200)
+            for (a, b) in zip(one, next) {
+                XCTAssertLessThan(abs(a.side - b.side), 1, "at \(Double(step) / 200)")
+                XCTAssertLessThan(abs(a.opacity - b.opacity), 0.02, "at \(Double(step) / 200)")
+                XCTAssertLessThan(abs(a.focus - b.focus), 0.02, "at \(Double(step) / 200)")
+            }
+        }
+    }
+
+    func testADragMovesTheFrontChopAlongThePathByTheSameLength() {
+        let barrel = ChopBarrel(count: 12)
+        for start in [0.0, 1.0] {
+            var at = barrel.place(of: Int(start), front: start).center
+            for dragged in stride(from: CGFloat(1), through: 200, by: 1) {
+                let next = barrel.place(of: Int(start), front: barrel.front(from: start, dragged: dragged)).center
+                XCTAssertEqual(hypot(next.x - at.x, next.y - at.y), 1, accuracy: 0.05, "\(start) by \(dragged)")
+                at = next
+            }
+        }
+    }
+
+    func testADragDownBringsNewerRunsToTheFrontAndUpOlderOnes() {
+        let barrel = ChopBarrel(count: 6)
+
+        XCTAssertGreaterThan(barrel.front(from: 2, dragged: 10), 2)
+        XCTAssertLessThan(barrel.front(from: 2, dragged: -10), 2)
+        XCTAssertEqual(barrel.front(from: 2, dragged: 0), 2)
+    }
+
+    func testAPullPastTheEndsGivesWayAndSettlesBack() {
+        let barrel = ChopBarrel(count: 4)
+        let past = barrel.front(from: 3, dragged: 60)
+
+        XCTAssertGreaterThan(past, 3)
+        XCTAssertLessThan(past - 3, barrel.front(from: 1, dragged: 60) - 1)
+        XCTAssertLessThan(barrel.front(from: 0, dragged: -60), 0)
+        XCTAssertEqual(barrel.settle(from: 3, flung: 60), 3)
+        XCTAssertEqual(barrel.settle(from: 0, flung: -60), 0)
+    }
+
+    func testAReleaseSettlesOnTheNearestRunOrWhereAFlickCarriesIt() {
+        let barrel = ChopBarrel(count: 12)
+
+        XCTAssertEqual(barrel.settle(from: 5, flung: 4), 5)
+        XCTAssertEqual(barrel.settle(from: 5, flung: 60), 6)
+        XCTAssertGreaterThan(barrel.settle(from: 5, flung: 400), 7)
+        XCTAssertEqual(barrel.settle(from: 5, flung: 4000), 11)
+        XCTAssertLessThan(barrel.settle(from: 5, flung: -400), 3)
+    }
+
+    func testTheLinesOfTheNearestRunShowAndCrossfadeMidTurn() {
+        let barrel = ChopBarrel(count: 3)
+
+        XCTAssertEqual((0..<3).map { barrel.linesOpacity(of: $0, front: 1) }, [0, 1, 0])
+        XCTAssertEqual(barrel.linesOpacity(of: 1, front: 1.5), barrel.linesOpacity(of: 2, front: 1.5), accuracy: 0.001)
+        XCTAssertEqual(barrel.linesOpacity(of: 2, front: 2.4), 1)
+        for step in 0..<400 {
+            XCTAssertLessThan(abs(barrel.linesOpacity(of: 1, front: Double(step) / 200) - barrel.linesOpacity(of: 1, front: Double(step + 1) / 200)), 0.02)
+        }
+    }
 }

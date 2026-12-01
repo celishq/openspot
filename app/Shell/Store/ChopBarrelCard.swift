@@ -5,6 +5,7 @@ struct ChopBarrelCard: View {
     let runs: [SignedRun]
     @State private var front: Double
     @State private var selected: Int
+    @State private var dragStart: Double?
     @State private var showsKey = false
 
     init(runs: [SignedRun]) {
@@ -15,15 +16,15 @@ struct ChopBarrelCard: View {
 
     var body: some View {
         let barrel = ChopBarrel(count: runs.count)
-        lines(runs[selected])
-            .id(selected)
-            .transition(.opacity)
+        ChopBarrelLines(runs: runs, barrel: barrel, front: front)
             .padding(.leading, SpotTokens.chopGap + SpotTokens.chopTile + SpotTokens.chopRowGap)
             .padding(.trailing, SpotTokens.chopGap)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: barrel.height)
             .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
             .overlay(alignment: .topLeading) { chops(barrel) }
+            .contentShape(SpotRoundShape(radius: SpotTokens.chopTileRadius))
+            .gesture(drag(barrel), isEnabled: runs.count > 1)
             .focusable(runs.count > 1)
             .focusEffectDisabled()
             .onKeyPress(.upArrow) { turn(to: min(selected + 1, runs.count - 1)); return .handled }
@@ -48,25 +49,18 @@ struct ChopBarrelCard: View {
         .frame(width: column, height: barrel.height, alignment: .topLeading)
     }
 
-    private func lines(_ run: SignedRun) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
-            HStack(spacing: SpotTokens.storeMarkPadding) {
-                Text(run.author.name).font(SpotType.title).lineLimit(1)
-                if run.isOwner {
-                    Text("Owner")
-                        .font(SpotType.small)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, SpotTokens.storeMarkPadding)
-                        .padding(.vertical, SpotTokens.storeMarkGap)
-                        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: Capsule())
-                }
+    private func drag(_ barrel: ChopBarrel) -> some Gesture {
+        DragGesture(minimumDistance: SpotTokens.chopBarrelSlop)
+            .onChanged { value in
+                let start = dragStart ?? front
+                if dragStart == nil { dragStart = start }
+                front = barrel.front(from: start, dragged: value.translation.height)
             }
-            Text(run.line)
-                .font(SpotType.settingsPageLine)
-                .foregroundStyle(.secondary)
-                .lineLimit(SpotTokens.chopBarrelLines)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+            .onEnded { value in
+                let start = dragStart ?? front
+                dragStart = nil
+                turn(to: barrel.settle(from: start, flung: value.predictedEndTranslation.height))
+            }
     }
 
     private func flip() {
@@ -74,11 +68,10 @@ struct ChopBarrelCard: View {
     }
 
     private func turn(to index: Int) {
-        guard index != selected else { return }
         withAnimation(SpotMotion.move) {
             front = Double(index)
-            showsKey = false
+            if index != selected { showsKey = false }
         }
-        withAnimation(SpotMotion.fade(isShown: true)) { selected = index }
+        selected = index
     }
 }
