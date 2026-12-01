@@ -55,7 +55,7 @@ final class MetricContractTests: XCTestCase {
         try script("four.sh", "#!/bin/sh\n", toml: "[on]\nevery = 5")
 
         XCTAssertEqual(try scan.refused, [])
-        XCTAssertEqual(try scan.scripts.filter(\.canShowInMenuBar).map(\.id), ["three", "two"])
+        XCTAssertEqual(try scan.scripts.filter { $0.offers(.menuBar) }.map(\.id), ["three", "two"])
     }
 
     func testAFailedReadKeepsTheLastValueAndMarksItStale() {

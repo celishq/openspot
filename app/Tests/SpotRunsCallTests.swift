@@ -74,7 +74,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         _ = try script("pen", toml: "title = 'Pen'\nicon = 'pencil.tip'\n[actions.draw]\ntitle = 'Draw on screen'")
         let pen = try sheet("pen")
 
-        XCTAssertTrue(pen.spot.canShowInMenuBar)
+        XCTAssertTrue(pen.spot.offers(.menuBar))
         let mark = try XCTUnwrap(runs.menuBarMarks.first { $0.id == "pen" }?.mark)
         XCTAssertEqual(mark.symbol, "pencil.tip")
         XCTAssertEqual(mark.content, .icon)

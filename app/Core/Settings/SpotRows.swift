@@ -11,12 +11,10 @@ public struct SpotRows: Equatable, Sendable {
 
     public let spot: String
     let fields: [Manifest.Setting]
-    let showsInMenuBar: Bool
-    let opensInWindow: Bool
+    let tiles: [SpotPlace]
     let keys: [Key]
     let isWindowByDefault: Bool
     let name: String
-    let isAttachmentSource: Bool
 
     private func kept(in config: Config) -> [KeptSetting] {
         config.settings.filter { value in
@@ -38,7 +36,7 @@ public struct SpotRows: Equatable, Sendable {
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
-        let placeRows = places.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
+        let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
         return keyRows + fieldRows + keptRows + placeRows
     }
 
@@ -46,17 +44,6 @@ public struct SpotRows: Equatable, Sendable {
         if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
         if field.parameter.type == ValueType(.file, isList: true) { return .files }
         return field.parameter.type.kind == .bool ? .toggle : .field
-    }
-
-    private var places: [SpotPlace] {
-        SpotPlace.chosen.filter { place in
-            switch place {
-            case .searchField: isAttachmentSource
-            case .menuBar: showsInMenuBar
-            case .window: opensInWindow
-            case .grid, .search, .float: false
-            }
-        }
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {

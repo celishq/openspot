@@ -177,7 +177,7 @@ public struct Spot: Equatable, Sendable {
     private var settingKeys: [SpotRows.Key] {
         let icon = picture
         let commands = self.commands.map { SpotRows.Key(act: .command($0.id), title: $0.title ?? "", icon: $0.icon ?? icon) }
-        let float = canOpenInWindow ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: icon)] : []
+        let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
@@ -187,12 +187,10 @@ public struct Spot: Equatable, Sendable {
         spot.rows = SpotRows(
             spot: self.id,
             fields: self.settings,
-            showsInMenuBar: canShowInMenuBar,
-            opensInWindow: canOpenInWindow,
+            tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
             keys: settingKeys,
             isWindowByDefault: isWindow,
-            name: self.name,
-            isAttachmentSource: self.isAttachmentSource
+            name: self.name
         )
         if !self.hasSheet, !self.commands.isEmpty {
             spot.opensToKeys = true
@@ -286,12 +284,13 @@ public struct Spot: Equatable, Sendable {
         self.host == nil
     }
 
-    public var canShowInMenuBar: Bool {
-        self.host == nil && !self.isDraft && self.places.contains(.menuBar)
-    }
-
-    public var canOpenInWindow: Bool {
-        self.host == nil && !self.isDraft && self.places.contains(.window)
+    public func offers(_ place: SpotPlace) -> Bool {
+        guard self.host == nil, !self.isDraft else { return false }
+        switch place.source {
+        case .manifest: return self.places.contains(place)
+        case .uses: return self.isAttachmentSource
+        case .window: return self.offers(.window)
+        }
     }
 
     public var takesFiles: Bool {

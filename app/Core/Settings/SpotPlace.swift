@@ -8,8 +8,35 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case window
     case float
 
-    public static let authored: Set<SpotPlace> = [.grid, .search, .menuBar, .window]
-    public static let chosen: [SpotPlace] = [.searchField, .menuBar, .window, .float]
+    public enum Source: Sendable {
+        case manifest
+        case uses
+        case window
+    }
+
+    public enum Control: Sendable {
+        case toggle
+        case key
+    }
+
+    public static let authored = Set(allCases.filter { $0.source == .manifest })
+    public static let tiles = allCases.filter(\.hasTile)
+
+    public var source: Source {
+        switch self {
+        case .grid, .search, .menuBar, .window: .manifest
+        case .searchField: .uses
+        case .float: .window
+        }
+    }
+
+    public var control: Control {
+        self == .float ? .key : .toggle
+    }
+
+    public var hasTile: Bool {
+        self != .grid && self != .search
+    }
 
     public var key: String {
         rawValue

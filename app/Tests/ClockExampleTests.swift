@@ -27,7 +27,7 @@ final class ClockExampleTests: RepoSpotsCase {
             if hasEnded { tick = frame } else { answer = frame }
         }
 
-        XCTAssertTrue(clock.canShowInMenuBar)
+        XCTAssertTrue(clock.offers(.menuBar))
         XCTAssertEqual(answer, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
         XCTAssertEqual(tick, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
     }
