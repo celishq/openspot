@@ -3,7 +3,7 @@ import Foundation
 public enum SpotPlace: String, CaseIterable, Sendable {
     case grid
     case search
-    case searchField = "attachment"
+    case attachment
     case menuBar = "menubar"
     case window
     case float
@@ -25,7 +25,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var source: Source {
         switch self {
         case .grid, .search, .menuBar, .window: .manifest
-        case .searchField: .uses
+        case .attachment: .uses
         case .float: .window
         }
     }
@@ -46,7 +46,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         switch self {
         case .grid: "Grid"
         case .search: "Search"
-        case .searchField: "Search Field"
+        case .attachment: "Search Field"
         case .menuBar: "Menu Bar"
         case .window: "Window"
         case .float: "Float"
@@ -57,7 +57,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         switch self {
         case .grid: "Show on the grid"
         case .search: "Show in the search"
-        case .searchField: "Show beside the search field"
+        case .attachment: "Show beside the search field"
         case .menuBar: "Show in the menu bar"
         case .window: "Open in a window"
         case .float: "Float at the pointer"
@@ -68,7 +68,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         switch self {
         case .grid: "square.grid.2x2"
         case .search: "magnifyingglass"
-        case .searchField: "paperclip"
+        case .attachment: "paperclip"
         case .menuBar: "menubar.rectangle"
         case .window: "macwindow"
         case .float: "rectangle.on.rectangle"
@@ -77,7 +77,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var info: String? {
         switch self {
-        case .searchField: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
+        case .attachment: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
         case .grid, .search, .menuBar, .window, .float: nil
         }
     }

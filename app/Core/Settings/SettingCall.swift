@@ -106,7 +106,7 @@ public enum SettingCall: NounCall {
         switch key {
         case SpotPlace.menuBar.key: return on("changes the menu bar") { .place(spot: spot, place: .menuBar, isOn: $0) }
         case SpotPlace.window.key: return on("changes how a spot opens") { .place(spot: spot, place: .window, isOn: $0) }
-        case SpotPlace.searchField.key where value != nil:
+        case SpotPlace.attachment.key where value != nil:
             guard let flag else { return CallFault.refused("`attachment` takes `true` or `false`, such as `openspot setting set --spot \(spot) attachment false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
         case let key where GlobalKey.Act(setting: key) != nil:

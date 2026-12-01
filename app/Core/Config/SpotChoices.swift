@@ -122,7 +122,7 @@ public struct SpotChoices: Equatable, Sendable {
         case .search: set(isInSearch: isOn, of: id)
         case .menuBar: set(isInMenuBar: isOn, of: id)
         case .window: set(isWindow: isOn, of: id)
-        case .searchField, .float: break
+        case .attachment, .float: break
         }
     }
 

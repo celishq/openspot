@@ -48,7 +48,7 @@ public struct SpotRows: Equatable, Sendable {
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
         switch place {
-        case .searchField: !config.hidesAttachment(of: spot)
+        case .attachment: !config.hidesAttachment(of: spot)
         case .menuBar: config.arrangement.menuBar.contains(spot)
         case .window: isWindow(in: config)
         case .grid, .search, .float: false

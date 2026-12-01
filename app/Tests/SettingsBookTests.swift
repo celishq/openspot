@@ -51,12 +51,12 @@ final class SettingsBookTests: PanelCase {
 
         let standing = try XCTUnwrap(book.spots.standing("tab"))
         XCTAssertEqual(book.rows.groups(of: "tab").first { $0.id == SettingRows.placesGroup }?.rows.first?.key, "attachment")
-        XCTAssertEqual(SpotPlace(rawValue: "attachment"), .searchField)
-        XCTAssertEqual(SpotPlace.searchField.name, "Search Field")
+        XCTAssertEqual(SpotPlace(rawValue: "attachment"), .attachment)
+        XCTAssertEqual(SpotPlace.attachment.name, "Search Field")
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
-        XCTAssertEqual(SpotPlace.searchField.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
+        XCTAssertEqual(SpotPlace.attachment.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
         XCTAssertEqual(standing.spot.attachmentLook, .symbol("safari"))
     }
 

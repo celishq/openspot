@@ -10,7 +10,7 @@ struct SettingsPlacePicture: View {
         ZStack {
             SpotTheme.highlight.opacity(SpotTheme.fill)
             switch place {
-            case .searchField: field
+            case .attachment: field
             case .menuBar: menuBar
             case .window: window
             case .float: float

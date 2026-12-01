@@ -63,11 +63,10 @@ final class SpotAPITests: XCTestCase {
         let move = try XCTUnwrap(spots.last)
         XCTAssertEqual(move["name"] as? String, "Move")
         XCTAssertEqual(move["icon"] as? String, "macwindow")
-        XCTAssertEqual(move["float"] as? Bool, false)
         XCTAssertEqual(move["floatKey"] as? String, "shake")
         XCTAssertEqual((move["buttons"] as? [[String: Any]])?.first?["key"] as? String, "ctrl+option+left")
         XCTAssertEqual((move["fields"] as? [[String: Any]])?.map { $0["title"] as? String }, ["Folder"])
-        XCTAssertEqual(spots.map { $0["menubar"] as? Bool }, [true, false])
+        XCTAssertEqual(spots.map { $0["places"] as? [String] }, [["grid", "menubar"], ["grid"]])
         XCTAssertEqual(spots.map { $0["inMenuBar"] as? Bool }, [true, false])
     }
 
