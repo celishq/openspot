@@ -44,13 +44,15 @@ private struct PeekText: View {
     let text: String
 
     var body: some View {
-        Text(text)
-            .font(SpotType.body)
-            .foregroundStyle(SpotTheme.ink)
-            .padding(SpotTokens.padding)
-            .fixedSize(horizontal: false, vertical: true)
-            .offset(y: -model.peekScroll)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                Text(text)
+                    .font(SpotType.body)
+                    .foregroundStyle(SpotTheme.ink)
+                    .padding(SpotTokens.padding)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .offset(y: -model.peekScroll)
+            }
             .clipped()
     }
 }
