@@ -27,7 +27,7 @@ public protocol RunningApp: Sendable {
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(file: URL) async -> Bool
     func reveal(_ id: String) async -> Bool
-    func playground(_ file: URL?) async
+    func playground(at place: String?) async -> Bool
     func changeSetting(_ key: String, of spot: String) async -> Bool
     func allows(_ reason: String) async -> Bool
     func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value

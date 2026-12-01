@@ -38,7 +38,7 @@ struct ModelApp: RunningApp {
         return await model.searchSources
     }
     func reveal(_ id: String) async -> Bool { false }
-    func playground(_ file: URL?) async {}
+    func playground(at place: String?) async -> Bool { true }
     func changeSetting(_ key: String, of spot: String) async -> Bool { false }
     func allows(_ reason: String) async -> Bool { false }
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool { await model.grant(id, needs: needs) }

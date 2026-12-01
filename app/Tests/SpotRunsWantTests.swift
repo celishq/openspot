@@ -277,23 +277,4 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertEqual(scan.spots.map { $0.places.contains(.search) }, [true, true])
         XCTAssertEqual(scan.spots.map(\.headerState.isOnGrid), [false, false])
     }
-
-    func testThePlaygroundAsksAFileWithNoReadWhatToShow() async throws {
-        let url = try script(body: "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=%s\\n' \"$#\"")
-        let sheet = runs.sheet(for: PlaygroundRun.command(file: url))
-
-        sheet.open {}
-
-        try await wait("the sheet") { sheet.panel?.parts.first?.title == "1" }
-        XCTAssertEqual(log(), ["show"])
-    }
-
-    func testThePlaygroundReadsAFileWithARead() async throws {
-        let url = try script(toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=%s\\n' \"$1\"")
-        let sheet = runs.sheet(for: PlaygroundRun.command(file: url))
-
-        sheet.open {}
-
-        try await wait("the sheet") { sheet.panel?.parts.first?.title == "show" }
-    }
 }

@@ -229,12 +229,9 @@ extension SpotTokens {
     public static let dragFan: CGFloat = 6
     public static let menuDragStart: CGFloat = 6
 
-    public static let playgroundSize = CGSize(width: 1180, height: 940)
-    public static let playgroundTextWidth: CGFloat = 320
-    public static let playgroundTextIdeal: CGFloat = 440
-    public static let playgroundTopHeight: CGFloat = 360
-    public static let playgroundLogHeight: CGFloat = 120
     public static let settingsWindowSize = CGSize(width: 880, height: 620)
+    public static let playgroundEditorHeight: CGFloat = 220
+    public static let playgroundSheetRoom: CGFloat = 560
     public static let settingsWindowMinSize = CGSize(width: 680, height: 460)
     public static let settingsSidebarMin: CGFloat = 200
     public static let settingsSidebarIdeal: CGFloat = 240

@@ -169,14 +169,17 @@ final class AppCallsSocketTests: XCTestCase {
         XCTAssertEqual(opened, ["reveal notes", "reveal gone"])
     }
 
-    func testPlaygroundOpensAsAWindowOfTheAppWithTheFileOfTheCallersFolder() async throws {
+    func testPlaygroundOpensAsAWindowOfTheAppAtAKnownPageOnly() async throws {
         let app = FakeRunningApp()
         listen(app: app)
 
-        let answer = try ask(["playground", "open", "sheet.txt"], cwd: outside)
+        let answer = try ask(["playground", "open", "block/text"], cwd: outside)
+        let gone = try ask(["playground", "open", "gone"], cwd: outside)
 
         XCTAssertEqual(answer.code, 0)
+        XCTAssertEqual(gone.code, 1)
+        XCTAssertEqual(gone.stderr, "`gone` is no page of the Playground. Give a page such as block/text or example/<name>, or no page.\n")
         let opened = await app.opened
-        XCTAssertEqual(opened, ["playground \(outside.appendingPathComponent("sheet.txt").path)"])
+        XCTAssertEqual(opened, ["playground block/text", "playground gone"])
     }
 }

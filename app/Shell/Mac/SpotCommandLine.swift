@@ -8,7 +8,7 @@ enum SpotCommandLine {
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
         let output = CommandOutput { text, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(Data(text.utf8)) }
-        if call.rule.flags.contains(.startsScripts), !(call.value is PlaygroundCommand) { TerminalStop.watch() }
+        if call.rule.flags.contains(.startsScripts) { TerminalStop.watch() }
         var info = stat()
         let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)
@@ -26,7 +26,7 @@ enum SpotCommandLine {
             }
             dispatchMain()
         }
-        if call.value is RenderCall || call.value is PlaygroundCommand {
+        if call.value is RenderCall {
             let theme = ThemeFolder.standard(environment: ProcessInfo.processInfo.environment, builtIn: SpotMac().mac.theme).read()
             SpotLoadedTheme.shared.take(theme)
         }
@@ -37,8 +37,6 @@ enum SpotCommandLine {
             SpotCardPicture.run(spot: id, size: size, path: path, isLight: isLight)
         case RenderCall.spot(let id, nil, let path, let isLight) as RenderCall:
             renderSheet(of: id, to: path, isLight: isLight)
-        case PlaygroundCommand.open(let path) as PlaygroundCommand:
-            SpotPlayground.run(path: path)
         case RenderCall.sheet(let path, let view) as RenderCall:
             SpotSheetPicture.run(text: standardInput, path: path, view: view)
         case RenderCall.card(let size, let path) as RenderCall:

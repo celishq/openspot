@@ -1,6 +1,6 @@
 import Foundation
 
-public struct PlaygroundPage: Hashable, Sendable {
+public struct PlaygroundPage: Hashable, Identifiable, Sendable {
     public enum Kind: String, Sendable {
         case block, example, mine
     }
@@ -21,6 +21,10 @@ public struct PlaygroundPage: Hashable, Sendable {
 
     public var place: String {
         "\(kind.rawValue)/\(title)"
+    }
+
+    public var id: String {
+        place
     }
 
     static func blocks(guide: String) -> [PlaygroundPage] {
