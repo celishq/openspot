@@ -10,7 +10,7 @@ Every spot answers the same keys, so you learn them once.
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
-| `⌘` Return | Opens Settings at the spot: its uses, its keys, each setting and its places.  |
+| `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. `⌘` Return does it too, for now. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept. Delete the word to see every spot. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It is the Timeline's own key, which its Settings change. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll a long text. |
@@ -180,8 +180,8 @@ changes until you press Tab.
 - Typing filters the actions of the menu.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second card.
-- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⇧⌘V`) first, a link with Open
-  and Copy URL, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘` Return), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
+- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Open
+  and Copy URL, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘,`), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
 - Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
   of that type, such as every image, so Return runs it next time.

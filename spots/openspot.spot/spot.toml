@@ -15,7 +15,7 @@ offers = ["actions mine, core"]
 
 [scripts.actions.actions.settings]
 title = "Settings"
-shortcut = "cmd+return"
+shortcut = "cmd+,"
 close = false
 offers = ["actions"]
 
@@ -213,7 +213,7 @@ inputs.file = { type = "file", required = true, description = "The file to open"
 [scripts.things.actions.paste]
 title = "Paste"
 icon = "doc.on.clipboard"
-shortcut = "cmd+shift+v"
+shortcut = "cmd+return"
 offers = ["attachments"]
 inputs.file = { type = "file", required = true, description = "The file to paste into the app in front" }
 

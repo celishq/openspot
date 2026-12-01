@@ -215,7 +215,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await refuse()
 
         XCTAssertEqual(model.menu?.head?.label, "Openspot can't read Safari. Allow it in Openspot's settings.")
-        XCTAssertEqual(model.hint, "⏎ Allow Automation   ⇥ Next   ⌘⏎ Settings   Esc Leave")
+        XCTAssertEqual(model.hint, "⏎ Allow Automation   ⇥ Next   ⌘, Settings   Esc Leave")
         XCTAssertEqual(shown, ["Allow Automation"])
         XCTAssertEqual(host.notes, [])
         pressReturn()
@@ -225,17 +225,17 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandReturnInTheMenuOfAChipOpensTheSettingsOfItsSource() async throws {
+    func testCommandCommaInTheMenuOfAChipOpensTheSettingsOfItsSource() async throws {
         try await refuse()
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(host.settingsOpens, 1)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
         XCTAssertNil(model.menu)
     }
 
-    func testTheMenuOfAReadChipEndsWithSettingsWhichCommandReturnOpens() async throws {
+    func testTheMenuOfAReadChipEndsWithSettingsWhichCommandCommaOpens() async throws {
         try taker(takes: "'url'")
         try source(adds: add)
         await open()
@@ -243,8 +243,8 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(shown, ["keep", "Settings"])
-        XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘⏎ Settings   Esc Leave")
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+        XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
+        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(host.settingsOpens, 1)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))

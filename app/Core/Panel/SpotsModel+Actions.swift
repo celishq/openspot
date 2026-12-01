@@ -11,7 +11,7 @@ extension SpotsModel {
     }
 
     func openSheet(on key: ActionKey) -> Bool {
-        guard let id = spot(openedBy: key) else { return key == Self.settingsKey && openSettings() }
+        guard let id = spot(openedBy: key) else { return key == Self.settingsKey && openFocusSettings() }
         guard openSheetID == nil || place(ofSheet: id) == .window else { return false }
         endEditing(moving: false)
         pushFirst(id, moving: true)
@@ -24,6 +24,12 @@ extension SpotsModel {
     }
 
     static let settingsKey = ActionKey(name: ",", isCommand: true)
+
+    func openFocusSettings() -> Bool {
+        if openSourceSettings() { return true }
+        guard let entry = target?.entry, hasSettings(entry) else { return openSettings() }
+        return openSettings(at: .spotOf(entry.id))
+    }
 
     static func editsText(_ key: ActionKey) -> Bool {
         key.isCommand && !key.isShift && ["a", "c", "v", "x", "z"].contains(key.name)

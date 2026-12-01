@@ -175,9 +175,9 @@ final class SpotVerbTests: XCTestCase {
         try script("notes", toml: "title = 'Notes'")
 
         _ = try await select("weather")
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings   ⌘K Actions")
         _ = try await select("notes")
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘⏎ Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "e", isCommand: true)))
     }
 

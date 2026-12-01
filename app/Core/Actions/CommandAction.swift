@@ -58,7 +58,7 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
     }
 
-    static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: "return", isCommand: true), scope: .spot, after: .stay)
+    static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
 
     static func fix(_ title: String) -> CommandAction {
         CommandAction(kind: .fix, title: title, scope: .item, after: .stay)
