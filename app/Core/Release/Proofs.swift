@@ -29,16 +29,30 @@ public struct Proofs: Sendable {
         try Data(proof.text.utf8).write(to: file, options: .atomic)
     }
 
-    public func keepBlobs(_ files: [SpotPackage.File]) throws {
+    public func keepBlobs(_ contents: [Data]) throws {
         try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
-        for file in files {
-            let place = blobs.appendingPathComponent(BLAKE3.name(of: file.contents))
-            if !FileManager.default.fileExists(atPath: place.path) { try file.contents.write(to: place, options: .atomic) }
+        for data in contents {
+            let place = blobs.appendingPathComponent(BLAKE3.name(of: data))
+            if !FileManager.default.fileExists(atPath: place.path) { try data.write(to: place, options: .atomic) }
         }
     }
 
     public func readBlob(_ hash: String) -> Data? {
         (try? Data(contentsOf: blobs.appendingPathComponent(hash))).flatMap { BLAKE3.name(of: $0) == hash ? $0 : nil }
+    }
+
+    public func keepChops(of proof: SpotProof, blob: (String) -> Data?) {
+        for author in proof.authors() {
+            guard let hash = proof.chop(of: author.account) else { continue }
+            let folder = chop(of: author.account)
+            let isOwn = FileManager.default.fileExists(atPath: folder.path) && !ChopFiles.isTravelled(folder)
+            guard !isOwn else { continue }
+            _ = ChopFiles.write(hash, blob: blob, to: folder)
+        }
+    }
+
+    func chop(of account: String) -> URL {
+        self.account(account).appendingPathComponent(ChopFolder.folderName, isDirectory: true)
     }
 
     func account(_ id: String) -> URL {

@@ -418,7 +418,7 @@ final class ReviewSpotTests: XCTestCase {
 
         let review = try ReviewSpot(spot: second, folder: spots)
 
-        XCTAssertTrue(try shown(review).contains("· Version 2\n"), "")
+        XCTAssertTrue(try shown(review).contains("· Versions 1–2\n"), "")
         XCTAssertNotEqual(review.subtitle, ReviewSpot.otherKeySubtitle)
     }
 

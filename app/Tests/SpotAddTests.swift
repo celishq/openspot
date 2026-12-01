@@ -400,6 +400,43 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\n")
     }
 
+    private func signedWithChop(swapping isSwapped: Bool = false) throws -> (file: URL, account: String) {
+        let words = SpotPackage.testWords
+        let chop = ChopFolder(url: root.appendingPathComponent("own-chop", isDirectory: true))
+        try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
+        try Data("symbol = \"star\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
+        let travel = try XCTUnwrap(ChopFiles.read(chop))
+        let package = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let account = try AccountChain.derive(from: words, through: 0)
+        let proof = try package.signed(spot: "k3j9", over: nil, by: account, key: AccountKey(words: words), handle: "cups", chop: travel.hash)
+        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let file = root.appendingPathComponent("Cups.spot")
+        try package.proving(proof, blob: { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] }).zip(to: file)
+        return (file, account.id)
+    }
+
+    func testAnAddKeepsTheChopOfEachAuthorThatMatchesItsRelease() async throws {
+        let (file, account) = try signedWithChop()
+
+        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+
+        XCTAssertEqual(ChopFolder(url: root.appendingPathComponent("accounts/\(account)/chop")).read().symbol, "star")
+    }
+
+    func testAnAddKeepsNoChopWhoseFilesDoNotMatchAndLeavesTheChopOfThisMac() async throws {
+        let (file, account) = try signedWithChop(swapping: true)
+        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
+
+        _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("accounts/\(account)/chop").path))
+
+        let own = root.appendingPathComponent("accounts/\(account)/chop", isDirectory: true)
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        try Data("symbol = \"leaf\"\n".utf8).write(to: own.appendingPathComponent("chop.toml"))
+        _ = try await lock.add(.file(signedWithChop().file), to: spots, isConfirmed: true)
+        XCTAssertEqual(ChopFolder(url: own).read().symbol, "leaf")
+    }
+
     func testAnUpdateThatDoesNotFollowTheInstalledReleaseNeedsYes() async throws {
         let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
         let file = root.appendingPathComponent("Cups.spot")

@@ -70,7 +70,15 @@ public struct AppPlaces: Sendable {
     }
 
     public func chop(of account: String) -> ChopFolder {
-        ChopFolder(url: proofs.account(account).appendingPathComponent(ChopFolder.folderName, isDirectory: true))
+        ChopFolder(url: proofs.chop(of: account))
+    }
+
+    public func readAuthors(of proof: SpotProof, staged: Proofs? = nil) -> [Author] {
+        proof.authors().map { author in
+            let own = chop(of: author.account)
+            let chop = FileManager.default.fileExists(atPath: own.url.path) ? own.read() : staged.map { ChopFolder(url: $0.chop(of: author.account)).read() } ?? .plain
+            return author.with(chop, isConfirmed: author.handle != nil && knownHandles.read(author.account) == author.handle)
+        }
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {

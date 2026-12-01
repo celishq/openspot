@@ -18,7 +18,7 @@ final class AccountFolderTests: XCTestCase {
         FakeWeb.answers.withLock { $0["https://handles.test/ids/\(account)"] = .init(status: 200, body: Data("{\"handle\":\"tester\"}".utf8), headers: [:]) }
 
         try places.proofs.keep(proof)
-        try places.proofs.keepBlobs(package.files)
+        try places.proofs.keepBlobs(package.files.map(\.contents))
         await places.knownHandles.refresh(account, from: HandleIndex(base: "https://handles.test", fetch: Fetch(configuration: FakeWeb.configuration)))
 
         let folder = config.appendingPathComponent("accounts/\(account)")

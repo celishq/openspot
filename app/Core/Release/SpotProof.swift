@@ -67,7 +67,7 @@ public struct SpotProof: Equatable, Sendable {
     }
 
     public var hashes: Set<String> {
-        Set(releases.flatMap { $0.files.map(\.hash) })
+        Set(releases.flatMap { $0.files.map(\.hash) } + releases.compactMap(\.chop))
     }
 
     public var text: String {
@@ -89,6 +89,21 @@ public struct SpotProof: Equatable, Sendable {
 
     public var author: Author {
         Author(account: owner.id, handle: last.handle, chop: .plain)
+    }
+
+    public func authors(chop: (String) -> Chop = { _ in .plain }) -> [Author] {
+        var order = [owner.id]
+        for release in releases where !order.contains(release.account) { order.append(release.account) }
+        return order.map { account in
+            let own = releases.filter { $0.account == account }
+            return Author(
+                account: account, handle: own.last?.handle, chop: chop(account), versions: own.map(\.version), isForkSource: fork?.account == account
+            )
+        }
+    }
+
+    public func chop(of account: String) -> String? {
+        releases.last { $0.account == account && $0.chop != nil }?.chop
     }
 
     public var lines: [String] {

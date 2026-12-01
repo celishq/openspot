@@ -23,6 +23,7 @@ public struct Release: Equatable, Sendable {
     static let parentMarker = "parent"
     static let handleTag = "handle"
     static let fileTag = "file"
+    static let chopTag = "chop"
 
     public let event: NostrEvent
     public let spot: String
@@ -30,14 +31,16 @@ public struct Release: Equatable, Sendable {
     public let account: String
     public let handle: String?
     public let parent: String?
+    public let chop: String?
     public let files: Set<File>
 
     public static func sign(
         _ files: [File], spot: String, version: Int, account: String, handle: String?, parent: String?, readme: String,
-        by key: AccountKey, at date: Date = Date()
+        chop: String? = nil, by key: AccountKey, at date: Date = Date()
     ) throws -> Release {
         var tags = [["d", "\(spot)@\(version)"], ["i", spot], ["version", String(version)], [AccountChain.accountTag, account]]
         if let handle { tags.append([handleTag, handle]) }
+        if let chop { tags.append([chopTag, chop]) }
         if let parent { tags.append(["e", parent, "", parentMarker]) }
         for file in files.sorted(by: { $0.path < $1.path }) {
             tags.append([fileTag, file.path, file.hash, String(file.size), file.isExecutable ? "755" : "644"])
@@ -51,6 +54,8 @@ public struct Release: Equatable, Sendable {
               event.value(of: "d") == "\(spot)@\(version)", let account = event.value(of: AccountChain.accountTag) else {
             throw SpotError.fault("A release does not name its spot, its version and its account.")
         }
+        let chop = event.value(of: Self.chopTag)
+        guard chop.map({ $0.hasPrefix(BLAKE3.prefix) }) != false else { throw SpotError.fault("A release names a chop that Openspot cannot read.") }
         var files = Set<File>()
         for tag in event.tags where tag.first == Self.fileTag {
             guard tag.count >= 5, let size = Int(tag[3]), ["755", "644"].contains(tag[4]), tag[2].hasPrefix(BLAKE3.prefix),
@@ -64,6 +69,7 @@ public struct Release: Equatable, Sendable {
         self.account = account
         self.handle = event.value(of: Self.handleTag).flatMap { AccountHandle($0)?.text }
         self.parent = event.event(marked: Self.parentMarker)
+        self.chop = chop
         self.files = files
     }
 

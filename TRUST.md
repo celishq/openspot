@@ -159,8 +159,12 @@ A shared spot holds `.openspot/proof.jsonl`: the account events of each person w
 oldest first. [The .spot file](docs/reference/spot-file.md) says what they hold and how Openspot checks them. Openspot
 refuses a `.spot` file that no one signed or whose files don't match its last release. A spot reads nothing from it.
 
-- A release names the account that signed it and the handle of its signer. The review and the Store show both, with
-  the version. The account proves who signed. The handle is the signer's own word, so two accounts can carry the same one.
+- A release names the account that signed it, the handle of its signer and the hash of the signer's chop. The review
+  and the Store list every account that signed a release of the spot, its owner first, each with its chop, its name and
+  the versions it signed, and mark the account the spot was forked from. The account proves who signed. The handle is
+  the signer's own word, so two accounts can carry the same one.
+- A chop shows only when its files match the hashes that its release names; otherwise the Store shows the mark made
+  from the account id. An add keeps the chop of each account in the spot, and never replaces a chop made on this Mac.
 - An update adds itself only when the same account signed it and it follows the release you have. Another account's
   release, or one that does not follow yours, needs your yes.
 - Once added, a spot is yours to change. Openspot checks it again only when you add a new version.

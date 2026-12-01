@@ -39,8 +39,9 @@ extension SpotsModel {
             shared = page
             if !page.isReady { await showShared(page) }
             package = try await Self.compiled(package).get()
-            let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle)
-            try await Self.keep(proof, files: package, in: proofs).get()
+            let chop = await Self.readChop(files.chop(of: chain.id))
+            let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
+            try await Self.keep(proof, blobs: package.files.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
             claimHandle()
             try await send(package.proving(proof, blob: blob), in: page, of: spot)
         } catch {
@@ -124,11 +125,16 @@ extension SpotsModel {
     }
 
     @concurrent
-    private nonisolated static func keep(_ proof: SpotProof, files package: SpotPackage, in proofs: Proofs) async -> Result<Void, Error> {
+    private nonisolated static func keep(_ proof: SpotProof, blobs: [Data], in proofs: Proofs) async -> Result<Void, Error> {
         Result {
             try proofs.keep(proof)
-            try proofs.keepBlobs(package.files)
+            try proofs.keepBlobs(blobs)
         }
+    }
+
+    @concurrent
+    private nonisolated static func readChop(_ folder: ChopFolder) async -> (files: ChopFiles, hash: String, blobs: [Data])? {
+        ChopFiles.read(folder)
     }
 
     @concurrent

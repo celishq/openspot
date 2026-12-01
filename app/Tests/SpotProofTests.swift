@@ -141,4 +141,31 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(try release(nil, alice, key(aliceWords), "2", handle: "alice").relation(to: installed.last.id, of: alice.id), .unrelated)
         XCTAssertEqual(try release(nil, bob, key(bobWords), "2", handle: "bob").relation(to: installed.last.id, of: alice.id), .unrelated)
     }
+
+    func testTheAuthorsAreTheOwnerFirstThenEachOtherSignerWithTheVersionsTheySignedAndTheForkMarked() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let bob = try AccountChain.begin(with: key(bobWords))
+        let alices = try release(release(nil, alice, key(aliceWords), "1", handle: "alice"), alice, key(aliceWords), "2", handle: "alice")
+        let fork = try release(release(alices, bob, key(bobWords), "3", handle: "bob"), bob, key(bobWords), "4", handle: "bob")
+
+        let authors = fork.authors()
+
+        XCTAssertEqual(authors.map(\.account), [bob.id, alice.id])
+        XCTAssertEqual(authors.map(\.signed), ["Versions 1–2", "Versions 1–2"])
+        XCTAssertEqual(authors.map(\.isForkSource), [false, true])
+        XCTAssertEqual(authors.map(\.handle), ["bob", "alice"])
+        XCTAssertEqual(try release(alices, alice, key(aliceWords), "3", handle: "alice").authors().map(\.signed), ["Versions 1–3"])
+    }
+
+    func testAReleaseNamesTheChopOfItsSignerAndTheProofKeepsItsHash() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let chop = BLAKE3.name(of: Data("{}".utf8))
+        let signed = try Release.sign(files("1"), spot: "k3j9", version: 1, account: alice.id, handle: "alice", parent: nil, readme: "", chop: chop, by: key(aliceWords))
+        let proof = try SpotProof(text: SpotProof(accounts: [alice], releases: [signed]).text)
+
+        XCTAssertEqual(proof.last.chop, chop)
+        XCTAssertEqual(proof.chop(of: alice.id), chop)
+        XCTAssertTrue(proof.hashes.contains(chop))
+        XCTAssertEqual(signed.event.tags.first { $0.first == "chop" }, ["chop", chop])
+    }
 }

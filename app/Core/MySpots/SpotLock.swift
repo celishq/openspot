@@ -84,6 +84,7 @@ public struct SpotLock: Equatable, Sendable {
         let uses: [SpotUse]
         let canDo: [String]
         let proof: SpotProof?
+        let blobs: [String: Data]
     }
 
     private static let name = "spots.lock"
@@ -167,6 +168,7 @@ public struct SpotLock: Equatable, Sendable {
                 account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision()?.text
             )
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (naming != nil || $0.source != source.text) } + [entry])
+            keepChops(of: facts)
             return old == nil ? entry.addedLine : entry.updatedLine
         }
     }
@@ -212,6 +214,7 @@ public struct SpotLock: Equatable, Sendable {
                     revision: entry.revision == nil ? nil : try origin.revision()?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
+                keepChops(of: facts)
                 added += entry.addedLine
             } catch {
                 faults += "\(entry.name): \((error as? SpotError)?.reason ?? error.localizedDescription)\n"
@@ -253,7 +256,12 @@ public struct SpotLock: Equatable, Sendable {
         }
         let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof() }
         let digest = try spot.map { SpotDigest($0.files) } ?? SpotDigest(walking: paths, in: folder)
-        return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof)
+        return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof, blobs: spot?.blobs ?? [:])
+    }
+
+    private func keepChops(of facts: Facts?) {
+        guard let proof = facts?.proof, let blobs = facts?.blobs else { return }
+        Proofs(url: url.deletingLastPathComponent()).keepChops(of: proof) { blobs[$0] }
     }
 
     public func remove(_ id: String, from folder: URL, discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws -> Entry {

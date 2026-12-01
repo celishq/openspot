@@ -15,7 +15,7 @@ Cups.spot
   cups.sh
   .openspot/
     proof.jsonl          account events and releases, oldest first
-    blobs/<b3 hash>      each older version of a file, once; it can be left out
+    blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
 ```
 
 Openspot reads the files outside `.openspot/` and leaves out each file that it builds from a Swift spot.
@@ -48,9 +48,22 @@ of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the 
 | `["o", <account id>]`                          | The account that signed it. Required.                  |
 | `["handle", <handle>]`                         | The handle of the account when it signed.              |
 | `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
+| `["chop", "b3:<hex>"]`                         | The hash of the signer's `chop.json`.                  |
 | `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
 
 The content is the spot's `readme.md`.
+
+### The chop
+
+`chop.json` maps each file of the signer's chop to its hash, and it and each file it names lie in `.openspot/blobs/`:
+
+```json
+{"chop.toml":"b3:…","shape.svg":"b3:…"}
+```
+
+It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`. A chop
+over 512 KB travels as `chop.toml` alone. Openspot shows a chop only when its blobs match the hashes that its release
+names; otherwise it shows the mark made from the account id.
 
 ## The check
 

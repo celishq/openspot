@@ -17,7 +17,7 @@ extension StorePlace {
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), author: Self.author(beside: own.spot, in: places), isFile: false
+                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), authors: Self.authors(beside: own.spot, in: places), isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -33,15 +33,15 @@ extension StorePlace {
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
-                files: Self.files(review?.lines, beside: spot), author: Self.author(beside: spot, in: places), isFile: source.isFile
+                files: Self.files(review?.lines, beside: spot), authors: Self.authors(beside: spot, in: places), isFile: source.isFile
             )
         }
     }
 
-    private static func author(beside spot: Spot, in places: AppPlaces) -> Author? {
+    private static func authors(beside spot: Spot, in places: AppPlaces) -> [Author] {
         let folder = spot.url.deletingLastPathComponent()
-        guard let release = SpotProof(installedIn: folder)?.last else { return nil }
-        return places.readAuthor(account: release.account, handle: release.handle)
+        guard let proof = SpotProof(installedIn: folder) else { return [] }
+        return places.readAuthors(of: proof, staged: StoreSource.chops(beside: folder))
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {

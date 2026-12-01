@@ -128,9 +128,9 @@ public struct ReviewSpot: Equatable, Sendable {
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }
-        let signed = "Signed by \(proof.author.name) · Version \(proof.version)"
-        let fork = proof.fork.map { "Forked from \(Author(account: $0.account, handle: $0.handle, chop: .plain).name) Version \($0.version)" }
-        let lines = [signed] + (fork.map { [$0] } ?? [])
+        let lines = proof.authors().enumerated().map { index, author in
+            "\(index == 0 ? "Signed by" : author.isForkSource ? "Forked from" : "Also signed by") \(author.name) · \(author.signed)"
+        }
         guard let mine = installed?.last else { return (lines, false) }
         let isOtherAccount = mine.account != proof.last.account
         switch proof.relation(to: mine.id, of: mine.account) {

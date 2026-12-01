@@ -115,6 +115,10 @@ final class ShareFlowTests: PanelCase {
         defer { dropSharedFile() }
 
         XCTAssertEqual(model.sharedSpot?.author.chop.finish, Chop.Finish.none)
+        let shared = try SpotPackage(contentsOf: try XCTUnwrap(model.sharedSpot?.file))
+        let copy = try temporaryFolder().appendingPathComponent("chop", isDirectory: true)
+        XCTAssertTrue(ChopFiles.write(try XCTUnwrap(shared.proof?.last.chop), blob: { shared.blobs[$0] }, to: copy))
+        XCTAssertEqual(ChopFolder(url: copy).read().finish, Chop.Finish.none)
     }
 
     func testABadHandleSaysTheRuleAndKeepsNoKey() async throws {

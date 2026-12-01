@@ -74,7 +74,7 @@ push it to a public GitHub repository and send its link, such as `github.com/you
 ## Add a shared spot
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
-readme, the trust lines, and under Signed By your handle and key with the stamp of your key. Install shows the review first, and adds the file as they saw it: a file changed since is
+readme, the trust lines, and under Signed By your chop, your name and the versions you signed, with each other signer below. Install shows the review first, and adds the file as they saw it: a file changed since is
 refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder or a git URL:
 
 ```text
@@ -85,7 +85,7 @@ When you share a new version, adding it again updates the spot. An update that a
 signed by another account says so, and Openspot adds no file that no one signed.
 
 A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs, and
-the spot becomes yours: a fork, whose page says what it was forked from. When its maker shares a release on top of
+the spot becomes yours: a fork, whose page lists you first and marks the signer it was forked from. When its maker shares a release on top of
 yours, the people who have their spot take it as an update.
 
 A spot that a friend installs from a store updates from it by itself, until they edit it. They see the day of each

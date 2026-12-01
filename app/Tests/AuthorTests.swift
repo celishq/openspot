@@ -20,4 +20,12 @@ final class AuthorTests: XCTestCase {
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain, isConfirmed: true))["detail"], "✓ openspot.sh")
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain))["account"], account)
     }
+
+    func testTheVersionsOfAnAuthorReadAsRuns() {
+        let signed = { (versions: [Int]) in Author(account: self.account, handle: nil, chop: .plain, versions: versions).signed }
+
+        XCTAssertEqual(signed([5]), "Version 5")
+        XCTAssertEqual(signed([1, 2, 3, 4]), "Versions 1–4")
+        XCTAssertEqual(signed([1, 2, 4]), "Versions 1–2, 4")
+    }
 }
