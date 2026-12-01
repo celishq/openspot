@@ -120,8 +120,9 @@ typed in the first, such as in `$OPENSPOT_DATA`, to fill it again after.
 
 ## While it waits
 
-While your script prints the form, or reads what was sent, the sheet's foot says Loading… or Saving… after a moment.
-`wait` on a button or a row names what your spot does instead, such as `wait=Reading the page`.
+What a person pressed shows the wait. While your script reads what was sent, Save turns to a spinner and Saving….
+While it prints the form, the pressed row shows a spinner and Loading… after a moment, or the sheet's foot does for a
+button with no row. `wait` on a button or a row names what your spot does instead, such as `wait=Reading the page`.
 
 ## Next
 

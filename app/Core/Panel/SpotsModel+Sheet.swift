@@ -415,7 +415,7 @@ extension SpotsModel {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
-                let wait = waitLine.start(item.wait, or: "Loading")
+                let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
                 sheet.pick(item, closes: closes) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
