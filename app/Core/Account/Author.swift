@@ -20,6 +20,10 @@ public struct Author: Equatable, Sendable {
     }
 
     public var signed: String {
+        Self.signed(versions)
+    }
+
+    static func signed(_ versions: [Int]) -> String {
         var runs: [ClosedRange<Int>] = []
         for version in versions.sorted() {
             if let last = runs.last, last.upperBound + 1 == version {

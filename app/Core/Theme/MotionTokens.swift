@@ -68,4 +68,5 @@ public enum MotionTokens {
     public static let chopFlipPause = 2.0
     public static let chopFlipTolerance = 0.1
     public static let chopMarkScale = 0.4
+    public static let chopBarrelSettle = 0.12
 }

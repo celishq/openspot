@@ -106,35 +106,17 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
-        if !page.authors.isEmpty {
+        if !page.runs.isEmpty {
             Section {} header: {
                 VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
                     Text("Signed By").font(SpotType.settingsGroup)
-                    HStack(alignment: .center, spacing: SpotTokens.settingsValueGap) {
-                        VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
-                            ForEach(page.authors, id: \.account) { author in
-                                HStack(spacing: SpotTokens.chopRowGap) {
-                                    ChopTile(key: author.account, chop: author.chop)
-                                    VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
-                                        Text(author.name).font(SpotType.title).lineLimit(1)
-                                        Text(author.isForkSource ? "\(author.signed) · Forked from" : author.signed)
-                                            .font(SpotType.settingsPageLine)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(SpotTokens.chopGap)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
-                        .padding(.leading, -SpotTokens.pageTileBleed)
-                        Text("Each key signed the versions under it. A handle is the signer's own word, and the key proves who signed.")
-                            .font(SpotType.settingsPageLine)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    ChopBarrelCard(runs: page.runs)
+                        .id(page.id)
+                        .padding(.horizontal, -SpotTokens.pageTileBleed)
+                    Text(page.runs.count > 1 ? "Each chop signed a run of versions. Turn them to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)

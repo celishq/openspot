@@ -14,7 +14,8 @@ struct SigningDemo {
         "Dave Replaced His Key.spot": Outcome(passes: true, words: ["Signed by @dave", "Version 2 of teas0demo"]),
         "Old Key Nothing Vouches For.spot": Outcome(passes: false, words: ["A release is signed by a key that its account replaced, and nothing that the account signed later vouches for it."]),
         "Changed After Signing.spot": Outcome(passes: false, words: ["cups.sh changed after the spot was signed."]),
-        "Three Authors.spot": Outcome(passes: true, words: ["Signed by @carol", "Forked from @alice", "Version 3"])
+        "Three Authors.spot": Outcome(passes: true, words: ["Signed by @carol", "Forked from @alice", "Version 3"]),
+        "Twelve Runs.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 4 of cups0demo", "Forked from @alice"])
     ]
 
     private static let start = Date(timeIntervalSince1970: 1_793_000_000)
@@ -40,6 +41,11 @@ struct SigningDemo {
         try zip(bobs, fork, to: folder, "Bob's Fork.spot")
         try zip(bobs, contribution, to: folder, "Alice Signs Bob's Change.spot")
         try zip(carols, three, to: folder, "Three Authors.spot")
+        var turns = three
+        for (index, account) in [DemoAccount.alice, .bob, .carol, .alice, .bob, .alice, .carol, .bob].enumerated() {
+            turns = try sign(index.isMultiple(of: 2) ? bobs : carols, over: turns, as: account, day: 5 + Double(index))
+        }
+        try zip(carols, turns, to: folder, "Twelve Runs.spot")
         let changed = try SpotPackage(files: cups2.files.map { file in
             file.path.hasSuffix(".sh") ? .init(path: file.path, isExecutable: true, contents: Data("#!/bin/sh\necho 'title=Cups, changed after signing'\n".utf8)) : file
         })
