@@ -7,53 +7,39 @@ extension SettingsView {
         let order = orders.first { $0.type == contextType } ?? orders.first
         return Group {
             title(of: .contextMenu)
-            typeTiles(orders, shown: order?.type)
             if let order {
-                menuPreview(order)
+                menuPreview(order, among: orders)
             }
         }
     }
 
-    private func typeTiles(_ orders: [ContextMenuOrder], shown: Thing.ContentType?) -> some View {
-        Section {} header: {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.settingsTypeColumns), spacing: SpotTokens.pageTileGap) {
+    private func typeMenu(_ orders: [ContextMenuOrder], shown: Thing.ContentType) -> some View {
+        Menu {
+            Picker("Thing", selection: Binding(get: { shown }, set: { contextType = $0 })) {
                 ForEach(orders) { order in
-                    typeTile(order.type, isShown: order.type == shown)
+                    Label(order.type.title, systemImage: order.type.symbol).tag(order.type)
                 }
             }
-            .padding(.horizontal, -SpotTokens.pageTileBleed)
-            .textCase(nil)
-            .foregroundStyle(.primary)
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Text(shown.title)
+                .font(SpotType.settingsGroup)
         }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
     }
 
-    private func typeTile(_ type: Thing.ContentType, isShown: Bool) -> some View {
-        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        return Button { contextType = type } label: {
-            HStack(spacing: SpotTokens.settingsLookWords) {
-                Image(systemName: type.symbol)
-                Text(type.title)
-                    .lineLimit(1)
-            }
-            .font(SpotType.settingsPageLine)
-            .frame(maxWidth: .infinity)
-            .frame(height: SpotTokens.settingsTypeTile)
-            .background(shape.fill(Color.primary.opacity(SpotTheme.settingsQuietFill)))
-            .overlay(shape.strokeBorder(isShown ? Color.accentColor : .clear, lineWidth: SpotTokens.settingsLookRing))
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isShown ? .isSelected : [])
-    }
-
-    private func menuPreview(_ order: ContextMenuOrder) -> some View {
+    private func menuPreview(_ order: ContextMenuOrder, among orders: [ContextMenuOrder]) -> some View {
         let menu = ActionMenu(order: order)
         let height = SpotTokens.menuHeight(rows: menu.fullLines)
         let frame = ActionMenuFrame(item: .zero, height: height, bounds: CGRect(x: 0, y: 0, width: SpotTokens.menuWidth, height: height))
         let line = order.sharedWith.map { "The same order as \($0.title) until you change it. " } ?? ""
         return Section {
             VStack(spacing: SpotTokens.pageTileGap) {
-                SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, selection: { -1 })
+                typeMenu(orders, shown: order.type)
+                SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, grabs: true, selection: { -1 })
                     .id(order.type)
                     .background(Color.clear.spotGlass(in: SpotRoundShape(radius: SpotActionMenuView.radius)))
                 Text("\(line)Drag an action to change its place. In the panel, ⌥⏎ makes an action first.")

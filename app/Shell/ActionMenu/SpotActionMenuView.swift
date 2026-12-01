@@ -11,6 +11,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
+    var grabs = false
     let selection: () -> Int
     @State private var drag = SpotMenuDrag()
 
@@ -59,7 +60,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 let line = frame.rowRect(index, of: menu)
                 button(row, at: index, hasIcons: hasIcons)
                     .frame(width: line.width)
-                    .modifier(SpotMenuRowShift(drag: drag, index: index))
+                    .modifier(SpotMenuRowShift(drag: drag, index: index, grabs: grabs && menu.movable?.contains(index) == true))
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
         }
@@ -90,6 +91,11 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     Text(row.keyLabel)
                         .font(SpotType.detail)
                         .modifier(SpotSecondaryText())
+                    if grabs, menu.movable?.contains(index) == true {
+                        Image(systemName: "line.3.horizontal")
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                    }
                 } else {
                     Image(systemName: "chevron.right")
                         .font(SpotType.chevron)
@@ -125,6 +131,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
             && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
-            && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled
+            && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled && lhs.grabs == rhs.grabs
     }
 }

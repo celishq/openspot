@@ -356,8 +356,6 @@ extension SpotTokens {
     public static let storeTileLineGap: CGFloat = 4
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
-    public static let settingsTypeColumns = 3
-    public static let settingsTypeTile: CGFloat = 36
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static let storeRowWidth: CGFloat = 580
