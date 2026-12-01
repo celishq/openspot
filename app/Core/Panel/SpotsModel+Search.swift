@@ -47,7 +47,7 @@ extension SpotsModel {
             return takeVisible(rows)
         }
         var ids = Set<String>()
-        let answering = entries.filter { $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+        let answering = entries.filter { isInSearch($0.id) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
         let answers = answering
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
