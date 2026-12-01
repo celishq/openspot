@@ -47,7 +47,7 @@ final class AttachmentReadTests: AttachmentCase {
         await open()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
 
-        XCTAssertEqual(chips.map(\.source), ["tab"])
+        XCTAssertEqual(chips.map(\.spot), ["tab"])
         XCTAssertEqual(chips.map(\.state), [.unread])
         XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
         XCTAssertEqual(log("tab-log"), [])
@@ -327,8 +327,8 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         try await wait("both values") { self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.value, Thing(url: "https://a.com/x", title: "A page", app: "com.apple.Safari"))
-        XCTAssertEqual(chips.first { $0.source == "selection" }?.value, Thing(text: "two\nlines", app: "com.apple.Safari"))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.value, Thing(url: "https://a.com/x", title: "A page", app: "com.apple.Safari"))
+        XCTAssertEqual(chips.first { $0.spot == "selection" }?.value, Thing(text: "two\nlines", app: "com.apple.Safari"))
         try await wait("the end of both reads") { self.log("done") == ["0", "0"] }
     }
 

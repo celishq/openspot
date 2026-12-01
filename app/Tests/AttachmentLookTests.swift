@@ -50,8 +50,8 @@ final class AttachmentLookTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
         try await wait("both values") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.value?.icon, .symbol("star"))
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.look, .symbol("star"))
-        XCTAssertEqual(chips.first { $0.source == "selection" }?.look, .glyph("★"))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.value?.icon, .symbol("star"))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.look, .symbol("star"))
+        XCTAssertEqual(chips.first { $0.spot == "selection" }?.look, .glyph("★"))
     }
 }

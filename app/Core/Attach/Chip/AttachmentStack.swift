@@ -45,11 +45,19 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     mutating func fill(_ source: String, with value: Thing, look own: AttachmentChip.Look?) {
-        let held = chips.first { $0.source == source }
+        let held = chips.first { $0.source == source } ?? chips.first { $0.source == AttachmentChip.spot(of: source) && $0.value == nil }
         let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
         let chip = AttachmentChip(source: source, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
-        if let index = chips.firstIndex(where: { $0.source == source }) { chips[index] = chip } else { insert(chip) }
+        if let index = chips.firstIndex(where: { $0.source == source }) {
+            chips[index] = chip
+        } else if let held, let index = chips.firstIndex(of: held) {
+            chips[index] = chip
+            if selected == held.source { selected = source }
+            if lead == held.source { lead = source }
+        } else {
+            insert(chip)
+        }
         settle()
     }
 
@@ -117,8 +125,8 @@ public struct AttachmentStack: Equatable, Sendable {
     }
 
     private mutating func insert(_ chip: AttachmentChip) {
-        let place = sourceOrder.firstIndex(of: chip.source) ?? sourceOrder.count
-        let index = chips.firstIndex { (sourceOrder.firstIndex(of: $0.source) ?? sourceOrder.count) > place } ?? chips.endIndex
+        let place = sourceOrder.firstIndex(of: chip.spot) ?? sourceOrder.count
+        let index = chips.firstIndex { (sourceOrder.firstIndex(of: $0.spot) ?? sourceOrder.count) > place } ?? chips.endIndex
         chips.insert(chip, at: index)
     }
 

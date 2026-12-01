@@ -8,8 +8,8 @@ enum AttachmentCall: NounCall {
 
     static let noun = CommandNoun("attachment", group: .build, verbs: [
         CommandVerb(
-            "add", "[input...]",
-            "Puts a value in the panel's field, where people press Tab to hand it to a spot that takes its kind: `file=` once for each file, `url=` or `text=`, with `title=`, the app in `app=`, and the picture of its chip in `icon=`, as `icon` in spot.toml takes it. With no input it takes the record on stdin that `openspot browser tab` prints, and adds nothing when it holds no value; blocks after the value draw its details, with text, number, series, picture and icon blocks. `clipboard` puts what the clipboard holds: its files, a link, a text or an image, and nothing for a password or a one-time code; with --within, only a copy that Openspot first saw within the age, as `clipboard read` takes it. It works in a show.",
+            "add", "[--id <id>] [input...]",
+            "Puts a value in the panel's field as a chip of its own, where people press Tab to hand it to a spot that takes its kind: `file=` once for each file, `url=` or `text=`, with `title=`, the app in `app=`, and the picture of its chip in `icon=`, as `icon` in spot.toml takes it. `--id` names the chip, and a later add with the same id replaces it. With no input it takes the record on stdin that `openspot browser tab` prints, and adds nothing when it holds no value; blocks after the value draw its details, with text, number, series, picture and icon blocks. `clipboard` puts what the clipboard holds: its files, a link, a text or an image, and nothing for a password or a one-time code; with --within, only a copy that Openspot first saw within the age, as `clipboard read` takes it. It works in a show.",
             rule: rule
         ) { words in
             guard words.rest.first == "clipboard" else { return Self.add(words.rest) }
@@ -42,6 +42,10 @@ enum AttachmentCall: NounCall {
     }
 
     private func add(_ words: [String], to runs: SpotRuns, from caller: SpotCaller, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+        let named = words.first == "--id"
+        guard !named || words.count > 1 else { return { CommandAnswer(errors: "`openspot attachment add --id` takes the id of the chip.\n", code: 2) } }
+        let id = named ? words[1] : nil
+        let words = named ? Array(words.dropFirst(2)) : words
         guard words.isEmpty else {
             var fields: [TextBlock.Field] = []
             for word in words {
@@ -50,7 +54,7 @@ enum AttachmentCall: NounCall {
                 }
                 fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
             }
-            return Self.add(fields, to: runs, from: caller)
+            return Self.add(fields, id: id, to: runs, from: caller)
         }
         return {
             let blocks = TextBlock.blocks(in: await input())
@@ -62,7 +66,7 @@ enum AttachmentCall: NounCall {
             } catch {
                 return CommandAnswer(errors: "The details after the value of `openspot attachment add` take only text, number, series, picture and icon blocks, not \((error as? SpotError)?.reason ?? "").\n", code: 2)
             }
-            return await Self.add(fields, details: details, to: runs, from: caller)()
+            return await Self.add(fields, id: id, details: details, to: runs, from: caller)()
         }
     }
 
@@ -91,7 +95,7 @@ enum AttachmentCall: NounCall {
     private static let notes = ["title", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
-    private static func add(_ fields: [TextBlock.Field], details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
+    private static func add(_ fields: [TextBlock.Field], id: String?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value
         let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
@@ -105,7 +109,7 @@ enum AttachmentCall: NounCall {
             case .file: .files(FileKinds.Disk().read(values))
             }
             let value = Thing(payload, title: title, app: app, icon: icon, details: details)
-            _ = await runs.take(SpotEffect.attachment(value), from: caller)
+            _ = await runs.take(SpotEffect.attachment(value, key: id ?? value.key), from: caller)
             return CommandAnswer()
         }
     }

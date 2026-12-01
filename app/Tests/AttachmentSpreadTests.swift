@@ -43,7 +43,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         try await wait("three values") { self.chips.count == 3 && self.chips.allSatisfy { $0.value != nil } }
 
         XCTAssertEqual(model.entries.map(\.id).filter { ["old", "mid", "new"].contains($0) }, ["old", "mid", "new"])
-        XCTAssertEqual(chips.map(\.source), ["new", "mid", "old"])
+        XCTAssertEqual(chips.map(\.spot), ["new", "mid", "old"])
     }
 
     func testEachChipKeepsThePlaceWhereItFirstShowsWhicheverValueArrivesFirst() {
@@ -120,7 +120,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         await open()
         try await wait("three values") { self.model.attachments.chips.count == 3 && self.model.attachments.chips.allSatisfy { $0.value != nil } }
 
-        let kinds = Dictionary(uniqueKeysWithValues: spread.places.map { ($0.chip.source, $0.chip.showsKind) })
+        let kinds = Dictionary(uniqueKeysWithValues: spread.places.map { ($0.chip.spot, $0.chip.showsKind) })
 
         XCTAssertEqual(kinds, ["tab": true, "selection": true, "finder": false])
     }
