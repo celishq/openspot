@@ -412,6 +412,7 @@ extension SpotTokens {
     public static let chopBarrelFadeEnd = 6.0
     public static let chopBarrelLinesHeight: CGFloat = 56
     public static let chopBarrelLines = 2
+    public static let chopReleaseSide: CGFloat = 28
     public static let chopBarrelLinesFade = 0.3
     public static let sharedFileGap: CGFloat = 6
     public static let sharedPictureSide: CGFloat = 68
