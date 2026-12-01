@@ -113,7 +113,7 @@ extension SpotRun {
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.now() }
-            if route != nil, let form = ItemForm(output: lines) { return onReport(.form(form)) }
+            if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting
