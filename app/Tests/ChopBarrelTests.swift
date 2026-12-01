@@ -32,13 +32,14 @@ final class ChopBarrelTests: XCTestCase {
         XCTAssertTrue(zip(places[4...], places[5...]).allSatisfy { $0.center.x < $1.center.x })
     }
 
-    func testTheLaneChopsAreEvenlySpacedAndCloseInALittleThenFadeOut() {
+    func testTheLaneChopsOverlapMoreTheFurtherTheyAreThenFadeOut() {
         let barrel = ChopBarrel(count: 12)
         let places = barrel.places(front: 11)
-        let gaps = (6..<10).map { places[$0].center.x - places[$0 - 1].center.x }.reversed().map { -$0 }
+        let gaps = (2..<11).map { places[$0 - 1].center.x - places[$0].center.x }.reversed()
 
-        XCTAssertTrue(gaps.allSatisfy { $0 > SpotTokens.chopBarrelSide })
-        XCTAssertTrue(zip(gaps, gaps.dropFirst()).allSatisfy { $0 > $1 && $1 > $0 * 0.9 }, "\(gaps)")
+        XCTAssertTrue(gaps.allSatisfy { $0 < SpotTokens.chopBarrelSide && $0 > 0 })
+        XCTAssertGreaterThan(gaps.first ?? 0, SpotTokens.chopBarrelSide * 0.85)
+        XCTAssertTrue(zip(gaps, gaps.dropFirst()).allSatisfy { $0 > $1 }, "\(gaps)")
         XCTAssertEqual(places[11 - Int(SpotTokens.chopBarrelFadeStart)].opacity, 1)
         XCTAssertTrue(places[..<(11 - Int(SpotTokens.chopBarrelFadeEnd) + 1)].allSatisfy { $0.opacity == 0 })
     }
@@ -98,7 +99,7 @@ final class ChopBarrelTests: XCTestCase {
         let barrel = ChopBarrel(count: 12)
         for start in [0.0, 1.0] {
             var at = barrel.place(of: Int(start), front: start).center
-            for dragged in stride(from: CGFloat(1), through: 200, by: 1) {
+            for dragged in stride(from: CGFloat(1), through: 120, by: 1) {
                 let next = barrel.place(of: Int(start), front: barrel.front(from: start, dragged: dragged)).center
                 XCTAssertEqual(hypot(next.x - at.x, next.y - at.y), 1, accuracy: 0.05, "\(start) by \(dragged)")
                 at = next

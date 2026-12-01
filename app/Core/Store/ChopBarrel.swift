@@ -61,11 +61,13 @@ public struct ChopBarrel: Equatable, Sendable {
     private func away(along distance: CGFloat) -> Double {
         let first = curve + SpotTokens.chopBarrelLead
         guard distance > first else { return distance / first }
-        let step = SpotTokens.chopBarrelSide + SpotTokens.chopBarrelSpacing
-        let closer = SpotTokens.chopBarrelCloser
-        let left = 1 - (distance - first) * (1 - closer) / step
-        guard left > 0 else { return owner + 1 }
-        return 1 + log(left) / log(closer)
+        var low = 1.0
+        var high = 1 + Double(distance - first) / Double(SpotTokens.chopBarrelSide * SpotTokens.chopBarrelFloorShare)
+        for _ in 0..<60 {
+            let middle = (low + high) / 2
+            if length(at: middle) < distance { low = middle } else { high = middle }
+        }
+        return (low + high) / 2
     }
 
     private var radius: CGFloat {
@@ -79,9 +81,10 @@ public struct ChopBarrel: Equatable, Sendable {
     private func length(at away: Double) -> CGFloat {
         guard away > 1 else { return (curve + SpotTokens.chopBarrelLead) * away }
         let steps = away - 1
-        let step = SpotTokens.chopBarrelSide + SpotTokens.chopBarrelSpacing
+        let floor = SpotTokens.chopBarrelSide * SpotTokens.chopBarrelFloorShare
+        let step = SpotTokens.chopBarrelSide * SpotTokens.chopBarrelStepShare - floor
         let closer = SpotTokens.chopBarrelCloser
-        return curve + SpotTokens.chopBarrelLead + step * (1 - pow(closer, steps)) / (1 - closer)
+        return curve + SpotTokens.chopBarrelLead + floor * steps + step * (1 - pow(closer, steps)) / (1 - closer)
     }
 
     private func point(at length: CGFloat) -> CGPoint {

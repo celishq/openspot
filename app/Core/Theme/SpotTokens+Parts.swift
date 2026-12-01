@@ -402,11 +402,12 @@ extension SpotTokens {
     public static let chopBarrelSide: CGFloat = 18
     public static let chopBarrelLanePad: CGFloat = 8
     public static let chopBarrelLaneGap: CGFloat = 6
-    public static let chopBarrelSpacing: CGFloat = 6
+    public static let chopBarrelStepShare: CGFloat = 0.92
+    public static let chopBarrelFloorShare: CGFloat = 0.3
     public static let chopBarrelLead: CGFloat = 10
     public static let chopBarrelStretch = 0.35
     public static let chopBarrelSlop: CGFloat = 3
-    public static let chopBarrelCloser = 0.95
+    public static let chopBarrelCloser = 0.75
     public static let chopBarrelFadeStart = 5.0
     public static let chopBarrelFadeEnd = 6.0
     public static let chopBarrelLinesHeight: CGFloat = 56
