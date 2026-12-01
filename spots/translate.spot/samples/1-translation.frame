@@ -1,0 +1,112 @@
+frame=
+class=gap-part
+
+box=pair
+class=relative grow gap-part
+
+box=top
+parent=pair
+class=grow gap-part
+
+choice=source
+parent=top
+class=self-start
+value=auto
+
+option=auto
+title=Auto (English)
+
+option=en
+title=English
+
+option=fr
+title=French
+
+option=de
+title=German
+
+option=it
+title=Italian
+
+option=ja
+title=Japanese
+
+option=es
+title=Spanish
+
+option=uk
+title=Ukrainian
+
+box=text
+parent=top
+class=relative grow
+
+field=input
+parent=text
+class=absolute inset-0
+type=multiline
+placeholder=Type or paste text
+value=Good morning! Shall we meet for lunch at noon?
+
+box=seam
+parent=pair
+class=absolute inset-0 justify-center items-end pr-2
+
+button=swap
+parent=seam
+class=backdrop-blur rounded-full
+icon=arrow.up.arrow.down
+shortcut=cmd+shift+s
+close=false
+
+box=bottom
+parent=pair
+class=grow gap-part
+
+choice=target
+parent=bottom
+class=self-start
+value=fr
+
+option=en
+title=English
+
+option=fr
+title=French
+
+option=de
+title=German
+
+option=it
+title=Italian
+
+option=ja
+title=Japanese
+
+option=es
+title=Spanish
+
+option=uk
+title=Ukrainian
+
+box=result
+parent=bottom
+class=relative grow
+
+field=output
+parent=result
+class=absolute inset-0
+type=multiline
+value=Bonjour ! On se retrouve pour déjeuner à midi ?
+placeholder=Translation
+readonly=true
+
+box=corner
+parent=result
+class=absolute inset-0 justify-end items-end p-2
+
+button=copy
+parent=corner
+class=rounded-full
+title=Copy
+shortcut=cmd+return

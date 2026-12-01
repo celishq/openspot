@@ -17,7 +17,7 @@ measure() {
   ps -A -o %cpu= | LC_ALL=C awk -v cores="$(/usr/sbin/sysctl -n hw.ncpu)" '{ sum += $1 } END { print int(sum / cores) }'
 }
 
-# `show` draws the points that are given, such as the ones of sample.sh. With none, as when another spot such as System
+# `show` draws the points that are given, such as the ones of its sample. With none, as when another spot such as System
 # looks, it measures the use of all cores now, and keeps no point.
 if [ "$1" = show ]; then
   shift

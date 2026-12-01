@@ -1,0 +1,126 @@
+frame=
+class=gap-part
+
+field=search
+type=search
+
+items=a
+class=grid grid-cols-7
+
+button=press
+parent=a
+title=Copy
+
+button=paste
+parent=a
+title=Paste
+shortcut=cmd+return
+
+button=tone-none
+parent=a
+title=Yellow
+
+button=tone-light
+parent=a
+title=Light skin tone
+
+button=tone-medium-light
+parent=a
+title=Medium-light skin tone
+
+button=tone-medium
+parent=a
+title=Medium skin tone
+
+button=tone-medium-dark
+parent=a
+title=Medium-dark skin tone
+
+button=tone-dark
+parent=a
+title=Dark skin tone
+
+item=😀
+parent=a
+class=sr-only
+title=grinning face
+icon=😀
+
+item=😂
+parent=a
+class=sr-only
+title=face with tears of joy
+icon=😂
+
+item=😍
+parent=a
+class=sr-only
+title=smiling face with heart-eyes
+icon=😍
+
+item=🥳
+parent=a
+class=sr-only
+title=partying face
+icon=🥳
+
+item=😎
+parent=a
+class=sr-only
+title=smiling face with sunglasses
+icon=😎
+
+item=🤔
+parent=a
+class=sr-only
+title=thinking face
+icon=🤔
+
+item=😴
+parent=a
+class=sr-only
+title=sleeping face
+icon=😴
+
+item=👍
+parent=a
+class=sr-only
+title=thumbs up
+icon=👍
+
+item=👋🏽
+parent=a
+class=sr-only
+title=waving hand
+icon=👋🏽
+
+item=🙏
+parent=a
+class=sr-only
+title=folded hands
+icon=🙏
+
+item=🎉
+parent=a
+class=sr-only
+title=party popper
+icon=🎉
+
+item=❤️
+parent=a
+class=sr-only
+title=red heart
+icon=❤️
+
+item=🔥
+parent=a
+class=sr-only
+title=fire
+icon=🔥
+
+item=✨
+parent=a
+class=sr-only
+title=sparkles
+icon=✨
+

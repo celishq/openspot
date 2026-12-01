@@ -131,14 +131,17 @@ final class SpotTablesTests: XCTestCase {
         }
     }
 
-    func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() async throws {
+    func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() throws {
+        var count = 0
         for name in Repo.spotFolders {
             for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts {
-                guard let sampled = spot.sampled else { continue }
-                let frame = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: sampled, ScriptEntry.show.name, limit: 60)
-                XCTAssertEqual(unknownKeys(in: frame), [], spot.id)
+                for file in SpotSample.files(beside: spot.url) {
+                    count += 1
+                    XCTAssertEqual(unknownKeys(in: try String(contentsOf: file, encoding: .utf8)), [], file.path)
+                }
             }
         }
+        XCTAssertGreaterThan(count, 20)
     }
 
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {

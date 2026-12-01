@@ -15,11 +15,20 @@ final class SampleSpotsTests: RepoSpotsCase {
         XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\n")
     }
 
-    func testASampleIsTheReadOfItsSpotOverSampleData() throws {
-        for id in ["battery", "cpu", "devices", "disk", "memory"] {
-            let spot = try XCTUnwrap(try scan.spots.first { $0.id == id }, id)
-            let sample = try String(contentsOf: try XCTUnwrap(spot.sample, id), encoding: .utf8)
-            XCTAssertTrue(sample.contains("exec \"$(dirname \"$0\")/\(id).sh\""), sample)
+    func testASampleIsWhatItsSpotDrawsOverMadeUpData() throws {
+        let spots = Repo.root.appendingPathComponent("spots")
+        let environment = ["PATH": "/usr/bin:/bin", "OPENSPOT_SH": Repo.root.appendingPathComponent("app/Shell/openspot.sh").path]
+        let reads = [
+            ("battery", "1-on-battery", [" -InternalBattery-0 (id=1)\t84%; discharging; 3:12 remaining present: true"]),
+            ("cpu", "1-load-over-time", ["12", "18", "15", "22", "31", "27", "19", "24", "35", "28", "21", "17", "26", "33", "29", "23"]),
+            ("devices", "1-airpods-battery", ["AirPods Pro\tLeft\t72"]),
+            ("disk", "1-free-space", ["Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s5 1032000000 600000000 432013312 58% /System/Volumes/Data"]),
+            ("memory", "1-memory-in-use", ["61"])
+        ]
+        for (id, sample, read) in reads {
+            let drawn = try runSpot(spots.spotFile(id), ["show"] + read, environment: environment).output
+            let kept = try String(contentsOf: spots.appendingPathComponent("\(id).spot/samples/\(sample).frame"), encoding: .utf8)
+            XCTAssertEqual(kept, drawn, "Save what `\(id).sh show` prints over its sample data into spots/\(id).spot/samples/\(sample).frame.")
         }
     }
 

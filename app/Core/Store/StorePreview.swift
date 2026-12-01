@@ -12,7 +12,6 @@ public struct StorePreview: Equatable, Sendable {
     }
 
     init(of spot: Spot) {
-        let text = try? String(contentsOf: SpotSample.text(beside: spot.url), encoding: .utf8)
-        self.init(face: text.map { Frame(text: $0, kinds: spot.kinds).face } ?? .empty, spot: spot)
+        self.init(face: SpotSample.read(of: spot, count: 1).first?.frame.face ?? .empty, spot: spot)
     }
 }

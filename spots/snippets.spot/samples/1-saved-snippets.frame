@@ -1,0 +1,47 @@
+button=press
+title=Copy
+
+button=paste
+title=Paste
+shortcut=cmd+return
+
+button=edit
+title=Edit
+shortcut=cmd+e
+close=false
+
+button=delete
+title=Delete
+shortcut=cmd+backspace
+confirm=Press again to delete
+close=false
+
+button=new
+title=New snippet
+shortcut=cmd+n
+scope=spot
+close=false
+
+item=1
+title=Address
+detail=1 Main Street, Springfield 12345
+
+item=2
+title=Thanks
+detail=Thanks for your note. I will get back to you by the end of the week.
+
+item=3
+title=Meeting link
+detail=https://meet.example.com/team-sync
+
+item=4
+title=Signature
+detail=Best, Sam Taylor · Product Designer
+
+item=5
+title=Shrug
+detail=¯\\_(ツ)_/¯
+
+item=6
+title=Bug report
+detail=Steps: 1. Open the app 2. Press Save Expected: it saves Actual: nothing happens

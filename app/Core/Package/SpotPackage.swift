@@ -153,7 +153,11 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     public var sampleText: String? {
-        roots.first.flatMap { text(of: SpotSample.textName, in: $0) }
+        roots.first.flatMap { root in
+            let folder = "\(root)/\(SpotSample.folderName)/"
+            let names = files.map(\.path).filter { $0.hasPrefix(folder) }.map { String($0.dropFirst(folder.count)) }
+            return SpotSample.ordered(names).first.flatMap { text(of: SpotSample.folderName + "/" + $0, in: root) }
+        }
     }
 
     func text(of name: String, in root: String) -> String? {

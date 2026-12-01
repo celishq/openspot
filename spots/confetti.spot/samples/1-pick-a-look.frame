@@ -1,0 +1,16 @@
+frame=
+type=form
+title=Look
+
+choice=look
+title=Look
+value=colorful
+
+option=colorful
+title=Colorful
+
+option=gold
+title=Gold
+
+option=metallic
+title=Metallic

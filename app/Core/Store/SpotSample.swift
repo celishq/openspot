@@ -1,34 +1,37 @@
 import Foundation
 
-public enum SpotSample {
-    public static let scriptName = "sample.sh"
-    public static let textName = "sample.frame"
-    private static let limit: TimeInterval = 10
+public struct SpotSample: Equatable, Sendable {
+    public static let folderName = "samples"
+    public static let fileExtension = "frame"
 
-    public static func script(beside file: URL) -> URL {
-        file.deletingLastPathComponent().appendingPathComponent(scriptName)
-    }
+    public let title: String
+    public let text: String
+    public let frame: Frame
 
-    public static func text(beside file: URL) -> URL {
-        file.deletingLastPathComponent().appendingPathComponent(textName)
-    }
-
-    static func isScript(_ url: URL) -> Bool {
-        url.lastPathComponent == scriptName && url.deletingLastPathComponent().deletingPathExtension().lastPathComponent != "sample"
-    }
-
-    public static func exists(for spot: Spot, runsScript: Bool) -> Bool {
-        (runsScript && spot.sample != nil) || FileManager.default.fileExists(atPath: text(beside: spot.url).path)
-    }
-
-    @MainActor
-    public static func output(of spot: Spot, runsScript: Bool, runs: SpotRuns) async -> Frame? {
-        if runsScript, let sampled = spot.sampled {
-            guard let text = try? await runs.answer(of: sampled, ScriptEntry.show.name, limit: limit) else { return nil }
-            return await Frame.reading(text, kinds: sampled.kinds)
-        }
-        let kept = text(beside: spot.url)
+    public static func read(of spot: Spot, count: Int = .max) -> [SpotSample] {
         let kinds = spot.kinds
-        return await Task.detached(priority: .userInitiated) { (try? String(contentsOf: kept, encoding: .utf8)).map { Frame(text: $0, kinds: kinds) } }.value
+        return files(beside: spot.url).prefix(count).compactMap { url in
+            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: $0, kinds: kinds)) }
+        }
+    }
+
+    public static func exists(for spot: Spot) -> Bool {
+        !files(beside: spot.url).isEmpty
+    }
+
+    static func ordered(_ names: [String]) -> [String] {
+        names.filter { ($0 as NSString).pathExtension == fileExtension && !$0.contains("/") }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    static func title(of name: String) -> String {
+        let stem = (name as NSString).deletingPathExtension.drop { $0.isNumber || $0 == "-" || $0 == "_" || $0 == " " }
+        let words = stem.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
+        return words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    static func files(beside file: URL) -> [URL] {
+        let folder = file.deletingLastPathComponent().appendingPathComponent(folderName, isDirectory: true)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return ordered(names).map { folder.appendingPathComponent($0) }
     }
 }

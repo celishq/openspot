@@ -1,0 +1,64 @@
+button=copy
+title=Copy
+shortcut=cmd+return
+
+button=reveal
+title=Show in Finder
+shortcut=cmd+r
+
+button=edit
+title=Edit
+shortcut=cmd+e
+close=false
+
+button=delete
+title=Delete
+shortcut=cmd+backspace
+confirm=Press again to delete
+close=false
+
+button=new
+title=New link
+shortcut=cmd+n
+scope=spot
+close=false
+
+item=calendar
+title=Team calendar
+detail=calendar.example.com
+hides=reveal
+icon=link
+
+item=docs
+title=Project docs
+detail=docs.example.com
+hides=reveal
+icon=link
+
+item=mail
+title=Mail
+detail=mail.example.com
+hides=reveal
+icon=link
+
+item=tracker
+title=Issue tracker
+detail=tracker.example.com
+hides=reveal
+icon=link
+
+item=weather
+title=Weather
+detail=weather.com
+hides=reveal
+icon=link
+
+item=downloads
+title=Downloads
+detail=~/Downloads
+icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DownloadsFolder.icns
+
+item=screenshots
+title=Screenshots
+detail=~/Desktop
+icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DesktopFolderIcon.icns

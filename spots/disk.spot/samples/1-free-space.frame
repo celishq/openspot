@@ -1,0 +1,11 @@
+frame=
+class=gap-part
+
+number=disk
+class=h-20 bar:flex
+type=bar
+title=Disk
+value=58
+max=100
+unit=%
+detail=412 GB free

@@ -85,7 +85,7 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertEqual(spot.sources, ["dictate"])
         XCTAssertEqual(spot.soleCommand, "dictate")
         XCTAssertEqual(spot.triggers.events, [EventName.sheetOpen])
-        XCTAssertEqual(files.sorted(), ["dictate", "dictate.swift", "readme.md", "sample.frame", "sample.sh", "spot.toml"])
+        XCTAssertEqual(files.sorted(), ["dictate", "dictate.swift", "readme.md", "samples", "spot.toml"])
     }
 
     func testTheSheetListsPastTextsNewestFirstAndCopiesOrDeletesOne() async throws {

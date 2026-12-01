@@ -31,7 +31,7 @@ enum SpotStorePicture {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
             } else if isTrying {
-                guard let page = store.page, let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs) else {
+                guard let page = store.page, let output = page.samples.first?.frame else {
                     fail("\(spot ?? "") has no sample data to try.")
                 }
                 let sample = StoreSample(id: page.id, output: output)

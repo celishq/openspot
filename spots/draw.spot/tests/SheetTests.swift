@@ -106,14 +106,7 @@ final class DrawSheetTests: XCTestCase {
         try board("launch", title: "Launch plan", age: 3 * 3600)
         try board("Work/roadmap", title: "Roadmap", age: 26 * 3600)
         let spot = try XCTUnwrap(ProcessInfo.processInfo.environment["DRAW_SPOT"])
-        let sample = Process()
-        sample.executableURL = URL(fileURLWithPath: "/bin/sh")
-        sample.arguments = [spot + "/sample.sh"]
-        let output = Pipe()
-        sample.standardOutput = output
-        try sample.run()
-        let printed = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        sample.waitUntilExit()
+        let printed = try String(contentsOfFile: spot + "/samples/1-boards.frame", encoding: .utf8)
 
         let day = DateFormatter()
         day.locale = Locale(identifier: "en_US_POSIX")

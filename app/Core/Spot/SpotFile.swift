@@ -105,7 +105,6 @@ public struct SpotFile: Equatable, Sendable {
             pages: manifest.pages,
             uses: uses,
             keywords: manifest.keywords,
-            sample: Self.sample(beside: url),
             editsSpots: manifest.edits == Self.editsSpots,
             starts: starts
         )
@@ -131,14 +130,9 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
-        if SpotSample.isScript(url) || !manifest.describes(url.lastPathComponent) { return false }
+        if !manifest.describes(url.lastPathComponent) { return false }
         if FileManager.default.isExecutableFile(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
-    }
-
-    private static func sample(beside url: URL) -> URL? {
-        let sample = SpotSample.script(beside: url)
-        return SpotSample.isScript(sample) && FileManager.default.isExecutableFile(atPath: sample.path) ? sample : nil
     }
 
     private static func viewDate(of view: String, script: URL) -> Date? {

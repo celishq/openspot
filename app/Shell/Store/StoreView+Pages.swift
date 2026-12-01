@@ -247,8 +247,7 @@ extension StoreView {
     }
 
     func loadSample() async {
-        guard let model, let page = store.page, page.hasSample else { return }
-        guard let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs), store.page?.id == page.id else { return }
-        sample = StoreSample(id: page.id, output: output)
+        guard model != nil, let page = store.page, let first = page.samples.first else { return }
+        sample = StoreSample(id: page.id, output: first.frame)
     }
 }

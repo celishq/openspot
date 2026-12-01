@@ -49,7 +49,6 @@ final class ReviewSpotTests: XCTestCase {
         let core = try temporaryFolder()
         let sums = core.appendingPathComponent("sums.spot")
         try "export default { async search() { return 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = '^[0-9]'")
-        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\ntitle=1 + 2\\nclass=large:flex\\n'\n".writeScript(to: sums.appendingPathComponent("sample.sh"))
         try "# Sums\n\nAdds numbers.\n".write(to: sums.appendingPathComponent("readme.md"), atomically: true, encoding: .utf8)
         let scan = try SpotsFolder(url: folder, core: core).scan()
         let shared = try XCTUnwrap(scan.spots.first { SpotsFolder.coreID(of: $0) == "sums" })
@@ -458,7 +457,7 @@ final class ReviewSpotTests: XCTestCase {
             ("timer.spot/timer.sh", "#!/bin/sh\n", true),
             ("timer.spot/spot.toml", "title = 'Timer'", false),
             ("timer.spot/readme.md", "Counts down from a time you pick.\n", false),
-            ("timer.spot/sample.frame", "item=a\ntitle=5 minutes\n", false)
+            ("timer.spot/samples/1-five-minutes.frame", "item=a\ntitle=5 minutes\n", false)
         ])
         let store = folder.appendingPathComponent("store")
         try shared.write(to: store)
@@ -473,7 +472,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: spot([
             ("cups.spot/cups.sh", "#!/bin/sh\n", true),
             ("cups.spot/spot.toml", "title = 'Cups'\nviews = ['liquid.swift']", false),
-            ("cups.spot/sample.frame", "frame=\nclass=gap-part\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
+            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-part\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
         ]), folder: folder)
 
         let text = try shown(review)

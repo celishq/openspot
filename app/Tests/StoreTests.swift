@@ -208,7 +208,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
-        try "frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n".write(to: examples.appendingPathComponent("clock.spot/sample.frame"), atomically: true, encoding: .utf8)
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
 
         store.choose(.source(.builtIn(examples)))
@@ -298,7 +298,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testInstallFromTheOpenPageCopiesAtOnceWithItsSampleCard() async throws {
-        try "frame=\n\ntext=one\nclass=hidden card:flex\ntitle=1\n".write(to: examples.appendingPathComponent("paste.spot/sample.frame"), atomically: true, encoding: .utf8)
+        try sample("frame=\n\ntext=one\nclass=hidden card:flex\ntitle=1\n", to: "paste.spot/samples/1.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste")
@@ -405,8 +405,9 @@ final class StoreTests: XCTestCase {
         return file
     }
 
-    func testASpotWithSampleDataOffersTryOnItsPage() async throws {
-        try "text=Stand-up\n".write(to: examples.appendingPathComponent("clock.spot/sample.frame"), atomically: true, encoding: .utf8)
+    func testThePageOfASpotCarriesEachOfItsSamplesAndShowsTheFirstAsItsCard() async throws {
+        try sample("frame=\n\ntext=late\nclass=hidden card:flex\ntitle=Late\n", to: "clock.spot/samples/2-late.frame")
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
@@ -415,9 +416,15 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        XCTAssertTrue(sampled.hasSample)
-        XCTAssertFalse(sampled.runsSample)
-        XCTAssertFalse(plain.hasSample)
+        XCTAssertEqual(sampled.samples.map(\.title), ["Evening", "Late"])
+        XCTAssertEqual(sampled.preview.face, sampled.samples.first?.frame.face)
+        XCTAssertEqual(plain.samples, [])
+    }
+
+    private func sample(_ text: String, to path: String) throws {
+        let url = examples.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
     func testAnOpenedSpotFileShowsItsPageWithItsTrustLines() async throws {

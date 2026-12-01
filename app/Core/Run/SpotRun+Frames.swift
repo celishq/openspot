@@ -195,6 +195,10 @@ extension SpotRun {
         if header != answerHeader { answerHeader = header }
     }
 
+    public func show(_ sample: SpotSample) async {
+        _ = await takePicture(sample.frame, frame: sample.text, of: nil)
+    }
+
     func takeEffects(frame: String) {
         onReport(.frame(frame))
     }

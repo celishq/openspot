@@ -1,0 +1,13 @@
+frame=
+class=gap-part
+
+number=battery
+class=h-20 bar:flex
+type=bar
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+icon=battery.75
+tone=

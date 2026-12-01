@@ -1,0 +1,48 @@
+frame=
+recents=false
+
+button=press
+title=Open
+
+button=0:new
+title=New board
+shortcut=cmd+n
+scope=spot
+
+button=rename
+title=Rename
+shortcut=cmd+r
+close=false
+
+button=delete
+title=Delete
+shortcut=cmd+backspace
+confirm=Press again to move it to the Trash
+close=false
+
+button=reveal
+title=Show boards in Finder
+shortcut=cmd+o
+scope=spot
+
+item=0:new
+title=New board
+detail=A blank board
+icon=plus.square.dashed
+hides=rename
+hides=delete
+
+item=0:flows
+title=Sign-up flow
+detail=Edited 3 min ago
+icon=scribble.variable
+
+item=0:launch
+title=Launch plan
+detail=Edited 3 h ago
+icon=scribble.variable
+
+item=0:Work/roadmap
+title=Roadmap
+detail=Work · Edited yesterday
+icon=scribble.variable

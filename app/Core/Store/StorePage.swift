@@ -10,8 +10,7 @@ public struct StorePage: Equatable, Sendable {
     public let trust: [ReviewLine]
     public let uses: [SpotStanding.UseNeeds]
     public let button: StoreButton
-    public let hasSample: Bool
-    public let runsSample: Bool
+    public let samples: [SpotSample]
     public let preview: StorePreview
     public let files: [StoreFile]
     public let authors: [Author]

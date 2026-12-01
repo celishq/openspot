@@ -1,0 +1,40 @@
+item=x-apple.systempreferences:com.apple.wifi-settings-extension#Wi‑Fi
+title=Wi‑Fi
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/Wi-Fi.appex
+
+item=x-apple.systempreferences:com.apple.BluetoothSettings#Bluetooth
+title=Bluetooth
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/Bluetooth.appex
+
+item=x-apple.systempreferences:com.apple.Displays-Settings.extension#Displays
+title=Displays
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/DisplaysExt.appex
+
+item=x-apple.systempreferences:com.apple.Sound-Settings.extension#Sound
+title=Sound
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/Sound.appex
+
+item=x-apple.systempreferences:com.apple.Notifications-Settings.extension#Notifications
+title=Notifications
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/NotificationsSettings.appex
+
+item=x-apple.systempreferences:com.apple.Keyboard-Settings.extension#Keyboard
+title=Keyboard
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/KeyboardSettings.appex
+
+item=x-apple.systempreferences:com.apple.Wallpaper-Settings.extension#Wallpaper
+title=Wallpaper
+detail=System Settings
+icon=/System/Library/ExtensionKit/Extensions/Wallpaper.appex
+
+item=x-apple.systempreferences:com.apple.Displays-Settings.extension?ambienceSection#Display Brightness
+title=Display Brightness
+detail=System Settings › Displays
+place=Displays
+icon=/System/Library/ExtensionKit/Extensions/DisplaysExt.appex
