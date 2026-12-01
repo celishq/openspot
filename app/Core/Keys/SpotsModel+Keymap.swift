@@ -326,7 +326,7 @@ extension SpotsModel {
 
     private func moveAlong(by step: Int) -> Bool? {
         if openSheetID != nil {
-            guard (openItems?.perLine ?? 1) > 1 else { return false }
+            guard (openItems?.perLine ?? 1) > 1, searchText.isEmpty else { return false }
             moveItem(by: step)
         } else if !query.isEmpty {
             return false
