@@ -31,6 +31,28 @@ final class PeekTests: PanelCase {
         XCTAssertEqual(host.reaches, [rect])
     }
 
+    func testALongTextScrollsInThePeekByTheWheelAndThePageKeysWithinItsHeight() async throws {
+        try await openHistory("printf 'item=a\\ntitle=Note\\ntext=long\\n\\nitem=b\\ntitle=Short\\ntext=a\\n'")
+        host.peekHeights = ["long": 1_000, "a": 40]
+        XCTAssertTrue(model.handleKey(peekKey))
+        let sheet = try XCTUnwrap(model.openSheet?.sheetRect)
+        let height = min(SpotTokens.peekHeight, sheet.height)
+
+        model.scrollPeek(by: 50)
+        let wheeled = model.peekScroll
+        model.scrollPeek(by: -100)
+        let top = model.peekScroll
+        XCTAssertTrue(model.handleKey(ActionKey(name: "pagedown")))
+        let paged = model.peekScroll
+        model.scrollPeek(by: 5_000)
+        let foot = model.peekScroll
+        _ = model.handleSearchKey(ActionKey(name: "down"))
+
+        XCTAssertEqual(model.peekRect?.height, height)
+        XCTAssertEqual([wheeled, top, paged, foot], [50, 0, height - SpotTokens.peekTextFrame, 1_000 - height])
+        XCTAssertEqual(model.peekScroll, 0)
+    }
+
     func testCommandPAgainClosesThePeek() async throws {
         try await openHistory("printf 'item=a\\ntitle=Note\\ntext=words\\n'")
         _ = model.handleKey(peekKey)

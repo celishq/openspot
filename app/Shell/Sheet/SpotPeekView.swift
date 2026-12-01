@@ -39,6 +39,22 @@ private struct PeekVideo: View {
     }
 }
 
+private struct PeekText: View {
+    let model: SpotsModel
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(SpotType.body)
+            .foregroundStyle(SpotTheme.ink)
+            .padding(SpotTokens.padding)
+            .fixedSize(horizontal: false, vertical: true)
+            .offset(y: -model.peekScroll)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .clipped()
+    }
+}
+
 private struct PeekFace: View {
     let model: SpotsModel
     let peek: Peek
@@ -85,12 +101,7 @@ private struct PeekFace: View {
         case .color(let hex):
             inner.fill(SpotColorBar.color(hex))
         case .text(let text):
-            Text(text)
-                .font(SpotType.body)
-                .foregroundStyle(SpotTheme.ink)
-                .padding(SpotTokens.padding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .clipped()
+            PeekText(model: model, text: text)
         case .link(let url, let host):
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
                 Image(systemName: "link")

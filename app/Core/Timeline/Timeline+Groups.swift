@@ -6,6 +6,6 @@ extension Timeline {
         query.narrow(to: DateInterval(start: .distantPast, end: end))
         query.after = nil
         query.limit = nil
-        return TimelineGroup.groups(of: list(query, at: now) ?? [], at: now, each: each)
+        return TimelineGroup.groups(of: list(query, at: now) ?? [], at: now, each: each, parts: query.parts)
     }
 }

@@ -7,6 +7,22 @@ extension SpotsModel {
         }
     }
 
+    var peekPageRows: [KeyRow] {
+        [("pageup", -1.0), ("pagedown", 1.0)].map { name, step in
+            KeyRow(name) { [self] _ in
+                guard isPeeking, let peekRect else { return nil }
+                scrollPeek(by: step * (peekRect.height - SpotTokens.peekTextFrame))
+                return true
+            }
+        }
+    }
+
+    public func scrollPeek(by distance: CGFloat) {
+        let end = max(0, peekContent - (peekRect?.height ?? peekContent))
+        let next = min(max(peekScroll + distance, 0), end)
+        if next != peekScroll { peekScroll = next }
+    }
+
     var peekEscapeRow: KeyRow {
         KeyRow("escape") { [self] _ in
             guard isPeeking else { return nil }
@@ -63,6 +79,8 @@ extension SpotsModel {
         if let next, next != peek {
             peek = next
             if isPeekPaused { isPeekPaused = false }
+            peekContent = host.peekHeight(of: next) ?? 0
+            if peekScroll != 0 { peekScroll = 0 }
         }
         readAhead(around: next == nil ? nil : peekedItem)
     }

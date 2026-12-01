@@ -10,7 +10,9 @@ final class Timeline: Sendable {
     static let peekLimit = 8 << 10
     static let forgottenAge: TimeInterval = 600
     static let failureTag = "failure"
-    static let hiddenTags: Set = [failureTag]
+    static let sessionTag = "session"
+    static let pinTag = "pinned"
+    static let hiddenTags: Set = [failureTag, sessionTag]
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -49,12 +51,12 @@ final class Timeline: Sendable {
         var text: String?
         var after: String?
         var limit: Int?
-        var about: String?
+        var about: TimelineName?
         var order: Order?
-        var isSession: Bool?
         var span: DateInterval?
-        var tags: Set<String> = []
+        var tags: [TimelineName] = []
         var untags: Set<String> = []
+        var parts = DayParts()
 
         var folds: Bool {
             text == nil && order == nil && span == nil
@@ -65,7 +67,7 @@ final class Timeline: Sendable {
         }
     }
 
-    enum Order: String, Sendable {
+    enum Order: String, CaseIterable, Sendable {
         case newest
         case oldest
     }
@@ -106,7 +108,7 @@ final class Timeline: Sendable {
             read(&kept)
             cut(&kept, at: now)
             let forgotten = kept.entries.compactMap(\.forgotten).min().map { $0.addingTimeInterval(Self.forgottenAge + 1) }
-            let oldest = kept.entries.filter { $0.forgotten == nil }.map(\.at).min().map { Self.end(of: $0, days: kept.choices.keptDays) }
+            let oldest = kept.entries.filter { $0.forgotten == nil && !$0.isPinned }.map(\.at).min().map { Self.end(of: $0, days: kept.choices.keptDays) }
             return [forgotten, oldest].compactMap { $0 }.min()
         }
     }
@@ -173,12 +175,11 @@ final class Timeline: Sendable {
             let found = kept.entries.filter { entry in
                 entry.forgotten == nil
                     && query.spots.map { $0.contains(entry.spot) } != false
-                    && query.about.map { about in entry.spot == about || entry.session?.flow.pages.contains { $0.spot == about } == true } != false
-                    && query.isSession.map { $0 == (entry.session != nil) } != false
+                    && query.about.map { about in about.matches(entry.spot) || entry.session?.flow.pages.contains { about.matches($0.spot) } == true } != false
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
-                    && query.tags.isSubset(of: entry.tags ?? [])
-                    && query.untags.isDisjoint(with: entry.tags ?? [])
-                    && (query.about == entry.spot || Self.hiddenTags.intersection(entry.tags ?? []).isSubset(of: query.tags))
+                    && query.tags.allSatisfy { tag in entry.marks.contains(where: tag.matches) }
+                    && query.untags.isDisjoint(with: entry.marks)
+                    && (query.about?.matches(entry.spot) == true || Self.hiddenTags.intersection(entry.marks).allSatisfy { tag in query.tags.contains { $0.matches(tag) } })
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
@@ -236,6 +237,20 @@ final class Timeline: Sendable {
 
     func restore(_ id: String) -> TimelineEntry? {
         mark(id, forgotten: nil)
+    }
+
+    func tag(_ id: String, _ tag: String, isOn: Bool) -> TimelineEntry? {
+        kept.withLock { kept in
+            read(&kept)
+            guard let index = kept.entries.firstIndex(where: { $0.id == id && $0.forgotten == nil }) else { return nil }
+            var tags = (kept.entries[index].tags ?? []).filter { $0 != tag }
+            if isOn { tags.append(tag) }
+            kept.entries[index].tags = tags.isEmpty ? nil : tags
+            kept.search = nil
+            let entry = kept.entries[index]
+            write(day: fileDay(of: entry.at), of: entry.spot, kept.entries)
+            return entry
+        }
     }
 
     func note(reader: String, of spots: Set<String>?) {
@@ -360,11 +375,11 @@ final class Timeline: Sendable {
 
     private func cut(_ kept: inout Kept, at now: Date) {
         let days = kept.choices.keptDays
-        let old = kept.entries.filter { Self.end(of: $0.at, days: days) <= now || $0.forgotten.map { now.timeIntervalSince($0) > Self.forgottenAge } == true }
+        let old = kept.entries.filter { Self.end(of: $0.at, days: days) <= now && !$0.isPinned || $0.forgotten.map { now.timeIntervalSince($0) > Self.forgottenAge } == true }
         var gone = Set(old.map(\.id))
         var bytes = kept.entries.reduce(Int64(0)) { $0 + (gone.contains($1.id) ? 0 : $1.bytes) }
         if bytes > byteLimit {
-            for entry in kept.entries.sorted(by: { $0.at < $1.at }) where bytes > byteLimit && !gone.contains(entry.id) {
+            for entry in kept.entries.sorted(by: { $0.at < $1.at }) where bytes > byteLimit && !gone.contains(entry.id) && !entry.isPinned {
                 gone.insert(entry.id)
                 bytes -= entry.bytes
             }
