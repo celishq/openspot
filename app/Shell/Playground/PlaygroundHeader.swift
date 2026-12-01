@@ -18,6 +18,12 @@ struct PlaygroundHeader: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                if !page.keys.isEmpty {
+                    KeyFill.text(page.keys)
+                        .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+                        .font(SpotType.detail)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             if page.place.kind == .mine {
