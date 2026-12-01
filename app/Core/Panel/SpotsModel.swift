@@ -484,7 +484,7 @@ public final class SpotsModel {
         let unreviewed = scan.spots.filter { spot in
             !spot.triggers.schedule.isEmpty && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
         }
-        runs.take(scan, menuBar: config.arrangement.menuBar, stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
+        runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
         let others = ids.map { ids in { (stamps: [String: [Int]]) in stamps.filter { !ids.contains($0.key) } } }

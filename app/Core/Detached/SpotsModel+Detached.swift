@@ -2,7 +2,6 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
-        guard entry(id)?.spot.offers(.float) == true else { return }
         float(id, isHung: false)
     }
 

@@ -41,14 +41,14 @@ final class PlacesTests: PanelCase {
         _ = try model.files.config.change {
             $0.arrangement.set(isInMenuBar: true, of: "plain")
             $0.arrangement.set(isWindow: true, of: "plain")
+            $0.assign(Trigger(text: "ctrl+option+p"), to: "plain", act: .float)
         }
         await model.reload()
 
         let rows = try XCTUnwrap(try entry("plain").spot.rows).rows(in: model.config, secrets: [:])
         XCTAssertEqual(rows.map(\.key), ["open"])
         XCTAssertEqual(model.menuBarMarks.map(\.id), [])
-        model.float("plain")
-        XCTAssertEqual(host.floats, [])
+        XCTAssertEqual(model.assignedKeys.filter { $0.spot == "plain" }, [])
         model.press("plain")
         try await wait("the sheet of plain") { self.model.openSheetID == "plain" }
         XCTAssertEqual(host.windows, [])

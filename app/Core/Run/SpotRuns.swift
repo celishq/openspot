@@ -301,7 +301,7 @@ public final class SpotRuns {
     }
 
     private func isInMenuBar(_ spot: Spot) -> Bool {
-        menuBar.contains(spot.id) && spot.offers(.menuBar)
+        menuBar.contains(spot.id)
     }
 
     func showActs() {
