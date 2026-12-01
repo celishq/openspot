@@ -7,8 +7,8 @@ final class ShippedChipRowsTests: AttachmentCase {
         Repo.root
     }
 
-    private func rows(of words: String) async throws -> [String] {
-        for path in ["spots/links.spot", "spots/snippets.spot", "spots/snooze.spot"] {
+    private func rows(of words: String, in paths: [String] = ["spots/links.spot", "spots/snippets.spot", "spots/snooze.spot"]) async throws -> [String] {
+        for path in paths {
             let copy = spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
             try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: copy)
             for name in try FileManager.default.contentsOfDirectory(atPath: copy.path) {
@@ -26,6 +26,18 @@ final class ShippedChipRowsTests: AttachmentCase {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
         XCTAssertEqual(shown, ["Add to Links", "Snooze…", "Snooze for an hour"])
+    }
+
+    func testALinkChipOffersAddWish() async throws {
+        let shown = try await rows(of: "url=https://shop.example/p/1 title=Lamp app=com.apple.Safari", in: ["store/wishes.spot"])
+
+        XCTAssertEqual(shown, ["Add Wish"])
+    }
+
+    func testATextChipOffersNoWish() async throws {
+        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["store/wishes.spot", "spots/snooze.spot"])
+
+        XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour"])
     }
 
     func testATextChipOffersSaveAsASnippetAndSnooze() async throws {

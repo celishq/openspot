@@ -4,7 +4,7 @@ Wishes keeps the things you want to buy, each with its name, its picture and its
 
 - **Add a wish.** Paste a product link into the panel's search, and press Return on **Add to Wishes**. Or press Return
   on **Add wish** in Wishes, and paste the link. A wish needs no link: type what it is instead, and the form opens with
-  it as the name. Under a link or a text in the panel, Tab offers **Add Wish** too. Wishes reads the page and
+  it as the name. Under a link in the panel, Tab offers **Add Wish** too. Wishes reads the page and
   fills in the name, the price, the type and the picture, which you can change. The arrows move between the fields and
   the Save button, and `⌘↓` jumps to Save. Return moves on from a field and opens the list of types on Type. Press
   Return on Save, or `⌘⏎` anywhere, to keep the wish.

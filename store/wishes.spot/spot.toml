@@ -17,5 +17,5 @@ group = { type = "choice", title = "Group by", icon = "rectangle.3.group", optio
 title = "Add Wish"
 icon = "gift"
 offers = ["attachments"]
-inputs.value = { type = "attachment", required = true }
+inputs.url = { type = "url", required = true }
 inputs.title = "text"
