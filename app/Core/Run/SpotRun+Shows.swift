@@ -181,7 +181,7 @@ extension SpotRun {
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
     }
 
-    func take(subject value: Subject?) {
+    func take(subject value: Thing?) {
         guard value != nil || subject != nil else { return }
         subject = value
         answered = nil

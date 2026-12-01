@@ -14,9 +14,8 @@ extension SpotsModel {
     private func begin(_ session: EditSession) {
         asOnePress {
             guard openSheetID == nil else { return }
-            closeMenu()
+            leaveMenu()
             missedSearch.drop()
-            showDetails(nil)
             if session == .arrange { host.arrange(true) }
             change(.move) {
                 editing = session

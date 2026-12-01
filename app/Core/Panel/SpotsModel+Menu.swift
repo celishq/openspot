@@ -66,6 +66,7 @@ extension SpotsModel {
     }
 
     public var menuCard: CGRect? {
+        if isChipMenu { return AttachmentLayout.anchor }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
@@ -88,6 +89,9 @@ extension SpotsModel {
     public func openMenu(at point: CGPoint) {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
+            if !isEditing, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
+                return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
+            }
             let origin = SpotTokens.gridOrigin()
             guard !isEditing, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
@@ -122,8 +126,12 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
-        if let value = target.chip {
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max))
+        if let chip = target.chip {
+            guard let value = chip.value else {
+                let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
+                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
+            }
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max), head: ThingHead(value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -150,12 +158,27 @@ extension SpotsModel {
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        Subject(row: item).map { takes(of: $0, from: id, limit: Self.handOffLimit) } ?? []
+        Thing(row: item).map { takes(of: $0, from: id, limit: Self.thingActionLimit) } ?? []
     }
 
-    private func takes(of value: Subject, from id: String, limit: Int) -> [CommandAction] {
+    private func takes(of value: Thing, from id: String, limit: Int) -> [CommandAction] {
         indexSpots()
-        return commands.handOffs(of: value, matching: nil, limit: limit == .max ? limit : limit + 1).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.thingActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+    }
+
+    func holdOption(_ isHeld: Bool) {
+        guard var menu, menu.holdsOption != isHeld else { return }
+        menu.holdsOption = isHeld
+        self.menu = menu
+    }
+
+    func putFirst() {
+        guard let menu, menu.putsFirst, let id = ActionOrder.id(of: menu.selectedRow?.action), let value = menuTarget?.thing else { return }
+        try? write(.rest) { $0.order(actions: ActionOrder.first(id, in: actionOrder(of: value)), for: value.type) }
+    }
+
+    func actionOrder(of value: Thing) -> [String] {
+        actionOrder(of: value.type)
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
@@ -193,9 +216,10 @@ extension SpotsModel {
         return now
     }
 
-    private func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
+    func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
         guard var menu = actionMenu(on: session.target, answers: &answers, asks: false) else { return }
         menu.search(session.menu.query)
+        menu.holdsOption = session.menu.holdsOption
         if let action = session.menu.selectedRow?.action { menu.select(action) }
         menuSession?.answers = answers
         menuSession?.menu = menu
@@ -219,6 +243,14 @@ extension SpotsModel {
         }
     }
 
+    public func leaveMenu() {
+        asOnePress {
+            let leaves = isChipMenu && attachments.isOn
+            closeMenu()
+            if leaves { leaveAttachment() }
+        }
+    }
+
     public func closeMenu(keepsFoot: Bool = false) {
         asOnePress {
             guard menu != nil else { return }
@@ -237,6 +269,14 @@ extension SpotsModel {
         }
     }
 
+    private func cutMenu() {
+        if menuSession?.submenuRow != nil { host.hideSubmenu() }
+        snap {
+            menuSession = nil
+            if menuContentHeight != 0 { menuContentHeight = 0 }
+        }
+    }
+
     private func foldMenuFoot() {
         guard menuSession == nil, menuContentHeight != 0 else { return }
         change(.grow(isOpen: false), { menuContentHeight = 0 })
@@ -248,6 +288,7 @@ extension SpotsModel {
             guard menu.shown[row].children.isEmpty else { return point(at: .menuRow(row)) }
             _ = self.menu?.back()
             self.menu?.move(by: row - menu.selected)
+            putFirst()
             pressMenu()
         }
     }
@@ -258,7 +299,11 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return run(action, offeredBy: owner, on: target)
         }
-        closeMenu()
+        if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
+            cutMenu()
+        } else {
+            closeMenu()
+        }
         if let action = row.action {
             run(action, on: target)
         } else if let item = target.item {

@@ -71,7 +71,7 @@ struct SpotsView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .modifier(PanelSpan(grid: model.grid))
-                    .onTapGesture { model.closeMenu() }
+                    .onTapGesture { model.leaveMenu() }
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
@@ -114,7 +114,7 @@ struct SpotsView: View {
 
     private func morph(of card: SpotSheetCard?, at frame: CGRect?) -> SheetMorph? {
         guard sheetID != nil else { return nil }
-        guard card != nil, let frame else { return SheetMorph(card: SpotTokens.fieldRect(room: model.detailsRoom), sheet: sheetRect, source: .field) }
+        guard card != nil, let frame else { return SheetMorph(card: SpotTokens.fieldRect(room: 0), sheet: sheetRect, source: .field) }
         return SheetMorph(card: frame, sheet: sheetRect)
     }
 

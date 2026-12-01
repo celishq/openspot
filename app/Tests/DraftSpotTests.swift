@@ -74,7 +74,7 @@ final class DraftSpotTests: PanelCase {
         try await cocoa()
 
         let spot = try XCTUnwrap(model.pictured("cocoa")?.spot)
-        XCTAssertTrue(spot.handOffs.isEmpty)
+        XCTAssertTrue(spot.thingActions.isEmpty)
         XCTAssertTrue(spot.bindings.isEmpty)
         let revealed = await model.reveal("cocoa")
         XCTAssertFalse(revealed)

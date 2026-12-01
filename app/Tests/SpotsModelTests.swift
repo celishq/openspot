@@ -1258,6 +1258,25 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.openParts?.parts.first?.value, "45")
     }
 
+    func testTheSideArrowsMoveAlongAGridSheetUntilItsSearchHoldsText() async throws {
+        try script("tiles", toml: "[on]\n\"sheet.text\" = true", "printf 'items=list\\nclass=grid grid-cols-3\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nitem=b\\nparent=list\\ntitle=Apricot\\n\\nitem=c\\nparent=list\\ntitle=Avocado\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.pushFirst("tiles", moving: true)
+        try await wait("the tiles") { model.openSheetID == "tiles" && model.openItems?.shown.count == 3 }
+
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+
+        model.search("a")
+        try await wait("the typed text") { model.searchText == "a" }
+
+        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left")))
+        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "right")))
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "down")))
+    }
+
     func testDownOnTheLastRowReachesTheButtonBelowAndUpComesBack() async throws {
         let calls = try await openParts(
             "frame=\nclass=gap-part\\n\\nitems=list\\n\\nbutton=add\\ntitle=Add\\nclose=false\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n"

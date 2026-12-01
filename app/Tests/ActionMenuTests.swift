@@ -54,7 +54,8 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(menu.press()?.title, "Use Zed by default")
         menu.search("nothing")
         XCTAssertNil(menu.press())
-        XCTAssertEqual(menu.lines, 1)
+        XCTAssertEqual(menu.miss, "No action matches “nothing”")
+        XCTAssertEqual(menu.lines, 2)
     }
 
     func testTheKeyOfAnActionThatTheSearchHidesStillSelectsIt() throws {

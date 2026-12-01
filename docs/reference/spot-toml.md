@@ -78,6 +78,7 @@ Each setting, input, output and value of an event takes one of these types.
 | `duration` | A number of seconds, 0 or more.                                     |
 | `url`      | An address with a scheme, such as `https://example.com`.            |
 | `file`     | A path that starts with `/`.                                        |
+| `path`     | A path that starts with `/`, of a file the person keeps on disk. An input of a `path` skips a copy that Openspot holds, such as a copied picture, whose path means nothing to people. |
 | `secret`   | A text that Openspot keeps in the Keychain. Its form asks for 8 characters or more. |
 | `choice`   | One of its `options`.                                               |
 | `attachment` | A link, a text or files, for an input: it comes as the lines of its kind, `url=`, `text=` or `file=` once for each file, as a row, a timeline entry and a chip write them. |

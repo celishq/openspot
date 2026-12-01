@@ -36,7 +36,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     @discardableResult
-    private func add(_ kind: Subject.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
+    private func add(_ kind: Thing.Kind, _ value: String, at: Date = Date(), title: String? = nil) throws -> String {
         try XCTUnwrap(try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], title: title), of: "clipboard", at: at)).id
     }
 
@@ -162,7 +162,7 @@ final class TimelineSpotTests: BuiltInCase {
 
     func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
         let safari = "/Applications/Safari.app"
-        for (at, kind, value) in [(0.0, Subject.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
+        for (at, kind, value) in [(0.0, Thing.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
             try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
         }
 
@@ -274,7 +274,7 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.text, "coffee", at: now)
         try session(of: "weather")
 
-        let spot = try await timeline.answer("sheet.text", input: "input.value=spot:weather\n", timeout: 60).items
+        let spot = try await timeline.answer("sheet.text", input: "input.value=spot:weather is:session \n", timeout: 60).items
         let since = try await timeline.answer("sheet.text", input: "input.value=since:1d tea\n", timeout: 60).items
         let today = try await timeline.answer("sheet.text", input: "input.value=since:today sort:oldest\n", timeout: 60).items
         let oldest = try await timeline.answer("sheet.text", input: "input.value=tea sort:oldest\n", timeout: 60).items
@@ -282,13 +282,13 @@ final class TimelineSpotTests: BuiltInCase {
 
         XCTAssertEqual(spot.map(\.title), ["Weather"])
         XCTAssertEqual(since.map(\.title), ["tea"])
-        XCTAssertEqual(today.map(\.title).filter { $0 != "Weather" }, ["tea", "coffee"])
+        XCTAssertEqual(today.map(\.title), ["tea", "coffee"])
         XCTAssertEqual(oldest.map(\.title), ["old tea", "tea"])
         XCTAssertEqual(none.map(\.title), ["Nothing in the timeline matches “spot:nothing”."])
     }
 
     func testAWordWithAValueItDoesNotTakeSaysTheValuesItTakes() async throws {
-        for (text, said) in [("sort:best", "sort: takes newest or oldest."), ("since:soon", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
+        for (text, said) in [("sort:best ", "sort: takes newest or oldest."), ("since:soon ", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
             do {
                 _ = try await timeline.answer("sheet.text", input: "input.value=\(text)\n", timeout: 60)
                 XCTFail("expected a failure for \(text)")
@@ -298,12 +298,26 @@ final class TimelineSpotTests: BuiltInCase {
         }
     }
 
+    func testAFilterWordBeingTypedListsTheWordsItCouldBecomeAndReturnTypesOne() async throws {
+        try add(.text, "tea")
+        _ = try runs.timeline.add(Timeline.Draft(kind: .text, values: ["kept"], tags: ["work"]), of: "notes", at: Date())
+
+        let spots = try await timeline.answer("sheet.text", input: "input.value=tea spot:\n", timeout: 60).items
+        let sorts = try await timeline.answer("sheet.text", input: "input.value=sort:o\n", timeout: 60).items
+        let done = try await timeline.answer("sheet.text", input: "input.value=spot:notes \n", timeout: 60).items
+
+        XCTAssertEqual(spots.filter { $0.move != nil }.map(\.title), ["spot:clipboard", "spot:notes"])
+        XCTAssertEqual(spots.first?.move, .query("tea spot:clipboard "))
+        XCTAssertEqual(sorts.filter { $0.move != nil }.map(\.title), ["sort:oldest"])
+        XCTAssertEqual(done.map(\.title), ["kept"])
+    }
+
     func testARowHoldsOnlyTheStartOfALongText() async throws {
-        try add(.text, String(repeating: "a", count: 5_000))
+        try add(.text, String(repeating: "a", count: 20_000))
 
         let row = try await rows().first
 
-        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, 2_000)
+        XCTAssertEqual(row?.fields.first { $0.key == "text" }?.value.count, Timeline.heldText)
     }
 
     func testReturnCopiesAnEntryOfEachKind() async throws {
@@ -341,28 +355,45 @@ final class TimelineSpotTests: BuiltInCase {
         return try XCTUnwrap(try runs.timeline.add(draft, of: SpotsModel.sessionsSpot, at: Date())).id
     }
 
-    func testASessionCarriesABadgeOnlyWhileTheListMixesItWithOtherEntries() async throws {
+    func testASessionListsOnlyUnderIsSession() async throws {
         try add(.text, "hello", at: Date().addingTimeInterval(-60))
         try session(of: "weather")
 
-        let mixed = try await rows()
+        let plain = try await rows()
         let sessions = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
 
-        XCTAssertEqual(mixed.map(\.badge), ["arrow.uturn.backward", nil])
-        XCTAssertEqual(sessions.map(\.badge), [nil])
+        XCTAssertEqual(plain.map(\.title), ["hello"])
+        XCTAssertEqual(sessions.map(\.title), ["Weather"])
     }
 
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
         let id = try session(of: "weather")
 
-        let listed = try await rows()
+        let listed = try await timeline.answer("sheet.text", input: "input.value=is:session \n", timeout: 60).items
         let row = try XCTUnwrap(listed.first)
 
         XCTAssertEqual(row.title, "Weather")
         XCTAssertEqual(row.openTitle, "Open")
         XCTAssertTrue(row.subtitle?.hasSuffix(" · Session") == true, row.subtitle ?? "")
         XCTAssertEqual(row.move, .session(id))
-        XCTAssertEqual(row.hides, ["paste"])
+        XCTAssertEqual(row.hides, ["paste", "pin", "unpin"])
+    }
+
+    func testPinListsTheEntryFirstUnderPinnedAndUnpinPutsItBack() async throws {
+        let now = Date()
+        let id = try add(.text, "keep me", at: now.addingTimeInterval(-60))
+        try add(.text, "newer", at: now)
+
+        try await timeline.perform("pin", input: "input.item=\(id)\n", timeout: 60)
+        let pinned = try await rows()
+        try await timeline.perform("unpin", input: "input.item=\(id)\n", timeout: 60)
+        let unpinned = try await rows()
+
+        XCTAssertEqual(pinned.map(\.title), ["keep me", "newer"])
+        XCTAssertEqual(pinned.first?.section, "Pinned")
+        XCTAssertEqual(pinned.first?.hides, ["pin"])
+        XCTAssertEqual(unpinned.map(\.title), ["newer", "keep me"])
+        XCTAssertEqual(unpinned.first?.hides, ["unpin"])
     }
 
     func testForgetTakesTheEntryOutAndTheToastPutsItBack() async throws {
@@ -403,11 +434,11 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["spot open openspot/timeline"])
     }
 
-    func testTheSheetOpensOnTheCopiesAndItsShortcutsOpenTheCopiesOrTheSessions() async throws {
+    func testTheSheetOpensWithAnEmptyFieldAndItsShortcutsOpenTheCopiesOrTheSessions() async throws {
         try await timeline.perform("copies", input: "input.name=copies\n", timeout: 60)
         try await timeline.perform("sessions", input: "input.name=sessions\n", timeout: 60)
 
-        XCTAssertEqual(try timeline.query, "spot:clipboard ")
+        XCTAssertNil(try timeline.query)
         XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Clipboard History", "Recent Sessions"])
         XCTAssertEqual(effects, ["spot open openspot/timeline --query spot:clipboard ", "spot open openspot/timeline --query is:session "])
     }
@@ -444,14 +475,17 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(programs(), [])
     }
 
-    func testTheSearchAsksTheTimelineForThreeEntries() async throws {
-        try file.change { $0.set(setting: "in-search", of: "openspot/timeline", to: "true") }
+    func testTheSearchAsksTheTimelineForThreeEntriesWithThePartsOfTheDayOfItsSettings() async throws {
+        try file.change {
+            $0.set(setting: "in-search", of: "openspot/timeline", to: "true")
+            $0.set(setting: "morning", of: "openspot/timeline", to: "8:00")
+        }
         let programs = try countPrograms()
         try add(.text, "cafe latte")
 
         _ = try await finder.items(query: "cafe", timeout: 60)
 
-        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --search cafe"), "\(programs())")
+        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --parts 8,12,17 --search cafe"), "\(programs())")
     }
 
     func testTheSearchShowsTheThreeNewestEntriesThatHoldTheWords() async throws {
@@ -465,7 +499,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["cafe 3", "cafe 2", "cafe 1"])
         XCTAssertEqual(rows.first?.subtitle?.hasPrefix("Timeline · "), true)
         XCTAssertEqual(rows.first?.subtitle?.hasSuffix(" · 2 lines"), true)
-        XCTAssertEqual(rows.first.flatMap(Subject.init(row:)), Subject(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
+        XCTAssertEqual(rows.first.flatMap(Thing.init(row:)), Thing(text: "cafe 3\nsecond line", title: "cafe 3", icon: rows.first?.picture))
         XCTAssertEqual(rows.first?.openTitle, "Copy")
     }
 

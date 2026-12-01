@@ -37,11 +37,11 @@ struct ClipboardCalls {
             case .none:
                 return ""
             case .files(let urls):
-                return TextBlock(fields: Subject.Kind.file.fields(urls.map(\.path)) + source).text
+                return TextBlock(fields: Thing.Kind.file.fields(urls.map(\.path)) + source).text
             case .text:
                 let text = autoreleasepool { mac.text() }
                 guard text.utf8.count <= Timeline.entryLimit, text.contains(where: { !$0.isWhitespace }) else { return "" }
-                let value = TextBlock(fields: (Clipboard.link(in: text).map { Subject.Kind.url.fields([$0]) } ?? Subject.Kind.text.fields([text])) + source)
+                let value = TextBlock(fields: (Clipboard.link(in: text).map { Thing.Kind.url.fields([$0]) } ?? Thing.Kind.text.fields([text])) + source)
                 let peek = text.count > HexColor.cssLimit ? [] : HexColor(css: text)?.peek ?? []
                 return ([value] + peek).map(\.text).joined(separator: "\n")
             case .image(let kind):
@@ -54,7 +54,7 @@ struct ClipboardCalls {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let file = folder.appendingPathComponent("Copied image \(mac.count()) \(UUID().uuidString.prefix(8)).\(kind)")
                 try data.write(to: file, options: .atomic)
-                return TextBlock(fields: Subject.Kind.file.fields([file.path]) + [.init(key: "title", value: "Copied image")] + source).text
+                return TextBlock(fields: Thing.Kind.file.fields([file.path]) + [.init(key: "title", value: "Copied image")] + source).text
             }
         }
     }

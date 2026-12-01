@@ -19,12 +19,14 @@ struct SpotFieldView: View {
             if isGlass {
                 glass
                     .modifier(FieldPlace(isShown: model.isShown))
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
             } else {
                 searchField
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
                     .allowsHitTesting(showsField && !model.isEditing)
                 promptLayer
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
                     .opacity(model.isEditing ? MotionTokens.hiddenOpacity : 1)
                 SpotEditHeader(model: model)
@@ -43,7 +45,7 @@ struct SpotFieldView: View {
     }
 
     private var gridPlace: CGRect {
-        SpotTokens.fieldRect(room: model.detailsRoom)
+        SpotTokens.fieldRect(room: 0)
     }
 
     private var glass: some View {
@@ -64,20 +66,19 @@ struct SpotFieldView: View {
             ZStack(alignment: .topLeading) {
                 SpotFieldPrompt.glyph
                     .offset(x: glyphLeft, y: top)
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 searchText
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
                 ZStack(alignment: .topLeading) {
-                    SpotAttachmentDetails(model: model)
-                        .mask { SpotSurfaceShape(rect: gridPlace.offsetBy(dx: -Self.rect.minX, dy: -Self.rect.maxY), radius: Self.gridRadius) }
-                        .offset(x: Self.rect.minX, y: Self.rect.maxY)
                     SpotAttachmentStack(model: model)
                         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.cell, alignment: .trailing)
                         .offset(x: Self.attachmentLeft, y: top)

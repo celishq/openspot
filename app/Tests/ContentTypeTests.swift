@@ -2,8 +2,8 @@ import XCTest
 @testable import OpenspotCore
 
 final class ContentTypeTests: XCTestCase {
-    private func type(of files: [String], folders: Set<String> = []) -> Subject.ContentType {
-        Subject(files: FileKinds(files, kinds: Dictionary(uniqueKeysWithValues: files.map { ($0, folders.contains($0) ? .folder : .file) }))).type
+    private func type(of files: [String], folders: Set<String> = []) -> Thing.ContentType {
+        Thing(files: FileKinds(files, kinds: Dictionary(uniqueKeysWithValues: files.map { ($0, folders.contains($0) ? .folder : .file) }))).type
     }
 
     func testAFileIsTypedByWhatItHolds() {
@@ -21,22 +21,22 @@ final class ContentTypeTests: XCTestCase {
     }
 
     func testALinkATextAndAColourAreTypedApart() {
-        XCTAssertEqual(Subject(url: "https://a.com").type, .link)
-        XCTAssertEqual(Subject(text: "two words").type, .text)
-        XCTAssertEqual(Subject(text: "#ff8800").type, .color)
-        XCTAssertEqual(Subject(text: "rgb(1, 2, 3)").type, .color)
+        XCTAssertEqual(Thing(url: "https://a.com").type, .link)
+        XCTAssertEqual(Thing(text: "two words").type, .text)
+        XCTAssertEqual(Thing(text: "#ff8800").type, .color)
+        XCTAssertEqual(Thing(text: "rgb(1, 2, 3)").type, .color)
     }
 
     func testADeclaredTypeWinsOnlyWhenItFitsTheValue() {
-        XCTAssertEqual(Subject(.text("#ff8800"), type: .text).type, .text)
-        XCTAssertEqual(Subject(.text("words"), type: .image).type, .text)
+        XCTAssertEqual(Thing(.text("#ff8800"), type: .text).type, .text)
+        XCTAssertEqual(Thing(.text("words"), type: .image).type, .text)
     }
 
     func testAFileOfAWiderTypeCountsAsAFileAndNothingElseDoes() {
-        XCTAssertTrue(Subject.ContentType.image.counts(as: .file))
-        XCTAssertTrue(Subject.ContentType.spot.counts(as: .file))
-        XCTAssertFalse(Subject.ContentType.file.counts(as: .image))
-        XCTAssertFalse(Subject.ContentType.link.counts(as: .text))
-        XCTAssertFalse(Subject.ContentType.color.counts(as: .text))
+        XCTAssertTrue(Thing.ContentType.image.counts(as: .file))
+        XCTAssertTrue(Thing.ContentType.spot.counts(as: .file))
+        XCTAssertFalse(Thing.ContentType.file.counts(as: .image))
+        XCTAssertFalse(Thing.ContentType.link.counts(as: .text))
+        XCTAssertFalse(Thing.ContentType.color.counts(as: .text))
     }
 }

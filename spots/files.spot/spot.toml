@@ -1,17 +1,11 @@
 icon = "doc.text.magnifyingglass"
 detail = "Find a file, or open a recent one"
-uses = ["attachment", "clipboard"]
+uses = ["attachment"]
 source = ["files"]
 
 [settings]
 folders = { type = "[file]", title = "Folders", description = "Their new files show beside the search field." }
 within = { type = "duration", title = "Offer new files for", description = "Seconds a new file stays beside the search field.", default = 120 }
-
-[actions.paste]
-title = "Paste"
-icon = "doc.on.clipboard"
-offers = ["attachments"]
-inputs.file = { type = "file", required = true }
 
 [on]
 "panel.open" = true

@@ -35,7 +35,7 @@ extension Manifest {
             }
             guard let typeName = try text("type") else { throw fault("needs a type, such as type = \"text\".") }
             let isSetting = keys == Self.settingKeys
-            guard let type = ValueType(name: typeName), !isSetting || type.kind != .attachment else {
+            guard let type = ValueType(name: typeName), !isSetting || (type.kind != .attachment && type.kind != .path) else {
                 throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames : ValueType.names), or a list such as [text].")
             }
             var isRequired = false

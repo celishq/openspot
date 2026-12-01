@@ -24,10 +24,6 @@ extension SpotsModel {
 
     func runConfirmed() -> Bool {
         guard waitingWords != nil, let key = confirming else { return false }
-        if let entry = selectedEntry, entry.role == .action {
-            give(to: entry)
-            return true
-        }
         confirming = nil
         hidePanel(after: .close)
         run(key)
@@ -77,7 +73,7 @@ extension SpotsModel {
     }
 
     public func focus(ofCard index: Int) -> CardFocus {
-        index == selected && openSheetID == nil && isMenuGrown ? .focused : .none
+        index == selected && openSheetID == nil && isMenuGrown && !isChipMenu ? .focused : .none
     }
 
     public func tap(_ id: String) {
@@ -111,7 +107,6 @@ extension SpotsModel {
     private func runShown(_ entry: Entry) {
         if openWaiting(entry.spot.id) { return }
         switch content {
-        case .attachment: entry.role == .fix ? runChipFix() : give(to: entry)
         case .slash: launch(entry, with: slash?.text ?? "")
         case .cards, .search: run(seen: entry)
         }

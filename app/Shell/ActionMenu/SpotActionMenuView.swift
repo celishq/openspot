@@ -10,6 +10,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
+    var onMove: (Int, Int) -> Void = { _, _ in }
     let selection: () -> Int
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
@@ -22,6 +23,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
         let rect = frame.rect(of: menu)
         let hasIcons = menu.shown.contains { $0.icon != nil }
         ZStack(alignment: .topLeading) {
+            if let head = menu.head {
+                let line = frame.headRect(of: menu)
+                SpotMenuHead(details: head, width: SpotTokens.menuHeadWidth(in: line.width))
+                    .frame(width: line.width, height: line.height, alignment: .topLeading)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+            }
             if let line = frame.fieldRect(of: menu) {
                 field
                     .frame(width: line.width)
@@ -37,6 +44,16 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     .frame(width: line.width, height: line.height, alignment: .bottomLeading)
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
+            if let miss = menu.miss {
+                let line = frame.rowRect(0, of: menu)
+                Text(miss)
+                    .font(SpotType.body)
+                    .lineLimit(1)
+                    .modifier(SpotSecondaryText())
+                    .padding(.horizontal, SpotTokens.menuTextInset)
+                    .frame(width: line.width, height: line.height, alignment: .leading)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+            }
             ForEach(Array(menu.shown.enumerated()), id: \.offset) { index, row in
                 let line = frame.rowRect(index, of: menu)
                 button(row, at: index, hasIcons: hasIcons)
@@ -45,6 +62,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             }
         }
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onEnded { drag in
+            let start = CGPoint(x: rect.minX + drag.startLocation.x, y: rect.minY + drag.startLocation.y)
+            let end = CGPoint(x: rect.minX + drag.location.x, y: rect.minY + drag.location.y)
+            guard let from = frame.row(at: start, of: menu), let to = frame.row(at: end, of: menu), from != to else { return }
+            onMove(from, to)
+        })
     }
 
     private func button(_ row: ActionMenu.Row, at index: Int, hasIcons: Bool) -> some View {
@@ -97,7 +120,8 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.menu.rows == rhs.menu.rows && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
+        lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
+            && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
             && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled
     }
 }

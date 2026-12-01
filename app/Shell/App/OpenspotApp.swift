@@ -254,6 +254,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         panel?.reach(rect)
     }
 
+    func peekHeight(of peek: Peek) -> CGFloat? {
+        peek.height
+    }
+
     func readAhead(_ looks: [Peek.Look]) {
         let scale = panel?.backingScaleFactor ?? 2
         for look in looks {

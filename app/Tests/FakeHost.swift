@@ -144,6 +144,13 @@ final class FakeHost: SpotsHost {
         reaches.append(rect)
     }
 
+    var peekHeights: [String: CGFloat] = [:]
+
+    func peekHeight(of peek: Peek) -> CGFloat? {
+        guard case .text(let text) = peek.look else { return nil }
+        return peekHeights[text]
+    }
+
     var peekReads: [[Peek.Look]] = []
 
     func readAhead(_ looks: [Peek.Look]) {
@@ -201,7 +208,6 @@ final class FakeHost: SpotsHost {
     private(set) var disagreements = 0
     private(set) var hintWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var hiddenWrites: [(motion: PanelMotion?, depth: Int, query: String?)] = []
-    private(set) var detailsWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var placementWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var menuFootWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var fieldDropWrites: [(motion: PanelMotion?, depth: Int)] = []
@@ -219,7 +225,6 @@ final class FakeHost: SpotsHost {
         let hint = model.map { ($0.gridHint, $0.sheetHint) }
         let hidden = model?.isAttachmentHidden
         let query = model?.query
-        let details = model?.details
         let placements = model?.placements
         let menuFoot = model?.menuContentHeight
         let showsDrop = model?.showsFieldDrop
@@ -227,7 +232,6 @@ final class FakeHost: SpotsHost {
         body()
         changeDepth -= 1
         if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
-        if let model, details != model.details { detailsWrites.append((motion, changeDepth)) }
         if let model, placements != model.placements { placementWrites.append((motion, changeDepth)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
         if let model, showsDrop != model.showsFieldDrop { fieldDropWrites.append((motion, changeDepth)) }

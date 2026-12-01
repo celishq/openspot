@@ -40,7 +40,7 @@ extension Manifest {
             }
         }
 
-        private static let values = Subject.Kind.allCases.map(\.rawValue)
+        private static let values = Thing.Kind.allCases.map(\.rawValue)
 
         private static func names(of parameter: Parameter) -> [String] {
             parameter.type.kind == .attachment ? values : [parameter.name]

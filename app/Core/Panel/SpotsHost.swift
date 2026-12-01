@@ -21,6 +21,7 @@ public protocol SpotsHost: AnyObject {
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
     func reach(_ rect: CGRect?)
     func readAhead(_ looks: [Peek.Look])
+    func peekHeight(of peek: Peek) -> CGFloat?
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
     func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
@@ -91,4 +92,8 @@ extension SpotsHost {
     public func openStore(file: URL) {}
 
     public func readAhead(_ looks: [Peek.Look]) {}
+
+    public func peekHeight(of peek: Peek) -> CGFloat? {
+        nil
+    }
 }

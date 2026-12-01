@@ -53,8 +53,8 @@ prints the kept peek right after its entry.
 `at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
 takes the time of the add.
 
-`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each hour
-of today, each day of this week and each week before, each with its count, its spots, its most common icons and its
+`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each part
+of today, night from 0:00, morning from 5:00, afternoon from 12:00 and evening from 17:00, which `--parts 5,12,17` changes, each day of this week and each week before, each with its count, its spots, its most common icons and its
 newest entries, as the Timeline folds them.
 
 `openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:
@@ -69,11 +69,12 @@ text=good
 key=2026-11-26-good
 ```
 
-`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` or `is:entry` keeps the sessions or the other entries, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26T14` or `on:2026-W48` the entries of a day, an hour or a week, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
+`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` keeps the sessions, as `tag:session` does, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26-morning` or `on:2026-W48` the entries of a day, a part of a day or a week, each read as the start of its value while no space follows the last word, and left out while it can't be right yet, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
 five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
 `text.file=`.
 
-Openspot writes each session you keep under the spot `openspot`, which `--all` prints. A session carries
+Openspot writes each session you keep under the spot `openspot`, which `--all --search is:session` prints. A session carries
+`tag=session`, and lists, as a failure does, only when a word asks for it or names the spot `openspot`. It carries
 `session=`, its id, `session.spot` and `session.route`, the page it showed, `session.steps`, the pages of its flow,
 and `session.text`, the text you typed. A row with `session=<id>` opens it again on a press, as
 `openspot session open <id>` does.

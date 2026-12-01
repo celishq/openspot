@@ -14,7 +14,7 @@ public struct Peek: Equatable, Sendable {
     static let kinds: [BlockKind] = [.text, .number, .series, .picture, .icon]
     static let words = Set((kinds + [.box]).map(\.word))
     public static let variants: Set<Style.Variant> = [.peek]
-    static let textLimit = 2000
+    static let textLimit = 16 << 10
 
     public let run: String
     public let look: Look
@@ -22,7 +22,7 @@ public struct Peek: Equatable, Sendable {
     public let caption: String?
 
     public init?(item: SpotItem) {
-        let value = Subject(row: item)
+        let value = Thing(row: item)
         let look: Look
         if let tree = Self.tree(of: item.peek) {
             look = .blocks(tree)

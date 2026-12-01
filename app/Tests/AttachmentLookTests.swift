@@ -7,7 +7,7 @@ final class AttachmentLookTests: AttachmentCase {
     private let safariIcon = AttachmentChip.Look.file(FileIcon(path: "/Applications/Safari.app"))
     private let picture = AttachmentChip.Look.file(.image("/spots/tab.spot/tab.png"))
 
-    private func look(over front: FrontApp?, own: AttachmentChip.Look?, value: Subject? = nil) -> AttachmentChip.Look? {
+    private func look(over front: FrontApp?, own: AttachmentChip.Look?, value: Thing? = nil) -> AttachmentChip.Look? {
         var stack = AttachmentStack(fit: 3)
         stack.open(over: front, sources: [("tab", own, true)])
         if let value { stack.fill("tab", with: value, look: own) }
@@ -15,7 +15,7 @@ final class AttachmentLookTests: AttachmentCase {
     }
 
     func testTheIconOfTheValueComesBeforeThePictureOfTheSpotAndTheApp() {
-        let value = { (icon: String) in Subject(url: "https://a.com", app: "com.apple.Safari", icon: Icon(text: icon)) }
+        let value = { (icon: String) in Thing(url: "https://a.com", app: "com.apple.Safari", icon: Icon(text: icon)) }
 
         XCTAssertEqual(look(over: safari, own: picture, value: value("star")), .symbol("star"))
         XCTAssertEqual(look(over: safari, own: picture, value: value("/tmp/a.png")), .file(.image("/tmp/a.png")))
@@ -27,17 +27,17 @@ final class AttachmentLookTests: AttachmentCase {
 
     func testThePictureOfTheSpotComesBeforeTheAppAtRestAndWithAValue() {
         XCTAssertEqual(look(over: safari, own: picture), picture)
-        XCTAssertEqual(look(over: safari, own: picture, value: Subject(url: "https://a.com", app: "com.apple.Safari")), picture)
+        XCTAssertEqual(look(over: safari, own: picture, value: Thing(url: "https://a.com", app: "com.apple.Safari")), picture)
     }
 
     func testTheAppComesBeforeTheSymbolOfTheSpot() {
         XCTAssertEqual(look(over: safari, own: .symbol("globe")), safariIcon)
-        XCTAssertEqual(look(over: safari, own: .symbol("globe"), value: Subject(url: "https://a.com", app: "com.apple.Safari")), safariIcon)
+        XCTAssertEqual(look(over: safari, own: .symbol("globe"), value: Thing(url: "https://a.com", app: "com.apple.Safari")), safariIcon)
     }
 
     func testTheSymbolOfTheSpotShowsWithNoApp() {
-        XCTAssertEqual(look(over: nil, own: .symbol("globe"), value: Subject(text: "hola")), .symbol("globe"))
-        XCTAssertEqual(look(over: nil, own: nil, value: Subject(text: "hola")), .symbol(Subject.Kind.text.symbol))
+        XCTAssertEqual(look(over: nil, own: .symbol("globe"), value: Thing(text: "hola")), .symbol("globe"))
+        XCTAssertEqual(look(over: nil, own: nil, value: Thing(text: "hola")), .symbol(Thing.Kind.text.symbol))
     }
 
     func testAttachmentAddTakesAnIconInItsWordsAndOnStdin() async throws {

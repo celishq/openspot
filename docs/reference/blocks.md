@@ -135,6 +135,7 @@ of the sheet's list, selected, so Return runs it.
 | `route.replace` | `true` replaces the sheet that shows.                                     |
 | `route.query`   | The text the field holds on that page, such as `on:2026-11-26 `.          |
 | `session`       | The id of a session in the timeline. A press opens it again, with no run of `press`, and keeps the panel open. |
+| `query`         | The text a press puts in the field of this page, with no run of `press`, such as `spot:notes `. |
 
 Any other key, such as `path=`, is the row's own, and comes back as `input.item.path=` when people press it.
 

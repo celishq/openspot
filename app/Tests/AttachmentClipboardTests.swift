@@ -31,7 +31,7 @@ final class AttachmentClipboardTests: AttachmentCase {
     private func give() async throws {
         try await wait("the value of the copy") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
-        model.runSelected()
+        pressReturn()
     }
 
     func testALongCopyIsHeldInPartAndHandedOnWhole() async throws {
@@ -50,6 +50,37 @@ final class AttachmentClipboardTests: AttachmentCase {
         XCTAssertEqual(log("keep-drops").last, "input.title=Copied text")
     }
 
+    func testTheCopyBeforeTheNewestShowsAsASecondCardWithItsOwnMenu() async throws {
+        try taker(takes: "'text'")
+        model.runs.listen(to: board)
+        _ = try model.runs.timeline.add(Timeline.Draft(kind: .text, values: ["the older words"], title: "Older"), of: "copy", at: Date().addingTimeInterval(-30))
+        board.copy("the newest words")
+
+        try await openCopy(uses: "'attachment', 'clipboard', 'timeline'")
+        try await wait("both cards") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
+
+        XCTAssertEqual(chips.map(\.source), ["copy", "copy#previous"])
+        XCTAssertEqual(chips.map(\.spot), ["copy", "copy"])
+        XCTAssertEqual(chips.map { $0.value?.texts ?? [] }, [["the newest words"], ["the older words"]])
+        XCTAssertTrue(model.handleKey(tab))
+        XCTAssertTrue(model.handleKey(tab))
+        XCTAssertEqual(model.attachments.selected, "copy#previous")
+        XCTAssertEqual(model.menu?.head?.label, "the older words")
+        pressReturn()
+        try await wait("the hand-off of the older copy") { self.log("keep-drops").first == "input.text=the older words" }
+    }
+
+    func testNoSecondCardShowsWhenTheTimelineHoldsOnlyTheNewestCopy() async throws {
+        try taker(takes: "'text'")
+        model.runs.listen(to: board)
+        board.copy("the newest words")
+
+        try await openCopy(uses: "'attachment', 'clipboard', 'timeline'")
+        try await wait("the card") { self.chips.first?.value != nil }
+
+        XCTAssertEqual(chips.map(\.source), ["copy"])
+    }
+
     func testAShortCopyIsHeldWholeAndALinkAsALink() async throws {
         board.copy("https://example.com/a")
         try taker(takes: "'url'")
@@ -57,7 +88,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await openCopy()
 
         try await wait("the value of the copy") { self.chips.first?.value != nil }
-        XCTAssertEqual(chips.first?.value, Subject(url: "https://example.com/a"))
+        XCTAssertEqual(chips.first?.value, Thing(url: "https://example.com/a"))
     }
 
     func testCopiedFilesGiveAFileChip() async throws {

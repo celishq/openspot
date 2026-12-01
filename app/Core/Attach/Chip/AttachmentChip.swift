@@ -25,7 +25,7 @@ public struct AttachmentChip: Equatable, Sendable {
     public enum State: Equatable, Sendable {
         case unread
         case loading
-        case ready(Subject)
+        case ready(Thing)
         case empty(String)
         case failed(Failure)
     }
@@ -33,13 +33,22 @@ public struct AttachmentChip: Equatable, Sendable {
     public static let loadingSymbol = "ellipsis"
 
     public let source: String
+
+    public var spot: String {
+        Self.spot(of: source)
+    }
+
+    static func id(of spot: String, key: String?) -> String {
+        key.map { "\(spot)#\($0)" } ?? spot
+    }
+
+    static func spot(of id: String) -> String {
+        id.split(separator: "#", maxSplits: 1).first.map(String.init) ?? id
+    }
     public let app: String?
     public let appName: String?
     public let look: Look
-    public internal(set) var state: State {
-        didSet { details = Self.details(of: self) }
-    }
-    public private(set) var details: AttachmentDetails?
+    public internal(set) var state: State
     public internal(set) var showsKind = false
 
     public init(source: String, app: String?, appName: String? = nil, look: Look, state: State) {
@@ -48,14 +57,9 @@ public struct AttachmentChip: Equatable, Sendable {
         self.appName = appName
         self.look = look
         self.state = state
-        details = Self.details(of: self)
     }
 
-    private static func details(of chip: AttachmentChip) -> AttachmentDetails? {
-        chip.value.map { AttachmentDetails($0) } ?? AttachmentDetails(state: chip)
-    }
-
-    public var value: Subject? {
+    public var value: Thing? {
         guard case .ready(let value) = state else { return nil }
         return value
     }

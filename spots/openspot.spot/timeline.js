@@ -1,16 +1,18 @@
 /** The timeline of every spot, newest first, under a heading for each day, a page of 60 entries at a time: the newest
  * ones, or the best that hold each word typed in the sheet, as Openspot's search ranks them. With no word but `spot:`
- * or `is:`, the last six hours show one entry a row, and the older past a row for each hour, day and week, whose peek
+ * or `is:`, the last six hours show one entry a row, and the older past a row for each part of today, day and week, whose peek
  * lists its newest entries and whose Return opens them on a page with its `on:` word. The words `spot:<id>`,
- * `since:<age>`, `is:session` or `is:entry`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
- * time. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
+ * `since:<age>`, `is:session`, `tag:<word>` or `-tag:<word>`, `on:<span>` and `sort:newest` or `sort:oldest` in the sheet keep the entries of a spot, an age, a kind, a tag or a span, and list them by
+ * time. While the last word is a filter word being typed, Filters lists what it can become, and Return types one.
+ * Sessions list only under `is:session`. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
  * `clipboard copy`. */
 
 const limit = 60
-const heldText = 2000
 const recent = "6h"
 const shownGroup = 3
+const shownWords = 6
+const pinTag = "pinned"
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -50,15 +52,16 @@ function keysOf(block) {
   return keys
 }
 
-/** One entry block, as its keys, its files and room for its peek. */
+/** One entry block, as its keys, its files, its tags and room for its peek. */
 function entry(block) {
-  const entry = { files: [], peek: [] }
+  const entry = { files: [], tags: [], peek: [] }
   for (const line of block.split("\n")) {
     const at = line.indexOf("=")
     if (at <= 0) continue
     const key = line.slice(0, at)
     const value = line.slice(at + 1)
     if (key === "file") entry.files.push(value)
+    if (key === "tag") entry.tags.push(value)
     if (!(key in entry)) entry[key] = value
   }
   return entry
@@ -97,17 +100,9 @@ function source(spot) {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** The start of an escaped value, cut where no escape is split. */
-function start(value) {
-  const cut = value.slice(0, heldText)
-  return cut.endsWith("\\") && !cut.endsWith("\\\\") ? cut.slice(0, -1) : cut
-}
-
-/** The lines of the row of a session that Openspot kept, whose Return opens the place again, with a badge when other
- * entries share the list. */
-function session(entry, parent, mixed, when) {
-  const badge = mixed ? ["badge=arrow.uturn.backward"] : []
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, ...badge, `session=${entry.session}`, "hides=paste", "open.title=Open"].join("\n")
+/** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
+function session(entry, parent, when) {
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -137,26 +132,29 @@ function row(entry, parent, when) {
   const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
   const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `type=${entry.type}`]
-  if (kind === "url" || kind === "text") lines.push(`${kind}=${start(value)}`)
+  if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
   if (kind === "file") lines.push(`file=${value}`)
+  lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
   lines.push("open.title=Copy")
   return lines.join("\n")
 }
 
-/** The title of a group: its hours, such as `08:00 – 09:00`, its day, or its week, such as `Week of November 16`. */
+/** The title of a group: its part of the day, such as `Morning`, its day, or its week, such as `Last week` or
+ * `Week of November 16`. */
 function groupTitle(group, now) {
   const at = group.at || ""
   const [year, month, date] = at.slice(0, 10).split("-").map(Number)
-  if (group.size === "hour") {
-    const hour = Number(at.slice(11, 13))
-    const two = (number) => String(number % 24).padStart(2, "0")
-    return `${two(hour)}:00 – ${two(hour + 1)}:00`
+  if (group.size === "part") {
+    const part = group.group.replace(/.*-/, "")
+    return part.charAt(0).toUpperCase() + part.slice(1)
   }
   if (group.size === "day") return dayTitle(at.slice(0, 10), now)
-  return `Week of ${months[month - 1]} ${date}`
+  const lastWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)
+  const start = new Date(year, month - 1, date)
+  return lastWeek >= start && lastWeek < new Date(year, month - 1, date + 7) ? "Last week" : `Week of ${months[month - 1]} ${date}`
 }
 
 /** The line under a group's title: its copies, its sessions, the other spots and the apps it holds most. */
@@ -181,7 +179,7 @@ function summary(group, parent, now) {
   const id = `group-${group.group}`
   const title = groupTitle(group, now)
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
-  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget"].join("\n")
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
@@ -191,38 +189,47 @@ function summary(group, parent, now) {
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
  * ones, after the entry of `after` for a next page. When the words only pick a spot or a kind, the list folds: the
- * entries of the last six hours show one by one, and the older ones in a row for each hour, day and week. */
-function list(text, count, after) {
+ * entries of the last six hours show one by one, and the older ones in a row for each part of today, day and week. */
+function list(text, count, after, settings) {
   const search = text.trim() ? ["--search", text] : []
   const next = after ? ["--after", after] : []
-  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, ...search, ...next]))
+  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, "--parts", parts(settings), ...search, ...next]))
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
-  const mixed = [...found, ...older.flatMap((group) => group.entries)].some((entry) => !entry.session)
   const blocks = ["frame=\nrecents=false"]
   const boxes = new Set()
+  const words = suggestions(text)
   const box = (id, title) => {
     if (blocks.length === 1) {
       blocks[0] += "\ntitle=Timeline"
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
+      blocks.push("button=pin\ntitle=Pin\nscope=item\nclose=false")
+      blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
       blocks.push("items=list\nhotkeys=true")
     }
     if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
     boxes.add(id)
     return id
   }
-  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, mixed, when) : row(entry, parent, when), ...entry.peek)
-  for (const entry of found) {
+  if (words.length && !after) {
+    box("words", "Filters")
+    blocks.push(...words)
+  }
+  const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, when) : row(entry, parent, when), ...entry.peek)
+  const pinned = text.trim() || after ? [] : entries(run(["timeline", "list", "--all", "--search", `tag:${pinTag} `, "--limit", String(limit)]))
+  const pins = new Set(pinned.map((entry) => entry.item))
+  for (const entry of pinned) place(entry, box("pinned", "Pinned"), weekdayTime)
+  for (const entry of found.filter((entry) => !pins.has(entry.item))) {
     const day = (entry.at || "").slice(0, 10)
     place(entry, box(`day-${day}`, dayTitle(day, now)), time)
   }
   for (const group of older) {
-    const parent = group.size === "hour" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
-    const when = group.size === "hour" ? time : group.size === "day" ? weekdayTime : shortDate
-    if (Number(group.count) <= shownGroup) group.entries.forEach((entry) => place(entry, parent, when))
+    const parent = group.size === "part" ? box(`day-${dayOf(now)}`, "Today") : group.size === "day" ? box("week", "This Week") : box("earlier", "Earlier")
+    const when = group.size === "part" ? time : group.size === "day" ? weekdayTime : shortDate
+    if (Number(group.count) <= shownGroup) group.entries.filter((entry) => !pins.has(entry.item)).forEach((entry) => place(entry, parent, when))
     else blocks.push(...summary(group, parent, now))
   }
   if (!boxes.size && after) return ""
@@ -232,6 +239,48 @@ function list(text, count, after) {
     blocks.push(text.trim() && !copies ? `item=empty\ntitle=Nothing in the timeline matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget` : "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget")
   }
   return blocks.join("\n\n") + "\n"
+}
+
+/** The values that a filter word can take, each with the line under it: the spots and tags of the newest entries,
+ * and the fixed words of the others. */
+function values(key) {
+  const day = (offset) => {
+    const now = new Date()
+    return dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset))
+  }
+  const fixed = {
+    is: [["session", "Your sessions"]],
+    since: [["today", "Since midnight"], ["1h", "The last hour"], ["1d", "The last day"], ["7d", "The last week"]],
+    sort: [["newest", "Newest first"], ["oldest", "Oldest first"]],
+    on: [[day(0), "Today"], [day(1), "Yesterday"]],
+  }
+  if (fixed[key]) return fixed[key]
+  if (!["spot", "tag", "-tag"].includes(key)) return []
+  const kept = entries(run(["timeline", "list", "--all", "--limit", String(limit * 5)]))
+  const found = key === "spot" ? kept.map((entry) => entry.spot) : kept.flatMap((entry) => entry.tags)
+  return [...new Set(found)].filter(Boolean).sort().map((value) => [value, key === "spot" ? source(value) : key === "tag" ? "Keeps this tag" : "Leaves this tag out"])
+}
+
+/** The rows of the words that the last word could become while a filter word is typed, whose Return types it. */
+function suggestions(text) {
+  if (text === "" || /\s$/.test(text)) return []
+  const words = text.split(/\s+/)
+  const last = words.pop()
+  const at = last.indexOf(":")
+  if (at <= 0) return []
+  const key = last.slice(0, at).toLowerCase()
+  const typed = last.slice(at + 1).toLowerCase()
+  const before = words.length ? `${words.join(" ")} ` : ""
+  return values(key)
+    .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
+    .slice(0, shownWords)
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
+}
+
+/** The hours at which the morning, the afternoon and the evening start, from Settings, as `--parts` takes them. */
+function parts(settings) {
+  const hour = (value, fallback) => Number(String(value ?? "").split(":")[0]) || fallback
+  return [hour(settings?.morning, 5), hour(settings?.afternoon, 12), hour(settings?.evening, 17)].join(",")
 }
 
 /** Runs an `openspot` command, and fails with what it said when it fails. */
@@ -252,13 +301,13 @@ export default {
   show(_, env) {
     const days = String(env.settings.keep ?? "").replace(/[^0-9]/g, "")
     if (days) run(["timeline", "keep", days])
-    return list("", limit, "")
+    return list("", limit, "", env.settings)
   },
-  "sheet.text"(input) {
-    return list(input.value || "", input.limit, "")
+  "sheet.text"(input, env) {
+    return list(input.value || "", input.limit, "", env.settings)
   },
-  "sheet.more"(input) {
-    return list(input.value || "", limit, input.after)
+  "sheet.more"(input, env) {
+    return list(input.value || "", limit, input.after, env.settings)
   },
   command() {
     run(["spot", "open", "openspot/timeline"])
@@ -289,6 +338,12 @@ export default {
     env.cache.set("forgotten", "")
     run(["toast", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
+  },
+  pin({ item }) {
+    run(["timeline", "tag", item, pinTag])
+  },
+  unpin({ item }) {
+    run(["timeline", "untag", item, pinTag])
   },
   pause() {
     run(["timeline", "pause", "1h"])

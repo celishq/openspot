@@ -44,7 +44,7 @@ public struct AttachmentStack: Equatable, Sendable {
         place()
     }
 
-    mutating func fill(_ source: String, with value: Subject, look own: AttachmentChip.Look?) {
+    mutating func fill(_ source: String, with value: Thing, look own: AttachmentChip.Look?) {
         let held = chips.first { $0.source == source }
         let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
@@ -109,7 +109,7 @@ public struct AttachmentStack: Equatable, Sendable {
         layout = AttachmentLayout(chips: chips, selection: selected, lead: lead, spreads: spreads, fit: fit)
     }
 
-    private func look(of app: String?, value: Subject?, own: AttachmentChip.Look?) -> AttachmentChip.Look {
+    private func look(of app: String?, value: Thing?, own: AttachmentChip.Look?) -> AttachmentChip.Look {
         if let icon = value?.icon { return AttachmentChip.Look(icon) }
         if let own, !own.isSymbol { return own }
         if app != nil, app == front?.bundleID, let path = front?.path { return .file(FileIcon(path: path)) }

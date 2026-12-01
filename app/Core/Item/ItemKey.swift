@@ -6,4 +6,5 @@ public enum ItemKey: String, CaseIterable, Sendable {
     case routeReplace = "route.replace"
     case routeQuery = "route.query"
     case session
+    case query
 }

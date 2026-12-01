@@ -93,7 +93,7 @@ extension Manifest {
                     every = seconds
                 case Self.drop:
                     guard case .strings(let kinds)? = value else { throw fault(name, "takes a list of file types, such as drop = [\"png\", \"folder\"].") }
-                    guard !kinds.contains(where: { [Subject.Kind.url.rawValue, Subject.Kind.text.rawValue].contains($0.lowercased()) }) else {
+                    guard !kinds.contains(where: { [Thing.Kind.url.rawValue, Thing.Kind.text.rawValue].contains($0.lowercased()) }) else {
                         throw fault(name, "takes files. Take a link or text with an action that has a url or text input.")
                     }
                     drop = DropKinds(kinds)
