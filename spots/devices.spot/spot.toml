@@ -1,6 +1,7 @@
 title = "Devices"
 icon = "airpods"
 detail = "The lowest battery of your Bluetooth devices"
+places = ["grid", "menubar"]
 
 [on]
 "device.connect" = true

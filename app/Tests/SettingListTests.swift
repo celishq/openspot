@@ -46,7 +46,7 @@ final class SettingListTests: XCTestCase {
     }
 
     private func writeWeather() throws {
-        let toml = "title = 'Weather'\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
+        let toml = "title = 'Weather'\nplaces = ['grid', 'menubar', 'window']\n[on]\n\"sheet.open\" = true\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
         try TestSpot(toml: toml, body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("weather"))
         try places.config.change {
             $0.assign(Trigger(text: "ctrl+option+w"), to: "weather", act: .open)
@@ -59,7 +59,7 @@ final class SettingListTests: XCTestCase {
         [
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/float", key: "float", title: "Float", value: nil, kind: "key", section: "spot"),
+            Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/city", key: "city", title: "City", value: "Paris", kind: "field", section: "spot"),
             Row(item: "weather/token", key: "token", title: "Token", value: "set", kind: "secret", section: "spot"),
             Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),
@@ -125,7 +125,7 @@ final class SettingListTests: XCTestCase {
 
     func testASpotThatCannotShowInTheMenuBarHasNoMenuBarOrWindowRow() throws {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
-        let settings = SpotRows(spot: "notes", fields: [], showsInMenuBar: false, keys: [], isWindowByDefault: false, name: "", isAttachmentSource: false)
+        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], isWindowByDefault: false, name: "")
 
         XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]), [])
     }
@@ -142,6 +142,17 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.key == "window" }?.value, "true")
         XCTAssertEqual(places.config.read().theme, ThemeFolder.builtInName)
         XCTAssertNil(places.config.read().setting("window", of: "weather"))
+    }
+
+    func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {
+        try TestSpot(toml: "title = 'Notes'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
+
+        let window = try await answer(["setting", "set", "--spot", "notes", "window", "true"])
+        let menuBar = try await answer(["setting", "set", "--spot", "notes", "menubar", "true"])
+
+        XCTAssertEqual([window.code, menuBar.code], [1, 1])
+        XCTAssertEqual(window.errors, "notes does not name \"window\" in its places, so it cannot open in a window.\n")
+        XCTAssertEqual(places.config.read().arrangement.menuBar, [])
     }
 
     func testAnUnknownSpotFails() async throws {

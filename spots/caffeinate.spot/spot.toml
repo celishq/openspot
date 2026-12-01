@@ -3,6 +3,7 @@ detail = "Keep the Mac awake"
 stay = true
 uses = ["power"]
 pages = ["processes"]
+places = ["grid", "menubar"]
 
 [on]
 "panel.open" = true

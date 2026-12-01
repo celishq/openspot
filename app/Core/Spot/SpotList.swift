@@ -16,9 +16,8 @@ struct SpotList {
         let buttons: [Offer]
         let fields: [Offer]
         let openKey: String?
-        let float: Bool
         let floatKey: String?
-        let menubar: Bool
+        let places: [String]
         let inMenuBar: Bool
         let state: String
         let uses: [String]
@@ -28,7 +27,7 @@ struct SpotList {
         let byUse: [String: [String: String]]
 
         var blocks: [[(String, String?)]] {
-            [[("item", id), ("title", name), ("icon", icon), ("detail", detail), ("openKey", openKey), ("float", String(float)), ("floatKey", floatKey), ("menubar", String(menubar)), ("inMenuBar", String(inMenuBar))]
+            [[("item", id), ("title", name), ("icon", icon), ("detail", detail), ("openKey", openKey), ("floatKey", floatKey), ("places", places.joined(separator: ",")), ("inMenuBar", String(inMenuBar))]
                 + Printed.fields(state: state, uses: uses, needs: needs, refused: refused, last: last, byUse: byUse)]
                 + buttons.map { [("button", $0.id), ("title", $0.title), ("icon", $0.icon), ("key", $0.key)] }
                 + fields.map { [("field", $0.id), ("title", $0.title), ("icon", $0.icon)] }
@@ -115,9 +114,8 @@ struct SpotList {
                 },
                 fields: script.settings.map { Loaded.Offer(id: $0.id, title: $0.title, icon: $0.icon, key: nil) },
                 openKey: keys.first { $0.spot == script.id && $0.act == .open }?.trigger.text,
-                float: true,
                 floatKey: keys.first { $0.spot == script.id && $0.act == .float }?.trigger.text,
-                menubar: script.canShowInMenuBar,
+                places: SpotPlace.allCases.filter(script.offers).map(\.key),
                 inMenuBar: config.arrangement.menuBar.contains(script.id),
                 state: printed.state,
                 uses: printed.uses,

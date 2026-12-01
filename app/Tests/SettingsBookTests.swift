@@ -51,12 +51,12 @@ final class SettingsBookTests: PanelCase {
 
         let standing = try XCTUnwrap(book.spots.standing("tab"))
         XCTAssertEqual(book.rows.groups(of: "tab").first { $0.id == SettingRows.placesGroup }?.rows.first?.key, "attachment")
-        XCTAssertEqual(SpotPlace(rawValue: "attachment"), .searchField)
-        XCTAssertEqual(SpotPlace.searchField.name, "Search Field")
+        XCTAssertEqual(SpotPlace(rawValue: "attachment"), .attachment)
+        XCTAssertEqual(SpotPlace.attachment.name, "Search Field")
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
-        XCTAssertEqual(SpotPlace.searchField.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
+        XCTAssertEqual(SpotPlace.attachment.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
         XCTAssertEqual(standing.spot.attachmentLook, .symbol("safari"))
     }
 
@@ -575,15 +575,27 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
+    func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
+        try script("board", toml: "title = 'Board'\nplaces = ['grid', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        await read()
+
+        let groups = book.rows.groups(of: "board")
+        XCTAssertEqual(groups.map(\.id), ["Shortcuts", "Where It Shows"])
+        XCTAssertEqual(groups[0].rows.map(\.key), ["open"])
+        XCTAssertEqual(groups[1].rows.map(\.key), ["window", "float"])
+        XCTAssertEqual(groups[1].rows.map(\.title), ["Open in a window", "Float at the pointer"])
+        XCTAssertEqual(groups[1].rows.map(\.kind), [.toggle, .key])
+    }
+
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['grid', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Shortcuts", "Settings", "Where It Shows"])
         XCTAssertEqual(book.rows.groups(of: "cups")[1].rows.map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar", "window"])
+        XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups can’t run yet")
         XCTAssertEqual(cups.banner?.line, "It needs Screen Recording from macOS.")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

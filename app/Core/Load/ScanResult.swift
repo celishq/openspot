@@ -40,10 +40,15 @@ public struct ScanResult: Equatable, Sendable {
     public func offered(_ keys: [GlobalKey]) -> [GlobalKey] {
         keys.filter { key in
             switch key.act {
-            case .open, .float: scripts.contains { $0.id == key.spot }
+            case .open: scripts.contains { $0.id == key.spot }
+            case .float: scripts.contains { $0.id == key.spot && $0.offers(.float) }
             case .command(let command): scripts.contains { $0.id == key.spot && $0.commands.contains { $0.id == command } }
             }
         }
+    }
+
+    public func offering(_ place: SpotPlace, _ ids: Set<String>) -> Set<String> {
+        Set(scripts.filter { ids.contains($0.id) && $0.offers(place) }.map(\.id))
     }
 
     public func allowing(_ entries: [SpotLock.Entry]) -> ScanResult {

@@ -93,7 +93,7 @@ card.
 
 ## The menu bar
 
-People turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
+Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
 
 Give a block `bar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
 the last 8 bars of a `series`, or the title of a row after a dot of its `tone`.

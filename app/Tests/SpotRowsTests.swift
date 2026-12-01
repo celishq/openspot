@@ -39,7 +39,7 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(move.kind, .list)
         XCTAssertTrue(move.opensToKeys)
         XCTAssertEqual(move.soleCommand, "left")
-        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "float", "menubar", "window"])
+        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left"])
         let press = try await SpotRuns().answer(of: move, "left", limit: 60)
         XCTAssertEqual(press, "toast=Left\n")
     }
@@ -66,7 +66,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "move")
 
-        XCTAssertEqual(rows.map(\.key), ["open", "float", "place", "menubar", "window"])
+        XCTAssertEqual(rows.map(\.key), ["open", "place"])
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\ntitle=Other")
     }
 
@@ -82,6 +82,7 @@ final class SpotRowsTests: XCTestCase {
         let toml = """
         title = 'Shelf'
         icon = 'tray.full'
+        places = ['grid', 'menubar', 'window']
 
         [settings]
         folder = { type = 'text' }
@@ -105,7 +106,7 @@ final class SpotRowsTests: XCTestCase {
         let rows = try rows(of: "shelf")
 
         XCTAssertEqual(rows.map(\.key), ["open", "key.left", "key.right", "float", "folder", "editor", "theme", "menubar", "window"])
-        XCTAssertEqual(rows.map(\.title), ["Open", "Left side", "Right side", "Float", "Folder", "Default app", "Theme", "Show in the menu bar", "Open in a window"])
+        XCTAssertEqual(rows.map(\.title), ["Open", "Left side", "Right side", "Float at the pointer", "Folder", "Default app", "Theme", "Show in the menu bar", "Open in a window"])
         XCTAssertEqual(rows.map(\.value), [nil, nil, nil, nil, "~/Code", nil, "dark", "false", "false"])
         XCTAssertEqual(rows.map(\.icon), ["tray.full", "tray.full", "tray.full", "tray.full", "slider.horizontal.3", "slider.horizontal.3", "slider.horizontal.3", "menubar.rectangle", "macwindow"])
     }

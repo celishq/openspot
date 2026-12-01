@@ -48,14 +48,14 @@ final class MetricContractTests: XCTestCase {
         }
     }
 
-    func testEachSpotCanShowInTheMenuBar() throws {
+    func testEachSpotThatNamesTheMenuBarCanShowInIt() throws {
         try script("one.sh", "#!/bin/sh\n")
-        try script("two.sh", "#!/bin/sh\n", toml: "[on]\n'panel.open' = true")
-        try script("three.sh", "#!/bin/sh\n", toml: "stay = true")
+        try script("two.sh", "#!/bin/sh\n", toml: "places = ['grid', 'menubar']\n[on]\n'panel.open' = true")
+        try script("three.sh", "#!/bin/sh\n", toml: "places = ['menubar']\nstay = true")
         try script("four.sh", "#!/bin/sh\n", toml: "[on]\nevery = 5")
 
         XCTAssertEqual(try scan.refused, [])
-        XCTAssertEqual(try scan.scripts.filter(\.canShowInMenuBar).map(\.id), ["four", "one", "three", "two"])
+        XCTAssertEqual(try scan.scripts.filter { $0.offers(.menuBar) }.map(\.id), ["three", "two"])
     }
 
     func testAFailedReadKeepsTheLastValueAndMarksItStale() {

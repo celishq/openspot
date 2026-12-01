@@ -115,14 +115,18 @@ public struct SpotFile: Equatable, Sendable {
         command.query = manifest.query
         command.isDraft = isDraft
         command.places = places
+        if places.contains(.window), !command.hasSheet {
+            throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true.")
+        }
         command.manifestNotes = Self.manifestNotes(of: manifest)
         self.init(id: id, spots: [command])
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {
-        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }.joined(separator: " and ")
+        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }
+        let list = authored.dropLast().joined(separator: ", ") + " and " + (authored.last ?? "")
         return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.key == word } }.map {
-            "places takes \(authored), so Openspot leaves out \"\($0)\". The person chooses it in Settings."
+            "places takes \(list), so Openspot leaves out \"\($0)\"."
         }
     }
 

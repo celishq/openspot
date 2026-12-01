@@ -25,7 +25,7 @@ struct SettingCalls {
                 throw SpotError.failed(1, "Openspot keeps `\(key)` of \(spot) as a secret, so only its own form changes it. Open the Settings of \(spot), and press Return on its row.")
             }
             let config = try places.config.change { $0.set(setting: key, of: spot, to: value) }
-            await app?.configChanged([ReservedSetting.icon, SpotPlace.searchField.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+            await app?.configChanged([ReservedSetting.icon, SpotPlace.attachment.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
             return ""
         }
     }
@@ -34,7 +34,7 @@ struct SettingCalls {
         CommandAnswer.work { [places, caller, app, secrets] in
             if try secrets.read()[spot]?[key] != nil { try secrets.keep(nil, key: key, of: spot) }
             let config = try places.config.change { $0.set(setting: key, of: spot, to: nil) }
-            await app?.configChanged([ReservedSetting.icon, SpotPlace.searchField.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+            await app?.configChanged([ReservedSetting.icon, SpotPlace.attachment.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
             return ""
         }
     }
@@ -82,9 +82,12 @@ struct SettingCalls {
         ]) { flag, _ in flag })
     }
 
-    func window(of spot: String, _ isWindow: Bool) -> CommandAPI.Work {
+    func place(_ place: SpotPlace, of spot: String, _ isOn: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
-            let config = try places.config.change { $0.arrangement.set(isWindow: isWindow, of: spot) }
+            if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
+                throw SpotError.failed(1, "\(spot) does not name \"\(place.key)\" in its places, so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
+            }
+            let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }
             await app?.configChanged(.spots([spot]), to: config)
             return ""
         }

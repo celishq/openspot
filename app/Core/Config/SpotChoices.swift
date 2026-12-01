@@ -116,6 +116,16 @@ public struct SpotChoices: Equatable, Sendable {
         change(id) { $0.isWindow = isWindow }
     }
 
+    public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
+        switch place {
+        case .grid: set(isOnGrid: isOn, of: id)
+        case .search: set(isInSearch: isOn, of: id)
+        case .menuBar: set(isInMenuBar: isOn, of: id)
+        case .window: set(isWindow: isOn, of: id)
+        case .attachment, .float: break
+        }
+    }
+
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {
         if places[id] == nil { choices.append(Choice(id: id)) }
         choices.indices.filter { choices[$0].id == id }.forEach { work(&choices[$0]) }

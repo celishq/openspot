@@ -2,6 +2,7 @@ title = "Memory"
 icon = "memorychip"
 detail = "The memory in use"
 stay = true
+places = ["grid", "menubar"]
 
 [on]
 "system.load" = true

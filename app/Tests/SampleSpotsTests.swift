@@ -177,7 +177,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             XCTAssertEqual(lines.errors, [])
             XCTAssertEqual(lines.items.map(\.run), (1...3).map { "https://github.test/a/\($0)" } + ["https://github.test/b/4"])
             XCTAssertEqual(lines.items.last?.subtitle, "No checks · To review · b")
-            XCTAssertTrue(metric.canShowInMenuBar)
+            XCTAssertTrue(metric.offers(.menuBar))
             XCTAssertEqual(list.id, metric.id)
 
             let item = try XCTUnwrap(lines.items.first)

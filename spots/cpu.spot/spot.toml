@@ -1,6 +1,7 @@
 title = "CPU"
 detail = "The use of all cores"
 stay = true
+places = ["grid", "menubar"]
 
 [on]
 "system.load" = true

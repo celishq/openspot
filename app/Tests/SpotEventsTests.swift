@@ -180,7 +180,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testASpotThatListsAnEventCanShowInTheMenuBar() throws {
         try script(toml: "[on]\n\"app.front\" = true", "printf 'text=t\\ntitle=T\\n'")
-        XCTAssertTrue(try sheet().spot.canShowInMenuBar)
+        XCTAssertTrue(try sheet().spot.offers(.menuBar))
     }
 
     func testTheMacRaisesTheFrontAppAndTheScreenWake() async throws {

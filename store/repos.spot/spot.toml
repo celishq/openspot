@@ -1,6 +1,7 @@
 icon = "arrow.triangle.branch"
 detail = "Open a git repo"
 uses = ["clipboard"]
+places = ["grid", "window"]
 
 [settings]
 folder = { type = "text" }

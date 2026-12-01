@@ -10,9 +10,10 @@ struct SettingsPlacePicture: View {
         ZStack {
             SpotTheme.highlight.opacity(SpotTheme.fill)
             switch place {
-            case .searchField: field
+            case .attachment: field
             case .menuBar: menuBar
             case .window: window
+            case .float: float
             case .grid, .search: EmptyView()
             }
         }
@@ -66,6 +67,21 @@ struct SettingsPlacePicture: View {
         .frame(width: SpotTokens.settingsPlaceWindowWidth, height: SpotTokens.settingsPlaceWindowHeight)
         .background(SpotTheme.attachmentFace)
         .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
+    }
+
+    private var float: some View {
+        ZStack(alignment: .bottomTrailing) {
+            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                .opacity(shown)
+                .frame(width: SpotTokens.settingsPlaceFloatWidth, height: SpotTokens.settingsPlaceFloatHeight)
+                .background(SpotTheme.attachmentFace)
+                .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
+            Image(systemName: "cursorarrow")
+                .resizable()
+                .scaledToFit()
+                .frame(width: SpotTokens.settingsPlacePointer, height: SpotTokens.settingsPlacePointer)
+                .offset(x: SpotTokens.settingsPlacePointer, y: SpotTokens.settingsPlacePointer)
+        }
     }
 
     private static let menuBarItems = ["wifi", "battery.75percent"]

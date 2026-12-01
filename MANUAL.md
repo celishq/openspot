@@ -122,7 +122,7 @@ you, with one line of what it lacks.
 
 ## Choose where a spot shows
 
-Put any spot in the menu bar, in a float or in a window from its page in Settings.
+Put a spot in the menu bar, in a window or in a float from its page in Settings, when the spot offers that place.
 
 Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
 The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by

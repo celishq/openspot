@@ -114,12 +114,12 @@ final class GlobalKeyTests: XCTestCase {
         XCTAssertEqual(Trigger(text: "ctrl+space")?.label, "⌃Space")
     }
 
-    func testAFloatKeyStaysForEachSpotThatLoads() throws {
+    func testAFloatKeyStaysForEachSpotThatOffersAFloat() throws {
         let folder = try temporaryFolder()
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['grid', 'window']")
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "[on]\nevery = 60")
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "")
+        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['grid', 'window']\n[on]\nevery = 60")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "places = ['window']")
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+up"))
         let shelf = GlobalKey(spot: "shelf", act: .float, trigger: .key(shortcut))
         let cups = GlobalKey(spot: "cups", act: .float, trigger: .key(shortcut))
@@ -127,7 +127,7 @@ final class GlobalKeyTests: XCTestCase {
         let sheet = GlobalKey(spot: "sheet", act: .float, trigger: .key(shortcut))
         let gone = GlobalKey(spot: "gone", act: .float, trigger: .key(shortcut))
 
-        XCTAssertEqual(try SpotsFolder(url: folder).scan().offered([shelf, cups, notes, sheet, gone]), [shelf, cups, notes, sheet])
+        XCTAssertEqual(try SpotsFolder(url: folder).scan().offered([shelf, cups, notes, sheet, gone]), [shelf, cups, sheet])
     }
 
     func testSavingTheGridKeepsTheKeys() throws {
