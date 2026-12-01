@@ -113,10 +113,6 @@ extension StoreView {
                     ChopBarrelCard(runs: page.runs)
                         .id(page.id)
                         .padding(.horizontal, -SpotTokens.pageTileBleed)
-                    Text(page.runs.count > 1 ? "Each chop signed a run of versions. Turn them to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)

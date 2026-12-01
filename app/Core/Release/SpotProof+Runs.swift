@@ -14,13 +14,12 @@ extension SpotProof {
         return groups.enumerated().map { index, group in
             let account = group[0].account
             let author = authors.first { $0.account == account } ?? Author(account: account, handle: group.last?.handle, chop: .plain)
-            var words = [Author.signed(group.map(\.version))]
-            if index > 0, let before = groups[index - 1].last {
+            let origin = index == 0 ? nil : groups[index - 1].last.map { before in
                 let source = authors.first { $0.account == before.account }?.name ?? Author(account: before.account, handle: before.handle, chop: .plain).name
-                words.append("\(index == firstOwned ? "forked from" : "a change on") \(source) Version \(before.version)")
+                return "\(index == firstOwned ? "Forked from" : "A change on") \(source) Version \(before.version)"
             }
-            words.append(Self.day(of: group[group.count - 1], now: now))
-            return SignedRun(author: author, versions: group.map(\.version), line: words.joined(separator: " · "), isOwner: account == owner.id)
+            let line = "\(Author.signed(group.map(\.version))) · \(Self.day(of: group[group.count - 1], now: now))"
+            return SignedRun(author: author, versions: group.map(\.version), line: line, origin: origin, isOwner: account == owner.id)
         }
     }
 

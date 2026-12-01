@@ -7,6 +7,7 @@ struct ChopBarrelCard: View {
     @State private var selected: Int
     @State private var dragStart: Double?
     @State private var showsKey = false
+    @State private var showsMore = false
 
     init(runs: [SignedRun]) {
         self.runs = runs
@@ -16,19 +17,40 @@ struct ChopBarrelCard: View {
 
     var body: some View {
         let barrel = ChopBarrel(count: runs.count)
-        ChopBarrelLines(runs: runs, barrel: barrel, front: front)
-            .padding(.leading, SpotTokens.chopGap + SpotTokens.chopTile + SpotTokens.chopRowGap)
+        let inset = SpotTokens.chopGap + SpotTokens.chopTile + SpotTokens.chopRowGap
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .lastTextBaseline, spacing: SpotTokens.settingsValueGap) {
+                ChopBarrelLines(runs: runs, barrel: barrel, part: .lead, front: front)
+                Spacer(minLength: 0)
+                Button(showsMore ? "Show less" : "Show more") { showsMore.toggle() }
+                    .buttonStyle(.link)
+                    .font(SpotType.settingsPageLine)
+                    .foregroundStyle(SpotTheme.accent)
+            }
+            .padding(.leading, inset)
             .padding(.trailing, SpotTokens.chopGap)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: barrel.height)
-            .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
             .overlay(alignment: .topLeading) { chops(barrel) }
-            .contentShape(SpotRoundShape(radius: SpotTokens.chopTileRadius))
-            .gesture(drag(barrel), isEnabled: runs.count > 1)
-            .focusable(runs.count > 1)
-            .focusEffectDisabled()
-            .onKeyPress(.upArrow) { turn(to: min(selected + 1, runs.count - 1)); return .handled }
-            .onKeyPress(.downArrow) { turn(to: max(selected - 1, 0)); return .handled }
+            if showsMore {
+                VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
+                    ChopBarrelLines(runs: runs, barrel: barrel, part: .detail, front: front)
+                    Text(runs.count > 1 ? "Each chop signed a run of versions. Click one, drag, or press ↑ or ↓ to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
+                        .font(SpotType.settingsPageLine)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, inset)
+                .padding([.trailing, .bottom], SpotTokens.chopGap)
+            }
+        }
+        .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
+        .contentShape(SpotRoundShape(radius: SpotTokens.chopTileRadius))
+        .gesture(drag(barrel), isEnabled: runs.count > 1)
+        .focusable(runs.count > 1)
+        .focusEffectDisabled()
+        .onKeyPress(.upArrow) { turn(to: min(selected + 1, runs.count - 1)); return .handled }
+        .onKeyPress(.downArrow) { turn(to: max(selected - 1, 0)); return .handled }
     }
 
     private func chops(_ barrel: ChopBarrel) -> some View {

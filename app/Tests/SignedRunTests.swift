@@ -36,11 +36,12 @@ final class SignedRunTests: XCTestCase {
         XCTAssertEqual(runs.map(\.author.handle), ["alice", "bob", "alice", "carol"])
         XCTAssertEqual(runs.map(\.isOwner), [false, false, false, true])
         let alice = runs[0].author.name
-        XCTAssertEqual(runs.map(\.line), [
-            "Versions 1–2 · \(day(1))",
-            "Version 3 · a change on \(alice) Version 2 · \(day(2))",
-            "Version 4 · a change on \(runs[1].author.name) Version 3 · \(day(3))",
-            "Version 5 · forked from \(alice) Version 4 · \(day(4))"
+        XCTAssertEqual(runs.map(\.line), ["Versions 1–2 · \(day(1))", "Version 3 · \(day(2))", "Version 4 · \(day(3))", "Version 5 · \(day(4))"])
+        XCTAssertEqual(runs.map(\.origin), [
+            nil,
+            "A change on \(alice) Version 2",
+            "A change on \(runs[1].author.name) Version 3",
+            "Forked from \(alice) Version 4"
         ])
     }
 
@@ -53,5 +54,6 @@ final class SignedRunTests: XCTestCase {
         XCTAssertEqual(runs.count, 1)
         XCTAssertTrue(runs[0].isOwner)
         XCTAssertEqual(runs[0].line, "Versions 1–2 · \(day(1))")
+        XCTAssertNil(runs[0].origin)
     }
 }
