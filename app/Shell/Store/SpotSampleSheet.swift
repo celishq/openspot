@@ -5,7 +5,6 @@ struct SpotSampleSheet: View {
     let model: SpotsModel
     let entry: SpotsModel.Entry
     let frame: Frame
-    var scale: CGFloat = 1
     @State private var sample: (panel: SheetParts?, list: ItemList)?
     @State private var selected = 0
 
@@ -24,8 +23,6 @@ struct SpotSampleSheet: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(SpotTheme.ink.opacity(SpotTheme.fill), in: SpotRoundShape(radius: SpotTokens.cardRadius))
         .modifier(SpotGlass())
-        .scaleEffect(scale, anchor: .topLeading)
-        .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
         .environment(\.spotIsShown, true)
         .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .sample))
         .environment(\.spotViewDates, entry.spot.viewDates)

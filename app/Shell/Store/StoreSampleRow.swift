@@ -24,20 +24,20 @@ struct StoreSampleRow: View {
     private func group(_ forms: SampleForms) -> some View {
         HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
             if forms.hasSheet, let model {
-                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame, scale: SpotTokens.storeSampleScale)
+                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
             }
             if !forms.rows.isEmpty {
-                cards(forms, scale: SpotTokens.storeSampleScale)
+                cards(forms)
             }
         }
     }
 
-    private func cards(_ forms: SampleForms, scale: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageTileGap * scale) {
+    private func cards(_ forms: SampleForms) -> some View {
+        VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
             ForEach(forms.rows, id: \.self) { row in
-                HStack(alignment: .top, spacing: SpotTokens.pageTileGap * scale) {
+                HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
                     ForEach(row, id: \.self) { size in
-                        StoreCardPreview(spot: page.spot, face: forms.sample.frame.face, size: size, scale: scale)
+                        StoreCardPreview(spot: page.spot, face: forms.sample.frame.face, size: size, scale: 1)
                     }
                 }
             }
