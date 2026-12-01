@@ -40,6 +40,8 @@ big config. Openspot sits somewhere in between.
 - Permissions live with Openspot, so a new tool doesn't mean a new round of prompts
 - Hot reload, so a change shows up a few seconds after you save
 - A spot is one signed file you can drop in a chat, with no Apple developer account or notarization involved
+- The Store shows the spots you have and installs new ones from a folder or a public GitHub repository
+- The Timeline keeps what you copied and what your spots keep, so you can search back through your day
 
 ## Download
 
@@ -83,11 +85,12 @@ the themes that you choose.
 
 ## Security
 
-Security is a bit of a tradeoff here. Anything you write yourself runs with Openspot's permissions, which we call yolo
-mode, while spots from other people run in a sandbox through `sandbox-exec`. We know it's deprecated, but Bazel, Nix and
-Codex CLI still rely on the same Seatbelt sandbox, and every spot ships as source anyway, so you or your agent can read
-it before you add it. [TRUST.md](TRUST.md) says what Openspot shows you about a spot, and what a spot can and can't
-reach.
+Each spot names what it uses in its `spot.toml`, and Openspot holds it to that. A call of the `openspot` command that
+the spot didn't declare fails. Every spot also runs in a sandbox through `sandbox-exec`, which keeps it off the network
+and out of your files unless it declares them. We know `sandbox-exec` is deprecated, but Bazel, Nix and Codex CLI still
+rely on the same Seatbelt sandbox. The sandbox stops nothing else, so a spot can still read your files and start
+programs. That's why every spot ships as source, so you or your agent can read it before you add it.
+[TRUST.md](TRUST.md) says what Openspot shows you about a spot, and what a spot can and can't reach.
 
 ## Contributing
 
@@ -96,36 +99,30 @@ it's short and it explains how to build the app and what to run before you push.
 
 ## Roadmap and Status
 
-Openspot is in beta, and we use it every day, but the protocol is still a draft, and version 2.0 is going to break it
-once.
+Openspot is in beta, and we use it every day, but the protocol is still a draft, so a word may still change what it
+means until it's stable.
 
 |  #  | Step                                                    | Status |
 | :-: | ------------------------------------------------------- | :----: |
 |  1  | A native launcher whose tools are executables           |   ✅   |
 |  2  | The macOS APIs as a CLI, with more APIs coming          |   🚧   |
-|  3  | Signed spots, with others' spots in a sandbox           |   ✅   |
-|  4  | Protocol 2.0, stable                                    |   🚧   |
-|  5  | A store on Nostr                                        |   🚧   |
-|  6  | Any spot in any place: panel, menu bar, floating window |   ❌   |
-|  7  | Per-spot permissions, enforced by Openspot              |   ❌   |
-|  8  | macOS before 26                                         |   ❌   |
+|  3  | Signed spots, with an account that outlives its key     |   ✅   |
+|  4  | Per-spot permissions, enforced by Openspot              |   ✅   |
+|  5  | Any spot in any place: panel, menu bar, window, float   |   ✅   |
+|  6  | A store of folders and GitHub repositories              |   ✅   |
+|  7  | A stable protocol                                       |   🚧   |
+|  8  | A store on Nostr                                        |   🚧   |
+|  9  | macOS before 26                                         |   ❌   |
 
-#### Protocol 2.0
+#### A stable protocol
 
-The current [protocol](PROTOCOL.md) grew one feature at a time, and it shows. For 2.0 we're rebuilding it around a
-single idea, where a spot gets one message in through its arguments and stdin and prints frames out, and whatever a
-spot says about itself moves from comments in the script into a `spot.toml`. We'll migrate every spot that ships with
-Openspot, yours will need a small change, and after 2.0 only a major version is allowed to break a spot.
+The [protocol](PROTOCOL.md) is at version 3.0, with a typed `spot.toml`, handlers named for what happens, and a view
+tree of blocks and classes. It's still a draft. Once it's stable, only a major version is allowed to break a spot.
 
 #### A store on Nostr
 
-Spots are already signed with Nostr keys, and the store is going to live on Nostr too, because we don't want to be the
+Spots are already signed with Nostr keys, and a store is going to live on Nostr too, because we don't want to be the
 ones who decide what people can share. You'll be able to run your own relays.
-
-#### Per-spot permissions
-
-Right now a spot lists the APIs it uses, and Openspot shows you each use after the fact. The next step is for Openspot
-to refuse any call that the spot didn't declare.
 
 ## License
 
