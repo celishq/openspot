@@ -47,16 +47,6 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        switch place {
-        case .attachment: !config.hidesAttachment(of: spot)
-        case .menuBar: config.arrangement.menuBar.contains(spot)
-        case .window: isWindow(in: config)
-        case .search: config.arrangement.isInSearch(of: spot, over: defaults)
-        case .grid, .float: false
-        }
-    }
-
-    private func isWindow(in config: Config) -> Bool {
-        config.arrangement.isWindow(of: spot) ?? defaults.isWindow(of: spot) ?? false
+        place == .attachment ? !config.hidesAttachment(of: spot) : config.arrangement.isOn(place, of: spot, over: defaults) == true
     }
 }

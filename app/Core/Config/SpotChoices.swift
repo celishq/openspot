@@ -124,6 +124,15 @@ public struct SpotChoices: Equatable, Sendable {
         change(id) { $0.isWindow = isWindow }
     }
 
+    public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
+        switch place {
+        case .search: isInSearch(of: id, over: defaults)
+        case .menuBar: (choice(of: id)?.isInMenuBar ?? defaults.choice(of: id)?.isInMenuBar) == true
+        case .window: (isWindow(of: id) ?? defaults.isWindow(of: id)) == true
+        case .grid, .attachment, .float: nil
+        }
+    }
+
     public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
         switch place {
         case .grid: set(isOnGrid: isOn, of: id)

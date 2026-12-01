@@ -64,6 +64,16 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         }
     }
 
+    var change: String {
+        switch self {
+        case .grid: "the grid"
+        case .search: "the search"
+        case .attachment: "the search field"
+        case .menuBar: "the menu bar"
+        case .window, .float: "how a spot opens"
+        }
+    }
+
     var icon: String {
         switch self {
         case .grid: "square.grid.2x2"

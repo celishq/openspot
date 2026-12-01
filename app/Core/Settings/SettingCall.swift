@@ -110,10 +110,10 @@ public enum SettingCall: NounCall {
         case .slow: return on("changes how fast the panel moves", Self.slow)
         case nil: break
         }
+        if let place = SpotPlace(rawValue: key), place.hasTile, place.source == .manifest {
+            return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
+        }
         switch key {
-        case SpotPlace.menuBar.key: return on("changes the menu bar") { .place(spot: spot, place: .menuBar, isOn: $0) }
-        case SpotPlace.search.key: return on("changes the search") { .place(spot: spot, place: .search, isOn: $0) }
-        case SpotPlace.window.key: return on("changes how a spot opens") { .place(spot: spot, place: .window, isOn: $0) }
         case SpotPlace.attachment.key where value != nil:
             guard let flag else { return CallFault.refused("`attachment` takes `true` or `false`, such as `openspot setting set --spot \(spot) attachment false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
@@ -131,9 +131,7 @@ public enum SettingCall: NounCall {
         case .get(let spot, _) where other(spot): CallRule(use: .spots, used: "read a setting of another spot")
         case .list(let spot?, _) where !other(spot): CallRule()
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
-        case .place(_, .menuBar, _): CallRule(use: .app, used: "changed the menu bar")
-        case .place(_, .search, _): CallRule(use: .app, used: "changed the search")
-        case .place: CallRule(use: .app, used: "changed how a spot opens")
+        case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .key, .appKey: CallRule(use: .app, used: "changed a key")
         case .login: CallRule(use: .app, used: "changed whether Openspot opens at login")
         case .link: CallRule(use: .app, used: "changed the openspot command in Terminal")
