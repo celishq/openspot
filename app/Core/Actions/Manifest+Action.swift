@@ -74,6 +74,7 @@ extension Manifest {
             offers = appValues["offers"] ?? []
             self.takes = takes
             shortcut = appValues["shortcut"]?.first
+            if let key = shortcut.flatMap(ActionKey.init(text:)), let kept = KeyMeaning.fault(of: key, title: texts["title"]) { throw fault(kept) }
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
             let isChipOnly = appValues["offers"] == [Self.attachments]

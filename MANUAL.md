@@ -5,7 +5,10 @@ of the app.
 
 ## Use the keys of a spot
 
-Every spot answers the same keys, so you learn them once.
+Every spot answers the same keys, so you learn them once. A key means the same act on a card and on a value, such as a
+row, an entry or the card of an attachment: Return does the main act, which copies a value; `⌘` Return pastes a value
+into the app you were in; `⌘,` opens the Settings of what is selected; `⇧` widens the act of the same letter, as `⇧⌘Y`
+opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action takes one of these keys for another act.
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
@@ -173,15 +176,17 @@ changes until you press Tab.
 | ---------- | ------------------------------------------------------------------------------------- |
 | Tab        | Opens the card's menu under it: its preview, then each action that takes it. Tab again turns to the next card. |
 | `⇧` Tab    | Turns to the card before.                                                             |
-| Return     | Runs the selected action with the card, such as Add to Links with a link.             |
+| Return     | Runs the selected action with the card. It copies the card until you move another action first. |
+| `⌘` Return | Pastes the card into the app you were in.                                             |
+| `⌘,`       | Opens the Settings of the spot that gave the card.                                    |
 | Esc        | Closes the menu and brings back the grid. A second Esc closes the panel.              |
 
 - A right click or a force click on the cards opens the same menu.
 - Typing filters the actions of the menu.
 - When the text starts with `/`, Tab completes the slash command instead.
 - A card shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second card.
-- A file comes with Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Open
-  and Copy URL, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘,`), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
+- A file comes with Copy, Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return) first, a link with Copy URL
+  and Open, and a text or a colour with Copy. Each chip's menu ends with Settings (`⌘,`), which opens the Settings of the spot that gave it. A copied picture has no Show in Finder, since its file is Openspot's own
   copy. A file in Files, in the Timeline or in the search gets the same actions in its `⌘K` menu, after its own.
 - Hold `⌥` in the menu, and the selected action reads Always first. `⌥` Return runs it and puts it first for every thing
   of that type, such as every image, so Return runs it next time.

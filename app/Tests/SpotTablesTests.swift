@@ -35,6 +35,13 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"))
     }
 
+    func testAnActionCannotTakeAKeyThatOpenspotKeepsForAnotherAct() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+k'"), "Probe cannot load: spot.toml: [actions.go] takes ⌘K, which Openspot keeps for Actions. Pick another key.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "Probe cannot load: spot.toml: [actions.go] takes ⌘⏎, which Openspot keeps for Paste. Pick another key.")
+        XCTAssertFalse(fault(of: "title = 'T'\n[actions.paste]\ntitle = 'Paste'\nshortcut = 'cmd+return'")?.contains("keeps for") ?? false)
+        XCTAssertFalse(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'")?.contains("keeps for") ?? false)
+    }
+
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
