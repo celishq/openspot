@@ -19,16 +19,14 @@ final class SettingsEntryTests: PanelCase {
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
     }
 
-    func testCommandReturnOnACardOpensSettingsAtItsSpotAndNoSheet() async throws {
+    func testCommandReturnOnACardOpensNoSettings() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         try await open(selecting: "draw")
 
         XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
+        _ = model.handleKey(ActionKey(name: "return", isCommand: true))
 
-        XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(book.page, .spotOf("draw"))
-        XCTAssertNil(model.openSheetID)
+        XCTAssertEqual(host.settingsOpens, 0)
     }
 
     func testCommandCommaOnACardOpensSettingsAtItsSpot() async throws {

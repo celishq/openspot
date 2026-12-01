@@ -177,16 +177,6 @@ extension SpotsModel {
         }
     }
 
-    public func openSelectedSettings() -> Bool {
-        guard isOnGrid, let entry = selectedEntry else { return false }
-        return openSettings(of: entry)
-    }
-
-    @discardableResult
-    public func openSettings(of entry: Entry) -> Bool {
-        hasSettings(entry) && openSettings(at: .spotOf(entry.id))
-    }
-
     public func hasSettings(_ entry: Entry) -> Bool {
         entry.item == nil && entry.spot.rows != nil
     }

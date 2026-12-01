@@ -218,16 +218,10 @@ extension SpotsModel {
         }
     }
 
-    var cardSettingsRow: KeyRow {
-        KeyRow("return", command: true) { [self] _ in
-            openSelectedSettings() ? true : nil
-        }
-    }
 
     private var spotRows: [KeyRow] {
         var rows: [KeyRow] = [
             .any { [self] key in handleStepKey(key) },
-            cardSettingsRow,
         ]
         let parts = openParts
         let partKey = KeyRow.any { [self] key in

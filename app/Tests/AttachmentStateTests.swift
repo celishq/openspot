@@ -324,7 +324,6 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertFalse(model.openSelectedSettings())
         XCTAssertTrue(model.attachments.isOn)
     }
 

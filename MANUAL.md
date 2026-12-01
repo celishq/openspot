@@ -13,7 +13,7 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one action that has a title and closes the panel, or opens its sheet. |
-| `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. `⌘` Return does it too, for now. |
+| `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed: what the spot kept. Delete the word to see every spot. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It is the Timeline's own key, which its Settings change. |
 | `⌘P`       | Peeks at the selected row of a sheet: its whole text, picture, file or link. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll a long text. |
