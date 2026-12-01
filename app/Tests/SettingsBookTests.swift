@@ -364,6 +364,19 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(try row("shelf/folders").value)
     }
 
+    func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
+        try script("junk", toml: "title = 'Junk'\n[settings]\nfolders = { type = '[file]', title = 'Folders', description = 'Its caches.', writes = true, default = ['/a/one', '/a/two'] }", "")
+        await read()
+
+        XCTAssertEqual(book.paths(of: try row("junk/folders")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/folders").detail, "Its caches. Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/folders"))
+        await book.remove("/a/two", from: try row("junk/folders"))
+
+        XCTAssertEqual(book.paths(of: try row("junk/folders")), [])
+        XCTAssertEqual(try row("junk/folders").value, "")
+    }
+
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

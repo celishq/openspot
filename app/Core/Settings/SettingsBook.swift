@@ -70,8 +70,8 @@ public final class SettingsBook {
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
-        let text = pending[row.item] ?? row.value ?? ""
-        return SettingValue(text.isEmpty ? row.default ?? "" : text, of: row.kind)
+        let text = pending[row.item] ?? row.value
+        return SettingValue(text.flatMap { $0.isEmpty && (row.kind != .files || row.default == nil) ? nil : $0 } ?? row.default ?? "", of: row.kind)
     }
 
     func open(at place: SettingsPlace?) {
@@ -284,7 +284,10 @@ public final class SettingsBook {
     }
 
     public func remove(_ path: String, from row: SettingRow) async {
-        await set(row, to: paths(of: row).filter { $0 != path }.joined(separator: "\n"))
+        let paths = paths(of: row).filter { $0 != path }
+        guard paths.isEmpty, row.default != nil else { return await set(row, to: paths.joined(separator: "\n")) }
+        pending[row.item] = ""
+        await run(SettingCall.setting(row.spot, row.key, to: ""), as: "setting set")
     }
 
     public func remove(_ row: SettingRow) async {
