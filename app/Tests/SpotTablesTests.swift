@@ -144,6 +144,21 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertGreaterThan(count, 20)
     }
 
+    func testASampleThatDrawsNothingOrHoldsAnUnknownKeyIsReportedByACheckAndAGoodOneIsNot() async throws {
+        let samples = folder.appendingPathComponent("probe.spot/samples")
+        try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
+        try "item=a\ntitle=Fine\n".write(to: samples.appendingPathComponent("1-fine.frame"), atomically: true, encoding: .utf8)
+        try "frame=\n".write(to: samples.appendingPathComponent("2-empty.frame"), atomically: true, encoding: .utf8)
+        try "frame=\nclass=gap-part\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
+
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
+
+        XCTAssertEqual(faults.filter { $0.contains("1-fine.frame") }, [])
+        XCTAssertEqual(faults.filter { $0.contains("2-empty.frame") }, ["the sample 2-empty.frame draws no card and no sheet. Give it the blocks that the spot prints"])
+        XCTAssertEqual(faults.filter { $0.contains("3-odd.frame") }.count, 1)
+        XCTAssertTrue(faults.contains { $0.hasPrefix("the sample 3-odd.frame: ") && $0.contains("has an unknown key") }, "\(faults)")
+    }
+
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
         let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
 
