@@ -15,15 +15,15 @@ struct TimelineGroup: Equatable, Sendable {
 
     static let iconLimit = 3
 
-    static func groups(of entries: [TimelineEntry], at now: Date, each: Int) -> [TimelineGroup] {
+    static func groups(of entries: [TimelineEntry], at now: Date, each: Int, parts: DayParts = DayParts()) -> [TimelineGroup] {
         let calendar = TimelineSpan.calendar
         let today = calendar.startOfDay(for: now)
         let week = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
         var spans: [TimelineSpan] = []
         var held: [TimelineSpan: [TimelineEntry]] = [:]
         for entry in entries.sorted(by: { $0.at > $1.at }) {
-            let size: TimelineSpan.Size = entry.at >= today ? .hour : entry.at >= week ? .day : .week
-            let span = TimelineSpan(size: size, holding: entry.at)
+            let size: TimelineSpan.Size = entry.at >= today ? .part : entry.at >= week ? .day : .week
+            let span = TimelineSpan(size: size, holding: entry.at, parts: parts)
             if held[span] == nil { spans.append(span) }
             held[span, default: []].append(entry)
         }

@@ -25,6 +25,14 @@ struct TimelineEntry: Codable, Equatable, Sendable {
     var forgotten: Date?
     var tags: [String]?
 
+    var isPinned: Bool {
+        tags?.contains(Timeline.pinTag) == true
+    }
+
+    var marks: [String] {
+        (tags ?? []) + (session == nil ? [] : [Timeline.sessionTag])
+    }
+
     var block: String {
         var fields = [TextBlock.Field(key: "item", value: id), .init(key: "title", value: title), .init(key: "spot", value: spot), .init(key: "at", value: Self.format(at)), .init(key: "kind", value: kind.rawValue), .init(key: "type", value: type.rawValue)]
         fields += kind.fields(kind == .file ? files.map(\.path) : [value])
@@ -33,7 +41,7 @@ struct TimelineEntry: Codable, Equatable, Sendable {
         if let icon { fields.append(.init(key: "icon", value: icon)) }
         if let detail { fields.append(.init(key: "detail", value: detail)) }
         if let key { fields.append(.init(key: "key", value: key)) }
-        fields += (tags ?? []).map { .init(key: "tag", value: $0) }
+        fields += marks.map { .init(key: "tag", value: $0) }
         if let session {
             fields.append(.init(key: "session", value: id))
             if let page = session.flow.current { fields.append(.init(key: "session.spot", value: page.spot)) }

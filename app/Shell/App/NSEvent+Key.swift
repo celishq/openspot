@@ -16,6 +16,8 @@ extension NSEvent {
         case kVK_LeftArrow: name = "left"
         case kVK_RightArrow: name = "right"
         case kVK_Tab: name = "tab"
+        case kVK_PageUp: name = "pageup"
+        case kVK_PageDown: name = "pagedown"
         default:
             guard let typed = charactersIgnoringModifiers else { return nil }
             return ActionKey(typed: typed, code: keyCode, isCommand: isCommand, isShift: isShift, latin: SpotKeyLayouts.latin)

@@ -118,6 +118,7 @@ extension SpotsModel {
         case .close: close(in: id)
         case .push(let spot, let page, let title, let replace, let query): push(FlowSheet(spot: spot ?? id, route: page, title: title, query: query), replace: replace)
         case .session(let session): Task { await openSession(session) }
+        case .query(let text): openSheet?.search(text)
         }
     }
 

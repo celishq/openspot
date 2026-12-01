@@ -5,10 +5,15 @@ public enum FlowMove: Equatable, Sendable {
     case pop(all: Bool)
     case close
     case session(String)
+    case query(String)
 
     init?(item block: TextBlock) {
         if let id = block.value(ItemKey.session) {
             self = .session(id)
+            return
+        }
+        if let text = block.value(ItemKey.query) {
+            self = .query(text)
             return
         }
         guard let route = block.value(ItemKey.route) else { return nil }

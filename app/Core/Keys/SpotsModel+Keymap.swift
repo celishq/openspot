@@ -278,6 +278,7 @@ extension SpotsModel {
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
             .any { [self] key in runNumbered(key) },
             peekRow,
+        ] + peekPageRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
             closeRow,
         ]

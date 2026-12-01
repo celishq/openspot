@@ -96,7 +96,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     private var visits: [TimelineEntry] {
-        model.runs.timeline.list(Timeline.Query(spots: [SpotsModel.sessionsSpot]), at: clock.time) ?? []
+        model.runs.timeline.list(Timeline.Query(spots: [SpotsModel.sessionsSpot], tags: [TimelineName(text: Timeline.sessionTag)]), at: clock.time) ?? []
     }
 
     func testAKeptVisitIsAnEntryOfTheTimelineThatNamesThePlaceItOpens() async throws {
@@ -134,6 +134,13 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
+    func testShiftCommandYIsTheDefaultKeyOfTheTimeline() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
+
+        XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
+    }
+
     func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
         try script("kept", toml: "title = 'Kept'\nquery = 'spot:kept '", "printf 'item=k\\ntitle=Kept\\n'")
         await model.reload()
@@ -162,7 +169,7 @@ final class SessionWindowTests: PanelCase {
         model.query = "/timeline"
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
-        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:clipboard " }
+        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText.isEmpty }
         try await wait("the rows of the timeline") { self.model.sheets[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertNotNil(model.openSheetID)

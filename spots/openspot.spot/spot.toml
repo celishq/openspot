@@ -243,7 +243,6 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
-query = "spot:clipboard "
 pages = ["span"]
 uses = ["timeline", "read", "clipboard"]
 
@@ -275,6 +274,9 @@ title = "Resume Timeline"
 [scripts.timeline.settings]
 keep = { type = "choice", title = "Keep for", icon = "calendar", options = ["7 days", "30 days", "90 days", "365 days"], default = "30 days" }
 in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
+morning = { type = "choice", title = "Start the morning at", description = "Today's copies fold into Morning from this hour.", icon = "sunrise", options = ["4:00", "5:00", "6:00", "7:00", "8:00", "9:00"], default = "5:00" }
+afternoon = { type = "choice", title = "Start the afternoon at", description = "Today's copies fold into Afternoon from this hour.", icon = "sun.max", options = ["11:00", "12:00", "13:00", "14:00"], default = "12:00" }
+evening = { type = "choice", title = "Start the evening at", description = "Today's copies fold into Evening from this hour.", icon = "sunset", options = ["16:00", "17:00", "18:00", "19:00", "20:00"], default = "17:00" }
 
 [scripts.timeline-search]
 title = "Timeline in search"

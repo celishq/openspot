@@ -4,12 +4,11 @@ extension Clipboard {
     static func copy(before current: Thing, seen: Date, in timeline: Timeline, of spot: String, within limit: TimeInterval?, at time: Date) -> Thing? {
         var query = Timeline.Query()
         query.spots = [spot]
-        query.isSession = false
         query.order = .newest
         query.limit = 3
         query.span = limit.map { DateInterval(start: time.addingTimeInterval(-$0), end: time.addingTimeInterval(1)) }
         let entries = timeline.list(query, at: time) ?? []
-        guard let entry = entries.first(where: { $0.at < seen && texts(of: $0) != current.texts }) else { return nil }
+        guard let entry = entries.first(where: { $0.session == nil && $0.at < seen && texts(of: $0) != current.texts }) else { return nil }
         let payload: Thing.Payload = switch entry.kind {
         case .url: .url(entry.value)
         case .text: .text(entry.value)
