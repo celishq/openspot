@@ -5,6 +5,6 @@ public struct SignedRelease: Equatable, Sendable {
     public let version: Int
     public let line: String
     public let note: String?
-    public let showsAccount: Bool
+    public let isFork: Bool
     public let isOwner: Bool
 }

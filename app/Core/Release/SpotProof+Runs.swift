@@ -34,15 +34,13 @@ extension SpotProof {
             } else {
                 nil
             }
-            return (release, note)
+            return (release, note, index == firstOwned && index > 0)
         }
-        var named = Set<String>()
-        return listed.reversed().map { release, note in
+        return listed.reversed().map { release, note, isFork in
             let author = authors.first { $0.account == release.account } ?? Author(account: release.account, handle: release.handle, chop: .plain)
-            let showsAccount = named.insert(release.account).inserted
             return SignedRelease(
                 author: author, version: release.version, line: "Version \(release.version) · \(Self.day(of: release, now: now))", note: note,
-                showsAccount: showsAccount, isOwner: release.account == owner.id
+                isFork: isFork, isOwner: release.account == owner.id
             )
         }
     }

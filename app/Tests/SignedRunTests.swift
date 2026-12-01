@@ -57,7 +57,7 @@ final class SignedRunTests: XCTestCase {
         XCTAssertNil(runs[0].origin)
     }
 
-    func testTheReleasesListEachVersionNewestFirstWithWhatItIsAndEachAccountOnce() throws {
+    func testTheReleasesListEachVersionNewestFirstWithWhatItIsAndMarkTheFork() throws {
         var proof = try release(nil, aliceWords, "alice", day: 0, readme: "Counts cups.\nMore.\n")
         proof = try release(proof, aliceWords, "alice", day: 1, readme: "Counts cups.\nMore.\n")
         proof = try release(proof, aliceWords, "alice", day: 2, readme: "Counts cups and mugs.\n")
@@ -79,7 +79,7 @@ final class SignedRunTests: XCTestCase {
             nil,
             "Counts cups."
         ])
-        XCTAssertEqual(releases.map(\.showsAccount), [true, true, true, false, false, false])
+        XCTAssertEqual(releases.map(\.isFork), [true, false, false, false, false, false])
         XCTAssertEqual(releases.map(\.isOwner), [true, false, false, false, false, false])
     }
 }

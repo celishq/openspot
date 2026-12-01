@@ -23,8 +23,15 @@ struct ChopBarrelCard: View {
         let inset = SpotTokens.chopGap + SpotTokens.chopTile + SpotTokens.chopRowGap
         Group {
             if showsAll {
-                VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
-                    ForEach(releases, id: \.version) { SignedReleaseRow(release: $0) }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(releases.indices, id: \.self) { index in
+                        SignedReleaseRow(
+                            release: releases[index],
+                            above: index == 0 ? .none : releases[index - 1].isFork ? .broken : .solid,
+                            below: index == releases.count - 1 ? .none : releases[index].isFork ? .broken : .solid,
+                            showsKey: showsKey, flip: flip
+                        )
+                    }
                 }
                 .padding(SpotTokens.chopGap)
                 .frame(maxWidth: .infinity, alignment: .leading)
