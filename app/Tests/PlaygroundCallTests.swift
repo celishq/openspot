@@ -86,7 +86,7 @@ final class PlaygroundCallTests: SpotRunsCase {
     }
 
     func testThePlaygroundKeepsTheNewestCallsFirst() {
-        var playground = Playground()
+        var playground = PlaygroundRun()
         let record = { (id: String) in CallLog.Record(spot: "a", arguments: [id], input: nil, frames: [], errors: "", end: .exited(0), started: Date(), seconds: 0) }
 
         for index in 0..<30 { playground.take(call: PlaygroundCall(record: record("c\(index)"))) }
@@ -98,7 +98,7 @@ final class PlaygroundCallTests: SpotRunsCase {
     func testThePresetsAreTheRunnableExamplesOfTheGuideWithTheirManifestAndEachSheetAsASpot() {
         let guide = "# Guide\n\n```toml\ntitle = \"Hello\"\n```\n\n```sh\n#!/bin/sh\nsay hi\n```\n\n```text\nnot run\n```\n\n```sh\nopenspot spot list\n```\n\n```toml\ntitle = \"Sum\"\n\n[on]\n\"sheet.open\" = true\n```\n\n```js\nexport default { async show() { return '' } }\n```\n"
 
-        let presets = Playground.presets(guide: guide)
+        let presets = PlaygroundRun.presets(guide: guide)
 
         XCTAssertEqual(presets.prefix(2).map(\.name), ["Hello", "Sum"])
         XCTAssertEqual(presets[1].manifest, "title = \"Sum\"\n\n[on]\n\"sheet.open\" = true\n")
@@ -110,7 +110,7 @@ final class PlaygroundCallTests: SpotRunsCase {
     }
 
     func testAFileOfJavaScriptRunsAsJavaScript() {
-        XCTAssertEqual(Playground.fileExtension(of: "export default { async show() { return '' } }\n"), "js")
-        XCTAssertEqual(Playground.fileExtension(of: "#!/bin/sh\n"), "sh")
+        XCTAssertEqual(PlaygroundRun.fileExtension(of: "export default { async show() { return '' } }\n"), "js")
+        XCTAssertEqual(PlaygroundRun.fileExtension(of: "#!/bin/sh\n"), "sh")
     }
 }

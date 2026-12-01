@@ -1,107 +1,121 @@
 import Foundation
+import Observation
 
-public struct Playground: Equatable, Sendable {
+@MainActor
+@Observable
+public final class Playground {
+    public private(set) var mine: [PlaygroundPage] = []
+    public let blocks: [PlaygroundPage]
+    public let examples: [PlaygroundPage]
+    public private(set) var trail: PageTrail<String>
+    public private(set) var query = ""
+    public private(set) var found: [PlaygroundPage] = []
     public private(set) var text = ""
-    public private(set) var panel: SheetParts?
+    public private(set) var output = Frame.empty
     public private(set) var faults: [String] = []
-    public private(set) var log: [String] = []
-    public private(set) var calls: [PlaygroundCall] = []
+    public private(set) var page = PlaygroundPage(kind: .mine, title: "", text: "")
+    @ObservationIgnored private var edits: [String: String] = [:]
+    @ObservationIgnored private let frames: PlaygroundFrames
 
-    private static let logLength = 8
-    private static let callLength = 20
-
-    public init() {}
-
-    public static func command(file: URL) -> Spot {
-        let manifest = (try? Manifest(beside: file).script(file)) ?? Manifest(text: nil, folder: "")
-        var spot = Spot(
-            id: file.lastPathComponent,
-            name: file.lastPathComponent,
-            url: file,
-            kind: .list,
-            triggers: manifest.triggers,
-            mode: manifest.stay == true ? .stay : .once
-        )
-        spot.actions = manifest.actions
-        return spot
+    public init(guide: String, frames: PlaygroundFrames) {
+        self.frames = frames
+        blocks = PlaygroundPage.blocks(guide: guide)
+        examples = PlaygroundPage.examples
+        trail = PageTrail((blocks.first ?? examples.first)?.place ?? "")
+        show()
     }
 
-    public mutating func take(text: String) {
-        self.text = text
-        let check = FrameCheck(text: text)
-        faults = text.isEmpty ? [] : check.sheetFaults
-        let panel = SheetParts(output: check.output)
-        if panel.holdsParts { self.panel = panel }
+    public var title: String {
+        query.isEmpty ? page.title : "Search"
     }
 
-    @discardableResult
-    public mutating func set(_ value: String, of id: String) -> Int {
-        record("\(id) \(value)")
-        return panel?.set(value, of: id) ?? 0
+    public func read() {
+        mine = frames.read()
+        show()
     }
 
-    @discardableResult
-    public mutating func press(_ id: String) -> Int {
-        record(id)
-        return panel?.advance() ?? 0
+    public func open(at place: String?) -> Bool {
+        guard let place else { return true }
+        guard page(place) != nil else { return false }
+        save()
+        query = ""
+        trail.land(place)
+        show()
+        return true
     }
 
-    public mutating func note(frame text: String) {
-        self.text = text
-        let check = FrameCheck(text: text)
-        guard !check.output.parts.isEmpty else { return }
-        faults = check.output.perLine == nil ? check.partFaults : check.sheetFaults
+    public func go(_ place: String) {
+        guard place != trail.now.value || !query.isEmpty else { return }
+        save()
+        let remembers = query.isEmpty
+        query = ""
+        trail.go(place, remembers: remembers)
+        show()
     }
 
-    public mutating func record(_ line: String) {
-        log = Array((log + [line]).suffix(Self.logLength))
+    public func goBack() {
+        save()
+        trail.goBack()
+        show()
     }
 
-    public mutating func take(call: PlaygroundCall) {
-        calls = Array(([call] + calls).prefix(Self.callLength))
+    public func goForward() {
+        save()
+        trail.goForward()
+        show()
     }
 
-    public static func presets(guide: String) -> [(name: String, manifest: String, text: String)] {
-        var examples: [(name: String, manifest: String, text: String)] = []
-        var fence: (language: String, lines: [String])?
-        var manifest: String?
-        for line in guide.components(separatedBy: "\n") {
-            guard let open = fence else {
-                if line.hasPrefix("```") { fence = (String(line.dropFirst(3)), []) }
-                continue
-            }
-            guard line == "```" else {
-                fence?.lines.append(line)
-                continue
-            }
-            let text = open.lines.map { $0 + "\n" }.joined()
-            fence = nil
-            if open.language == "toml" {
-                manifest = text
-                continue
-            }
-            defer { manifest = nil }
-            guard ["sh", "js"].contains(open.language), let manifest,
-                  case .string(let name) = (try? ConfigDocument(text: manifest))?.values["title"] else { continue }
-            examples.append((name, manifest, text))
-        }
-        return examples + SheetExamples.all.map { example in
-            var manifest = ConfigDocument()
-            manifest.set("title", to: .string(example.name))
-            return (example.name, manifest.text, "#!/bin/sh\ncat <<'SHEET'\n\(example.text)\nSHEET\n")
-        }
+    public func search(_ words: String) {
+        guard words != query else { return }
+        query = words
+        let folded = words.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        found = folded.isEmpty ? [] : (mine + blocks + examples).filter { $0.words.contains(folded) }
     }
 
-    public static func place(of file: URL?, text: String, spots: URL, scratch: URL) -> (url: URL, id: String) {
-        guard let file else { return (scratch.appendingPathComponent("playground.\(fileExtension(of: text))"), "playground") }
-        let folder = file.deletingLastPathComponent().resolvingSymlinksInPath()
-        if folder.pathExtension == SpotPackage.fileExtension, folder.deletingLastPathComponent().path == spots.resolvingSymlinksInPath().path {
-            return (file, SpotID(file: file).description)
-        }
-        return (file, file.deletingPathExtension().lastPathComponent)
+    public func edit(_ next: String) {
+        guard next != text else { return }
+        edits[trail.now.value] = next
+        show()
     }
 
-    public static func fileExtension(of text: String) -> String {
-        text.hasPrefix("#!") ? "sh" : SpotFile.inlineExtension
+    public func makeFrame() {
+        save()
+        let taken = Set(mine.map(\.title))
+        let name = (1...).lazy.map { "Frame \($0)" }.first { !taken.contains($0) } ?? "Frame"
+        frames.write(text, named: name)
+        mine.append(PlaygroundPage(kind: .mine, title: name, text: text))
+        go(PlaygroundPage(kind: .mine, title: name, text: text).place)
+    }
+
+    public func remove(_ place: String) {
+        guard let gone = mine.first(where: { $0.place == place }) else { return }
+        frames.remove(named: gone.title)
+        mine.removeAll { $0 == gone }
+        edits[place] = nil
+        trail.keep { $0 != place }
+        if trail.now.value == place { trail.land(blocks.first?.place ?? examples.first?.place ?? "") }
+        show()
+    }
+
+    public func save() {
+        let place = trail.now.value
+        guard let edit = edits[place], let index = mine.firstIndex(where: { $0.place == place }) else { return }
+        frames.write(edit, named: mine[index].title)
+        mine[index] = PlaygroundPage(kind: .mine, title: mine[index].title, text: edit)
+        edits[place] = nil
+    }
+
+    private func page(_ place: String) -> PlaygroundPage? {
+        (mine + blocks + examples).first { $0.place == place }
+    }
+
+    private func show() {
+        if let shown = page(trail.now.value), shown != page { page = shown }
+        let next = edits[trail.now.value] ?? page.text
+        let check = FrameCheck(text: next)
+        let nextFaults = next.isEmpty ? [] : check.sheetFaults
+        if next != text { text = next }
+        if check.output != output { output = check.output }
+        if nextFaults != faults { faults = nextFaults }
     }
 }

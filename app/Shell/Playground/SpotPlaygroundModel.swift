@@ -10,7 +10,7 @@ final class SpotPlaygroundModel {
     private static let starter = "#!/bin/sh\n. \"$OPENSPOT_SH\"\nprintf 'item=hello\\ntitle=Hello\\ndetail=%s\\n' \"$(value event)\"\n"
     private static let starterManifest = "title = \"Hello\"\n"
 
-    private(set) var playground = Playground()
+    private(set) var playground = PlaygroundRun()
     private(set) var source = ""
     @ObservationIgnored private var manifest = SpotPlaygroundModel.starterManifest
     private(set) var place = PlaygroundPlace.sheet
@@ -45,7 +45,7 @@ final class SpotPlaygroundModel {
         disk = file.map(SpotPlaygroundFile.init)
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-playground-\(UUID().uuidString)")
         let guide = Bundle.main.url(forResource: "DOCS", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        presets = Playground.presets(guide: guide)
+        presets = PlaygroundRun.presets(guide: guide)
         panel = PlaygroundPanel(host: host, scratch: folder, defaults: UserDefaults(suiteName: "openspot-playground") ?? .standard)
         host.onNote = { [weak self] in self?.playground.record($0) }
         panel.model.runs.onCall = { [weak self] record in

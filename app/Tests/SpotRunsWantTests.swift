@@ -280,7 +280,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testThePlaygroundAsksAFileWithNoReadWhatToShow() async throws {
         let url = try script(body: "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=%s\\n' \"$#\"")
-        let sheet = runs.sheet(for: Playground.command(file: url))
+        let sheet = runs.sheet(for: PlaygroundRun.command(file: url))
 
         sheet.open {}
 
@@ -290,7 +290,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testThePlaygroundReadsAFileWithARead() async throws {
         let url = try script(toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=%s\\n' \"$1\"")
-        let sheet = runs.sheet(for: Playground.command(file: url))
+        let sheet = runs.sheet(for: PlaygroundRun.command(file: url))
 
         sheet.open {}
 
