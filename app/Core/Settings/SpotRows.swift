@@ -12,6 +12,7 @@ public struct SpotRows: Equatable, Sendable {
     public let spot: String
     let fields: [Manifest.Setting]
     let showsInMenuBar: Bool
+    let opensInWindow: Bool
     let keys: [Key]
     let isWindowByDefault: Bool
     let name: String
@@ -48,7 +49,14 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private var places: [SpotPlace] {
-        SpotPlace.chosen.filter { $0 == .searchField ? isAttachmentSource : showsInMenuBar }
+        SpotPlace.chosen.filter { place in
+            switch place {
+            case .searchField: isAttachmentSource
+            case .menuBar: showsInMenuBar
+            case .window: opensInWindow
+            case .grid, .search: false
+            }
+        }
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {

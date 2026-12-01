@@ -1,7 +1,7 @@
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
 uses = ["clipboard"]
-places = ["grid", "search"]
+places = ["grid", "search", "window"]
 
 [on]
 "panel.open" = true

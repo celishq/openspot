@@ -36,7 +36,7 @@ final class SpotWindowTests: XCTestCase {
     }
 
     private func windowSpot() async throws {
-        try TestSpot(toml: "title = 'Board'", body: "printf 'item=a\\ntitle=Apple\\n'").write(to: spots.spotFile("board"))
+        try TestSpot(toml: "title = 'Board'\nplaces = ['grid', 'window']", body: "printf 'item=a\\ntitle=Apple\\n'").write(to: spots.spotFile("board"))
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "board") }
         await model.reload()
     }

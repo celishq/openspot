@@ -39,7 +39,7 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(move.kind, .list)
         XCTAssertTrue(move.opensToKeys)
         XCTAssertEqual(move.soleCommand, "left")
-        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "float", "menubar", "window"])
+        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "float"])
         let press = try await SpotRuns().answer(of: move, "left", limit: 60)
         XCTAssertEqual(press, "toast=Left\n")
     }
@@ -66,7 +66,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "move")
 
-        XCTAssertEqual(rows.map(\.key), ["open", "float", "place", "menubar", "window"])
+        XCTAssertEqual(rows.map(\.key), ["open", "float", "place"])
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\ntitle=Other")
     }
 
@@ -82,6 +82,7 @@ final class SpotRowsTests: XCTestCase {
         let toml = """
         title = 'Shelf'
         icon = 'tray.full'
+        places = ['grid', 'menubar', 'window']
 
         [settings]
         folder = { type = 'text' }

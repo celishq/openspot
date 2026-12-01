@@ -5,6 +5,7 @@ detail = "Use and cost of each spot"
 views = ["chart.swift"]
 pages = ["spot:*"]
 uses = ["spots", "clipboard"]
+places = ["grid", "window"]
 
 [on]
 "sheet.open" = true

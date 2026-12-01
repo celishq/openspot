@@ -7,7 +7,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case menuBar = "menubar"
     case window
 
-    public static let authored: Set<SpotPlace> = [.grid, .search]
+    public static let authored: Set<SpotPlace> = [.grid, .search, .menuBar, .window]
     public static let chosen: [SpotPlace] = [.searchField, .menuBar, .window]
 
     public var key: String {

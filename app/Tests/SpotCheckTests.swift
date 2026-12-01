@@ -39,14 +39,14 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'menubar']")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'attachment']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         let findings = await check.findings()
 
         XCTAssertEqual(findings, [])
         XCTAssertEqual(try check.notes(), [
-            "tray: places takes \"grid\" and \"search\", so Openspot leaves out \"menubar\". The person chooses it in Settings."
+            "tray: places takes \"grid\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
         ])
     }
 

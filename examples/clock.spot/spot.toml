@@ -1,6 +1,7 @@
 title = "World clock"
 icon = "globe"
 stay = true
+places = ["grid", "menubar"]
 
 [on]
 "app.launch" = true

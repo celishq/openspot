@@ -187,6 +187,7 @@ public struct Spot: Equatable, Sendable {
             spot: self.id,
             fields: self.settings,
             showsInMenuBar: canShowInMenuBar,
+            opensInWindow: canOpenInWindow,
             keys: settingKeys,
             isWindowByDefault: isWindow,
             name: self.name,
@@ -285,7 +286,11 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var canShowInMenuBar: Bool {
-        self.host == nil && !self.isDraft
+        self.host == nil && !self.isDraft && self.places.contains(.menuBar)
+    }
+
+    public var canOpenInWindow: Bool {
+        self.host == nil && !self.isDraft && self.places.contains(.window)
     }
 
     public var takesFiles: Bool {

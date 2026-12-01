@@ -81,6 +81,7 @@ extension SpotsModel {
     }
 
     public func place(ofSheet id: String) -> SheetPlace {
+        guard entry(id)?.spot.canOpenInWindow == true else { return .panel }
         return arrangement.isWindow(of: id) ?? defaultArrangement.isWindow(of: id) ?? false ? .window : .panel
     }
 

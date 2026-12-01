@@ -84,6 +84,9 @@ struct SettingCalls {
 
     func window(of spot: String, _ isWindow: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
+            if isWindow, try places.spots.scan().scripts.first(where: { $0.id == spot })?.canOpenInWindow == false {
+                throw SpotError.failed(1, "\(spot) does not name \"window\" in its places, so it cannot open in a window.")
+            }
             let config = try places.config.change { $0.arrangement.set(isWindow: isWindow, of: spot) }
             await app?.configChanged(.spots([spot]), to: config)
             return ""
