@@ -8,7 +8,11 @@ extension SpotsModel {
     }
 
     public func arrange() {
-        begin(.full)
+        asOnePress {
+            if openSheetID != nil { closeSheet(moving: false) }
+            showPanel()
+            begin(.full)
+        }
     }
 
     private func begin(_ mode: ArrangeMode) {
@@ -25,12 +29,6 @@ extension SpotsModel {
             }
             hideAttachments()
         }
-    }
-
-    public func editGrid() {
-        if openSheetID != nil { closeSheet(moving: false) }
-        showPanel()
-        arrange()
     }
 
     func arrangeByKey() {

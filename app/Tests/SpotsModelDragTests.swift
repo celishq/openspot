@@ -489,7 +489,7 @@ final class SpotsModelDragTests: XCTestCase {
 
     func testArrangeStaysWhenCommandIsReleased() {
         model.endArranging()
-        model.editGrid()
+        model.arrange()
 
         model.hold([.command])
         model.hold([])

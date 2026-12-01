@@ -128,7 +128,7 @@ final class ArrangeTests: PanelCase {
     func testArrangeOpensFromGridEditAndEscapeEndsIt() async throws {
         try await spots(["a"])
 
-        model.editGrid()
+        model.arrange()
         XCTAssertTrue(model.arranging == .full)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
         XCTAssertFalse(model.handleKey(ActionKey(name: "left")))

@@ -2572,7 +2572,7 @@ final class SpotsModelTests: XCTestCase {
         model.query = "edit spots"
         XCTAssertEqual(model.visible.first?.id, "store")
 
-        model.editGrid()
+        model.arrange()
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.query, "")
     }

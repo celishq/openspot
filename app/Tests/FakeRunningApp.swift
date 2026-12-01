@@ -117,7 +117,7 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
-    func editGrid() {
+    func arrange() {
         opened.append("grid")
     }
 
