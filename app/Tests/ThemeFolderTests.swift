@@ -156,7 +156,7 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(refusal { try themes.rename("Night", to: "OPENSPOT") }, "Openspot is the name of a built-in theme. Pick another name.")
         XCTAssertEqual(refusal { try themes.rename("Night", to: "dusk") }, "A theme named dusk is already there. Pick another name.")
         XCTAssertEqual(refusal { try themes.rename("Openspot", to: "Day") }, "The theme Openspot is built in, so it keeps its name. Run `openspot theme duplicate` to make a copy you can change.")
-        XCTAssertEqual(refusal { try themes.delete("Openspot") { $0 } }, "The theme Openspot is built in, so it cannot be deleted.")
+        XCTAssertEqual(refusal { try themes.delete("Openspot") { _ in } }, "The theme Openspot is built in, so it cannot be deleted.")
         XCTAssertEqual(refusal { try themes.use("Gone") }, "There is no theme named Gone. Run `openspot theme list` to see each one.")
         XCTAssertEqual(refusal { try themes.duplicate("") }, "A theme needs a name, such as `Dusk`.")
         XCTAssertEqual(themes.scan().names, ["Openspot", "Dusk", "Night"])
@@ -184,7 +184,7 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(try text(of: "Dusk copy"), "[dark]\nfill = 0.4\n")
         XCTAssertEqual(themes.scan().names, ["Openspot", "Dusk", "Dusk copy", "Night"])
         XCTAssertEqual(refusal { try themes.rename("Dusk", to: "Day") }, "The theme Dusk is built in, so it keeps its name. Run `openspot theme duplicate` to make a copy you can change.")
-        XCTAssertEqual(refusal { try themes.delete("Dusk") { $0 } }, "The theme Dusk is built in, so it cannot be deleted.")
+        XCTAssertEqual(refusal { try themes.delete("Dusk") { _ in } }, "The theme Dusk is built in, so it cannot be deleted.")
         XCTAssertEqual(refusal { try themes.rename("Night", to: "DUSK") }, "Dusk is the name of a built-in theme. Pick another name.")
         XCTAssertEqual(try String(contentsOf: dusk, encoding: .utf8), "[dark]\nfill = 0.4\n")
     }

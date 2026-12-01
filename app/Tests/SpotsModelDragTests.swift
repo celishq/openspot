@@ -83,7 +83,7 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     private var offInConfig: [String] {
-        (try? model.files.config.read().arrangement.choices.filter { $0.isOnGrid == false }.map(\.id).sorted()) ?? []
+        model.files.config.read().arrangement.choices.filter { $0.isOnGrid == false }.map(\.id).sorted()
     }
 
     private func savedCells() async -> [String: GridCell] {
@@ -609,7 +609,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.takeOffGrid("timer")
 
         XCTAssertFalse(order.contains("timer"))
-        XCTAssertEqual(try model.files.config.read().arrangement.isOnGrid(of: "timer"), false)
+        XCTAssertEqual(model.files.config.read().arrangement.isOnGrid(of: "timer"), false)
         XCTAssertTrue(model.entries.contains { $0.id == "timer" })
     }
 

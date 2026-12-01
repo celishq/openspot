@@ -89,7 +89,6 @@ public struct Frame: Equatable, Sendable {
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }
-        let listed = tree.listed
         let placed = Self.placed(in: tree)
         var runs = Set<String>()
         var listedRows: [TextBlock] = []

@@ -5,7 +5,7 @@ public struct Fetch: Sendable {
     private static let chunk = 64 << 10
     public static let use = SpotUseCall(name: "fetch", rule: CallRule(use: .network, used: "reached the network"))
 
-    nonisolated(unsafe) let configuration: URLSessionConfiguration
+    let configuration: URLSessionConfiguration
     let wait: TimeInterval
 
     public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30) {

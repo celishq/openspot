@@ -28,7 +28,7 @@ struct SpotReads: MacReads {
     func access(to bundleID: String, asks: Bool) async -> AccessStatus {
         guard !asks else { return await Self.off { Self.access(to: bundleID, asks: true) } }
         let answer = Mutex<CheckedContinuation<AccessStatus, Never>?>(nil)
-        let finish = { (status: AccessStatus) in answer.withLock { $0.take() }?.resume(returning: status) }
+        let finish: @Sendable (AccessStatus) -> Void = { status in answer.withLock { $0.take() }?.resume(returning: status) }
         return await withCheckedContinuation { done in
             answer.withLock { $0 = done }
             Self.accessQueue.async { finish(Self.access(to: bundleID, asks: false)) }

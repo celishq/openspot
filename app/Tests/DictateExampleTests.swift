@@ -157,10 +157,10 @@ final class DictateExampleTests: RepoSpotsCase {
 
         var frames = script.start().makeAsyncIterator()
         script.send(text: "call=1\narg=press\ninput.item=whisper\n\n")
-        let broken = try await Self.collect(&frames, until: ["1"])
+        _ = try await Self.collect(&frames, until: ["1"])
         let kept = try Data(contentsOf: part)
         script.send(text: "call=2\narg=dictate\n\n")
-        let resumed = try await Self.collect(&frames, until: ["2"])
+        _ = try await Self.collect(&frames, until: ["2"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("Openspot cannot download the speech model.") })
         XCTAssertEqual(kept.count, 100_000)
@@ -211,7 +211,7 @@ final class DictateExampleTests: RepoSpotsCase {
         let script = try await staying(in: folder, size: 250_000)
         defer { script.stop() }
 
-        let frames = try await frames(script, sending: "call=1\narg=press\ninput.item=whisper\n\n", until: ["1"])
+        _ = try await frames(script, sending: "call=1\narg=press\ninput.item=whisper\n\n", until: ["1"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("The speech model came in the wrong size") })
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model)").path))

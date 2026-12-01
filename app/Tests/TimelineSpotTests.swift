@@ -151,7 +151,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testAnEntryThatGivesItsIconAndDetailShowsThemOverThoseOfItsKind() async throws {
-        try runs.timeline.add(Timeline.Draft(kind: .url, values: ["https://github.com/a/b/pull/12"], title: "Fix the cut", icon: "arrow.triangle.pull", detail: "Pull request #12"), of: "pulls", at: Date())
+        _ = try runs.timeline.add(Timeline.Draft(kind: .url, values: ["https://github.com/a/b/pull/12"], title: "Fix the cut", icon: "arrow.triangle.pull", detail: "Pull request #12"), of: "pulls", at: Date())
 
         let shown = try await rows()
         let row = try XCTUnwrap(shown.first)
@@ -163,7 +163,7 @@ final class TimelineSpotTests: BuiltInCase {
     func testACopyShowsTheIconOfItsAppAndAPictureOrAColourShowsItself() async throws {
         let safari = "/Applications/Safari.app"
         for (at, kind, value) in [(0.0, Thing.Kind.text, "hello"), (1, .file, "/tmp/shot.png"), (2, .text, "#ff3b30")] {
-            try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
+            _ = try runs.timeline.add(Timeline.Draft(kind: kind, values: [value], app: "com.apple.Safari", icon: safari), of: "clipboard", at: Date().addingTimeInterval(at))
         }
 
         let rows = try await rows()
