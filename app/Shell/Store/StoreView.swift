@@ -4,10 +4,9 @@ import SwiftUI
 struct StoreView: PageView {
     let store: Store
     let model: SpotsModel?
-    @State var isTrying = false
     @State var areFilesFolded = true
     @State var allSigners: String?
-    @State var sample: StoreSample?
+    @State var isTrying = false
     @State private var shownAsk: StoreAsk?
     @State var drag = StoreDrag()
 
@@ -35,7 +34,6 @@ struct StoreView: PageView {
         }
         .onChange(of: store.ask) { _, ask in if let ask { shownAsk = ask } }
         .sheet(isPresented: $isTrying) { trySheet }
-        .task(id: store.page?.id) { await loadSample() }
         .onChange(of: store.page?.id) {
             isTrying = false
             areFilesFolded = true

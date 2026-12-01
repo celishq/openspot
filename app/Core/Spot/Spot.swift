@@ -53,7 +53,6 @@ public struct Spot: Equatable, Sendable {
         pages: [String] = [],
         uses: Set<SpotUse> = [],
         keywords: [String] = [],
-        sample: URL? = nil,
         editsSpots: Bool = false,
         starts: SpotStart? = nil
     ) {
@@ -65,7 +64,7 @@ public struct Spot: Equatable, Sendable {
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
             dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
-            commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords, sample: sample,
+            commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
         self.kind = kind
@@ -247,13 +246,8 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
-    public var sampled: Spot? {
-        guard let sample = self.sample else { return nil }
-        var spot = self
-        spot.url = sample
-        spot.mode = .once
-        spot.sources = []
-        return spot
+    public var folder: URL {
+        self.url.deletingLastPathComponent()
     }
 
     public var headerState: SpotState {

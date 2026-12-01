@@ -19,8 +19,8 @@ struct PlaygroundHeader: View {
                         .lineLimit(1)
                 }
                 if !page.keys.isEmpty {
-                    KeyFill.text(page.keys)
-                        .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+                    MarkFill.text(page.keys)
+                        .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
                         .font(SpotType.detail)
                         .foregroundStyle(.secondary)
                 }

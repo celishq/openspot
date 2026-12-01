@@ -1,0 +1,41 @@
+button=press
+title=Run
+
+button=clipboard
+title=Run with clipboard
+shortcut=cmd+return
+
+button=edit
+title=Open in Shortcuts
+shortcut=cmd+e
+
+item=Make GIF
+title=Make GIF
+icon=/System/Applications/Shortcuts.app
+
+item=Start focus
+title=Start focus
+icon=/System/Applications/Shortcuts.app
+
+item=Text last image
+title=Text last image
+icon=/System/Applications/Shortcuts.app
+
+item=Add to reading list
+title=Add to reading list
+icon=/System/Applications/Shortcuts.app
+
+item=Shorten link
+title=Shorten link
+icon=/System/Applications/Shortcuts.app
+
+item=Convert to PDF
+title=Convert to PDF
+icon=/System/Applications/Shortcuts.app
+place=Files
+
+item=Resize images
+title=Resize images
+icon=/System/Applications/Shortcuts.app
+place=Files
+

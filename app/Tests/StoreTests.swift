@@ -208,19 +208,19 @@ final class StoreTests: XCTestCase {
     }
 
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
-        try "frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n".write(to: examples.appendingPathComponent("clock.spot/sample.frame"), atomically: true, encoding: .utf8)
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
 
         store.choose(.source(.builtIn(examples)))
 
         let clock = try XCTUnwrap(store.cards.first { $0.id == "clock" })
-        XCTAssertEqual(clock.preview.size, .wide)
-        XCTAssertTrue(clock.preview.face.draws(on: .wide))
+        XCTAssertEqual(clock.samples.size, .wide)
+        XCTAssertTrue(clock.samples.face.draws(on: .wide))
         let paste = try XCTUnwrap(store.cards.first { $0.id == "paste" })
-        XCTAssertEqual(paste.preview.size, .strip)
-        XCTAssertFalse(paste.preview.drawsCard)
-        XCTAssertTrue(clock.preview.drawsCard)
-        XCTAssertFalse(paste.preview.face.draws(on: .strip))
+        XCTAssertEqual(paste.samples.size, .strip)
+        XCTAssertFalse(paste.samples.drawsCard)
+        XCTAssertTrue(clock.samples.drawsCard)
+        XCTAssertFalse(paste.samples.face.draws(on: .strip))
     }
 
     func testOpenWithTextSearchesTheFirstSourceThatHasAMatch() async throws {
@@ -266,11 +266,11 @@ final class StoreTests: XCTestCase {
     }
 
     func testInstallFromTheOpenPageCopiesAtOnceWithItsSampleCard() async throws {
-        try "frame=\n\ntext=one\nclass=hidden card:flex\ntitle=1\n".write(to: examples.appendingPathComponent("paste.spot/sample.frame"), atomically: true, encoding: .utf8)
+        try sample("frame=\n\ntext=one\nclass=hidden card:flex\ntitle=1\n", to: "paste.spot/samples/1.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste")
-        XCTAssertEqual(store.page?.preview.size, .wide)
+        XCTAssertEqual(store.page?.samples.size, .wide)
 
         await store.installPage()
 
@@ -373,8 +373,9 @@ final class StoreTests: XCTestCase {
         return file
     }
 
-    func testASpotWithSampleDataOffersTryOnItsPage() async throws {
-        try "text=Stand-up\n".write(to: examples.appendingPathComponent("clock.spot/sample.frame"), atomically: true, encoding: .utf8)
+    func testThePageOfASpotCarriesEachOfItsSamplesAndShowsTheFirstAsItsCard() async throws {
+        try sample("frame=\n\ntext=late\nclass=hidden card:flex\ntitle=Late\n", to: "clock.spot/samples/2-late.frame")
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
@@ -383,9 +384,29 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        XCTAssertTrue(sampled.hasSample)
-        XCTAssertFalse(sampled.runsSample)
-        XCTAssertFalse(plain.hasSample)
+        XCTAssertEqual(sampled.samples.forms.map(\.sample.title), ["Evening", "Late"])
+        XCTAssertEqual(sampled.samples.face, sampled.samples.forms.first?.sample.frame.face)
+        XCTAssertEqual(plain.samples.forms, [])
+    }
+
+    func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        await store.open("clock")
+        let forms = try XCTUnwrap(store.page?.samples.forms)
+
+        XCTAssertEqual(forms.map(\.cards), [SpotSize.all, []])
+        XCTAssertEqual(forms.last?.hasSheet, true)
+        XCTAssertFalse(forms.contains(where: \.isEmpty))
+    }
+
+    private func sample(_ text: String, to path: String) throws {
+        let url = examples.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
     func testAnOpenedSpotFileShowsItsPageWithItsTrustLines() async throws {

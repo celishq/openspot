@@ -55,7 +55,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         defer { script.stop() }
 
         let frames = try await answer("call=1\narg=look\nsetting.look=Gold\n\n", from: script, until: "1")
-        let sample = try await ScriptProcess.output(url: spotFolder.appendingPathComponent("sample.sh"), base: TestEnvironment.values)
+        let sample = try String(contentsOf: spotFolder.appendingPathComponent("samples/1-pick-a-look.frame"), encoding: .utf8)
 
         let form = try XCTUnwrap(frames.compactMap { ItemForm(output: Frame(text: $0)) }.first)
         let choice = try XCTUnwrap(form.soleChoice)

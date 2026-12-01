@@ -243,14 +243,46 @@ final class SpotTablesTests: XCTestCase {
         }
     }
 
-    func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() async throws {
+    func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() throws {
+        var count = 0
         for name in Repo.spotFolders {
-            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts {
-                guard let sampled = spot.sampled else { continue }
-                let frame = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: sampled, ScriptEntry.show.name, limit: 60)
-                XCTAssertEqual(unknownKeys(in: frame), [], spot.id)
+            for folder in Set(try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts.map(\.folder)) {
+                for file in SpotSample.files(in: folder) {
+                    count += 1
+                    XCTAssertEqual(unknownKeys(in: try String(contentsOf: file, encoding: .utf8)), [], file.path)
+                }
             }
         }
+        XCTAssertGreaterThan(count, 20)
+    }
+
+    func testASampleThatDrawsNothingOrHoldsAnUnknownKeyIsReportedByACheckAndAGoodOneIsNot() async throws {
+        let samples = folder.appendingPathComponent("probe.spot/samples")
+        try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
+        try "item=a\ntitle=Fine\n".write(to: samples.appendingPathComponent("1-fine.frame"), atomically: true, encoding: .utf8)
+        try "frame=\n".write(to: samples.appendingPathComponent("2-empty.frame"), atomically: true, encoding: .utf8)
+        try "frame=\nclass=gap-part\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
+
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
+
+        XCTAssertEqual(faults.filter { $0.contains("1-fine.frame") }, [])
+        XCTAssertEqual(faults.filter { $0.contains("2-empty.frame") }, ["the sample 2-empty.frame draws no card and no sheet. Give it the blocks that the spot prints"])
+        XCTAssertEqual(faults.filter { $0.contains("3-odd.frame") }.count, 1)
+        XCTAssertTrue(faults.contains { $0.hasPrefix("the sample 3-odd.frame: ") && $0.contains("has an unknown key") }, "\(faults)")
+    }
+
+    func testASampleLeftBesideTheScriptIsReportedByACheck() async throws {
+        let spot = folder.appendingPathComponent("probe.spot")
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try "item=a\ntitle=Kept\n".write(to: spot.appendingPathComponent("sample.frame"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: spot.appendingPathComponent("sample.sh"))
+
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
+
+        XCTAssertEqual(faults.filter { $0.contains("sample.") }, [
+            "the Store shows no sample.frame. Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame",
+            "the Store shows no sample.sh. Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
+        ])
     }
 
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {

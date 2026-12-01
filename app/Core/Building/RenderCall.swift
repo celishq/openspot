@@ -3,7 +3,7 @@ import Foundation
 public enum RenderCall: NounCall {
     case sheet(String, view: String?)
     case card(SpotSize, String)
-    case spot(id: String, size: SpotSize?, path: String, isLight: Bool = false)
+    case spot(id: String, size: SpotSize?, sample: String? = nil, path: String, isLight: Bool = false)
     case panel(String, scene: PanelScene = PanelScene())
     case store(String, place: String?, spot: String?, review: String?, isTrying: Bool = false, add: String? = nil, link: String? = nil, isLight: Bool = false)
     case settings(at: String?, path: String, isLight: Bool)
@@ -20,11 +20,11 @@ public enum RenderCall: NounCall {
             guard words.rest.count == 2, let size = SpotSize(name: words.rest[0]) else { return nil }
             return Self.card(size, words.rest[1])
         },
-        CommandVerb("spot", "<id> [--card <size>] [--light] <file.png>", "Draws the sheet of an installed spot, or its card at a size, dark or light.", rule: rule) { words in
+        CommandVerb("spot", "<id> [--sample <name>] [--card <size>] [--light] <file.png>", "Draws the sheet of an installed spot, or its card at a size, dark or light, from what it shows or from one of its samples.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 2 else { return nil }
             let size = fit.value("--card").map { SpotSize(name: $0) }
             guard size != .some(nil) else { return nil }
-            return Self.spot(id: fit.rest[0], size: size ?? nil, path: fit.rest[1], isLight: fit.has("--light"))
+            return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
         CommandVerb("panel", "[--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on its grid, dark or light; with --arrange, Arrange over the screen with the words of --search in its field and the spot of --swap lifted over the last card; with --hold, the grid while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }

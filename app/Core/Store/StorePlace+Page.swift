@@ -17,8 +17,8 @@ extension StorePlace {
             let proof = Self.signed(beside: own.spot, in: places, now: now)
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text, shown: text.blocks(under: own.spot.name),
-                trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, hasSample: SpotSample.exists(for: own.spot, runsScript: true), runsSample: true,
-                preview: StorePreview(of: own.spot), files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
+                trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: SpotSamples.read(of: own.spot),
+                files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -34,7 +34,7 @@ extension StorePlace {
             return StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
-                hasSample: SpotSample.exists(for: spot, runsScript: false), runsSample: false, preview: StorePreview(of: spot),
+                samples: SpotSamples.read(of: spot),
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile
             )
         }

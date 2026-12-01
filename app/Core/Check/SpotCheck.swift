@@ -97,6 +97,17 @@ public struct SpotCheck: Sendable {
                 findings.append(found(Self.reason(error)))
             }
         }
+        var sampled = Set<URL>()
+        for script in scan.scripts where sampled.insert(script.folder).inserted {
+            for old in SpotSample.oldNames.map(script.folder.appendingPathComponent) where FileManager.default.fileExists(atPath: old.path) {
+                let fault = "the Store shows no \(old.lastPathComponent). Move it into samples/ as a .frame named by its order and what it shows, such as samples/1-full.frame"
+                findings.append(Finding(spot: script.id, file: old.path, fault: fault))
+            }
+            for file in SpotSample.files(in: script.folder) {
+                guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                findings += Self.sampleFaults(of: text, named: file.lastPathComponent, in: script).map { Finding(spot: script.id, file: file.path, fault: $0) }
+            }
+        }
         for script in scan.scripts {
             for command in script.commands where FrameCheck.calls.contains(command.id) {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "a command cannot be called \(command.id), since Openspot calls the spot with \(command.id)"))
@@ -158,6 +169,13 @@ public struct SpotCheck: Sendable {
             }
             return answers
         }
+    }
+
+    static func sampleFaults(of text: String, named name: String, in script: Spot) -> [String] {
+        let check = FrameCheck(text: text, kinds: script.kinds, isApp: script.isBuiltIn)
+        let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
+        let drawsNothing = SampleForms(SpotSample(id: name, title: "", text: text, frame: check.output)).isEmpty
+        return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
     }
 
     static func moveFaults(of output: Frame, in script: Spot) -> [String] {

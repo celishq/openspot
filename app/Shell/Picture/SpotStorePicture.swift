@@ -28,11 +28,8 @@ enum SpotStorePicture {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
             } else if isTrying {
-                guard let page = store.page, let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs) else {
-                    fail("\(spot ?? "") has no sample data to try.")
-                }
-                let sample = StoreSample(id: page.id, output: output)
-                draw(StoreTry(model: model, spot: page.spot, output: sample.output, hasSheet: sample.hasSheet) {}, to: path, isLight: isLight)
+                guard let page = store.page, !page.samples.forms.isEmpty else { fail("\(spot ?? "") has no samples to try.") }
+                draw(StoreTry(model: model, spot: page.spot, forms: page.samples.forms) {}, to: path, isLight: isLight)
             } else {
                 draw(StoreView(store: store, model: model), to: path, isLight: isLight)
             }

@@ -89,20 +89,19 @@ extension StoreView {
 
     @ViewBuilder
     func spotPage(_ page: StorePage) -> some View {
-        let preview = sample.flatMap { $0.id == page.id ? StorePreview(face: $0.output.face, spot: page.spot) : nil } ?? page.preview
         title(.header, pageIcon(page), page.spot.name, pageLine(page)) {
             if page.button != .install {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
             }
-            if sample?.id == page.id, model != nil {
+            if !page.samples.forms.isEmpty, model != nil {
                 Button("Try") { isTrying = true }
                     .buttonStyle(.bordered)
             }
             button(page)
         }
         Section {} header: {
-            StoreSizes(spot: page.spot, face: preview.face, sizes: [preview.size], width: SpotTokens.storeRowWidth)
+            StoreSizes(spot: page.spot, face: page.samples.face, sizes: [page.samples.size], width: SpotTokens.storeRowWidth)
                 .offset(x: -SpotTokens.pageTileBleed)
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
@@ -241,14 +240,8 @@ extension StoreView {
 
     @ViewBuilder
     var trySheet: some View {
-        if let model, let page = store.page, let sample, sample.id == page.id {
-            StoreTry(model: model, spot: page.spot, output: sample.output, hasSheet: sample.hasSheet) { isTrying = false }
+        if let model, let page = store.page {
+            StoreTry(model: model, spot: page.spot, forms: page.samples.forms) { isTrying = false }
         }
-    }
-
-    func loadSample() async {
-        guard let model, let page = store.page, page.hasSample else { return }
-        guard let output = await SpotSample.output(of: page.spot, runsScript: page.runsSample, runs: model.runs), store.page?.id == page.id else { return }
-        sample = StoreSample(id: page.id, output: output)
     }
 }

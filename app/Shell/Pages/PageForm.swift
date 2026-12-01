@@ -11,17 +11,18 @@ struct PageForm<Content: View>: View {
     @State private var position = ScrollPosition()
 
     var body: some View {
-        ScrollViewReader { proxy in
-            Form {
-                content()
+        GeometryReader { space in
+            ScrollViewReader { proxy in
+                Form {
+                    content()
+                }
+                .formStyle(.grouped)
+                .contentMargins(.horizontal, max(SpotTokens.pageMargin, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+                .scrollPosition($position)
+                .id(shown)
+                .onAppear { show(target, in: proxy) }
+                .onChange(of: target) { show(target, in: proxy) }
             }
-            .formStyle(.grouped)
-            .scrollPosition($position)
-            .frame(maxWidth: SpotTokens.settingsFormWidth)
-            .frame(maxWidth: .infinity)
-            .id(shown)
-            .onAppear { show(target, in: proxy) }
-            .onChange(of: target) { show(target, in: proxy) }
         }
         .onChange(of: shown) {
             scroll.reset()

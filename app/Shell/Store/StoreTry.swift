@@ -4,19 +4,17 @@ import SwiftUI
 struct StoreTry: View {
     let model: SpotsModel
     let spot: Spot
-    let output: Frame
-    let hasSheet: Bool
+    let forms: [SampleForms]
     let done: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             Text("Try \(spot.name)")
                 .font(SpotType.settingsGroup)
-            HStack(alignment: .top, spacing: SpotTokens.settingsSheetGap) {
-                StoreSizes(spot: spot, face: output.face, sizes: SpotSize.all, width: SpotTokens.storeTryWidth)
-                if hasSheet {
-                    StoreSheetPreview(model: model, spot: spot, output: output)
-                }
+            ViewThatFits(in: .vertical) {
+                samples
+                ScrollView { samples }
+                    .frame(height: SpotTokens.storeTryHeight)
             }
             HStack {
                 Text("Sample data. Clicks here run nothing and change nothing on your Mac.")
@@ -28,5 +26,27 @@ struct StoreTry: View {
             }
         }
         .padding(SpotTokens.settingsSheetPadding)
+    }
+
+    private var samples: some View {
+        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
+            ForEach(forms) { sample in
+                VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
+                    if forms.count > 1 {
+                        Text(sample.sample.title)
+                            .font(SpotType.settingsLine)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(alignment: .top, spacing: SpotTokens.settingsSheetGap) {
+                        StoreSizes(spot: spot, face: sample.sample.frame.face, sizes: SpotSize.all, width: SpotTokens.storeTryWidth)
+                        if sample.hasSheet {
+                            StorePreviewUnit(label: "Sheet") {
+                                StoreSheetPreview(model: model, spot: spot, output: sample.sample.frame)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -37,7 +37,6 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var manifestNotes: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.grid]
     public let keywords: [String]
-    public let sample: URL?
     public let editsSpots: Bool
     public let starts: SpotStart?
     public internal(set) var editedFile: URL?

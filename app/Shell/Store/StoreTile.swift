@@ -60,8 +60,8 @@ struct StoreTile: View {
 
     @ViewBuilder
     private var preview: some View {
-        if card.preview.drawsCard {
-            StoreCardPreview(spot: card.spot, face: card.preview.face, size: card.preview.size)
+        if card.samples.drawsCard {
+            StoreCardPreview(spot: card.spot, face: card.samples.face, size: card.samples.size)
         } else {
             SettingsSpotIcon(spot: card.spot, side: SpotTokens.storePreviewIcon)
         }

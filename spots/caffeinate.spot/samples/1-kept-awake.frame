@@ -1,0 +1,38 @@
+frame=
+detail=1h 24m left
+active=true
+recents=false
+
+button=press
+title=Select
+
+item=off
+title=Turn off
+
+item=1800
+title=30 minutes
+
+item=7200
+title=2 hours
+
+item=0
+title=Until turned off
+
+item=process
+title=While a process runs…
+
+switch=display
+title=Keep the display on
+detail=Off lets the screen lock
+icon=display
+pin=bottom
+value=true
+close=false
+
+switch=lid
+title=Work with the lid closed
+detail=Can grow hot in a bag
+icon=laptopcomputer
+pin=bottom
+value=false
+close=false

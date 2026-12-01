@@ -8,8 +8,8 @@ struct StoreCarriedCard: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let carry = drag.carry, let card = cards.first(where: { $0.id == carry.id }) {
-                StoreCardPreview(spot: card.spot, face: card.preview.face, size: card.preview.size, scale: 1)
-                    .modifier(SpotLiftedCard(isLifted: true, isSolid: true, size: card.preview.size))
+                StoreCardPreview(spot: card.spot, face: card.samples.face, size: card.samples.size, scale: 1)
+                    .modifier(SpotLiftedCard(isLifted: true, isSolid: true, size: card.samples.size))
                     .offset(x: carry.frame.minX, y: carry.frame.minY)
                     .transition(.opacity)
             }
