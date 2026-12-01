@@ -17,7 +17,8 @@ final class WishesChipTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
         try pressAction("Add Wish")
-        try await wait("the form of the link") { self.model.openSheetID == "wishes" && self.model.form != nil }
+        try await wait("the form of the link that sends itself") { self.model.form?.draft.values["link"] == link }
+        try await wait("the form filled from the page") { self.model.form?.draft.values["name"] == "Desk lamp" }
 
         XCTAssertEqual(model.form?.draft.values["name"], "Desk lamp")
         XCTAssertEqual(model.form?.draft.values["price"], "40 EUR")

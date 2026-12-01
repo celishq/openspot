@@ -281,6 +281,7 @@ extension SpotsModel {
         guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
         self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
+        if form.sends, let session = self.form, session.draft.missing == nil { send(session, session.draft) }
     }
 
     public func submitForm() {
@@ -343,7 +344,7 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        formSaving = "\(form.action.wait ?? "Saving")…"
+        formSaving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
             defer { formSaving = nil }
             do {

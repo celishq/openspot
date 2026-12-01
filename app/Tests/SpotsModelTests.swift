@@ -1153,6 +1153,28 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(sends()[0].contains("input.kind=b"))
     }
 
+    func testAFormThatSendsItselfSaysItsWaitAndGivesWayToItsAnswer() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("list", toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntype=form\\ntitle=Add\\nsend=true\\nwait=Reading the page\n\nfield=link\ntitle=Link\nvalue=https://a.example\n' ;;
+          press)
+            while [ ! -e '\(gate)' ]; do sleep 0.05; done
+            printf 'frame=\\ntype=form\\ntitle=New\n\nfield=name\ntitle=Name\nvalue=Lamp\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+
+        try await wait("the form that sends itself") { model.formSaving != nil }
+        XCTAssertEqual(model.formSaving, "Reading the page…")
+        XCTAssertEqual(model.form?.draft.values["link"], "https://a.example")
+        FileManager.default.createFile(atPath: gate, contents: nil)
+        try await wait("the form of the answer") { model.form?.draft.values["name"] == "Lamp" && model.formSaving == nil }
+    }
+
     func testSaveSaysThatItSavesAtOnceAndTakesNoSecondPress() async throws {
         let gate = folder.appendingPathComponent("gate").path
         let sent = folder.appendingPathComponent("sent").path

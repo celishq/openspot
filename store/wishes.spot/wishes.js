@@ -474,6 +474,12 @@ async function retype(id, title, input, env) {
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
 }
 
+/** New wish: one field for a link or a name. Given a link, such as a chip's, it sends itself at once to read the page. */
+function linkForm(link = "") {
+  const head = { frame: "", type: "form", title: "New wish", wait: "Reading the page", ...(link ? { send: "true" } : {}) }
+  return [head, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true", value: link || undefined }]
+}
+
 /** After a save: the page of the form goes back to the list, and a sheet opened on a chip's link closes. */
 async function leave(input, env) {
   if (input.route) await env.route.back()
@@ -570,9 +576,9 @@ export default {
   show(input, env) {
     const route = String(input.route ?? "")
     if (route === "types") return typesPage(env)
-    if (route === "add") return [{ frame: "", type: "form", title: "New wish" }, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true" }]
+    if (route === "add") return linkForm()
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
-    if (input.url) return add(input, env)
+    if (input.url) return linkForm(clean(input.url))
     return list(env)
   },
 

@@ -124,7 +124,9 @@ With `close = false`, the panel stays open, and Return opens your sheet on the c
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
 action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
 The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
-list, Return runs `press` with its values and the chip's value, and Esc closes the sheet.
+list, Return runs `press` with its values and the chip's value, and Esc closes the sheet. With `send=true` in the form's
+first block, it sends itself at once, and Save shows the form's `wait`, such as `wait=Reading the page`, until `press`
+answers, with the next form or with nothing.
 
 ```toml
 [actions.snooze]

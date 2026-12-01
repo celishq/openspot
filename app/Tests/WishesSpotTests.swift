@@ -163,9 +163,13 @@ final class WishesSpotTests: XCTestCase {
         let link = "https://shop.example/p/6"
         let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Desk lamp</title>"])
 
-        let form = try call(context, "show", ["url": link, "title": "Desk lamp"])
+        let first = try call(context, "show", ["url": link, "title": "Desk lamp"])
+        let form = try call(context, "press", ["url": link, "link": link])
         try call(context, "press", ["url": link, "link": link, "name": "Desk lamp", "type": hex("Home")])
 
+        XCTAssertEqual(first.first?.value("send"), "true")
+        XCTAssertEqual(first.first?.value("wait"), "Reading the page")
+        XCTAssertEqual(first.first { $0.value("field") == "link" }?.value("value"), link)
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Desk lamp")
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("[Desk lamp](https://shop.example/p/6)"))
         XCTAssertTrue(value(context, "calls.join('|')").hasSuffix("route close"), value(context, "calls.join('|')"))

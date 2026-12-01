@@ -58,6 +58,8 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |
 | `recents`    | `false` keeps the order you print, instead of the rows pressed last first.           |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
+| `wait`       | In a form, what Save says while the form is sent, such as Reading the page.          |
+| `send`       | In a form, `true` sends it as soon as it opens, when no required field is empty.    |
 | `type`       | `form`: the frame asks for values, and sends them back to the same word.             |
 | `out.<name>` | A value that an action gives back.                                                   |
 
