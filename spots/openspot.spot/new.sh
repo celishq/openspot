@@ -541,7 +541,7 @@ Title the spot \"$name\" unless the words above name it."
   openspot_keep "$OPENSPOT_DATA/runs.count" "$((count + 1))"
   rm -f "$draft" "$copied"
   case $at in
-    openspot)
+    openspot | term-*)
       [ -n "$build" ] || build="b$(date +%s)$$"
       if [ -z "$spot" ]; then
         made=$(get "$build" spot)
@@ -559,12 +559,10 @@ $(draft_words "$folder/$made.spot")"
       fi
       openspot_keep "$draft.sent" "$typed"
       put "$build" asked "$(printf '%s' "$text" | tr '\n' ' ')"
-      run "$build" "$1" "$me" "$words"
-      ;;
-    term-*)
-      terminal "$me" "$(way_of "$me" "$at" opens)" "$words"
-      openspot toast "Opened $(way_of "$me" "$at" place-name)."
-      sheet ""
+      case $at in
+        openspot) run "$build" "$me" "$words" ;;
+        *) hand_off "$build" "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
+      esac
       ;;
     app-*)
       in_app "$at" "$(way_of "$me" "$at" opens)" "$words"

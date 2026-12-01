@@ -127,6 +127,26 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("clipboard").path))
     }
 
+    func testABuildInATerminalWorksUntilItsSessionEndsAndThenIsReady() async throws {
+        try fake("open", "[ \"$1\" = -a ] && sh \"$3\" > /dev/null 2>&1\nexit 0")
+        try fake("claude", """
+        grep -rh . "$OPENSPOT_DATA/builds"/*/step > '\(root.path)/step'
+        printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
+        chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
+        """)
+        try forgetWays()
+
+        let output = try await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-terminal\n", timeout: 60)
+
+        XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
+        XCTAssertEqual(try saved("step"), "Working in Terminal\n")
+        let toml = try String(contentsOf: spots.appendingPathComponent("log-run-distance.spot/spot.toml"), encoding: .utf8)
+        XCTAssertFalse(toml.contains("state"), toml)
+        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
+        let state = try XCTUnwrap(paths.first { $0.contains("/builds/b") && $0.hasSuffix("/state") })
+        XCTAssertEqual(try saved(state), "ready")
+    }
+
     func testBuildInAnAppHidesThePanelAndBuildInOpenspotKeepsIt() async throws {
         let app = try fakeApp("Claude", id: "com.anthropic.claudefordesktop")
         try fake("mdfind", "echo '\(app.path)'")

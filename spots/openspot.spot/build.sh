@@ -1,5 +1,5 @@
-# The build of New spot: it runs an agent with no window and tells the sheet each step, or hands the words to an
-# agent in a terminal or an app. new.sh sources it.
+# The build of New spot: it runs an agent with no window and tells the sheet each step, hands the words to an agent in
+# a terminal and shows it as working until its session ends, or hands them to an app. new.sh sources it.
 
 # Prints the words of the prompt that name the draft folder $1 of a new build.
 draft_words() {
@@ -30,9 +30,9 @@ step_line() {
   printf '%s · %s' "$(get "$1" step)" "$(elapsed "$1")"
 }
 
-# Says whether the sheet of New spot shows.
+# Says whether the sheet of New spot shows, by the state $panel of the panel that watch last read.
 in_sight() {
-  case "$nl$(openspot panel state 2>/dev/null)" in *"${nl}open=true$nl"*"${nl}sheet=$OPENSPOT_ID$nl"*) return 0 ;; esac
+  case "$nl$panel" in *"${nl}open=true$nl"*"${nl}sheet=$OPENSPOT_ID$nl"*) return 0 ;; esac
   return 1
 }
 
@@ -86,28 +86,91 @@ publish() {
   openspot grid top "$made" > /dev/null 2>&1 || true
 }
 
-# Runs the agent $3 with no window for the build $1, with the prompt $4 on its stdin. The run prints its title, the step
-# that the agent's stream last showed with its time, each second, which the card of New spot shows.
-run() {
+# Starts the build $1 of the spot it names: it keeps the run's pid, its start and its first step $2, and shows them.
+begin() {
   build=$1
-  kind=$(way_of "$3" '' kind)
-  line=$(way_of "$3" '' word) || { echo "Openspot cannot find $3." >&2; exit 1; }
-  words=$4
   mkdir -p "$folder" "${builds:?}/$1"
-  log="$builds/$1/log"
   name=$(get "$1" spot)
   if is_draft "$name"; then work='Building a spot…'; else work="Changing $name…"; fi
   put "$1" pid "$$"
   began=$(date +%s)
   put "$1" began "$began"
   put "$1" state running
+  put "$1" step "$2"
+  put "$1" said ''
   agent_pid=
   trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot toast --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; build_changed "$build"; exit 0' TERM INT
-  start='Starting the agent…'
-  put "$1" step "$start"
-  put "$1" said ''
+  shown_panel=true
   progress
   build_changed "$1"
+}
+
+# Shows the build's step and time while the command $1 says the agent works: each second while the panel shows, and
+# every few seconds while it is hidden. With a log, the step is the last action of the agent's stream.
+watch() {
+  shown=$(get "$build" step)
+  ticks=0
+  while "$1"; do
+    sleep 1
+    ticks=$((ticks + 1))
+    now=
+    [ -z "${log-}" ] || now=$(action "$log")
+    if [ -n "$now" ] && [ "$now" != "$shown" ]; then
+      shown=$now
+      put "$build" step "$now"
+    fi
+    if [ $((ticks % 4)) -eq 0 ]; then
+      panel=$(openspot panel state 2>/dev/null)
+      case "$nl$panel" in *"${nl}open=true$nl"*) shown_panel=true ;; *) shown_panel=false ;; esac
+      [ -n "${OPENSPOT_EDIT-}" ] || notice
+    elif [ "$shown_panel" = false ]; then
+      continue
+    fi
+    progress
+    build_changed "$build"
+  done
+}
+
+# Ends the build with the agent's exit code $1 and the words $2 of its failure: a build that failed or made no spot
+# says so, and else its spot shows.
+finish() {
+  if [ "$1" -ne 0 ] || ! has_script "$name"; then
+    if [ "$1" -ne 0 ]; then said=$2; else said='The agent is done, but made no spot.'; fi
+    openspot toast --remove "build-$build" > /dev/null 2>&1 || true
+    put "$build" state failed
+    put "$build" said "${said:-The agent stopped and gave no answer.}"
+    build_changed "$build"
+    [ -z "${OPENSPOT_EDIT-}" ] || { sheet ''; printf -- '---\n'; }
+    echo "The agent stopped: ${said:-it gave no answer}." >&2
+    exit 1
+  fi
+  # The build is done before its spot shows, so that the spot never comes while New spot still shows it as build.
+  put "$build" state ready
+  build_changed "$build"
+  publish "$build"
+  openspot toast --remove "build-$build" > /dev/null 2>&1 || true
+  openspot toast "$name is ready." > /dev/null 2>&1 || true
+  [ -z "${OPENSPOT_EDIT-}" ] || sheet ''
+}
+
+# Says whether the agent that runs with no window still runs.
+agent_runs() {
+  kill -0 "$agent_pid" 2>/dev/null
+}
+
+# Says whether the agent's session in a terminal goes on: it writes its exit code to the build's file ended when it ends.
+session_runs() {
+  [ ! -e "$builds/$build/ended" ]
+}
+
+# Runs the agent $2 with no window for the build $1, with the prompt $3 on its stdin, and shows the step that its
+# stream last showed.
+run() {
+  kind=$(way_of "$2" '' kind)
+  line=$(way_of "$2" '' word) || { echo "Openspot cannot find $2." >&2; exit 1; }
+  words=$3
+  begin "$1" 'Starting the agent…'
+  log="$builds/$1/log"
   session=$(get "$1" session)
   openspot_path=$(command -v openspot)
   cd "$folder" || exit 1
@@ -125,48 +188,25 @@ run() {
         "Bash(chmod:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(swift:*)" "Bash(swiftc:*)"
       ;;
     codex) set -- exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true -C "$folder" - ;;
-    *) echo "Openspot cannot run $3 with no window." >&2; exit 1 ;;
+    *) echo "Openspot cannot run $2 with no window." >&2; exit 1 ;;
   esac
   printf '%s' "$words" | in_shell "$line" "$@" > "$log" 2>&1 &
   agent_pid=$!
-  shown=$start
-  ticks=0
-  while kill -0 "$agent_pid" 2>/dev/null; do
-    sleep 1
-    ticks=$((ticks + 1))
-    now=$(action "$log")
-    if [ -n "$now" ] && [ "$now" != "$shown" ]; then
-      shown=$now
-      put "$build" step "$now"
-    fi
-    [ $((ticks % 4)) -ne 0 ] || [ -n "${OPENSPOT_EDIT-}" ] || notice
-    progress
-    build_changed "$build"
-  done
+  watch agent_runs
   wait "$agent_pid"
   code=$?
   agent_pid=
-  if [ "$code" -ne 0 ] || ! has_script "$name"; then
-    if [ "$code" -ne 0 ]; then
-      said=$(stream failure < "$log" | awk 'NF { last = $0 } END { print last }' | cut -c 1-160)
-    else
-      said='The agent is done, but made no spot.'
-    fi
-    openspot toast --remove "build-$build" > /dev/null 2>&1 || true
-    put "$build" state failed
-    put "$build" said "${said:-The agent stopped and gave no answer.}"
-    build_changed "$build"
-    [ -z "${OPENSPOT_EDIT-}" ] || { sheet ''; printf -- '---\n'; }
-    echo "The agent stopped: ${said:-it gave no answer}." >&2
-    exit 1
-  fi
-  # The build is done before its spot shows, so that the spot never comes while New spot still shows it as build.
-  put "$build" state ready
-  build_changed "$build"
-  publish "$build"
-  openspot toast --remove "build-$build" > /dev/null 2>&1 || true
-  openspot toast "$name is ready." > /dev/null 2>&1 || true
-  [ -z "${OPENSPOT_EDIT-}" ] || sheet ''
+  finish "$code" "$(stream failure < "$log" | awk 'NF { last = $0 } END { print last }' | cut -c 1-160)"
+}
+
+# Hands the build $1 to the agent $2 in a new tab of the terminal $3 with the prompt $4, and shows it as working there
+# until its session ends.
+hand_off() {
+  begin "$1" "Working in $3"
+  rm -f "$builds/$1/ended"
+  terminal "$2" "$3" "$4" "$builds/$1/ended"
+  watch session_runs
+  finish "$(cat "$builds/$1/ended")" ''
 }
 
 # Stops the run of the build $1: its group when the run leads one, or else the run and its children.
@@ -190,7 +230,7 @@ stop() {
 }
 
 # Opens a new tab of the terminal $2 that runs the agent $1 in the person's shell in the spots folder, with the prompt
-# as its first message.
+# $3 as its first message. When the session ends, its exit code goes to the file $4.
 terminal() {
   line=$(way_of "$1" '' word) || { echo "Openspot cannot find $1." >&2; exit 1; }
   mkdir -p "$folder" "$OPENSPOT_DATA/terminal"
@@ -202,7 +242,8 @@ terminal() {
   esac
   {
     printf '#!/bin/sh\ncd %s || exit 1\n' "$(quote "$folder")"
-    printf 'exec %s -ic %s %s\n' "$(person_shell)" "$(quote "$line \"\$(cat \"\$0\")\"")" "$(quote "$OPENSPOT_DATA/terminal/$stamp.prompt")"
+    printf '%s -ic %s %s\n' "$(person_shell)" "$(quote "$line \"\$(cat \"\$0\")\"")" "$(quote "$OPENSPOT_DATA/terminal/$stamp.prompt")"
+    [ -z "${4-}" ] || printf 'printf %%s "$?" > %s\n' "$(quote "$4")"
   } > "$OPENSPOT_DATA/terminal/$stamp.command"
   chmod +x "$OPENSPOT_DATA/terminal/$stamp.command"
   case $2 in
