@@ -129,6 +129,36 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertFalse(text.contains("image ="), text)
     }
 
+    func testTheMenuOfAnOrderShowsItsActionsAsThePanelDoesWithReturnOnTheFirstAndEveryRowMoving() async throws {
+        try clips()
+        await open()
+        let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
+
+        let menu = ActionMenu.preview(of: order)
+
+        XCTAssertEqual(menu.shown.map(\.title), ["Cut", "Trim", "Play"])
+        XCTAssertEqual(menu.shown.map(\.keyLabel), ["⏎", "", ""])
+        XCTAssertEqual(menu.movable, 0..<3)
+        XCTAssertFalse(menu.isSearchable)
+    }
+
+    func testAnOrderMovedPutsTheActionInTheSlotItWasDroppedOn() async throws {
+        try clips()
+        await open()
+        let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
+
+        XCTAssertEqual(order.moved(from: 2, to: 0), ["clips.play", "clips.cut", "clips.trim", "*"])
+        XCTAssertEqual(order.moved(from: 0, to: 2), ["clips.trim", "clips.play", "clips.cut", "*"])
+        XCTAssertNil(order.moved(from: 0, to: 3))
+    }
+
+    func testOnlyTheActionsOfAThingMoveInItsMenu() async throws {
+        try clips()
+        try await openMovie()
+
+        XCTAssertEqual(model.menu?.movable, 0..<3)
+    }
+
     func testADragOfAnActionInTheMenuWritesTheOrderOfItsType() async throws {
         try clips()
         try await openMovie()

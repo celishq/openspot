@@ -11,7 +11,9 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
+    var showsHandles = false
     let selection: () -> Int
+    @State private var drag = SpotMenuDrag()
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
 
@@ -58,15 +60,17 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 let line = frame.rowRect(index, of: menu)
                 button(row, at: index, hasIcons: hasIcons)
                     .frame(width: line.width)
+                    .modifier(SpotMenuRowShift(drag: drag, index: index, showsHandle: showsHandles && menu.movable?.contains(index) == true))
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
         }
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
-        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onEnded { drag in
-            let start = CGPoint(x: rect.minX + drag.startLocation.x, y: rect.minY + drag.startLocation.y)
-            let end = CGPoint(x: rect.minX + drag.location.x, y: rect.minY + drag.location.y)
-            guard let from = frame.row(at: start, of: menu), let to = frame.row(at: end, of: menu), from != to else { return }
-            onMove(from, to)
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { pull in
+            let start = CGPoint(x: rect.minX + pull.startLocation.x, y: rect.minY + pull.startLocation.y)
+            guard let from = frame.row(at: start, of: menu), let next = MenuDrag(from: from, lift: pull.translation.height, rows: menu.movable) else { return }
+            drag.follow(next)
+        }.onEnded { _ in
+            drag.land { if $0.to != $0.from { onMove($0.from, $0.to) } }
         })
     }
 
@@ -87,6 +91,11 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     Text(row.keyLabel)
                         .font(SpotType.detail)
                         .modifier(SpotSecondaryText())
+                    if showsHandles, menu.movable?.contains(index) == true {
+                        Image(systemName: "line.3.horizontal")
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                    }
                 } else {
                     Image(systemName: "chevron.right")
                         .font(SpotType.chevron)
@@ -122,6 +131,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
             && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
-            && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled
+            && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled && lhs.showsHandles == rhs.showsHandles
     }
 }
