@@ -151,7 +151,8 @@ if [ -f "$shell" ]; then
   book 'a wish with no link' "$data/Wishes.md" '- Red scarf'
   frame 'a wish with no link in the list' show '' 'title=Red scarf'
   scarf=$(call show '' | awk '/^item=/ { id = substr($0, 6) } $0 == "title=Red scarf" { print id; exit }')
-  frame 'the peek of a wish' show '' "peek=p$scarf" "parent=$scarf" "parent=p$scarf" 'icon=https://shop.example/s.jpg' 'class=font-title'
+  frame 'the peek of a wish' show '' "peek=p$scarf" "parent=$scarf" "parent=p$scarf" 'icon=https://shop.example/s.jpg' 'class=size-32 rounded-inner' 'class=font-title'
+  frame 'a text handed to Add Wish' wish 'input.text=Red boots' 'title=New wish' 'value=Red boots'
   frame 'the option that adds a type' edit "input.item=$id" 'option=new' 'title=Add type…'
   frame 'the row of your types' show '' 'item=types' 'route=types'
   frame 'your types' show 'input.route=types' "item=t$plants" 'title=Plants' 'button=remove' 'shortcut=cmd+backspace'

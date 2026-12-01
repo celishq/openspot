@@ -121,7 +121,7 @@ show() {
       printf "item=%s\nparent=s%d\ntitle=%s\ndetail=%s\nicon=%s\nurl=%s\nkeywords=%s,%s\nopen.title=Open in Browser\n\n", \
         $5, sections, e($6), e(detail), e($9), e($10), e($8), e($11)
       if ($9 ~ /^https:\/\//)
-        printf "peek=p%s\nparent=%s\nclass=flex-col gap-part\n\npicture=i%s\nparent=p%s\nicon=%s\n\ntext=n%s\nparent=p%s\ntitle=%s\nclass=font-title\n\ntext=d%s\nparent=p%s\ntitle=%s\n\n", \
+        printf "peek=p%s\nparent=%s\nclass=flex-col gap-part\n\npicture=i%s\nparent=p%s\nicon=%s\nclass=size-32 rounded-inner\n\ntext=n%s\nparent=p%s\ntitle=%s\nclass=font-title\n\ntext=d%s\nparent=p%s\ntitle=%s\n\n", \
           $5, $5, $5, $5, e($9), $5, $5, e($6), $5, $5, e(detail)
     }'
   if [ "$group" = Price ]; then by='by price range'; else by='by type'; fi
@@ -255,6 +255,8 @@ add() {
   retype add 'New wish' && return
   typed=$(clean "$(value input.link)")
   [ -n "$typed" ] || typed=$(clean "$(value item.url)")
+  [ -n "$typed" ] || typed=$(clean "$(value input.url)")
+  [ -n "$typed" ] || typed=$(clean "$(value input.text)")
   url=$(printf '%s\n' "$typed" | link | untrack)
   name=$(clean "$(value input.name)")
   if [ -z "$url" ] && [ -n "$name" ]; then
@@ -386,6 +388,7 @@ case "$1" in
     ;;
   edit) edit "$item" ;;
   search) offer ;;
+  wish) add ;;
   remove)
     case "$item" in
       t*) deltype "$item" ;;
