@@ -41,6 +41,17 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(model.hint, "")
     }
 
+    func testArrangeFromAHeldCommandStaysAfterItsRelease() async throws {
+        try await spots(["a"], off: ["b"])
+        holdOverTheGrid()
+
+        model.beginEditing()
+        model.hold([])
+
+        XCTAssertTrue(model.isArranging)
+        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the grid. Drag it in to pin it."))
+    }
+
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
         let work = try XCTUnwrap(model.runs.api?.work(for: .test(arguments), input: { "" }))
         return await work()

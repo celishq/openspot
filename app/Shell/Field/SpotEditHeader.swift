@@ -18,7 +18,11 @@ struct SpotEditHeader: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endEditing() }
+            if model.isArranging {
+                SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endEditing() }
+            } else {
+                SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.beginEditing() }
+            }
         }
         .padding(.leading, SpotTokens.padding + SpotTokens.glyphInset)
         .padding(.trailing, SpotTokens.padding)
