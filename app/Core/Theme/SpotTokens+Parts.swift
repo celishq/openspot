@@ -347,10 +347,20 @@ extension SpotTokens {
     public static let publisherPillGap: CGFloat = 5
     public static var settingsCardReveal: CGFloat { settingsPagePadding + accountChopSide + settingsHeroGap }
 
-    public static let storeHeadingGap: CGFloat = 10
     public static let storeMarkerWidth: CGFloat = 18
-    public static let storeQuoteBar: CGFloat = 3
-    public static let storeCodePadding: CGFloat = 8
+
+    public static let readmeWidth: CGFloat = 520
+    public static let readmeBlockGap: CGFloat = 12
+    public static let readmeLineGap: CGFloat = 4
+    public static let readmeMarkerWidth: CGFloat = 18
+    public static let readmeQuoteBar: CGFloat = 3
+    public static let readmeCodePadding: CGFloat = 8
+    public static let readmeCodeRadius: CGFloat = 4
+    public static let readmeTableGap: CGFloat = 16
+    public static let readmeMediaHeight: CGFloat = 240
+    public static let readmeLinkDrop: CGFloat = 2
+    public static let readmeLinkLine: CGFloat = 1
+
     public static let storeTilePadding: CGFloat = 12
     public static let pageTileRadius: CGFloat = 14
     public static let storeTileLineGap: CGFloat = 4
@@ -368,7 +378,6 @@ extension SpotTokens {
     public static let pageTileBleed: CGFloat = 10
     public static let storeActionHeight: CGFloat = 28
     public static let storePrimaryWidth: CGFloat = 52
-    public static let storeReadWidth: CGFloat = 520
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6
     public static let storeTrustTitleWidth: CGFloat = 110
@@ -428,7 +437,6 @@ extension SpotTokens {
     public static let storeFilePicture: CGFloat = 48
     public static let sharedProgressWidth: CGFloat = 120
     public static let sharedGlyphDrop: CGFloat = 8
-    public static let storeMediaHeight: CGFloat = 240
     public static let appIconMargin: CGFloat = 100.0 / 1024
     public static let foldedRows = 3
 }

@@ -127,7 +127,7 @@ public struct SpotCatalog: Sendable {
             sample = item.hasSample
             path = item.package?.path
             store = item.store?.url.path
-            readme = SpotReadme.lines(at: SpotReadme.url(beside: item.spot.url))
+            readme = Readme(Readme.read(at: Readme.url(beside: item.spot.url)), in: item.spot.url.deletingLastPathComponent()).lines
             updated = item.revision?.day(now: now)
             copy = item.copy == .current ? nil : item.copy?.rawValue
         }

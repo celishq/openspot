@@ -30,7 +30,7 @@ extension SpotPackage {
         let version = (base?.releases.count ?? 0) + 1
         let release = try Release.sign(
             releaseFiles(in: root), spot: spot, version: version, account: account.id, handle: handle, parent: base?.last.id,
-            readme: text(of: SpotReadme.name, in: root) ?? "", chop: chop, by: key, at: date
+            readme: text(of: Readme.name, in: root) ?? "", chop: chop, by: key, at: date
         )
         return try base?.adding(release, by: account) ?? SpotProof(accounts: [account], releases: [release])
     }
