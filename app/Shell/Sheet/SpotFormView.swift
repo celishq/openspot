@@ -114,11 +114,12 @@ struct SpotFormView: View {
                 }
                 Group {
                     if field.type == .secret {
-                        SecureField(field.label, text: value(of: field))
+                        SecureField("", text: value(of: field))
                     } else {
-                        TextField(field.label, text: value(of: field))
+                        TextField("", text: value(of: field))
                     }
                 }
+                .accessibilityLabel(field.label)
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .focused($focus, equals: field.name)
