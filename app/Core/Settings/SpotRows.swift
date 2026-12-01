@@ -51,7 +51,8 @@ public struct SpotRows: Equatable, Sendable {
         case .attachment: !config.hidesAttachment(of: spot)
         case .menuBar: config.arrangement.menuBar.contains(spot)
         case .window: isWindow(in: config)
-        case .grid, .search, .float: false
+        case .search: config.arrangement.isInSearch(of: spot) != false
+        case .grid, .float: false
         }
     }
 

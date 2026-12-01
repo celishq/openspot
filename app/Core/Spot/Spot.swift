@@ -287,7 +287,7 @@ public struct Spot: Equatable, Sendable {
     public func offers(_ place: SpotPlace) -> Bool {
         guard self.host == nil, !self.isDraft else { return false }
         switch place.source {
-        case .manifest: return self.places.contains(place)
+        case .manifest: return self.places.contains(place) || place == .search && self.triggers.search != nil
         case .uses: return self.isAttachmentSource
         case .window: return self.offers(.window)
         }

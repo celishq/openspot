@@ -35,7 +35,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public var hasTile: Bool {
-        self != .grid && self != .search
+        self != .grid
     }
 
     public var key: String {

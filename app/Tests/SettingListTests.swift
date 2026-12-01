@@ -145,6 +145,19 @@ final class SettingListTests: XCTestCase {
         XCTAssertNil(places.config.read().setting("window", of: "weather"))
     }
 
+    func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
+        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = '.'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
+
+        let before = try await rows(["--spot", "calc"])
+        let off = try await answer(["setting", "set", "--spot", "calc", "search", "false"])
+        let after = try await rows(["--spot", "calc"])
+
+        XCTAssertEqual(before.first { $0.key == "search" }?.value, "true")
+        XCTAssertEqual(off.code, 0, off.errors)
+        XCTAssertEqual(after.first { $0.key == "search" }?.value, "false")
+        XCTAssertEqual(places.config.read().arrangement.isInSearch(of: "calc"), false)
+    }
+
     func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {
         try TestSpot(toml: "title = 'Notes'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
 
