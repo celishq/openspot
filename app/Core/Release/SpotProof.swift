@@ -26,10 +26,10 @@ public struct SpotProof: Equatable, Sendable {
             guard release.version == releases[...index].filter({ $0.account == release.account }).count else {
                 throw SpotError.fault("A release gives a version that does not match the releases before it.")
             }
-            if place < account.keys.count - 1, !releases[(index + 1)...].contains(where: { later in
-                later.account == release.account && (account.place(of: later.event.publicKey) ?? 0) > place
+            if place < account.keys.count - 1, !releases[index...].contains(where: { later in
+                later.account == release.account && ((account.place(of: later.event.publicKey) ?? 0) > place || account.vouches(later.id, over: place))
             }) {
-                throw SpotError.fault("A release is signed by a key that its account replaced, and no later release vouches for it.")
+                throw SpotError.fault("A release is signed by a key that its account replaced, and nothing that the account signed later vouches for it.")
             }
         }
         guard let owner = accounts.first(where: { $0.id == releases[releases.count - 1].account }) else {
@@ -127,6 +127,10 @@ public struct SpotProof: Equatable, Sendable {
     public func relation(to release: String, of account: String) -> Relation {
         guard releases.contains(where: { $0.id == release }) else { return .unrelated }
         return last.account == account ? .next : .fork
+    }
+
+    public func checked(by chains: KnownChains) throws -> SpotProof {
+        try SpotProof(accounts: accounts.map(chains.newest), releases: releases)
     }
 
     public func adding(_ release: Release, by account: AccountChain) throws -> SpotProof {

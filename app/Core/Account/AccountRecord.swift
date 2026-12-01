@@ -38,8 +38,11 @@ public struct AccountRecord: Equatable, Sendable {
         self.init(key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), since: value(Self.sincePrefix))
     }
 
-    public func chain() throws -> AccountChain {
+    public func chain(known chains: KnownChains? = nil) throws -> AccountChain {
         guard let words = key.words else { throw SpotError.fault("Sign in with your 12 words to share, since a key alone cannot start an account.") }
+        if let account, let kept = chains?.read(account), kept.keys.indices.contains(key.index), kept.keys[key.index] == key.publicKey {
+            return try kept.through(key.index)
+        }
         return try AccountChain.derive(from: words, through: key.index)
     }
 

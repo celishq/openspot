@@ -12,16 +12,16 @@ public struct HandleIndex: Sendable {
         self.fetch = fetch
     }
 
-    public static func profile(of record: AccountRecord) throws -> (profile: NostrEvent, account: [NostrEvent]) {
+    public static func profile(of record: AccountRecord, chains: KnownChains? = nil) throws -> (profile: NostrEvent, account: [NostrEvent]) {
         guard let handle = record.handle else { throw SpotError.fault("This account has no handle yet.") }
-        let chain = try record.chain()
+        let chain = try record.chain(known: chains)
         let content = String(decoding: try JSONSerialization.data(withJSONObject: ["name": handle]), as: UTF8.self)
         let profile = try NostrEvent.sign(kind: kind, tags: [[AccountChain.accountTag, chain.id]], content: content, by: record.key)
         return (profile, chain.events)
     }
 
-    public func claim(_ record: AccountRecord) async throws {
-        let (profile, account) = try Self.profile(of: record)
+    public func claim(_ record: AccountRecord, chains: KnownChains? = nil) async throws {
+        let (profile, account) = try Self.profile(of: record, chains: chains)
         let body = "{\"profile\":\(profile.line),\"account\":[\(account.map(\.line).joined(separator: ","))]}"
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
@@ -35,10 +35,18 @@ public struct HandleIndex: Sendable {
     }
 
     public func handle(of account: String) async -> String? {
+        await lookup(account).handle
+    }
+
+    public func lookup(_ account: String) async -> (handle: String?, chain: AccountChain?) {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
         guard case .answered(200, _, _, let body) = await fetch.answer("\(base)/ids/\(account)", method: "GET", headers: [:], body: nil, in: session),
-              let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any] else { return nil }
-        return (object["handle"] as? String).flatMap { AccountHandle($0)?.text }
+              let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any] else { return (nil, nil) }
+        let events = (object["account"] as? [Any])?.compactMap { event in
+            (try? JSONSerialization.data(withJSONObject: event)).flatMap { try? NostrEvent(line: String(decoding: $0, as: UTF8.self)) }
+        }
+        let chain = events.flatMap { try? AccountChain(events: $0) }.flatMap { $0.id == account ? $0 : nil }
+        return ((object["handle"] as? String).flatMap { AccountHandle($0)?.text }, chain)
     }
 }

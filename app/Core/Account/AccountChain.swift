@@ -5,6 +5,7 @@ public struct AccountChain: Equatable, Sendable {
     static let nextTag = "next"
     static let accountTag = "o"
     static let previousMarker = "prev"
+    static let vouchTag = "vouch"
     static let suffixLength = 6
     static let start = Date(timeIntervalSince1970: 0)
 
@@ -53,10 +54,23 @@ public struct AccountChain: Equatable, Sendable {
         self.next = next ?? ""
     }
 
-    public func rotated(to key: AccountKey) throws -> AccountChain {
+    public func rotated(to key: AccountKey, vouching releases: [String] = []) throws -> AccountChain {
         guard key.publicKeyHash == next else { throw SpotError.fault("This key is not the next key of the account, so it cannot replace the key.") }
         let tags = [[Self.accountTag, id], ["e", events.last?.id ?? "", "", Self.previousMarker], [Self.nextTag, try key.next().publicKeyHash]]
+            + releases.map { [Self.vouchTag, $0] }
         return try AccountChain(events: events + [try NostrEvent.sign(kind: Self.kind, tags: tags, content: "", by: key, at: Self.start, isRepeatable: true)])
+    }
+
+    public func holds(_ other: AccountChain) -> Bool {
+        events.count >= other.events.count && Array(events.prefix(other.events.count)) == other.events
+    }
+
+    public func through(_ index: Int) throws -> AccountChain {
+        try AccountChain(events: Array(events.prefix(index + 1)))
+    }
+
+    func vouches(_ release: String, over place: Int) -> Bool {
+        events.dropFirst(place + 1).contains { $0.tags.contains([Self.vouchTag, release]) }
     }
 
     public var current: String {

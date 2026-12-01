@@ -26,7 +26,7 @@ extension StorePlace {
             let lacksTools = source.isBuiltIn ? false : !(await swift.hasTools())
             let review = try? ReviewSpot(
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
-                lacksTools: lacksTools
+                lacksTools: lacksTools, chains: places.knownChains
             )
             let text = Self.readme(beside: spot)
             return StorePage(

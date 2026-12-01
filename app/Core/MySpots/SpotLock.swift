@@ -130,12 +130,12 @@ public struct SpotLock: Equatable, Sendable {
             let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
-                let new = try Self.facts(of: paths, in: work)
+                let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                 if old == nil, !isConfirmed {
                     let confirm = asking ?? "Openspot added nothing. Run `openspot spot add \(source.text) --yes` to add it."
                     let review: ReviewSpot
                     do {
-                        review = try ReviewSpot(spot: SpotPackage(paths: paths, in: work), folder: folder, core: SpotsFolder.core(environment: environment))
+                        review = try ReviewSpot(spot: SpotPackage(paths: paths, in: work), folder: folder, core: SpotsFolder.core(environment: environment), chains: chains(beside: folder))
                     } catch {
                         throw SpotError.fault("Openspot cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)\n\(confirm)")
                     }
@@ -202,7 +202,7 @@ public struct SpotLock: Equatable, Sendable {
                 let origin = origin(of: entry)
                 var facts: Facts?
                 _ = try await origin.add(to: folder, at: entry.commit, base: environment, naming: entry.paths.first, check: { work, paths in
-                    let new = try Self.facts(of: paths, in: work)
+                    let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")
                     }
@@ -233,7 +233,11 @@ public struct SpotLock: Equatable, Sendable {
         throw SpotError.fault(([head] + more + ["Openspot kept the one you have. Run `\(confirm)` to update it."]).joined(separator: "\n"))
     }
 
-    private static func facts(of paths: [String], in folder: URL) throws -> Facts {
+    func chains(beside spots: URL) -> KnownChains {
+        KnownChains(url: url.deletingLastPathComponent(), spots: spots)
+    }
+
+    private static func facts(of paths: [String], in folder: URL, chains: KnownChains) throws -> Facts {
         let spot: SpotPackage?
         let unread: Error?
         do {
@@ -254,7 +258,7 @@ public struct SpotLock: Equatable, Sendable {
         } catch {
             canDo = ["Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"]
         }
-        let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof() }
+        let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof(by: chains) }
         let digest = try spot.map { SpotDigest($0.files) } ?? SpotDigest(walking: paths, in: folder)
         return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof, blobs: spot?.blobs ?? [:])
     }

@@ -87,7 +87,7 @@ public struct AppPlaces: Sendable {
 
     public func refreshHandle(of account: String) async {
         guard let handles else { return }
-        await knownHandles.refresh(account, from: handles)
+        await knownHandles.refresh(account, from: handles, chains: knownChains)
     }
 
     public var knownHandles: KnownHandles {
@@ -98,10 +98,15 @@ public struct AppPlaces: Sendable {
         Proofs(url: configFolder)
     }
 
+    public var knownChains: KnownChains {
+        KnownChains(url: configFolder, spots: spots.url)
+    }
+
     public func readChains(of account: String) -> [AccountChain] {
         let roots = (try? FileManager.default.contentsOfDirectory(atPath: spots.url.path)) ?? []
         let installed = roots.compactMap { SpotProof(installedIn: spots.url.appendingPathComponent($0)) }
-        return (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
+        let kept = knownChains.read(account).map { [$0] } ?? []
+        return kept + (installed + proofs.read(of: account)).flatMap(\.accounts).filter { $0.id == account }
     }
 
     public func readHandle(of account: String) -> String? {

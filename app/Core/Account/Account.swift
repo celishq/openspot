@@ -7,6 +7,7 @@ struct Account: Sendable {
 
     let store: AccountStore
     let allows: @Sendable (String) async -> Bool
+    var chains: KnownChains?
 
     func admit(_ caller: Spot?) throws {
         guard caller?.reachesAccountKey == true else { throw SpotError.failed(1, Self.refusal) }
@@ -75,13 +76,17 @@ struct Account: Sendable {
         return key
     }
 
-    func replaceKey(_ phrase: AccountPhrase) async throws {
+    @discardableResult
+    func replaceKey(_ phrase: AccountPhrase) async throws -> Int {
         guard let record = try store.record(), let words = record.key.words else { throw SpotError.failed(1, Self.noWords) }
         guard phrase.canSignIn, (try? phrase.key().words) == words else { throw SpotError.failed(1, "These are not the words of your account.") }
         let next = try AccountKey(words: words, index: record.key.index + 1)
-        _ = try record.chain().rotated(to: next)
+        let vouched = record.account.map { chains?.lastReleases(of: $0) ?? [] } ?? []
+        let chain = try record.chain(known: chains).rotated(to: next, vouching: vouched)
         try await unlock(to: "replace your key", or: "your key stays")
+        try chains?.keep(chain)
         try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, since: record.since))
+        return vouched.count
     }
 
     func name(_ handle: String) throws {

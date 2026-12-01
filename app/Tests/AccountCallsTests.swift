@@ -153,6 +153,25 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(try AccountStore.standard(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, devState: nil).record()?.key, after.key)
     }
 
+    func testReplaceKeyVouchesForTheLastReleaseOfEachSpotOfTheAccountAndSignsWithTheKeptChain() async throws {
+        try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
+        let record = try XCTUnwrap(try store.record())
+        let spot = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let proof = try spot.signed(spot: "cups0", over: nil, by: record.chain(), key: record.key, handle: "kolom")
+        try Proofs(url: folder).keep(proof)
+        let chains = KnownChains(url: folder, spots: nil)
+        var account = secret
+        account.chains = chains
+
+        let vouched = try await account.replaceKey(AccountPhrase(phrase))
+
+        let kept = try XCTUnwrap(chains.read(proof.owner.id))
+        XCTAssertEqual(vouched, 1)
+        XCTAssertTrue(kept.events.last?.tags.contains(["vouch", proof.last.id]) == true)
+        XCTAssertEqual(try XCTUnwrap(try store.record()).chain(known: chains), kept)
+        XCTAssertEqual(SettingsBook.replacedLine(vouched: 1), "Replaced your key. It vouches for 1 spot you signed. A spot that this Mac doesn't know needs one new share.")
+    }
+
     func testASignInTakesTheNewestKeyThatTheAccountsOnThisMacName() async throws {
         let words = phrase.split(separator: " ").map(String.init)
         let chain = try AccountChain.derive(from: words, through: 2)

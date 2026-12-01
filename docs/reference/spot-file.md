@@ -34,10 +34,14 @@ the `id` over secp256k1. A file hash is BLAKE3, written `b3:<64 hex>`.
 | `["next", <hex>]`          | The sha256 of the next key's 32-byte public key. Required.           |
 | `["o", <account id>]`      | The account. Every event but the first has it.                       |
 | `["e", <id>, "", "prev"]`  | The account event before it. Every event but the first has it.      |
+| `["vouch", <release id>]`  | A release that an older key signed and the new key still stands by. |
 
 The account id is the `id` of the first account event, and it never changes. Each later event is signed by the key
 that the event before it named in `next`, so only the holder of the next key can replace a key. Key n is account n
 of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
+
+Replace Key adds an event with one `vouch` for the last release of each spot of the account that the Mac knows. The first
+event, and a later one with no `vouch`, are the same for the same words on any Mac.
 
 ### Release, kind 30063
 
@@ -71,9 +75,12 @@ names; otherwise it shows the mark made from the account id.
 1. Each event matches its `id` and its signature.
 2. Each account's events follow each other by `prev`, and each is signed by the key that the one before named.
 3. Each release follows the one before it by `parent`, names the same spot id, and is signed by a key of its account.
-   A release by a key that its account has replaced counts only when a later release of the same account, by a newer
-   key, follows it.
-4. The files are the ones that the last release names, with none missing or added.
+   A release by a key that its account has replaced counts only when a later release of the same account is signed by a
+   newer key, or a later account event vouches for it or for a later release of the same account.
+4. Each account is checked against the newest chain of its events that this Mac knows: from the spots you added, the
+   spots you signed, and `openspot.sh`. A longer chain that follows the known one replaces it in `accounts/<id>/chain.jsonl`.
+   Of two chains that part after the same event, the one this Mac saw first stays, and a file that holds the other fails.
+5. The files are the ones that the last release names, with none missing or added.
 
 The account of the last release owns the spot: a spot is its account and its spot id together. When an earlier
 release is by another account, the spot is a fork of that release.

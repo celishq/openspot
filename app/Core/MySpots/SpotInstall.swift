@@ -18,7 +18,7 @@ public struct SpotInstall: Equatable, Sendable {
     }
 
     public func review(lacksTools: Bool = false) throws -> ReviewSpot {
-        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools)
+        try ReviewSpot(spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()), folder: spots, core: core, lacksTools: lacksTools, chains: lock.chains(beside: spots))
     }
 
     public func clashes() -> Bool {

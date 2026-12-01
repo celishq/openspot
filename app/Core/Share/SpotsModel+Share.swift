@@ -32,7 +32,7 @@ extension SpotsModel {
             let allowed = unlocked?.publicKey == owner.key.publicKey ? unlocked : nil
             let asked = if let allowed { allowed } else { try await accountKey() }
             guard let key = asked else { return }
-            let chain = try owner.chain()
+            let chain = try owner.chain(known: files.knownChains)
             let page = SharedSpot(
                 file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
                 author: await author(account: chain.id, handle: owner.handle), isReady: !package.needsCompile
@@ -64,10 +64,11 @@ extension SpotsModel {
     public func claimHandle() {
         guard let index = files.handles else { return }
         let store = files.account
+        let chains = files.knownChains
         Task.detached(priority: .utility) { [weak self] in
             guard let record = try? store.record(), record.handle != nil else { return }
             do {
-                try await index.claim(record)
+                try await index.claim(record, chains: chains)
             } catch {
                 await self?.toast(.failure(Self.reason(error)))
             }
@@ -164,7 +165,7 @@ extension SpotsModel {
     }
 
     private var account: Account {
-        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false })
+        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains)
     }
 
     private func accountKey() async throws -> AccountKey? {

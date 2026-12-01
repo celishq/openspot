@@ -1,9 +1,10 @@
 import Foundation
 
 extension SpotPackage {
-    public func checkedProof() throws -> SpotProof {
+    public func checkedProof(by chains: KnownChains? = nil) throws -> SpotProof {
         guard roots.count == 1, let root = roots.first else { throw SpotError.fault("This file holds more than one spot, so no one proof covers it.") }
-        guard let proof else { throw SpotError.fault("\(root) holds no proof, so no one signed it.") }
+        guard let found = proof else { throw SpotError.fault("\(root) holds no proof, so no one signed it.") }
+        let proof = try chains.map(found.checked(by:)) ?? found
         try proof.check(releaseFiles(in: root))
         return proof
     }

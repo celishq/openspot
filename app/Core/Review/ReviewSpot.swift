@@ -18,9 +18,9 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
 
-    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false) throws {
+    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
         if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
-        let proof = try spot.proof == nil ? nil : spot.checkedProof()
+        let proof = try spot.proof == nil ? nil : spot.checkedProof(by: chains)
         let scan = try Self.scan(of: spot)
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first

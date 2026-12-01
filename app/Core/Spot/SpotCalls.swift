@@ -222,11 +222,11 @@ struct SpotCalls {
     }
 
     func verify(_ path: String) -> CommandAPI.Work {
-        CommandAnswer.work { [folder] in
+        CommandAnswer.work { [folder, places] in
             let expanded = (path as NSString).expandingTildeInPath
             let url = expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : folder.appendingPathComponent(expanded)
             do {
-                return try SpotPackage(contentsOf: url).checkedProof().lines.map { $0 + "\n" }.joined()
+                return try SpotPackage(contentsOf: url).checkedProof(by: places.knownChains).lines.map { $0 + "\n" }.joined()
             } catch {
                 throw SpotError.failed(1, "\(url.lastPathComponent) does not pass. \((error as? SpotError)?.reason ?? error.localizedDescription)")
             }

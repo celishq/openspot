@@ -191,7 +191,6 @@ struct SettingsAccountSheet: View {
                 self.failure = failure
             } else {
                 step = nil
-                book.say("Replaced your key")
             }
         }
     }

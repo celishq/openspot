@@ -188,7 +188,11 @@ Its id is the id of its first event, so the same words always give the same acco
   its id, asks for a handle, and keeps the key only when you press Create Account and Share.
 - Replace Key in Settings › Account takes your 12 words and moves the account to its next key. Each account event names
   the hash of the next key, so someone who copied your key but not your words cannot replace it. Your id, your handle and
-  your spots stay; a release that your old key signs after the replacement is refused.
+  your spots stay. The new event vouches for the last release of each spot of yours that this Mac knows, and Settings
+  says how many. A spot this Mac doesn't know needs one new share.
+- Openspot checks each account against the newest chain of its events that this Mac has seen, from your spots, the
+  spots you added and `openspot.sh`, not only the one a file carries. So a release that your old key signs after the
+  replacement is refused, even in a file whose chain stops before the replacement.
 - Openspot sends your handle, your account events and a profile that your key signs to `openspot.sh`, which keeps each
   handle for the first account that claims it. A signer whose handle it confirms reads `@alice`, and one whose handle it
   does not reads `@alice·k3j9ab`, with the first six signs of the id. The stamp shows `✓ openspot.sh` under a confirmed

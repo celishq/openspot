@@ -12,7 +12,7 @@ struct SigningDemo {
         "Bob's Fork.spot": Outcome(passes: true, words: ["Signed by @bob", "Version 1 of cups0demo", "Forked from @alice", "Version 2"]),
         "Alice Signs Bob's Change.spot": Outcome(passes: true, words: ["Signed by @alice", "Version 3 of cups0demo"]),
         "Dave Replaced His Key.spot": Outcome(passes: true, words: ["Signed by @dave", "Version 2 of teas0demo"]),
-        "Old Key Nothing Vouches For.spot": Outcome(passes: false, words: ["A release is signed by a key that its account replaced, and no later release vouches for it."]),
+        "Old Key Nothing Vouches For.spot": Outcome(passes: false, words: ["A release is signed by a key that its account replaced, and nothing that the account signed later vouches for it."]),
         "Changed After Signing.spot": Outcome(passes: false, words: ["cups.sh changed after the spot was signed."]),
         "Three Authors.spot": Outcome(passes: true, words: ["Signed by @carol", "Forked from @alice", "Version 3"])
     ]
