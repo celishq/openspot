@@ -269,14 +269,144 @@ function typeOf(page, link) {
   return type === "Gadgets" && /kindle edition/i.test(words) ? "Books" : type
 }
 
+const agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+const named = { amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">", nbsp: " ", ndash: "–", mdash: "—" }
+const glyph = (code) => { try { return String.fromCodePoint(code) } catch { return "" } }
+
+/** Text with its HTML entities and \u escapes read, and its spaces folded. */
+function plain(text) {
+  return String(text ?? "")
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => glyph(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_, code) => glyph(Number(code)))
+    .replace(/&(\w+);/g, (whole, name) => named[name.toLowerCase()] ?? whole)
+    .replace(/\\u([0-9a-f]{4})/gi, (_, code) => glyph(parseInt(code, 16)))
+    .replace(/\\\//g, "/")
+    .replace(/[\x00-\x1f\x7f]+/g, " ").replace(/\s+/g, " ").trim()
+}
+
+const all = (pattern, text) => [...String(text).matchAll(pattern)].map((match) => match[1])
+
+function metaOf(html) {
+  const found = {}
+  for (const tag of all(/<meta\b([^>]*)>/gis, html)) {
+    const attributes = {}
+    for (const [, name, double, single, bare] of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+      attributes[name.toLowerCase()] = double ?? single ?? bare ?? ""
+    }
+    const key = (attributes.property ?? attributes.name ?? attributes.itemprop ?? "").toLowerCase()
+    if (key && attributes.content && found[key] === undefined) found[key] = attributes.content
+  }
+  return found
+}
+
+function shownImage(html) {
+  let firstLarge
+  for (const tag of all(/<img\b([^>]*)>/gis, html)) {
+    let source = (tag.match(/\b(?:data-src|data-original|data-lazy-src|src)\s*=\s*["']([^"']+)["']/i) || [])[1]
+    if (!source || /^data:/i.test(source)) source = (tag.match(/\bsrcset\s*=\s*["']\s*([^\s"',]+)/i) || [])[1]
+    if (!source || /^data:/i.test(source)) continue
+    if (/logo|icon|sprite|pixel|spacer|avatar|badge|flag|payment|banner|\.svg(?:$|\?)/i.test(source) || /\b(?:class|id|alt)\s*=\s*["'][^"']*(?:logo|icon|avatar|banner)/i.test(tag)) continue
+    const width = Number((tag.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || NaN)
+    if (width < 120) continue
+    if (/itemprop\s*=\s*["']image|(?:class|id)\s*=\s*["'][^"']*(?:product|gallery|cover|zoom|main-?image|primary)/i.test(tag)) return source
+    if (firstLarge === undefined && (/\.(?:jpe?g|png|webp|avif)(?:$|\?)/i.test(source) || width >= 200)) firstLarge = source
+  }
+  return firstLarge
+}
+
+function absolute(image, url) {
+  const origin = (url.match(/^(https?:\/\/[^/?#]+)/) || [])[1]
+  if (image.startsWith("//")) image = "https:" + image
+  if (image && !/^(?:https?:)?\//.test(image) && origin) {
+    let path = ((url.match(/^https?:\/\/[^/?#]+(\/[^?#]*\/)/) || [])[1] || "/") + image
+    while (/\/(?!\.\.\/)[^/]+\/\.\.\//.test(path)) path = path.replace(/\/(?!\.\.\/)[^/]+\/\.\.\//, "/")
+    image = path.replace(/\/\.\//g, "/").replace(/^\/(?:\.\.\/)+/, "/")
+  }
+  if (image.startsWith("/")) image = (origin || "") + image
+  if (image.startsWith("http://")) image = "https://" + image.slice(7)
+  return /^https:\/\/\S+$/.test(image) ? image : ""
+}
+
+function slug(url) {
+  let best = ""
+  for (const part of ((url.match(/^https?:\/\/[^/?#]+([^?#]*)/) || [])[1] || "").split("/")) {
+    let piece = part.replace(/\.(html?|php|aspx?)$/i, "")
+    try { piece = decodeURIComponent(piece) } catch {}
+    if (/[-_]/.test(piece) && /\p{L}{3}/u.test(piece) && piece.length > best.length) best = piece
+  }
+  best = best.replace(/[-_]+/g, " ")
+  if (/\p{L}{3}.*\s/u.test(best)) best = best.replace(/(?:\s+[a-z]*\d\w*)+$/i, "")
+  best = best.trim()
+  return best.slice(0, 1).toUpperCase() + best.slice(1)
+}
+
+function kindOf(html, ld, meta, category) {
+  const list = (ld.match(/("BreadcrumbList".*?\])/s) || [])[1]
+  let crumbs = list ? all(/"name"\s*:\s*"([^"]*)"/g, list).join(" ") : ""
+  for (const trail of all(/<(?:nav|ol|ul|div)\b[^>]*(?:class|itemtype|id|aria-label)\s*=\s*["'][^"']*breadcrumb[^"']*["'][^>]*>(.{0,3000}?)<\/(?:nav|ol|ul)>/gis, html)) {
+    crumbs += " " + plain(trail.replace(/<[^>]+>/g, " "))
+  }
+  const skipped = ["BreadcrumbList", "ListItem", "Offer", "AggregateOffer", "Organization", "WebSite", "WebPage", "Brand", "ImageObject"]
+  const types = all(/"@type"\s*:\s*"(\w+)"/g, ld).filter((type) => !skipped.includes(type))
+  const text = html.replace(/<script\b.*?<\/script>/gis, "").replace(/<[^>]+>/g, " ")
+  const cues = new Set(all(/(?<![\p{L}\p{N}_])(isbn|кількість сторінок|количество страниц|number of pages|print length|видавництво|издательство|перекладач|переводчик|палітурка|переплет)(?![\p{L}\p{N}_])/giu, text).map((cue) => cue.toLowerCase()))
+  const book = cues.size >= 2 || /\bisbn\b[^0-9]{0,20}97[89]/i.test(text) ? ["Book"] : []
+  const seen = new Set()
+  const kind = [meta["og:type"] || "", ...types, category, plain(crumbs), ...book].map((piece) => piece.trim())
+    .filter((piece) => piece && !seen.has(piece.toLowerCase()) && seen.add(piece.toLowerCase())).join(" ")
+  return kind.slice(0, 200)
+}
+
+/** What a product page shows: its title, price, currency, picture and kind, and read=false when it hid from Wishes. */
+function pageOf(html, url) {
+  const meta = metaOf(html)
+  const ld = all(/<script[^>]*application\/ld\+json[^>]*>(.*?)<\/script>/gis, html).join("\n")
+  const fromLD = (key, form) => (ld.match(new RegExp(`"${key}"\\s*:\\s*${form}`, "is")) || [])[1]
+
+  let title = plain(meta["og:title"] ?? meta["twitter:title"] ?? (html.match(/<title[^>]*>(.*?)<\/title>/is) || [])[1] ?? "")
+  title = title.replace(/^Amazon\.[a-z.]+\s*:\s*/i, "")
+  title = (title.match(/^(.{8,}?)\s+[|–—]\s+\S.*$/s) || [, title])[1]
+  title = (title.match(/^(.{8,}?)\s+[-|–—]\s+(?:купити|купить|buy|shop|kaufen|kup|acheter|comprar|ціна|цена|price|замовити|заказать)(?![\p{L}\p{N}_]).*$/isu) || [, title])[1]
+  const blocked = /^(just a moment|access denied|robot check|attention required|are you a human|pardon our interruption|403 forbidden|page not found|error)\b/i.test(title)
+  if (blocked || (!/\s/.test(title) && /^[\w-]+\.[a-z.]+$/i.test(title))) title = ""
+  const read = title ? "true" : "false"
+  if (!title) title = slug(url)
+  if ([...title].length > 118) title = [...title].slice(0, 117).join("") + "…"
+
+  const core = (html.match(/id="(?:corePrice[^"]*|apex_desktop[^"]*|price_inside_buybox|priceblock_ourprice)"([\s\S]{0,4000})/) || [])[1] || ""
+  const amazonParts = core.match(/a-price-symbol">([^<]*)<.*?a-price-whole">([\d.,]+)<.*?a-price-fraction">(\d+)/s)
+  const amazon = amazonParts ? plain(`${amazonParts[1]}${amazonParts[2]}.${amazonParts[3]}`) : undefined
+  let shown = /^https?:\/\/[^/]*amazon\./.test(url) ? undefined : (html.match(/class=["'][^"']*price[^"']*["'][^>]*>\s*([^<]{0,12}\d[^<]{0,12})</i) || [])[1]
+  if (shown !== undefined) shown = plain(shown)
+  if (shown && !priced(shown).currency) shown = undefined
+  const tagged = (html.match(/itemprop=["']price["'][^>]*content=["']([^"']+)/i) || [])[1]
+  const prices = [meta["product:price:amount"], meta["og:price:amount"], meta.price, tagged, fromLD("price", `"?([\\d.,]+)`), fromLD("lowPrice", `"?([\\d.,]+)`), amazon, shown]
+  const price = prices.map((one) => one === undefined ? "" : priced(one).price).find(Boolean) || ""
+  const currencies = [meta["product:price:currency"], meta["og:price:currency"], meta.pricecurrency, fromLD("priceCurrency", `"([A-Za-z]{3})"`), amazon, shown]
+  const currency = price ? currencies.map((one) => one === undefined ? "" : priced(one).currency).find(Boolean) || "" : ""
+
+  const image = meta["og:image:secure_url"] ?? meta["og:image"] ?? meta["twitter:image"] ?? meta["twitter:image:src"]
+    ?? fromLD("image", `\\[?\\s*"([^"]+)"`) ?? fromLD("image", `\\{[^}]*?"url"\\s*:\\s*"([^"]+)"`)
+    ?? (html.match(/data-old-hires="(https:[^"]+)"/) || [])[1] ?? (html.match(/"hiRes":"(https:[^"]+)"/) || [])[1]
+    ?? shownImage(html) ?? ""
+  const picture = absolute(plain(image), url)
+  const kind = kindOf(html, ld, meta, plain(fromLD("category", `"([^"]*)"`)))
+  return Object.fromEntries(Object.entries({ title, price, currency, picture, kind, read }).filter(([, value]) => value))
+}
+
+/** The page of a link: fetched, or else read from an open tab of a browser that shows it, since some shops hide from programs. */
 async function readPage(link, env) {
-  const first = (text) => openspot.blocks(text)[0] || {}
   let page = {}
-  try { page = first(await env.page.read(link)) } catch {}
+  try {
+    const answer = await env.fetch(link, { headers: { "User-Agent": agent, Accept: "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" } })
+    page = pageOf(await answer.text(), answer.url || link)
+  } catch {}
   if (page.read === "true") return page
   try {
-    const tab = first(await env.page.read(link, { tab: true }))
-    if (tab.title) return tab
+    const html = await env.browser.page(link, { html: true })
+    if (html) return pageOf(html, link)
+    const tab = openspot.blocks(await env.browser.page(link))[0]
+    if (tab?.title) return { ...pageOf(`<title>${tab.title}</title>`, link), app: tab.app }
   } catch {}
   return { title: page.title || "", read: "false" }
 }

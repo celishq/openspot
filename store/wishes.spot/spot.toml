@@ -3,6 +3,7 @@ icon = "gift"
 detail = "Things you want"
 keywords = ["wishlist", "gifts", "shopping"]
 uses = ["network", "clipboard", "files", "read", "browser"]
+fetch-limit = "16MB"
 
 [on]
 "panel.open" = true

@@ -53,10 +53,13 @@ final class WishesSpotTests: XCTestCase {
           cache: { get: (name) => store[name] ?? null, set: (name, value) => { store[name] = value } },
           toast: async (words) => { calls.push("toast " + words) },
           select: async (id) => { calls.push("select " + id) },
-          page: { read: async (link, options) => { calls.push("page read " + link + (options && options.tab ? " --tab" : "")); return pages[link + (options && options.tab ? " tab" : "")] ?? "" } },
+          fetch: async (url) => { calls.push("fetch " + url); const body = pages[url]; return { ok: body !== undefined, status: body === undefined ? 404 : 200, url, text: async () => body ?? "" } },
           folder: { pick: async () => \(String(reflecting: picked)) },
           setting: { set: async (key, value) => { calls.push("setting set " + key + " " + value) } },
-          browser: { open: async (link) => { calls.push("browser open " + link) } },
+          browser: {
+            open: async (link) => { calls.push("browser open " + link) },
+            page: async (link, options) => { calls.push("browser page " + link + (options && options.html ? " --html" : "")); return pages[link + " tab"] ?? "" },
+          },
         }
         var written = (blocks) => (blocks || []).map((b) => Object.entries(b).flatMap(([k, v]) => v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map((one) => `${k}=${one}`)).join("\\n")).join("\\n\\n") + "\\n"
         var result
@@ -109,7 +112,7 @@ final class WishesSpotTests: XCTestCase {
 
     func testALinkOpensAFormFilledFromThePageAndSaveKeepsItWithNoTrackingWords() throws {
         let link = "https://shop.example/p/1"
-        let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": "title=Wool sweater\nprice=89\ncurrency=EUR\npicture=https://shop.example/a.jpg\nread=true\n"])
+        let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": #"<meta property="og:title" content="Wool sweater"><meta property="og:image" content="https://shop.example/a.jpg"><meta property="product:price:amount" content="89"><meta property="product:price:currency" content="EUR">"#])
 
         let form = try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m"])
         try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m", "name": "Wool sweater", "price": "89 EUR", "type": hex("Clothes"), "picture": "https://shop.example/a.jpg"])
@@ -124,12 +127,12 @@ final class WishesSpotTests: XCTestCase {
 
     func testAWishIsTypedByTheTitleKindAndLinkOfItsPage() throws {
         let pages = [
-            "https://shop.example/p/10": "title=Смартфон Pixel 9 128 ГБ\nread=true\n",
-            "https://shop.example/p/11": "title=Таємний сад\nread=true\n",
-            "https://books.example/p/3": "title=A Light in the Attic\nread=true\n",
-            "https://shop.example/p/4": "title=Oak bookcase\nread=true\n",
-            "https://sens.example/t/": "title=Таємниця таємниць\nkind=Інтернет-магазин книг Проза\nread=true\n",
-            "https://shop.example/p/12": "title=Kindle Paperwhite, Kindle Edition\nread=true\n",
+            "https://shop.example/p/10": "<title>Смартфон Pixel 9 128 ГБ</title>",
+            "https://shop.example/p/11": "<title>Таємний сад</title>",
+            "https://books.example/p/3": "<title>A Light in the Attic</title>",
+            "https://shop.example/p/4": "<title>Oak bookcase</title>",
+            "https://sens.example/t/": #"<title>Таємниця таємниць</title><div class="breadcrumbs"><ol><li>Інтернет-магазин книг</li><li>Проза</li></ol></div>"#,
+            "https://shop.example/p/12": "<title>Kindle Paperwhite, Kindle Edition</title>",
         ]
         let context = try context(pages: pages)
 
@@ -142,18 +145,18 @@ final class WishesSpotTests: XCTestCase {
 
     func testSaveReadsNoPageEvenWhenTheLinkChanged() throws {
         let link = "https://shop.example/p/8"
-        let context = try context(files: ["Wishes.md": book], pages: [link: "title=Lamp\nprice=40\ncurrency=EUR\nread=true\n"])
+        let context = try context(files: ["Wishes.md": book], pages: [link: #"<title>Lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#])
 
         try call(context, "press", ["item": "add", "link": link])
         try call(context, "press", ["item": "add", "link": link + "/blue", "name": "Lamp", "price": "40 EUR", "type": hex("Home")])
 
-        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('page read')).length"), "1")
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('fetch')).length"), "1")
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("[Lamp](https://shop.example/p/8/blue) — 40 EUR"), value(context, "files['Wishes.md']"))
     }
 
     func testALinkWhosePageFailedBeforeIsReadAgain() throws {
         let link = "https://shop.example/p/7"
-        let context = try context(pages: [link: "title=Star ornament\nprice=18.02\ncurrency=EUR\nread=true\n"])
+        let context = try context(pages: [link: #"<title>Star ornament</title><meta property="product:price:amount" content="18.02"><meta property="product:price:currency" content="EUR">"#])
         context.evaluateScript(#"store.page = JSON.stringify({ link: "\#(link)", page: { title: "", read: "false" } })"#)
 
         let form = try call(context, "wish", ["url": link])
@@ -163,14 +166,14 @@ final class WishesSpotTests: XCTestCase {
 
     func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
         let link = "https://shop.example/p/2"
-        let context = try context(pages: [link: "title=Seneka\nread=false\n", link + " tab": "title=Seneka moralni lysty\nprice=320\ncurrency=UAH\nkind=Book\nread=true\napp=com.apple.Safari\n"])
+        let context = try context(pages: [link: "<title>Just a moment...</title>", link + " tab": #"<title>Seneka moralni lysty</title><meta property="product:price:amount" content="320"><meta property="product:price:currency" content="UAH"><p>ISBN 978-617-12-0000-0</p>"#])
 
         let form = try call(context, "wish", ["url": link])
 
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
         XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Books"))
-        XCTAssertTrue(value(context, "calls.join('|')").contains("page read \(link) --tab"))
+        XCTAssertTrue(value(context, "calls.join('|')").contains("browser page \(link) --html"))
     }
 
     func testATextThatIsNoLinkOpensTheFormWithItAsTheNameAndSaveKeepsItWithNoLink() throws {
@@ -258,5 +261,28 @@ final class WishesSpotTests: XCTestCase {
         let titles = try call(context, "show").compactMap { $0.value("item") == nil ? nil : $0.value("title") }
 
         XCTAssertTrue(titles.contains("Design [2nd] book"), "\(titles)")
+    }
+
+    private func page(_ html: String, at url: String) throws -> [String: String] {
+        let context = try context()
+        context.setObject(html, forKeyedSubscript: "pageHTML" as NSString)
+        let json = value(context, "JSON.stringify(pageOf(pageHTML, \(String(reflecting: url))))")
+        return try JSONDecoder().decode([String: String].self, from: Data(json.utf8))
+    }
+
+    func testAPageGivesItsNamePricePictureAndKind() throws {
+        XCTAssertEqual(try page(#"<meta property="og:title" content="Wool sweater | Shop"><meta content="https://shop.example/a.jpg" property="og:image"><meta property="product:price:amount" content="89.00"><meta property="product:price:currency" content="EUR">"#, at: "https://shop.example/p/1"),
+                       ["title": "Wool sweater", "price": "89", "currency": "EUR", "picture": "https://shop.example/a.jpg", "read": "true"])
+        XCTAssertEqual(try page(#"<title>Tom&#39;s &amp; Co headphones</title><script type="application/ld+json">{"@type":"Product","image":["\/img\/h.jpg"],"offers":{"price":"1.299,50","priceCurrency":"UAH"}}</script>"#, at: "https://shop.example/p/2"),
+                       ["title": "Tom's & Co headphones", "price": "1299.50", "currency": "UAH", "picture": "https://shop.example/img/h.jpg", "kind": "Product", "read": "true"])
+        XCTAssertEqual(try page(#"<title>Таємниця таємниць</title><div class="breadcrumbs"><ol><li>Інтернет-магазин книг</li><li>Проза</li></ol></div>"#, at: "https://sens.example/taiemnytsia/"),
+                       ["title": "Таємниця таємниць", "kind": "Інтернет-магазин книг Проза", "read": "true"])
+        XCTAssertEqual(try page(#"<title>Таємниця таємниць</title><dl><dt>Видавництво</dt><dd>КСД</dd><dt>Кількість сторінок</dt><dd>608</dd></dl>"#, at: "https://shop.example/p/9"),
+                       ["title": "Таємниця таємниць", "kind": "Book", "read": "true"])
+        XCTAssertEqual(try page("<title>Таємний сад</title><p>Видавництво не вказано</p>", at: "https://shop.example/p/11"), ["title": "Таємний сад", "read": "true"])
+        XCTAssertEqual(try page(#"<title>A Light in the Attic | Books</title><p class="price_color">£51.77</p>"#, at: "https://books.example/p/3"),
+                       ["title": "A Light in the Attic", "price": "51.77", "currency": "GBP", "read": "true"])
+        XCTAssertEqual(try page(#"<meta property="og:title" content="Oak bookcase"><span class="price-note">Ask us</span>"#, at: "https://shop.example/p/4"), ["title": "Oak bookcase", "read": "true"])
+        XCTAssertEqual(try page("<title>Just a moment...</title>", at: "https://shop.example/seneka-moralni-lysty-p123.html"), ["title": "Seneka moralni lysty", "read": "false"])
     }
 }
