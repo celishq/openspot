@@ -150,7 +150,7 @@ struct SpotCalls {
             for setting in places.config.read().settings where setting.spot == spot.id { chosen[spot.id, default: [:]][setting.key] = setting.value }
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
-                spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings,
+                spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage
             )
             let begin = Date()

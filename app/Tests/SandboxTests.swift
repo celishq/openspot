@@ -149,6 +149,21 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "none")
     }
 
+    func testSpotRunInTerminalWritesToThePersonsFoldersAsTheRunsOfThePanelDo() async throws {
+        _ = try writing()
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
+        _ = try places.config.change { $0.set(setting: "folders", of: "script", to: outside.appendingPathComponent("b").path) }
+        let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
+        runs.api = api
+
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "script"], folder: folder.path), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertTrue(answer.output.contains("title=b trash\n"), answer.output)
+    }
+
     func testTheSandboxLeavesAppleEventsToTheSpot() {
         let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
 
