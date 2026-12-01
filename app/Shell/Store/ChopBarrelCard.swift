@@ -20,7 +20,8 @@ struct ChopBarrelCard: View {
             .transition(.opacity)
             .padding(.leading, SpotTokens.chopGap + SpotTokens.chopTile + SpotTokens.chopRowGap)
             .padding(.trailing, SpotTokens.chopGap)
-            .frame(maxWidth: .infinity, minHeight: barrel.height, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: barrel.height)
             .background(Color.primary.opacity(SpotTheme.settingsQuieterFill), in: SpotRoundShape(radius: SpotTokens.chopTileRadius))
             .overlay(alignment: .topLeading) { chops(barrel) }
             .focusable(runs.count > 1)
@@ -34,10 +35,9 @@ struct ChopBarrelCard: View {
         return ZStack(alignment: .topLeading) {
             if runs.count > 1 {
                 Color.clear
-                    .frame(width: column, height: barrel.height + barrel.reach * 2)
+                    .frame(width: column, height: barrel.height)
                     .contentShape(Rectangle())
-                    .onTapGesture { at in turn(to: at.y < barrel.reach + barrel.height / 2 ? min(selected + 1, runs.count - 1) : max(selected - 1, 0)) }
-                    .offset(y: -barrel.reach)
+                    .onTapGesture { at in turn(to: at.y < barrel.height / 2 ? min(selected + 1, runs.count - 1) : max(selected - 1, 0)) }
             }
             ForEach(runs.indices, id: \.self) { index in
                 ChopBarrelChop(author: runs[index].author, barrel: barrel, index: index, showsKey: showsKey && index == selected, front: front)
@@ -67,7 +67,6 @@ struct ChopBarrelCard: View {
                 .lineLimit(SpotTokens.chopBarrelLines)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, SpotTokens.chopGap)
     }
 
     private func flip() {

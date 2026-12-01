@@ -7,50 +7,67 @@ final class ChopBarrelTests: XCTestCase {
         let places = barrel.places(front: barrel.owner)
 
         XCTAssertEqual(barrel.owner, 3)
-        XCTAssertEqual(places[3].center.y, barrel.height / 2, accuracy: 0.001)
+        XCTAssertEqual(places[3].center, CGPoint(x: SpotTokens.chopGap + SpotTokens.chopTile / 2, y: barrel.height / 2))
         XCTAssertEqual(places[3].side, SpotTokens.chopTile, accuracy: 0.001)
         XCTAssertEqual(places[3].focus, 1, accuracy: 0.001)
-        XCTAssertTrue(places[..<3].allSatisfy { $0.side < SpotTokens.chopTile && $0.focus == 0 })
+        XCTAssertTrue(places[..<3].allSatisfy { $0.side == SpotTokens.chopBarrelSide && $0.focus == 0 })
     }
 
-    func testTheCardIsAsTallAsTheFrontChopWithItsPaddingHoweverManyRunsThereAre() {
+    func testTheCardHasOneHeightHoweverManyRunsThereAre() {
+        let lane = SpotTokens.chopBarrelLanePad + SpotTokens.chopBarrelSide + SpotTokens.chopBarrelLaneGap
         for count in [1, 2, 12] {
-            XCTAssertEqual(ChopBarrel(count: count).height, SpotTokens.chopTile + SpotTokens.chopGap * 2)
+            XCTAssertEqual(ChopBarrel(count: count).height, lane * 2 + SpotTokens.chopBarrelLinesHeight)
         }
+        XCTAssertGreaterThanOrEqual(ChopBarrel(count: 1).height, SpotTokens.chopTile + SpotTokens.chopGap * 2)
     }
 
-    func testOlderRunsSitBelowTheFrontAndNewerAbove() {
-        let barrel = ChopBarrel(count: 5)
-        let places = barrel.places(front: 2)
+    func testOlderRunsLineTheBottomLaneAndNewerTheTopLane() {
+        let barrel = ChopBarrel(count: 7)
+        let places = barrel.places(front: 3)
+        let lane = SpotTokens.chopBarrelLanePad + SpotTokens.chopBarrelSide / 2
 
-        XCTAssertGreaterThan(places[1].center.y, places[2].center.y)
-        XCTAssertGreaterThan(places[0].center.y, places[1].center.y)
-        XCTAssertLessThan(places[3].center.y, places[2].center.y)
-        XCTAssertLessThan(places[4].center.y, places[3].center.y)
+        XCTAssertTrue(places[..<3].allSatisfy { abs($0.center.y - (barrel.height - lane)) < 0.001 })
+        XCTAssertTrue(places[4...].allSatisfy { abs($0.center.y - lane) < 0.001 })
+        XCTAssertTrue(zip(places[..<3], places[1..<3]).allSatisfy { $0.center.x > $1.center.x })
+        XCTAssertTrue(zip(places[4...], places[5...]).allSatisfy { $0.center.x < $1.center.x })
     }
 
-    func testTheNeighboursAreLargerThanTheFarChopsAndNoTwoNearTheFrontTouch() {
-        let barrel = ChopBarrel(count: 12)
-        let places = barrel.places(front: 6)
-
-        XCTAssertGreaterThan(places[5].side, places[4].side + 10)
-        XCTAssertGreaterThan(places[4].side, places[2].side)
-        for (one, other) in [(6, 5), (6, 7), (5, 4), (7, 8)] {
-            let gap = abs(places[one].center.y - places[other].center.y)
-            XCTAssertGreaterThanOrEqual(gap, (places[one].side + places[other].side) / 2 + SpotTokens.chopBarrelMargin - 0.001)
-        }
-    }
-
-    func testFarFromTheFrontTheGapsShrinkTheChopsShrinkAndThenFadeOut() {
+    func testTheLaneChopsAreEvenlySpacedAndCloseInALittleThenFadeOut() {
         let barrel = ChopBarrel(count: 12)
         let places = barrel.places(front: 11)
-        let gaps = (0..<10).map { places[$0].center.y - places[$0 + 1].center.y }
+        let gaps = (6..<10).map { places[$0].center.x - places[$0 - 1].center.x }.reversed().map { -$0 }
 
-        XCTAssertTrue(zip(gaps, gaps.dropFirst()).allSatisfy { $0 < $1 }, "\(gaps)")
-        XCTAssertTrue(zip(places, places.dropFirst()).allSatisfy { $0.side < $1.side })
+        XCTAssertTrue(gaps.allSatisfy { $0 > SpotTokens.chopBarrelSide })
+        XCTAssertTrue(zip(gaps, gaps.dropFirst()).allSatisfy { $0 > $1 && $1 > $0 * 0.9 }, "\(gaps)")
         XCTAssertEqual(places[11 - Int(SpotTokens.chopBarrelFadeStart)].opacity, 1)
-        XCTAssertEqual(places[0].opacity, 0)
-        XCTAssertTrue(places.allSatisfy { $0.opacity == 0 || abs($0.center.y - barrel.height / 2) + $0.side / 2 <= barrel.reach })
+        XCTAssertTrue(places[..<(11 - Int(SpotTokens.chopBarrelFadeEnd) + 1)].allSatisfy { $0.opacity == 0 })
+    }
+
+    func testEveryChopStaysInsideTheCardAndClearOfTheFrontChopAndTheLines() {
+        let lines = SpotTokens.chopBarrelLanePad + SpotTokens.chopBarrelSide + SpotTokens.chopBarrelLaneGap
+        for count in [2, 3, 12] {
+            let barrel = ChopBarrel(count: count)
+            for step in 0...(count - 1) * 20 {
+                let front = Double(step) / 20
+                for (index, place) in barrel.places(front: front).enumerated() {
+                    XCTAssertGreaterThanOrEqual(place.center.x - place.side / 2, 0)
+                    XCTAssertGreaterThanOrEqual(place.center.y - place.side / 2, -0.001)
+                    XCTAssertLessThanOrEqual(place.center.y + place.side / 2, barrel.height + 0.001)
+                    if abs(front - Double(index)) >= 1 {
+                        XCTAssertTrue(place.center.y + place.side / 2 <= lines + 0.001 || place.center.y - place.side / 2 >= barrel.height - lines - 0.001)
+                    }
+                }
+            }
+        }
+    }
+
+    func testANeighbourNeverTouchesTheFrontChop() {
+        let barrel = ChopBarrel(count: 3)
+        let places = barrel.places(front: 1)
+        for other in [0, 2] {
+            let gap = hypot(places[other].center.x - places[1].center.x, places[other].center.y - places[1].center.y)
+            XCTAssertGreaterThan(gap, (SpotTokens.chopTile + SpotTokens.chopBarrelSide) / 2)
+        }
     }
 
     func testEachChopMovesLittleForALittleTurn() {
@@ -59,16 +76,8 @@ final class ChopBarrelTests: XCTestCase {
             let one = barrel.places(front: Double(step) / 50)
             let next = barrel.places(front: Double(step + 1) / 50)
             for (a, b) in zip(one, next) {
-                XCTAssertLessThan(abs(a.center.y - b.center.y), 6, "at \(Double(step) / 50)")
+                XCTAssertLessThan(hypot(a.center.x - b.center.x, a.center.y - b.center.y), 6, "at \(Double(step) / 50)")
             }
         }
-    }
-
-    func testTheRimCurvesLeftAwayFromTheFrontAndStaysRightOfTheCardEdge() {
-        let barrel = ChopBarrel(count: 12)
-        let places = barrel.places(front: 11).filter { $0.opacity > 0 }
-
-        XCTAssertTrue(zip(places, places.dropFirst()).allSatisfy { $0.center.x < $1.center.x })
-        XCTAssertTrue(places.allSatisfy { $0.center.x - $0.side / 2 >= 0 })
     }
 }
