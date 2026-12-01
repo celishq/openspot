@@ -195,7 +195,8 @@ public final class SpotsModel {
     }
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Thing, id: String)] = []
+    @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
+    @ObservationIgnored var attachmentEnd: Task<Void, Never>?
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false
@@ -696,8 +697,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .attachment(let value, let key):
-            takeAttachment(value, of: AttachmentChip.id(of: id, key: key))
+        case .attachment(let value, let key, let lasts):
+            takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):
             failAttachment(failure, of: id)
         }
