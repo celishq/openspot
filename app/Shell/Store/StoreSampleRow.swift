@@ -13,61 +13,62 @@ struct StoreSampleRow: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Samples").font(SpotType.settingsGroup)
                     Spacer(minLength: SpotTokens.settingsValueGap)
-                    if forms.count > 1 {
+                    if page.samples.hasMore {
                         Button(showsAll ? "Show Less" : "Show All") { showsAll.toggle() }
                             .buttonStyle(.link)
                             .foregroundStyle(SpotTheme.accent)
                     }
                 }
             }
-            Group {
-                if forms.isEmpty {
-                    StoreCardPreview(spot: page.spot, face: .empty, size: page.samples.size, scale: 1)
-                } else if showsAll {
-                    WrapRow(spacing: SpotTokens.settingsSheetGap) {
-                        ForEach(forms) { unit($0) }
+            VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
+                if let first = forms.first {
+                    unit(first)
+                    if showsAll {
+                        ForEach(forms.dropFirst()) { unit($0) }
                     }
                 } else {
-                    ViewThatFits(in: .horizontal) {
-                        row(Array(forms.prefix(2)))
-                        row(Array(forms.prefix(1)))
-                    }
+                    StoreCardPreview(spot: page.spot, face: .empty, size: page.samples.size, scale: 1)
                 }
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
         }
     }
 
-    private func row(_ forms: [SampleForms]) -> some View {
-        HStack(alignment: .top, spacing: SpotTokens.settingsSheetGap) {
-            ForEach(forms) { unit($0) }
-        }
-    }
-
     private func unit(_ forms: SampleForms) -> some View {
-        StorePreviewUnit(label: forms.sample.title) { group(forms) }
-    }
-
-    private func group(_ forms: SampleForms) -> some View {
-        WrapRow(spacing: SpotTokens.pageTileGap) {
-            if !forms.rows.isEmpty {
-                cards(forms)
-            }
-            if forms.hasSheet, let model {
-                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
-            }
-        }
-    }
-
-    private func cards(_ forms: SampleForms) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
-            ForEach(forms.rows, id: \.self) { row in
-                HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-                    ForEach(row, id: \.self) { size in
-                        StoreCardPreview(spot: page.spot, face: forms.sample.frame.face, size: size, scale: 1)
-                    }
+        StorePreviewUnit(label: forms.sample.title) {
+            VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
+                if !forms.cards.isEmpty {
+                    grid(forms)
+                }
+                if showsAll, forms.hasSheet, let model {
+                    SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
                 }
             }
         }
+    }
+
+    private func grid(_ forms: SampleForms) -> some View {
+        let corner = [SpotSize.small, .wide].filter(forms.cards.contains)
+        let bands = [SpotSize.strip, .large].filter(forms.cards.contains)
+        return VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
+            if !corner.isEmpty || forms.cards.contains(.square) {
+                HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
+                    if !corner.isEmpty {
+                        VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
+                            ForEach(corner, id: \.self) { card($0, of: forms) }
+                        }
+                        .frame(width: SpotTokens.width(columns: SpotSize.wide.columns), alignment: .leading)
+                    }
+                    if forms.cards.contains(.square) {
+                        card(.square, of: forms)
+                    }
+                }
+            }
+            ForEach(bands, id: \.self) { card($0, of: forms) }
+        }
+    }
+
+    private func card(_ size: SpotSize, of forms: SampleForms) -> some View {
+        StoreCardPreview(spot: page.spot, face: forms.sample.frame.face, size: size, scale: 1)
     }
 }

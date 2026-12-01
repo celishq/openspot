@@ -2,13 +2,12 @@ import Foundation
 
 public struct SampleForms: Identifiable, Equatable, Sendable {
     public let sample: SpotSample
-    public let rows: [[SpotSize]]
+    public let cards: [SpotSize]
     public let hasSheet: Bool
 
     init(_ sample: SpotSample) {
         self.sample = sample
-        let cards = SpotSize.all.filter(sample.frame.face.draws)
-        rows = [[SpotSize.small, .wide, .square], [.strip], [.large]].map { $0.filter(cards.contains) }.filter { !$0.isEmpty }
+        cards = SpotSize.all.filter(sample.frame.face.draws)
         hasSheet = !sample.frame.items.isEmpty || !SheetParts(output: sample.frame).parts.isEmpty
     }
 
@@ -17,6 +16,6 @@ public struct SampleForms: Identifiable, Equatable, Sendable {
     }
 
     public var isEmpty: Bool {
-        rows.isEmpty && !hasSheet
+        cards.isEmpty && !hasSheet
     }
 }
