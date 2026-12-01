@@ -145,7 +145,7 @@ struct SpotItemsView: View {
 
     private func rowLabel(_ item: SpotItem) -> some View {
         HStack(spacing: SpotTokens.wordsGap) {
-            RowIcon(item: item)
+            SpotItemPicture(item: item, size: SpotTokens.listIconSize)
                 .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
                 Text(item.title)
@@ -273,20 +273,6 @@ private struct ItemsFollow: ViewModifier {
         content.onChange(of: selection()) { _, index in
             guard items.indices.contains(index) else { return }
             withAnimation(motion) { proxy.scrollTo(items[index].run) }
-        }
-    }
-}
-
-private struct RowIcon: View {
-    let item: SpotItem
-
-    var body: some View {
-        if let look = item.cardLook {
-            SpotAttachmentCard(look: look, badge: item.badge.map(Subject.Kind.Badge.symbol), scale: SpotTokens.listCardScale)
-                .scaleEffect(SpotTokens.listCardScale)
-                .frame(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
-        } else {
-            SpotItemIcon(item: item, size: SpotTokens.listIconSize)
         }
     }
 }
