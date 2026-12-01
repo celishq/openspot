@@ -257,10 +257,20 @@
       "additionalProperties" : false,
       "properties" : {
         "default" : {
-          "type" : [
-            "string",
-            "number",
-            "boolean"
+          "anyOf" : [
+            {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            }
           ]
         },
         "description" : {
@@ -280,6 +290,9 @@
         },
         "type" : {
           "$ref" : "#/$defs/type"
+        },
+        "writes" : {
+          "type" : "boolean"
         }
       },
       "type" : "object"

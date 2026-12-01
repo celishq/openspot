@@ -81,6 +81,23 @@ Only your own spot gets the value. Any other spot, and any terminal, gets `â€¢â€
 | `options`     | The values a `choice` offers.                                                              |
 | `description` | What the setting is for.                                                                   |
 | `icon`        | The icon of its row.                                                                       |
+| `writes`      | On a `[file]` setting, `true` makes its folders the only ones your spot writes to.          |
+
+## Write only to the folders people choose
+
+A spot writes only to its data folder, unless `uses` names `files`, which lets it write anywhere. A spot that cleans or
+moves files needs less: the folders it works in. Name them in a `[file]` setting with `writes`:
+
+```toml
+[settings]
+folders = { type = "[file]", title = "Folders to clean", writes = true, default = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"] }
+```
+
+Your spot can then write to each folder of the list and to the Trash, and nowhere else outside its data folder. Its
+Settings show the folders, say that it writes only to them, and let people add a folder or remove one. Once people
+remove every folder, the list stays empty, and your spot writes to none. Your spot gets the folders on stdin as it gets
+any list, one `setting.folders=` line for each.
+
 
 ## Next
 

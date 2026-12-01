@@ -95,8 +95,9 @@ Each setting, input, output and value of an event takes one of these types.
 | `title`       | text     | The words of its row. The name, capitalised, by default. |
 | `description` | text     | What it's for.                                       |
 | `icon`        | text     | The icon of its row.                                 |
-| `default`     | its type | The value until people choose one.                   |
+| `default`     | its type | The value until people choose one. A list takes a list, such as `["~/a", "/b"]`; `~` is the home folder. |
 | `options`     | [text]   | The values of a `choice`.                            |
+| `writes`      | bool     | On a `[file]` setting, `true` lets your spot write only to its folders and the Trash; see [Write only to the folders people choose](../remember/settings.md#write-only-to-the-folders-people-choose). |
 
 A setting can't take a name that Openspot keeps for people: `icon`, `menubar`, `attachment`, `open`, `float`, `search`,
 `grid`, `enabled`, `global`, `tray`, any
