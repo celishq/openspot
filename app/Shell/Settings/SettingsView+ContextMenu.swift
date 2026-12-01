@@ -43,7 +43,7 @@ extension SettingsView {
     }
 
     private func menuPreview(_ order: ContextMenuOrder, among orders: [ContextMenuOrder]) -> some View {
-        let menu = ActionMenu(order: order)
+        let menu = ActionMenu.preview(of: order)
         let height = SpotTokens.menuHeight(rows: menu.fullLines)
         let frame = ActionMenuFrame(item: .zero, height: height, bounds: CGRect(x: 0, y: 0, width: SpotTokens.menuWidth, height: height))
         let line = order.sharedWith.map { "The same order as \($0.title) until you change it. " } ?? ""

@@ -134,7 +134,7 @@ final class ActionOrderTests: AttachmentCase {
         await open()
         let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
 
-        let menu = ActionMenu(order: order)
+        let menu = ActionMenu.preview(of: order)
 
         XCTAssertEqual(menu.shown.map(\.title), ["Cut", "Trim", "Play"])
         XCTAssertEqual(menu.shown.map(\.keyLabel), ["⏎", "", ""])
