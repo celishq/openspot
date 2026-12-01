@@ -71,9 +71,7 @@ extension SettingsView {
     }
 
     private func move(from: Int, to: Int, in order: ContextMenuOrder) {
-        var ids = order.actions.map(\.id)
-        guard ids.indices.contains(from), ids.indices.contains(to) else { return }
-        ids.insert(ids.remove(at: from), at: to)
+        guard let ids = order.moved(from: from, to: to) else { return }
         model.orderActions(ids, of: order.type)
     }
 }
