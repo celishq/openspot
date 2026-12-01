@@ -1,7 +1,7 @@
 # The .spot file
 
 A `.spot` is a spot that proves who made it and every version before, with no network. It is a folder, or the same
-folder zipped. `openspot spot verify` checks one:
+folder zipped with its files at the top. It holds one spot. `openspot spot verify` checks one:
 
 ```text
 openspot spot verify ~/Downloads/Cups.spot

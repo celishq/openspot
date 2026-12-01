@@ -70,29 +70,21 @@ public struct SpotPackage: Equatable, Sendable {
             }
         }
         let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
-        if tops.contains(Manifest.fileName) || tops.contains(SpotProof.folder) {
-            let root = "\(Self.name(of: tops, file: url)).\(Self.fileExtension)"
-            let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
-            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
-            for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
-            try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
-            try self.init(paths: [root], in: place)
-            proof = try Self.proof(in: place.appendingPathComponent(root))
-            blobs = Self.blobs(in: place.appendingPathComponent(root))
-            return
-        }
-        let folders = tops.filter { !$0.hasPrefix(".") }.sorted()
-        guard !folders.isEmpty, folders.allSatisfy({ ($0 as NSString).pathExtension.lowercased() == Self.fileExtension }) else { throw SpotError.fault("This file holds no spot.") }
-        try self.init(paths: folders, in: place)
+        let files = tops.filter { !$0.hasPrefix(".") && Self.type(of: place.appendingPathComponent($0)) != .typeDirectory }
+        guard !files.isEmpty else { throw SpotError.fault("This file holds no spot.") }
+        let root = "\(Self.name(of: files, file: url)).\(Self.fileExtension)"
+        let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
+        for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
+        try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
+        try self.init(paths: [root], in: place)
     }
 
     public init(sharing spot: Spot, from scan: ScanResult) throws {
         guard spot.host == nil, !spot.isBuiltIn else { throw SpotError.fault("\(spot.name) comes with Openspot, so it cannot be shared.") }
+        guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
         var total = 0
-        var files: [File] = []
-        for root in Self.roots(of: spot, in: scan) {
-            files += try Self.files(at: root.url, path: root.path, total: &total, limit: Self.shareLimit, shares: true)
-        }
+        let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit, shares: true)
         let sources = files.filter { $0.path.hasSuffix(".\(SwiftProgram.sourceExtension)") }
         try self.init(files: files.filter { file in
             if SwiftProgram.isProgram(URL(fileURLWithPath: file.path)) { return false }
@@ -189,10 +181,7 @@ public struct SpotPackage: Equatable, Sendable {
         defer { try? FileManager.default.removeItem(at: place) }
         try add(to: place)
         try? FileManager.default.removeItem(at: file)
-        guard roots.count == 1, let root = roots.first, proof != nil else {
-            _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", place.path, file.path])
-            return
-        }
+        guard roots.count == 1, let root = roots.first else { throw SpotError.fault("A .spot file holds one spot.") }
         let spot = place.appendingPathComponent(root, isDirectory: true)
         _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", spot.path, file.path])
     }
@@ -201,7 +190,7 @@ public struct SpotPackage: Equatable, Sendable {
         let others: Set<String> = ["spot", "readme", "sample"]
         let data: Set<String> = ["md", "toml", "frame", "json", "txt", "png", "jpg", "jpeg", "gif", "svg", "mp4", "mov"]
         let stems = Set(tops.filter { !$0.hasPrefix(".") }.map { $0 as NSString }
-            .filter { $0.pathExtension != "" && !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
+            .filter { !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
             .map { $0.deletingPathExtension })
         return stems.count == 1 ? stems.first ?? "" : file.deletingPathExtension().lastPathComponent.lowercased()
     }
@@ -326,19 +315,11 @@ public struct SpotPackage: Equatable, Sendable {
         .fault("This spot is over the \(limit / 1_000_000) MB limit.")
     }
 
-    private static func roots(of spot: Spot, in scan: ScanResult) -> [(path: String, url: URL)] {
-        var roots: [(path: String, url: URL)] = []
-        var waiting = [spot.id]
-        while !waiting.isEmpty {
-            let id = waiting.removeFirst()
-            guard let file = scan.files.first(where: { $0.spots.contains { $0.id == id } }),
-                  let first = file.spots.first, first.host == nil, !first.isBuiltIn
-            else { continue }
-            let folder = first.url.deletingLastPathComponent()
-            guard !roots.contains(where: { $0.url == folder }) else { continue }
-            roots.append((folder.lastPathComponent, folder))
-        }
-        return roots
+    private static func folder(of spot: Spot, in scan: ScanResult) -> URL? {
+        guard let file = scan.files.first(where: { $0.spots.contains { $0.id == spot.id } }),
+              let first = file.spots.first, first.host == nil, !first.isBuiltIn
+        else { return nil }
+        return first.url.deletingLastPathComponent()
     }
 
     static let testsFolder = "tests"

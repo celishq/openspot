@@ -162,14 +162,31 @@ final class SpotPackageTests: XCTestCase {
         }
     }
 
-    func testAZipWithNoSpotFolderHoldsNoSpot() async throws {
+    func testAZipHoldsOneSpotWithItsFilesAtTheTop() async throws {
         let loose = target.appendingPathComponent("loose")
         try script("weather.sh", in: loose)
         let zip = target.appendingPathComponent("Loose.spot")
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", loose.path, zip.path])
 
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+    }
+
+    func testAZipOfSpotFoldersHoldsNoSpot() async throws {
+        let nested = target.appendingPathComponent("nested")
+        try script("weather.spot/weather.sh", in: nested)
+        let zip = target.appendingPathComponent("Nested.spot")
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", nested.path, zip.path])
+
         XCTAssertThrowsError(try SpotPackage(contentsOf: zip)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "This file holds no spot.")
+        }
+    }
+
+    func testOnlyOneSpotGoesIntoAFile() throws {
+        let two = try SpotPackage(files: [file("weather.spot/weather.sh"), file("clock.spot/clock.sh")])
+
+        XCTAssertThrowsError(try two.zip(to: target.appendingPathComponent("Two.spot"))) { error in
+            XCTAssertEqual((error as? SpotError)?.reason, "A .spot file holds one spot.")
         }
     }
 
