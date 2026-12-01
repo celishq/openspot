@@ -22,6 +22,7 @@ struct SpotEditHeader: View {
                 SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endEditing() }
             } else {
                 SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.beginEditing() }
+                    .help("Arrange")
             }
         }
         .padding(.leading, SpotTokens.padding + SpotTokens.glyphInset)
