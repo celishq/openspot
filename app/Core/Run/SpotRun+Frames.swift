@@ -28,7 +28,7 @@ extension SpotRun {
     }
 
     func says(_ call: ScriptCall) -> Bool {
-        script.keepsState && (call.title != nil || call.detail != nil)
+        script.keepsState && (call.status?.title != nil || call.status?.detail != nil)
     }
 
     func callEnded(_ call: ScriptCall) {
@@ -113,7 +113,7 @@ extension SpotRun {
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.now() }
-            if route != nil, let form = ItemForm(output: lines) { return onReport(.form(form)) }
+            if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting

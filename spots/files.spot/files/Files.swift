@@ -51,14 +51,19 @@ struct Files {
         return folder
     }
 
-    /// Puts each file that came into a watched folder within the setting `within` in the panel's field, as one chip.
+    /// Puts each file that came into a watched folder within the setting `within` in the panel's field, each as a chip of its own for the time it has left, or past 6 all as one chip for the time the newest has left.
     private func offer(_ call: Call) {
         let within = call.value("setting.within").flatMap(Double.init) ?? 120
         let new = watched(call.values("setting.folders"))
             .filter { $0.stamp.added >= now.addingTimeInterval(-within) }
             .sorted { $0.stamp.added > $1.stamp.added }
         guard !new.isEmpty else { return }
-        programs.run("openspot", ["attachment", "add"] + new.map { "file=\($0.path)" }, input: nil)
+        let left = { (file: (path: String, stamp: Stamp)) in "\(max(1, Int((within - now.timeIntervalSince(file.stamp.added)).rounded(.up))))" }
+        guard new.count <= 6 else {
+            programs.run("openspot", ["attachment", "add", "--for", left(new[0])] + new.map { "file=\($0.path)" }, input: nil)
+            return
+        }
+        for file in new { programs.run("openspot", ["attachment", "add", "--for", left(file), "file=\(file.path)"], input: nil) }
     }
 
     /// A notice when a search can't use Spotlight, and the 50 best files: the best fit of the search

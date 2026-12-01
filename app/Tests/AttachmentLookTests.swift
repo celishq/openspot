@@ -9,7 +9,7 @@ final class AttachmentLookTests: AttachmentCase {
 
     private func look(over front: FrontApp?, own: AttachmentChip.Look?, value: Thing? = nil) -> AttachmentChip.Look? {
         var stack = AttachmentStack(fit: 3)
-        stack.open(over: front, sources: [("tab", own, true)])
+        stack.open(over: front, sources: [("tab", own, true)], at: Date(timeIntervalSince1970: 0))
         if let value { stack.fill("tab", with: value, look: own) }
         return stack.chips.first?.look
     }
@@ -50,8 +50,8 @@ final class AttachmentLookTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
         try await wait("both values") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.value?.icon, .symbol("star"))
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.look, .symbol("star"))
-        XCTAssertEqual(chips.first { $0.source == "selection" }?.look, .glyph("★"))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.value?.icon, .symbol("star"))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.look, .symbol("star"))
+        XCTAssertEqual(chips.first { $0.spot == "selection" }?.look, .glyph("★"))
     }
 }

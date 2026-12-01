@@ -214,7 +214,7 @@ public struct BlockKind: Sendable, Equatable {
         }
     )
 
-    public static let button = BlockKind(name: "button", keys: [PeekAct.key], presses: true)
+    public static let button = BlockKind(name: "button", keys: [PeekAct.key, "wait"], presses: true)
 
     static let hotkeysKey = "hotkeys"
 

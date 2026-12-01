@@ -175,6 +175,7 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
+    public let waitLine: WaitLine
     @ObservationIgnored public var dragWatch: Task<Void, Never>?
     public var dragPaths: [String] = []
     @ObservationIgnored var dragRead: Task<Void, Never>?
@@ -195,7 +196,8 @@ public final class SpotsModel {
     }
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Thing, id: String)] = []
+    @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
+    @ObservationIgnored var attachmentEnd: Task<Void, Never>?
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false
@@ -282,10 +284,12 @@ public final class SpotsModel {
     @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
-            let rect = form.map { SpotTokens.formRect($0.draft.form) }
+            let rect = form.map { $0.draft.pickedField.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect($0.draft.form) }
             if rect != formRect { formRect = rect }
             let hasChoices = form?.draft.choices != nil
             if hasChoices != formHasChoices { formHasChoices = hasChoices }
+            let pickWord = form?.draft.isWhole == true ? nil : form?.draft.pickedField?.label
+            if pickWord != formPickWord { formPickWord = pickWord }
             let isMultiple = form?.draft.isMultiple == true
             if isMultiple != formIsMultiple { formIsMultiple = isMultiple }
             let hint = HintWords(KeyRow.hint(of: formRows))
@@ -296,6 +300,8 @@ public final class SpotsModel {
     public private(set) var formRect: CGRect?
     public private(set) var formHasChoices = false
     public private(set) var formIsMultiple = false
+    public private(set) var formPickWord: String?
+    public internal(set) var formSaving: String?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     @ObservationIgnored var askedWindows: Set<String> = []
@@ -387,6 +393,7 @@ public final class SpotsModel {
         )
         self.runs = runs
         toasts = Toasts(clock: runs.clock)
+        waitLine = WaitLine(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
@@ -648,11 +655,15 @@ public final class SpotsModel {
     }
 
     public func allows(_ reason: String) async -> Bool {
+        await holdingFocus { await self.host.allows(reason) }
+    }
+
+    public func holdingFocus<Value>(_ work: () async -> Value) async -> Value {
         isAsking = true
-        let allowed = await host.allows(reason)
+        let value = await work()
         isAsking = false
         if isShown { host.takeFocus() }
-        return allowed
+        return value
     }
 
     public func quit() {
@@ -696,8 +707,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .attachment(let value, let key):
-            takeAttachment(value, of: AttachmentChip.id(of: id, key: key))
+        case .attachment(let value, let key, let lasts):
+            takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):
             failAttachment(failure, of: id)
         }

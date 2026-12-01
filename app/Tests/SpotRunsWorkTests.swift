@@ -47,6 +47,18 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(runs.actSpot, "script")
     }
 
+    func testTheIconOfShownWorkIsTheGlyphOfItsSpot() async throws {
+        try script(body: "printf 'frame=\\ntitle=Building\\nicon=sparkles\\n---\\n'\nsleep 30")
+        let sheet = try sheet()
+        XCTAssertEqual(SpotsModel.Entry(spot: sheet.spot, run: sheet).glyph, .symbol(sheet.spot.symbol))
+
+        sheet.pressCard()
+        try await wait("the frame") { sheet.calls.first?.status != nil }
+        time += 1
+
+        try await wait("the working glyph") { SpotsModel.Entry(spot: sheet.spot, run: sheet).glyph == .working(.symbol("sparkles")) }
+    }
+
     func testKeyPressesRunInOrderAndNeverStopACall() async throws {
         try script(toml: "[actions.a]\ntitle = 'A'\n[actions.b]\ntitle = 'B'", "[ \"$1\" = a ] && while [ ! -e '\(path("go"))' ]; do sleep 0.02; done")
         let sheet = try sheet()
@@ -151,17 +163,17 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
         try await wait("the shown work") { !sheet.acts.isEmpty }
         let call = try XCTUnwrap(sheet.acts.first)
-        XCTAssertNil(call.fill)
+        XCTAssertNil(call.status?.fill)
 
         touch("half")
-        try await wait("the value") { call.fill == 0.42 }
+        try await wait("the value") { call.status?.fill == 0.42 }
         touch("over")
-        try await wait("the top") { call.fill == 1 }
+        try await wait("the top") { call.status?.fill == 1 }
         touch("under")
-        try await wait("the bottom") { call.fill == 0 }
+        try await wait("the bottom") { call.status?.fill == 0 }
         touch("none")
-        try await wait("no value") { call.title == "Almost" }
-        XCTAssertNil(call.fill)
+        try await wait("no value") { call.status?.title == "Almost" }
+        XCTAssertNil(call.status?.fill)
     }
 
     func testAFramesWordsShowOnTheSpotOnlyWhileItsCallRuns() async throws {

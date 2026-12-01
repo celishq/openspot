@@ -3,10 +3,15 @@ import SwiftUI
 
 struct SpotFormView: View {
     @Environment(\.spotSurfaceEdge) private var surface
+    @Environment(\.spotIsShown) private var isShown
     let draft: FormDraft
     let onValue: (String, String) -> Void
     var onChoose: (SpotItem) -> Void = { _ in }
     var selection: (() -> Int)?
+    var focused: FormStop?
+    var onFocus: (String?) -> Void = { _ in }
+    var onSave: () -> Void = {}
+    var saving: String?
     @FocusState private var focus: String?
 
     private var shape: SpotRoundShape {
@@ -23,19 +28,74 @@ struct SpotFormView: View {
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: SpotTokens.formFieldGap) {
-            ForEach(draft.form.fields, id: \.name) { field in
-                VStack(alignment: .leading, spacing: SpotTokens.formLabelGap) {
-                    Text(field.label)
-                        .font(SpotType.detail)
-                        .modifier(SpotSecondaryText())
-                        .frame(height: SpotTokens.formLabelHeight)
-                    control(for: field)
+            ScrollViewReader { scroll in
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: SpotTokens.formFieldGap) {
+                        ForEach(draft.form.fields, id: \.name) { field in
+                            VStack(alignment: .leading, spacing: SpotTokens.formLabelGap) {
+                                Text(field.label)
+                                    .font(SpotType.detail)
+                                    .modifier(SpotSecondaryText())
+                                    .frame(height: SpotTokens.formLabelHeight)
+                                control(for: field)
+                                    .modifier(StopRing(isFocused: focused == .field(field.name) && field.type != .switch, hasBox: true))
+                            }
+                            .padding(.vertical, ringRoom)
+                            .id(field.name)
+                            .padding(.vertical, -ringRoom)
+                        }
+                    }
+                    .padding(ringRoom)
+                }
+                .scrollIndicators(.never)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: SpotTokens.formFieldsHeight(draft.form) + 2 * ringRoom)
+                .padding(-ringRoom)
+                .onChange(of: focused) { _, stop in
+                    guard let name = stop?.field else { return }
+                    scroll.scrollTo(name)
                 }
             }
+            Button(action: onSave) {
+                HStack(spacing: SpotTokens.hintGroupGap) {
+                    if saving != nil {
+                        Image(systemName: "progress.indicator")
+                            .symbolEffect(.variableColor.iterative, isActive: isShown)
+                    }
+                    Text(saving ?? "Save")
+                }
+                .font(SpotType.body.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .frame(height: SpotTokens.listRow)
+                .spotFill(isActive: true, in: shape)
+                .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .modifier(StopRing(isFocused: focused == .save, hasBox: true))
         }
         .onAppear {
-            DispatchQueue.main.async { focus = draft.form.fields.first?.name }
+            DispatchQueue.main.async {
+                FieldCaret.shared.arm()
+                focus = typed(focused?.field ?? draft.form.fields.first?.name)
+            }
         }
+        .onChange(of: focused) { _, stop in
+            let next = typed(stop?.field)
+            guard focus != next else { return }
+            if next != nil { FieldCaret.shared.arm() }
+            focus = next
+        }
+        .onChange(of: focus) { _, name in
+            if name.map(FormStop.field) != focused, name != nil || typed(focused?.field) != nil { onFocus(name) }
+        }
+    }
+
+    private var ringRoom: CGFloat {
+        SpotTokens.focusGap + SpotTokens.ring
+    }
+
+    private func typed(_ name: String?) -> String? {
+        draft.form.fields.first { $0.name == name && $0.takesFocus }?.name
     }
 
     private func value(of field: ItemForm.Field) -> Binding<String> {
@@ -46,15 +106,20 @@ struct SpotFormView: View {
     private func control(for field: ItemForm.Field) -> some View {
         switch field.type {
         case .text, .secret:
-            HStack(spacing: 0) {
-                let prompt = Text(field.placeholder ?? field.label).foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
+            ZStack(alignment: .leading) {
+                if (draft.values[field.name] ?? "").isEmpty {
+                    Text(field.placeholder ?? field.label)
+                        .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
+                        .allowsHitTesting(false)
+                }
                 Group {
                     if field.type == .secret {
-                        SecureField(field.label, text: value(of: field), prompt: prompt)
+                        SecureField("", text: value(of: field))
                     } else {
-                        TextField(field.label, text: value(of: field), prompt: prompt)
+                        TextField("", text: value(of: field))
                     }
                 }
+                .accessibilityLabel(field.label)
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .focused($focus, equals: field.name)
@@ -78,19 +143,43 @@ struct SpotFormView: View {
                 .frame(height: SpotTokens.formTextHeight)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
         case .choice:
-            Picker(field.label, selection: value(of: field)) {
-                ForEach(field.options, id: \.id) { Text($0.title).tag($0.id) }
+            Menu {
+                ForEach(field.options, id: \.id) { option in
+                    if field.picks != nil {
+                        Toggle(option.title, isOn: Binding(
+                            get: { draft.picked[field.name]?.contains(option.id) == true },
+                            set: { onValue(draft.picking(option.id, $0, in: field), field.name) }
+                        ))
+                    } else {
+                        Button(option.title) { onValue(option.id, field.name) }
+                    }
+                }
+            } label: {
+                HStack(spacing: 0) {
+                    Text(draft.menuTitles[field.name] ?? field.label)
+                        .lineLimit(1)
+                        .font(SpotType.body)
+                        .foregroundStyle(SpotTheme.ink)
+                    Spacer(minLength: SpotTokens.padding)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(SpotType.detail)
+                        .modifier(SpotSecondaryText())
+                }
+                .padding(.horizontal, SpotTokens.padding)
+                .frame(height: SpotTokens.listRow)
+                .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
+                .contentShape(shape)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .frame(height: SpotTokens.listRow)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
         case .switch:
             Toggle(field.label, isOn: Binding(get: { draft.values[field.name] == "true" }, set: { onValue($0 ? "true" : "false", field.name) }))
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
                 .tint(SpotTheme.accent)
+                .modifier(StopRing(isFocused: focused == .field(field.name), hasBox: false))
                 .frame(height: SpotTokens.listRow)
         case .slider:
             let range = field.range ?? 0...100
@@ -98,6 +187,22 @@ struct SpotFormView: View {
                 onValue(String(Int($0.rounded())), field.name)
             }
             .frame(height: SpotTokens.listRow)
+        }
+    }
+
+    private struct StopRing: ViewModifier {
+        @Environment(\.spotSurfaceEdge) private var surface
+    @Environment(\.spotIsShown) private var isShown
+        let isFocused: Bool
+        let hasBox: Bool
+
+        func body(content: Content) -> some View {
+            let gap = SpotTokens.focusGap
+            if hasBox {
+                content.overlay(Color.clear.modifier(SpotSelectionRing(isSelected: isFocused, shape: SpotRoundShape(surface.inner(by: SpotTokens.padding - gap)))).padding(-gap))
+            } else {
+                content.overlay(Color.clear.modifier(SpotSelectionRing(isSelected: isFocused, shape: Capsule())).padding(-gap))
+            }
         }
     }
 

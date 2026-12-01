@@ -17,7 +17,7 @@ public final class SpotRun {
         case refused(String?)
         case done
         case form(ItemForm)
-        case attachment(Thing, key: String?)
+        case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
     }
 
@@ -241,7 +241,7 @@ public final class SpotRun {
     @ObservationIgnored var subject: Thing?
     var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
-        didSet { if acts.first?.detail != oldValue.first?.detail { settle() } }
+        didSet { if acts.first?.status?.detail != oldValue.first?.status?.detail { settle() } }
     }
     @ObservationIgnored public var onReport: (Report) -> Void = { _ in }
     @ObservationIgnored public var partsArrival: (_ movesLayout: Bool, _ bring: () -> Void) -> Void = { $1() }

@@ -170,4 +170,8 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
+    func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value {
+        await model.holdingFocus { await work() }
+    }
+
 }

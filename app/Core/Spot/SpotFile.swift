@@ -34,6 +34,11 @@ public struct SpotFile: Equatable, Sendable {
         if let action = manifest.actions.first(where: { !isApp && $0.appKey != nil }) {
             throw SpotError.fault("\(name) has an unknown key in \(action.section): \(action.appKey ?? "")")
         }
+        for action in manifest.actions {
+            if let key = action.shortcut.flatMap(ActionKey.init(text:)), let act = KeyMeaning.act(keeping: key, from: action.title) {
+                throw SpotError.fault("\(name) gives \(key.label) to \(action.section), and Openspot keeps \(key.label) for \(act). Pick another key.")
+            }
+        }
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let uses = try SpotUse.set(manifest.uses, of: name)
@@ -113,6 +118,7 @@ public struct SpotFile: Equatable, Sendable {
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.query = manifest.query
+        command.fetchLimit = try Self.fetchLimit(of: manifest, name: name)
         command.isDraft = isDraft
         command.places = places
         if places.contains(.window), !command.hasSheet {
@@ -120,6 +126,14 @@ public struct SpotFile: Equatable, Sendable {
         }
         command.manifestNotes = Self.manifestNotes(of: manifest)
         self.init(id: id, spots: [command])
+    }
+
+    private static func fetchLimit(of manifest: Manifest, name: String) throws -> Int {
+        guard let text = manifest.fetchLimit else { return Fetch.byteLimit }
+        guard let megabytes = text.wholeMatch(of: /([0-9]+)MB/).flatMap({ Int($0.1) }), (1...Fetch.mostLimit >> 20).contains(megabytes) else {
+            throw SpotError.fault("\(name) has fetch-limit = \"\(text)\". Name up to \(Fetch.mostLimit >> 20)MB, such as fetch-limit = \"16MB\".")
+        }
+        return megabytes << 20
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {
