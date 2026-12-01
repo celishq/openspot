@@ -97,7 +97,7 @@ extension StoreView {
             button(page)
         }
         Section {} header: {
-            StoreShots(model: model, page: page, shot: $shot)
+            StoreSampleRow(model: model, page: page)
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
                 .textCase(nil)

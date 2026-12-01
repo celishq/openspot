@@ -416,26 +416,23 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        XCTAssertEqual(sampled.samples.all.map(\.title), ["Evening", "Late"])
-        XCTAssertEqual(sampled.samples.face, sampled.samples.all.first?.frame.face)
-        XCTAssertEqual(plain.samples.all, [])
+        XCTAssertEqual(sampled.samples.forms.map(\.sample.title), ["Evening", "Late"])
+        XCTAssertEqual(sampled.samples.face, sampled.samples.forms.first?.sample.frame.face)
+        XCTAssertEqual(plain.samples.forms, [])
     }
 
-    func testThePageOffersEachCardSizeThatASampleDrawsAndThenTheSheet() async throws {
+    func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
         try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
         await store.open("clock")
-        let page = try XCTUnwrap(store.page)
-        await store.open("paste")
-        let plain = try XCTUnwrap(store.page)
+        let forms = try XCTUnwrap(store.page?.samples.forms)
 
-        let drawn = SpotSize.all.filter { size in page.samples.all.contains { $0.frame.face.draws(on: size) } }
-        XCTAssertEqual(page.samples.shots, drawn.map(StoreShot.card) + [.sheet])
-        XCTAssertEqual(page.samples.mainShot, .card(page.samples.size))
-        XCTAssertEqual(plain.samples.shots, [])
+        XCTAssertEqual(forms.map { $0.rows.flatMap { $0 } }, [[.small, .wide, .square, .strip, .large], []])
+        XCTAssertEqual(forms.last?.hasSheet, true)
+        XCTAssertFalse(forms.contains(where: \.isEmpty))
     }
 
     private func sample(_ text: String, to path: String) throws {

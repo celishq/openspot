@@ -6,7 +6,6 @@ struct StoreView: PageView {
     let model: SpotsModel?
     @State var areFilesFolded = true
     @State var allSigners: String?
-    @State var shot: StoreShot?
     @State private var shownAsk: StoreAsk?
     @State var drag = StoreDrag()
 
@@ -34,7 +33,6 @@ struct StoreView: PageView {
         }
         .onChange(of: store.ask) { _, ask in if let ask { shownAsk = ask } }
         .onChange(of: store.page?.id) {
-            shot = nil
             areFilesFolded = true
         }
     }

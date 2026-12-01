@@ -106,14 +106,6 @@ final class CommandLineCallTests: XCTestCase {
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--add", "relay", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
-            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "wide", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, shot: .card(.wide))
-        )
-        XCTAssertEqual(
-            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "sheet", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, shot: .sheet)
-        )
-        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--shot", "wide", "a.png"])?.value as? RenderCall)
-        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "huge", "a.png"])?.value as? RenderCall)
-        XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--light", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isLight: true)
         )
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "a.png"])?.value as? RenderCall, .settings(at: nil, path: "a.png", isLight: false))
