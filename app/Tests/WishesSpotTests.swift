@@ -1,0 +1,219 @@
+import JavaScriptCore
+import XCTest
+@testable import OpenspotCore
+
+final class WishesSpotTests: XCTestCase {
+    private let book = """
+    # Wishes
+
+    ## Books
+
+    - [The Design of Everyday Things](https://shop.example/b) — 18 USD
+      ![](https://shop.example/b.jpg)
+
+    ## Plants
+
+    - [Fern](https://plants.example/fern) — 12 EUR — in a pot
+
+    ## Other
+
+    - Red scarf
+
+    """
+
+    private func context(files: [String: String] = [:], settings: String = "{}", pages: [String: String] = [:], picked: String = "") throws -> JSContext {
+        let file = Repo.root.appendingPathComponent("store/wishes.spot/wishes.js")
+        let context = try XCTUnwrap(JSContext())
+        context.setObject(try String(data: JSONSerialization.data(withJSONObject: files), encoding: .utf8), forKeyedSubscript: "filesJSON" as NSString)
+        context.setObject(try String(data: JSONSerialization.data(withJSONObject: pages), encoding: .utf8), forKeyedSubscript: "pagesJSON" as NSString)
+        context.evaluateScript("""
+        var files = JSON.parse(filesJSON)
+        var pages = JSON.parse(pagesJSON)
+        var calls = []
+        var clipboard = ""
+        var store = {}
+        var openspot = {
+          call: (words, stdin) => {
+            calls.push(words.join(" "))
+            if (words[0] === "file" && words[1] === "read") return words[2] in files ? { stdout: files[words[2]], stderr: "", code: 0 } : { stdout: "", stderr: "missing", code: 1 }
+            if (words[0] === "file" && words[1] === "write") {
+              if (words[2].startsWith("/gone/")) return { stdout: "", stderr: "missing", code: 1 }
+              files[words[2]] = stdin
+              return { stdout: "", stderr: "", code: 0 }
+            }
+            if (words[0] === "clipboard") clipboard = stdin
+            return { stdout: "", stderr: "", code: 0 }
+          },
+          blocks: (text) => text.split("\\n\\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
+        }
+        var env = {
+          settings: \(settings),
+          currency: "USD",
+          cache: { get: (name) => store[name] ?? null, set: (name, value) => { store[name] = value } },
+          toast: async (words) => { calls.push("toast " + words) },
+          select: async (id) => { calls.push("select " + id) },
+          page: { read: async (link, options) => { calls.push("page read " + link + (options && options.tab ? " --tab" : "")); return pages[link + (options && options.tab ? " tab" : "")] ?? "" } },
+          folder: { pick: async () => \(String(reflecting: picked)) },
+          setting: { set: async (key, value) => { calls.push("setting set " + key + " " + value) } },
+          browser: { open: async (link) => { calls.push("browser open " + link) } },
+        }
+        var written = (blocks) => (blocks || []).map((b) => Object.entries(b).flatMap(([k, v]) => v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map((one) => `${k}=${one}`)).join("\\n")).join("\\n\\n") + "\\n"
+        var result
+        """)
+        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
+        XCTAssertNil(context.exception)
+        return context
+    }
+
+    private func call(_ context: JSContext, _ handler: String, _ input: [String: String] = [:]) throws -> [TextBlock] {
+        let json = try XCTUnwrap(String(data: JSONSerialization.data(withJSONObject: input), encoding: .utf8))
+        context.evaluateScript("result = undefined; Promise.resolve(handlers['\(handler)'](\(json), env)).then((v) => { result = written(v) }, (e) => { result = 'error=' + e })")
+        XCTAssertNil(context.exception)
+        let text = try XCTUnwrap(context.evaluateScript("result")?.toString())
+        XCTAssertFalse(text.hasPrefix("error="), text)
+        return TextBlock.blocks(in: text)
+    }
+
+    private func value(_ context: JSContext, _ script: String) -> String {
+        context.evaluateScript(script)?.toString() ?? ""
+    }
+
+    private func hex(_ text: String) -> String {
+        "t" + Data(text.utf8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func testTheListGroupsWishesByTypeWithAPeekOfEachPictureAndYourTypesAtTheEnd() throws {
+        let context = try context(files: ["Wishes.md": book])
+
+        let blocks = try call(context, "show")
+
+        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Books", "Plants", "Other"])
+        XCTAssertEqual(blocks.compactMap { $0.value("item") == nil ? nil : $0.value("title") }, ["Add wish", "The Design of Everyday Things", "Fern", "Red scarf", "Your types", "Share list"])
+        let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" })
+        XCTAssertEqual(fern.value("detail"), "€12 · plants.example · in a pot")
+        XCTAssertEqual(fern.value("url"), "https://plants.example/fern")
+        let peek = try XCTUnwrap(blocks.first { $0.value("picture") != nil })
+        XCTAssertEqual(peek.value("icon"), "https://shop.example/b.jpg")
+        XCTAssertEqual(peek.value("class"), "size-32 rounded-inner")
+        XCTAssertEqual(blocks.first { $0.value("item") == "add" }?.value("wait"), "Reading the page")
+    }
+
+    func testTheListByPriceRangesTheWishesAndPutsTheOnesWithNoPriceLast() throws {
+        let context = try context(files: ["Wishes.md": book], settings: "{ group: 'Price' }")
+
+        let blocks = try call(context, "show")
+
+        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Under €25", "Under $25", "No price"])
+    }
+
+    func testALinkOpensAFormFilledFromThePageAndSaveKeepsItWithNoTrackingWords() throws {
+        let link = "https://shop.example/p/1"
+        let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": "title=Wool sweater\nprice=89\ncurrency=EUR\npicture=https://shop.example/a.jpg\ntype=Clothes\nread=true\n"])
+
+        let form = try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m"])
+        try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m", "name": "Wool sweater", "price": "89 EUR", "type": hex("Clothes"), "picture": "https://shop.example/a.jpg"])
+
+        XCTAssertEqual(form.first?.value("title"), "New wish")
+        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Wool sweater")
+        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "89 EUR")
+        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Clothes"))
+        XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Clothes\n\n- [Wool sweater](https://shop.example/p/1?size=m) — 89 EUR\n  ![](https://shop.example/a.jpg)\n"), value(context, "files['Wishes.md']"))
+        XCTAssertTrue(value(context, "calls.join('|')").contains("select w"))
+    }
+
+    func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
+        let link = "https://shop.example/p/2"
+        let context = try context(pages: [link: "title=Seneka\ntype=Other\nread=false\n", link + " tab": "title=Seneka moralni lysty\nprice=320\ncurrency=UAH\ntype=Books\nread=true\napp=com.apple.Safari\n"])
+
+        let form = try call(context, "wish", ["url": link])
+
+        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
+        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
+        XCTAssertTrue(value(context, "calls.join('|')").contains("page read \(link) --tab"))
+    }
+
+    func testATextThatIsNoLinkOpensTheFormWithItAsTheNameAndSaveKeepsItWithNoLink() throws {
+        let context = try context(files: ["Wishes.md": "# Wishes\n"])
+
+        let form = try call(context, "wish", ["text": "Red boots"])
+        try call(context, "press", ["item": "add", "link": "", "name": "Red boots", "type": hex("Other")])
+
+        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Red boots")
+        XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Other\n\n- Red boots\n"), value(context, "files['Wishes.md']"))
+    }
+
+    func testALinkInThePanelsSearchOffersAddToWishes() throws {
+        let rows = try call(try context(), "search", ["text": "https://shop.example/x"])
+
+        XCTAssertEqual(rows.first?.value("title"), "Add to Wishes")
+        XCTAssertEqual(rows.first?.value("url"), "https://shop.example/x")
+    }
+
+    func testAddTypeAsksForTheNameAndBringsTheWishBackWithItChosen() throws {
+        let context = try context(files: ["Wishes.md": book])
+        let id = try XCTUnwrap(try call(context, "show").first { $0.value("title") == "The Design of Everyday Things" }?.value("item"))
+
+        let asked = try call(context, "edit", ["item": id, "type": "new", "link": "https://shop.example/b", "name": "Design"])
+        let back = try call(context, "edit", ["item": id, "newtype": "Garden"])
+
+        XCTAssertEqual(asked.first?.value("title"), "New type")
+        XCTAssertEqual(back.first { $0.value("field") == "name" }?.value("value"), "Design")
+        XCTAssertEqual(back.first { $0.value("choice") == "type" }?.value("value"), hex("Garden"))
+        XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Garden\n"))
+    }
+
+    func testYourTypesListsYourOwnAndDeletingOneMovesItsWishesToOther() throws {
+        let context = try context(files: ["Wishes.md": book])
+
+        let page = try call(context, "show", ["route": "types"])
+        try call(context, "remove", ["item": hex("Plants")])
+        let after = value(context, "files['Wishes.md']")
+
+        XCTAssertEqual(page.compactMap { $0.value("item") }, [hex("Plants")])
+        XCTAssertFalse(after.contains("## Plants"))
+        XCTAssertTrue(after.contains("## Other\n\n- [Fern](https://plants.example/fern) — 12 EUR — in a pot\n- Red scarf\n"), after)
+    }
+
+    func testRemoveTakesAWishOutAndTheEditFormHoldsItsValues() throws {
+        let context = try context(files: ["Wishes.md": book])
+        let blocks = try call(context, "show")
+        let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" }?.value("item"))
+
+        let form = try call(context, "edit", ["item": fern])
+        try call(context, "remove", ["item": fern])
+
+        XCTAssertEqual(form.first { $0.value("field") == "notes" }?.value("value"), "in a pot")
+        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "12 EUR")
+        XCTAssertFalse(value(context, "files['Wishes.md']").contains("Fern"))
+        XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Plants\n"))
+    }
+
+    func testShareCopiesTheListAsText() throws {
+        let context = try context(files: ["Wishes.md": book])
+
+        try call(context, "press", ["item": "share"])
+
+        XCTAssertEqual(value(context, "clipboard"), "My wishlist\n\nBooks\n• The Design of Everyday Things — $18\n  https://shop.example/b\n\nPlants\n• Fern — €12\n  Note: in a pot\n  https://plants.example/fern\n\nOther\n• Red scarf\n")
+    }
+
+    func testKeepInCopiesTheListIntoThePickedFolderAndAFolderThatIsGoneIsNotWritten() throws {
+        let moved = try context(files: ["Wishes.md": book], picked: "/Vault")
+        try call(moved, "folder")
+        let gone = try context(files: ["Wishes.md": book], settings: "{ folder: '/gone' }")
+        try call(gone, "remove", ["item": "x"])
+
+        XCTAssertEqual(value(moved, "files['/Vault/Wishes.md']"), book)
+        XCTAssertTrue(value(moved, "calls.join('|')").contains("setting set folder /Vault"))
+        XCTAssertTrue(value(gone, "calls.join('|')").contains("toast Wishes can't write Wishes.md in /gone."))
+    }
+
+    func testATitleWithBracketsComesBackFromWishesMdAsItWasSaved() throws {
+        let context = try context(files: ["Wishes.md": "# Wishes\n"])
+
+        try call(context, "press", ["item": "add", "link": "", "name": "Design [2nd] book", "type": hex("Books")])
+        try call(context, "press", ["item": "add", "link": "", "name": "Lamp", "type": hex("Home")])
+        let titles = try call(context, "show").compactMap { $0.value("item") == nil ? nil : $0.value("title") }
+
+        XCTAssertTrue(titles.contains("Design [2nd] book"), "\(titles)")
+    }
+}
