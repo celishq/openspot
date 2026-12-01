@@ -178,6 +178,19 @@ final class PanelSearchTests: PanelCase {
         XCTAssertFalse(shown.contains { $0.hasPrefix("make\n") })
     }
 
+    func testASpotThatOnlyAnswersHasASwitchInTheSearchButItsRowsStayOut() async throws {
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'\n\"panel.open\" = true", #"[ "$1" = search ] && printf 'item=ans\ntitle=Answer\n' || printf 'item=row\ntitle=Openspot row\n'"#)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.query = "openspot"
+
+        XCTAssertEqual(model.searchSources.first { $0.id == "make" }?.isOn, true)
+        try await wait("the answer") { self.shown.contains("make\nans") }
+        XCTAssertFalse(shown.contains("make\nrow"))
+    }
+
     func testAHiddenRowLeavesTheSearchStaysInItsSpotAndComesBackWhenShown() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n\\nitem=other\\ntitle=Openspot Nightly\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
