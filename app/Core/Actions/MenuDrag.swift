@@ -27,10 +27,11 @@ public struct MenuDrag: Equatable, Sendable {
     }
 
     public func offset(of index: Int) -> CGFloat {
-        index == from ? place : Self.shift(of: index, from: from, to: to)
+        Self.offset(of: index, from: from, to: to, lift: place)
     }
 
-    public static func shift(of index: Int, from: Int, to: Int) -> CGFloat {
+    public static func offset(of index: Int, from: Int, to: Int, lift: CGFloat) -> CGFloat {
+        if index == from { return lift }
         if from < to, index > from, index <= to { return -step }
         if to < from, index >= to, index < from { return step }
         return 0

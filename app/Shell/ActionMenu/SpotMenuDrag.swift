@@ -34,6 +34,6 @@ final class SpotMenuDrag {
 
     func offset(of index: Int) -> CGFloat {
         guard let from, let to else { return 0 }
-        return index == from ? lift : MenuDrag.shift(of: index, from: from, to: to)
+        return MenuDrag.offset(of: index, from: from, to: to, lift: lift)
     }
 }
