@@ -42,6 +42,10 @@ public final class ScriptCall: Identifiable {
         status?.value("detail")
     }
 
+    public var icon: Icon? {
+        status?.value("icon").flatMap(Icon.init(text:))
+    }
+
     func take(_ output: Frame) {
         heard += 1
         guard !output.isPicture else { return }

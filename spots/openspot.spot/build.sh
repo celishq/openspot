@@ -81,8 +81,8 @@ moved() {
   openspot emit step build="$1" > /dev/null 2>&1 || true
 }
 
-# Prints a frame that says how far the run is and its step, which the card of New spot shows. While the sheet is out of
-# sight, from a few seconds into the build, the build's toast shows the step too, sent again before it leaves.
+# Prints a frame that says how far the run is and its step, which the card of New spot shows with sparkles in place of
+# its icon.
 progress() {
   # The Edit sheet of a spot hears no step of New spot, so its own run draws it again at each step.
   if [ -n "${OPENSPOT_EDIT-}" ]; then
@@ -90,16 +90,20 @@ progress() {
     printf -- '---\n'
     return
   fi
-  status=$(step_line "$build")
+  printf 'frame=\nicon=sparkles\n'
+  openspot_kv title "$work"
+  openspot_kv detail "$(step_line "$build")"
+  printf 'progress=%s\n\n---\n' "$1"
+}
+
+# Shows the build's step in its toast while the sheet is out of sight, from a few seconds into the build, and else takes
+# the toast away. A toast leaves 5 seconds after it shows, so it is sent again before then.
+notice() {
   if [ "$(($(date +%s) - began))" -ge 5 ] && ! in_sight; then
-    openspot toast --id "build-$build" --detail "$status" "$work" > /dev/null 2>&1 || true
+    openspot toast --id "build-$build" --detail "$(step_line "$build")" "$work" > /dev/null 2>&1 || true
   else
     openspot toast --remove "build-$build" > /dev/null 2>&1 || true
   fi
-  printf 'frame=\n'
-  openspot_kv title "$work"
-  openspot_kv detail "$status"
-  printf 'progress=%s\n\n---\n' "$1"
 }
 
 # Says whether the folder of the spot $1 holds a script: a file that runs, or a .js file.
@@ -116,7 +120,7 @@ publish() {
 }
 
 # Runs the agent $3 with no window for the build $1, with the prompt $4 on its stdin. The run prints its title, the step
-# that the agent's stream last showed with its time, and its progress, which the card of New spot shows.
+# that the agent's stream last showed with its time, each second, and its progress, which the card of New spot shows.
 run() {
   build=$1
   kind=$(way_of "$3" '' kind)
@@ -169,9 +173,8 @@ run() {
       shown=$now
       put "$build" step "$now"
       [ "$fill" -ge 90 ] || fill=$((fill + 4))
-    elif [ $((ticks % 4)) -ne 0 ]; then
-      continue
     fi
+    [ $((ticks % 4)) -ne 0 ] || [ -n "${OPENSPOT_EDIT-}" ] || notice
     progress "0.$(printf '%02d' "$fill")"
     moved "$build"
   done

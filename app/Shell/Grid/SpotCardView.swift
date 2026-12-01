@@ -176,7 +176,7 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     private var symbolGlyph: some View {
-        Image(systemName: entry.symbol)
+        NodeIcon(icon: entry.act?.icon ?? .symbol(entry.symbol), side: SpotTokens.glyph, pulses: entry.act?.icon != nil)
             .font(SpotType.glyph)
             .foregroundStyle(isFilled ? AnyShapeStyle(SpotTheme.glyphOnSolid) : AnyShapeStyle(SpotTheme.glassInk))
             .frame(width: SpotTokens.glyph, height: SpotTokens.glyph)
