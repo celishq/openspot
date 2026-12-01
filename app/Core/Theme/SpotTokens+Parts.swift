@@ -347,7 +347,6 @@ extension SpotTokens {
     public static let publisherPillGap: CGFloat = 5
     public static var settingsCardReveal: CGFloat { settingsPagePadding + accountChopSide + settingsHeroGap }
 
-    public static let storeHeadingGap: CGFloat = 10
     public static let storeMarkerWidth: CGFloat = 18
     public static let storeQuoteBar: CGFloat = 3
     public static let storeCodePadding: CGFloat = 8

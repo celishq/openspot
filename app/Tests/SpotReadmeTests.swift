@@ -23,6 +23,25 @@ final class SpotReadmeTests: XCTestCase {
         }
     }
 
+    func testEachLinkOfAShippedReadmeReachesAWebPageOrAFileBesideIt() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
+        let readmes = try ["spots", "store", "examples"].flatMap { place in
+            try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
+                .map { $0.appendingPathComponent(SpotReadme.name) }
+                .filter { FileManager.default.fileExists(atPath: $0.path) }
+        }
+        XCTAssertFalse(readmes.isEmpty)
+        for readme in readmes {
+            let text = try String(contentsOf: readme, encoding: .utf8)
+            for match in text.matches(of: /\]\(([^)\s]+)\)/) {
+                let target = String(match.1)
+                guard !WebPictures.isWeb(target), !target.hasPrefix("mailto:") else { continue }
+                let file = readme.deletingLastPathComponent().appendingPathComponent(String(target.prefix { $0 != "#" })).standardizedFileURL
+                XCTAssertTrue(file.path.hasPrefix(readme.deletingLastPathComponent().path) && FileManager.default.fileExists(atPath: file.path), "\(readme.deletingLastPathComponent().lastPathComponent) links to \(target), which a spot does not ship")
+            }
+        }
+    }
+
     func testALineThatHoldsOnlyAMarkdownImageIsAPictureOrAVideo() {
         XCTAssertEqual(SpotReadme.media(in: "![The sheet](shot.png)")?.source, "shot.png")
         XCTAssertEqual(SpotReadme.media(in: "![The sheet](shot.png)")?.caption, "The sheet")
