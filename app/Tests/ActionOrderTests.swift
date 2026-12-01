@@ -129,6 +129,26 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertFalse(text.contains("image ="), text)
     }
 
+    func testTheMenuOfAnOrderShowsItsActionsAsThePanelDoesWithReturnOnTheFirstAndEveryRowMoving() async throws {
+        try clips()
+        await open()
+        let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
+
+        let menu = ActionMenu(order: order)
+
+        XCTAssertEqual(menu.shown.map(\.title), ["Cut", "Trim", "Play"])
+        XCTAssertEqual(menu.shown.map(\.keyLabel), ["⏎", "", ""])
+        XCTAssertEqual(menu.movable, 0..<3)
+        XCTAssertFalse(menu.isSearchable)
+    }
+
+    func testOnlyTheActionsOfAThingMoveInItsMenu() async throws {
+        try clips()
+        try await openMovie()
+
+        XCTAssertEqual(model.menu?.movable, 0..<3)
+    }
+
     func testADragOfAnActionInTheMenuWritesTheOrderOfItsType() async throws {
         try clips()
         try await openMovie()

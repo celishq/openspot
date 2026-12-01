@@ -12,6 +12,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
     let selection: () -> Int
+    @State private var drag: MenuDrag?
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
 
@@ -58,15 +59,24 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 let line = frame.rowRect(index, of: menu)
                 button(row, at: index, hasIcons: hasIcons)
                     .frame(width: line.width)
-                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY + (drag?.offset(of: index) ?? 0))
+                    .zIndex(drag?.from == index ? 1 : 0)
+                    .transaction { if drag?.from == index { $0.animation = nil } }
             }
         }
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
-        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onEnded { drag in
-            let start = CGPoint(x: rect.minX + drag.startLocation.x, y: rect.minY + drag.startLocation.y)
-            let end = CGPoint(x: rect.minX + drag.location.x, y: rect.minY + drag.location.y)
-            guard let from = frame.row(at: start, of: menu), let to = frame.row(at: end, of: menu), from != to else { return }
-            onMove(from, to)
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { pull in
+            let start = CGPoint(x: rect.minX + pull.startLocation.x, y: rect.minY + pull.startLocation.y)
+            guard let from = frame.row(at: start, of: menu), let next = MenuDrag(from: from, lift: pull.translation.height, rows: menu.movable) else { return }
+            if next.to == drag?.to {
+                drag = next
+            } else {
+                withAnimation(SpotMotion.move) { drag = next }
+            }
+        }.onEnded { _ in
+            guard let done = drag else { return }
+            drag = nil
+            if done.to != done.from { onMove(done.from, done.to) }
         })
     }
 

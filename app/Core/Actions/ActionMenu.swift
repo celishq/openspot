@@ -43,6 +43,7 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var selected = 0
     public private(set) var confirming: String?
     public var holdsOption = false
+    private var searches = true
     static let alwaysFirst = "Always first"
 
     public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: ThingHead? = nil) {
@@ -63,6 +64,14 @@ public struct ActionMenu: Equatable, Sendable {
         self.rows = rows
         shown = rows
         found = SearchList(rows.flatMap { row in [row] + row.children.map { Row(title: "\(row.title) › \($0.title)", keyLabel: $0.keyLabel, action: $0.action, isQuiet: $0.isQuiet, owner: $0.owner, group: $0.group) } }) { SearchText(title: $0.title) }
+    }
+
+    public init(order: ContextMenuOrder) {
+        head = nil
+        searches = false
+        rows = order.actions.enumerated().map { Row(title: $0.element.title, keyLabel: $0.offset == 0 ? "⏎" : "", action: $0.element.action) }
+        shown = rows
+        found = SearchList(rows) { SearchText(title: $0.title) }
     }
 
     private static func nested(_ rows: [Row]) -> [Row] {
@@ -113,7 +122,13 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var isSearchable: Bool {
-        rows.count >= Self.rowsForSearch
+        searches && rows.count >= Self.rowsForSearch
+    }
+
+    public var movable: Range<Int>? {
+        let moving = shown.indices.filter { ActionOrder.id(of: shown[$0].action) != nil }
+        guard let first = moving.first, let last = moving.last, moving.count == last - first + 1 else { return nil }
+        return first..<last + 1
     }
 
     public var lines: Int {
