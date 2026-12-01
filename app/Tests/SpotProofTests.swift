@@ -119,4 +119,17 @@ final class SpotProofTests: XCTestCase {
         XCTAssertThrowsError(try SpotProof(accounts: [rotated], releases: old.releases))
         XCTAssertNoThrow(try release(SpotProof(accounts: [alice], releases: old.releases), rotated, key(aliceWords, 1), "2", handle: "alice").check(files("2")))
     }
+
+    func testANewProofIsTheNextReleaseAForkOrUnrelatedToTheInstalledRelease() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let bob = try AccountChain.begin(with: key(bobWords))
+        let installed = try release(nil, alice, key(aliceWords), "1", handle: "alice")
+        let contribution = try release(installed, bob, key(bobWords), "2", handle: "bob")
+
+        XCTAssertEqual(try release(installed, alice, key(aliceWords), "2", handle: "alice").relation(to: installed.last.id, of: alice.id), .next)
+        XCTAssertEqual(contribution.relation(to: installed.last.id, of: alice.id), .fork)
+        XCTAssertEqual(try release(contribution, alice, key(aliceWords), "3", handle: "alice").relation(to: installed.last.id, of: alice.id), .next)
+        XCTAssertEqual(try release(nil, alice, key(aliceWords), "2", handle: "alice").relation(to: installed.last.id, of: alice.id), .unrelated)
+        XCTAssertEqual(try release(nil, bob, key(bobWords), "2", handle: "bob").relation(to: installed.last.id, of: alice.id), .unrelated)
+    }
 }

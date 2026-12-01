@@ -22,6 +22,10 @@ public struct SpotProof: Equatable, Sendable {
         }
     }
 
+    public enum Relation: Sendable {
+        case next, fork, unrelated
+    }
+
     public static let folder = ".openspot"
     public static let fileName = "proof.jsonl"
     public static let blobsName = "blobs"
@@ -107,6 +111,11 @@ public struct SpotProof: Equatable, Sendable {
             account: account, release: last, version: releases.filter { $0.account == owner }.count,
             fork: firstOwn == 0 ? nil : releases[firstOwn - 1]
         )
+    }
+
+    public func relation(to release: String, of account: String) -> Relation {
+        guard releases.contains(where: { $0.id == release }) else { return .unrelated }
+        return last.account == account ? .next : .fork
     }
 
     public func adding(_ release: Release, by account: AccountChain) throws -> SpotProof {

@@ -114,12 +114,14 @@ public struct SpotLock: Equatable, Sendable {
                 if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.verdict == nil {
                     throw SpotError.fault("No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
                 }
-                if let old, !isConfirmed, let account = old.account, new.verdict?.account.id != account {
-                    let signer = new.verdict.map { "\($0.author.name) signed this version" } ?? "No one signed this version"
-                    throw SpotError.fault("\(signer), not the account that made the one you have. Openspot kept the one you have. Run `\(command)` to update it.")
-                }
-                if let old, !isConfirmed, let release = old.release, let proof = new.proof, !proof.releases.contains(where: { $0.id == release }) {
-                    throw SpotError.fault("This version does not follow the one you have. Openspot kept the one you have. Run `\(command)` to update it.")
+                if let old, !isConfirmed, let account = old.account, let release = old.release {
+                    let kept = "Openspot kept the one you have. Run `\(command)` to update it."
+                    switch new.proof?.relation(to: release, of: account) {
+                    case .next: break
+                    case .fork: throw SpotError.fault("\(new.verdict?.author.name ?? "Another account") signed this version, not the account that made the one you have. \(kept)")
+                    case .unrelated: throw SpotError.fault("This version does not follow the one you have. \(kept)")
+                    case nil: throw SpotError.fault("No one signed this version, not the account that made the one you have. \(kept)")
+                    }
                 }
                 if let old, !isConfirmed {
                     try Self.refuseGrowth(from: old.uses, old.canDo, to: new, confirm: command)

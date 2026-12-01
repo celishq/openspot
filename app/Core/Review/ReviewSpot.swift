@@ -33,7 +33,7 @@ public struct ReviewSpot: Equatable, Sendable {
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
         let quiet = "Runs only when you use it"
-        let release = Self.release(verdict, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
+        let release = Self.release(verdict, of: try spot.proof.map { try SpotProof(text: $0) }, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
         let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
@@ -126,16 +126,18 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let otherKeySubtitle = "Signed by another account"
 
-    private static func release(_ verdict: SpotProof.Verdict?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
-        guard let verdict else { return ([], false) }
+    private static func release(_ verdict: SpotProof.Verdict?, of proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
+        guard let verdict, let proof else { return ([], false) }
         let signed = "Signed by \(verdict.author.name) · Version \(verdict.version)"
         let fork = verdict.fork.map { "Forked from \(verdict.forkAuthor?.name ?? "") Version \($0.version)" }
         let lines = [signed] + (fork.map { [$0] } ?? [])
         guard let mine = installed?.last else { return (lines, false) }
-        guard mine.account == verdict.account.id else {
-            return (lines + ["Another account signed this version than the one you have. Add it only if you trust the sender."], true)
+        let isOtherAccount = mine.account != proof.last.account
+        switch proof.relation(to: mine.id, of: mine.account) {
+        case .next: return (lines, false)
+        case .fork: return (lines + ["Another account signed this version than the one you have. Add it only if you trust the sender."], true)
+        case .unrelated: return (lines + ["This version does not follow the one you have. Add it only if you trust the sender."], isOtherAccount)
         }
-        return (lines, false)
     }
 
     private static func selfRuns(in scan: ScanResult) -> [String] {

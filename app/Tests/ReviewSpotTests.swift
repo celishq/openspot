@@ -434,6 +434,15 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertTrue(text.contains("Another account signed this version than the one you have. Add it only if you trust the sender.\n"), text)
     }
 
+    func testAVersionThatDoesNotFollowTheOneYouHaveSaysSo() throws {
+        let spots = try installed(signed(weather("Weather"), by: alice))
+
+        let review = try ReviewSpot(spot: signed(weather("Weather 2"), by: alice), folder: spots)
+
+        XCTAssertNotEqual(review.subtitle, ReviewSpot.otherKeySubtitle)
+        XCTAssertTrue(try shown(review).contains("This version does not follow the one you have. Add it only if you trust the sender.\n"))
+    }
+
     func testAFileChangedAfterItsSignatureIsRefused() throws {
         let proven = try signed(weather("Weather"), by: alice)
         let changed = try SpotPackage(files: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
