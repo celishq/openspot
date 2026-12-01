@@ -34,7 +34,7 @@ it declares.
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the grid unless it has a sheet.                                             |
 | `read`      | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
-| `network`   | No call. The spot reaches the network.                                                                                                                          |
+| `network`   | No call. The spot reaches the network. A fetch reads up to 2 MB, or up to the `fetch-limit` of its `spot.toml`, at most 32 MB.                                    |
 | `files`     | No call. The spot writes outside its data folder.                                                                                                               |
 | `account`   | `account new`, `account sign-out` and `account sync`. Only a spot of `spots/openspot.spot` can have it; see [The account](#the-account). |
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `spots/openspot.spot` can have it: New spot. |

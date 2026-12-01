@@ -2,6 +2,7 @@ import Foundation
 
 public struct Fetch: Sendable {
     public static let byteLimit = 2 << 20
+    public static let mostLimit = 32 << 20
     private static let chunk = 64 << 10
     public static let use = SpotUseCall(name: "fetch", rule: CallRule(use: .network, used: "reached the network"))
 
