@@ -16,7 +16,7 @@ final class SpotFileProofTests: XCTestCase {
         let opened = try SpotPackage(contentsOf: file)
 
         XCTAssertEqual(opened.roots, ["cups.spot"])
-        XCTAssertEqual(try opened.verdict().lines.first, "Signed by @alice·\(account.suffix), account \(account.id)")
+        XCTAssertEqual(try opened.checkedProof().lines.first, "Signed by @alice·\(account.suffix), account \(account.id)")
     }
 
     func testAFolderWhoseFileChangedAfterItsReleaseFailsVerify() throws {
@@ -27,10 +27,10 @@ final class SpotFileProofTests: XCTestCase {
         try Data("title = \"Cups\"\n".utf8).write(to: folder.appendingPathComponent("spot.toml"))
         let release = try Release.sign(SpotPackage(contentsOf: folder).releaseFiles(in: "cups.spot"), spot: "k3j9", version: 1, account: account.id, handle: "alice", parent: nil, readme: "", by: key)
         try Data(SpotProof(accounts: [account], releases: [release]).text.utf8).write(to: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName))
-        XCTAssertNoThrow(try SpotPackage(contentsOf: folder).verdict())
+        XCTAssertNoThrow(try SpotPackage(contentsOf: folder).checkedProof())
 
         try Data("title = \"Mugs\"\n".utf8).write(to: folder.appendingPathComponent("spot.toml"))
 
-        XCTAssertThrowsError(try SpotPackage(contentsOf: folder).verdict()) { XCTAssertEqual(($0 as? SpotError)?.reason, "spot.toml changed after the spot was signed.") }
+        XCTAssertThrowsError(try SpotPackage(contentsOf: folder).checkedProof()) { XCTAssertEqual(($0 as? SpotError)?.reason, "spot.toml changed after the spot was signed.") }
     }
 }

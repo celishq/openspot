@@ -24,10 +24,6 @@ extension SpotPackage {
         return try SpotPackage(files: kept)
     }
 
-    public func isProven(by proof: SpotProof) -> Bool {
-        guard let root = roots.first else { return false }
-        return Set(releaseFiles(in: root)) == proof.last.files
-    }
 
     public func signed(spot: String, over base: SpotProof?, by account: AccountChain, key: AccountKey, handle: String?, at date: Date = Date()) throws -> SpotProof {
         guard let root = roots.first else { throw SpotError.fault("This file holds no spot.") }

@@ -490,6 +490,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.button, .installed)
     }
 
+    func testInstallOfAFileSignedAgainOverTheSameFilesAddsItsOwnProof() async throws {
+        let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
+        _ = await store.show(file: file)
+        try FileManager.default.removeItem(at: file)
+        _ = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
+        let signed = try SpotPackage(contentsOf: file).proof
+        _ = await store.show(file: file)
+
+        try await installed("cups")
+
+        XCTAssertEqual(toasts, ["Installed Cups."])
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/.openspot/proof.jsonl"), encoding: .utf8), signed)
+    }
+
     func testInstallOfAnOpenedFileRefusesAFileChangedSince() async throws {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
         _ = await store.show(file: file)

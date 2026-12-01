@@ -84,7 +84,6 @@ public struct SpotLock: Equatable, Sendable {
         let uses: [SpotUse]
         let canDo: [String]
         let proof: SpotProof?
-        let verdict: SpotProof.Verdict?
     }
 
     private static let name = "spots.lock"
@@ -128,7 +127,7 @@ public struct SpotLock: Equatable, Sendable {
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
             let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
-                if let expecting, try SpotPackage(paths: paths, in: work).files != expecting.files { throw Self.changed }
+                if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work)
                 if old == nil, !isConfirmed {
@@ -141,14 +140,14 @@ public struct SpotLock: Equatable, Sendable {
                     }
                     if !review.trust.isEmpty { throw SpotError.fault("\(review.summary)\(confirm)") }
                 }
-                if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.verdict == nil {
+                if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.proof == nil {
                     throw SpotError.fault("No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
                 }
                 if let old, !isConfirmed, let account = old.account, let release = old.release {
                     let kept = "Openspot kept the one you have. Run `\(command)` to update it."
                     switch new.proof?.relation(to: release, of: account) {
                     case .next: break
-                    case .fork: throw SpotError.fault("\(new.verdict?.author.name ?? "Another account") signed this version, not the account that made the one you have. \(kept)")
+                    case .fork: throw SpotError.fault("\(new.proof?.author.name ?? "Another account") signed this version, not the account that made the one you have. \(kept)")
                     case .unrelated: throw SpotError.fault("This version does not follow the one you have. \(kept)")
                     case nil: throw SpotError.fault("No one signed this version, not the account that made the one you have. \(kept)")
                     }
@@ -164,8 +163,8 @@ public struct SpotLock: Equatable, Sendable {
                 facts = new
             }
             let entry = Entry(
-                source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.verdict?.release.spot,
-                account: facts?.verdict?.account.id, release: facts?.verdict?.release.id, revision: try source.revision()?.text
+                source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.proof?.last.spot,
+                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision()?.text
             )
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (naming != nil || $0.source != source.text) } + [entry])
             return old == nil ? entry.addedLine : entry.updatedLine
@@ -209,7 +208,7 @@ public struct SpotLock: Equatable, Sendable {
                 })
                 entries[index] = Entry(
                     source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
-                    spot: facts?.verdict?.release.spot, account: facts?.verdict?.account.id, release: facts?.verdict?.release.id,
+                    spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
                     revision: entry.revision == nil ? nil : try origin.revision()?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
@@ -252,10 +251,9 @@ public struct SpotLock: Equatable, Sendable {
         } catch {
             canDo = ["Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"]
         }
-        let proof = try spot?.proof.map { try SpotProof(text: $0) }
-        let verdict = try spot.flatMap { $0.proof == nil ? nil : try $0.verdict() }
+        let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof() }
         let digest = try spot.map { SpotDigest($0.files) } ?? SpotDigest(walking: paths, in: folder)
-        return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof, verdict: verdict)
+        return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof)
     }
 
     public func remove(_ id: String, from folder: URL, discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws -> Entry {

@@ -1,27 +1,6 @@
 import Foundation
 
 public struct SpotProof: Equatable, Sendable {
-    public struct Verdict: Equatable, Sendable {
-        public let account: AccountChain
-        public let release: Release
-        public let version: Int
-        public let fork: Release?
-
-        public var author: Author {
-            Author(account: account.id, handle: release.handle, chop: .plain)
-        }
-
-        public var forkAuthor: Author? {
-            fork.map { Author(account: $0.account, handle: $0.handle, chop: .plain) }
-        }
-
-        public var lines: [String] {
-            let day = Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)).formatted(.iso8601.year().month().day().dateSeparator(.dash))
-            return ["Signed by \(author.name), account \(account.id)", "Version \(version) of \(release.spot), \(day)"]
-                + (fork.map { ["Forked from \(forkAuthor?.name ?? "") Version \($0.version)"] } ?? [])
-        }
-    }
-
     public enum Relation: Sendable {
         case next, fork, unrelated
     }
@@ -32,6 +11,7 @@ public struct SpotProof: Equatable, Sendable {
 
     public let accounts: [AccountChain]
     public let releases: [Release]
+    public let owner: AccountChain
 
     public init(accounts: [AccountChain], releases: [Release]) throws {
         guard let first = releases.first else { throw SpotError.fault("The proof holds no release.") }
@@ -52,8 +32,12 @@ public struct SpotProof: Equatable, Sendable {
                 throw SpotError.fault("A release is signed by a key that its account replaced, and no later release vouches for it.")
             }
         }
+        guard let owner = accounts.first(where: { $0.id == releases[releases.count - 1].account }) else {
+            throw SpotError.fault("The proof holds no account of its last release.")
+        }
         self.accounts = accounts
         self.releases = releases
+        self.owner = owner
     }
 
     public init(text: String) throws {
@@ -94,7 +78,26 @@ public struct SpotProof: Equatable, Sendable {
         releases[releases.count - 1]
     }
 
-    public func check(_ files: [Release.File]) throws -> Verdict {
+    public var version: Int {
+        last.version
+    }
+
+    public var fork: Release? {
+        let first = releases.firstIndex { $0.account == owner.id } ?? 0
+        return first == 0 ? nil : releases[first - 1]
+    }
+
+    public var author: Author {
+        Author(account: owner.id, handle: last.handle, chop: .plain)
+    }
+
+    public var lines: [String] {
+        let day = Date(timeIntervalSince1970: TimeInterval(last.event.createdAt)).formatted(.iso8601.year().month().day().dateSeparator(.dash))
+        let forked = fork.map { ["Forked from \(Author(account: $0.account, handle: $0.handle, chop: .plain).name) Version \($0.version)"] } ?? []
+        return ["Signed by \(author.name), account \(owner.id)", "Version \(version) of \(last.spot), \(day)"] + forked
+    }
+
+    public func check(_ files: [Release.File]) throws {
         let named = last.files
         let found = Set(files)
         if let missing = named.subtracting(found).map(\.path).sorted().first, !found.contains(where: { $0.path == missing }) {
@@ -104,13 +107,6 @@ public struct SpotProof: Equatable, Sendable {
             let word = named.contains(where: { $0.path == changed }) ? "changed" : "was added"
             throw SpotError.fault("\(changed) \(word) after the spot was signed.")
         }
-        let owner = last.account
-        guard let account = accounts.first(where: { $0.id == owner }) else { throw SpotError.fault("The proof holds no account of its last release.") }
-        let firstOwn = releases.firstIndex { $0.account == owner } ?? 0
-        return Verdict(
-            account: account, release: last, version: releases.filter { $0.account == owner }.count,
-            fork: firstOwn == 0 ? nil : releases[firstOwn - 1]
-        )
     }
 
     public func relation(to release: String, of account: String) -> Relation {

@@ -20,7 +20,7 @@ public struct ReviewSpot: Equatable, Sendable {
 
     public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false) throws {
         if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
-        let verdict = try spot.proof == nil ? nil : spot.verdict()
+        let proof = try spot.proof == nil ? nil : spot.checkedProof()
         let scan = try Self.scan(of: spot)
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first
@@ -33,7 +33,7 @@ public struct ReviewSpot: Equatable, Sendable {
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
         let quiet = "Runs only when you use it"
-        let release = Self.release(verdict, of: try spot.proof.map { try SpotProof(text: $0) }, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
+        let release = Self.release(proof, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
         let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
@@ -126,10 +126,10 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let otherKeySubtitle = "Signed by another account"
 
-    private static func release(_ verdict: SpotProof.Verdict?, of proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
-        guard let verdict, let proof else { return ([], false) }
-        let signed = "Signed by \(verdict.author.name) · Version \(verdict.version)"
-        let fork = verdict.fork.map { "Forked from \(verdict.forkAuthor?.name ?? "") Version \($0.version)" }
+    private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
+        guard let proof else { return ([], false) }
+        let signed = "Signed by \(proof.author.name) · Version \(proof.version)"
+        let fork = proof.fork.map { "Forked from \(Author(account: $0.account, handle: $0.handle, chop: .plain).name) Version \($0.version)" }
         let lines = [signed] + (fork.map { [$0] } ?? [])
         guard let mine = installed?.last else { return (lines, false) }
         let isOtherAccount = mine.account != proof.last.account

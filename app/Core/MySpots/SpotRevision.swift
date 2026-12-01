@@ -26,7 +26,7 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         let files = try Self.shared(in: spot)
         let digest = try SpotDigest(walking: files, in: parent)
         let proof = SpotProof(installedIn: spot)
-        let release = proof.flatMap { proof in (try? SpotPackage(contentsOf: spot)).flatMap { $0.isProven(by: proof) ? proof.last : nil } }
+        let release = proof.flatMap { proof in (try? SpotPackage(contentsOf: spot)).flatMap { (try? proof.check($0.releaseFiles)) == nil ? nil : proof.last } }
         let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.map { path in
             try FileManager.default.attributesOfItem(atPath: parent.appendingPathComponent(path).path)[.modificationDate] as? Date ?? .distantPast
         }.max() ?? .distantPast

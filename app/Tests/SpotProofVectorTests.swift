@@ -15,15 +15,15 @@ final class SpotProofVectorTests: XCTestCase {
         let text = try String(contentsOf: vectors.appendingPathComponent("proof.jsonl"), encoding: .utf8)
         let proof = try SpotProof(text: text)
 
-        let verdict = try proof.check(files("3"))
+        try proof.check(files("3"))
 
         XCTAssertEqual(proof.text, text)
         XCTAssertEqual(proof.accounts.map(\.keys.count), [2, 1])
         XCTAssertEqual(proof.accounts[0].id, "5e297f06b331235ea62f9854d099835e0725e09a0e12fae0c9135b7ea62ccd51")
-        XCTAssertEqual(verdict.account.id, proof.accounts[1].id)
-        XCTAssertEqual(verdict.author.name, "@bob·\(proof.accounts[1].suffix)")
-        XCTAssertEqual(verdict.fork?.handle, "alice")
-        XCTAssertEqual(verdict.fork?.version, 2)
+        XCTAssertEqual(proof.owner.id, proof.accounts[1].id)
+        XCTAssertEqual(proof.author.name, "@bob·\(proof.accounts[1].suffix)")
+        XCTAssertEqual(proof.fork?.handle, "alice")
+        XCTAssertEqual(proof.fork?.version, 2)
         XCTAssertEqual(files("3").map(\.hash), [BLAKE3.name(of: Data("#!/bin/sh\necho 3 cups\n".utf8)), BLAKE3.name(of: Data("id = \"k3j9q2m8x7\"\ntitle = \"Cups\"\nshare = [\"cups.sh\"]\n".utf8))])
     }
 

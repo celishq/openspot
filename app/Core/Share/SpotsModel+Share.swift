@@ -15,7 +15,7 @@ extension SpotsModel {
             var package = read
             let blob: @Sendable (String) -> Data? = { proofs.readBlob($0) ?? (try? Data(contentsOf: place.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).appendingPathComponent($0))) }
             var shared: SharedSpot?
-            if let base, package.isProven(by: base) {
+            if let base, (try? base.check(package.releaseFiles)) != nil {
                 let page = SharedSpot(
                     file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
                     author: await author(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
@@ -117,7 +117,7 @@ extension SpotsModel {
             let package = try SpotPackage(sharing: spot, from: folder.scan()).sharing(only: Manifest(folder: place).share)
             let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
             let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)
-            return (id, package, kept.first { package.isProven(by: $0) } ?? own)
+            return (id, package, kept.first { (try? $0.check(package.releaseFiles)) != nil } ?? own)
         }
     }
 

@@ -56,12 +56,13 @@ final class SpotProofTests: XCTestCase {
         let alice = try AccountChain.begin(with: key(aliceWords))
         let proof = try release(release(nil, alice, key(aliceWords), "1", handle: "alice"), alice, key(aliceWords), "2", handle: "alice")
 
-        let verdict = try SpotProof(text: proof.text).check(files("2"))
+        let read = try SpotProof(text: proof.text)
 
-        XCTAssertEqual(verdict.account.id, alice.id)
-        XCTAssertEqual(verdict.version, 2)
-        XCTAssertEqual(verdict.release.handle, "alice")
-        XCTAssertNil(verdict.fork)
+        XCTAssertNoThrow(try read.check(files("2")))
+        XCTAssertEqual(read.owner.id, alice.id)
+        XCTAssertEqual(read.version, 2)
+        XCTAssertEqual(read.last.handle, "alice")
+        XCTAssertNil(read.fork)
     }
 
     func testAChangedAMissingOrAnAddedFileIsRefused() throws {
@@ -91,12 +92,12 @@ final class SpotProofTests: XCTestCase {
         let bob = try AccountChain.begin(with: key(bobWords))
         let alices = try release(release(nil, alice, key(aliceWords), "1", handle: "alice"), alice, key(aliceWords), "2", handle: "alice")
 
-        let verdict = try SpotProof(text: release(alices, bob, key(bobWords), "3", handle: "bob").text).check(files("3"))
+        let fork = try SpotProof(text: release(alices, bob, key(bobWords), "3", handle: "bob").text)
 
-        XCTAssertEqual(verdict.account.id, bob.id)
-        XCTAssertEqual(verdict.version, 1)
-        XCTAssertEqual(verdict.fork?.account, alice.id)
-        XCTAssertEqual(verdict.fork?.version, 2)
+        XCTAssertEqual(fork.owner.id, bob.id)
+        XCTAssertEqual(fork.version, 1)
+        XCTAssertEqual(fork.fork?.account, alice.id)
+        XCTAssertEqual(fork.fork?.version, 2)
     }
 
     func testAnOwnerReleaseOverAContributionKeepsTheSpotOfTheOwner() throws {
@@ -104,11 +105,11 @@ final class SpotProofTests: XCTestCase {
         let bob = try AccountChain.begin(with: key(bobWords))
         let bobs = try release(release(nil, alice, key(aliceWords), "1", handle: "alice"), bob, key(bobWords), "2", handle: "bob")
 
-        let verdict = try release(bobs, alice, key(aliceWords), "3", handle: "alice").check(files("3"))
+        let update = try release(bobs, alice, key(aliceWords), "3", handle: "alice")
 
-        XCTAssertEqual(verdict.account.id, alice.id)
-        XCTAssertEqual(verdict.version, 2)
-        XCTAssertNil(verdict.fork)
+        XCTAssertEqual(update.owner.id, alice.id)
+        XCTAssertEqual(update.version, 2)
+        XCTAssertNil(update.fork)
     }
 
     func testAReleaseOfAReplacedKeyCountsOnlyWhenALaterReleaseVouchesForIt() throws {
