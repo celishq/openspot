@@ -42,7 +42,7 @@ struct MarkFill: TextRenderer {
 
     private func draw(_ rect: CGRect, in context: inout GraphicsContext) {
         let padded = rect.insetBy(dx: SpotTokens.toastKeySpace - SpotTokens.hintKeyPadding, dy: 0)
-        let path = shape == .capsule ? Capsule().path(in: padded) : SpotRoundShape(radius: SpotTokens.storeCodeRadius).path(in: padded)
+        let path = shape == .capsule ? Capsule().path(in: padded) : SpotRoundShape(radius: SpotTokens.readmeCodeRadius).path(in: padded)
         context.fill(path, with: .color(fill))
     }
 }
