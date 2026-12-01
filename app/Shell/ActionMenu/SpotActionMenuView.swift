@@ -44,6 +44,16 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     .frame(width: line.width, height: line.height, alignment: .bottomLeading)
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
+            if let miss = menu.miss {
+                let line = frame.rowRect(0, of: menu)
+                Text(miss)
+                    .font(SpotType.body)
+                    .lineLimit(1)
+                    .modifier(SpotSecondaryText())
+                    .padding(.horizontal, SpotTokens.menuTextInset)
+                    .frame(width: line.width, height: line.height, alignment: .leading)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+            }
             ForEach(Array(menu.shown.enumerated()), id: \.offset) { index, row in
                 let line = frame.rowRect(index, of: menu)
                 button(row, at: index, hasIcons: hasIcons)

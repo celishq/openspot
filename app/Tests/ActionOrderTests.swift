@@ -242,6 +242,19 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(frame.rect.maxX, min(AttachmentLayout.anchor.maxX, bounds.maxX), accuracy: 0.5)
     }
 
+    func testASearchThatMatchesNoActionSaysSoInARowOfItsOwn() async throws {
+        try await openLink()
+        let lines = try XCTUnwrap(model.menu?.lines)
+
+        model.searchMenu("zzz")
+
+        XCTAssertEqual(shown, [])
+        XCTAssertEqual(model.menu?.miss, "No action matches “zzz”")
+        XCTAssertEqual(model.menu?.lines, lines - 1)
+        model.searchMenu("")
+        XCTAssertNil(model.menu?.miss)
+    }
+
     func testTheFirstEscClearsTheSearchOfTheMenuAndTheNextClosesIt() async throws {
         try await openLink()
         model.searchMenu("sa")

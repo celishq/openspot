@@ -53,7 +53,8 @@ public struct ActionMenu: Equatable, Sendable {
             rows.append(Row(title: title, keyLabel: "⏎", action: nil))
         }
         rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: item?.icon(ofButton: $0.id)) }
-        rows += Self.nested(extras.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true) })
+        let named = Set(rows.map(\.title))
+        rows += Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true) })
         let sorted = offered.enumerated().sorted {
             ($0.element.group == nil ? 0 : 1, $0.element.group ?? "", $0.offset) < ($1.element.group == nil ? 0 : 1, $1.element.group ?? "", $1.offset)
         }.map(\.element)
@@ -116,7 +117,11 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var lines: Int {
-        shown.count + headers.count + (isSearchable ? 1 : 0)
+        max(shown.count, miss == nil ? 0 : 1) + headers.count + (isSearchable ? 1 : 0)
+    }
+
+    public var miss: String? {
+        query.isEmpty || !shown.isEmpty ? nil : "No action matches “\(query)”"
     }
 
     public var headRoom: CGFloat {

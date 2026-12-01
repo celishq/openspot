@@ -108,6 +108,16 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertFalse(titles.contains("words"))
     }
 
+    func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
+        try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
+        try taker(takes: "'url'")
+        try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
+
+        let titles = try menuOnTheRow()
+
+        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+    }
+
     func testOptionMarksOnlyAnActionThatTakesTheRowsValueAlwaysFirst() async throws {
         try taker(takes: "'url'")
         try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
