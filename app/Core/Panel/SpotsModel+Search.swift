@@ -134,7 +134,7 @@ extension SpotsModel {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return entry.isOnGrid != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
-        return entry.isFound || entry.spot.places.contains(.search) || entry.spot.triggers.search != nil
+        return entry.isFound || entry.spot.joinsSearch
     }
 
     func searchRowsChanged() {
