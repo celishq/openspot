@@ -11,6 +11,7 @@ public struct StorePage: Equatable, Sendable {
     public let uses: [SpotStanding.UseNeeds]
     public let button: StoreButton
     public let samples: [SpotSample]
+    public let shots: [StoreShot]
     public let preview: StorePreview
     public let files: [StoreFile]
     public let authors: [Author]

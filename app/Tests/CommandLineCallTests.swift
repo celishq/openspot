@@ -106,9 +106,13 @@ final class CommandLineCallTests: XCTestCase {
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--add", "relay", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
-            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--try", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isTrying: true)
+            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "wide", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, shot: .card(.wide))
         )
-        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--try", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "sheet", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, shot: .sheet)
+        )
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--shot", "wide", "a.png"])?.value as? RenderCall)
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--shot", "huge", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--light", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: "clock", review: nil, isLight: true)
         )

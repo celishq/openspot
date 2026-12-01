@@ -89,24 +89,25 @@ extension StoreView {
 
     @ViewBuilder
     func spotPage(_ page: StorePage) -> some View {
-        let preview = sample.flatMap { $0.id == page.id ? StorePreview(face: $0.output.face, spot: page.spot) : nil } ?? page.preview
         title(.header, pageIcon(page), page.spot.name, pageLine(page)) {
             if page.button != .install {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
             }
-            if sample?.id == page.id, model != nil {
-                Button("Try") { isTrying = true }
-                    .buttonStyle(.bordered)
-            }
             button(page)
         }
         Section {} header: {
-            StoreSizes(spot: page.spot, face: preview.face, sizes: [preview.size], width: SpotTokens.storeRowWidth)
-                .offset(x: -SpotTokens.pageTileBleed)
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .foregroundStyle(.primary)
-                .textCase(nil)
+            Group {
+                if page.samples.isEmpty {
+                    StoreSizes(spot: page.spot, face: page.preview.face, sizes: [page.preview.size], width: SpotTokens.storeRowWidth)
+                        .offset(x: -SpotTokens.pageTileBleed)
+                } else {
+                    StoreShots(model: model, page: page, shot: $shot)
+                }
+            }
+            .padding(.bottom, SpotTokens.settingsHeadingGap)
+            .foregroundStyle(.primary)
+            .textCase(nil)
         }
         if !page.runs.isEmpty {
             Section {} header: {
@@ -237,17 +238,5 @@ extension StoreView {
         case .edited: "Edited"
         case .install, .installed, .update, .locked: "Installed"
         }
-    }
-
-    @ViewBuilder
-    var trySheet: some View {
-        if let model, let page = store.page, let sample, sample.id == page.id {
-            StoreTry(model: model, spot: page.spot, output: sample.output, hasSheet: sample.hasSheet) { isTrying = false }
-        }
-    }
-
-    func loadSample() async {
-        guard model != nil, let page = store.page, let first = page.samples.first else { return }
-        sample = StoreSample(id: page.id, output: first.frame)
     }
 }

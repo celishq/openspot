@@ -5,7 +5,7 @@ public enum RenderCall: NounCall {
     case card(SpotSize, String)
     case spot(id: String, size: SpotSize?, path: String, isLight: Bool = false)
     case panel(String, scene: PanelScene = PanelScene())
-    case store(String, place: String?, spot: String?, review: String?, isTrying: Bool = false, add: String? = nil, link: String? = nil, isLight: Bool = false)
+    case store(String, place: String?, spot: String?, review: String?, shot: StoreShot? = nil, add: String? = nil, link: String? = nil, isLight: Bool = false)
     case settings(at: String?, path: String, isLight: Bool)
 
     private static let rule = CallRule(flags: .ownProcess)
@@ -32,11 +32,12 @@ public enum RenderCall: NounCall {
             guard !(scene.isArranging && scene.isHeld) else { return nil }
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--spot <id>] [--try] [--review <id>] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, its Try with --try, or the review of an install of --review over it. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
-            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !fit.has("--try"),
+        CommandVerb("store", "[--place <name>] [--spot <id>] [--shot <size>|sheet] [--review <id>] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, its samples drawn at a size or as the sheet with --shot, or the review of an install of --review over it. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
+            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || fit.value("--shot") == nil,
+                  fit.value("--shot").map({ StoreShot(name: $0) != nil }) ?? true,
                   fit.value("--add").map({ ["choice", "folder", "github"].contains($0) }) ?? true else { return nil }
             return Self.store(
-                fit.rest[0], place: fit.value("--place"), spot: fit.value("--spot"), review: fit.value("--review"), isTrying: fit.has("--try"), add: fit.value("--add"),
+                fit.rest[0], place: fit.value("--place"), spot: fit.value("--spot"), review: fit.value("--review"), shot: fit.value("--shot").flatMap(StoreShot.init(name:)), add: fit.value("--add"),
                 link: fit.value("--link"), isLight: fit.has("--light")
             )
         },

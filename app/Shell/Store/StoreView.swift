@@ -4,10 +4,9 @@ import SwiftUI
 struct StoreView: PageView {
     let store: Store
     let model: SpotsModel?
-    @State var isTrying = false
     @State var areFilesFolded = true
     @State var allSigners: String?
-    @State var sample: StoreSample?
+    @State var shot: StoreShot?
     @State private var shownAsk: StoreAsk?
     @State var drag = StoreDrag()
 
@@ -34,10 +33,8 @@ struct StoreView: PageView {
             if let ask = store.ask ?? shownAsk { StoreAskView(store: store, ask: ask) }
         }
         .onChange(of: store.ask) { _, ask in if let ask { shownAsk = ask } }
-        .sheet(isPresented: $isTrying) { trySheet }
-        .task(id: store.page?.id) { await loadSample() }
         .onChange(of: store.page?.id) {
-            isTrying = false
+            shot = nil
             areFilesFolded = true
         }
     }

@@ -16,10 +16,11 @@ extension StorePlace {
             let text = Self.readme(beside: own.spot)
             let proof = Self.signed(beside: own.spot, in: places, now: now)
             let samples = SpotSample.read(of: own.spot)
+            let preview = StorePreview(face: samples.first?.frame.face ?? .empty, spot: own.spot)
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text.lines, shown: text.shown,
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: samples,
-                preview: StorePreview(face: samples.first?.frame.face ?? .empty, spot: own.spot), files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
+                shots: StoreShot.all(of: samples), preview: preview, files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -33,10 +34,11 @@ extension StorePlace {
             let text = Self.readme(beside: spot)
             let proof = Self.signed(beside: spot, in: places, now: now)
             let samples = SpotSample.read(of: spot)
+            let preview = StorePreview(face: samples.first?.frame.face ?? .empty, spot: spot)
             return StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text.lines, shown: text.shown, trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
-                samples: samples, preview: StorePreview(face: samples.first?.frame.face ?? .empty, spot: spot),
+                samples: samples, shots: StoreShot.all(of: samples), preview: preview,
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile
             )
         }

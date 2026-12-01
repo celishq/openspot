@@ -421,6 +421,23 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(plain.samples, [])
     }
 
+    func testThePageOffersEachCardSizeThatASampleDrawsAndThenTheSheet() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        await store.open("clock")
+        let page = try XCTUnwrap(store.page)
+        await store.open("paste")
+        let plain = try XCTUnwrap(store.page)
+
+        let drawn = SpotSize.all.filter { size in page.samples.contains { $0.frame.face.draws(on: size) } }
+        XCTAssertEqual(page.shots, drawn.map(StoreShot.card) + [.sheet])
+        XCTAssertTrue(page.shots.contains(.card(page.preview.size)))
+        XCTAssertEqual(plain.shots, [])
+    }
+
     private func sample(_ text: String, to path: String) throws {
         let url = examples.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
