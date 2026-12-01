@@ -358,6 +358,8 @@ extension SpotTokens {
     public static let readmeCodeRadius: CGFloat = 4
     public static let readmeTableGap: CGFloat = 16
     public static let readmeMediaHeight: CGFloat = 240
+    public static let readmeLinkDrop: CGFloat = 2
+    public static let readmeLinkLine: CGFloat = 1
 
     public static let storeTilePadding: CGFloat = 12
     public static let pageTileRadius: CGFloat = 14

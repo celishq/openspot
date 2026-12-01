@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ReadmeText: View {
     let shown: Text
+    let hasLinks: Bool
+    @State private var hover: CGPoint?
 
     init(_ paragraphs: [ReadmeBlock.Paragraph]) {
         var joined = AttributedString()
@@ -28,14 +30,26 @@ struct ReadmeText: View {
             styled[range].foregroundColor = SpotTheme.accent.color
         }
         let space = Text(verbatim: "\u{2009}")
-        shown = styled.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self].reduce(Text(verbatim: "")) { shown, part in
-            let piece = Text(AttributedString(styled[part.1]))
+        hasLinks = styled.runs.contains { $0.link != nil }
+        shown = styled.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self, AttributeScopes.FoundationAttributes.LinkAttribute.self].reduce(Text(verbatim: "")) { shown, part in
+            var piece = Text(AttributedString(styled[part.2]))
+            if let link = part.1 { piece = piece.customAttribute(MarkFill.Link(url: link)) }
             guard part.0?.contains(.code) == true else { return Text("\(shown)\(piece)") }
             return Text("\(shown)\(space)\(piece.customAttribute(MarkFill.Mark()))\(space)")
         }
     }
 
     var body: some View {
-        shown.textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color, shape: .rounded))
+        let marked = shown.textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color, shape: .rounded, link: SpotTheme.accent.color, hover: hover))
+        if hasLinks {
+            marked.onContinuousHover { phase in
+                switch phase {
+                case .active(let point): hover = point
+                case .ended: hover = nil
+                }
+            }
+        } else {
+            marked
+        }
     }
 }

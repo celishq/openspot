@@ -4,12 +4,18 @@ import SwiftUI
 struct MarkFill: TextRenderer {
     struct Mark: TextAttribute {}
 
+    struct Link: TextAttribute {
+        let url: URL
+    }
+
     enum Shape {
         case capsule, rounded
     }
 
     let fill: Color
     var shape = Shape.capsule
+    var link: Color?
+    var hover: CGPoint?
 
     static func text(_ message: String) -> Text {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
@@ -23,6 +29,9 @@ struct MarkFill: TextRenderer {
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        let hovered = hover.flatMap { point in
+            layout.flatMap { $0 }.first { $0[Link.self] != nil && $0.typographicBounds.rect.contains(point) }?[Link.self]
+        }
         for line in layout {
             var marked: CGRect?
             for run in line {
@@ -36,6 +45,11 @@ struct MarkFill: TextRenderer {
             if let marked { draw(marked, in: &context) }
             for run in line {
                 context.draw(run)
+                if let link, let hovered, run[Link.self] == hovered {
+                    let bounds = run.typographicBounds
+                    let under = CGRect(x: bounds.rect.minX, y: bounds.origin.y + SpotTokens.readmeLinkDrop, width: bounds.width, height: SpotTokens.readmeLinkLine)
+                    context.fill(Path(under), with: .color(link))
+                }
             }
         }
     }
