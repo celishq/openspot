@@ -1,18 +1,27 @@
 import Foundation
 
 public struct KnownHandles: Sendable {
+    static let fileName = "handle"
+
     public let url: URL
 
-    public func read() -> [String: String] {
-        (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+    public func read(_ account: String) -> String? {
+        (try? String(contentsOf: file(of: account), encoding: .utf8)).flatMap { AccountHandle($0)?.text }
     }
 
     public func refresh(_ account: String, from index: HandleIndex) async {
         let handle = await index.handle(of: account)
-        var known = read()
-        guard known[account] != handle else { return }
-        known[account] = handle
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(known).write(to: url, options: .atomic)
+        guard read(account) != handle else { return }
+        let file = file(of: account)
+        guard let handle else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data(handle.utf8).write(to: file, options: .atomic)
+    }
+
+    private func file(of account: String) -> URL {
+        url.appendingPathComponent(account, isDirectory: true).appendingPathComponent(Self.fileName)
     }
 }

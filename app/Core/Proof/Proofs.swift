@@ -1,6 +1,9 @@
 import Foundation
 
 public struct Proofs: Sendable {
+    static let accountsName = "accounts"
+    static let spotsName = "spots"
+
     public let url: URL
 
     public func read(account: String, spot: String) -> SpotProof? {
@@ -8,7 +11,7 @@ public struct Proofs: Sendable {
     }
 
     public func read(of account: String) -> [SpotProof] {
-        let folder = url.appendingPathComponent(account, isDirectory: true)
+        let folder = spots(of: account)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return names.compactMap { name in
             (try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)).flatMap { try? SpotProof(text: $0) }
@@ -16,7 +19,7 @@ public struct Proofs: Sendable {
     }
 
     public func read(spot: String) -> [SpotProof] {
-        let accounts = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        let accounts = (try? FileManager.default.contentsOfDirectory(atPath: url.appendingPathComponent(Self.accountsName).path)) ?? []
         return accounts.compactMap { read(account: $0, spot: spot) }.sorted { $0.last.event.createdAt > $1.last.event.createdAt }
     }
 
@@ -38,11 +41,19 @@ public struct Proofs: Sendable {
         (try? Data(contentsOf: blobs.appendingPathComponent(hash))).flatMap { BLAKE3.name(of: $0) == hash ? $0 : nil }
     }
 
+    func account(_ id: String) -> URL {
+        url.appendingPathComponent(Self.accountsName, isDirectory: true).appendingPathComponent(id, isDirectory: true)
+    }
+
     private var blobs: URL {
         url.appendingPathComponent(SpotProof.blobsName, isDirectory: true)
     }
 
+    private func spots(of account: String) -> URL {
+        self.account(account).appendingPathComponent(Self.spotsName, isDirectory: true)
+    }
+
     private func file(account: String, spot: String) -> URL {
-        url.appendingPathComponent(account, isDirectory: true).appendingPathComponent("\(spot).jsonl")
+        spots(of: account).appendingPathComponent("\(spot).jsonl")
     }
 }

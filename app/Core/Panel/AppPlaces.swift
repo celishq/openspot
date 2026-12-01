@@ -70,20 +70,20 @@ public struct AppPlaces: Sendable {
     }
 
     public func chop(of account: String) -> ChopFolder {
-        ChopFolder(url: configFolder.appendingPathComponent("chop", isDirectory: true).appendingPathComponent(account, isDirectory: true))
+        ChopFolder(url: proofs.account(account).appendingPathComponent(ChopFolder.folderName, isDirectory: true))
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {
         if let handles { Task.detached(priority: .utility) { [knownHandles] in await knownHandles.refresh(account, from: handles) } }
-        return Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read()[account] == handle)
+        return Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
     }
 
     public var knownHandles: KnownHandles {
-        KnownHandles(url: configFolder.appendingPathComponent("handles.json"))
+        KnownHandles(url: configFolder.appendingPathComponent(Proofs.accountsName, isDirectory: true))
     }
 
     public var proofs: Proofs {
-        Proofs(url: configFolder.appendingPathComponent("proof", isDirectory: true))
+        Proofs(url: configFolder)
     }
 
     public func readChains(of account: String) -> [AccountChain] {
