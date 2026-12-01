@@ -9,7 +9,7 @@ enum PageCall: NounCall {
     static let noun = CommandNoun("page", group: .mac, verbs: [
         CommandVerb(
             "read", "<url> [--tab]",
-            "Prints the title=, price=, currency=, picture= and type= of a product page, and read=false when the page hid from Openspot. With --tab it reads the page from a tab of a browser that shows the link, and adds app=.",
+            "Prints the title=, price=, currency=, picture= and kind= of a product page, where kind= holds the words the page uses for what it sells, and read=false when the page hid from Openspot. With --tab it reads the page from a tab of a browser that shows the link, and adds app=.",
             rule: rule
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }

@@ -5,11 +5,11 @@ struct PageRead: Equatable, Sendable {
     let price: String
     let currency: String
     let picture: String
-    let type: String
+    let kind: String
     let isRead: Bool
 
     var block: TextBlock {
-        let fields: [(String, String)] = [("title", title), ("price", price), ("currency", currency), ("picture", picture), ("type", type), ("read", isRead ? "true" : "false")]
+        let fields: [(String, String)] = [("title", title), ("price", price), ("currency", currency), ("picture", picture), ("kind", kind), ("read", isRead ? "true" : "false")]
         return TextBlock(fields: fields.filter { !$0.1.isEmpty }.map { TextBlock.Field(key: $0.0, value: $0.1) })
     }
 
@@ -45,7 +45,7 @@ struct PageRead: Equatable, Sendable {
             ?? Self.shownImage(in: html) ?? ""
         picture = Self.absolute(Self.plain(image), on: url)
 
-        type = Self.type(title: title, html: html, ld: ld, meta: meta, category: Self.plain(fromLD("category", #""([^"]*)""#)), url: url)
+        kind = Self.kind(html: html, ld: ld, meta: meta, category: Self.plain(fromLD("category", #""([^"]*)""#)))
     }
 
     private static let symbols: [(String, String)] = [
@@ -145,32 +145,19 @@ struct PageRead: Equatable, Sendable {
         return best.prefix(1).uppercased() + best.dropFirst()
     }
 
-    private static let kinds: [(String, String)] = [
-        ("Books", #"\b(books?|novel|paperback|hardcover|kindle|isbn|audiobook|manga|книг\w*|книжк\w*|роман\w*|література|литература|комікс\w*|манга)\b"#),
-        ("Gadgets", #"\b(phones?|iphone|ipad|macbook|laptop|tablet|headphones?|earbuds|airpods|camera|keyboard|mouse|monitor|charger|speaker|console|playstation|xbox|nintendo|drone|smartwatch|watch|electronics|gadgets?|usb|ssd|gpu|router|смартфон\w*|телефон\w*|ноутбук\w*|планшет\w*|навушник\w*|наушник\w*|годинник\w*|часы|колонк\w*|камер\w*|фотоапарат\w*|клавіатур\w*|клавиатур\w*|монітор\w*|монитор\w*|електронік\w*|электроник\w*|гаджет\w*|техніка|техника|консол\w*)\b"#),
-        ("Clothes", #"\b(shirts?|t-shirts?|dress(es)?|jeans|jackets?|sneakers?|shoes?|boots|hoodies?|sweaters?|coats?|skirts?|pants|trousers|shorts|socks|scarf|hat|cap|clothing|clothes|apparel|fashion|одяг\w*|одежд\w*|сукн\w*|плать\w*|футболк\w*|куртк\w*|взутт\w*|обув\w*|кросівк\w*|кроссовк\w*|светр\w*|свитер\w*|штан\w*|джинс\w*|пальт\w*|худі|худи|шкарпетк\w*|носк\w*|спідниц\w*|юбк\w*)\b"#),
-        ("Home", #"\b(sofa|bookcases?|bookshel\w+|lamp|chair|table|desk|mug|pillow|blanket|kitchen|furniture|vase|candle|rug|shelf|bedding|cookware|home decor|homeware|меблі|мебель|ламп\w*|крісл\w*|кресл\w*|стіл|стол|чашк\w*|посуд\w*|подушк\w*|ковдр\w*|одеял\w*|кухн\w*|ваз\w*|свічк\w*|свеч\w*|килим\w*|ковер|полиц\w*|постіль\w*|постель\w*)\b"#),
-        ("Beauty", #"\b(perfume|fragrance|lipstick|skincare|serum|shampoo|makeup|cosmetics?|moisturi[sz]er|beauty|парфум\w*|парфюм\w*|духи|помад\w*|сироват\w*|шампун\w*|косметик\w*|крем\w*|макіяж|макияж)\b"#),
-        ("Toys", #"\b(lego|toys?|puzzles?|board game|dolls?|plush|games?|іграшк\w*|игрушк\w*|лего|пазл\w*|настільн\w* гр\w*|настольн\w* игр\w*|ляльк\w*|кукл\w*)\b"#),
-        ("Sports", #"\b(yoga|bike|bicycle|dumbbells?|fitness|running|tent|ski|snowboard|football|basketball|tennis|hiking|sports?|йог\w*|велосипед\w*|гантел\w*|фітнес|фитнес|намет\w*|палатк\w*|лиж\w*|спорт\w*)\b"#)
-    ]
-
-    private static func type(title: String, html: String, ld: String, meta: [String: String], category: String, url: String) -> String {
+    private static func kind(html: String, ld: String, meta: [String: String], category: String) -> String {
         var crumbs = first(#"("BreadcrumbList".*?\])"#, in: ld, options: .dotMatchesLineSeparators).map { all(#""name"\s*:\s*"([^"]*)""#, in: $0).joined(separator: " ") } ?? ""
         for trail in all(#"<(?:nav|ol|ul|div)\b[^>]*(?:class|itemtype|id|aria-label)\s*=\s*["'][^"']*breadcrumb[^"']*["'][^>]*>(.{0,3000}?)</(?:nav|ol|ul)>"#, in: html, options: [.caseInsensitive, .dotMatchesLineSeparators]) {
             crumbs += " " + plain(trail.replacing(#/<[^>]+>/#, with: " "))
         }
-        let kinds = all(#""@type"\s*:\s*"(\w+)""#, in: ld).joined(separator: " ")
-        let words = [title, crumbs, meta["og:type"] ?? "", kinds, category, url].joined(separator: " ").lowercased()
-        var type = Self.kinds.first { has($0.1, in: words, options: .caseInsensitive) }?.0 ?? "Other"
-        if type == "Gadgets", has(#"\bkindle edition\b"#, in: words) { type = "Books" }
-        if type == "Other", has(#"\bBook\b"#, in: kinds) || has(#"^books?\b"#, in: meta["og:type"] ?? "", options: .caseInsensitive) { type = "Books" }
-        if type == "Other" {
-            let text = html.replacing(#/(?is)<script\b.*?<\/script>/#, with: "").replacing(#/<[^>]+>/#, with: " ")
-            let cues = Set(all(#"\b(isbn|кількість сторінок|количество страниц|number of pages|print length|видавництво|издательство|перекладач|переводчик|палітурка|переплет)\b"#, in: text, options: .caseInsensitive).map { $0.lowercased() })
-            if cues.count >= 2 || has(#"\bisbn\b[^0-9]{0,20}97[89]"#, in: text, options: .caseInsensitive) { type = "Books" }
-        }
-        return type
+        let types = all(#""@type"\s*:\s*"(\w+)""#, in: ld).filter { !["BreadcrumbList", "ListItem", "Offer", "AggregateOffer", "Organization", "WebSite", "WebPage", "Brand", "ImageObject"].contains($0) }
+        let text = html.replacing(#/(?is)<script\b.*?<\/script>/#, with: "").replacing(#/<[^>]+>/#, with: " ")
+        let cues = Set(all(#"\b(isbn|кількість сторінок|количество страниц|number of pages|print length|видавництво|издательство|перекладач|переводчик|палітурка|переплет)\b"#, in: text, options: .caseInsensitive).map { $0.lowercased() })
+        let book = cues.count >= 2 || has(#"\bisbn\b[^0-9]{0,20}97[89]"#, in: text, options: .caseInsensitive) ? ["Book"] : []
+        let pieces = [meta["og:type"] ?? ""] + types + [category, plain(crumbs)] + book
+        var seen: Set<String> = []
+        let kind = pieces.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }.joined(separator: " ")
+        return kind.count > 200 ? String(kind.prefix(200)) : kind
     }
 
     static func plain(_ text: String?) -> String {

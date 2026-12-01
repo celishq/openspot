@@ -109,7 +109,7 @@ final class WishesSpotTests: XCTestCase {
 
     func testALinkOpensAFormFilledFromThePageAndSaveKeepsItWithNoTrackingWords() throws {
         let link = "https://shop.example/p/1"
-        let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": "title=Wool sweater\nprice=89\ncurrency=EUR\npicture=https://shop.example/a.jpg\ntype=Clothes\nread=true\n"])
+        let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": "title=Wool sweater\nprice=89\ncurrency=EUR\npicture=https://shop.example/a.jpg\nread=true\n"])
 
         let form = try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m"])
         try call(context, "press", ["item": "add", "link": link + "?utm_source=x&size=m", "name": "Wool sweater", "price": "89 EUR", "type": hex("Clothes"), "picture": "https://shop.example/a.jpg"])
@@ -122,14 +122,33 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertTrue(value(context, "calls.join('|')").contains("select w"))
     }
 
+    func testAWishIsTypedByTheTitleKindAndLinkOfItsPage() throws {
+        let pages = [
+            "https://shop.example/p/10": "title=Смартфон Pixel 9 128 ГБ\nread=true\n",
+            "https://shop.example/p/11": "title=Таємний сад\nread=true\n",
+            "https://books.example/p/3": "title=A Light in the Attic\nread=true\n",
+            "https://shop.example/p/4": "title=Oak bookcase\nread=true\n",
+            "https://sens.example/t/": "title=Таємниця таємниць\nkind=Інтернет-магазин книг Проза\nread=true\n",
+            "https://shop.example/p/12": "title=Kindle Paperwhite, Kindle Edition\nread=true\n",
+        ]
+        let context = try context(pages: pages)
+
+        let types = try ["https://shop.example/p/10", "https://shop.example/p/11", "https://books.example/p/3", "https://shop.example/p/4", "https://sens.example/t/", "https://shop.example/p/12"].map { link in
+            try call(context, "wish", ["url": link]).first { $0.value("choice") == "type" }?.value("value")
+        }
+
+        XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
+    }
+
     func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
         let link = "https://shop.example/p/2"
-        let context = try context(pages: [link: "title=Seneka\ntype=Other\nread=false\n", link + " tab": "title=Seneka moralni lysty\nprice=320\ncurrency=UAH\ntype=Books\nread=true\napp=com.apple.Safari\n"])
+        let context = try context(pages: [link: "title=Seneka\nread=false\n", link + " tab": "title=Seneka moralni lysty\nprice=320\ncurrency=UAH\nkind=Book\nread=true\napp=com.apple.Safari\n"])
 
         let form = try call(context, "wish", ["url": link])
 
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
+        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Books"))
         XCTAssertTrue(value(context, "calls.join('|')").contains("page read \(link) --tab"))
     }
 

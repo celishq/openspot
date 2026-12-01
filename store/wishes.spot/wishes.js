@@ -15,6 +15,16 @@ const symbols = [[/\$/, "USD"], [/€/, "EUR"], [/£/, "GBP"], [/₴|грн/i, "
 const codes = /(?<![A-Za-z])(USD|EUR|GBP|UAH|PLN|CHF|CZK|SEK|NOK|DKK|HUF|RON|BGN|TRY|ILS|AED|JPY|CNY|INR|KRW|CAD|AUD|NZD|BRL|MXN|SGD|HKD)(?![A-Za-z])/
 const tracking = /^(utm_\w+|gclid|gbraid|wbraid|gad_\w+|fbclid|yclid|msclkid|mc_[ce]id|_ga|_gl|srsltid)=/i
 const dash = "—"
+const word = (body) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${body.replaceAll("\\w", "[\\p{L}\\p{N}_]")})(?![\\p{L}\\p{N}_])`, "iu")
+const kinds = [
+  ["Books", word(String.raw`books?|novel|paperback|hardcover|kindle|isbn|audiobook|manga|книг\w*|книжк\w*|роман\w*|література|литература|комікс\w*|манга`)],
+  ["Gadgets", word(String.raw`phones?|iphone|ipad|macbook|laptop|tablet|headphones?|earbuds|airpods|camera|keyboard|mouse|monitor|charger|speaker|console|playstation|xbox|nintendo|drone|smartwatch|watch|electronics|gadgets?|usb|ssd|gpu|router|смартфон\w*|телефон\w*|ноутбук\w*|планшет\w*|навушник\w*|наушник\w*|годинник\w*|часы|колонк\w*|камер\w*|фотоапарат\w*|клавіатур\w*|клавиатур\w*|монітор\w*|монитор\w*|електронік\w*|электроник\w*|гаджет\w*|техніка|техника|консол\w*`)],
+  ["Clothes", word(String.raw`shirts?|t-shirts?|dress(es)?|jeans|jackets?|sneakers?|shoes?|boots|hoodies?|sweaters?|coats?|skirts?|pants|trousers|shorts|socks|scarf|hat|cap|clothing|clothes|apparel|fashion|одяг\w*|одежд\w*|сукн\w*|плать\w*|футболк\w*|куртк\w*|взутт\w*|обув\w*|кросівк\w*|кроссовк\w*|светр\w*|свитер\w*|штан\w*|джинс\w*|пальт\w*|худі|худи|шкарпетк\w*|носк\w*|спідниц\w*|юбк\w*`)],
+  ["Home", word(String.raw`sofa|bookcases?|bookshel\w+|lamp|chair|table|desk|mug|pillow|blanket|kitchen|furniture|vase|candle|rug|shelf|bedding|cookware|home decor|homeware|меблі|мебель|ламп\w*|крісл\w*|кресл\w*|стіл|стол|чашк\w*|посуд\w*|подушк\w*|ковдр\w*|одеял\w*|кухн\w*|ваз\w*|свічк\w*|свеч\w*|килим\w*|ковер|полиц\w*|постіль\w*|постель\w*`)],
+  ["Beauty", word(String.raw`perfume|fragrance|lipstick|skincare|serum|shampoo|makeup|cosmetics?|moisturi[sz]er|beauty|парфум\w*|парфюм\w*|духи|помад\w*|сироват\w*|шампун\w*|косметик\w*|крем\w*|макіяж|макияж`)],
+  ["Toys", word(String.raw`lego|toys?|puzzles?|board game|dolls?|plush|games?|іграшк\w*|игрушк\w*|лего|пазл\w*|настільн\w* гр\w*|настольн\w* игр\w*|ляльк\w*|кукл\w*`)],
+  ["Sports", word(String.raw`yoga|bike|bicycle|dumbbells?|fitness|running|tent|ski|snowboard|football|basketball|tennis|hiking|sports?|йог\w*|велосипед\w*|гантел\w*|фітнес|фитнес|намет\w*|палатк\w*|лиж\w*|спорт\w*`)],
+]
 
 const clean = (text) => String(text ?? "").replace(/[\t\r\n]+/g, " ").trim()
 const linkIn = (text) => (String(text ?? "").match(/https?:\/\/[^\s<>"]+/) || [""])[0]
@@ -252,6 +262,13 @@ function typesPage(env) {
 }
 
 /** What the page of a link gives: from the web, or else from a tab of the same link open in a browser. */
+/** The type of a wish, from the words of its page's title and kind and of its link. */
+function typeOf(page, link) {
+  const words = [page.title, page.kind, link].filter(Boolean).join(" ")
+  const type = kinds.find(([, pattern]) => pattern.test(words))?.[0] ?? "Other"
+  return type === "Gadgets" && /kindle edition/i.test(words) ? "Books" : type
+}
+
 async function readPage(link, env) {
   const first = (text) => openspot.blocks(text)[0] || {}
   let page = {}
@@ -261,7 +278,7 @@ async function readPage(link, env) {
     const tab = first(await env.page.read(link, { tab: true }))
     if (tab.title) return tab
   } catch {}
-  return { title: page.title || "", type: "Other", read: "false" }
+  return { title: page.title || "", read: "false" }
 }
 
 /** The form of a wish, for a new one and an edit alike. */
@@ -353,7 +370,7 @@ async function add(input, env) {
   if (cached?.link !== link || !name) {
     const page = cached?.link === link ? cached.page : await readPage(link, env)
     env.cache.set("page", JSON.stringify({ link, page }))
-    if (!name) return wishForm("New wish", { link, title: page.title, price: page.price, currency: page.currency, type: page.type, picture: page.picture }, env, page)
+    if (!name) return wishForm("New wish", { link, title: page.title, price: page.price, currency: page.currency, type: typeOf(page, link), picture: page.picture }, env, page)
   }
   const kept = await keep(`w${Date.now()}`, input, env, cached?.page?.currency || "")
   env.cache.set("page", "")
