@@ -4,7 +4,7 @@ import SwiftUI
 struct SpotSampleSheet: View {
     let model: SpotsModel
     let entry: SpotsModel.Entry
-    let output: @MainActor () async -> Frame?
+    let frame: Frame
     @State private var sample: (panel: SheetParts?, list: ItemList)?
     @State private var selected = 0
 
@@ -26,10 +26,9 @@ struct SpotSampleSheet: View {
         .environment(\.spotIsShown, true)
         .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .sample))
         .environment(\.spotViewDates, entry.spot.viewDates)
-        .task(id: entry.id) {
+        .task(id: frame) {
             for view in entry.spot.views.values { await SpotViews.shared.load(view) }
-            guard let output = await output() else { return }
-            sample = (SheetParts(output: output), SpotSheetPicture.list(of: output))
+            sample = (SheetParts(output: frame), SpotSheetPicture.list(of: frame))
         }
     }
 

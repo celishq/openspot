@@ -40,7 +40,7 @@ struct StoreShots: View {
             StoreCardPreview(spot: page.spot, face: sample.frame.face, size: size, scale: min(1, SpotTokens.storeRowWidth / SpotTokens.width(columns: size.columns)))
         case .sheet:
             if let model {
-                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil)) { sample.frame }
+                SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: sample.frame)
             }
         case nil:
             EmptyView()
