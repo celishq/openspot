@@ -223,12 +223,12 @@ extension SpotRun {
         show(need: .change)
     }
 
-    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
+    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, inputs: [TextBlock.Field] = []) async throws -> CallAnswer {
         let word: String? = if case .word(let name) = action.kind { name } else { nil }
         let call = word == nil ? action.callName : ScriptEntry.command.name
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
-        let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
-            ?? Message(action.callName, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
+        let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs + inputs) }
+            ?? Message(action.callName, inputs: draft.inputs + inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
         guard !script.keepsState else {
             act(message, key: key)
             return .done

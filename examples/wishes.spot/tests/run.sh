@@ -131,7 +131,7 @@ if [ -f "$shell" ]; then
   }
   id=$(call show '' | sed -n 's/^item=\(w.*\)/\1/p')
 
-  frame 'the list from the older wishes.tsv' show '' 'field=search' 'type=search' 'items=items' 'item=add' 'parent=items' 'open.wait=Reading the page' \
+  frame 'the list from the older wishes.tsv' show '' 'field=search' 'type=search' 'items=items' 'item=add' 'parent=items' 'wait=Reading the page' \
     'box=s1' 'title=Books' "item=$id" 'parent=s1' 'item=share' 'button=edit' 'wait=Reading the page'
   book 'the older list' "$data/Wishes.md" '# Wishes' '## Books' \
     '- [The Design of Everyday Things](https://shop.example/b) — 18 USD' '  ![](https://shop.example/b.jpg)' '## Plants'
@@ -143,6 +143,15 @@ if [ -f "$shell" ]; then
   books=$(printf 'Books' | od -An -tx1 | tr -d ' \n')
   call edit "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design [2nd] book\ninput.price=20\ninput.notes=hardcover\ninput.type=t%s' "$id" "$books")" >/dev/null
   book 'a saved edit' "$data/Wishes.md" '- [Design \[2nd\] book](https://shop.example/b) — 20 USD — hardcover' '## Plants'
+  frame 'the acts of the type list' edit "input.item=$id" 'button=addtype' 'parent=type' 'title=Add type…' \
+    'button=deltype' 'shortcut=cmd+backspace' 'hides=deltype'
+  plants=$(printf 'Plants' | od -An -tx1 | tr -d ' \n')
+  frame 'a deleted type' deltype "$(printf 'input.item=%s\ninput.option=t%s\ninput.type=t%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id" "$plants" "$plants")" \
+    'title=Edit wish' 'value=t4f74686572' 'value=Design'
+  grep -qxF '## Plants' "$data/Wishes.md" && { printf 'wishes.sh deltype left the type\n'; failed=1; }
+  frame 'the form of a new type' addtype "$(printf 'input.item=%s\ninput.link=https://shop.example/b\ninput.name=Design' "$id")" 'title=New type' 'field=newtype'
+  frame 'a wish with the new type' edit "$(printf 'input.item=%s\ninput.newtype=Plants' "$id")" 'title=Edit wish' 'value=Design' "value=t$plants"
+  book 'a new type' "$data/Wishes.md" '## Plants'
 
   printf '%s/Vault' "$work" > "$work/pick"
   call folder '' >/dev/null

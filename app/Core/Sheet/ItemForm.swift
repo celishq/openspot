@@ -20,6 +20,7 @@ public struct ItemForm: Equatable, Sendable {
         public let options: [SpotPart.Option]
         public let picks: Set<String>?
         public let range: ClosedRange<Double>?
+        public let acts: [CommandAction]
 
         public init(
             name: String,
@@ -30,7 +31,8 @@ public struct ItemForm: Equatable, Sendable {
             placeholder: String? = nil,
             options: [SpotPart.Option] = [],
             picks: Set<String>? = nil,
-            range: ClosedRange<Double>? = nil
+            range: ClosedRange<Double>? = nil,
+            acts: [CommandAction] = []
         ) {
             self.name = name
             self.label = label
@@ -41,6 +43,7 @@ public struct ItemForm: Equatable, Sendable {
             self.options = options
             self.picks = picks
             self.range = range
+            self.acts = acts
         }
 
         public var takesFocus: Bool {

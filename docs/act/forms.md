@@ -115,14 +115,15 @@ runs `press` with each value and the route as `input.route`, and Esc goes back t
 Return does the act of the part in focus: it moves on from a field, opens the list of a choice, flips a switch and saves
 on Save. `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
 
-An `option` with `send=true`, such as Add type…, sends the form as soon as it's chosen. An `option` with `remove=true`
-can be deleted with `⌘⌫` in the list of its choice, and the form sends the id of each deleted one as
-`input.<choice id>.removed`.
+A `button` whose `parent` is a `choice` acts in the list of that choice, and runs its id with the values of the form.
+With no `shortcut`, such as Add type…, it's the last row of the list. With a `shortcut`, such as `cmd+backspace` for
+Delete type, it acts at once on the selected option, which it gets as `input.option`. An option with `hides=<button id>`
+is one that button leaves alone. Print the form again to show what changed; the values people typed stay.
 
 ## While it waits
 
 While your script prints the form, or reads what was sent, the sheet's foot says Loading… or Saving… after a moment.
-`wait` on a button, or `open.wait` on a row, names what your spot does instead, such as `wait=Reading the page`.
+`wait` on a button or a row names what your spot does instead, such as `wait=Reading the page`.
 
 A row with `pin=top`, such as Add wish, gets the text of the sheet's search as `input.search` when it's pressed, and the
 first field of its form holds it.

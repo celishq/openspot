@@ -250,22 +250,36 @@ extension SpotsModel {
     func takeFormPick(_ id: String? = nil) {
         guard var draft = form?.draft, let field = draft.pickedField else { return }
         if let id { draft.choose(id) }
-        if let id = draft.choices?.selectedItem?.run, field.picks == nil, field.options.first(where: { $0.id == id })?.sends == true {
+        if let id = draft.choices?.selectedItem?.run, let act = draft.act(named: id) {
             draft.endPicking()
             if draft != form?.draft { form?.draft = draft }
-            return sendFormOption(id, of: field.name)
+            return runFormAct(act)
         }
         _ = draft.takePick()
         if draft != form?.draft { form?.draft = draft }
     }
 
-    public func sendFormOption(_ id: String, of name: String) {
-        guard let form else { return }
+    public func runFormAct(_ id: String, of name: String) {
+        guard let act = form?.draft.form.fields.first(where: { $0.name == name })?.acts.first(where: { $0.id == id }) else { return }
         asOnePress {
-            if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
-            var draft = form.draft
-            draft.set(id, for: name)
-            send(form, draft)
+            runFormAct(act)
+        }
+    }
+
+    func runFormAct(_ act: CommandAction, option: String? = nil) {
+        guard let form else { return }
+        let wait = startWaiting(act.sendWords)
+        let inputs = option.map { [TextBlock.Field(key: Self.optionInput, value: $0)] } ?? []
+        Task {
+            defer { endWaiting(wait) }
+            do {
+                guard case .form(let next)? = try await sheets[form.entry.id]?.submit(act, item: form.item, draft: form.draft, inputs: inputs),
+                      self.form?.id == form.id else { return }
+                let kept = FormDraft(form: next, after: self.form?.draft ?? form.draft)
+                self.form?.draft = kept
+            } catch {
+                toast(.failure("\(act.title) failed. \(Self.reason(error))"))
+            }
         }
     }
 
@@ -383,6 +397,7 @@ extension SpotsModel {
 
 extension SpotsModel {
     static let waitPause: Duration = .milliseconds(300)
+    static let optionInput = "option"
 
     func startWaiting(_ words: String) -> UUID {
         let id = UUID()

@@ -9,8 +9,8 @@ Wishes keeps the things you want to buy, each with its name, its picture and its
 - **Add notes.** Notes are yours to fill, such as a size or a colour. They show in the wish's line and on a line of their own in the shared
   list.
 - **Add or delete a type.** In the list of types, choose **Add type…**, type its name, such as Plants, and press
-  Return: the wish comes back with it. To delete a type you added, press `⌘⌫` on it in the same list, then save the
-  wish; its wishes move to Other. Books, Clothes and the other types that come with Wishes always stay.
+  Return: the wish comes back with it. To delete a type you added, press `⌘⌫` on it in the same list; its wishes move
+  to Other at once. Books, Clothes and the other types that come with Wishes always stay.
 - **Open a wish.** Press Return on it, and its page opens in your browser.
 - **Edit a wish.** `⌘E` opens the same form, with its link, name, price, type and picture. A wish that has no
   picture or price reads its page again for them. `⌘⌫` removes a wish.

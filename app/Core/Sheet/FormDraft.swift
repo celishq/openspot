@@ -43,6 +43,10 @@ public struct FormDraft: Equatable, Sendable {
         if let kept = focusing(draft.focus), kept != Self.save { focus = kept }
         search(draft.choices?.query ?? "")
         if let run = draft.choices?.selectedItem?.run, choices?.shown.contains(where: { $0.run == run }) == true { choose(run) }
+        guard let name = draft.picking, form.fields.contains(where: { $0.name == name && $0.type == .choice }) else { return }
+        focus = name
+        guard pick(), let shown = choices?.shown, !shown.isEmpty else { return }
+        choices?.select(run: shown[min(draft.choices?.selected ?? 0, shown.count - 1)].run)
     }
 
     public mutating func search(_ text: String) {
@@ -135,39 +139,26 @@ public struct FormDraft: Equatable, Sendable {
         return option
     }
 
-    public var removable: Bool {
-        guard let field = pickedField, let id = choices?.selectedItem?.run else { return false }
-        return options[field.name]?.first { $0.id == id }?.removes == true
+    public var selectedOption: String? {
+        guard let field = pickedField, let id = choices?.selectedItem?.run, (options[field.name] ?? field.options).contains(where: { $0.id == id }) else { return nil }
+        return id
     }
 
-    public mutating func removePick() -> Bool {
-        guard removable, let field = pickedField, let id = choices?.selectedItem?.run else { return false }
-        let left = (options[field.name] ?? []).filter { $0.id != id }
-        options[field.name] = left
-        let key = Self.removed(of: field.name)
-        values[key] = ((values[key] ?? "").split(separator: "\n").map(String.init) + [id]).joined(separator: "\n")
-        if field.picks != nil {
-            set(picking(id, false, in: field), for: field.name)
-        } else if values[field.name] == id {
-            set(left.first { !$0.sends }?.id ?? "", for: field.name)
-        }
-        let query = choices?.query ?? ""
-        let place = choices?.selected ?? 0
-        choices = list(of: field)
-        choices?.search(query)
-        if let shown = choices?.shown, !shown.isEmpty { choices?.select(run: shown[min(place, shown.count - 1)].run) }
-        return true
+    public func act(named id: String) -> CommandAction? {
+        pickedField?.acts.first { $0.id == id && $0.key == nil }
     }
 
-    public static func removed(of name: String) -> String {
-        "\(name).removed"
+    public func offers(_ act: CommandAction) -> Bool {
+        guard let field = pickedField, let id = selectedOption else { return false }
+        return (options[field.name] ?? field.options).first { $0.id == id }?.hides.contains(act.id) == false
     }
 
     private func list(of field: ItemForm.Field) -> ItemList {
         let picks = picked[field.name]
-        return ItemList(items: (options[field.name] ?? field.options).map { option in
+        let rows = (options[field.name] ?? field.options).map { option in
             SpotItem(title: option.title, run: option.id, picture: option.icon, isOn: picks?.contains(option.id) ?? (option.id == values[field.name]))
-        })
+        }
+        return ItemList(items: rows + field.acts.filter { $0.key == nil }.map { SpotItem(title: $0.title, run: $0.id) })
     }
 
     public var focusedField: ItemForm.Field? {
@@ -193,7 +184,7 @@ public struct FormDraft: Equatable, Sendable {
         guard let field = focusedField else { return false }
         switch field.type {
         case .choice where field.picks == nil:
-            let ids = (options[field.name] ?? field.options).filter { !$0.sends }.map(\.id)
+            let ids = (options[field.name] ?? field.options).map(\.id)
             guard !ids.isEmpty else { return false }
             let now = ids.firstIndex(of: values[field.name] ?? "") ?? (step > 0 ? -1 : ids.count)
             let next = ids[min(max(now + step, 0), ids.count - 1)]

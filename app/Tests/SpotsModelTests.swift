@@ -1111,10 +1111,10 @@ final class SpotsModelTests: XCTestCase {
         let sent = folder.appendingPathComponent("sent").path
         try script("list", toml: "", """
         case "$1" in
-          add)
+          add|more)
             input=$(cat)
-            [ -z "$input" ] || { printf '%s\n' "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; }
-            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nfield=name\ntitle=Name\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\noption=more\ntitle=More…\nsend=true\n' ;;
+            [ -z "$input" ] || { printf '%s %s\n' "$1" "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; }
+            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nfield=name\ntitle=Name\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\nbutton=more\nparent=kind\ntitle=More…\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\nclose=false\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1157,18 +1157,23 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         XCTAssertTrue(model.handleKey(ActionKey(name: "up", isCommand: false)))
         model.chooseFormOption(SpotItem(title: "More…", run: "more"))
-        try await wait("the option that sends") { sends().count == 2 }
-        XCTAssertTrue(sends()[1].contains("input.kind=more"))
+        try await wait("the button of the choice") { sends().count == 2 }
+        XCTAssertTrue(sends()[1].hasPrefix("more "), sends()[1])
+        XCTAssertTrue(sends()[1].contains("input.kind=a"), sends()[1])
     }
 
-    func testCommandBackspaceInTheListOfAChoiceDeletesAnOptionThatTheSpotLetsGo() async throws {
+    func testAButtonWithAShortcutInTheListOfAChoiceActsOnTheSelectedOptionAtOnce() async throws {
         let sent = folder.appendingPathComponent("sent").path
         try script("list", toml: "", """
         case "$1" in
           add)
             input=$(cat)
-            [ -z "$input" ] || { printf '%s\n' "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; exit 0; }
-            printf 'frame=\\ntype=form\\ntitle=Types\n\nfield=new\ntitle=New type\n\nchoice=keep\ntitle=Your types\ntype=multiple\nvalue=a\nvalue=b\n\noption=a\ntitle=A\nremove=true\n\noption=b\ntitle=B\n' ;;
+            [ -z "$input" ] || { printf '%s %s\n' "$1" "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; exit 0; }
+            printf 'frame=\\ntype=form\\ntitle=Types\n\nfield=new\ntitle=New type\n\nchoice=keep\ntitle=Your types\ntype=multiple\nvalue=a\nvalue=b\n\noption=a\ntitle=A\n\noption=b\ntitle=B\nhides=drop\n\nbutton=drop\nparent=keep\ntitle=Delete\nshortcut=cmd+backspace\n' ;;
+          drop)
+            input=$(cat)
+            printf '%s %s\n' "$1" "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'
+            printf 'frame=\\ntype=form\\ntitle=Types\n\nfield=new\ntitle=New type\n\nchoice=keep\ntitle=Your types\ntype=multiple\nvalue=b\n\noption=b\ntitle=B\nhides=drop\n\nbutton=drop\nparent=keep\ntitle=Delete\nshortcut=cmd+backspace\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1187,17 +1192,20 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.form?.draft.choices?.selectedItem?.run, "a")
         XCTAssertTrue(KeyRow.hint(of: model.formRows).contains("⌘⌫ Delete"), KeyRow.hint(of: model.formRows))
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
-        XCTAssertEqual(model.form?.draft.choices?.shown.map(\.title), ["B"])
+        try await wait("the delete") { sends().count == 1 }
+        XCTAssertTrue(sends()[0].hasPrefix("drop "), sends()[0])
+        XCTAssertTrue(sends()[0].contains("input.option=a"), sends()[0])
+        try await wait("the form the spot answered") { model.form?.draft.choices?.shown.map(\.title) == ["B"] }
+        XCTAssertEqual(model.form?.draft.picking, "keep")
         XCTAssertFalse(KeyRow.hint(of: model.formRows).contains("Delete"))
         XCTAssertFalse(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
-        XCTAssertEqual(model.form?.draft.choices?.shown.map(\.title), ["B"])
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
         XCTAssertEqual(model.form?.draft.menuTitles["keep"], "B")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
-        try await wait("the sent form") { sends().count == 1 }
-        XCTAssertTrue(sends()[0].contains("input.keep=b"), sends()[0])
-        XCTAssertTrue(sends()[0].contains("input.keep.removed=a"), sends()[0])
+        try await wait("the sent form") { sends().count == 2 }
+        XCTAssertTrue(sends()[1].hasPrefix("add "), sends()[1])
+        XCTAssertTrue(sends()[1].contains("input.keep=b"), sends()[1])
     }
 
     func testThePinnedActOfAListTakesTheSearchIntoItsFormAndItsFirstCall() async throws {
@@ -1273,7 +1281,7 @@ final class SpotsModelTests: XCTestCase {
           press)
             while [ ! -e '\(gate)' ]; do sleep 0.05; done
             printf 'frame=\\ntype=form\\ntitle=New\n\nfield=link\ntitle=Link\n' ;;
-          *) printf 'items=items\n\nitem=add\nparent=items\ntitle=Add\nclose=false\nopen.wait=Reading the page\n' ;;
+          *) printf 'items=items\n\nitem=add\nparent=items\ntitle=Add\nclose=false\nwait=Reading the page\n' ;;
         esac
         """)
         await model.reload()

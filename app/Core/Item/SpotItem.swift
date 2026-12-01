@@ -8,22 +8,22 @@ public struct SpotItem: Equatable, Sendable {
         let fields: [TextBlock.Field]
         let card: SpotState?
         let openTitle: String?
-        let openWait: String?
+        let wait: String?
         let move: FlowMove?
         let peek: [TextBlock]
         let number: NumberReading?
         let badge: String?
         let buttonIcons: [String: Icon]
 
-        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, openWait: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, buttonIcons: [String: Icon]) {
-            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || openWait != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || !buttonIcons.isEmpty else { return nil }
+        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, wait: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, buttonIcons: [String: Icon]) {
+            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || wait != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || !buttonIcons.isEmpty else { return nil }
             self.hides = hides
             self.shortcut = shortcut
             self.file = file
             self.fields = fields
             self.card = card
             self.openTitle = openTitle
-            self.openWait = openWait
+            self.wait = wait
             self.move = move
             self.peek = peek
             self.number = number
@@ -33,7 +33,7 @@ public struct SpotItem: Equatable, Sendable {
 
         static func == (left: Extras, right: Extras) -> Bool {
             left === right || left.hides == right.hides && left.shortcut == right.shortcut && left.file == right.file && left.fields == right.fields
-                && left.card == right.card && left.openTitle == right.openTitle && left.openWait == right.openWait && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.buttonIcons == right.buttonIcons
+                && left.card == right.card && left.openTitle == right.openTitle && left.wait == right.wait && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.buttonIcons == right.buttonIcons
         }
     }
 
@@ -74,7 +74,7 @@ public struct SpotItem: Equatable, Sendable {
     public var fields: [TextBlock.Field] { extras?.fields ?? [] }
     public var card: SpotState? { extras?.card }
     public var openTitle: String? { extras?.openTitle }
-    public var openWait: String? { extras?.openWait }
+    public var wait: String? { extras?.wait }
     public var move: FlowMove? { extras?.move }
     public var peek: [TextBlock] { extras?.peek ?? [] }
     public var number: NumberReading? { extras?.number }
@@ -93,7 +93,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, openWait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], buttonIcons: [String: Icon] = [:]) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], buttonIcons: [String: Icon] = [:]) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -109,7 +109,7 @@ public struct SpotItem: Equatable, Sendable {
         self.after = after
         self.section = section
         self.showsWords = showsWords
-        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, openWait: openWait, move: move, peek: peek, number: number, badge: badge, buttonIcons: buttonIcons)
+        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, buttonIcons: buttonIcons)
     }
 
     var carried: [TextBlock.Field] {
@@ -141,7 +141,7 @@ public struct SpotItem: Equatable, Sendable {
             fields: Self.fields(of: block),
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.value(ItemKey.openTitle),
-            openWait: block.value(ItemKey.openWait),
+            wait: block.value(ItemKey.wait),
             after: AfterPress(close: block.flag(ItemKey.close)),
             move: FlowMove(item: block),
             section: section,
