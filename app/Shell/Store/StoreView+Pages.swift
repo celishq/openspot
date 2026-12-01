@@ -97,7 +97,7 @@ extension StoreView {
             button(page)
         }
         Section {} header: {
-            StoreSampleRow(model: model, page: page)
+            StoreSampleRow(model: model, page: page, showsAll: Binding(get: { allSamples == page.id }, set: { allSamples = $0 ? page.id : nil }))
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
                 .textCase(nil)

@@ -4,21 +4,48 @@ import SwiftUI
 struct StoreSampleRow: View {
     let model: SpotsModel?
     let page: StorePage
+    @Binding var showsAll: Bool
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: SpotTokens.settingsSheetGap) {
-                ForEach(page.samples.forms) { forms in
-                    StorePreviewUnit(label: forms.sample.title) { group(forms) }
-                }
-                if page.samples.forms.isEmpty {
-                    StoreCardPreview(spot: page.spot, face: .empty, size: page.samples.size, scale: 1)
+        let forms = page.samples.forms
+        VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
+            if !forms.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Samples").font(SpotType.settingsGroup)
+                    Spacer(minLength: SpotTokens.settingsValueGap)
+                    if forms.count > 1 {
+                        Button(showsAll ? "Show Less" : "Show All") { showsAll.toggle() }
+                            .buttonStyle(.link)
+                            .foregroundStyle(SpotTheme.accent)
+                    }
                 }
             }
-            .padding(.horizontal, SpotTokens.pageTileBleed)
+            Group {
+                if forms.isEmpty {
+                    StoreCardPreview(spot: page.spot, face: .empty, size: page.samples.size, scale: 1)
+                } else if showsAll {
+                    WrapRow(spacing: SpotTokens.settingsSheetGap) {
+                        ForEach(forms) { unit($0) }
+                    }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        row(Array(forms.prefix(2)))
+                        row(Array(forms.prefix(1)))
+                    }
+                }
+            }
+            .padding(.horizontal, -SpotTokens.pageTileBleed)
         }
-        .scrollIndicators(.never)
-        .padding(.horizontal, -SpotTokens.pageTileBleed)
+    }
+
+    private func row(_ forms: [SampleForms]) -> some View {
+        HStack(alignment: .top, spacing: SpotTokens.settingsSheetGap) {
+            ForEach(forms) { unit($0) }
+        }
+    }
+
+    private func unit(_ forms: SampleForms) -> some View {
+        StorePreviewUnit(label: forms.sample.title) { group(forms) }
     }
 
     private func group(_ forms: SampleForms) -> some View {

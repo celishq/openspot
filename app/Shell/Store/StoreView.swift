@@ -6,6 +6,7 @@ struct StoreView: PageView {
     let model: SpotsModel?
     @State var areFilesFolded = true
     @State var allSigners: String?
+    @State var allSamples: String?
     @State private var shownAsk: StoreAsk?
     @State var drag = StoreDrag()
 
