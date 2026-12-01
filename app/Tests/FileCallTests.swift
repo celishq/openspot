@@ -46,4 +46,41 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(missing.errors, "Openspot cannot find gone.txt. Check the path, or copy the file again.\n")
         XCTAssertEqual(acts.all, [])
     }
+
+    @MainActor
+    func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToWriteElsewhere() async throws {
+        let folder = try temporaryFolder()
+        let runs = SpotRuns()
+        let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
+        let free = runs.callers.issue(for: Spot(id: "notes", name: "Notes", url: folder.appendingPathComponent("notes.js"), dataName: "notes", uses: [.files]))
+        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs)
+        let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
+        let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "list")["OPENSPOT_DATA"]), isDirectory: true).standardizedFileURL
+        let outside = home.appendingPathComponent("Documents/fc-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: outside) }
+        func answer(_ arguments: [String], _ caller: SpotCaller, stdin: String = "") async throws -> CommandAnswer {
+            let request = CommandRequest(arguments: arguments, folder: folder.path, caller: caller)
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { stdin }))
+            return await work()
+        }
+        let own = data.appendingPathComponent("lists-\(UUID().uuidString.prefix(8))/Wishes.md").path
+        let away = outside.appendingPathComponent("Wishes.md").path
+
+        let kept = try await answer(["file", "write", own], fenced, stdin: "# Wishes\n")
+        let read = try await answer(["file", "read", own], fenced)
+        let refused = try await answer(["file", "write", away], fenced, stdin: "# Wishes\n")
+        let allowed = try await answer(["file", "write", away], free, stdin: "# Notes\n")
+        let readAway = try await answer(["file", "read", away], fenced)
+        let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], fenced)
+
+        XCTAssertEqual(kept.code, 0, kept.errors)
+        XCTAssertEqual(read.output, "# Wishes\n")
+        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(away). Name a file in its data folder or a temp folder, or add `files` to `uses` in its spot.toml.\n")
+        XCTAssertEqual(allowed.code, 0, allowed.errors)
+        XCTAssertEqual(readAway.output, "# Notes\n")
+        XCTAssertNotEqual(missing.code, 0)
+        XCTAssertTrue(missing.errors.hasPrefix("Openspot cannot find "), missing.errors)
+        try? FileManager.default.removeItem(at: URL(fileURLWithPath: own).deletingLastPathComponent())
+    }
 }
