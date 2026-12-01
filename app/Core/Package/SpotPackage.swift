@@ -86,8 +86,9 @@ public struct SpotPackage: Equatable, Sendable {
         var total = 0
         let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit, shares: true)
         let sources = files.filter { $0.path.hasSuffix(".\(SwiftProgram.sourceExtension)") }
+        let programs = Set(sources.filter(\.isExecutable).map { Self.program(of: $0, in: files).path })
         try self.init(files: files.filter { file in
-            if SwiftProgram.isProgram(URL(fileURLWithPath: file.path)) { return false }
+            if SwiftProgram.isProgram(URL(fileURLWithPath: file.path)) { return programs.contains(file.path) }
             return !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
         })
     }

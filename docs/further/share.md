@@ -63,8 +63,8 @@ message. The first time, the panel asks for a handle and makes your key, then sh
   that signed it, and asks for no account and no Touch ID.
 - The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
 - With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
-  `tests` folder. Openspot never sends the program it built from a Swift spot.
-  It builds a new one from your sources.
+  `tests` folder. Openspot builds a Swift spot before it signs, and sends the built program and views with their
+  sources, so your friend runs it without the developer tools.
 - A shared spot holds 25 MB at most. A bigger one fails to share and says so.
 - Your files go as they are, so check them for secrets first.
 

@@ -124,10 +124,11 @@ one that does shows None declared. It warns, and never blocks the add. A bound s
   view, and says that it can do all that you can. For a built file, it says that the source beside it may not match.
   Openspot can't prove that a built file comes from its source: it only skips one whose name doesn't hold the hash of
   the source that is there now.
-- So Openspot runs the program that a Swift spot carries only in two cases: the spot ships inside Openspot, or the Mac
-  has no Command Line Tools, where the review has said that the program may not match its source. On a Mac with the
-  tools, a spot that you added runs only what Openspot built there from the source you can read. A share never passes a
-  carried program on: it builds a new one from the sources it ships.
+- So Openspot runs the program that a Swift spot carries only in three cases: the spot ships inside Openspot, its signed
+  release names the program as it is, or the Mac has no Command Line Tools. In the last two, the review has said that the program
+  may not match its source. Otherwise, on a Mac with the tools, a spot that you added runs only what Openspot built there
+  from the source you can read. A share builds the program and the views first, and its release names them, so a change
+  to one after the signing fails the check.
 - An install from a store, a drop on My spots, Install on a spot's page or `openspot store get`, shows the same review before it copies the spot's
   folder. In the app, a spot's page shows the review, so its Install copies at once. When the spot changed since the
   page showed it, or its id clashes with one of yours, the review opens again first. A drop or Install on a card opens

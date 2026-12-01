@@ -50,7 +50,7 @@ public struct SwiftProgram: Sendable {
 
     func runnable(for script: URL, builds: Bool = true) -> URL {
         guard script.pathExtension == Self.sourceExtension, let name = try? Self.name(of: script, with: []) else { return script }
-        if isShipped(script), let carried = Self.carried(of: script, named: name) { return carried }
+        if let carried = Self.carried(of: script, named: name), isShipped(script) || Self.isReleased(carried) { return carried }
         let program = cache.appendingPathComponent(name)
         if Self.isWhole(program) {
             markUsed(program)
@@ -76,6 +76,7 @@ public struct SwiftProgram: Sendable {
         else { return nil }
         let program = cache.appendingPathComponent(name)
         return { [self] in
+            if Self.isReleased(carried) { return carried }
             if Self.isWhole(program) { return program }
             return await hasTools() ? script : carried
         }
@@ -84,7 +85,7 @@ public struct SwiftProgram: Sendable {
     func built(_ script: URL, with names: [String]) async throws -> URL {
         let name = try Self.name(of: script, with: names)
         let carried = Self.carried(of: script, named: name)
-        if isShipped(script), let carried { return carried }
+        if let carried, isShipped(script) || Self.isReleased(carried) { return carried }
         let program = cache.appendingPathComponent(name)
         if Self.isWhole(program) {
             markUsed(program)

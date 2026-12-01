@@ -53,10 +53,7 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)
         ].compactMap { $0 }.joined()
-        let builds = spots.contains { spot in
-            ([spot.url.path] + spot.views.values + spot.sources).contains { ($0 as NSString).pathExtension == SwiftProgram.sourceExtension }
-        }
-        let needs = lacksTools && builds ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
+        let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),

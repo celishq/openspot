@@ -15,14 +15,15 @@ extension SpotsModel {
             var package = read
             let blob: @Sendable (String) -> Data? = { proofs.readBlob($0) ?? (try? Data(contentsOf: place.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).appendingPathComponent($0))) }
             var shared: SharedSpot?
-            if let base, (try? base.check(package.releaseFiles)) != nil {
+            if let base, SpotDigest(Array(base.last.files)).written == SpotDigest(package.releaseFiles).written {
                 let page = SharedSpot(
                     file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
                     author: await author(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
                 )
+                shared = page
                 if !page.isReady { await showShared(page) }
                 package = try await Self.compiled(package).get()
-                return try await send(package.proving(base, blob: blob), in: page, of: spot)
+                if (try? base.check(package.releaseFiles)) != nil { return try await send(package.proving(base, blob: blob), in: page, of: spot) }
             }
             guard let owner else {
                 if shared?.isReady == false { closeSheet(moving: true) }
@@ -41,7 +42,7 @@ extension SpotsModel {
             package = try await Self.compiled(package).get()
             let chop = await Self.readChop(files.chop(of: chain.id))
             let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
-            try await Self.keep(proof, blobs: package.files.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
+            try await Self.keep(proof, blobs: package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
             claimHandle()
             try await send(package.proving(proof, blob: blob), in: page, of: spot)
         } catch {
@@ -120,7 +121,8 @@ extension SpotsModel {
             let package = try SpotPackage(sharing: spot, from: folder.scan()).sharing(only: Manifest(folder: place).share)
             let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
             let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)
-            return (id, package, kept.first { (try? $0.check(package.releaseFiles)) != nil } ?? own)
+            let written = SpotDigest(package.releaseFiles).written
+            return (id, package, kept.first { SpotDigest(Array($0.last.files)).written == written } ?? own)
         }
     }
 

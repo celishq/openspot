@@ -19,7 +19,7 @@ extension SpotPackage {
     }
 
     public func releaseFiles(in root: String) -> [Release.File] {
-        files(in: root).filter { !SpotDigest.isBuilt($0.path) }.map {
+        files(in: root).map {
             Release.File(path: String($0.path.dropFirst(root.count + 1)), contents: $0.contents, isExecutable: $0.isExecutable)
         }
     }
