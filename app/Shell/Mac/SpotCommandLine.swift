@@ -33,10 +33,12 @@ enum SpotCommandLine {
         switch call.value {
         case SpotCall.show(let id) as SpotCall:
             SpotShowLink.send(id)
-        case RenderCall.spot(let id, let size?, let path, let isLight) as RenderCall:
+        case RenderCall.spot(let id, let size?, let sample?, let path, let isLight) as RenderCall:
+            SpotCardPicture.run(spot: id, sample: sample, size: size, path: path, isLight: isLight)
+        case RenderCall.spot(let id, let size?, nil, let path, let isLight) as RenderCall:
             SpotCardPicture.run(spot: id, size: size, path: path, isLight: isLight)
-        case RenderCall.spot(let id, nil, let path, let isLight) as RenderCall:
-            renderSheet(of: id, to: path, isLight: isLight)
+        case RenderCall.spot(let id, nil, let sample, let path, let isLight) as RenderCall:
+            renderSheet(of: id, sample: sample, to: path, isLight: isLight)
         case PlaygroundCommand.open(let path) as PlaygroundCommand:
             SpotPlayground.run(path: path)
         case RenderCall.sheet(let path, let view) as RenderCall:
@@ -78,7 +80,7 @@ enum SpotCommandLine {
         String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
     }
 
-    private static func renderSheet(of id: String, to path: String, isLight: Bool) -> Never {
+    private static func renderSheet(of id: String, sample: String?, to path: String, isLight: Bool) -> Never {
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         var loaded = false
         Task {
@@ -89,6 +91,13 @@ enum SpotCommandLine {
         guard let spot = model.pictured(id)?.spot else {
             FileHandle.standardError.write(Data("Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.\n".utf8))
             exit(1)
+        }
+        if let sample {
+            guard let found = SpotSample.named(sample, of: spot) else {
+                FileHandle.standardError.write(Data("\(SpotSample.missing(sample, of: spot))\n".utf8))
+                exit(1)
+            }
+            SpotSheetPicture.run(text: found.text, path: path, spot: spot, isLight: isLight)
         }
         var answer: Result<String, Error>?
         Task {

@@ -86,13 +86,12 @@ Start from what `openspot spot run weather show` prints, then put made-up data i
 each sample as a sheet, and as a card at each size that your card draws:
 
 ```text
-openspot render sheet sample.png < weather.spot/samples/1-sunny-morning.frame
-openspot render card wide sample.png < weather.spot/samples/1-sunny-morning.frame
+openspot render spot weather --sample 1-sunny-morning sample.png
+openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 ```
 
-A spot with [its own view](further/views.md) adds `--view <file>` to `render sheet`, since a sample on stdin names no
-spot. Once your spot is added, `openspot render store --spot weather --shot wide store.png` draws its page with each
-sample side by side, at a size or, with `--shot sheet`, as the sheet, each with its views.
+Each draws the sample with your spot's views, as the Store does, and runs none of its code. Once your spot is added,
+`openspot render store --spot weather store.png` draws its page with each sample side by side.
 
 ## When a call fails
 

@@ -17,6 +17,15 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
         }
     }
 
+    public static func named(_ name: String, of spot: Spot) -> SpotSample? {
+        read(of: spot).first { $0.id == name || $0.id == "\(name).\(fileExtension)" }
+    }
+
+    public static func missing(_ name: String, of spot: Spot) -> String {
+        let names = files(beside: spot.url).map { $0.deletingPathExtension().lastPathComponent }
+        return names.isEmpty ? "\(spot.name) has no samples. Save a frame in samples/, such as samples/1-full.frame." : "\(spot.name) has no sample \(name). Name one of \(names.joined(separator: ", "))."
+    }
+
     public static func exists(for spot: Spot) -> Bool {
         !files(beside: spot.url).isEmpty
     }

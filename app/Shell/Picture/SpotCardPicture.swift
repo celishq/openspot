@@ -32,6 +32,34 @@ enum SpotCardPicture {
         exit(0)
     }
 
+    static func run(spot id: String, sample name: String, size: SpotSize, path: String, isLight: Bool) -> Never {
+        SpotPicture.start(isLight: isLight)
+        let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
+        Task { @MainActor in
+            await model.reload()
+            guard let spot = model.pictured(id)?.spot else {
+                FileHandle.standardError.write(Data("Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.\n".utf8))
+                exit(1)
+            }
+            guard let sample = SpotSample.named(name, of: spot) else {
+                FileHandle.standardError.write(Data("\(SpotSample.missing(name, of: spot))\n".utf8))
+                exit(1)
+            }
+            guard sample.frame.face.draws(on: size) else {
+                FileHandle.standardError.write(Data("The sample \(sample.id) has no drawing for the size \(size.name). Give a block a class for it, such as \(size.name):flex.\n".utf8))
+                exit(1)
+            }
+            for view in spot.views.values { await SpotViews.shared.load(view) }
+            let card = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
+            let stage = SpotPictureStage(size: card, radius: SurfaceEdge(card: size).radius, seed: URL(fileURLWithPath: path).lastPathComponent) {
+                StoreCardPreview(spot: spot, face: sample.frame.face, size: size, scale: 1)
+            }
+            SpotPicture(of: stage, size: CGSize(width: card.width + 2 * margin, height: card.height + 2 * margin), path: path).save(after: settle)
+        }
+        NSApplication.shared.run()
+        exit(0)
+    }
+
     static func run(spot id: String, size: SpotSize, path: String, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
