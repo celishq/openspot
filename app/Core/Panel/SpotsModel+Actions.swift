@@ -13,7 +13,7 @@ extension SpotsModel {
     func openSheet(on key: ActionKey) -> Bool {
         guard let id = spot(openedBy: key) else { return key == Self.settingsKey && openFocusSettings() }
         guard openSheetID == nil || place(ofSheet: id) == .window else { return false }
-        endEditing(moving: false)
+        endArranging(moving: false)
         pushFirst(id, moving: true)
         return true
     }

@@ -26,7 +26,7 @@ extension SpotsModel {
         private let fixedSpot: Spot
         private let fixedState: SpotState
         private let gridChoice: Bool?
-        private let isInSearch: Bool?
+        private let isInSearch: Bool
         private let wordChoices: [String: String]
         public let cells: [Int: GridCell]
         public let opensInWindow: Bool
@@ -36,7 +36,7 @@ extension SpotsModel {
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
             gridChoice = choice.isOnGrid(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnGrid(of: spot.id))
-            isInSearch = choice.isInSearch(of: spot.id) ?? defaults.isInSearch(of: spot.id)
+            isInSearch = choice.isInSearch(of: spot.id, over: defaults)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]
             opensInWindow = spot.offers(.window) && (choice.isWindow(of: spot.id) ?? defaults.isWindow(of: spot.id) ?? false)
@@ -53,7 +53,7 @@ extension SpotsModel {
             defaultSize = nil
             opensInWindow = false
             gridChoice = nil
-            isInSearch = nil
+            isInSearch = true
             wordChoices = [:]
             cells = [:]
             self.item = item
@@ -88,7 +88,7 @@ extension SpotsModel {
         }
 
         @MainActor public var isFound: Bool {
-            (isInSearch ?? true) && spot.isFound
+            isInSearch && spot.isFound
         }
 
         @MainActor public var isOnGrid: Bool {

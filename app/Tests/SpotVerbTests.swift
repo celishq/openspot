@@ -575,7 +575,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         model.closeMenu()
 
-        model.beginEditing()
+        model.arrange()
         model.point(at: .grid(try middle("weather")))
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         XCTAssertEqual(model.pointedCard, "weather")

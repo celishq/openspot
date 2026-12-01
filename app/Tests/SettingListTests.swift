@@ -126,9 +126,19 @@ final class SettingListTests: XCTestCase {
 
     func testASpotThatCannotShowInTheMenuBarHasNoMenuBarOrWindowRow() throws {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
-        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], isWindowByDefault: false, name: "")
+        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], defaults: SpotChoices(), name: "")
 
         XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]), [])
+    }
+
+    func testTheSearchRowFollowsTheShippedDefaultsUntilThePersonChoosesAgain() throws {
+        let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
+        let defaults = SpotChoices(choices: [SpotChoices.Choice(id: "calc", isInSearch: false)])
+        let settings = SpotRows(spot: "calc", fields: [], tiles: [.search], keys: [], defaults: defaults, name: "")
+        try "[[spots]]\nid = \"calc\"\nsearch = true\n".write(to: folder.appendingPathComponent("chosen.toml"), atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]).first { $0.key == "search" }?.value, "false")
+        XCTAssertEqual(settings.rows(in: ConfigFile(url: folder.appendingPathComponent("chosen.toml")).read(), secrets: [:]).first { $0.key == "search" }?.value, "true")
     }
 
     func testEachKeyOfTheListIsOneThatSettingSetTakes() async throws {
@@ -143,6 +153,19 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.key == "window" }?.value, "true")
         XCTAssertEqual(places.config.read().theme, ThemeFolder.builtInName)
         XCTAssertNil(places.config.read().setting("window", of: "weather"))
+    }
+
+    func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
+        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = '.'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
+
+        let before = try await rows(["--spot", "calc"])
+        let off = try await answer(["setting", "set", "--spot", "calc", "search", "false"])
+        let after = try await rows(["--spot", "calc"])
+
+        XCTAssertEqual(before.first { $0.key == "search" }?.value, "true")
+        XCTAssertEqual(off.code, 0, off.errors)
+        XCTAssertEqual(after.first { $0.key == "search" }?.value, "false")
+        XCTAssertEqual(places.config.read().arrangement.isInSearch(of: "calc"), false)
     }
 
     func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {

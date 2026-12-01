@@ -80,7 +80,7 @@ extension SpotsModel {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = position
-            guard !isEditing else { return }
+            guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
             runShown(visible[position])
         }
@@ -95,7 +95,7 @@ extension SpotsModel {
     }
 
     public func runSelected() {
-        guard !isEditing else { return }
+        guard !isArranging else { return }
         if openSheetID != nil {
             runSelectedItem()
             return
@@ -142,7 +142,7 @@ extension SpotsModel {
 
 
     private var isOnGrid: Bool {
-        menu == nil && form == nil && openSheetID == nil && !isEditing
+        menu == nil && form == nil && openSheetID == nil && !isArranging
     }
 
 

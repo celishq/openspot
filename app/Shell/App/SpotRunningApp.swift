@@ -97,8 +97,8 @@ struct SpotRunningApp: RunningApp {
         return await openStore(id, search: nil)
     }
 
-    func editGrid() async {
-        await model.editGrid()
+    func arrange() async {
+        await model.arrange()
     }
 
     func gridSpots() async -> [ArrangedSpot] {

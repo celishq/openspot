@@ -83,8 +83,8 @@ struct SpotKeycaps: View {
     }
 
     private static func words(_ message: String) -> some View {
-        KeyFill.text(message)
-            .textRenderer(KeyFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+        MarkFill.text(message)
+            .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
             .font(SpotType.detail)
             .modifier(SpotSecondaryText())
             .multilineTextAlignment(.center)

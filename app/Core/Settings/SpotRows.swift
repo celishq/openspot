@@ -13,7 +13,7 @@ public struct SpotRows: Equatable, Sendable {
     let fields: [Manifest.Setting]
     let tiles: [SpotPlace]
     let keys: [Key]
-    let isWindowByDefault: Bool
+    let defaults: SpotChoices
     let name: String
 
     private func kept(in config: Config) -> [KeptSetting] {
@@ -47,15 +47,6 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        switch place {
-        case .attachment: !config.hidesAttachment(of: spot)
-        case .menuBar: config.arrangement.menuBar.contains(spot)
-        case .window: isWindow(in: config)
-        case .grid, .search, .float: false
-        }
-    }
-
-    private func isWindow(in config: Config) -> Bool {
-        config.arrangement.isWindow(of: spot) ?? isWindowByDefault
+        place == .attachment ? !config.hidesAttachment(of: spot) : config.arrangement.isOn(place, of: spot, over: defaults) == true
     }
 }

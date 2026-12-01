@@ -36,7 +36,7 @@ extension SpotsModel {
             return takeVisible(cards.filter(\.isOnGrid))
         }
         indexSpots()
-        let command = isEditing ? nil : SlashCommand(query)
+        let command = isArranging ? nil : SlashCommand(query)
         if command != nil, slash == nil { commands = CommandIndex(cards) }
         let rows = command.map(commandEntries) ?? []
         let next = rows.isEmpty ? nil : command
@@ -47,7 +47,7 @@ extension SpotsModel {
             return takeVisible(rows)
         }
         var ids = Set<String>()
-        let answering = entries.filter { $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+        let answering = entries.filter { isInSearch($0.id) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
         let answers = answering
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
@@ -92,7 +92,7 @@ extension SpotsModel {
         }
         takeVisible(next)
         Set(foundSpots.compactMap { $0.item == nil ? nil : $0.spot.id }).forEach(runs.want)
-        if !isEditing { missedSearch.landed(query, found: visible.contains { $0.spot.triggers.search?.isLast != true }) }
+        if !isArranging { missedSearch.landed(query, found: visible.contains { $0.spot.triggers.search?.isLast != true }) }
     }
 
     private func takeVisible(_ next: [Entry]) {
@@ -134,7 +134,7 @@ extension SpotsModel {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return entry.isOnGrid != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
-        return entry.isFound || entry.spot.places.contains(.search) || entry.spot.triggers.search != nil
+        return entry.isFound || entry.spot.joinsSearch
     }
 
     func searchRowsChanged() {

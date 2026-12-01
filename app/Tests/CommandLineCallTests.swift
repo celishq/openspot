@@ -95,10 +95,12 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["render", "panel", "a.png"])?.value as? RenderCall, .panel("a.png"))
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "panel", "--arrange", "--search", "sn", "--swap", "clock", "a.png"])?.value as? RenderCall,
-            .panel("a.png", scene: PanelScene(isArranging: true, search: "sn", swap: "clock"))
+            .panel("a.png", scene: PanelScene(arranging: .full, search: "sn", swap: "clock"))
         )
         XCTAssertEqual(CommandLineCall(arguments: ["render", "panel", "--search", "home city", "--light", "a.png"])?.value as? RenderCall, .panel("a.png", scene: PanelScene(search: "home city", isLight: true)))
         XCTAssertNil(CommandLineCall(arguments: ["render", "panel", "--swap", "clock", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(CommandLineCall(arguments: ["render", "panel", "--hold", "a.png"])?.value as? RenderCall, .panel("a.png", scene: PanelScene(arranging: .quick)))
+        XCTAssertNil(CommandLineCall(arguments: ["render", "panel", "--arrange", "--hold", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(CommandLineCall(arguments: ["render", "store", "a.png"])?.value as? RenderCall, .store("a.png", place: nil, spot: nil, review: nil))
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--add", "github", "--link", "a/b", "a.png"])?.value as? RenderCall,

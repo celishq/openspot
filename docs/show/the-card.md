@@ -77,7 +77,7 @@ When the card shows more than one value, `value=<id>` in the `frame=` block name
 
 ## Card sizes
 
-People choose the size of each card in Edit Spots, the view where they arrange the panel. Each size is a word you can
+People choose the size of each card in Arrange, the view where they arrange the panel. Each size is a word you can
 put before a class, as `card:` is:
 
 | Size     | Is                                  |

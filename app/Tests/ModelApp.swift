@@ -28,7 +28,7 @@ struct ModelApp: RunningApp {
         return await openStore(id, search: nil)
     }
     func choose(for id: String) async -> Bool { false }
-    func editGrid() async {}
+    func arrange() async {}
     func gridSpots() async -> [ArrangedSpot] { await model.gridSpots() }
     func pin(_ id: String) async -> GridPin { await model.pin(id) }
     func putOnTop(_ id: String) async -> GridTop { await model.putOnTop(id) }

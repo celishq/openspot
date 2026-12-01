@@ -109,10 +109,10 @@ struct SpotCalls {
         throw SpotError.failed(1, act == .delete ? SpotsFolder.unremovable(id) : SpotsFolder.uneditable(id))
     }
 
-    func editGrid() -> CommandAPI.Work {
+    func arrange() -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("grid edit") }
         return CommandAnswer.work {
-            await app.editGrid()
+            await app.arrange()
             return ""
         }
     }

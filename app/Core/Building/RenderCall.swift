@@ -28,9 +28,10 @@ public enum RenderCall: NounCall {
         },
         CommandVerb("panel", "[--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on its grid, dark or light; with --arrange, Arrange over the screen with the words of --search in its field and the spot of --swap lifted over the last card; with --hold, the grid while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
-            let scene = PanelScene(isArranging: fit.has("--arrange"), search: fit.value("--search"), swap: fit.value("--swap"), isHeld: fit.has("--hold"), isLight: fit.has("--light"))
-            guard scene.isArranging || scene.swap == nil else { return nil }
-            guard !(scene.isArranging && scene.isHeld) else { return nil }
+            guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
+            let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), swap: fit.value("--swap"), isLight: fit.has("--light"))
+            guard arranging == .full || scene.swap == nil else { return nil }
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--spot <id>] [--try] [--review <id>] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, its Try with --try, or the review of an install of --review over it. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in

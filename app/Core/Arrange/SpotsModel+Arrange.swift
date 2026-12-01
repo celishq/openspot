@@ -50,7 +50,7 @@ extension SpotsModel {
     }
 
     public func dragShelfSpot(_ id: String, by translation: CGSize) {
-        guard isArranging, gesture == nil || pin != nil, let origin = shelf.origin(of: id) else { return }
+        guard arranging == .full, gesture == nil || pin != nil, let origin = shelf.origin(of: id) else { return }
         let corner = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)
         if lift.origin != corner { lift.origin = corner }
         if pin?.id != id {

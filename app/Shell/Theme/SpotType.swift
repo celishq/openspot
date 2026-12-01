@@ -45,6 +45,7 @@ enum SpotType {
     }
 
     static var titleSize: CGFloat { faces.sizes.title }
+    static var bodySize: CGFloat { faces.sizes.body }
     static var detailSize: CGFloat { faces.sizes.detail }
     static var title: Font { faces.title }
     static var body: Font { faces.body }
