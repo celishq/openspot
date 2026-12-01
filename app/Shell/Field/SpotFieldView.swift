@@ -171,7 +171,7 @@ struct SpotFieldView: View {
     }
 
     private var promptWords: some View {
-        FieldPrompt(model: model, word: sheetWord, progress: progress)
+        SpotFieldPrompt(word: sheetWord, progress: progress)
             .morph(progress, opacity: crossing)
         .modifier(SpotEmptyField(model: model, isHidden: model.showsFieldDrop))
         .modifier(SpotAttachmentCover(model: model))
@@ -248,16 +248,6 @@ private struct FieldPlace: ViewModifier {
             .animation(SpotMotion.fade(isShown: isShown)) {
                 $0.scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: UnitPoint.center.x, y: SpotFieldView.rect.midY / SpotTokens.panelHeight))
             }
-    }
-}
-
-private struct FieldPrompt: View {
-    let model: SpotsModel
-    let word: String
-    let progress: Double
-
-    var body: some View {
-        SpotFieldPrompt(word: word, progress: progress, grid: model.promptWord)
     }
 }
 

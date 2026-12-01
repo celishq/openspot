@@ -16,7 +16,7 @@ extension SpotsModel {
         var actions: [OrderedAction] = []
         for card in cards where card.spot.fault == nil {
             for offer in card.spot.thingActions where !offer.isDrop && offer.takes(type) {
-                actions.append(OrderedAction(id: ActionOrder.id(of: offer.name, in: card.id), title: offer.title, spot: card.spot.name))
+                actions.append(OrderedAction(id: ActionOrder.id(of: offer.name, in: card.id), title: offer.title, spot: card.spot.name, action: .take(offer, by: card.id)))
             }
         }
         return ActionOrder.ranked(actions, by: actionOrder(of: type), id: \.id)

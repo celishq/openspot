@@ -64,7 +64,8 @@ struct SettingCalls {
     func readFlags() async -> [AppSetting: String] {
         let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
-        return flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme]) { flag, _ in flag }
+        let registries = (places.config.read().registries ?? places.standardRegistries).joined(separator: ", ")
+        return flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme, .registries: registries]) { flag, _ in flag }
     }
 
     func rows(of scripts: [Spot], in config: Config, flags: [AppSetting: String]?) throws -> [SettingRow] {

@@ -1,0 +1,22 @@
+@testable import OpenspotCore
+import XCTest
+
+final class HandleRegistryPlaceTests: XCTestCase {
+    func testAReleaseBuildAsksOpenspotSh() {
+        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: nil)["OPENSPOT_REGISTRIES"], HandleRegistry.standard)
+        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "")["OPENSPOT_REGISTRIES"], HandleRegistry.standard)
+    }
+
+    func testADebugBuildAsksNoRegistry() {
+        XCTAssertNil(AppPlaces.standardEnvironment([:], devState: "/tmp/state")["OPENSPOT_REGISTRIES"])
+    }
+
+    func testTheRegistriesOfTheConfigComeBeforeTheStandardOnes() throws {
+        let places = AppPlaces.test(["OPENSPOT_REGISTRIES": "openspot.sh"])
+        XCTAssertEqual(places.readRegistries().map(\.domain), ["openspot.sh"])
+
+        _ = try places.config.change { $0.set(registries: ["example.com", "openspot.sh"]) }
+
+        XCTAssertEqual(places.readRegistries().map(\.domain), ["example.com", "openspot.sh"])
+    }
+}

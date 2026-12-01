@@ -151,7 +151,11 @@ public final class SettingsBook {
                 let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
                 if read != author { author = read }
-                Task.detached(priority: .utility) { await places.refreshHandle(of: id) }
+                Task { [weak self] in
+                    await Task.detached(priority: .utility) { await places.refreshHandle(of: id, handle: account.handle) }.value
+                    let checked = await Task.detached(priority: .utility) { places.readAuthor(account: id, handle: account.handle) }.value
+                    if let self, checked != author { author = checked }
+                }
             }
             if let place = landing {
                 landing = nil

@@ -5,6 +5,7 @@ struct AccountChop: View {
     let account: AccountStatus?
     let author: Author?
     let name: () -> Void
+    let reserve: () -> Void
     let copy: () -> Void
     @State private var showsKey = false
 
@@ -19,6 +20,11 @@ struct AccountChop: View {
                 if let account, account.signedIn {
                     if account.handle != nil, let author {
                         heading(author.name)
+                        if let mark = author.confirmedMark {
+                            Text(mark).font(SpotType.accountKey).foregroundStyle(.secondary)
+                        } else if let domain = account.handle.flatMap({ AccountHandle($0) })?.domain {
+                            Button("Reserve on \(domain)", action: reserve).buttonStyle(.link).font(SpotType.accountKey)
+                        }
                     } else {
                         Button("Add Handle…", action: name).buttonStyle(.link).font(SpotType.accountKey)
                     }

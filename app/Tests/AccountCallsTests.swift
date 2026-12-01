@@ -128,8 +128,9 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testAMadeKeyKeepsTheHandleItIsGivenAndAnyoneReadsItWithTheDay() async throws {
-        XCTAssertThrowsError(try secret.make(handle: "Tony P"))
-        try secret.make(handle: "tony")
+        let bad = await reason { try await self.secret.make(handle: "Tony P") }
+        XCTAssertEqual(bad, AccountHandle.rule)
+        try await secret.make(handle: "tony")
 
         let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
@@ -182,9 +183,9 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testAKeyIsMadeOnce() async throws {
-        try secret.make(handle: nil)
+        try await secret.make(handle: nil)
         let key = try store.key()
-        try secret.make(handle: nil)
+        try await secret.make(handle: nil)
 
         XCTAssertNotNil(key)
         XCTAssertEqual(try store.key(), key)
@@ -215,8 +216,8 @@ final class AccountCallsTests: XCTestCase {
         try await secret.signIn(AccountPhrase(phrase))
         let key = try store.key()
 
-        let bad = await reason { try self.secret.name("K") }
-        try secret.name("kolom")
+        let bad = await reason { try await self.secret.name("K") }
+        try await secret.name("kolom")
 
         XCTAssertEqual(bad, AccountHandle.rule)
         XCTAssertEqual(try store.record()?.handle, "kolom")

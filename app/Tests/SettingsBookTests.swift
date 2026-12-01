@@ -537,12 +537,13 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try model.files.account.record()?.handle, "tony")
     }
 
-    func testAHandleThatBreaksTheRuleSaysTheRuleInAToast() async throws {
+    func testAHandleThatBreaksTheRuleSaysTheRuleInItsStep() async throws {
         await read()
 
-        await book.makeAccount(handle: "T")
+        let failure = await book.makeAccount(handle: "T")
 
-        XCTAssertEqual(model.toasts.queue.map(\.note.words), [AccountHandle.rule])
+        XCTAssertEqual(failure, AccountHandle.rule)
+        XCTAssertTrue(model.toasts.queue.isEmpty)
         XCTAssertNil(try model.files.account.key())
     }
 

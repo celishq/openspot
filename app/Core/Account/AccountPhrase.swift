@@ -7,6 +7,7 @@ public struct AccountPhrase: Sendable {
     }
 
     public static let wordCount = 12
+    public static let nsecNote = "An nsec signs in, but only the 12 words can share."
     private static let nsecLength = 63
 
     public let text: String

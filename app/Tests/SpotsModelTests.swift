@@ -1417,7 +1417,6 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the press") { self.calls(in: calls).contains("copy") }
         XCTAssertEqual(model.openSheetID, "parts")
-        XCTAssertFalse(model.openSelectedSettings())
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertEqual(model.menu?.rows.map(\.title), ["Read the guide"])

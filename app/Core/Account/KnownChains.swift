@@ -35,6 +35,10 @@ public struct KnownChains: Sendable {
         return newest
     }
 
+    public func every(of account: String) -> [AccountChain] {
+        (read(account).map { [$0] } ?? []) + readProofs().flatMap(\.accounts).filter { $0.id == account }
+    }
+
     public func lastReleases(of account: String) -> [String] {
         let found = readProofs().compactMap { proof in proof.releases.last { $0.account == account }?.id }
         return Array(Set(found)).sorted()

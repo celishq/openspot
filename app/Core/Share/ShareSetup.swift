@@ -63,9 +63,13 @@ public actor ShareSetup {
                 problem = AccountHandle.rule
                 break
             }
-            problem = nil
-            try account.keep(key, handle: handle)
-            await resume(nil)
+            do {
+                try account.keep(key, handle: handle)
+                problem = nil
+                await resume(nil)
+            } catch let error as SpotError {
+                problem = error.reason
+            }
         case "own", "new":
             let isOwn = arguments.first == "own"
             ownKeyPage.withLock { $0 = isOwn }
@@ -77,6 +81,10 @@ public actor ShareSetup {
         case "sign-in":
             phrase = fields?.value("input.phrase") ?? phrase
             ownHandle = AccountHandle.suggestion(from: fields?.value("input.own-handle") ?? ownHandle)
+            guard (try? AccountPhrase(phrase).key())?.words != nil || !AccountPhrase(phrase).canSignIn else {
+                problem = AccountPhrase.nsecNote
+                break
+            }
             do {
                 let signedIn = try await account.signIn(AccountPhrase(phrase), handle: ownHandle.isEmpty ? nil : ownHandle, to: "sign in and sign your spot")
                 problem = nil

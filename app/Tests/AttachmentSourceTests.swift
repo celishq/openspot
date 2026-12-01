@@ -53,7 +53,7 @@ final class AttachmentSourceTests: AttachmentCase {
         for app in ["company.thebrowser.dia", "com.apple.Safari", "com.apple.TextEdit"] {
             host.frontApp = FrontApp(bundleID: app)
             await open()
-            shown.append(chips.map(\.source))
+            shown.append(chips.map(\.spot))
             model.panelWillHide()
             model.panelDidHide()
         }
@@ -83,7 +83,7 @@ final class AttachmentSourceTests: AttachmentCase {
         await open()
 
         try await wait("both chips") { self.chips.count == 2 }
-        XCTAssertEqual(Set(chips.map(\.source)), ["tab", "copy"])
+        XCTAssertEqual(Set(chips.map(\.spot)), ["tab", "copy"])
     }
 
     func testASourceThatEndsWithNoValueLeavesNoChip() async throws {
@@ -127,7 +127,7 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(chips, [])
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the copy") { !self.chips.isEmpty }
-        XCTAssertEqual(chips.map(\.source), ["copy"])
+        XCTAssertEqual(chips.map(\.spot), ["copy"])
         XCTAssertEqual(chips.map(\.app), [nil])
         XCTAssertEqual(chips.map(\.state), [.ready(Thing(text: "hola"))])
     }
@@ -144,11 +144,11 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(chips.map(\.look), [.file(FileIcon(path: "/Applications/Safari.app"))])
         try await wait("the copy") { self.chips.count == 2 }
         let symbol = try XCTUnwrap(model.entry("copy")?.spot.symbol)
-        XCTAssertEqual(chips.first { $0.source == "copy" }?.look, .symbol(symbol))
+        XCTAssertEqual(chips.first { $0.spot == "copy" }?.look, .symbol(symbol))
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the tab") { self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.source == "tab" }?.look, .file(FileIcon(path: "/Applications/Safari.app")))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.look, .file(FileIcon(path: "/Applications/Safari.app")))
     }
 
     func testASourceIsOffTheGridAndOutOfTheSearch() async throws {
@@ -174,6 +174,48 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the files") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"])
         try await wait("no chip, since one file is gone") { self.chips.isEmpty }
+    }
+
+    private func source(adding calls: [String]) throws {
+        let adds = calls.map { "\(cli) attachment add \($0)" }.joined(separator: "\n    ")
+        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show)
+            \(adds)
+            echo 0 >> '\(path("done"))' ;;
+        esac
+        """)
+    }
+
+    func testEachAddIsAChipOfItsOwnInTheOrderOfTheAdds() async throws {
+        try taker(takes: "'url'")
+        try source(adding: ["url=https://example.com/a", "url=https://example.com/b"])
+
+        await open()
+
+        try await wait("two chips") { self.chips.count == 2 }
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a"), .url("https://example.com/b")])
+        XCTAssertEqual(Set(chips.map(\.spot)), ["tab"])
+    }
+
+    func testTheSameValueAddedTwiceIsOneChip() async throws {
+        try taker(takes: "'url'")
+        try source(adding: ["url=https://example.com/a", "url=https://example.com/a", "url=https://example.com/b"])
+
+        await open()
+
+        try await wait("the adds") { self.log("done").count == 1 && self.chips.count == 2 }
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a"), .url("https://example.com/b")])
+    }
+
+    func testAnAddWithTheIdOfAChipReplacesIt() async throws {
+        try taker(takes: "'url'")
+        try source(adding: ["--id page url=https://example.com/a", "--id page url=https://example.com/b"])
+
+        await open()
+
+        try await wait("the adds") { self.log("done").count == 1 && self.chips.first?.value?.payload == .url("https://example.com/b") }
+        XCTAssertEqual(chips.count, 1)
     }
 
     func testAValueThatArrivesWhileThePanelShowsLandsAtTheEndOfTheShowInAFade() async throws {

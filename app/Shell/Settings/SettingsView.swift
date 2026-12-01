@@ -95,7 +95,7 @@ struct SettingsView: PageView {
         return HStack(spacing: SpotTokens.settingsGroupGap) {
             SettingsAvatar(side: SpotTokens.settingsAccountTile, key: account?.signedIn == true ? account?.id : nil, chop: book.author?.chop ?? .plain)
             VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-                Text(account?.signedIn == true ? account?.handle.map { "@\($0)" } ?? "Account" : "Sign In")
+                Text(account?.signedIn == true ? account?.handle.map { "@\(AccountHandle($0)?.name ?? $0)" } ?? "Account" : "Sign In")
                     .fontWeight(.medium)
                     .lineLimit(1)
                 Text("Account")

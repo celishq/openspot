@@ -20,7 +20,7 @@ final class RowThingActionTests: AttachmentCase {
 
         try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value, Thing(url: "https://a.com", title: "A page"))
-        try await wait("the menu of the row's value") { self.actions == ["keep"] }
+        try await wait("the menu of the row's value") { self.actions == ["keep", "Settings"] }
 
         pressReturn()
 

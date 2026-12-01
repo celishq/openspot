@@ -25,7 +25,7 @@ final class ActionOrderTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testTheOrderOfFilesPutsItsActionsFirstAlsoForAMovie() async throws {
@@ -71,7 +71,7 @@ final class ActionOrderTests: AttachmentCase {
         model.hold(.option)
 
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first"])
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first", "Settings"])
         XCTAssertTrue(model.hint.hasPrefix("⌥⏎ Always first"))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         model.hold([])
@@ -97,7 +97,7 @@ final class ActionOrderTests: AttachmentCase {
         model.hold([])
 
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save"])
+        XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save", "Settings"])
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         try await wait("the run of keep") { self.log("keep-drops").count == 2 }
         XCTAssertNil(model.config.actionOrder.lists[.link])
@@ -127,6 +127,36 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(model.contextMenuTypes(), [.link, .file])
         let text = try String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)
         XCTAssertFalse(text.contains("image ="), text)
+    }
+
+    func testTheMenuOfAnOrderShowsItsActionsAsThePanelDoesWithReturnOnTheFirstAndEveryRowMoving() async throws {
+        try clips()
+        await open()
+        let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
+
+        let menu = ActionMenu.preview(of: order)
+
+        XCTAssertEqual(menu.shown.map(\.title), ["Cut", "Trim", "Play"])
+        XCTAssertEqual(menu.shown.map(\.keyLabel), ["⏎", "", ""])
+        XCTAssertEqual(menu.movable, 0..<3)
+        XCTAssertFalse(menu.isSearchable)
+    }
+
+    func testAnOrderMovedPutsTheActionInTheSlotItWasDroppedOn() async throws {
+        try clips()
+        await open()
+        let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
+
+        XCTAssertEqual(order.moved(from: 2, to: 0), ["clips.play", "clips.cut", "clips.trim", "*"])
+        XCTAssertEqual(order.moved(from: 0, to: 2), ["clips.trim", "clips.play", "clips.cut", "*"])
+        XCTAssertNil(order.moved(from: 0, to: 3))
+    }
+
+    func testOnlyTheActionsOfAThingMoveInItsMenu() async throws {
+        try clips()
+        try await openMovie()
+
+        XCTAssertEqual(model.menu?.movable, 0..<3)
     }
 
     func testADragOfAnActionInTheMenuWritesTheOrderOfItsType() async throws {
@@ -263,7 +293,7 @@ final class ActionOrderTests: AttachmentCase {
 
         XCTAssertEqual(shown, [])
         XCTAssertEqual(model.menu?.miss, "No action matches “zzz”")
-        XCTAssertEqual(model.menu?.lines, lines - 1)
+        XCTAssertEqual(model.menu?.lines, lines - 2)
         model.searchMenu("")
         XCTAssertNil(model.menu?.miss)
     }

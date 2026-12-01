@@ -56,7 +56,7 @@ final class FlowNavigationTests: PanelCase {
         try await openList()
         try await openPage()
         nonisolated(unsafe) var toldOutsideAChange = false
-        nonisolated(unsafe) let host = host
+        let host = host
         withObservationTracking { _ = model.flowEdges } onChange: { MainActor.assumeIsolated { toldOutsideAChange = host?.isChanging == false } }
 
         XCTAssertTrue(model.handleKey(toGrid))

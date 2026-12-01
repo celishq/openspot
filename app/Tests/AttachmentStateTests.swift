@@ -15,7 +15,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     private var shown: [String] {
-        actions
+        model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
     }
 
     func testTabSelectsTheFirstChipAndShowsItsPreviewAndTheSpotsThatTakeIt() async throws {
@@ -23,7 +23,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["keep"])
         XCTAssertEqual(model.menu?.selected, 0)
@@ -143,7 +143,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.pressAttachment()
 
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.hintTakes - takes, 1)
         XCTAssertEqual(model.gridHint, HintWords(model.hint))
         XCTAssertEqual(host.hintWrites.count, writes)
@@ -324,7 +324,6 @@ final class AttachmentStateTests: AttachmentCase {
         try await openWithTab()
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertFalse(model.openSelectedSettings())
         XCTAssertTrue(model.attachments.isOn)
     }
 
@@ -339,38 +338,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertFalse(model.attachments.isOn)
         XCTAssertEqual(shown, grid)
-    }
-
-    func testTheFieldSearchesActionsWhileAChipIsChosenAndSpotsAfterEscOrAReopen() async throws {
-        try await openWithTab()
-        XCTAssertEqual(model.promptWord, "spots")
-
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.promptWord, "actions")
-        XCTAssertTrue(model.handleKey(escape))
-        XCTAssertEqual(model.promptWord, "spots")
-
-        XCTAssertTrue(model.handleKey(tab))
-        model.panelWillHide()
-        model.panelDidHide()
-        model.panelWillShow()
-        XCTAssertEqual(model.promptWord, "spots")
-    }
-
-    func testTurningToAnotherChipTellsNoReaderOfTheFieldsWord() async throws {
-        try taker("reader", takes: "'text', 'url'")
-        try source(adds: "url=https://example.com/a")
-        try source("selection", adds: "text=hola app=com.apple.Safari")
-        await open()
-        try await wait("two values") { self.model.attachments.chips.allSatisfy { $0.value != nil } && self.model.attachments.chips.count == 2 }
-        XCTAssertTrue(model.handleKey(tab))
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.promptWord } onChange: { changed = true }
-
-        XCTAssertTrue(model.handleKey(tab))
-
-        XCTAssertFalse(changed)
-        XCTAssertEqual(model.promptWord, "actions")
     }
 
     func testAnotherSourceThatAnswersKeepsTheSelectedRow() async throws {
@@ -389,7 +356,7 @@ final class AttachmentStateTests: AttachmentCase {
         try await wait("the copy") { self.model.attachments.chips.count == 2 }
 
         XCTAssertEqual(model.menu?.selected, 1)
-        XCTAssertEqual(model.attachments.selected, "tab")
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
     }
 
     func testEditSpotsShowsTheCardsWhileAChipIsSelected() async throws {

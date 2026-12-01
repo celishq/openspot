@@ -52,6 +52,7 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | `error`      | A failure, with its message. People see the message.                                 |
 | `title`      | The title of the card, and of the open sheet's header while it shows this answer. |
 | `detail`     | The line under the card's title, and under the sheet's title.                       |
+| `icon`       | An icon of the card and of the sheet's header in place of the spot's, while the action that prints it runs. It breathes. |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `value`      | The id of the block that the card and the menu bar show, when there's more than one. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |

@@ -177,23 +177,13 @@ extension SpotsModel {
         }
     }
 
-    public func openSelectedSettings() -> Bool {
-        guard isOnGrid, let entry = selectedEntry else { return false }
-        return openSettings(of: entry)
-    }
-
-    @discardableResult
-    public func openSettings(of entry: Entry) -> Bool {
-        hasSettings(entry) && openSettings(at: .spotOf(entry.id))
-    }
-
     public func hasSettings(_ entry: Entry) -> Bool {
         entry.item == nil && entry.spot.rows != nil
     }
 
     var soleHint: String? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return "⏎ \(entry.spot.commands.first?.title ?? command)   ⌘⏎ Settings   ⌘K Actions"
+        return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
     }
 
     private func runSole(_ command: String, of entry: Entry) {

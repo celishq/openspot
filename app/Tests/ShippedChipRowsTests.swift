@@ -25,24 +25,24 @@ final class ShippedChipRowsTests: AttachmentCase {
     func testALinkChipOffersTheVerbsOfLinksAndSnooze() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
-        XCTAssertEqual(shown, ["Add to Links", "Snooze…", "Snooze for an hour"])
+        XCTAssertEqual(shown, ["Add to Links", "Snooze…", "Snooze for an hour", "Settings"])
     }
 
     func testALinkChipOffersAddWish() async throws {
         let shown = try await rows(of: "url=https://shop.example/p/1 title=Lamp app=com.apple.Safari", in: ["store/wishes.spot"])
 
-        XCTAssertEqual(shown, ["Add Wish"])
+        XCTAssertEqual(shown, ["Add Wish", "Settings"])
     }
 
     func testATextChipOffersNoWish() async throws {
         let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["store/wishes.spot", "spots/snooze.spot"])
 
-        XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour"])
+        XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour", "Settings"])
     }
 
     func testATextChipOffersSaveAsASnippetAndSnooze() async throws {
         let shown = try await rows(of: "text=Dear\\ Ann title=Selected")
 
-        XCTAssertEqual(shown, ["Save as a snippet", "Snooze…", "Snooze for an hour"])
+        XCTAssertEqual(shown, ["Save as a snippet", "Snooze…", "Snooze for an hour", "Settings"])
     }
 }

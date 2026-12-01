@@ -356,6 +356,9 @@ extension SpotTokens {
     public static let storeTileLineGap: CGFloat = 4
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
+    public static let settingsTypeList: CGFloat = 150
+    public static let settingsTypeRow: CGFloat = 26
+    public static let settingsTypeRowRadius: CGFloat = 6
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static let storeRowWidth: CGFloat = 580
@@ -426,4 +429,6 @@ extension SpotTokens {
     public static let sharedProgressWidth: CGFloat = 120
     public static let sharedGlyphDrop: CGFloat = 8
     public static let storeMediaHeight: CGFloat = 240
+    public static let appIconMargin: CGFloat = 100.0 / 1024
+    public static let foldedRows = 3
 }

@@ -16,6 +16,13 @@ final class ViewVariantTests: XCTestCase {
     class=card:hidden
     """
 
+    func testRoundedNoneInAStateSquaresTheCornerThatItsBaseRounds() {
+        let style = Style(classes: "rounded-card hover:rounded-none")
+
+        XCTAssertEqual(style.resolved(for: [.card]).corner, .card)
+        XCTAssertEqual(style.resolved(for: [.card, .hover]).corner, Style.Corner.none)
+    }
+
     func testAClassAppliesOnlyInItsPlaceItsSizeOrItsState() {
         let style = Style(classes: "p-3 card:p-0 wide:flex-row card:wide:gap-2 dark:hidden hover:opacity-50")
 

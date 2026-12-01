@@ -8,6 +8,7 @@ struct Account: Sendable {
     let store: AccountStore
     let allows: @Sendable (String) async -> Bool
     var chains: KnownChains?
+    var registries: @Sendable () -> [HandleRegistry] = { [] }
 
     func admit(_ caller: Spot?) throws {
         guard caller?.reachesAccountKey == true else { throw SpotError.failed(1, Self.refusal) }
@@ -26,14 +27,34 @@ struct Account: Sendable {
         )
     }
 
-    func make(handle: String?) throws {
-        if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
-        _ = try store.keyMadeOnce(handle: handle)
+    func make(handle: String?) async throws {
+        let handle = try handleText(handle)
+        guard try store.key() == nil else { return }
+        try keep(AccountKey.make(), handle: handle)
     }
 
-    func keep(_ key: AccountKey, handle: String) throws {
-        guard try store.key() == nil else { return }
-        try store.keep(AccountRecord(key: key, handle: handle, since: AccountRecord.day(of: Date())))
+    func keep(_ key: AccountKey, handle: String?) throws {
+        let handle = try handleText(handle)
+        let kept = try store.record()
+        guard kept == nil || kept?.key == key else { return }
+        try store.keep((kept ?? AccountRecord(key: key, since: AccountRecord.day(of: Date()))).named(handle))
+    }
+
+    func handle(of phrase: AccountPhrase) async -> String? {
+        guard phrase.canSignIn, let id = try? phrase.key().account else { return nil }
+        return await handle(ofAccount: id)
+    }
+
+    func handle(ofAccount id: String) async -> String? {
+        await entry(of: id)?.handle
+    }
+
+    func reserve() async throws {
+        guard let record = try store.record(), let handle = record.handle.flatMap({ AccountHandle($0) }) else { throw SpotError.failed(1, "This account has no handle yet.") }
+        guard let domain = handle.domain, let registry = registries().first(where: { $0.domain == domain }) else {
+            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
+        }
+        try await registry.reserve(record, chains: chains)
     }
 
     func words() async throws -> [String] {
@@ -64,15 +85,22 @@ struct Account: Sendable {
     }
 
     @discardableResult
-    func signIn(_ phrase: AccountPhrase, handle: String? = nil, known: [AccountChain] = [], to act: String = "sign in to your account") async throws -> AccountKey {
+    func signIn(_ phrase: AccountPhrase, handle: String? = nil, signed: String? = nil, known: [AccountChain] = [], to act: String = "sign in to your account") async throws -> AccountKey {
         guard phrase.canSignIn else { throw SpotError.failed(1, phrase.problem ?? "Type all 12 words first.") }
-        if let handle, AccountHandle(handle) == nil { throw SpotError.failed(1, AccountHandle.rule) }
+        _ = try handleText(handle)
         let first = try phrase.key()
-        let id = first.account
-        let newest = known.filter { $0.id == id }.map { $0.keys.count - 1 }.max() ?? 0
-        let key = try first.words.map { try AccountKey(words: $0, index: newest) } ?? first
         try await unlock(to: act, or: "Openspot didn't sign in")
-        try store.keep(AccountRecord(key: key, isBackedUp: true, handle: handle))
+        guard let words = first.words, let id = first.account else {
+            try store.keep(AccountRecord(key: first, isBackedUp: true))
+            return first
+        }
+        let found = await entry(of: id)
+        let chains = known + (found?.chain.map { [$0] } ?? []) + (self.chains?.every(of: id) ?? [])
+        let chain = chains.filter { $0.id == id }.max { $0.keys.count < $1.keys.count }
+        if let chain { _ = try? self.chains?.newest(chain) }
+        let key = try AccountKey(words: words, index: (chain?.keys.count ?? 1) - 1)
+        let name = try handleText(handle) ?? found?.handle ?? signed
+        try store.keep(AccountRecord(key: key, isBackedUp: true, handle: name, history: chain?.events ?? []))
         return key
     }
 
@@ -85,12 +113,12 @@ struct Account: Sendable {
         let chain = try record.chain(known: chains).rotated(to: next, vouching: vouched)
         try await unlock(to: "replace your key", or: "your key stays")
         try chains?.keep(chain)
-        try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, since: record.since))
+        try store.keep(AccountRecord(key: next, isBackedUp: record.isBackedUp, handle: record.handle, since: record.since, history: chain.events))
         return vouched.count
     }
 
     func name(_ handle: String) throws {
-        guard AccountHandle(handle) != nil else { throw SpotError.failed(1, AccountHandle.rule) }
+        let handle = try handleText(handle)
         guard let record = try store.record() else { return }
         try store.keep(record.named(handle))
     }
@@ -103,6 +131,19 @@ struct Account: Sendable {
     func sync(_ isOn: Bool) async throws {
         try await unlock(to: "change where your account is kept", or: "your account stays where it is")
         try store.setSyncing(isOn)
+    }
+
+    private func handleText(_ typed: String?) throws -> String? {
+        guard let typed, !typed.isEmpty else { return nil }
+        guard let handle = AccountHandle(typed, domain: registries().first?.domain) else { throw SpotError.failed(1, AccountHandle.rule) }
+        return handle.text
+    }
+
+    private func entry(of id: String) async -> (handle: String, chain: AccountChain?)? {
+        for registry in registries() {
+            if case .entry(let handle, let chain) = await registry.entry(ofAccount: id), chain == nil || chain?.id == id { return (handle, chain) }
+        }
+        return nil
     }
 
     private func unlock(to act: String, or outcome: String) async throws {

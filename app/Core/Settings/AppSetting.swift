@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", slow, login, link, theme
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", slow, login, link, theme, registries
 
     static let name = "Openspot"
 
@@ -22,6 +22,7 @@ enum AppSetting: String, CaseIterable {
         case .login: "Open at login"
         case .link: "Use openspot in Terminal"
         case .theme: "Theme"
+        case .registries: "Handle registries"
         }
     }
 
@@ -30,6 +31,7 @@ enum AppSetting: String, CaseIterable {
         case .slow: "Every motion ten times slower"
         case .restore: "How long a reopen after a click outside brings back where you were"
         case .link: "The command line tool"
+        case .registries: "The domains that confirm a handle, such as openspot.sh, first one first"
         default: nil
         }
     }
@@ -43,6 +45,7 @@ enum AppSetting: String, CaseIterable {
         case .login: "power"
         case .link: "terminal"
         case .theme: "paintpalette"
+        case .registries: "checkmark.seal"
         }
     }
 
@@ -51,12 +54,13 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .key
         case .slow, .login, .link: .toggle
         case .restore, .theme: .choice
+        case .registries: .text
         }
     }
 
     var section: SettingsPage.Section {
         switch self {
-        case .slow: .developer
+        case .slow, .registries: .developer
         case .theme: .look
         case .panelKey, .fixKey, .restore, .login, .link: .general
         }

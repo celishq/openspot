@@ -26,6 +26,20 @@ extension Thing {
             }
         }
 
+        public var symbol: String {
+            switch self {
+            case .image: "photo"
+            case .video: "film"
+            case .audio: "waveform"
+            case .text: "text.quote"
+            case .link: "link"
+            case .color: "paintpalette"
+            case .file: "doc"
+            case .folder: "folder"
+            case .spot: "square.grid.2x2"
+            }
+        }
+
         public func counts(as other: ContentType) -> Bool {
             self == other || (other == .file && Self.files.contains(self))
         }

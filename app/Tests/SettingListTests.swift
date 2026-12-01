@@ -79,7 +79,7 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(Set(TextBlock.blocks(in: answer.output).map { $0.value("name") }), ["Weather"])
     }
 
-    func testTheRowsOfTheAppAreItsKeysItsRestoreTimeItsMacChoicesAndItsTheme() async throws {
+    func testTheRowsOfTheAppAreItsKeysItsRestoreTimeItsMacChoicesItsThemeAndItsRegistries() async throws {
         try places.config.change {
             $0.set(Shortcut(text: "option+space") ?? .standard, for: "panel-key")
             $0.set(theme: ThemeFolder.builtInName)
@@ -98,7 +98,8 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "developer"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
-            Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look")
+            Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
+            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "text", section: "developer")
         ])
     }
 

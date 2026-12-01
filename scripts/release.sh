@@ -33,12 +33,14 @@ fi
 
 rm -rf "$out"
 mkdir -p "$out"
+echo "Downloading Sparkle. The log is in $out/build.log."
 (cd app && xcodegen generate >/dev/null)
 xcodebuild -resolvePackageDependencies -project app/Openspot.xcodeproj -scheme Openspot \
   -clonedSourcePackagesDirPath "$packages" >"$out/build.log" 2>&1 || fail "Sparkle did not download. See $out/build.log"
 public_key=${PUBLIC_KEY:-$("$tools/generate_keys" --account "$account" -p 2>/dev/null)} \
   || fail "Make the update key first, once, and back it up: $tools/generate_keys --account $account"
 
+echo "Building and signing Openspot $version. This takes some minutes."
 xcodebuild -project app/Openspot.xcodeproj -scheme Openspot -configuration Release -destination 'generic/platform=macOS' \
   -clonedSourcePackagesDirPath "$packages" -derivedDataPath "$out/dd" -archivePath "$archive" archive \
   MARKETING_VERSION="$version" \
@@ -50,6 +52,7 @@ xcodebuild -project app/Openspot.xcodeproj -scheme Openspot -configuration Relea
   OTHER_CODE_SIGN_FLAGS=--timestamp >>"$out/build.log" 2>&1 \
   || fail "The build failed: $(grep -m1 'error:' "$out/build.log"). See $out/build.log"
 
+echo "Exporting the app."
 /usr/libexec/PlistBuddy -c "Add :method string developer-id" \
   -c "Add :teamID string $team" \
   -c "Add :signingStyle string manual" \
@@ -57,6 +60,7 @@ xcodebuild -project app/Openspot.xcodeproj -scheme Openspot -configuration Relea
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out/export" -exportOptionsPlist "$out/export.plist" \
   >>"$out/build.log" 2>&1 || fail "The export failed. See $out/build.log"
 
+echo "Making and signing the DMG."
 sh scripts/dmg.sh "$out/export/Openspot.app" "$dmg"
 codesign --sign "Developer ID Application" --timestamp "$dmg"
 

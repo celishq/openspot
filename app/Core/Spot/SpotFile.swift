@@ -34,6 +34,11 @@ public struct SpotFile: Equatable, Sendable {
         if let action = manifest.actions.first(where: { !isApp && $0.appKey != nil }) {
             throw SpotError.fault("\(name) has an unknown key in \(action.section): \(action.appKey ?? "")")
         }
+        for action in manifest.actions {
+            if let key = action.shortcut.flatMap(ActionKey.init(text:)), let act = KeyMeaning.act(keeping: key, from: action.title) {
+                throw SpotError.fault("\(name) gives \(key.label) to \(action.section), and Openspot keeps \(key.label) for \(act). Pick another key.")
+            }
+        }
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let uses = try SpotUse.set(manifest.uses, of: name)

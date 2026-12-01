@@ -11,6 +11,12 @@ extension SpotsModel {
             case fix
         }
 
+        public enum Glyph: Equatable, Sendable {
+            case working(Icon)
+            case picture
+            case symbol(String)
+        }
+
         public let id: String
         public let item: SpotItem?
         public let role: Role
@@ -97,8 +103,10 @@ extension SpotsModel {
             item?.symbol ?? spot.symbol
         }
 
-        @MainActor public var showsHeaderPicture: Bool {
-            item?.symbol == nil && (spot.fileIcon != nil || spot.glyph != nil)
+        @MainActor public var glyph: Glyph {
+            if let icon = act?.status?.icon { return .working(icon) }
+            if item?.symbol == nil, spot.fileIcon != nil || spot.glyph != nil { return .picture }
+            return .symbol(symbol)
         }
 
         @MainActor public var state: SpotState {

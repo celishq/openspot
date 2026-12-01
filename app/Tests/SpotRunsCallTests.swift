@@ -331,7 +331,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
-        try await wait("the progress") { sheet.calls.first?.fill == 0.5 }
+        try await wait("the progress") { sheet.calls.first?.status?.fill == 0.5 }
         sheet.close()
         runs.panelClosed()
         XCTAssertNil(sheet.panel)
@@ -339,7 +339,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the read") { sheet.panel?.parts.last?.title == "idle" }
-        XCTAssertEqual(sheet.calls.filter(\.isAct).first?.fill, 0.5)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).first?.status?.fill, 0.5)
     }
 
     func testANewValueStopsTheOlderCallOfThatPartAndNoOther() async throws {

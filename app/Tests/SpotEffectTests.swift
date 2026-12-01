@@ -200,6 +200,16 @@ final class SpotEffectTests: PanelCase {
         try await wait("the first sheet") { self.titles.first == "Page first" }
     }
 
+    func testAToastOfWorkStaysAsWork() async throws {
+        try await openFlow()
+
+        let toast = try await call(["toast", "--work", "--id", "build", "Building a spot…"])
+
+        XCTAssertEqual(toast.code, 0)
+        XCTAssertEqual(host.toasts.map(\.note.kind), [.work])
+        XCTAssertEqual(host.toasts.first?.note.words, "Building a spot…")
+    }
+
     func testThePersonsRouteMoveFailsWhenNoSheetShows() async throws {
         try await openFlow()
         model.closeSheet(moving: false)

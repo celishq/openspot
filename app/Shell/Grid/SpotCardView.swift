@@ -160,27 +160,13 @@ struct SpotCardView: View, @MainActor Equatable {
         .sliderThumbVisibility(.hidden)
     }
 
-    private var glyphDisc: SpotColor {
-        size == .small || isFilled ? .clear : SpotTheme.ink.opacity(SpotTheme.disc)
-    }
-
     @ViewBuilder
     private var glyph: some View {
         if let item = entry.item, item.icon != nil || item.color != nil {
             SpotItemPicture(item: item, size: SpotTokens.glyph)
-        } else if entry.showsHeaderPicture {
-            SpotItemIcon(icon: entry.spot.fileIcon, glyph: entry.spot.glyph, symbol: nil, size: SpotTokens.glyph)
         } else {
-            symbolGlyph
+            SpotGlyph(entry: entry, showsDisc: size != .small && !isFilled)
         }
-    }
-
-    private var symbolGlyph: some View {
-        Image(systemName: entry.symbol)
-            .font(SpotType.glyph)
-            .foregroundStyle(isFilled ? AnyShapeStyle(SpotTheme.glyphOnSolid) : AnyShapeStyle(SpotTheme.glassInk))
-            .frame(width: SpotTokens.glyph, height: SpotTokens.glyph)
-            .background(glyphDisc, in: Circle())
     }
 }
 

@@ -171,6 +171,8 @@ extension SpotsModel {
     public func panelDidHide() {
         isPanelHidden = true
         isAttachmentOpen = false
+        attachmentEnd?.cancel()
+        attachmentEnd = nil
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
         finishPick()

@@ -20,6 +20,7 @@ struct SettingsAccountSheet: View {
     @State private var choices: [[String]] = []
     @State private var picks: [Int: String] = [:]
     @State private var failure: String?
+    @State private var isBusy = false
 
     init(book: SettingsBook, step: Binding<Step?>) {
         self.book = book
@@ -96,24 +97,22 @@ struct SettingsAccountSheet: View {
                 fact(failure, "exclamationmark.triangle", SpotTheme.settingsClash)
             }
             buttons {
+                if isBusy { ProgressView().controlSize(.small) }
                 Button(isIn ? "Save" : "Create Key", action: create)
-                    .disabled(handle.isEmpty)
+                    .disabled(handle.isEmpty || isBusy)
             }
         }
         .onChange(of: handle) { failure = nil }
-        .task { if isIn, handle.isEmpty, let signed = book.readSignedHandle() { handle = signed } }
+        .task { if isIn, handle.isEmpty, let own = account?.handle ?? book.readSignedHandle() { handle = own } }
     }
 
     private func create() {
-        guard !handle.isEmpty else { return }
-        let handle = handle
-        guard account?.signedIn == true else {
-            step = nil
-            Task { await book.makeAccount(handle: handle) }
-            return
-        }
+        guard !handle.isEmpty, !isBusy else { return }
+        let handle = handle, isIn = account?.signedIn == true
+        isBusy = true
         Task {
-            if let failure = await book.name(account: handle) {
+            defer { isBusy = false }
+            if let failure = isIn ? await book.name(account: handle) : await book.makeAccount(handle: handle) {
                 self.failure = failure
             } else {
                 step = nil
@@ -124,7 +123,7 @@ struct SettingsAccountSheet: View {
     private var signIn: some View {
         let line = book.line(of: phrase)
         return Group {
-            title("Use your own key", "Type your 12 words, or an nsec. Openspot asks for Touch ID before it signs in.")
+            title("Use your own key", "Type your 12 words, or an nsec. \(AccountPhrase.nsecNote) Openspot asks for Touch ID before it signs in.")
             TextEditor(text: $phrase)
                 .font(.body.monospaced())
                 .frame(height: SpotTokens.settingsPhraseHeight)
@@ -144,17 +143,24 @@ struct SettingsAccountSheet: View {
                 }
             }
             buttons {
+                if isBusy { ProgressView().controlSize(.small) }
                 Button("Sign In") { signInNow() }
-                    .disabled(line["detail"] == nil)
+                    .disabled(line["detail"] == nil || isBusy)
             }
         }
         .onChange(of: phrase) { failure = nil }
         .onChange(of: handle) { failure = nil }
+        .task(id: phrase) {
+            guard handle.isEmpty, let found = await book.handle(of: phrase), handle.isEmpty else { return }
+            handle = found
+        }
     }
 
     private func signInNow() {
         let typed = phrase, handle = handle
+        isBusy = true
         Task {
+            defer { isBusy = false }
             if let failure = await book.signIn(typed, handle: handle) {
                 self.failure = failure
             } else {

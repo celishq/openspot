@@ -50,6 +50,7 @@ public struct AttachmentChip: Equatable, Sendable {
     public let look: Look
     public internal(set) var state: State
     public internal(set) var showsKind = false
+    public internal(set) var until: Date?
 
     public init(source: String, app: String?, appName: String? = nil, look: Look, state: State) {
         self.source = source

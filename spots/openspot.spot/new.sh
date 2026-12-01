@@ -18,7 +18,7 @@ if [ "$1" = press ]; then
 fi
 
 # Each build is a folder in `builds`, with the words last sent, the spot it made, its state (running, ready, failed or
-# stopped), the step it is on, the agent's last words and its session. Builds run side by side, each in its own call, and
+# stopped), when it began, the step it is on, the agent's last words and its session. Builds run side by side, each in its own call, and
 # each shows on its own page, build/<id>. The first sheet starts a new one. The Edit sheet of a spot shows its last build.
 route=$(value route)
 build=
@@ -34,15 +34,6 @@ get() {
 put() {
   openspot_keep "${builds:?}/$1/$2" "$3"
 }
-
-# An agent that builds a spot reports each step with `openspot spot run openspot/new step build=<id> words=<step>`, and
-# the card of its build shows the words.
-if [ "$1" = step ]; then
-  id=$(value input.build)
-  case $id in '' | */* | .*) echo 'Name the build, such as build=b1795784144.' >&2; exit 2 ;; esac
-  put "$id" step "$(value input.words | tr '\n' ' ' | cut -c 1-80)"
-  exit 0
-fi
 
 # The line of a spot.toml that marks a draft: a spot that a build began and has not made yet.
 draft_line="^state *= *[\"']draft[\"']"
@@ -386,7 +377,7 @@ working() {
   printf '\nicon=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
   printf '\ntext=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
   openspot_kv title "$(title_of "$1")"
-  openspot_kv detail "$(get "$1" step)"
+  openspot_kv detail "$(step_line "$1")"
   printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$1" "$1"
   [ -z "$3" ] || printf 'shortcut=%s\n' "$3"
 }
@@ -465,7 +456,7 @@ builds_page() {
   printf '%s\n' "$list" | while IFS= read -r id; do
     state=$(get "$id" state)
     case $state in
-      running) icon=sparkles words=$(get "$id" step) tone= ;;
+      running) icon=sparkles words=$(step_line "$id") tone= ;;
       failed) icon=exclamationmark.triangle words=Failed tone=bad ;;
       stopped) icon=stop.circle words=Stopped tone= ;;
       *) icon=checkmark.circle words=Ready tone=good ;;
@@ -550,7 +541,7 @@ Title the spot \"$name\" unless the words above name it."
   openspot_keep "$OPENSPOT_DATA/runs.count" "$((count + 1))"
   rm -f "$draft" "$copied"
   case $at in
-    openspot)
+    openspot | term-*)
       [ -n "$build" ] || build="b$(date +%s)$$"
       if [ -z "$spot" ]; then
         made=$(get "$build" spot)
@@ -566,17 +557,12 @@ Title the spot \"$name\" unless the words above name it."
 
 $(draft_words "$folder/$made.spot")"
       fi
-      words="$words
-
-$(step_words "$build" "$(quote "$(command -v openspot)")")"
       openspot_keep "$draft.sent" "$typed"
       put "$build" asked "$(printf '%s' "$text" | tr '\n' ' ')"
-      run "$build" "$1" "$me" "$words"
-      ;;
-    term-*)
-      terminal "$me" "$(way_of "$me" "$at" opens)" "$words"
-      openspot toast "Opened $(way_of "$me" "$at" place-name)."
-      sheet ""
+      case $at in
+        openspot) run "$build" "$me" "$words" ;;
+        *) hand_off "$build" "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
+      esac
       ;;
     app-*)
       in_app "$at" "$(way_of "$me" "$at" opens)" "$words"
@@ -606,7 +592,7 @@ case "$1" in
     all_ways=$found
     sheet "$typed"
     ;;
-  describe | new.step) sheet "$typed" ;;
+  describe | new.build) sheet "$typed" ;;
   agent | place)
     chose=$(value input.value)
     [ -n "$chose" ] || exit 0

@@ -79,7 +79,7 @@ An action with a `title` runs from the panel's search, from your spot's `⌘K` m
 Water's actions have titles, so Water has no sheet, and pressing its card runs its first action, Drink a glass. A spot
 like this gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
 
-Search finds it too. Press `⌘` Return on it there, and Settings opens at Water,
+Search finds it too. Press `⌘,` on it there, and Settings opens at Water,
 with a key for each action.
 
 ## The keys of an action

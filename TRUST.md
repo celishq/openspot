@@ -166,8 +166,9 @@ you add with `openspot spot add <folder>`, need no proof.
 - A release names the account that signed it, the handle of its signer and the hash of the signer's chop. Its version
   is its place in the spot's history, whoever signed it, so a fork of Version 3 is Version 4. The review
   and the Store list every account that signed a release of the spot, its owner first, each with its chop, its name and
-  the versions it signed, and mark the account the spot was forked from. The account proves who signed. The handle is
-  the signer's own word, so two accounts can carry the same one.
+  the versions it signed, and mark the account the spot was forked from. The account proves who signed. The handle,
+  such as `tony@openspot.sh`, is the signer's own word, so two accounts can carry the same one, and a spot opens and
+  shows it with no network.
 - A chop shows only when its files match the hashes that its release names; otherwise the Store shows the mark made
   from the account id. An add keeps the chop of each account in the spot, and never replaces a chop made on this Mac.
 - An update adds itself only when the same account signed it and it follows the release you have. Another account's
@@ -197,9 +198,15 @@ Its id is the id of its first event, so the same words always give the same acco
 - Openspot checks each account against the newest chain of its events that this Mac has seen, from your spots, the
   spots you added and `openspot.sh`, not only the one a file carries. So a release that your old key signs after the
   replacement is refused, even in a file whose chain stops before the replacement.
-- Openspot sends your handle, your account events and a profile that your key signs to `openspot.sh`, which keeps each
-  handle for the first account that claims it. A signer whose handle it confirms reads `@alice`, and one whose handle it
-  does not reads `@alice·k3j9ab`, with the first six signs of the id. The stamp shows `✓ openspot.sh` under a confirmed
-  handle. Openspot works the same when `openspot.sh` is out of reach.
+- A handle names its registry, such as `alice@openspot.sh`, and a handle you type without one takes the first registry
+  of Settings › Developer › Handle registries, `openspot.sh` by default. Openspot asks a registry about a handle only when
+  the registry is in that list, with a NIP-05 request: `https://openspot.sh/.well-known/nostr.json?name=alice`. It
+  confirms the handle when the answer names the current key of the signer's account and carries that account's events.
+  A confirmed signer reads `@alice`, with `✓ openspot.sh` under it on the stamp, and any other reads `@alice·k3j9ab`,
+  with the first six signs of the id. Openspot keeps the last answer, so it works the same when a registry is out of reach.
+- Making an account, signing in and changing your handle send nothing. Reserve on openspot.sh in Settings › Account
+  sends your handle, your account events and a profile that your key signs, and `openspot.sh` keeps each handle for the
+  first account that reserves it. Signing in asks each registry of the list for the handle and the newest key of the
+  account, by its id.
 - Only a spot of `spots/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
   `openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.

@@ -398,6 +398,12 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(pictured.parts.map(pictured.keepsIconColumn), [false, false])
     }
 
+    func testARoundButtonWithNoWordsKeepsNoIconColumn() throws {
+        let sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\ntext=all\ntitle=All\nicon=cpu\n\nbutton=stop\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\n")))
+
+        XCTAssertEqual(sheet.parts.map(sheet.keepsIconColumn), [false, false])
+    }
+
     func testPointsWithNoDetailStillDrawANumberSeries() throws {
         let part = try XCTUnwrap(try panel("series=history\nvalue=2,4\n").parts.first)
 

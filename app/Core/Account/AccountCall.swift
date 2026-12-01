@@ -41,7 +41,7 @@ public enum AccountCall: NounCall {
                 return try form.text(of: account.status())
             case .make(let handle):
                 try account.admit(caller)
-                try account.make(handle: handle)
+                try await account.make(handle: handle)
             case .signOut:
                 try account.admit(caller)
                 try await account.signOut()

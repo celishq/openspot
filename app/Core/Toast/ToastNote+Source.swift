@@ -9,6 +9,7 @@ extension ToastNote {
         var action: String?
         var classes: String?
         var view: String?
+        var isWork = false
 
         func hiding(_ values: FieldValues) -> Source {
             var hidden = self

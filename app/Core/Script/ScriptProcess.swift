@@ -470,7 +470,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func watchExit(of started: pid_t) {
-        let watch = DispatchSource.makeProcessSource(identifier: started, eventMask: .exit, queue: .global())
+        let watch = DispatchSource.makeProcessSource(identifier: started, eventMask: .exit, queue: .global(qos: .userInteractive))
         watch.setEventHandler { [self] in reap(started) }
         lock.withLock { exitWatch = watch }
         watch.resume()

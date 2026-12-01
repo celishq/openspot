@@ -111,21 +111,22 @@ extension PageView {
         }
     }
 
-    func folding<Rows: View>(_ title: String, isFolded: Binding<Bool>, @ViewBuilder _ rows: () -> Rows) -> some View {
+    func folding<Item: Identifiable, Line: View>(_ title: String, _ items: [Item], isFolded: Binding<Bool>, @ViewBuilder _ line: @escaping (Item) -> Line) -> some View {
         Section {
-            if !isFolded.wrappedValue {
-                rows()
-            }
+            ForEach(isFolded.wrappedValue ? Array(items.prefix(SpotTokens.foldedRows)) : items) { line($0) }
         } header: {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(SpotType.settingsGroup)
                     .foregroundStyle(.primary)
-                Spacer(minLength: SpotTokens.settingsTrailingGap)
-                Button(isFolded.wrappedValue ? "Show" : "Hide") {
-                    withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
+                Spacer(minLength: SpotTokens.settingsValueGap)
+                if items.count > SpotTokens.foldedRows {
+                    Button(isFolded.wrappedValue ? "Show All" : "Show Less") {
+                        withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
+                    }
+                    .buttonStyle(.link)
+                    .foregroundStyle(SpotTheme.accent)
                 }
-                .buttonStyle(.link)
             }
         }
     }

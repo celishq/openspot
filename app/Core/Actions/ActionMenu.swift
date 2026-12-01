@@ -37,12 +37,16 @@ public struct ActionMenu: Equatable, Sendable {
         public let rows: [Row]
         public fileprivate(set) var selected = 0
     }
-    public private(set) var shown: [Row]
+    public private(set) var shown: [Row] {
+        didSet { movable = Self.movable(in: shown) }
+    }
+    public private(set) var movable: Range<Int>?
     private let found: SearchList<Row>
     public private(set) var query = ""
     public private(set) var selected = 0
     public private(set) var confirming: String?
     public var holdsOption = false
+    private var searches = true
     static let alwaysFirst = "Always first"
 
     public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: ThingHead? = nil) {
@@ -62,7 +66,21 @@ public struct ActionMenu: Equatable, Sendable {
         guard !rows.isEmpty || head != nil else { return nil }
         self.rows = rows
         shown = rows
+        movable = Self.movable(in: rows)
         found = SearchList(rows.flatMap { row in [row] + row.children.map { Row(title: "\(row.title) › \($0.title)", keyLabel: $0.keyLabel, action: $0.action, isQuiet: $0.isQuiet, owner: $0.owner, group: $0.group) } }) { SearchText(title: $0.title) }
+    }
+
+    private init(order: ContextMenuOrder) {
+        head = nil
+        searches = false
+        rows = order.actions.enumerated().map { Row(title: $0.element.title, keyLabel: $0.offset == 0 ? "⏎" : "", action: $0.element.action) }
+        shown = rows
+        movable = Self.movable(in: rows)
+        found = SearchList(rows) { SearchText(title: $0.title) }
+    }
+
+    public static func preview(of order: ContextMenuOrder) -> ActionMenu {
+        ActionMenu(order: order)
     }
 
     private static func nested(_ rows: [Row]) -> [Row] {
@@ -113,7 +131,13 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var isSearchable: Bool {
-        rows.count >= Self.rowsForSearch
+        searches && rows.count >= Self.rowsForSearch
+    }
+
+    private static func movable(in shown: [Row]) -> Range<Int>? {
+        let moving = shown.indices.filter { ActionOrder.id(of: shown[$0].action) != nil }
+        guard let first = moving.first, let last = moving.last, moving.count == last - first + 1 else { return nil }
+        return first..<last + 1
     }
 
     public var lines: Int {
@@ -208,10 +232,6 @@ public struct ActionMenu: Equatable, Sendable {
         guard !isRunning, let action = row.action, action.confirm != nil, confirming != action.id else { return row }
         confirming = action.id
         return nil
-    }
-
-    public var holdsCommandReturn: Bool {
-        rows.contains { $0.action?.key == ActionKey(name: "return", isCommand: true) }
     }
 
     public var putsFirst: Bool {

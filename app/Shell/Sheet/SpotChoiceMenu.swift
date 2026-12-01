@@ -3,14 +3,14 @@ import OpenspotCore
 
 @MainActor
 enum SpotChoiceMenu {
-    static func popUp(options: [SpotPart.Option], value: String?, over rect: CGRect, choose: (String) -> Void) {
+    static func popUp(options: [SpotPart.Option], icons: [String: NSImage], value: String?, over rect: CGRect, choose: (String) -> Void) {
         guard let window = NSApp.currentEvent?.window ?? NSApp.keyWindow, let content = window.contentView else { return }
         let cell = NSPopUpButtonCell(textCell: "", pullsDown: false)
         cell.autoenablesItems = false
         for option in options {
             cell.addItem(withTitle: option.title)
             cell.lastItem?.representedObject = option.id
-            cell.lastItem?.image = image(of: option.icon)
+            cell.lastItem?.image = icons[option.id]
         }
         let chosen = options.firstIndex { $0.id == value } ?? 0
         cell.selectItem(at: chosen)
@@ -20,23 +20,17 @@ enum SpotChoiceMenu {
         choose(id)
     }
 
-    static func prepare(_ options: [SpotPart.Option]) async {
-        for icon in options.compactMap(\.icon) {
-            switch icon {
-            case .file(let path): _ = await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels)
-            case .image(let path): _ = await SpotIconStore.shared.image(.image(path))
-            default: break
+    static func icons(of options: [SpotPart.Option]) async -> [String: NSImage] {
+        var icons: [String: NSImage] = [:]
+        for option in options {
+            icons[option.id] = switch option.icon {
+            case .file(let path): await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels).map(bodied)
+            case .image(let path): await SpotIconStore.shared.image(.image(path)).map(bodied)
+            case .symbol(let name): NSImage(systemSymbolName: name, accessibilityDescription: nil)
+            default: nil
             }
         }
-    }
-
-    private static func image(of icon: Icon?) -> NSImage? {
-        switch icon {
-        case .file(let path): SpotIconStore.shared.cachedNative(path, pixels: SpotTokens.choiceMenuPixels).map(bodied)
-        case .image(let path): SpotIconStore.shared.cached(.image(path)).map(bodied)
-        case .symbol(let name): NSImage(systemSymbolName: name, accessibilityDescription: nil)
-        default: nil
-        }
+        return icons
     }
 
     private static func bodied(_ picture: CGImage) -> NSImage {

@@ -64,7 +64,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
         face = tree.map(Face.view) ?? .message(ToastLines(words, detail: detail), icon: Icon(text: head.value("icon")))
         action = head.value("action").flatMap { $0.isEmpty ? nil : $0 }
-        kind = .confirm
+        kind = source.isWork ? .work : .confirm
         fix = nil
         self.source = source
     }

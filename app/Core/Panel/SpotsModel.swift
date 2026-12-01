@@ -72,14 +72,11 @@ public final class SpotsModel {
         didSet {
             let covered = attachments.layout.spreadCount > AttachmentStack.pile
             if isFieldCovered != covered { isFieldCovered = covered }
-            let word = attachments.isOn ? SearchPrompt.actions : SearchPrompt.grid
-            if promptWord != word { promptWord = word }
         }
     }
     public internal(set) var isAttachmentHidden = false
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
-    public private(set) var promptWord = SearchPrompt.grid
     public internal(set) var peek: Peek?
     public internal(set) var peekRect: CGRect?
     public internal(set) var peekSource: CGRect?
@@ -199,7 +196,8 @@ public final class SpotsModel {
     }
     @ObservationIgnored var showMotion: Task<Void, Never>?
     @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Thing, id: String)] = []
+    @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
+    @ObservationIgnored var attachmentEnd: Task<Void, Never>?
     public var isWarming = false
     public var isOpenForDrag = false
     public var isSettlingDrop = false
@@ -691,7 +689,7 @@ public final class SpotsModel {
             if holdsRows { asOnePress { updateVisible() } }
         case .parts:
             if id == openSheetID { recordAskedField() }
-        case .frame(let frame):
+        case .frame:
             markFound(id)
             if id == openSheetID { takeKeyField() }
         case .landed:
@@ -709,8 +707,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .attachment(let value, let key):
-            takeAttachment(value, of: AttachmentChip.id(of: id, key: key))
+        case .attachment(let value, let key, let lasts):
+            takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):
             failAttachment(failure, of: id)
         }

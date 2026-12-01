@@ -144,7 +144,7 @@ final class SpotAPITests: XCTestCase {
         try file.set(setting: "folder", of: "repos", to: "~/Code")
         try file.set(setting: "editor", of: "gone", to: "Zed")
 
-        let values = try await json(["setting", "list", "--json"]).filter { $0["kind"] as? String == "text" }
+        let values = try await json(["setting", "list", "--json"]).filter { $0["kind"] as? String == "text" && ($0["item"] as? String)?.hasPrefix("openspot/") == false }
 
         XCTAssertEqual(values.map { $0["item"] as? String }, ["repos/folder"])
         XCTAssertEqual(values.map { $0["value"] as? String }, ["~/Code"])
