@@ -129,14 +129,6 @@ public struct CommandAction: Equatable, Sendable {
         }
     }
 
-    public var openWords: String {
-        wait.map { "\($0)…" } ?? "Loading…"
-    }
-
-    public var sendWords: String {
-        wait.map { "\($0)…" } ?? "Saving…"
-    }
-
     public var callName: String {
         if case .command(let id) = kind { id } else { id }
     }

@@ -92,11 +92,11 @@ struct ReadSources: Sendable {
         return browser
     }
 
-    func name(of browser: Browser) -> String {
+    private func name(of browser: Browser) -> String {
         browser.name ?? mac.name(of: browser.bundleID) ?? browser.bundleID
     }
 
-    func allows(_ bundleID: String, named name: String, asks: Bool) async throws -> Bool {
+    private func allows(_ bundleID: String, named name: String, asks: Bool) async throws -> Bool {
         switch await mac.access(to: bundleID, asks: asks) {
         case .allowed: true
         case .unknown, .unread: false

@@ -8,8 +8,8 @@ struct SpotHintLine: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            hint(model.waitWords ?? model.gridHint, isWorking: model.waitWords != nil, isShown: !surfaceIsOut)
-            hint(model.waitWords ?? sheetWords, isWorking: model.waitWords != nil, isShown: surfaceIsOut)
+            hint(model.waitLine.words ?? model.gridHint, isWorking: model.waitLine.words != nil, isShown: !surfaceIsOut)
+            hint(model.waitLine.words ?? sheetWords, isWorking: model.waitLine.words != nil, isShown: surfaceIsOut)
         }
         .modifier(FootOffset(foot: foot, motion: motion, inset: SpotTokens.halo + SpotTokens.hintPillHeight))
         .onAppear { model.followHint() }

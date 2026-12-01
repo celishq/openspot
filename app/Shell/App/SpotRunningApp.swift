@@ -170,8 +170,8 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func pickFolder(_ pick: @escaping @MainActor @Sendable () async -> URL?) async -> URL? {
-        await model.holdingFocus { await pick() }
+    func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value {
+        await model.holdingFocus { await work() }
     }
 
 }

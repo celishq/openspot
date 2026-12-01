@@ -171,10 +171,10 @@ extension SpotsModel {
             sheets[target.entry.id]?.run(action, item: target.item)
             return
         }
-        let wait = startWaiting(action.openWords)
+        let wait = waitLine.start(action.wait, or: "Loading")
         Task { [weak self] in
             let answer = await sheet.answer(to: action, item: target.item, closes: closes)
-            self?.endWaiting(wait)
+            self?.waitLine.end(wait)
             guard case .form(let form) = answer, let self, isShown else { return }
             show(.form(form), of: action, on: target, prefill: "")
         }
@@ -344,9 +344,9 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        let wait = startWaiting(form.action.sendWords)
+        let wait = waitLine.start(form.action.wait, or: "Saving")
         Task {
-            defer { endWaiting(wait) }
+            defer { waitLine.end(wait) }
             do {
                 switch try await sheets[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
@@ -362,29 +362,5 @@ extension SpotsModel {
                 toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
             }
         }
-    }
-}
-
-extension SpotsModel {
-    static let waitPause: Duration = .milliseconds(300)
-
-    func startWaiting(_ words: String) -> UUID {
-        let id = UUID()
-        waits[id] = words
-        Task { [weak self] in
-            try? await Task.sleep(for: Self.waitPause, tolerance: .milliseconds(50))
-            guard let self, let words = self.waits[id] else { return }
-            self.shownWait = id
-            let hint = HintWords(words)
-            if self.waitWords != hint { self.waitWords = hint }
-        }
-        return id
-    }
-
-    func endWaiting(_ id: UUID) {
-        waits[id] = nil
-        guard shownWait == id else { return }
-        shownWait = nil
-        if waitWords != nil { waitWords = nil }
     }
 }

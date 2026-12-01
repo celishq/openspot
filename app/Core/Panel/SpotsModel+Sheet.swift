@@ -415,10 +415,10 @@ extension SpotsModel {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
                 if closes { closingPick = (item, entry) }
-                let wait = startWaiting(CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait).openWords)
+                let wait = waitLine.start(item.wait, or: "Loading")
                 sheet.pick(item, closes: closes) { [weak self] answer in
                     guard let self else { return }
-                    endWaiting(wait)
+                    waitLine.end(wait)
                     switch answer {
                     case .form, .stopped: if closingPick?.item == item { closingPick = nil }
                     default: break

@@ -1172,18 +1172,18 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
         model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "read" }), on: SpotsModel.Target(entry: entry, item: nil))
-        try await wait("the words of the spot") { model.waitWords != nil }
-        XCTAssertEqual(model.waitWords, HintWords("Reading the page…"))
+        try await wait("the words of the spot") { model.waitLine.words != nil }
+        XCTAssertEqual(model.waitLine.words, HintWords("Reading the page…"))
         FileManager.default.createFile(atPath: gate + ".read", contents: nil)
-        try await wait("the read form") { model.form != nil && model.waitWords == nil }
+        try await wait("the read form") { model.form != nil && model.waitLine.words == nil }
         model.cancelForm()
 
         model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
-        try await wait("the waiting words") { model.waitWords != nil }
-        XCTAssertEqual(model.waitWords, HintWords("Loading…"))
+        try await wait("the waiting words") { model.waitLine.words != nil }
+        XCTAssertEqual(model.waitLine.words, HintWords("Loading…"))
         FileManager.default.createFile(atPath: gate, contents: nil)
         try await wait("the form") { model.form != nil }
-        XCTAssertNil(model.waitWords)
+        XCTAssertNil(model.waitLine.words)
     }
 
     func testTheFootSaysTheWaitOfARowWhosePressWaits() async throws {
@@ -1202,10 +1202,10 @@ final class SpotsModelTests: XCTestCase {
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.contains { $0.run == "add" } == true }
         model.runItem(try XCTUnwrap(model.openItems?.shown.first { $0.run == "add" }))
-        try await wait("the words of the row") { model.waitWords != nil }
-        XCTAssertEqual(model.waitWords, HintWords("Reading the page…"))
+        try await wait("the words of the row") { model.waitLine.words != nil }
+        XCTAssertEqual(model.waitLine.words, HintWords("Reading the page…"))
         FileManager.default.createFile(atPath: gate, contents: nil)
-        try await wait("the form") { model.form != nil && model.waitWords == nil }
+        try await wait("the form") { model.form != nil && model.waitLine.words == nil }
     }
 
     func testTheFormOfASettingMovesWithTheArrowsAndSearchesItsRows() async throws {

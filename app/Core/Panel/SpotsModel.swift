@@ -178,6 +178,7 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
+    public let waitLine: WaitLine
     @ObservationIgnored public var dragWatch: Task<Void, Never>?
     public var dragPaths: [String] = []
     @ObservationIgnored var dragRead: Task<Void, Never>?
@@ -304,9 +305,6 @@ public final class SpotsModel {
     public private(set) var formPickWord: String?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
-    @ObservationIgnored var waits: [UUID: String] = [:]
-    @ObservationIgnored var shownWait: UUID?
-    public internal(set) var waitWords: HintWords?
     @ObservationIgnored var askedWindows: Set<String> = []
     public internal(set) var editing: EditSession? {
         didSet {
@@ -396,6 +394,7 @@ public final class SpotsModel {
         )
         self.runs = runs
         toasts = Toasts(clock: runs.clock)
+        waitLine = WaitLine(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
