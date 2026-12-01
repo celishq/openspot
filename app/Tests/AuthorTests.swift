@@ -12,12 +12,13 @@ final class AuthorTests: XCTestCase {
         XCTAssertEqual(Author(account: account, handle: nil, chop: .plain).name, suffix)
     }
 
-    func testTheStampShowsTheHandleOverTheSixSignsOrTheMarkOfTheIndex() {
+    func testTheStampShowsTheHandleOverTheSixSignsOrTheMarkOfItsRegistry() {
         let stamp = { (author: Author) in Dictionary(author.stamp, uniquingKeysWith: { _, last in last }) }
 
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain))["title"], "@alice")
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain))["detail"], AccountChain.suffix(of: account))
-        XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain, isConfirmed: true))["detail"], "✓ openspot.sh")
+        XCTAssertEqual(stamp(Author(account: account, handle: "alice@openspot.sh", chop: .plain, isConfirmed: true))["title"], "@alice")
+        XCTAssertEqual(stamp(Author(account: account, handle: "alice@openspot.sh", chop: .plain, isConfirmed: true))["detail"], "✓ openspot.sh")
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain))["account"], account)
     }
 

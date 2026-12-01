@@ -139,7 +139,7 @@ public final class Store {
         guard opening == id else { return }
         opening = nil
         page = next
-        for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account) } }
+        for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }
 
     public func closePage() {

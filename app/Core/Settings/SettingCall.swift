@@ -14,6 +14,7 @@ public enum SettingCall: NounCall {
     case slow(Bool)
     case theme(String)
     case restore(String)
+    case registries([String])
 
     static let noun = CommandNoun("setting", group: .app, verbs: [
         CommandVerb("get", "[--spot id] <key>", "Prints the value the person chose for the spot, or nothing. A secret prints as •••, except to a run of its own spot.") { words in
@@ -21,7 +22,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the chip of a source), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key and theme (the name of a theme)."
+            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the chip of a source), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
         ) { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
@@ -98,6 +99,12 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`restore-within` takes \(Config.restoreTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot restore-within \"5 minutes\"`.")
             }
             return changing(.restore(value), "changes how the panel opens")
+        case .registries:
+            let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
+            guard domains.allSatisfy(AccountHandle.isDomain) else {
+                return CallFault.refused("`registries` takes domains split by commas, such as `openspot setting set --spot openspot registries \"openspot.sh, example.com\"`.")
+            }
+            return changing(.registries(domains), "changes where handles are checked")
         case .login: return on("changes your Mac", Self.login)
         case .link: return on("changes your Mac", Self.link)
         case .slow: return on("changes how fast the panel moves", Self.slow)
@@ -130,6 +137,7 @@ public enum SettingCall: NounCall {
         case .link: CallRule(use: .app, used: "changed the openspot command in Terminal")
         case .slow: CallRule(use: .app, used: "changed slow motion")
         case .theme: CallRule(use: .app, used: "switched the theme")
+        case .registries: CallRule(use: .app, used: "changed the handle registries")
         default: rule
         }
     }
@@ -151,6 +159,11 @@ public enum SettingCall: NounCall {
         case .link(let isOn): apps.link(isOn)
         case .slow(let isOn): apps.slow(isOn)
         case .theme(let name): ThemeCall.use(name).work(in: context)
+        case .registries(let domains): CommandAnswer.work { [places = context.places, app = context.app] in
+            let config = try places.config.change { $0.set(registries: domains) }
+            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            return ""
+        }
         case .restore(let name): CommandAnswer.work { [places = context.places, app = context.app] in
             let config = try places.config.change { $0.set(restoreWithin: name) }
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)

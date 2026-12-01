@@ -43,7 +43,6 @@ extension SpotsModel {
             let chop = await Self.readChop(files.chop(of: chain.id))
             let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
             try await Self.keep(proof, blobs: package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
-            refreshAccount()
             try await send(package.proving(proof, blob: blob), in: page, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
@@ -59,17 +58,6 @@ extension SpotsModel {
         if shared.isReady { return await showShared(shared) }
         shared.isReady = true
         if sharedSpot != nil { await showSharedAgain(shared) }
-    }
-
-    public func refreshAccount() {
-        let account = self.account
-        Task.detached(priority: .utility) { [weak self] in
-            do {
-                try await account.refresh()
-            } catch {
-                await self?.toast(.failure(Self.reason(error)))
-            }
-        }
     }
 
     private func author(account: String, handle: String?) async -> Author {
@@ -92,9 +80,9 @@ extension SpotsModel {
         shareSetup = ShareSetup(
             entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
-            signedHandle: { [files] key in
+            signedHandle: { [files, account] key in
                 guard let id = key.account else { return nil }
-                if let indexed = await files.handles?.handle(of: id) { return indexed }
+                if let found = await account.handle(ofAccount: id) { return found }
                 return await Task.detached(priority: .userInitiated) { files.readHandle(of: id) }.value
             }
         )
@@ -109,7 +97,7 @@ extension SpotsModel {
 
     private func showShared(_ shared: SharedSpot) async {
         let places = files
-        Task.detached(priority: .utility) { await places.refreshHandle(of: shared.author.account) }
+        Task.detached(priority: .utility) { await places.refreshHandle(of: shared.author.account, handle: shared.author.handle) }
         sharedSpot = shared
         await reload()
         open(SharedSpot.id)
@@ -158,7 +146,7 @@ extension SpotsModel {
     }
 
     private var account: Account {
-        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains, handles: files.handles)
+        Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains, registries: { [files] in files.readRegistries() })
     }
 
     private func accountKey() async throws -> AccountKey? {

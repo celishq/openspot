@@ -64,7 +64,7 @@ public actor ShareSetup {
                 break
             }
             do {
-                try await account.keep(key, handle: handle)
+                try account.keep(key, handle: handle)
                 problem = nil
                 await resume(nil)
             } catch let error as SpotError {

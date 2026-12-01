@@ -3,7 +3,7 @@ import Foundation
 extension SettingsBook {
     private var keyAccount: Account? {
         guard let model else { return nil }
-        return Account(store: model.files.account, allows: { [weak model] reason in await model?.allows(reason) ?? false }, chains: model.files.knownChains, handles: model.files.handles)
+        return Account(store: model.files.account, allows: { [weak model] reason in await model?.allows(reason) ?? false }, chains: model.files.knownChains, registries: { [files = model.files] in files.readRegistries() })
     }
 
     @discardableResult
@@ -70,7 +70,6 @@ extension SettingsBook {
         var vouched = 0
         let failure = await failure { vouched = try await $0.replaceKey(AccountPhrase(phrase)) }
         guard failure == nil else { return failure }
-        model?.refreshAccount()
         say(Self.replacedLine(vouched: vouched))
         return nil
     }
@@ -81,13 +80,18 @@ extension SettingsBook {
     }
 
     public func name(account handle: String) async -> String? {
-        await failure { try await $0.name(handle) }
+        await failure { try $0.name(handle) }
     }
 
     public func handle(of phrase: String) async -> String? {
         let typed = AccountPhrase(phrase)
         guard let keyAccount, let key = try? typed.key() else { return nil }
         return await keyAccount.handle(of: typed) ?? readHandle(signedBy: key)
+    }
+
+    public func reserve() async {
+        let handle = account?.handle ?? ""
+        say(await failure { try await $0.reserve() } ?? "Reserved \(handle).")
     }
 
     public func readSignedHandle() -> String? {

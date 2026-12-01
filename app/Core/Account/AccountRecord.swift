@@ -3,7 +3,6 @@ import Foundation
 public struct AccountRecord: Equatable, Sendable {
     private static let wordsPrefix = "nip06 "
     private static let backedUpLine = "backed-up"
-    private static let unclaimedLine = "unclaimed"
     private static let handlePrefix = "handle "
     private static let sincePrefix = "since "
     private static let keyPrefix = "key "
@@ -13,16 +12,14 @@ public struct AccountRecord: Equatable, Sendable {
     public let account: String?
     public var isBackedUp: Bool
     public private(set) var handle: String?
-    public private(set) var isUnclaimed: Bool
     public let since: String?
     public let history: [NostrEvent]
 
-    public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, isUnclaimed: Bool = false, since: String? = nil, history: [NostrEvent] = []) {
+    public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, since: String? = nil, history: [NostrEvent] = []) {
         self.key = key
         account = key.account
         self.isBackedUp = isBackedUp
         self.handle = handle.flatMap { $0.isEmpty ? nil : $0 }
-        self.isUnclaimed = isUnclaimed && self.handle != nil
         self.since = since
         self.history = history
     }
@@ -43,7 +40,7 @@ public struct AccountRecord: Equatable, Sendable {
         }
         let history = rest.filter { $0.hasPrefix(Self.eventPrefix) }.compactMap { try? NostrEvent(line: String($0.dropFirst(Self.eventPrefix.count))) }
         self.init(
-            key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix), isUnclaimed: rest.contains(Self.unclaimedLine),
+            key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix),
             since: value(Self.sincePrefix), history: history
         )
     }
@@ -60,15 +57,9 @@ public struct AccountRecord: Equatable, Sendable {
     func named(_ handle: String?) -> AccountRecord {
         var named = self
         named.handle = handle
-        named.isUnclaimed = named.isUnclaimed && handle != nil
         return named
     }
 
-    func claimed(_ isClaimed: Bool) -> AccountRecord {
-        var claimed = self
-        claimed.isUnclaimed = !isClaimed && handle != nil
-        return claimed
-    }
 
     static func day(of date: Date) -> String {
         date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
@@ -79,7 +70,6 @@ public struct AccountRecord: Equatable, Sendable {
             + (key.index > 0 ? [Self.keyPrefix + String(key.index)] : [])
             + (isBackedUp ? [Self.backedUpLine] : [])
             + (handle.map { [Self.handlePrefix + $0] } ?? [])
-            + (isUnclaimed ? [Self.unclaimedLine] : [])
             + (since.map { [Self.sincePrefix + $0] } ?? [])
             + history.map { Self.eventPrefix + $0.line }
     }
