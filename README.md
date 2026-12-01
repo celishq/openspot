@@ -59,8 +59,8 @@ brew install --cask celishq/tap/openspot
 
 A spot is just a script that prints a few lines, and Openspot draws them. Here's a small one that lists whatever is
 listening on a port and kills the process when you pick it, which comes in handy when something is sitting on
-:3000. Save it as `ports.spot/ports.sh`, with this `ports.spot/spot.toml` beside it, and open it with
-`openspot playground open ports.spot/ports.sh`:
+:3000. Save it as `~/.config/openspot/spots/ports.spot/ports.sh`, with this `spot.toml` beside it, run
+`chmod +x` on the script, and search for Ports in Openspot:
 
 ```toml
 title = "Ports"

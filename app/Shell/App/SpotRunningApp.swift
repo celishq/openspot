@@ -134,8 +134,8 @@ struct SpotRunningApp: RunningApp {
         await model.reveal(id)
     }
 
-    func playground(_ file: URL?) async {
-        await SpotPlayground.show(path: file?.path)
+    func playground(at place: PlaygroundPlace?) async -> Bool {
+        await PlaygroundWindow.show(model: model, at: place)
     }
 
     func changeSetting(_ key: String, of spot: String) async -> Bool {

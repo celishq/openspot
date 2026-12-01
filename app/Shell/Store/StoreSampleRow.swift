@@ -41,7 +41,7 @@ struct StoreSampleRow: View {
                     grid(forms)
                 }
                 if showsAll, forms.hasSheet, let model {
-                    SpotSampleSheet(model: model, entry: SpotsModel.Entry(spot: page.spot, run: nil), frame: forms.sample.frame)
+                    StoreSheetPreview(model: model, spot: page.spot, output: forms.sample.frame)
                 }
             }
         }

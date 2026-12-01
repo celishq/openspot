@@ -1,77 +1,179 @@
 import XCTest
 @testable import OpenspotCore
 
+@MainActor
 final class PlaygroundTests: XCTestCase {
-    func testThePlaygroundRunsAScriptOfEachStayingModeAsOneThatStaysWhileInUse() throws {
+    private static let guide = """
+    # What your script prints
+
+    ## Kinds of block
+
+    | Kind      | Is                                     | Its own keys                                                         |
+    | --------- | -------------------------------------- | -------------------------------------------------------------------- |
+    | `item`    | A row of the list. A press runs `press`. | See [Items](#what-your-script-prints/items).                       |
+    | `text`    | Words.                                 | `value`, the value on a card.                                        |
+    | A view    | A block your SwiftUI file draws.       | Any key.                                                             |
+
+    ## A frame of each kind
+
+    ### `item`
+
+    ```ini
+    frame=
+
+    item=a
+    title=A
+    ```
+
+    ### `text`
+
+    ```ini
+    frame=
+    class=gap-part
+
+    text=a
+    title=A
+    ```
+
+    ## Keys of every block
+
+    ```ini
+    frame=
+    ```
+    """
+
+    private func playground(in folder: URL? = nil, guide: String = PlaygroundTests.guide) throws -> Playground {
+        let file = try temporaryFolder().appendingPathComponent("DOCS.md")
+        try guide.write(to: file, atomically: true, encoding: .utf8)
+        let examples = try temporaryFolder()
+        try "frame=\n\nitem=b\n".write(to: examples.appendingPathComponent("b list.frame"), atomically: true, encoding: .utf8)
+        try "frame=\n\nitem=a\n".write(to: examples.appendingPathComponent("a list.frame"), atomically: true, encoding: .utf8)
+        let playground = Playground(guide: file, examples: examples, frames: PlaygroundFrames(folder: try folder ?? temporaryFolder()))
+        playground.read()
+        return playground
+    }
+
+    func testTheBlocksAreEachKindOfTheReferenceWithWhatItIsAndItsFrame() throws {
+        let blocks = try playground().blocks
+
+        XCTAssertEqual(blocks.map(\.title), ["item", "text"])
+        XCTAssertEqual(blocks.map(\.place.place), ["block/item", "block/text"])
+        XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press.")
+        XCTAssertEqual(blocks.first?.keys, "See Items.")
+        XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n")
+    }
+
+    func testTheExamplesFollowTheBlocks() throws {
+        let playground = try playground()
+
+        XCTAssertEqual(playground.examples.map(\.title), ["a list", "b list"])
+        XCTAssertEqual(playground.examples.first?.place.place, "example/a list")
+        XCTAssertEqual(playground.page.place.place, "block/item")
+    }
+
+    func testEachKindOfTheReferenceHasAFrameWithNoFaults() throws {
+        let blocks = try playground(guide: try RepoDoc("docs/reference/blocks.md").text).blocks
+
+        XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "`value`, the value on a card; `color`, a `#rrggbb` bar at its edge.")
+        XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "")
+
+        XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option"])
+        for block in blocks {
+            XCTAssertFalse(block.text.isEmpty, block.title)
+            XCTAssertEqual(FrameCheck(text: block.text).sheetFaults, [], block.title)
+        }
+    }
+
+    func testEachShippedExampleHasNoFaults() {
+        let examples = PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example)
+
+        XCTAssertFalse(examples.isEmpty)
+        for example in examples {
+            XCTAssertEqual(FrameCheck(text: example.text).sheetFaults, [], example.title)
+        }
+    }
+
+    func testAnEditDrawsTheSheetAndReportsItsFaults() throws {
+        let playground = try playground()
+
+        playground.edit("frame=\nclass=gap-part glow\n\ntext=b\ntitle=B\n")
+
+        XCTAssertEqual(playground.text, "frame=\nclass=gap-part glow\n\ntext=b\ntitle=B\n")
+        XCTAssertEqual(SheetParts(output: playground.output).parts.map(\.id), ["b"])
+        XCTAssertEqual(playground.faults, [FrameFault(words: "the root has an unknown class: glow", line: 2)])
+    }
+
+    func testBackReturnsToThePageLeftWithItsEdit() throws {
+        let playground = try playground()
+        playground.edit("frame=\n\nitem=z\n")
+
+        playground.go(PlaygroundPlace(.block, "text"))
+        playground.goBack()
+
+        XCTAssertEqual(playground.page.place.place, "block/item")
+        XCTAssertEqual(playground.text, "frame=\n\nitem=z\n")
+        playground.goForward()
+        XCTAssertEqual(playground.page.place.place, "block/text")
+    }
+
+    func testASearchKeepsThePagesWhoseWordsMatch() throws {
+        let playground = try playground()
+
+        playground.search("WORDS")
+
+        XCTAssertEqual(playground.found.map(\.place.place), ["block/text"])
+    }
+
+    func testNewMakesAFrameOfYourOwnFromThePageShownAndKeepsIt() throws {
         let folder = try temporaryFolder()
-        let modes = try ["stay", "once", "inline"].map { mode in
-            let file = folder.appendingPathComponent("\(mode).spot/\(mode).sh")
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try (mode == "stay" ? "stay = true\n" : "").write(to: file.deletingLastPathComponent().appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
-            try "#!/bin/sh\n".write(to: file, atomically: true, encoding: .utf8)
-            return Playground.command(file: file).mode
-        }
+        let playground = try playground(in: folder)
+        playground.go(PlaygroundPlace(.block, "text"))
 
-        XCTAssertEqual(modes, [.stay, .once, .once])
+        playground.makeFrame()
+        playground.edit("frame=\n\nitem=mine\n")
+        playground.makeFrame()
+
+        XCTAssertEqual(playground.mine.map(\.title), ["Frame 1", "Frame 2"])
+        XCTAssertEqual(playground.page.place.place, "mine/Frame 2")
+        XCTAssertEqual(playground.text, "frame=\n\nitem=mine\n")
+        let again = try self.playground(in: folder)
+        XCTAssertEqual(again.mine.map(\.text), ["frame=\n\nitem=mine\n", "frame=\n\nitem=mine\n"])
     }
 
-    func testANamedFileRunsInPlaceWithTheIDOfItsSpotsFolder() {
-        let spots = URL(fileURLWithPath: "/p/spots")
-        let scratch = URL(fileURLWithPath: "/t/playground")
-        let place = { (file: String?, text: String) in
-            Playground.place(of: file.map { URL(fileURLWithPath: $0) }, text: text, spots: spots, scratch: scratch)
-        }
+    func testRemoveDropsYourFrameFromTheDiskAndTheTrail() throws {
+        let folder = try temporaryFolder()
+        let playground = try playground(in: folder)
+        playground.makeFrame()
 
-        XCTAssertEqual(place("/p/spots/home.spot/cups.sh", "").url.path, "/p/spots/home.spot/cups.sh")
-        XCTAssertEqual(place("/p/spots/home.spot/cups.sh", "").id, "home/cups")
-        XCTAssertEqual(place("/p/spots/cups.spot/cups.js", "").id, "cups")
-        XCTAssertEqual(place("/elsewhere/tools/cups.sh", "").id, "cups")
-        XCTAssertEqual(place(nil, "export default { async show() { return '' } }\n").url.path, "/t/playground/playground.js")
-        XCTAssertEqual(place(nil, "#!/bin/sh\n").id, "playground")
+        playground.remove(PlaygroundPlace(.mine, "Frame 1"))
+
+        XCTAssertEqual(playground.mine, [])
+        XCTAssertEqual(playground.page.place.place, "block/item")
+        XCTAssertFalse(playground.trail.back.contains { $0.value == PlaygroundPlace(.mine, "Frame 1") })
+        XCTAssertEqual(try self.playground(in: folder).mine, [])
     }
 
-    func testEachExampleHasNoFaults() {
-        for example in SheetExamples.all {
-            XCTAssertEqual(FrameCheck(text: example.text).sheetFaults, [], example.name)
-        }
+    func testOpenLandsOnAKnownPageOnly() throws {
+        let playground = try playground()
+
+        XCTAssertTrue(playground.open(at: PlaygroundPlace(.block, "text")))
+        XCTAssertFalse(playground.open(at: PlaygroundPlace(.block, "glow")))
+        XCTAssertEqual(playground.page.place.place, "block/text")
+        XCTAssertTrue(playground.trail.back.isEmpty)
     }
 
-    func testTextDrawsASheetAndReportsItsFaults() {
-        var playground = Playground()
-        playground.take(text: "frame=\nclass=gap-part glow\n\ntext=a\ntitle=A\n")
-
-        XCTAssertEqual(playground.panel?.parts.map(\.id), ["a"])
-        XCTAssertEqual(playground.faults, ["the root has an unknown class: glow"])
+    func testAPlaceReadsItsKindAndNameAndPrintsThemBack() {
+        XCTAssertEqual(PlaygroundPlace(place: "example/text in, text out"), PlaygroundPlace(.example, "text in, text out"))
+        XCTAssertEqual(PlaygroundPlace(.mine, "Frame 1").place, "mine/Frame 1")
+        XCTAssertNil(PlaygroundPlace(place: "gone"))
+        XCTAssertNil(PlaygroundPlace(place: "glow/text"))
     }
 
-    func testTextThatDrawsNothingLeavesTheLastSheet() {
-        var playground = Playground()
-        playground.take(text: "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n")
-        playground.take(text: "gri")
+    func testFaultsComeInTheOrderOfTheirLines() throws {
+        let playground = try playground()
 
-        XCTAssertEqual(playground.panel?.parts.map(\.id), ["a"])
-        XCTAssertEqual(playground.text, "gri")
-        XCTAssertFalse(playground.faults.isEmpty)
-    }
+        playground.edit("frame=\nclass=gap-part glow\n\ntext=song\ntitle=A\nshade=dark\n")
 
-    func testAChangeShowsAtOnceAndIsLogged() {
-        var playground = Playground()
-        playground.take(text: "frame=\nclass=gap-part\n\nswitch=a\nvalue=false\n")
-
-        playground.set("true", of: "a")
-        playground.press("a")
-
-        XCTAssertEqual(playground.panel?.parts.first?.control, .toggle(true))
-        XCTAssertEqual(playground.log, ["a true", "a"])
-    }
-
-    func testAFrameOfAScriptShowsItsTextAndFaults() {
-        var playground = Playground()
-
-        playground.note(frame: "frame=\nclass=gap-part glow\n\ntext=a\ntitle=A\n")
-
-        XCTAssertEqual(playground.text, "frame=\nclass=gap-part glow\n\ntext=a\ntitle=A\n")
-        XCTAssertEqual(playground.faults, ["the root has an unknown class: glow"])
-        XCTAssertNil(playground.panel)
+        XCTAssertEqual(playground.faults.map(\.line), [2, 6])
     }
 }

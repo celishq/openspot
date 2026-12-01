@@ -4,9 +4,6 @@ import SwiftUI
 
 @MainActor
 enum SpotStorePicture {
-    private static let settle = 1.5
-    private static let far = CGPoint(x: -9000, y: -9000)
-
     static func run(path: String, place: String?, spot: String?, review: String?, add: String?, link: String?, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
         let store = Store(places: .standard)
@@ -48,20 +45,6 @@ enum SpotStorePicture {
     }
 
     private static func draw(_ view: some View, to path: String, isLight: Bool) {
-        let content = view
-            .environment(\.spotDrawsGlass, false)
-            .environment(\.spotMoves, false)
-        let window = SpotSheetWindow.make(pages: "Store", name: "store-picture", content: content)
-        window.appearance = NSAppearance(named: isLight ? .aqua : .darkAqua)
-        window.setFrameOrigin(far)
-        window.orderBack(nil)
-        DispatchQueue.main.asyncAfter(deadline: .now() + settle) {
-            MainActor.assumeIsolated {
-                let shown = window.attachedSheet ?? window
-                guard let frame = shown.contentView?.superview, let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { exit(1) }
-                frame.cacheDisplay(in: frame.bounds, to: bitmap)
-                exit(FileManager.default.createFile(atPath: path, contents: bitmap.representation(using: .png, properties: [:])) ? 0 : 1)
-            }
-        }
+        PagePicture.save(SpotSheetWindow.make(pages: "Store", name: "store-picture", content: PagePicture.still(view)), to: path, isLight: isLight)
     }
 }

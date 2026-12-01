@@ -1,23 +1,16 @@
 import Foundation
 
-public struct PlaygroundCall: Equatable, Sendable {
-    public let lines: [String]
+public enum PlaygroundCall: NounCall {
+    case open(String?)
 
-    public init(record: CallLog.Record) {
-        let words = record.arguments.map { $0.contains(where: \.isWhitespace) || $0.isEmpty ? "'\($0)'" : $0 }.joined(separator: " ")
-        let ending = switch record.end {
-        case .exited(let code): "exit \(code)"
-        case .stopped: "stopped"
-        case .failed(let reason): reason
+    static let noun = CommandNoun("playground", group: .build, verbs: [
+        CommandVerb("open", "[<page>]", "Opens the Playground, where you change a frame of blocks and see what it draws, at a page such as block/text, example/<name> or mine/<name>.", rule: CallRule(inShow: .changes("opens the Playground"))) { words in
+            words.rest.count <= 1 ? Self.open(words.rest.first) : nil
         }
-        lines = ["$ \(words)"]
-            + Self.lines(of: record.input ?? "", mark: "<")
-            + record.frames.map { Self.lines(of: $0, mark: ">") }.joined(separator: ["> ---"])
-            + Self.lines(of: record.errors, mark: "!")
-            + ["= \(ending)"]
-    }
+    ])
 
-    private static func lines(of text: String, mark: String) -> [String] {
-        text.split(separator: "\n", omittingEmptySubsequences: true).map { "\(mark) \($0)" }
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        guard case .open(let place) = self else { return nil }
+        return PlaygroundCalls(app: context.app).open(place)
     }
 }

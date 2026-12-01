@@ -1,0 +1,34 @@
+frame=
+class=gap-part
+
+field=messages
+class=grow
+type=multiline
+value=Why do the checks fail?\n\nThe build step cannot find the module.
+readonly=true
+
+field=question
+class=h-20
+type=multiline
+grow=false
+value=
+placeholder=Ask
+
+box=bottom
+class=flex-row items-center justify-between gap-part
+
+choice=model
+parent=bottom
+value=fast
+
+option=fast
+title=Fast
+
+option=deep
+title=Deep
+
+button=ask
+parent=bottom
+class=bg-accent rounded-full
+icon=arrow.up
+shortcut=cmd+return

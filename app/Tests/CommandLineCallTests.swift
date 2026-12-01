@@ -82,9 +82,9 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["symbols", "--tone", "dark"])?.value as? CallFault, .unknown(["symbols", "--tone", "dark"]))
     }
 
-    func testThePlaygroundCanNameAFile() {
-        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open"])?.value as? PlaygroundCommand, .open(nil))
-        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open", "a.txt"])?.value as? PlaygroundCommand, .open("a.txt"))
+    func testThePlaygroundCanNameAPage() {
+        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open"])?.value as? PlaygroundCall, .open(nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["playground", "open", "block/text"])?.value as? PlaygroundCall, .open("block/text"))
     }
 
     func testARenderNamesItsFile() {
@@ -112,6 +112,7 @@ final class CommandLineCallTests: XCTestCase {
         )
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "a.png"])?.value as? RenderCall, .settings(at: nil, path: "a.png", isLight: false))
         XCTAssertEqual(CommandLineCall(arguments: ["render", "settings", "--at", "access/screen", "--light", "a.png"])?.value as? RenderCall, .settings(at: "access/screen", path: "a.png", isLight: true))
+        XCTAssertEqual(CommandLineCall(arguments: ["render", "playground", "--at", "block/text", "a.png"])?.value as? RenderCall, .playground(at: PlaygroundPlace(.block, "text"), path: "a.png", isLight: false))
         XCTAssertEqual(CommandLineCall(arguments: ["render"])?.value as? CallFault, .unknown(["render"]))
     }
 

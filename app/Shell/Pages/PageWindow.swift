@@ -1,19 +1,14 @@
 import OpenspotCore
 import SwiftUI
 
-struct PageWindow<Sidebar: View, Content: View>: View {
+struct PageWindow<Sidebar: View, Detail: View>: View {
     let title: String
-    let page: String
-    let visit: Int
-    let reveal: CGFloat
-    var target: String?
     let query: Binding<String>
     let back: (() -> Void)?
     let forward: (() -> Void)?
     @ViewBuilder let sidebar: () -> Sidebar
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let detail: (PageScroll) -> Detail
     @State private var scroll = PageScroll()
-    @State private var position = ScrollPosition()
 
     var body: some View {
         NavigationSplitView {
@@ -21,29 +16,7 @@ struct PageWindow<Sidebar: View, Content: View>: View {
                 .navigationSplitViewColumnWidth(min: SpotTokens.settingsSidebarMin, ideal: SpotTokens.settingsSidebarIdeal, max: SpotTokens.settingsSidebarMax)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
-            GeometryReader { space in
-                ScrollViewReader { proxy in
-                    Form {
-                        content()
-                    }
-                    .formStyle(.grouped)
-                    .contentMargins(.horizontal, max(SpotTokens.pageMargin, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
-                    .scrollPosition($position)
-                    .id(shown)
-                    .onAppear { show(target, in: proxy) }
-                    .onChange(of: target) { show(target, in: proxy) }
-                }
-            }
-            .onChange(of: shown) {
-                scroll.reset()
-                position.scrollTo(y: scroll.offset(of: shown))
-            }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .onScrollGeometryChange(for: Bool.self, of: { [reveal] in $0.contentOffset.y + $0.contentInsets.top > reveal }, action: { [scroll] _, isPast in scroll.show(title: isPast) })
-            .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
-            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
-            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })
-            .overlay(alignment: .top) { PageScrollBar(scroll: scroll) }
+            detail(scroll)
         }
         .navigationSplitViewStyle(.balanced)
         .navigationTitle(title)
@@ -65,13 +38,23 @@ struct PageWindow<Sidebar: View, Content: View>: View {
             .sharedBackgroundVisibility(.hidden)
         }
     }
+}
 
-    private var shown: String {
-        "\(visit)/\(page)"
-    }
-
-    private func show(_ target: String?, in proxy: ScrollViewProxy) {
-        guard let target else { return }
-        proxy.scrollTo(target, anchor: .center)
+extension PageWindow {
+    init<Content: View>(
+        title: String,
+        page: String,
+        visit: Int,
+        reveal: CGFloat,
+        target: String? = nil,
+        query: Binding<String>,
+        back: (() -> Void)?,
+        forward: (() -> Void)?,
+        @ViewBuilder sidebar: @escaping () -> Sidebar,
+        @ViewBuilder content: @escaping () -> Content
+    ) where Detail == PageForm<Content> {
+        self.init(title: title, query: query, back: back, forward: forward, sidebar: sidebar) { scroll in
+            PageForm(scroll: scroll, page: page, visit: visit, reveal: reveal, target: target, content: content)
+        }
     }
 }

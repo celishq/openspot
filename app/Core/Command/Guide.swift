@@ -85,7 +85,7 @@ struct Guide: Sendable {
         return cell.split(separator: "`", omittingEmptySubsequences: false).enumerated().filter { $0.offset % 2 == 1 }.map { term(String($0.element)) }
     }
 
-    private static func tables(in text: String) -> [[String]] {
+    static func tables(in text: String) -> [[String]] {
         var tables: [[String]] = []
         var table: [String] = []
         var isFenced = false

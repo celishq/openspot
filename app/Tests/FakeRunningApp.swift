@@ -137,8 +137,9 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
-    func playground(_ file: URL?) {
-        opened.append("playground \(file?.path ?? "")")
+    func playground(at place: PlaygroundPlace?) -> Bool {
+        opened.append("playground \(place?.place ?? "")")
+        return place?.name != "gone"
     }
 
     func changeSetting(_ key: String, of spot: String) -> Bool {
