@@ -12,9 +12,9 @@ number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
 type=ring
+display=41%
 value=0.412
 max=1
-display=41%
 color=accent
 
 box=words
@@ -42,33 +42,21 @@ value=0.412
 max=1
 color=accent
 
-box=c-xcode-builds
+number=caches
 parent=words
-class=hidden square:flex large:flex flex-row justify-between gap-part font-detail opacity-50
+type=list
+class=hidden square:flex large:flex opacity-50
+max=33973861
 
-text=c-xcode-builds-name
-parent=c-xcode-builds
-class=truncate
+part=caches-xcode-builds
 title=Xcode builds
+value=25480396
+display=24.3 GB
 
-text=c-xcode-builds-size
-parent=c-xcode-builds
-class=text-secondary shrink-0 tabular-nums
-title=24.3 GB
-
-box=c-ios-support
-parent=words
-class=hidden square:flex large:flex flex-row justify-between gap-part font-detail opacity-50
-
-text=c-ios-support-name
-parent=c-ios-support
-class=truncate
+part=caches-ios-support
 title=iOS device support
-
-text=c-ios-support-size
-parent=c-ios-support
-class=text-secondary shrink-0 tabular-nums
-title=8.1 GB
+value=8493465
+display=8.1 GB
 
 items=list
 class=card:hidden

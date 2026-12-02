@@ -11,10 +11,32 @@ number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
 type=ring
-value=25480396,8493465,3565158,1992294
+display=37G
 max=39531313
-display=38G
-color=accent,warn,good
+
+part=ring-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+color=accent
+
+part=ring-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
+color=warn
+
+part=ring-npm
+title=npm cache
+value=3565158
+display=3.4 GB
+color=good
+
+part=ring-Homebrew downloads
+title=mug
+value=homebrew
+display=0.0 GB
+color=1992294
 
 box=words
 parent=card
@@ -23,7 +45,7 @@ class=small:hidden grow gap-part justify-center
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=38.6 GB
+title=37.7 GB
 detail=to free · 2 h ago
 
 number=bar
@@ -31,54 +53,55 @@ parent=words
 class=hidden strip:flex square:flex large:flex h-2
 type=bar
 display=
-value=25480396,8493465,3565158,1992294
 max=39531313
-color=accent,warn,good
 
-box=c-xcode-builds
-parent=words
-class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
-
-text=c-xcode-builds-name
-parent=c-xcode-builds
-class=truncate
+part=bar-xcode-builds
 title=Xcode builds
+value=25480396
+display=24.3 GB
 color=accent
 
-text=c-xcode-builds-size
-parent=c-xcode-builds
-class=text-secondary shrink-0 tabular-nums
-title=24.3 GB
-
-box=c-ios-support
-parent=words
-class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
-
-text=c-ios-support-name
-parent=c-ios-support
-class=truncate
+part=bar-ios-support
 title=iOS device support
+value=8493465
+display=8.1 GB
 color=warn
 
-text=c-ios-support-size
-parent=c-ios-support
-class=text-secondary shrink-0 tabular-nums
-title=8.1 GB
-
-box=c-npm
-parent=words
-class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
-
-text=c-npm-name
-parent=c-npm
-class=truncate
+part=bar-npm
 title=npm cache
+value=3565158
+display=3.4 GB
 color=good
 
-text=c-npm-size
-parent=c-npm
-class=text-secondary shrink-0 tabular-nums
-title=3.4 GB
+part=bar-Homebrew downloads
+title=mug
+value=homebrew
+display=0.0 GB
+color=1992294
+
+number=caches
+parent=words
+type=list
+class=hidden square:flex large:flex
+max=39531313
+
+part=caches-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+color=accent
+
+part=caches-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
+color=warn
+
+part=caches-npm
+title=npm cache
+value=3565158
+display=3.4 GB
+color=good
 
 items=list
 class=card:hidden
@@ -113,22 +136,6 @@ title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
 path=/Users/you/Library/Caches/Homebrew
-close=false
-
-item=pip
-parent=list
-title=pip cache
-detail=612 MB · ~/Library/Caches/pip
-icon=cube
-path=/Users/you/Library/Caches/pip
-close=false
-
-item=go-build
-parent=list
-title=Go build cache
-detail=318 MB · ~/Library/Caches/go-build
-icon=cube
-path=/Users/you/Library/Caches/go-build
 close=false
 
 button=press

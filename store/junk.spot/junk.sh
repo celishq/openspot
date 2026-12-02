@@ -237,7 +237,7 @@ case "$1" in
     elif [ "$kind" = removing ]; then
       r_done=$(printf '%s' "$state" | cut -f3)
       r_all=$(printf '%s' "$state" | cut -f4)
-      c_ring=$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", n > 0 ? (d - 1) / n : 0 }')
+      c_ring=$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", (n > 0 ? (d - 1) / n : 0) }')
       c_title="Removing"; c_shown=$(awk -v f="$c_ring" 'BEGIN { printf "%d%%", f * 100 }'); c_color=warn; c_bar=$c_ring
       c_detail="$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }') · $r_done of $r_all"
     elif [ "$total" -gt 0 ]; then
