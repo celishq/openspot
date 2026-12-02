@@ -12,7 +12,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testAFixableFailureLinksItsFix() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("store")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-fix-\(UUID().uuidString)")
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)

@@ -23,7 +23,6 @@ final class MetricSpotsTests: SpotRunsCase {
 
     private let mac = FakeMac()
     private let fake = FakeClock()
-    private let metrics = ["battery", "cpu", "devices", "disk", "memory"]
 
     override func setUp() async throws {
         try await super.setUp()
@@ -39,7 +38,7 @@ final class MetricSpotsTests: SpotRunsCase {
         environment["PATH"] = tools.path + ":/usr/bin:/bin"
         environment["OPENSPOT_CONFIG"] = folder.appendingPathComponent("config").path
         runs = SpotRuns(environment: environment, clock: fake.value, stopPause: 0.2)
-        for name in metrics { try copy(name) }
+        try copy("system")
     }
 
     private func copy(_ name: String) throws {
@@ -51,78 +50,40 @@ final class MetricSpotsTests: SpotRunsCase {
         try body.joined(separator: "\n").writeScript(to: folder.appendingPathComponent("\(name).spot/\(name).sh"), toml: toml)
     }
 
-    private func title(_ id: String) -> String? {
-        runs.sheets[id]?.reading.value?.title
+    private func part(_ id: String) -> String? {
+        runs.sheets["system"]?.state.face.parts.first { $0.id == id }?.number?.text
     }
 
-    func testEachMetricReadsAnEventOfTheMacAndNoClock() throws {
-        let scan = try scanned()
+    func testSystemReadsAnEventOfTheMacAndNoClock() throws {
+        let read = try XCTUnwrap(try scanned().spots.first { $0.id == "system" }?.triggers)
 
-        for id in metrics {
-            let read = try XCTUnwrap(scan.spots.first { $0.id == id }?.triggers, id)
-            XCTAssertTrue(read.shows, id)
-            XCTAssertNil(read.every, id)
-        }
-    }
-
-    func testAMetricInTheMenuBarStartsNoProcessForAMinuteWhileNothingChanges() async throws {
-        menuBar = Set(metrics)
-        runs.listen(to: mac)
-        mac.sample = LoadSample(busy: 10, total: 100, memory: 40)
-        _ = try scanned()
-        try await wait("the first reads") { self.title("battery") == "84%" && self.title("disk") == "40%" && self.runs.watchesLoad && !self.runs.isShowing }
-        let started = log("pids").count
-        let tools = log("tools.log")
-        XCTAssertEqual(started, metrics.count)
-
-        for step in 1...12 {
-            mac.sample = LoadSample(busy: UInt64(10 + step * 2), total: UInt64(100 + step * 10), memory: 40 + step)
-            try await wait("the sleep of the load") { self.fake.isSleeping(for: 5) }
-            fake.advance(by: 5)
-            try await wait("the load of step \(step)") { self.title("memory") == "\(40 + step)%" && self.title("cpu") == "20%" && !self.runs.isShowing }
-        }
-
-        XCTAssertEqual(log("pids").count, started)
-        XCTAssertEqual(log("tools.log"), tools)
-        XCTAssertEqual(runs.sheets["cpu"]?.reading.value?.number?.points.count, 12)
-    }
-
-    func testCPUAndMemoryShowAValueOnAReadWithNoLoad() async throws {
-        menuBar = ["cpu", "memory"]
-
-        _ = try scanned()
-
-        try await wait("the first reads") { self.title("cpu")?.hasSuffix("%") == true && self.title("memory")?.hasSuffix("%") == true }
+        XCTAssertTrue(read.shows)
+        XCTAssertNil(read.every)
     }
 
     func testTheBatteryReadsAgainWhenThePowerSourceChanges() async throws {
-        menuBar = ["battery"]
         runs.listen(to: mac)
         _ = try scanned()
-        try await wait("the first read") { self.title("battery") == "84%" && !self.runs.isShowing }
-        fake.advance(by: 60)
-        XCTAssertEqual(log("tools.log"), ["pmset"])
+        runs.take(grid: ["system"])
+        runs.panelOpened()
+        try await wait("the first read") { self.part("battery") == "84%" && !self.runs.isShowing }
+        XCTAssertEqual(log("tools.log").filter { $0 == "pmset" }, ["pmset"])
 
         runs.raise(.named(EventName.powerChange, value: "ac"))
 
-        try await wait("the read of the change") { self.log("tools.log") == ["pmset", "pmset"] && !self.runs.isShowing }
+        try await wait("the read of the change") { self.log("tools.log").filter { $0 == "pmset" }.count == 2 && !self.runs.isShowing }
     }
 
-    func testTheDevicesAskTheBluetoothReportOnceInFiveMinutesUnlessADeviceConnects() async throws {
-        menuBar = ["devices"]
+    func testTheDiskReadsAgainWhenADiskMounts() async throws {
         runs.listen(to: mac)
         _ = try scanned()
-        try await wait("the first read") { self.title("devices") == "–" && !self.runs.isShowing }
-        let script = folder.appendingPathComponent("devices.spot/devices.sh")
-        var kept = ""
+        runs.take(grid: ["system"])
+        runs.panelOpened()
+        try await wait("the first read") { self.part("disk") == "40%" && !self.runs.isShowing }
 
-        for try await frame in ScriptProcess(url: script, arguments: ["show"], mode: .once(input: ""), limit: 60, dataName: "devices", base: runs.environment).start() { kept += frame }
-        XCTAssertEqual(log("tools.log"), ["system_profiler"])
-        XCTAssertTrue(kept.contains("display=–"), kept)
+        runs.raise(.named(EventName.diskMount, value: "/Volumes/Backup"))
 
-        runs.raise(.named(EventName.deviceConnect, value: "Keyboard"))
-
-        try await wait("the read of the device") { self.log("tools.log") == ["system_profiler", "system_profiler"] && !self.runs.isShowing }
+        try await wait("the read of the mount") { self.log("tools.log").filter { $0 == "df" }.count == 2 && !self.runs.isShowing }
     }
 
     func testSystemsSheetShowsItsNumbersInOneRowOverTheTopProcessesAndTheSwapAndKeepsTheBluetoothReport() async throws {
@@ -137,7 +98,7 @@ final class MetricSpotsTests: SpotRunsCase {
         }
 
         for frame in frames {
-            XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-4 "), frame)
+            XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-5 "), frame)
             XCTAssertTrue(frame.contains("box=top-cpu\nparent=list\ntitle=CPU\n\nnumber=cpu-1\n"), frame)
             XCTAssertTrue(frame.contains("number=swap\nparent=top-memory\ntitle=Swap\n"), frame)
             XCTAssertFalse(frame.contains("text=mac\n"), frame)
@@ -187,7 +148,6 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     func testSystemReadsTheBatteryAndTheDevicesAgainOverWhatAnOlderFormKept() async throws {
-        try copy("system")
         let data = ScriptProcess.dataFolder(base: runs.environment, dataName: "system")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         try "text=battery\ntitle=50%\n".write(to: data.appendingPathComponent("battery"), atomically: true, encoding: .utf8)
@@ -202,7 +162,6 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     func testSystemDrawsItsOwnCardOfTheBatteryTheCPUTheMemoryAndTheDevicesAtTheirEvents() async throws {
-        try copy("system")
         runs.listen(to: mac)
         mac.sample = LoadSample(busy: 10, total: 100, memory: 40)
         let scan = try scanned()
@@ -212,7 +171,7 @@ final class MetricSpotsTests: SpotRunsCase {
         let triggers = try XCTUnwrap(scan.spots.first { $0.id == "system" }?.triggers)
         XCTAssertTrue(triggers.shows)
         XCTAssertNil(triggers.every)
-        try await wait("the first read") { titles()["battery"] == "84%" && titles()["devices"] == "–" && titles()["memory"] != nil && !self.runs.isShowing }
+        try await wait("the first read") { titles()["battery"] == "84%" && titles()["devices"] == "–" && titles()["disk"] == "40%" && titles()["memory"] != nil && !self.runs.isShowing }
 
         mac.sample = LoadSample(busy: 30, total: 200, memory: 55)
         try await wait("the sleep of the load") { self.fake.isSleeping(for: 5) }

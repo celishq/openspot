@@ -36,7 +36,7 @@ final class RepoSpotSampleTests: XCTestCase {
     }
 
     func testEachStoreSpotThatDrawsInThePanelShowsASample() throws {
-        let outside = ["color-picker.spot", "grid.spot", "pen.spot"]
+        let outside = ["color-picker.spot", "grid.spot", "pen.spot", "windows.spot"]
         let spots = StoreSource(url: Repo.root.appendingPathComponent("store")).spots().compactMap(\.spots.first)
         let bare = spots.filter { SpotSamples.read(of: $0).forms.isEmpty }.map { $0.url.deletingLastPathComponent().lastPathComponent }.filter { !outside.contains($0) }
 

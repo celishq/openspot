@@ -1,0 +1,210 @@
+frame=
+class=gap-part
+value=cpu
+
+box=gauges
+class=grid grid-cols-5 gap-part wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2
+
+number=battery
+parent=gauges
+type=ring
+class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+icon=battery.75
+tone=
+
+number=battery-bar
+parent=gauges
+type=bar
+class=hidden strip:flex
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+icon=battery.75
+tone=
+
+number=cpu
+parent=gauges
+type=ring
+class=sheet:h-20 wide:aspect-square large:hidden strip:hidden
+title=CPU
+max=100
+unit=%
+value=23
+
+number=cpu-bar
+parent=gauges
+type=bar
+class=hidden large:flex strip:flex
+title=CPU
+max=100
+unit=%
+value=23
+
+number=memory
+parent=gauges
+type=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden
+title=Memory
+value=61
+max=100
+unit=%
+detail=
+tone=
+
+number=memory-bar
+parent=gauges
+type=bar
+class=hidden large:flex
+title=Memory
+value=61
+max=100
+unit=%
+detail=
+tone=
+
+number=devices
+parent=gauges
+type=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden
+title=Devices
+detail=AirPods Pro
+icon=airpods
+value=72
+max=100
+unit=%
+tone=
+
+number=devices-bar
+parent=gauges
+type=bar
+class=hidden large:flex
+title=Devices
+detail=AirPods Pro
+icon=airpods
+value=72
+max=100
+unit=%
+tone=
+
+number=disk
+parent=gauges
+type=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden
+title=Disk
+value=58
+max=100
+unit=%
+detail=412 GB free
+
+number=disk-bar
+parent=gauges
+type=bar
+class=hidden large:flex
+title=Disk
+value=58
+max=100
+unit=%
+detail=412 GB free
+
+items=list
+class=wide:hidden square:hidden strip:hidden large:hidden
+
+box=bluetooth
+parent=list
+title=Devices
+
+number=device-1
+title=AirPods Pro, left
+icon=airpodpro.left
+value=72
+max=100
+type=ring
+unit=%
+open.title=Bluetooth Settings
+parent=bluetooth
+
+number=device-2
+title=AirPods Pro, right
+icon=airpodpro.right
+value=75
+max=100
+type=ring
+unit=%
+open.title=Bluetooth Settings
+parent=bluetooth
+
+number=device-3
+title=AirPods Pro, case
+icon=airpodspro.chargingcase.wireless
+value=40
+max=100
+type=ring
+unit=%
+open.title=Bluetooth Settings
+parent=bluetooth
+
+box=top-cpu
+parent=list
+title=CPU
+
+number=cpu-1
+title=Xcode
+value=38.2
+unit=%
+open.title=Activity Monitor
+parent=top-cpu
+
+number=cpu-2
+title=Safari
+value=12.5
+unit=%
+open.title=Activity Monitor
+parent=top-cpu
+
+number=cpu-3
+title=Music
+value=4.1
+unit=%
+open.title=Activity Monitor
+parent=top-cpu
+
+box=top-memory
+parent=list
+title=Memory
+
+number=swap
+parent=top-memory
+title=Swap
+value=512
+display=512 MB
+open.title=Activity Monitor
+
+
+number=memory-1
+title=Xcode
+value=2457600
+display=2.3 GB
+open.title=Activity Monitor
+parent=top-memory
+
+number=memory-2
+title=Safari
+value=1228800
+display=1.2 GB
+open.title=Activity Monitor
+parent=top-memory
+
+number=memory-3
+title=Mail
+value=409600
+display=400 MB
+open.title=Activity Monitor
+parent=top-memory
+

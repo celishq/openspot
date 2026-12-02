@@ -86,19 +86,6 @@ final class CoreSpotsTests: XCTestCase {
         XCTAssertFalse(SpotChoices().isInSearch(of: "emoji", over: defaults))
     }
 
-    @MainActor func testAMetricThatTheConfigNamesShowsItsCard() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-        let metrics = ["battery", "cpu", "devices", "disk", "memory"]
-        let scan = try SpotsFolder(url: repo.appendingPathComponent("store")).scan()
-        let named = SpotChoices(choices: metrics.map { SpotChoices.Choice(id: $0) })
-
-        for id in metrics {
-            let spot = try XCTUnwrap(scan.spots.first { $0.id == id }, id)
-            XCTAssertTrue(SpotsModel.Entry(spot: spot, run: nil, choice: named, defaults: defaults, isCore: false).isOnGrid, id)
-        }
-    }
-
     func testACoreSpotRunsInPlaceFromItsFolderInTheApp() throws {
         try write("apps.sh", in: core)
 

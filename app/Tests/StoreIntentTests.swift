@@ -8,9 +8,9 @@ final class StoreIntentTests: XCTestCase {
         ("pick a color from the screen", "color-picker"),
         ("hex code of a pixel", "color-picker"),
         ("read news feeds", "rss"),
-        ("how much space is left on my disk", "disk"),
-        ("battery of my airpods", "devices"),
-        ("battery charge", "battery"),
+        ("how much space is left on my disk", "system"),
+        ("battery of my airpods", "system"),
+        ("battery charge", "system"),
         ("clean up old caches", "junk"),
         ("remind me about this link later", "snooze"),
         ("move a window to half of the screen", "grid"),
@@ -24,8 +24,10 @@ final class StoreIntentTests: XCTestCase {
         ("git branches of my projects", "repos"),
         ("keep files to drag out later", "shelf"),
         ("which spot costs the most", "usage"),
-        ("cpu load", "cpu"),
-        ("free memory", "memory"),
+        ("cpu load", "system"),
+        ("free memory", "system"),
+        ("translate text to spanish", "translate"),
+        ("snap a window to the left half", "windows"),
         ("things i want to buy", "wishes")
     ]
 

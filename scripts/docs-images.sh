@@ -86,8 +86,7 @@ done
 rm -rf "$work/config"/* "$work/spots"/*
 cp -R docs/sample/. "$work/spots/"
 rm "$work/spots/config.toml"
-cp -R spots/system.spot "$work/spots/"
-for spot in battery cpu memory devices; do cp -R "store/$spot.spot" "$work/spots/"; done
+cp -R store/system.spot "$work/spots/"
 cp docs/sample/config.toml "$work/config/config.toml"
 "$app" --spots "$work/spots" --config "$work/config" --core "$work/core" check spots >/dev/null
 "$app" --picture-on-screen --spots "$work/spots" --config "$work/config" --core "$work/core" \
