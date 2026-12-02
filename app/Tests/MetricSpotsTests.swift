@@ -61,6 +61,20 @@ final class MetricSpotsTests: SpotRunsCase {
         XCTAssertNil(read.every)
     }
 
+    func testTheMenuBarShowsTheCPUTheMemoryAndTheBatteryInOneItem() async throws {
+        menuBar = ["system"]
+        runs.listen(to: mac)
+        mac.sample = LoadSample(busy: 0, total: 100, memory: 40)
+        _ = try scanned()
+        try await wait("the first read") { self.runs.watchesLoad && !self.runs.isShowing }
+
+        mac.sample = LoadSample(busy: 30, total: 200, memory: 55)
+        try await wait("the sleep of the load") { self.fake.isSleeping(for: 5) }
+        fake.advance(by: 5)
+
+        try await wait("the item") { self.runs.sheets["system"]?.reading.value?.title == "CPU 30%  Mem 55%  Bat 84%" && !self.runs.isShowing }
+    }
+
     func testTheBatteryReadsAgainWhenThePowerSourceChanges() async throws {
         runs.listen(to: mac)
         _ = try scanned()

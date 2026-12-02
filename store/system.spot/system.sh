@@ -3,18 +3,18 @@
 data=$OPENSPOT_DATA
 
 # Prints the number block on stdin inside the gauges twice: as a ring with the classes $1, and as a bar with the
-# classes $2, named with -bar after it. Each place shows one of them.
+# classes $2, named with -bar after it. Each place shows one of them, and the menu bar neither.
 gauge() {
   /usr/bin/awk -v ring="$1" -v bar="$2" '
     NF { lines[++count] = $0 }
     END {
-      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "type=ring"; print "class=" ring } }
+      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "type=ring"; print "class=" ring " bar:hidden" } }
       print ""
       for (i = 1; i <= count; i++) {
         line = lines[i]
         if (i == 1) sub(/$/, "-bar", line)
         print line
-        if (i == 1) { print "parent=gauges"; print "type=bar"; print "class=" bar }
+        if (i == 1) { print "parent=gauges"; print "type=bar"; print "class=" bar " bar:hidden" }
       }
     }'
 }
@@ -136,6 +136,21 @@ disk_number() {
   }'
 }
 
+# Prints the text of the menu bar: the CPU, the memory and the battery of the number blocks on stdin, with the worst
+# tone of them, and no battery on a Mac that has none.
+bar() {
+  awk -F= '
+    /^number=/ { id = $2 }
+    /^value=/ { value[id] = $2 }
+    /^display=/ { shown[id] = $2 }
+    /^tone=/ && $2 != "" { if ($2 == "bad" || tone == "") tone = $2 }
+    END {
+      title = sprintf("CPU %d%%  Mem %d%%", value["cpu"], value["memory"])
+      if (shown["battery"] != "–") title = title sprintf("  Bat %d%%", value["battery"])
+      printf "text=bar\nclass=hidden bar:flex\ntitle=%s\ntone=%s\n", title, tone
+    }'
+}
+
 # Prints a row for each device and each part of it, such as the case of AirPods, with its level as a ring.
 device_rows() {
   [ -s "$data/devices.levels" ] || return 0
@@ -185,15 +200,20 @@ main() {
     *) return 0 ;;
   esac
   printf 'frame=\nclass=gap-part\nvalue=cpu\n\nbox=gauges\nclass=grid grid-cols-5 gap-part wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
-  battery | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
+  charge=$(battery)
+  use=$(cpu)
+  held=$(memory)
+  printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
   printf '\n'
-  cpu | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex'
+  printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex'
   printf '\n'
-  memory | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
+  printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   printf '\n'
   devices | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   printf '\n'
   disk | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
+  printf '\n'
+  printf '%s\n\n%s\n\n%s\n' "$charge" "$use" "$held" | bar
   printf '\nitems=list\nclass=wide:hidden square:hidden strip:hidden large:hidden\n\n'
   device_rows
   process_rows
