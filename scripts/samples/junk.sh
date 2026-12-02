@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd)
-out=${1:-"$root/store/junk.spot/samples"}
+root=$(cd "$(dirname "$0")/../.." && pwd)
+out=$1
 work=$(mktemp -d "${TMPDIR:-/tmp}/junk-samples.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 home="$work/home"

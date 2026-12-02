@@ -100,15 +100,6 @@ final class SnoozeSpotTests: XCTestCase {
         XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00","date":true}"#)
     }
 
-    func testTheSampleIsWhatTheSheetPrintsForALink() throws {
-        let call = "sheet(new Date(2026, 10, 18, 14, 20), \(defaults), { url: 'https://example.com/slow-reading', title: 'The case for slow reading' })"
-        let context = try context()
-        let printed = try XCTUnwrap(context.evaluateScript("written(\(call))")?.toString())
-        let kept = try String(contentsOf: Repo.root.appendingPathComponent("store/snooze.spot/samples/1-snooze-a-link.frame"), encoding: .utf8)
-
-        XCTAssertEqual(kept, printed, "Save what the sheet prints for this call into store/snooze.spot/samples/1-snooze-a-link.frame.")
-    }
-
     func testReturnOnSnoozeOpensItsSheet() throws {
         let folder = Repo.root.appendingPathComponent("store")
         let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "snooze" })

@@ -30,8 +30,8 @@
 - `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
   them into the spots of a Debug build. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
   `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
-  `make junk-samples` writes the samples of Junk from what its script prints for each saved state, and `JunkSamplesTests`
-  fails when they differ.
+  `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
+  for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
 - `plans/` holds design plans. It is git-ignored.
