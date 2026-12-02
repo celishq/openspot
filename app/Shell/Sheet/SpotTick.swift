@@ -2,11 +2,15 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotTick<Words: View>: View {
+    enum Size {
+        case row, card
+    }
+
     @Environment(\.spotIsOnSolid) private var isOnSolid
     let isOn: Bool
     let words: Words
     var colour: SpotColor?
-    var isSmall = false
+    var size = Size.row
     let onPress: (Bool) -> Void
 
     var body: some View {
@@ -14,7 +18,7 @@ struct SpotTick<Words: View>: View {
             Button { onPress(!isOn) } label: {
                 mark
                     .foregroundStyle(ink.opacity(isOn ? SpotTheme.secondary : 1))
-                    .frame(width: isSmall ? SpotTokens.cardTickWidth : SpotTokens.listIconSize)
+                    .frame(width: size == .card ? SpotTokens.cardTickWidth : SpotTokens.listIconSize)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
@@ -31,14 +35,19 @@ struct SpotTick<Words: View>: View {
 
     @ViewBuilder
     private var mark: some View {
-        if isSmall, !isOn {
+        switch (size, isOn) {
+        case (.card, false):
             Circle()
                 .strokeBorder(ink, lineWidth: SpotTokens.cardTickLine)
                 .frame(width: SpotTokens.cardTickRing, height: SpotTokens.cardTickRing)
-        } else {
-            Image(systemName: isSmall ? "checkmark" : (isOn ? "checkmark.circle.fill" : "circle"))
-                .font((isSmall ? SpotType.detail : SpotType.body).weight(isSmall ? .bold : .regular))
-                .imageScale(isSmall ? .small : .large)
+        case (.card, true):
+            Image(systemName: "checkmark")
+                .font(SpotType.detail.weight(.bold))
+                .imageScale(.small)
+        case (.row, _):
+            Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                .font(SpotType.body.weight(.regular))
+                .imageScale(.large)
         }
     }
 }

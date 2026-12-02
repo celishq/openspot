@@ -50,7 +50,7 @@ private struct SwitchDrawing: View {
     @ViewBuilder
     private var card: some View {
         if part.isTick {
-            SpotTick(isOn: isOn, words: NodeWords(part: part), colour: colour, isSmall: true, onPress: set)
+            SpotTick(isOn: isOn, words: NodeWords(part: part), colour: colour, size: .card, onPress: set)
         } else {
             ViewThatFits(in: .horizontal) {
                 if part.title != nil || part.detail != nil {
