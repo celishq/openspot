@@ -178,8 +178,9 @@ extension SpotsModel {
         form?.draft.choices?.query ?? openSheet?.query ?? query
     }
 
-    public func search(_ text: String) {
+    public func search(_ typed: String) {
         asOnePress {
+            let text = typed.contains(where: \.isNewline) ? typed.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).joined(separator: " ") : typed
             if form?.draft.choices != nil {
                 form?.draft.search(text)
             } else if let file = SpotPackage.file(in: text) {

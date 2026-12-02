@@ -15,6 +15,14 @@ final class PanelSearchTests: PanelCase {
         model.visible.map(\.id)
     }
 
+    func testANewlineInTheFieldIsASpace() async throws {
+        try await showGrid()
+
+        model.search("hello\nworld\r\nagain")
+
+        XCTAssertEqual(model.searchText, "hello world again")
+    }
+
     func testAKeyRanksTheSpotsOnceAndShowsThemBeforeTheSetterReturns() async throws {
         try await showGrid()
         let ranks = SearchRanks()

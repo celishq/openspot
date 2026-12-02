@@ -158,8 +158,12 @@ extension SpotRun {
             return answered(.stopped)
         }
         self.answered = nil
+        if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.now(), closes: closes)))) { first.end(.stopped) }
+        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.now(), closes: closes)))) {
+            first.end(.stopped)
+            showHeld()
+        }
     }
 
     public func set(_ item: SpotItem, to value: String) {
@@ -324,6 +328,7 @@ extension SpotRun {
     private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
         let key = Self.key(of: message)
         if let running = running(key) { return pressAgain(running) }
+        if closes { holdsPictures = true }
         act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
     }
 

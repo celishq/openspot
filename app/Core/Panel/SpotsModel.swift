@@ -575,7 +575,7 @@ public final class SpotsModel {
         let named: (Spot) -> Bool = { ids.contains($0.id) || ids.contains(SpotsFolder.coreID(of: $0)) }
         var next = entries.filter { !named($0.spot) }
         for (index, spot) in ordered().enumerated() where named(spot) {
-            next.insert(Entry(spot: spot, run: runs.sheets[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot)), at: min(index, next.count))
+            next.insert(Entry(spot: spot, run: runs.sheets[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot), isOwn: folder.isOwn(spot)), at: min(index, next.count))
         }
         if next != entries { entries = next }
         takeSearchSources()
@@ -591,7 +591,7 @@ public final class SpotsModel {
     public func rebuildEntries() {
         gridBuilds += 1
         let folder = folder
-        let next = ordered().map { Entry(spot: $0, run: runs.sheets[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0)) }
+        let next = ordered().map { Entry(spot: $0, run: runs.sheets[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
         let field = next.first { $0.spot.growsFromField }?.id
         if field != fieldSheet { fieldSheet = field }
         if next != entries { entries = next }
@@ -703,7 +703,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isShown { host.dismiss() }
+            if isShown { host.dismiss() } else { sheets[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .attachment(let value, let key, let lasts):

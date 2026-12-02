@@ -49,7 +49,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
 
     public func fieldRect(of menu: ActionMenu) -> CGRect? {
         guard menu.isSearchable else { return nil }
-        return line(stillEdge == .top ? 0 : menu.shown.count + menu.headers.count, of: menu)
+        return line(stillEdge == .top ? 0 : menu.lines - 1, of: menu)
     }
 
     public func rowRect(_ index: Int, of menu: ActionMenu) -> CGRect {

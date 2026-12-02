@@ -6,7 +6,7 @@ public enum RenderCall: NounCall {
     case spot(id: String, size: SpotSize?, sample: String? = nil, path: String, isLight: Bool = false)
     case panel(String, scene: PanelScene = PanelScene())
     case store(String, place: String?, spot: String?, review: String?, isTrying: Bool = false, add: String? = nil, link: String? = nil, isLight: Bool = false)
-    case settings(at: String?, path: String, isLight: Bool)
+    case settings(at: String?, path: String, isLight: Bool, isSmallest: Bool = false)
     case playground(at: PlaygroundPlace?, path: String, isLight: Bool)
 
     private static let rule = CallRule(flags: .ownProcess)
@@ -42,9 +42,9 @@ public enum RenderCall: NounCall {
                 link: fit.value("--link"), isLight: fit.has("--light")
             )
         },
-        CommandVerb("settings", "[--at <where>] [--light] <file.png>", "Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light.", rule: rule) { words in
+        CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest size with its widest sidebar.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
-            return Self.settings(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"))
+            return Self.settings(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"), isSmallest: fit.has("--smallest"))
         },
         CommandVerb("playground", "[--at <page>] [--light] <file.png>", "Draws the Playground window, opened at a page as `playground open` opens it, dark or light.", rule: rule) { words in
             let at = words.fit?.value("--at")

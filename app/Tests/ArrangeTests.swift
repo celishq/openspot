@@ -41,8 +41,8 @@ final class ArrangeTests: PanelCase {
 
     private func arrangeWithOff(_ off: [String], on: [String]) async throws {
         model.dragRest = .zero
-        try await spots(off + on)
-        for id in off { model.takeOffGrid(id) }
+        for name in off { try TestSpot(toml: "title = '\(name.capitalized)'", body: "").write(to: spots.spotFile(name)) }
+        try await spots(on)
         model.shelf.place(screen: CGSize(width: 1440, height: 900), panelOrigin: CGPoint(x: 520, y: 40))
         model.arrange()
     }
@@ -81,7 +81,7 @@ final class ArrangeTests: PanelCase {
     }
 
     func testAScrollTellsTheReaderOfTheCardsInSightOnlyWhenOtherCardsComeIntoSight() async throws {
-        let off = (0..<60).map { "spot\($0)" }
+        let off = (0..<120).map { "spot\($0)" }
         try await arrangeWithOff(off, on: ["a"])
         let layout = try XCTUnwrap(model.shelf.layout)
         XCTAssertEqual(model.shelf.inSight, cards(layout.inSight(scroll: 0)))
@@ -98,7 +98,7 @@ final class ArrangeTests: PanelCase {
     }
 
     func testASearchThatShortensTheShelfShowsItsCardsWithNoScrollOfItsOwn() async throws {
-        let off = (0..<60).map { "spot\($0)" }
+        let off = (0..<120).map { "spot\($0)" }
         try await arrangeWithOff(off, on: ["a"])
         model.shelf.scrolled(to: try XCTUnwrap(model.shelf.layout).height)
 
@@ -439,6 +439,19 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(shelf, ["mango", "zeta"])
         XCTAssertEqual(model.shelf.origin(of: "mango"), alpha)
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), mango)
+    }
+
+    func testASpotThatNobodyPutOnTheGridStaysOffUntilItIsPutOnTop() async throws {
+        try TestSpot(toml: "title = 'New'", body: "").write(to: spots.spotFile("new"))
+        try await spots(["a", "b"])
+        XCTAssertEqual(Set(order), ["a", "b"])
+
+        model.takeOffGrid("a")
+        XCTAssertEqual(order, ["b"])
+
+        XCTAssertEqual(model.putOnTop("new"), .placed(off: []))
+        XCTAssertEqual(Set(order), ["b", "new"])
+        XCTAssertEqual(place(of: "new").map { GridCell(row: $0.row, column: $0.column) }, GridCell(row: 0, column: 0))
     }
 
     func testASpotTakenOffByItsMinusComesBackByAPin() async throws {

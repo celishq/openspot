@@ -99,6 +99,9 @@ esac
 Open the panel over a pull request and press Tab. Approve shows first, with Review under it. Return asks for a second
 press, since the action has `confirm`. Then Openspot runs `approve` with the value and the chip's title.
 
+People take every such action of your spot out of these menus with the Context Menu switch on its page in Settings,
+or with `openspot setting set --spot <id> menu false`.
+
 Openspot's own actions for the value's type come first, such as Open and Copy URL for a link, in the order the person keeps for that type ([Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot)). Then the actions whose `pattern` matches, then the other actions, then the spots that take the files with `drop`.
 A spot with an action in the list does not show again for `drop`. The list holds five rows at most.
 

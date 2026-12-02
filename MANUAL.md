@@ -127,6 +127,8 @@ you, with one line of what it lacks.
 ## Choose where a spot shows
 
 Put a spot in the menu bar, in a window or in a float from its page in Settings, when the spot offers that place.
+A spot that adds actions to the menu of a link, a text or a file, as RSS adds Add RSS feed, has a Context Menu switch
+on that page too. Turn it off, and those actions leave every such menu while the spot stays on.
 
 Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
 The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by
@@ -147,7 +149,7 @@ free slot, as `openspot grid pin <id>` does.
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
-- A spot you get from the Store starts off the grid, so a new spot doesn't fill the panel.
+- A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
 
 ## Order the search

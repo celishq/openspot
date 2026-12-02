@@ -35,7 +35,7 @@ public struct SpotRows: Equatable, Sendable {
                     section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue
                 )
         }
-        let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
+        let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }
         let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
         return fieldRows + keptRows + keyRows + placeRows
     }
@@ -53,6 +53,10 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        place == .attachment ? !config.hidesAttachment(of: spot) : config.arrangement.isOn(place, of: spot, over: defaults) == true
+        switch place {
+        case .attachment: !config.hidesAttachment(of: spot)
+        case .menu: !config.hidesMenu(of: spot)
+        default: config.arrangement.isOn(place, of: spot, over: defaults) == true
+        }
     }
 }

@@ -244,6 +244,13 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
+    func hidingMenu(_ isHidden: Bool) -> Spot {
+        guard isHidden, offers(.menu) else { return self }
+        var spot = self
+        spot.isMenuHidden = true
+        return spot
+    }
+
     func builtIn() -> Spot {
         var spot = self
         spot.isBuiltIn = true
@@ -300,6 +307,7 @@ public struct Spot: Equatable, Sendable {
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .uses: return self.isAttachmentSource
+        case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
         case .window: return self.offers(.window)
         }
     }
@@ -333,7 +341,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     var thingActions: [ThingAction] {
-        header.thingActions
+        self.isMenuHidden ? [] : header.thingActions
     }
 
     public var attachmentLook: AttachmentChip.Look? {

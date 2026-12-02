@@ -127,4 +127,16 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(bottom.row(at: CGPoint(x: bottom.rect.midX, y: bottom.rect.minY + SpotTokens.menuPadding + 1), of: menu), 0)
         XCTAssertNil(top.row(at: CGPoint(x: top.rect.midX, y: top.fieldRect(of: menu)!.midY), of: menu))
     }
+
+    func testTheMissLineOfAMenuOverItsItemLiesAboveTheField() throws {
+        let actions = ["One", "Two", "Three"].enumerated().map { CommandAction(id: "a\($0.offset)", title: $0.element) }
+        let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions)
+        var menu = try XCTUnwrap(ActionMenu(spot: spot, item: SpotItem(title: "One", run: "1")))
+        let bottom = ActionMenuFrame(item: card(column: 0, row: 6), menu: menu, bounds: bounds)
+        menu.search("setsdf")
+
+        XCTAssertNotNil(menu.miss)
+        XCTAssertEqual(bottom.stillEdge, .bottom)
+        XCTAssertEqual(try XCTUnwrap(bottom.fieldRect(of: menu)).minY, bottom.rowRect(0, of: menu).maxY + SpotTokens.menuRowGap)
+    }
 }

@@ -146,7 +146,7 @@ final class SpotVerbTests: XCTestCase {
     }
 
     private func select(_ id: String) async throws -> SpotsModel.Target {
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
@@ -320,7 +320,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheSheetOfTheIconSpotOpensThoughItHasNoCard() async throws {
         try script("weather", toml: "title = 'Weather'")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertTrue(model.push(FlowSheet(spot: "openspot/icon")))
 
@@ -329,7 +329,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testFilesAreAskedForOnlyForASpotThatTakesThem() async throws {
         try script("weather", toml: "title = 'Weather'")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertTrue(model.chooseFiles(for: "openspot/icon"))
         XCTAssertFalse(model.chooseFiles(for: "weather"))
@@ -400,10 +400,10 @@ final class SpotVerbTests: XCTestCase {
         let drawn = folder.appendingPathComponent("drawn.svg").path
 
         try model.files.config.set(setting: "icon", of: "weather", to: drawn)
-        await model.reload()
+        try await model.reloadOnGrid()
         let changed = try XCTUnwrap(model.entries.first { $0.id == "weather" }?.spot)
         try model.files.config.set(setting: "icon", of: "weather", to: nil)
-        await model.reload()
+        try await model.reloadOnGrid()
         let back = try XCTUnwrap(model.entries.first { $0.id == "weather" }?.spot)
 
         XCTAssertEqual([changed.image, changed.headerSymbol], [drawn, nil])
@@ -412,7 +412,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testEachActOfTheAPIDoesWhatTheCardsRowDidAndANameOfNoCardDoesNothing() async throws {
         try script("weather", toml: "title = 'Weather'")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
         XCTAssertEqual(host.settingsOpens, 1)
@@ -426,7 +426,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testAnOpenStoreDropsASpotThatIsRemovedElsewhere() async throws {
         try script("weather", toml: "title = 'Weather'")
-        await model.reload()
+        try await model.reloadOnGrid()
         let store = Store(places: model.files)
         model.store = store
         await store.read()
@@ -440,7 +440,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnOpenStoreShowsTheBuiltInSpotThatARemovedCopyLeavesBehind() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
-        await model.reload()
+        try await model.reloadOnGrid()
         let store = Store(places: model.files)
         model.store = store
         await store.read()
@@ -456,7 +456,7 @@ final class SpotVerbTests: XCTestCase {
         try script("clock", toml: "title = 'Clock'\n\n[settings]\ntoken = { type = 'secret' }")
         try model.files.secrets.keep("weather-secret", key: "token", of: "weather")
         try model.files.secrets.keep("clock-secret", key: "token", of: "clock")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
         try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
@@ -466,7 +466,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheFormOfASecretKeepsItInTheStoreNotTheConfigAndRefusesAShortOne() async throws {
         try script("weather", toml: "title = 'Weather'\n\n[settings]\ntoken = { type = 'secret' }")
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
 
@@ -491,7 +491,7 @@ final class SpotVerbTests: XCTestCase {
     func testARightOrForceClickOnACardOpensItsMenuAndTheClickThatEndsItRunsNothing() async throws {
         try script("weather", toml: "title = 'Weather'")
         try script("clock", toml: "title = 'Clock'")
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         let card = try XCTUnwrap(model.placements.first { $0.index == index }).rect
@@ -647,7 +647,7 @@ final class SpotVerbTests: XCTestCase {
         let before = model.gridShade
 
         try script("alarm", toml: "title = 'Alarm'")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         let weather = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         XCTAssertEqual(model.selected, weather)
@@ -720,7 +720,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheReviewOfASpotOfAStoreLeavesThePanelToTheStore() async throws {
         try friends()
-        await model.reload()
+        try await model.reloadOnGrid()
 
         let isReviewed = await model.review(spot: "clock")
 
@@ -739,7 +739,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(installed.code, 0, installed.errors)
         let first = try await call(["spot", "run", "clock"])
         XCTAssertTrue(first.output.contains("title=new"), first.output)
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertTrue(model.act(.delete, on: "clock"))
         try await wait("the toast of the removal") { self.host.confirms.contains("Moved Clock to the Trash.") }
@@ -753,7 +753,7 @@ final class SpotVerbTests: XCTestCase {
     }
 
     func testASpotThatACallWritesIsOnTheGridWhenTheCallAnswers() async throws {
-        await model.reload()
+        try await model.reloadOnGrid()
 
         let answer = try await call(["spot", "new", "coffee"])
 

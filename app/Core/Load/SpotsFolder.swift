@@ -114,6 +114,10 @@ public struct SpotsFolder: Sendable {
         return spot.url.standardizedFileURL.path.hasPrefix(core.standardizedFileURL.path + "/")
     }
 
+    public func isOwn(_ spot: Spot) -> Bool {
+        spot.host == nil && !spot.isBuiltIn && spot.url.standardizedFileURL.path.hasPrefix(url.standardizedFileURL.path + "/")
+    }
+
     public func remove(_ spot: Spot, discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws {
         guard spot.host == nil, !spot.isBuiltIn, !isCore(spot) else { throw SpotError.fault("\(spot.name) comes with Openspot, so it cannot be removed.") }
         let folder = spot.url.deletingLastPathComponent()

@@ -146,7 +146,7 @@ final class SpotsModelConfigTests: PanelCase {
         let written = Config(text: disk.text ?? "")
         XCTAssertEqual(written.arrangement.size(of: "a"), .small)
         XCTAssertEqual(written.arrangement.size(of: "b"), .small)
-        XCTAssertEqual(written.arrangement.pinned, ["x", "y"])
+        XCTAssertEqual(written.arrangement.pinned, ["a", "b", "c", "x", "y"])
         XCTAssertEqual(written.keys.map(\.trigger), [trigger])
     }
 
@@ -162,7 +162,7 @@ final class SpotsModelConfigTests: PanelCase {
 
         let written = Config(text: disk.text ?? "")
         XCTAssertEqual(written.arrangement.menuBar, ["z"])
-        XCTAssertEqual(written.arrangement.pinned, ["y", "w"])
+        XCTAssertEqual(written.arrangement.pinned, ["b", "y", "w", "a", "c"])
         XCTAssertEqual(written.arrangement.size(of: "a"), .small)
         XCTAssertEqual(written.arrangement.cells(of: "b"), [4: GridCell(row: 5, column: 0)])
         XCTAssertEqual(written.arrangement.cells(of: "c"), [4: GridCell(row: 6, column: 0)])

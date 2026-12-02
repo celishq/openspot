@@ -347,6 +347,18 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(try row("cups/open").value)
     }
 
+    func testAKeptValueOfTrueOrFalseIsASwitchAndAnyOtherIsText() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        for (key, value) in [("display-on", "false"), ("lid-closed", "true"), ("size", "large")] {
+            _ = await model.runs.api?.answer(SettingCall.setting("cups", key, to: value), as: "setting set")
+        }
+        await read()
+
+        XCTAssertEqual(try row("cups/display-on").kind, .toggle)
+        XCTAssertEqual(try row("cups/lid-closed").kind, .toggle)
+        XCTAssertEqual(try row("cups/size").kind, .text)
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()

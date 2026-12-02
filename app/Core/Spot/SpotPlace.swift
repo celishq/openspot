@@ -4,6 +4,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case grid
     case search
     case attachment
+    case menu
     case menuBar = "menubar"
     case window
     case float
@@ -11,6 +12,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public enum Source: Sendable {
         case manifest
         case uses
+        case offers
         case window
     }
 
@@ -26,6 +28,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         switch self {
         case .grid, .search, .menuBar, .window: .manifest
         case .attachment: .uses
+        case .menu: .offers
         case .float: .window
         }
     }
@@ -47,6 +50,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .grid: "Grid"
         case .search: "Search"
         case .attachment: "Search Field"
+        case .menu: "Context Menu"
         case .menuBar: "Menu Bar"
         case .window: "Window"
         case .float: "Float"
@@ -58,6 +62,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .grid: "Show on the grid"
         case .search: "Show in the search"
         case .attachment: "Show beside the search field"
+        case .menu: "Show in context menus"
         case .menuBar: "Show in the menu bar"
         case .window: "Open in a window"
         case .float: "Float at the pointer"
@@ -69,6 +74,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .grid: "the grid"
         case .search: "the search"
         case .attachment: "the search field"
+        case .menu: "context menus"
         case .menuBar: "the menu bar"
         case .window, .float: "how a spot opens"
         }
@@ -79,6 +85,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .grid: "square.grid.2x2"
         case .search: "magnifyingglass"
         case .attachment: "paperclip"
+        case .menu: "contextualmenu.and.cursorarrow"
         case .menuBar: "menubar.rectangle"
         case .window: "macwindow"
         case .float: "rectangle.on.rectangle"
@@ -88,6 +95,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var info: String? {
         switch self {
         case .attachment: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
+        case .menu: "Its actions show in the menu of a link, a text or a file that they take."
         case .grid, .search, .menuBar, .window, .float: nil
         }
     }
