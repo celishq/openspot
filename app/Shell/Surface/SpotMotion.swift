@@ -44,6 +44,7 @@ enum SpotMotion {
     }
 
     static let shine = Animation.linear(duration: MotionTokens.shine).repeatForever(autoreverses: false)
+    static let pulse = Animation.easeInOut(duration: MotionTokens.pulse).repeatForever(autoreverses: true)
 
     static func animation(_ motion: PanelMotion) -> Animation {
         switch motion {

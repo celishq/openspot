@@ -5,12 +5,14 @@ struct SpotAttachmentCard: View, Equatable {
     let look: AttachmentChip.Look
     var badge: Thing.Kind.Badge? = nil
     var isQuiet = false
+    var isLoading = false
     var scale: CGFloat = 1
 
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.attachmentCardRadius)
         ZStack {
             picture
+                .modifier(SpotPulse(isActive: isLoading))
                 .id(look)
                 .transition(.opacity)
         }

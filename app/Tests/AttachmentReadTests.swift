@@ -63,7 +63,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(chips, [])
     }
 
-    func testTabReadsTheChipOnceAndShowsReadingThenItsPreviewAndRows() async throws {
+    func testTabSelectsTheChipWhileItReadsAndOpensItsMenuOnlyWithTheValue() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
         await open()
@@ -71,8 +71,8 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(chips.map(\.state), [.loading])
-        XCTAssertEqual(model.menu?.head?.label, "Reading Safari…")
-        XCTAssertEqual(shown, [])
+        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
+        XCTAssertNil(model.menu)
         unblock()
         try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
