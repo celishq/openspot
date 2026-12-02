@@ -12,7 +12,7 @@ struct SpotMeterPart {
         var start = 0.0
         return reading.shares.enumerated().map { index, share in
             defer { start += share }
-            let named = reading.parts.indices.contains(index) ? reading.parts[index].color.map(SpotColorBar.color) : nil
+            let named = reading.parts.indices.contains(index) ? reading.parts[index].color?.colour.color : nil
             let shade = SpotTheme.accent.opacity(SpotTokens.partShades[Swift.min(index, SpotTokens.partShades.count - 1)]).color
             return SpotMeterPart(from: start, to: start + share, colour: named ?? (isSplit ? shade : colour))
         }

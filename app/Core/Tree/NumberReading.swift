@@ -26,14 +26,14 @@ public struct NumberReading: Equatable, Sendable {
         self.max = max
         bare = shown
         self.isSeries = isSeries
-        let colors = TextBlock.points(in: block.value("color"))
+        let colors = PartColor.list(block.value("color"))
         parts = isSeries ? [] : lines.indices.map { index in
             let piece = pieces.indices.contains(index) ? pieces[index] : nil
             let line = lines[index]
             return NumberPart(
                 title: piece.flatMap { $0.value("title") ?? $0.fields.first?.value },
                 text: piece?.value("display") ?? Self.written(line, unit: unit),
-                color: piece?.value("color") ?? (colors.indices.contains(index) ? colors[index] : nil)
+                color: piece.flatMap { $0.value("color").flatMap(PartColor.init(text:)) } ?? (colors.indices.contains(index) ? colors[index] : nil)
             )
         }
         text = Self.written(shown, unit: unit)

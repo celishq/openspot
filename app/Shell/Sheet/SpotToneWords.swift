@@ -14,11 +14,6 @@ struct SpotToneWords: View {
     }
 
     static func colour(of tone: MetricValue.Tone?) -> SpotColor? {
-        switch tone {
-        case .good: SpotTheme.good
-        case .warn: SpotTheme.warn
-        case .bad: SpotTheme.bad
-        case nil: nil
-        }
+        tone.map { PartColor(tone: $0).colour }
     }
 }

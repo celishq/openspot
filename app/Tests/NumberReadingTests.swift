@@ -63,7 +63,7 @@ final class NumberReadingTests: XCTestCase {
         let caches = try XCTUnwrap(block.number)
 
         XCTAssertEqual(caches.shares, [0.6, 0.3, 0.1])
-        XCTAssertEqual(block.colors, ["accent", "warn", "#8e8e93"])
+        XCTAssertEqual(caches.parts.map(\.color), [.accent, .warn, PartColor(text: "#8e8e93")])
         XCTAssertEqual(caches.text, "10 GB")
         XCTAssertEqual(caches.look, .ring)
     }
@@ -74,7 +74,7 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(junk.look, .list)
         XCTAssertEqual(junk.parts.map(\.title), ["Xcode builds", "npm cache", "pip"])
         XCTAssertEqual(junk.parts.map(\.text), ["6 GB", "3.0 GB", "1 GB"])
-        XCTAssertEqual(junk.parts.map(\.color), ["accent", nil, nil])
+        XCTAssertEqual(junk.parts.map(\.color), [.accent, nil, nil])
         XCTAssertEqual(junk.shares, [0.6, 0.3, 0.1])
         XCTAssertEqual(junk.text, "10 GB")
         XCTAssertEqual(Frame(text: "number=junk\ntype=ring\n\npart=a\nvalue=1\n\npart=b\nvalue=2\n\ntext=after\ntitle=After\n".placed).parts.map(\.id), ["junk", "after"])
@@ -104,7 +104,7 @@ final class NumberReadingTests: XCTestCase {
         let battery = try XCTUnwrap(block.number)
 
         XCTAssertEqual(battery.shares, [0.84])
-        XCTAssertEqual(block.colors, ["good"])
+        XCTAssertEqual(battery.parts.map(\.color), [.good])
         XCTAssertEqual(try part("number=cups\nvalue=3\n").number?.shares, [])
     }
 

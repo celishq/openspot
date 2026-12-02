@@ -98,7 +98,7 @@ final class SheetPartsTests: XCTestCase {
     func testATextOrANumberTakesAColourForItsBarAndOtherPartsDoNot() {
         let output = Frame(text: "number=next\nvalue=09:30\ncolor=#1BADF8\n\ntext=work\ncolor=#ff9500\n\nnumber=odd\nvalue=1\ncolor=blue\n\nswitch=disk\nvalue=true\ncolor=#1BADF8\n".placed)
 
-        XCTAssertEqual(output.parts.map(\.color), ["#1BADF8", "#ff9500", nil, nil])
+        XCTAssertEqual(output.parts.map(\.color), [PartColor(text: "#1BADF8"), PartColor(text: "#ff9500"), nil, nil])
     }
 
     private func views(_ names: String...) -> [BlockKind] {

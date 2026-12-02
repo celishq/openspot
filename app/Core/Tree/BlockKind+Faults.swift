@@ -53,9 +53,7 @@ extension BlockKind {
         "the item \(id) sits outside a list, so it is no row. Print it as text=\(id)"
     }
 
-    public static let colorNames: Set<String> = ["accent", "good", "warn", "bad"]
-
     static func isColor(_ text: String) -> Bool {
-        colorNames.contains(text) || text.count == 7 && text.first == "#" && text.dropFirst().allSatisfy(\.isHexDigit)
+        PartColor(text: text) != nil
     }
 }
