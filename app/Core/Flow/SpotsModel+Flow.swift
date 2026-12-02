@@ -148,8 +148,10 @@ extension SpotsModel {
     }
 
     func show(_ page: FlowSheet, moving: Bool) {
+        let leavesForm = form?.route.map { $0 != page.route } == true
+        let steps = moving && !isStepping && openSheetID == page.spot && sheets[page.spot].map { $0.route != page.route } == true
+        if leavesForm, !steps { form = nil }
         guard !(moving && isStepping) else { return }
-        if let route = form?.route, route != page.route { form = nil }
         guard let sheet = sheets[page.spot] else {
             flow.remove(spot: page.spot)
             if let current = flow.current { show(current, moving: moving) } else { closeSheet(moving: moving) }
@@ -164,7 +166,10 @@ extension SpotsModel {
             sheet.show(page)
             return showEdges()
         }
-        pushIn { sheet.show(page) ? nil : sheet }
+        pushIn {
+            if leavesForm { form = nil }
+            return sheet.show(page) ? nil : sheet
+        }
     }
 
     func endFlow() {
