@@ -44,14 +44,11 @@ extension SpotsModel {
         content = rows.isEmpty ? .search : .slash
         if !rows.isEmpty {
             foundSpots = []
-            return takeVisible(previews(of: rows, for: text) + rows)
+            let spots = Set(rows.map(\.spot.id))
+            return takeVisible(answers(of: answering(text) { spots.contains($0.id) }) + rows)
         }
-        var ids = Set<String>()
-        let answering = entries.filter { isInSearch($0.id) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
-        let answers = answering
-            .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
-            .filter { ids.insert($0.id).inserted }
-            .prefix(Self.searchLimit)
+        let answering = answering(text) { isInSearch($0.id) }
+        let answers = answers(of: answering).prefix(Self.searchLimit)
         let ask = SearchAsk(
             query: runs.search(of: text),
             sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns) },
@@ -63,10 +60,13 @@ extension SpotsModel {
         takeFound(ask)
     }
 
-    private func previews(of rows: [Entry], for text: String) -> [Entry] {
+    private func answering(_ text: String, among isAsked: (Entry) -> Bool) -> [Entry] {
+        entries.filter { isAsked($0) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+    }
+
+    private func answers(of answering: [Entry]) -> [Entry] {
         var ids = Set<String>()
-        return entries
-            .filter { entry in rows.contains { $0.spot.id == entry.id } && entry.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+        return answering
             .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
     }
