@@ -2431,6 +2431,37 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertFalse(host.confirms.contains("Picked 1"))
     }
 
+    func testAClosingPickClosesOnTheSheetItHadAndShowsTheSpotsNewSheetAfter() async throws {
+        try script("cup", toml: "title = 'Cup'\nstay = true\n[on]\n\"sheet.open\" = true", """
+        while IFS= read -r line; do
+          case "$line" in
+            call=*) call=${line#call=}; set -- ;;
+            arg=*) set -- "$@" "${line#arg=}" ;;
+            '')
+              [ -n "$call" ] || continue
+              if [ "$1" = press ]; then
+                printf 'item=off\\ntitle=Turn off\\n\\nitem=a\\ntitle=Apple\\n---\\ncall=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$call"
+              else
+                printf 'call=%s\\n---\\nitem=a\\ntitle=Apple\\n---\\nend=%s\\n---\\n' "$call" "$call"
+              fi
+              call=
+              ;;
+          esac
+        done
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("cup")
+        try await wait("the open sheet") { model.openSheetID == "cup" && model.openItems?.shown.map(\.title) == ["Apple"] }
+
+        model.runItem(try XCTUnwrap(model.openItems?.shown.first))
+
+        try await wait("the close") { host.dismissals == 1 }
+        XCTAssertEqual(host.rowsAtDismissal, [["Apple"]])
+        try await wait("the new sheet") { model.sheets["cup"]?.list.all.map(\.title) == ["Turn off", "Apple"] }
+    }
+
     func testAStayingSpotAnswersTheKeptTextWhenThePanelShowsAgain() async throws {
         try script("calc", toml: "title = 'Calc'\nstay = true\n[on]\nsearch = '^[0-9]'", """
         while IFS= read -r line; do

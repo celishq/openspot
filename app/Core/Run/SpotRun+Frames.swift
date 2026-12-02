@@ -179,6 +179,11 @@ extension SpotRun {
 
     @discardableResult
     func takePicture(_ lines: Frame, frame: String, of act: Act?) async -> Bool {
+        if holdsPictures, act == nil {
+            heldPicture = (lines, frame)
+            return false
+        }
+        if act != nil { showHeld() }
         if let generation = act?.generation, let current = partsGeneration, generation != current {
             takeEffects(frame: frame)
             return false
@@ -193,6 +198,13 @@ extension SpotRun {
         let title = lines.root?.value(RootKey.title)
         let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail)) }
         if header != answerHeader { answerHeader = header }
+    }
+
+    public func showHeld() {
+        holdsPictures = false
+        guard let held = heldPicture else { return }
+        heldPicture = nil
+        Task { _ = await takePicture(held.lines, frame: held.frame, of: nil) }
     }
 
     public func show(_ sample: SpotSample) async {

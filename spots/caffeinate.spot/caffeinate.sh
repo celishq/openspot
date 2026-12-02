@@ -458,7 +458,7 @@ serve() {
     'press off')
       release
       openspot toast 'Caffeinate is off'
-      printf '%scall=%s\n---\n%s\n---\nend=%s\n---\n' "$ended" "$call" "$(sheet)" "$call"
+      printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
       ;;
     'sheet.text '*)
       text=$(given input.value)

@@ -129,6 +129,14 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == run }))
     }
 
+    func testItsSwitchesAreSettingsOfTheirDefaultsBeforeAnyIsKept() throws {
+        let settings = try spot().settings
+
+        XCTAssertEqual(settings.map(\.id), ["display-on", "lid-closed"])
+        XCTAssertEqual(settings.map(\.parameter.type), [ValueType(.bool), ValueType(.bool)])
+        XCTAssertEqual(settings.map(\.defaultValue), ["true", "false"])
+    }
+
     func testItOffersItsDurationsAsASheetOfRowsAlone() async throws {
         let sheet = try sheet()
 
@@ -625,6 +633,28 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(answer, .shown)
         try await wait("the toast") { self.lines("toasts").last == "Caffeinate takes minutes as a number, such as 45." }
         XCTAssertTrue(running().isEmpty)
+    }
+
+    func testAPickThatClosesThePanelClosesItOnTheRowsItHad() async throws {
+        let sheet = try sheet()
+        var rowsAtClose: [[String]] = []
+        sheet.onReport = { report in
+            if case .done = report { rowsAtClose.append(sheet.list.all.map(\.run)) }
+        }
+        try await wait("the rows") { sheet.list.all.first?.run == "1800" }
+        let before = sheet.list.all.map(\.run)
+
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "0" }), closes: true) { _ in }
+        try await wait("the close of the pick") { rowsAtClose.count == 1 }
+        runs.panelClosed()
+        try await wait("the rows with Turn off") { sheet.list.all.first?.run == "off" }
+        runs.panelOpened()
+        sheet.open {}
+        let awake = sheet.list.all.map(\.run)
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "off" }), closes: true) { _ in }
+        try await wait("the close of Turn off") { rowsAtClose.count == 2 }
+
+        XCTAssertEqual(rowsAtClose, [before, awake])
     }
 
     func testTurnOffEndsCaffeinateAndItsCall() async throws {

@@ -75,6 +75,10 @@ input.value=cpu=12 memory=40
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to stop
 that one.
 
+A frame it prints outside a call, such as its new list after `end=7`, shows at once while the panel stays. After a press
+that closes the panel, it shows only once the panel has closed, so the panel closes on the list it had. A list printed
+inside the call of such a press is its answer, and keeps the panel open on it.
+
 ## Next
 
 - [Write it in Swift](swift.md)
