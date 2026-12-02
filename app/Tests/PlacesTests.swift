@@ -54,6 +54,19 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.windows, [])
     }
 
+    func testASpotThatAddsActionsToThingsHasAContextMenuSwitchThatIsOnUntilTurnedOff() async throws {
+        try script("feeds", toml: "title = 'Feeds'\n\n[actions.add]\ntitle = 'Add feed'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
+        await model.reload()
+
+        let isOn = { try XCTUnwrap(try self.entry("feeds").spot.rows).rows(in: self.model.config, secrets: [:]).first { $0.key == "menu" }?.value }
+        XCTAssertEqual(try isOn(), "true")
+
+        _ = try model.files.config.change { $0.set(setting: "menu", of: "feeds", to: "false") }
+        await model.reload()
+
+        XCTAssertEqual(try isOn(), "false")
+    }
+
     func testAWindowOnASpotWithNoSheetIsAFault() throws {
         try script("move", toml: "places = ['grid', 'window']\n[actions.left]\ntitle = 'Left'", "")
 

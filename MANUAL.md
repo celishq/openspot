@@ -127,6 +127,8 @@ you, with one line of what it lacks.
 ## Choose where a spot shows
 
 Put a spot in the menu bar, in a window or in a float from its page in Settings, when the spot offers that place.
+A spot that adds actions to the menu of a link, a text or a file, as RSS adds Add RSS feed, has a Context Menu switch
+on that page too. Turn it off, and those actions leave every such menu while the spot stays on.
 
 Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
 The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by

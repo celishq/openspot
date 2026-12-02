@@ -12,6 +12,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let isFound: Bool
     public let isAttachmentSource: Bool
     public internal(set) var isAttachmentHidden = false
+    public internal(set) var isMenuHidden = false
     public internal(set) var order: Int
     public let host: HostSheet?
     public let growsFromField: Bool

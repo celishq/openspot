@@ -12,6 +12,7 @@ struct SettingsPlacePicture: View {
             switch place {
             case .search: search
             case .attachment: field
+            case .menu: menu
             case .menuBar: menuBar
             case .window: window
             case .float: float
@@ -92,6 +93,30 @@ struct SettingsPlacePicture: View {
         .frame(width: SpotTokens.settingsPlaceWindowWidth, height: SpotTokens.settingsPlaceWindowHeight)
         .background(SpotTheme.attachmentFace)
         .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
+    }
+
+    private var menu: some View {
+        VStack(spacing: SpotTokens.settingsPlaceSymbol) {
+            menuLine
+            menuLine
+            HStack(spacing: SpotTokens.attachmentReach) {
+                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                Text(spot.name)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .opacity(shown)
+        }
+        .padding(SpotTokens.settingsPlaceSymbol)
+        .frame(width: SpotTokens.settingsPlaceFieldWidth)
+        .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
+        .scaleEffect(SpotTokens.settingsPlaceScale)
+    }
+
+    private var menuLine: some View {
+        SpotTheme.highlight.opacity(SpotTheme.fill)
+            .frame(height: SpotTokens.settingsPlaceWindowIcon)
+            .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
     }
 
     private var float: some View {

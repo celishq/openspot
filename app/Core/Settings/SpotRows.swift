@@ -53,6 +53,10 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        place == .attachment ? !config.hidesAttachment(of: spot) : config.arrangement.isOn(place, of: spot, over: defaults) == true
+        switch place {
+        case .attachment: !config.hidesAttachment(of: spot)
+        case .menu: !config.hidesMenu(of: spot)
+        default: config.arrangement.isOn(place, of: spot, over: defaults) == true
+        }
     }
 }
