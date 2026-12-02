@@ -164,7 +164,7 @@ extension SpotsModel {
     }
 
     func showChipMenu() {
-        guard openSheetID == nil, !isArranging, let target = chipMenuTarget() else {
+        guard openSheetID == nil, !isArranging, let target = chipMenuTarget(), target.chip?.isLoading != true else {
             if isChipMenu { closeMenu() }
             return
         }

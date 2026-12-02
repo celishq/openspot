@@ -5,6 +5,7 @@ struct SpotAttachmentCard: View, Equatable {
     let look: AttachmentChip.Look
     var badge: Thing.Kind.Badge? = nil
     var isQuiet = false
+    var isLoading = false
     var scale: CGFloat = 1
 
     var body: some View {
@@ -25,6 +26,10 @@ struct SpotAttachmentCard: View, Equatable {
         .overlay(alignment: .bottomTrailing) { kindMark }
     }
 
+    private var isDim: Bool {
+        isQuiet || isLoading
+    }
+
     @ViewBuilder
     private var picture: some View {
         switch look {
@@ -32,33 +37,33 @@ struct SpotAttachmentCard: View, Equatable {
             SpotNativeIcon(path: path, size: SpotTokens.attachmentIcon / IconBody.share)
                 .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
                 .clipShape(SpotRoundShape(radius: SpotTokens.attachmentIconRadius))
-                .grayscale(isQuiet ? 1 : 0)
-                .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
+                .grayscale(isDim ? 1 : 0)
+                .opacity(isDim ? SpotTheme.attachmentQuietPicture : 1)
         case .file(let file):
             SpotItemIcon(icon: file, glyph: nil, symbol: nil, size: SpotTokens.attachmentIcon / IconBody.share)
                 .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
                 .clipShape(SpotRoundShape(radius: SpotTokens.attachmentIconRadius))
-                .grayscale(isQuiet ? 1 : 0)
-                .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
+                .grayscale(isDim ? 1 : 0)
+                .opacity(isDim ? SpotTheme.attachmentQuietPicture : 1)
         case .glyph(let glyph):
             Text(verbatim: glyph)
                 .font(SpotType.itemGlyph(side: SpotTokens.attachmentIcon))
                 .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
-                .grayscale(isQuiet ? 1 : 0)
-                .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
+                .grayscale(isDim ? 1 : 0)
+                .opacity(isDim ? SpotTheme.attachmentQuietPicture : 1)
         case .color(let hex):
             SpotItemIcon(color: hex, size: SpotTokens.attachmentIcon)
-                .grayscale(isQuiet ? 1 : 0)
-                .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
+                .grayscale(isDim ? 1 : 0)
+                .opacity(isDim ? SpotTheme.attachmentQuietPicture : 1)
         case .symbol(let symbol):
             let tile = SpotRoundShape(radius: SpotTokens.attachmentIconRadius)
             ZStack {
                 tile.fill(LinearGradient(colors: [SpotTheme.attachmentTileTop.color, SpotTheme.attachmentTileBottom.color], startPoint: .top, endPoint: .bottom))
                     .overlay(Image(systemName: symbol).font(SpotType.attachmentTile).foregroundStyle(SpotTheme.attachmentTileInk))
-                    .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
+                    .opacity(isDim ? MotionTokens.hiddenOpacity : 1)
                 tile.fill(SpotTheme.attachmentQuietFill)
                     .overlay(Image(systemName: symbol).font(SpotType.attachmentTile).modifier(SpotSecondaryText()))
-                    .opacity(isQuiet ? 1 : MotionTokens.hiddenOpacity)
+                    .opacity(isDim ? 1 : MotionTokens.hiddenOpacity)
             }
             .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
         }

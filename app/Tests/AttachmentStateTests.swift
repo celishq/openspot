@@ -272,8 +272,7 @@ final class AttachmentStateTests: AttachmentCase {
         try pickSource(waits: true, runs: "\(cli) attachment add url=https://example.com/a title=A")
         await open()
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(shown, [])
-        XCTAssertEqual(model.menu?.head?.label, "Reading Safari…")
+        XCTAssertNil(model.menu)
 
         FileManager.default.createFile(atPath: path("release"), contents: Data())
 
