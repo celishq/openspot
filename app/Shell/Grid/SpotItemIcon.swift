@@ -44,7 +44,7 @@ struct SpotItemIcon: View {
         if let color {
             let side = size * SpotTokens.colorShare
             SpotRoundShape(radius: side * SpotTokens.colorCornerShare)
-                .fill(SpotColorBar.color(color))
+                .fill(PartColor(text: color)?.colour ?? SpotTheme.ink)
                 .frame(width: side, height: side)
                 .frame(width: size, height: size)
         } else if let icon {

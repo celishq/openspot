@@ -19,10 +19,10 @@ struct FrameStream: Sendable {
         }
         let kept = Frame.grouping(TextBlock.blocks(in: base).filter { RootKey.starts($0) || Self.draws($0) })
         let grouped = Frame.grouping(drawing)
-        var merged = TextBlock.patching(kept, with: grouped.filter { !Self.isOption($0) }) { block in
+        var merged = TextBlock.patching(kept, with: grouped.filter { !Self.isChild($0) }) { block in
             RootKey.starts(block) ? nil : Self.id(of: block)
         }
-        for option in grouped where Self.isOption(option) {
+        for option in grouped where Self.isChild(option) {
             let id = option.fields.first?.value
             if let index = merged.firstIndex(where: { $0.children.contains { $0.fields.first?.value == id } }) {
                 merged[index] = merged[index].replacing(child: option)
@@ -45,10 +45,10 @@ struct FrameStream: Sendable {
     }
 
     private static func id(of block: TextBlock) -> String? {
-        block.fields.first.flatMap { $0.value.isEmpty || $0.key == BlockKind.option.word ? nil : $0.value }
+        block.fields.first.flatMap { $0.value.isEmpty || isChild(block) ? nil : $0.value }
     }
 
-    private static func isOption(_ block: TextBlock) -> Bool {
-        block.fields.first?.key == BlockKind.option.word
+    private static func isChild(_ block: TextBlock) -> Bool {
+        [BlockKind.option.word, BlockKind.part.word].contains(block.fields.first?.key)
     }
 }

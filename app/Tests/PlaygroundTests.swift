@@ -77,7 +77,7 @@ final class PlaygroundTests: XCTestCase {
         XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "`value`, the value on a card.")
         XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "")
 
-        XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option"])
+        XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option", "part"])
         for block in blocks {
             XCTAssertFalse(block.text.isEmpty, block.title)
             XCTAssertEqual(FrameCheck(text: block.text).sheetFaults, [], block.title)

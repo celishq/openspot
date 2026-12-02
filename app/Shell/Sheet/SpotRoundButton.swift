@@ -29,7 +29,7 @@ struct SpotRoundButton: View {
                         .frame(width: side, height: side)
                 }
             }
-                .spotFill(isActive: act != nil || look == .strong, otherwise: fill, in: Circle())
+                .spotFill(isSolid: act != nil || look == .strong, otherwise: fill, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

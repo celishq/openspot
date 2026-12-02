@@ -85,9 +85,18 @@ extension SpotTokens {
     public static let menuHeadTitleLines = 2
     public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
     public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
+    public static let menuHeadBandShare: CGFloat = 0.625
+    public static var menuHeadBandSize: CGSize {
+        let width = menuHeadWidth(in: menuWidth)
+        return CGSize(width: width, height: (width * menuHeadBandShare).rounded())
+    }
+    public static var menuHeadBandRoom: CGFloat { menuHeadBandSize.height + menuPadding }
 
-    static var menuHeadCharacters: Int {
-        Int(((menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
+    static var menuHeadCharacters: Int { characters(in: menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) }
+    static var menuHeadWideCharacters: Int { characters(in: menuHeadWidth(in: menuWidth)) }
+
+    private static func characters(in width: CGFloat) -> Int {
+        Int((width / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
     }
     public static func menuHeadContent(room: CGFloat) -> CGFloat {
         max(0, room - 2 * menuPadding - dividerHeight)
@@ -96,7 +105,6 @@ extension SpotTokens {
     public static var peekTextWidth: CGFloat { peekWidth - 4 * padding }
     public static var peekTextFrame: CGFloat { 5 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
-    public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
 
     static func lines(of text: String, size: Double, room: CGFloat) -> Int {
         max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
@@ -443,4 +451,7 @@ extension SpotTokens {
     public static let sharedGlyphDrop: CGFloat = 8
     public static let appIconMargin: CGFloat = 100.0 / 1024
     public static let foldedRows = 3
+    public static let partShades = [1, 0.68, 0.45, 0.28]
+    public static let ringPartGap = 0.012
+    public static let barPartGap: CGFloat = 2
 }

@@ -122,7 +122,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let next = try XCTUnwrap(output.face.parts.first { $0.id == "next" })
             XCTAssertEqual(next.number?.text, "in 12 min")
             XCTAssertEqual(next.title, "Standup")
-            XCTAssertEqual(next.color, "#1BADF8")
+            XCTAssertEqual(next.color, PartColor(text: "#1BADF8"))
             XCTAssertEqual(output.face.shown(in: [.bar]).filter { ["head", "next", "list", "at"].contains($0) }, ["head", "next"])
             XCTAssertEqual(output.face.shown(in: Style.Variant.card(.small)), ["at"])
             XCTAssertEqual(output.errors, [])

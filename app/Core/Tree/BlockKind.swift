@@ -62,7 +62,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let all = [text, item, number, series, picture, icon, toggle, slider, hotkey, field, choice, button]
 
-    static let lists = [items, option, box, peek]
+    static let lists = [items, option, part, box, peek]
 
     static let wordsKinds = [text, item]
 
@@ -111,8 +111,8 @@ public struct BlockKind: Sendable, Equatable {
             }
             if let type = block.value("type") {
                 if NumberLook(type: type) == nil {
-                    faults.append("the part \(id) has an unknown type: \(type). Use ring or bar")
-                } else if block.number("max") == nil {
+                    faults.append("the part \(id) has an unknown type: \(type). Use ring, bar or list")
+                } else if block.number("max") == nil, type != "list", TextBlock.points(in: block.value("value")).count < 2, block.children.count < 2 {
                     faults.append("the number \(id) has type=\(type), which needs a max")
                 }
             }
@@ -224,6 +224,8 @@ public struct BlockKind: Sendable, Equatable {
     })
 
     public static let option = BlockKind(name: "option")
+
+    public static let part = BlockKind(name: "part")
 
     public static let box = BlockKind(name: "box")
 

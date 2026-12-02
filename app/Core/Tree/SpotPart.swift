@@ -62,7 +62,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let detail: String?
     public internal(set) var icon: Icon?
     public let tone: MetricValue.Tone?
-    public let color: String?
+    public let color: PartColor?
     public private(set) var control: Control
     public let press: Press
     public let key: ActionKey?
@@ -94,7 +94,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         isMultiline = kind == .field && block.value("type") == ViewNode.multiline
         let icon = Icon(text: block.value("icon"))
         tone = block.value("tone").flatMap(MetricValue.Tone.init)
-        color = kind.takesColor ? block.value("color").flatMap { BlockKind.isColor($0) ? $0 : nil } : nil
+        color = kind.takesColor ? PartColor.list(block.value("color")).first ?? nil : nil
         let words = block.value("title")
         self.words = words
         let round = kind.presses && (words == nil || style.hidesWords) && style.corner == .full ? icon : nil

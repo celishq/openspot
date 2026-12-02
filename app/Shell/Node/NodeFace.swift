@@ -13,7 +13,7 @@ struct NodeFace: View {
         let variants = context.variants
         let given = tree.states(in: variants, pressed: isPressed, hovered: isHovered, selected: isSelected)
         let style = node.style.resolved(for: given)
-        let colour = tree.color(of: node.id).map { SpotColor(system: SpotColorBar.color($0)) }
+        let colour = tree.color(of: node.id).flatMap(PartColor.init(text:))?.colour
         if style.isHidden != true {
             content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)

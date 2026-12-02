@@ -1,0 +1,49 @@
+frame=
+class=gap-part
+recents=false
+value=ring
+
+box=card
+class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+
+number=ring
+parent=card
+class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
+type=ring
+display=–
+value=0
+max=1
+
+box=words
+parent=card
+class=small:hidden card:grow gap-part justify-center
+
+text=head
+parent=words
+class=font-title font-semibold truncate
+title=Not measured
+detail=Open to measure
+
+items=list
+class=card:hidden
+
+item=measure
+parent=list
+title=Measure your caches
+icon=arrow.clockwise
+close=false
+wait=Measuring
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l

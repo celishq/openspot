@@ -14,14 +14,19 @@ struct SpotNumberView: View {
         part.number
     }
 
+    private var tint: SpotColor {
+        SpotToneWords.colour(of: part.tone) ?? SpotTheme.ink(onSolid: isOnSolid)
+    }
+
     private var colour: Color {
-        (SpotToneWords.colour(of: part.tone) ?? SpotTheme.ink(onSolid: isOnSolid)).color
+        tint.color
     }
 
     var body: some View {
         switch look {
         case .ring: ring.padding(inset)
         case .bar: bar.padding(.horizontal, inset)
+        case .list: list.padding(.horizontal, inset)
         case .stat where reading?.isSeries == true: trend.padding(inset)
         case .stat: stat.padding(.horizontal, inset)
         }
@@ -84,7 +89,7 @@ struct SpotNumberView: View {
             let side = min(room.size.width, room.size.height)
             let line = isBig ? SpotTokens.metricBigRingLine : side >= SpotTokens.glyph ? SpotTokens.metricRingLine : SpotTokens.lineRingLine
             ZStack {
-                SpotRing(fill: reading?.level ?? 0, line: line, colour: colour)
+                SpotRing(parts: SpotMeterPart.parts(of: reading, colour: tint), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
                 VStack(spacing: 0) {
                     shown
                         .font(isBig ? SpotType.ringValue : SpotType.controlValue)
@@ -121,16 +126,18 @@ struct SpotNumberView: View {
 
     private var barLine: some View {
         VStack(alignment: .leading, spacing: SpotType.barLineGap) {
-            HStack(alignment: .firstTextBaseline, spacing: SpotTokens.placeGap) {
-                label
-                Spacer(minLength: 0)
-                shown
-                    .font(SpotType.value)
-                    .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
-                    .lineLimit(1)
-                    .minimumScaleFactor(leastScale)
+            if part.title != nil || reading?.text.isEmpty == false {
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.placeGap) {
+                    label
+                    Spacer(minLength: 0)
+                    shown
+                        .font(SpotType.value)
+                        .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
+                        .lineLimit(1)
+                        .minimumScaleFactor(leastScale)
+                }
             }
-            line(fill: reading?.level ?? 0)
+            line
         }
     }
 
@@ -151,14 +158,46 @@ struct SpotNumberView: View {
         }
     }
 
-    private func line(fill: Double) -> some View {
-        GeometryReader { room in
+    private var line: some View {
+        let parts = SpotMeterPart.parts(of: reading, colour: tint)
+        return GeometryReader { room in
             ZStack(alignment: .leading) {
                 Capsule().fill(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track))
-                Capsule().fill(colour).frame(width: room.size.width * fill)
+                ForEach(parts.indices, id: \.self) { index in
+                    let part = parts[index]
+                    let gap = parts.count > 1 && index < parts.count - 1 ? SpotTokens.barPartGap : 0
+                    Capsule().fill(part.colour)
+                        .frame(width: Swift.max(0, room.size.width * (part.to - part.from) - gap))
+                        .offset(x: room.size.width * part.from)
+                }
             }
         }
         .frame(height: SpotTokens.metricBarLine)
+    }
+
+    private var list: some View {
+        let pieces = reading?.parts ?? []
+        let marks = SpotMeterPart.parts(of: reading, colour: tint)
+        return VStack(alignment: .leading, spacing: SpotType.lineGap) {
+            ForEach(pieces.indices, id: \.self) { index in
+                HStack(spacing: SpotTokens.colorBarGap) {
+                    Capsule()
+                        .fill(marks.indices.contains(index) ? marks[index].colour : colour)
+                        .frame(width: SpotTokens.colorBarWidth)
+                    Text(pieces[index].title ?? "")
+                        .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
+                        .lineLimit(1)
+                    Spacer(minLength: SpotTokens.placeGap)
+                    Text(pieces[index].text)
+                        .monospacedDigit()
+                        .modifier(SpotSecondaryText())
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .font(SpotType.detail)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var bars: some View {

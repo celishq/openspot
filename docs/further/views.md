@@ -74,6 +74,7 @@ view runs inside Openspot, so a crash in it quits Openspot.
 | `spot.send(value)`                                     | Runs your script with the block's id, such as `cups.sh chart`, and `value` as the input `value`. |
 | `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
 | `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
+| `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |
 | `spot.close()`                                         | Closes the sheet, float or window the view is in.                      |
 | `spot.size`, `spot.card`                               | The size of the view's room, and the size of its card, such as `.wide`. |
 | `spot.accent`, `spot.ink`, `spot.secondary`            | The accent, the colour of words, and the opacity of a second line.     |
@@ -84,7 +85,7 @@ view runs inside Openspot, so a crash in it quits Openspot.
 | `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
 | `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
-| `SpotMetric(spot, value:, detail:, mark:, onFill:)`    | A big number with its detail and an SF Symbol, laid out for the card's size. |
+| `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
 On a card, a view only draws. In a sheet, it takes clicks and keys.
 

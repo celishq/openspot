@@ -151,7 +151,7 @@ private struct ChoiceDrawing: View {
     private func swatch(_ color: String, isChosen: Bool, size: CGFloat) -> some View {
         Button { onSet(color) } label: {
             Circle()
-                .fill(SpotColorBar.color(color))
+                .fill(PartColor(text: color)?.colour ?? SpotTheme.ink)
                 .frame(width: size, height: size)
                 .overlay {
                     if isChosen { Circle().strokeBorder(SpotTheme.ink, lineWidth: SpotTokens.ring) }
