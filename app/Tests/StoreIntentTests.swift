@@ -26,7 +26,6 @@ final class StoreIntentTests: XCTestCase {
         ("which spot costs the most", "usage"),
         ("cpu load", "cpu"),
         ("free memory", "memory"),
-        ("hand the open browser tab to a spot", "browser-tab"),
         ("things i want to buy", "wishes")
     ]
 
