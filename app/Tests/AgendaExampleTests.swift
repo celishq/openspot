@@ -213,6 +213,29 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
+    func testARowJoinsItsCallWhileTheCallIsOnOrStartsWithinTenMinutes() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            let event = { (id: String, start: TimeInterval, meeting: String?) in
+                "item=event:\(id)\ntitle=\(id)\nstart=\(self.iso(start))\nend=\(self.iso(start + 1800))\n" + (start < 0 ? "value=true\n" : "") + (meeting.map { "meeting=\($0)\n" } ?? "") + "\n"
+            }
+            try [event("On", -60, "https://meet.google.com/on"), event("Plain", -30, nil), event("Soon", 300, "https://zoom.us/j/soon"), event("Later", 1200, "https://meet.google.com/later")]
+                .joined().write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+            try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
+
+            let face = try await agenda.items(timeout: 30).face
+            let joins = face.parts.filter { $0.id.hasPrefix("join:") }
+            try await agenda.perform("join:event:Soon", timeout: 30)
+
+            XCTAssertEqual(joins.map(\.id), ["join:event:On", "join:event:Soon"])
+            XCTAssertEqual(face.node("join:event:On")?.parent, "row1")
+            XCTAssertEqual(face.node("join:event:Soon")?.parent, "row3")
+            XCTAssertEqual(face.faults, [])
+            XCTAssertEqual(try self.read("opened", in: folder), "https://zoom.us/j/soon\n")
+        }
+    }
+
     func testACalendarOrAReminderChangeShowsTheCardAgainAndNoClockRunsIt() async throws {
         let agenda = try spot(named: "Agenda")
         XCTAssertNil(agenda.triggers.every)

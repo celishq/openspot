@@ -91,11 +91,12 @@ card() {
 
 # Prints the list of the strip, wide, square and large cards: a row for each event and open reminder, today first and
 # then the next days, each after a small head with its name. Each row holds its time, a bar in the colour of its
-# calendar or a tick in the colour of its list, and its title. The strip and wide cards show the first 2 rows, and the
+# calendar or a tick in the colour of its list, and its title, and an event whose call is on or starts within 10 minutes
+# a button that joins it. The strip and wide cards show the first 2 rows, and the
 # square and large cards the first 6, a head included, so a size shows only whole rows.
 list() {
   printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
-  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$(date +%F)" '
+  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$(date +%F)" -v soon="$(date -v+10M +%Y-%m-%dT%H:%M:%S%z | sed 's/\([0-9][0-9]\)$/:\1/')" '
     BEGIN { RS = ""; FS = "\n" }
     function hm(time) { return substr(time, 12, 5) }
     /^item=(event|reminder):/ {
@@ -107,7 +108,8 @@ list() {
         if (day < today) day = today
         if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day" }
         else { order = key["start"]; when = key["value"] == "true" ? "Now" : hm(key["start"]) }
-        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, key["meeting"]
+        joins = key["meeting"] != "" && (key["value"] == "true" || key["start"] <= soon)
+        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, (joins ? substr($1, 6) : "")
       } else {
         if (key["done"] == "true") next
         day = substr(key["due"], 1, 10)
@@ -141,6 +143,7 @@ list() {
         printf "box=row%d-mark\nparent=row%d\nclass=w-6 shrink-0 self-stretch items-center\n\n", rows, rows
         printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
+        if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\nclass=rounded-full shrink-0\n\n", $8, rows
       } else {
         printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, ($6 == "" ? "" : "color=" $6 "\n")
       }
@@ -230,10 +233,10 @@ case "$1" in
     [ "$state" = true ] && to=false
     openspot reminders done "$(value item)" "$to" </dev/null
     ;;
-  join-now)
+  join:*)
     events=$(events) || exit 1
-    link=$(field meeting "$(next_event)")
-    [ -n "$link" ] || { echo 'The next event has no call link.' >&2; exit 1; }
+    link=$(printf '%s\n' "$events" | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
+    [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"
     ;;
   join)
