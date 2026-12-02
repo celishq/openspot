@@ -245,10 +245,11 @@ extension SpotTokens {
     public static let playgroundGutterWidth: CGFloat = 36
     public static let playgroundGutterGap: CGFloat = 8
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
-    public static let settingsWindowMinSize = CGSize(width: 680, height: 460)
+    public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
     public static let settingsSidebarMin: CGFloat = 200
     public static let settingsSidebarIdeal: CGFloat = 240
     public static let settingsSidebarMax: CGFloat = 320
+    public static let settingsPageMinWidth: CGFloat = 440
     public static let settingsPagePadding: CGFloat = 24
     public static var settingsTitleReveal: CGFloat { settingsPagePadding + settingsCompactPadding + settingsCompactTile }
     public static var settingsBannerReveal: CGFloat { settingsPagePadding + settingsBannerPadding + settingsBannerTile + 2 * settingsBannerGap + settingsTitleLine }

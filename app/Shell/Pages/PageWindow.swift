@@ -17,6 +17,7 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
                 .toolbar(removing: .sidebarToggle)
         } detail: {
             detail(scroll)
+                .navigationSplitViewColumnWidth(min: SpotTokens.settingsPageMinWidth, ideal: SpotTokens.settingsWindowSize.width - SpotTokens.settingsSidebarIdeal)
         }
         .navigationSplitViewStyle(.balanced)
         .navigationTitle(title)
