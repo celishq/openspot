@@ -88,21 +88,16 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(ScreenPlace(screens: [main]).origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10)), CGPoint(x: 428, y: 185))
     }
 
-    func testAMovedPanelOpensByItsShiftFromTheCentredPlace() {
-        let one = ScreenPlace(screens: [main])
+    func testAKeptPlaceOnAScreenIsWhereThePanelOpensWhateverWindowIsInFront() {
+        let kept = CGPoint(x: 100, y: 120)
 
-        XCTAssertEqual(one.origin(of: size, window: nil, pointer: pointer, shift: CGSize(width: 100, height: -50)), CGPoint(x: 528, y: 135))
+        XCTAssertEqual(place.origin(of: size, kept: kept, window: window, pointer: pointer), kept)
     }
 
-    func testAMovedPanelStaysWholeOnItsScreen() {
+    func testAKeptPlaceOffEveryScreenFallsBackToTheCentredPlace() {
         let one = ScreenPlace(screens: [main])
 
-        XCTAssertEqual(one.origin(of: size, window: nil, pointer: pointer, shift: CGSize(width: 2000, height: -500)), CGPoint(x: 856, y: 86))
-    }
-
-    func testTheShiftOfAPanelIsItsDistanceFromTheCentredPlaceOnItsScreen() {
-        XCTAssertEqual(place.shift(of: CGRect(x: 528, y: 135, width: 640, height: 720), pointer: pointer), CGSize(width: 100, height: -50))
-        XCTAssertEqual(place.shift(of: CGRect(x: -2000, y: 100, width: 640, height: 720), pointer: pointer), CGSize(width: -400, height: -129))
+        XCTAssertEqual(one.origin(of: size, kept: CGPoint(x: -2000, y: 100), window: nil, pointer: pointer), CGPoint(x: 428, y: 185))
     }
 
     func testWithOneScreenThePanelOpensThereWhereverTheWindowIs() {

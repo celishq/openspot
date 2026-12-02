@@ -116,19 +116,25 @@ uses = ["app"]
 [scripts.quit.actions.quit]
 title = "Quit"
 
+[scripts.reset-place]
+title = "Reset Panel Position"
+icon = "arrow.down.forward.and.arrow.up.backward"
+detail = "Openspot"
+keywords = ["move", "middle", "centre", "center"]
+uses = ["app"]
+
+[scripts.reset-place.actions.reset]
+title = "Reset"
+
 [scripts.spots]
 title = "Spots"
 icon = "puzzlepiece.extension"
 detail = "Arrange your spots"
-keywords = ["arrange", "edit spots", "reset panel position"]
-uses = ["app"]
+keywords = ["arrange", "edit spots"]
 
 [scripts.spots.actions.edit]
 title = "Arrange"
 close = false
-
-[scripts.spots.actions.reset]
-title = "Reset Panel Position"
 
 [scripts.spots.on]
 command = ["spots"]
