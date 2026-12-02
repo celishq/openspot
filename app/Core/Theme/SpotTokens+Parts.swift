@@ -69,6 +69,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
+    public static let fieldLineLimit = 2
     public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9

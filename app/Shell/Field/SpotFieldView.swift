@@ -70,11 +70,13 @@ struct SpotFieldView: View {
                 searchText
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .transaction { $0.animation = nil }
+                    .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
+                    .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
@@ -122,7 +124,7 @@ struct SpotFieldView: View {
     static var fieldTextWidth: CGFloat { SpotTokens.gridWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
 
     private var textWidth: CGFloat {
-        isInSheet ? Self.fieldTextWidth : Self.attachmentLeft - SpotTokens.attachmentGap - fieldTextLeft
+        isInSheet ? Self.fieldTextWidth : Self.rect.maxX - SpotTokens.padding - fieldTextLeft
     }
 
     static var attachmentLeft: CGFloat {
@@ -140,12 +142,13 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil)
+            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: isInSheet ? 1 : SpotTokens.fieldLineLimit)
                 .textFieldStyle(.plain)
                 .focused($isFocused)
                 .onKeyPress(keys: [.return, Self.enter]) { press in
                     guard press.modifiers.isDisjoint(with: [.command, .option, .control]), !Self.isComposing else { return .ignored }
-                    return model.handleSearchKey(ActionKey(name: "return", isShift: press.modifiers.contains(.shift))) ? .handled : .ignored
+                    _ = model.handleSearchKey(ActionKey(name: "return", isShift: press.modifiers.contains(.shift)))
+                    return .handled
                 }
                 .onKeyPress(keys: [.downArrow, .upArrow, .leftArrow, .rightArrow]) { press in
                     if Self.isComposing { return .ignored }
