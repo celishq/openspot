@@ -3,14 +3,25 @@ import SwiftUI
 
 extension SettingsView {
     func placesGroup(_ standing: SpotStanding, _ rows: SettingRows.Group) -> some View {
-        group(rows.id) {
-            HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-                ForEach(rows.rows) { row in
-                    if let place = SpotPlace.tiles.first(where: { $0.key == row.key }) { placeTile(row, place, of: standing) }
-                }
-                Spacer(minLength: 0)
+        let tiles = rows.rows.compactMap { row in SpotPlace.tiles.first(where: { $0.key == row.key }).map { (row, $0) } }
+        return group(rows.id) {
+            ViewThatFits(in: .horizontal) {
+                placeGrid(tiles, across: tiles.count, of: standing)
+                placeGrid(tiles, across: 2, of: standing)
+                placeGrid(tiles, across: 1, of: standing)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, SpotTokens.settingsRowGap)
+        }
+    }
+
+    private func placeGrid(_ tiles: [(SettingRow, SpotPlace)], across: Int, of standing: SpotStanding) -> some View {
+        Grid(alignment: .top, horizontalSpacing: SpotTokens.pageTileGap, verticalSpacing: SpotTokens.pageTileGap) {
+            ForEach(Array(stride(from: 0, to: tiles.count, by: max(across, 1))), id: \.self) { start in
+                GridRow {
+                    ForEach(tiles[start..<min(start + across, tiles.count)], id: \.0.id) { row, place in placeTile(row, place, of: standing) }
+                }
+            }
         }
     }
 
@@ -39,7 +50,7 @@ extension SettingsView {
                     .controlSize(.small)
             }
         }
-        .frame(width: SpotTokens.settingsPlaceWidth)
+        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
         .help(row.title)
     }
 }

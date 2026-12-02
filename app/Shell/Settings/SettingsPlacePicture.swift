@@ -18,7 +18,8 @@ struct SettingsPlacePicture: View {
             case .grid: EmptyView()
             }
         }
-        .frame(width: SpotTokens.settingsPlaceWidth, height: SpotTokens.settingsPlaceHeight)
+        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
+        .frame(height: SpotTokens.settingsPlaceHeight)
     }
 
     private var look: AttachmentChip.Look {
