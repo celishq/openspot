@@ -1,0 +1,75 @@
+frame=
+title=The case for slow reading
+detail=Link
+
+items=list
+class=grid grid-cols-3
+
+button=waiting
+parent=list
+title=Show Waiting
+scope=spot
+
+item=hour
+title=In an Hour
+detail=15:20
+icon=clock.fill
+class=bg-tile
+parent=list
+
+item=later
+title=Later
+detail=17:20
+icon=cup.and.saucer.fill
+class=bg-tile
+parent=list
+
+item=evening
+title=Evening
+detail=19:00
+icon=moon.stars.fill
+class=bg-tile
+parent=list
+
+item=tomorrow
+title=Tomorrow
+detail=Thu 8:00
+icon=sunrise.fill
+class=bg-tile
+parent=list
+
+item=weekend
+title=Weekend
+detail=Sat 8:00
+icon=sofa.fill
+class=bg-tile
+parent=list
+
+item=week
+title=Next Week
+detail=Mon 8:00
+icon=briefcase.fill
+class=bg-tile
+parent=list
+
+item=month
+title=In a Month
+detail=Dec 18
+icon=calendar
+class=bg-tile
+parent=list
+
+item=someday
+title=Someday
+detail=No date
+icon=sparkles
+class=bg-tile
+parent=list
+
+item=date
+title=Pick Date
+detail=Choose…
+icon=calendar.badge.clock
+class=bg-tile
+route=date
+parent=list

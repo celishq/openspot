@@ -14,3 +14,5 @@ hot and drain its battery.
 
 It runs the `caffeinate` command of macOS while it is on, and `openspot power lid-closed` when you work with the lid
 closed.
+
+It sends nothing over the network.
