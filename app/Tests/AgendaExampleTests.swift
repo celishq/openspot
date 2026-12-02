@@ -194,6 +194,8 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(part("row4")?.title, "Tomorrow")
             XCTAssertEqual([part("row5-time")?.title, part("row5-title")?.title], [time.string(from: self.now.addingTimeInterval(86_400)), "Lunch"])
             XCTAssertNil(face.node("row6"), "a head with no room for a row under it is left out")
+            XCTAssertEqual(part("next")?.number?.text, "Now")
+            XCTAssertEqual(part("next")?.title, "Standup")
             XCTAssertNil(face.node("R2"))
             XCTAssertEqual(face.faults, [])
             let rows = { (size: SpotSize) in face.shown(in: Style.Variant.card(size)).filter { $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil } }

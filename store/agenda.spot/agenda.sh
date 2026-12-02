@@ -54,42 +54,38 @@ reminders() { openspot reminders due --days 3 $(hides) </dev/null; }
 # Prints one key of the first block of the text.
 field() { printf '%s\n' "$2" | sed -n "s/^$1=//p" | head -n 1; }
 
-# Seconds since 1970 of an ISO 8601 time, such as 2026-11-10T09:30:00+01:00.
-epoch() { date -j -f '%Y-%m-%dT%H:%M:%S%z' "$(printf '%s' "$1" | sed 's/:\([0-9][0-9]\)$/\1/')" +%s 2>/dev/null; }
-
-# Prints the next event that has a time, or nothing.
-next_event() { printf '%s\n' "$events" | awk 'BEGIN { RS = "" } /\nallday=true/ { next } /^item=/ { print; exit }'; }
+# Keeps today, the time of now and the two days after, so that the card and the list read the clock once.
+clock() {
+  set -- $(date '+%F %H:%M') $(date -v+1d +%F) $(date -v+2d '+%F %A')
+  today=$1 now=$2 next1=$3 next2=$4 name2=$5
+}
 
 # Prints the card: the next event and its time in the menu bar, its time alone on the small card, and the list on each
 # other card.
 card() {
-  next=$(next_event)
-  if [ "$events" = status=unasked ]; then
-    value=Allow
-    time=Allow
-    title='Show your calendar here'
-  elif [ -z "$next" ]; then
-    value=Free
-    time=Free
-    title='Nothing on today or tomorrow'
-  else
-    title=$(field title "$next")
-    start=$(epoch "$(field start "$next")")
-    left=$(( (start - $(date +%s)) / 60 ))
-    time=$(date -r "$start" +%H:%M)
-    value=$time
-    if [ "$(field tone "$next")" = on ]; then
-      value=Now
-      time=Now
-    elif [ "$left" -lt 60 ]; then
-      value="in $left min"
-    elif [ "$(date -r "$start" +%F)" != "$(date +%F)" ]; then
-      title="$title · tomorrow"
-    fi
-  fi
+  { read -r value; read -r time; read -r title; read -r color; } <<NEXT
+$(printf '%s\n' "$events" | awk -v today="$today" -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
+  BEGIN { RS = ""; FS = "\n" }
+  /^item=/ && !/\nallday=true/ {
+    for (i = 2; i <= NF; i++) { cut = index($i, "="); key[substr($i, 1, cut - 1)] = substr($i, cut + 1) }
+    found = 1
+    exit
+  }
+  END {
+    if (unasked) { print "Allow\nAllow\nShow your calendar here\n"; exit }
+    if (!found) { print "Free\nFree\nNothing on today or tomorrow\n"; exit }
+    time = substr(key["start"], 12, 5); day = substr(key["start"], 1, 10); title = key["title"]; value = time
+    split(time, at, ":"); split(now, here, ":")
+    left = at[1] * 60 + at[2] - here[1] * 60 - here[2] + (day == next1 ? 1440 : day > next1 ? 2880 : 0)
+    if (key["value"] == "true") { value = "Now"; time = "Now" }
+    else if (left < 60) value = "in " left " min"
+    else if (day == next1) title = title " · tomorrow"
+    else if (day > next1) title = title " · " name2
+    printf "%s\n%s\n%s\n%s\n", value, time, title, key["color"]
+  }')
+NEXT
   printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
   printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
-  color=$(field color "$next")
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
   printf 'number=at\nclass=hidden small:flex grow\nvalue=%s\ntitle=%s\n\n' "$time" "$title"
   list
@@ -103,8 +99,12 @@ card() {
 # square and large cards the first 6, a head included, so a size shows only whole rows.
 list() {
   printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
-  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$(date +%F)" -v soon="$(date -v+10M +%Y-%m-%dT%H:%M:%S%z | sed 's/\([0-9][0-9]\)$/:\1/')" '
-    BEGIN { RS = ""; FS = "\n" }
+  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$today" -v now="$now" '
+    BEGIN {
+      RS = ""; FS = "\n"
+      split(now, here, ":"); total = here[1] * 60 + here[2] + 10
+      soon = total >= 1440 ? today "T23:59:59" : sprintf("%sT%02d:%02d:00", today, int(total / 60), total % 60)
+    }
     function hm(time) { return substr(time, 12, 5) }
     /^item=(event|reminder):/ {
       split("", key)
@@ -125,7 +125,7 @@ list() {
         if (key["tone"] == "bad") when = "Late"
         printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\n", day, order, substr($1, 15), title, key["color"], when
       }
-    }' | sort | awk -v today="$(date +%F)" -v next1="$(date -v+1d +%F)" -v next2="$(date -v+2d +%F)" -v name2="$(date -v+2d +%A)" \
+    }' | sort | awk -v today="$today" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
     BEGIN { FS = "\t"; slots = 6; label[next1] = "Tomorrow"; label[next2] = name2 }
     function start(kind) {
@@ -203,6 +203,7 @@ allow() {
 case "$1" in
   show | sheet.text | calendar.change | reminders.change)
     hidden=$(hidden_ids)
+    clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
     card
