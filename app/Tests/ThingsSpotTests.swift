@@ -37,6 +37,13 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", ""])
     }
 
+    func testThingsIsNotFoundInSearchNorArrangedButKeepsItsActions() throws {
+        let things = try spot("things")
+
+        XCTAssertEqual([things.isFound, things.isOnGrid, things.places.contains(.grid)], [false, false, false])
+        XCTAssertEqual(things.thingActions.count, 8)
+    }
+
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {
         let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
         let spots = try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan().scripts

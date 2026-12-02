@@ -197,6 +197,7 @@ pages = ["key", "agent"]
 title = "Things"
 icon = "doc.on.doc"
 detail = "Show a file in Finder, open it, or copy its path, a link or a text"
+places = []
 uses = ["clipboard", "browser"]
 
 [scripts.things.actions.file]
