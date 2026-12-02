@@ -279,6 +279,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.button, .installed)
     }
 
+    func testAnOpenPageOffersInstallOnceItsSpotIsRemovedElsewhere() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("paste")
+        await store.installPage()
+        XCTAssertEqual(store.page?.button, .installed)
+
+        try FileManager.default.removeItem(at: spots.appendingPathComponent("paste.spot"))
+        await store.read()
+
+        XCTAssertEqual(store.page?.id, "paste")
+        XCTAssertEqual(store.page?.button, .install)
+    }
+
     func testInstallFromAPageWhoseSourceChangedSinceShowsTheReview() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))

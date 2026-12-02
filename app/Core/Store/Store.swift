@@ -56,6 +56,7 @@ public final class Store {
         trail.keep { shelves[$0.place] != nil }
         match()
         check()
+        if let id = page?.id { await load(id) }
     }
 
     private func check() {
@@ -256,7 +257,6 @@ public final class Store {
         case .success(let said):
             await changed()
             await read()
-            if let id = page?.id { await load(id) }
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))
