@@ -356,7 +356,7 @@ final class SettingsBookTests: PanelCase {
         await book.add("/a/Downloads", to: try row("shelf/folders"))
 
         XCTAssertEqual(try row("shelf/folders").kind, .files)
-        XCTAssertEqual(book.paths(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
+        XCTAssertEqual(book.items(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
         XCTAssertEqual(book.value(of: try row("shelf/folders")).word, "Downloads, Desktop")
         await book.remove("/a/Downloads", from: try row("shelf/folders"))
         XCTAssertEqual(try row("shelf/folders").value, "/a/Desktop")
@@ -368,13 +368,29 @@ final class SettingsBookTests: PanelCase {
         try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
         await read()
 
-        XCTAssertEqual(book.paths(of: try row("junk/writes")), ["/a/one", "/a/two"])
+        XCTAssertEqual(book.items(of: try row("junk/writes")), ["/a/one", "/a/two"])
         XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
         await book.remove("/a/one", from: try row("junk/writes"))
         await book.remove("/a/two", from: try row("junk/writes"))
 
-        XCTAssertEqual(book.paths(of: try row("junk/writes")), [])
+        XCTAssertEqual(book.items(of: try row("junk/writes")), [])
         XCTAssertEqual(try row("junk/writes").value, "")
+    }
+
+    func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {
+        try script("news", toml: "title = 'News'\n[settings]\nfeeds = { type = '[url]', title = 'Feeds' }\ntags = '[text]'", "")
+        await read()
+
+        await book.add("https://a.example/feed", to: try row("news/feeds"))
+        await book.add("https://b.example/feed", to: try row("news/feeds"))
+        await book.add("https://a.example/feed", to: try row("news/feeds"))
+
+        XCTAssertEqual(try row("news/feeds").kind, .list)
+        XCTAssertEqual(try row("news/tags").kind, .list)
+        XCTAssertEqual(book.items(of: try row("news/feeds")), ["https://a.example/feed", "https://b.example/feed"])
+        XCTAssertEqual(book.value(of: try row("news/feeds")).word, "https://a.example/feed, https://b.example/feed")
+        await book.remove("https://a.example/feed", from: try row("news/feeds"))
+        XCTAssertEqual(try row("news/feeds").value, "https://b.example/feed")
     }
 
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {

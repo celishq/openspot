@@ -48,10 +48,14 @@ extension SettingsView {
 
     func settingLine(_ row: SettingRow) -> some View {
         Group {
-            if row.kind == .files {
+            if row.kind == .files || row.kind == .list {
                 VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
                     titled(row.title, row.detail ?? "")
-                    SettingsFolderTable(row: row, book: book)
+                    if row.kind == .files {
+                        SettingsFolderTable(row: row, book: book)
+                    } else {
+                        SettingsValueTable(row: row, book: book)
+                    }
                 }
             } else {
                 valueLine(row)
