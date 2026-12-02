@@ -59,6 +59,7 @@ class PanelCase: XCTestCase {
 
     func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
+        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: name) }
     }
 
     var titles: [String] {

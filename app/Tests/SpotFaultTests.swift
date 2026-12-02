@@ -53,7 +53,7 @@ final class SpotFaultTests: XCTestCase {
 
     private func openFault() async throws -> SheetParts {
         try script("weather", toml: "answers = 'huge'", "echo")
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         model.press("weather")
         try await wait("the fault sheet") { model.openParts != nil }
@@ -63,7 +63,7 @@ final class SpotFaultTests: XCTestCase {
     func testAFileThatDoesNotLoadKeepsAWideCardThatSaysHowToFixIt() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
 
-        await model.reload()
+        try await model.reloadOnGrid()
 
         let card = try XCTUnwrap(entry("weather"))
         XCTAssertEqual(card.state.title, "Fix")
@@ -75,7 +75,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAFaultCardStaysWideWhenThePersonChoseTheSmallSize() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         model.prefer(.small, for: "weather")
 
@@ -116,7 +116,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAFileThatLoadsAgainTakesBackItsCard() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         try script("weather", toml: "", "echo")
         await model.spotsChanged()
@@ -127,7 +127,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAFailedRunMarksItsCardUntilARunSucceeds() async throws {
         try script("ping", "echo 'Openspot cannot reach the server. Try again when the Mac is online.' >&2; exit 1")
-        await model.reload()
+        try await model.reloadOnGrid()
 
         model.tap("ping")
         try await wait("the failure") { entry("ping")?.failure != nil }
@@ -140,18 +140,20 @@ final class SpotFaultTests: XCTestCase {
         try await wait("the success") { entry("ping")?.failure == nil }
     }
 
-    func testAChangeOfTheFolderShowsANewSpotAtOnce() async throws {
-        await model.reload()
+    func testAChangeOfTheFolderFindsANewSpotAtOnceAndLeavesItOffTheGrid() async throws {
+        try await model.reloadOnGrid()
 
         try script("hello", "echo")
         await model.spotsChanged()
 
+        XCTAssertFalse(model.visible.contains { $0.id == "hello" })
+        model.search("hello")
         XCTAssertTrue(model.visible.contains { $0.id == "hello" })
     }
 
     func testAChangedScriptReadsAgainWhileTheOpenPanelShowsIt() async throws {
         try script("cups", toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
         try await wait("the first read") { entry("cups")?.state.title == "One cup" }

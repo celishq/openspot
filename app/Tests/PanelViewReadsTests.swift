@@ -37,7 +37,7 @@ final class PanelViewReadsTests: XCTestCase {
 
     private func openList() async throws {
         try TestSpot(toml: "", body: "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'").write(to: spots.spotFile("list"))
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
         model.press("list")
@@ -80,7 +80,7 @@ final class PanelViewReadsTests: XCTestCase {
     private func showTwoCards() async throws -> (list: Int, other: Int) {
         try TestSpot(toml: "", body: "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'").write(to: spots.spotFile("list"))
         try TestSpot(toml: "", body: "true").write(to: spots.spotFile("other"))
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
         let list = try XCTUnwrap(model.visible.firstIndex { $0.id == "list" })
@@ -132,7 +132,7 @@ final class PanelViewReadsTests: XCTestCase {
     func testAScrollTellsTheReaderOfTheMenusCardFrameOnlyWhileTheMenuShows() async throws {
         try TestSpot(toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[on]\n\"sheet.open\" = true", body: ":").write(to: spots.spotFile("weather"))
         _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "weather") }
-        await model.reload()
+        try await model.reloadOnGrid()
         model.isShown = true
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         model.selected = index

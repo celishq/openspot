@@ -33,8 +33,7 @@ case "$1" in
 esac
 ```
 
-A new spot's card starts on the panel's grid, unless the spot has `every`, an action with a title, or only a `search`
-pattern. Stand-up has `every`, so add its card in Arrange. At 8:05, the card shows Stand-up, with in 85 min under
+A new spot's card starts off the panel's grid, so add Stand-up's card in Arrange, or run `openspot grid top standup`. At 8:05, the card shows Stand-up, with in 85 min under
 it. At 9:25 on a weekday, a message says Stand-up in 5 minutes.
 
 ## How it works
