@@ -98,6 +98,10 @@ public struct SpotFile: Equatable, Sendable {
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
         }
+        let size = try manifest.size.map { written in
+            guard let size = SpotSize(name: written) else { throw SpotError.fault("\(name) has size = \"\(written)\". Write one of \(SpotSize.names).") }
+            return size
+        }
         let isDraft = manifest.state == Self.draft
         let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
         var command = Spot(
@@ -105,6 +109,7 @@ public struct SpotFile: Equatable, Sendable {
             name: name,
             url: url,
             kind: .list,
+            size: size ?? .wide,
             icon: icon,
             subtitle: manifest.detail,
             triggers: isDraft ? Manifest.Triggers() : triggers,

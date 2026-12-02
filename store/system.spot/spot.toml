@@ -1,6 +1,7 @@
 title = "System"
 icon = "macbook"
 detail = "Battery, CPU, memory, disk and devices"
+size = "large"
 places = ["grid", "menubar"]
 keywords = ["cpu", "battery", "memory", "ram", "disk", "storage", "space", "airpods", "bluetooth", "activity monitor"]
 

@@ -1,5 +1,6 @@
 icon = "text.quote"
 detail = "Copy text"
+size = "small"
 uses = ["clipboard"]
 places = ["grid", "search"]
 

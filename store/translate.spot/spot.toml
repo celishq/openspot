@@ -1,5 +1,6 @@
 icon = "translate"
 detail = "Between languages"
+size = "small"
 uses = ["clipboard"]
 
 [on]

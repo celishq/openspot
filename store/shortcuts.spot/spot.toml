@@ -1,5 +1,6 @@
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
+size = "small"
 uses = ["clipboard"]
 places = ["grid", "search", "window"]
 

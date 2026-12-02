@@ -227,6 +227,15 @@
         "share" : {
           "$ref" : "#/$defs/texts"
         },
+        "size" : {
+          "enum" : [
+            "small",
+            "wide",
+            "square",
+            "strip",
+            "large"
+          ]
+        },
         "source" : {
           "$ref" : "#/$defs/texts"
         },
@@ -409,6 +418,15 @@
     },
     "share" : {
       "$ref" : "#/$defs/texts"
+    },
+    "size" : {
+      "enum" : [
+        "small",
+        "wide",
+        "square",
+        "strip",
+        "large"
+      ]
     },
     "source" : {
       "$ref" : "#/$defs/texts"

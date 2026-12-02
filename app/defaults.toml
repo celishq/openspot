@@ -20,11 +20,9 @@ id = "apps"
 
 [[spots]]
 id = "caffeinate"
-size = "small"
 
 [[spots]]
 id = "color-picker"
-size = "small"
 grid = true
 
 [[spots]]
@@ -32,11 +30,9 @@ id = "confetti"
 
 [[spots]]
 id = "draw"
-size = "small"
 
 [[spots]]
 id = "emoji"
-size = "small"
 search = false
 
 [[spots]]
@@ -47,20 +43,16 @@ id = "links"
 
 [[spots]]
 id = "usage"
-size = "small"
 
 [[spots]]
 id = "shortcuts"
-size = "small"
 grid = false
 
 [[spots]]
 id = "snippets"
-size = "small"
 
 [[spots]]
 id = "translate"
-size = "small"
 
 [[spots]]
 id = "openspot/quit"
@@ -94,7 +86,6 @@ search = false
 
 [[spots]]
 id = "system"
-size = "large"
 
 [[spots]]
 id = "openspot/timeline"

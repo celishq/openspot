@@ -27,6 +27,7 @@ Each key of the top level, before the first table.
 | `title`    | text   | The name of the spot. The folder's name by default.                                        |
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |
+| `size`     | text   | The size its card starts at: `"small"`, `"wide"`, `"square"`, `"strip"` or `"large"`. With no `size`, it is `"wide"`. People can change it in Arrange. |
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
 | `query`    | text   | The text the field of its sheet holds when the sheet opens, such as `spot:clipboard `. An opener's own text, such as `--query` of `openspot spot open`, comes first. |
 | `uses`     | [text] | What it needs from the Mac; see [Uses](#uses).                                             |

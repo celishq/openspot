@@ -15,6 +15,7 @@ public struct SpotSize: Hashable, Sendable {
     ]
 
     public static let all = named.map(\.size)
+    public static let names = named.map { "\"\($0.name)\"" }.joined(separator: ", ")
 
     public init(columns: Int, rows: Int) {
         self.columns = columns
