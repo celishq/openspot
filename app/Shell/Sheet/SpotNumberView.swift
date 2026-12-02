@@ -84,7 +84,7 @@ struct SpotNumberView: View {
             let side = min(room.size.width, room.size.height)
             let line = isBig ? SpotTokens.metricBigRingLine : side >= SpotTokens.glyph ? SpotTokens.metricRingLine : SpotTokens.lineRingLine
             ZStack {
-                SpotRing(fill: reading?.level ?? 0, line: line, colour: colour)
+                SpotRing(parts: SpotMeterPart.parts(of: reading, colors: part.colors, colour: colour), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
                 VStack(spacing: 0) {
                     shown
                         .font(isBig ? SpotType.ringValue : SpotType.controlValue)
@@ -130,7 +130,7 @@ struct SpotNumberView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(leastScale)
             }
-            line(fill: reading?.level ?? 0)
+            line
         }
     }
 
@@ -151,11 +151,18 @@ struct SpotNumberView: View {
         }
     }
 
-    private func line(fill: Double) -> some View {
-        GeometryReader { room in
+    private var line: some View {
+        let parts = SpotMeterPart.parts(of: reading, colors: part.colors, colour: colour)
+        return GeometryReader { room in
             ZStack(alignment: .leading) {
                 Capsule().fill(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track))
-                Capsule().fill(colour).frame(width: room.size.width * fill)
+                ForEach(parts.indices, id: \.self) { index in
+                    let part = parts[index]
+                    let gap = parts.count > 1 && index < parts.count - 1 ? SpotTokens.barPartGap : 0
+                    Capsule().fill(part.colour)
+                        .frame(width: Swift.max(0, room.size.width * (part.to - part.from) - gap))
+                        .offset(x: room.size.width * part.from)
+                }
             }
         }
         .frame(height: SpotTokens.metricBarLine)

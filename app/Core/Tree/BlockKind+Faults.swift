@@ -20,7 +20,7 @@ extension BlockKind {
             let id = option.value("option") ?? ""
             faults += option.fields.map(\.key).filter { !optionKeys.contains($0) }.map { "the option \(id) of \(name) has an unknown key: \($0)" }
         }
-        faults += block.values("color").filter { !isColor($0) }.map { "the part \(name) needs a color as #rrggbb: \($0)" }
+        faults += block.values("color").flatMap(TextBlock.points(in:)).filter { !isColor($0) }.map { "the part \(name) needs a color as #rrggbb or accent, good, warn or bad: \($0)" }
         if let tone = block.value("tone"), MetricValue.Tone(rawValue: tone) == nil {
             faults.append("the part \(name) has an unknown tone: \(tone)")
         }
@@ -52,7 +52,9 @@ extension BlockKind {
         "the item \(id) sits outside a list, so it is no row. Print it as text=\(id)"
     }
 
+    public static let colorNames: Set<String> = ["accent", "good", "warn", "bad"]
+
     static func isColor(_ text: String) -> Bool {
-        text.count == 7 && text.first == "#" && text.dropFirst().allSatisfy(\.isHexDigit)
+        colorNames.contains(text) || text.count == 7 && text.first == "#" && text.dropFirst().allSatisfy(\.isHexDigit)
     }
 }

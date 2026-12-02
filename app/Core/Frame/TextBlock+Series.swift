@@ -18,7 +18,7 @@ extension TextBlock {
         return TextBlock(fields: next, firstLine: firstLine, children: children)
     }
 
-    private static func points(in line: String?) -> [String] {
+    static func points(in line: String?) -> [String] {
         (line ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 }

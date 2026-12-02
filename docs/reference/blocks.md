@@ -75,8 +75,8 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
-| `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |
-| `number`  | One value.                             | `value`; `max`, a full ring or bar; `unit`, as in `84%`; `display`, words in place of the value; `type`, `ring` or `bar`. |
+| `text`    | Words.                                 | `value`, the value on a card; `color`, a bar at its edge, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. |
+| `number`  | One value, or the parts of one.        | `value`, or its parts split by commas, which a ring or a bar shows side by side and the words show as their sum; `max`, a full ring or bar, which parts don't need; `unit`, as in `84%`; `display`, words in place of the value; `type`, `ring` or `bar`; `color`, the colour of each part, split by commas, as `#rrggbb` or `accent`, `good`, `warn` or `bad`, shades of the accent by default. |
 | `series`  | Points over time, a bar each.          | `value`, points split by commas, `-` for a gap; `add`, points after the last; `keep`, the most it holds, 60 by default and 600 at most; `max`, `unit`, `display`. |
 | `icon`    | An icon alone.                         | `value`, the icon.                                                   |
 | `picture` | An image that fills its room.          | `icon`, the image.                                                   |
@@ -203,6 +203,18 @@ value=68
 max=100
 unit=%
 type=ring
+```
+
+```ini
+frame=
+class=gap-part
+
+number=junk
+title=Junk
+value=24.3,8.1,3.4
+unit=GB
+type=ring
+color=accent,warn,#8e8e93
 ```
 
 ### `series`

@@ -112,7 +112,7 @@ public struct BlockKind: Sendable, Equatable {
             if let type = block.value("type") {
                 if NumberLook(type: type) == nil {
                     faults.append("the part \(id) has an unknown type: \(type). Use ring or bar")
-                } else if block.number("max") == nil {
+                } else if block.number("max") == nil, TextBlock.points(in: block.value("value")).count < 2 {
                     faults.append("the number \(id) has type=\(type), which needs a max")
                 }
             }

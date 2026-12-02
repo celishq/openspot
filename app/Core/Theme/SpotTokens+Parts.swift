@@ -443,4 +443,7 @@ extension SpotTokens {
     public static let sharedGlyphDrop: CGFloat = 8
     public static let appIconMargin: CGFloat = 100.0 / 1024
     public static let foldedRows = 3
+    public static let partShades = [1, 0.68, 0.45, 0.28]
+    public static let ringPartGap = 0.012
+    public static let barPartGap: CGFloat = 2
 }

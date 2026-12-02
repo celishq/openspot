@@ -58,6 +58,38 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(try part("number=battery\nvalue=84\nmax=100\ntype=bar\n").number?.look, .bar)
     }
 
+    func testANumberOfSeveralValuesSharesItsRingByTheirSumAndShowsTheSum() throws {
+        let block = try part("number=junk\nvalue=6,3,1\nunit=GB\ntype=ring\ncolor=accent,warn,#8e8e93\n")
+        let caches = try XCTUnwrap(block.number)
+
+        XCTAssertEqual(caches.shares, [0.6, 0.3, 0.1])
+        XCTAssertEqual(block.colors, ["accent", "warn", "#8e8e93"])
+        XCTAssertEqual(caches.text, "10 GB")
+        XCTAssertEqual(caches.look, .ring)
+    }
+
+    func testSeveralValuesUnderAMaxFillOnlyTheirShareAndStopAtTheEnd() throws {
+        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\n").number?.shares, [0.2, 0.3])
+        XCTAssertEqual(try part("number=disk\nvalue=80,30\nmax=100\ntype=bar\n").number?.shares.map { ($0 * 100).rounded() }, [80, 20])
+    }
+
+    func testOneValueKeepsOneShareAndColour() throws {
+        let block = try part("number=battery\nvalue=84\nmax=100\ntype=ring\ncolor=good\n")
+        let battery = try XCTUnwrap(block.number)
+
+        XCTAssertEqual(battery.shares, [0.84])
+        XCTAssertEqual(block.colors, ["good"])
+        XCTAssertEqual(try part("number=cups\nvalue=3\n").number?.shares, [])
+    }
+
+    func testAColourIsANameOfTheThemeOrAHexAndAnyOtherIsAFault() throws {
+        func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
+
+        XCTAssertEqual(try faults("number=n\nvalue=1,2\ntype=ring\ncolor=accent,#ff9f0a\n"), [])
+        XCTAssertEqual(try faults("text=t\ncolor=good\n"), [])
+        XCTAssertEqual(try faults("number=n\nvalue=1,2\ntype=ring\ncolor=accent,pink\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: pink"])
+    }
+
     func testARingOrABarWithNoMaxAndAnUnknownTypeAreFaults() throws {
         func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
 
