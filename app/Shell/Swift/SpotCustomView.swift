@@ -81,7 +81,7 @@ struct SpotCustomView: View, @MainActor Equatable {
             "answers": answers,
             "inset": SpotTokens.padding,
             "corner": corner,
-            "isOnFill": isOnSolid,
+            "isOnSolid": isOnSolid,
             "ink": SpotTheme.ink(onSolid: isOnSolid).color,
             "secondary": SpotTheme.secondary,
             "accent": SpotTheme.accent.color,

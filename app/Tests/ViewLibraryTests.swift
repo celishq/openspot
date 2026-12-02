@@ -108,9 +108,9 @@ final class ViewLibraryTests: XCTestCase {
     }
 
     @MainActor
-    func testAViewReadsWhetherItsCardIsFilled() async throws {
-        let reads = view.replacingOccurrences(of: "Text(", with: "let _ = spot.send(\"\\(spot.isOnFill)\")\n        Text(")
-        let filled = try await drawn(reads, values: [:], card: ["isOnFill": true])
+    func testAViewReadsWhetherItsCardIsSolid() async throws {
+        let reads = view.replacingOccurrences(of: "Text(", with: "let _ = spot.send(\"\\(spot.isOnSolid)\")\n        Text(")
+        let filled = try await drawn(reads, values: [:], card: ["isOnSolid": true])
         let plain = try await drawn(reads, values: [:], card: [:])
 
         XCTAssertEqual(filled, ["true"])
@@ -137,7 +137,7 @@ final class ViewLibraryTests: XCTestCase {
 
             var body: some View {
                 let _ = spot.send(spot.card.map { "\\($0)" } ?? "-")
-                SpotMetric(spot, value: "44", detail: "days left", mark: "bolt.fill", onFill: true)
+                SpotMetric(spot, value: "44", detail: "days left", mark: "bolt.fill", onSolid: true)
             }
         }
 

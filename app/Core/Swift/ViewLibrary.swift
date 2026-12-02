@@ -130,7 +130,7 @@ public struct ViewLibrary: Sendable {
             public let tipDelay: Duration
             public let items: SpotItems
             public let isShown: Bool
-            public let isOnFill: Bool
+            public let isOnSolid: Bool
             public let selection: String?
             let closer: () -> Void
             let timer: (Duration) -> Void
@@ -146,7 +146,7 @@ public struct ViewLibrary: Sendable {
                 mediaMaker = card["media"] as? (String) -> AnyView ?? { _ in AnyView(EmptyView()) }
                 items = SpotItems(fields: card["items"] as? [[String]] ?? [])
                 isShown = card["isShown"] as? Bool ?? true
-                isOnFill = card["isOnFill"] as? Bool ?? false
+                isOnSolid = card["isOnSolid"] as? Bool ?? false
                 selection = card["selection"] as? String
                 closer = card["close"] as? () -> Void ?? {}
                 timer = card["bodyTime"] as? (Duration) -> Void ?? { _ in }
@@ -295,14 +295,14 @@ public struct ViewLibrary: Sendable {
             let value: String
             let detail: String
             let mark: String?
-            let isOnFill: Bool
+            let isOnSolid: Bool
 
-            public init(_ spot: SpotInput, value: String, detail: String = "", mark: String? = nil, onFill: Bool = false) {
+            public init(_ spot: SpotInput, value: String, detail: String = "", mark: String? = nil, onSolid: Bool? = nil) {
                 self.spot = spot
                 self.value = value
                 self.detail = detail
                 self.mark = mark
-                isOnFill = onFill
+                isOnSolid = onSolid ?? spot.isOnSolid
             }
 
             public var body: some View {
@@ -330,14 +330,14 @@ public struct ViewLibrary: Sendable {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     }
                 }
-                .foregroundStyle(isOnFill ? .white : spot.ink)
+                .foregroundStyle(isOnSolid ? .white : spot.ink)
             }
 
             private var shape: SpotCard {
                 spot.card ?? (spot.size.height >= 100 ? .large : spot.size.width < 100 ? .small : .strip)
             }
 
-            private var detailOpacity: Double { isOnFill ? 1 : spot.secondary }
+            private var detailOpacity: Double { isOnSolid ? 1 : spot.secondary }
 
             private func number(_ font: Font) -> some View {
                 Text(value).font(font).lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)

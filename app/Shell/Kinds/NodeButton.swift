@@ -101,7 +101,7 @@ private struct ButtonDrawing: View {
                 .padding(.horizontal, SpotTokens.padding)
                 .padding(.vertical, SpotTokens.chipPaddingY)
                 .fixedSize()
-                .spotFill(isActive: call != nil, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
+                .spotFill(isSolid: call != nil, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
                 .spotHover(isOnSolid: call != nil, in: Capsule())
                 .contentShape(Capsule())
         case .bare:
@@ -164,7 +164,7 @@ private struct ButtonDrawing: View {
         keyed(words(part.label, font: SpotType.body.weight(.medium)))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isActive: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
             .spotHover(isOnSolid: isActive, in: shape)
             .contentShape(shape)
     }
