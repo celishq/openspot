@@ -65,6 +65,7 @@ struct SpotView: View {
                 }
             }
         }
+        .padding(.horizontal, 1)
         .frame(width: spot.size.width, height: spot.size.height, alignment: .leading)
     }
 
