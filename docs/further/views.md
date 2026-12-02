@@ -74,6 +74,7 @@ view runs inside Openspot, so a crash in it quits Openspot.
 | `spot.send(value)`                                     | Runs your script with the block's id, such as `cups.sh chart`, and `value` as the input `value`. |
 | `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
 | `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
+| `spot.isOnFill`                                        | Whether its card is filled, as while it runs. `spot.ink` then turns to the fill's ink. |
 | `spot.close()`                                         | Closes the sheet, float or window the view is in.                      |
 | `spot.size`, `spot.card`                               | The size of the view's room, and the size of its card, such as `.wide`. |
 | `spot.accent`, `spot.ink`, `spot.secondary`            | The accent, the colour of words, and the opacity of a second line.     |

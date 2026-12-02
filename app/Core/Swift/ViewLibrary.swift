@@ -130,6 +130,7 @@ public struct ViewLibrary: Sendable {
             public let tipDelay: Duration
             public let items: SpotItems
             public let isShown: Bool
+            public let isOnFill: Bool
             public let selection: String?
             let closer: () -> Void
             let timer: (Duration) -> Void
@@ -145,6 +146,7 @@ public struct ViewLibrary: Sendable {
                 mediaMaker = card["media"] as? (String) -> AnyView ?? { _ in AnyView(EmptyView()) }
                 items = SpotItems(fields: card["items"] as? [[String]] ?? [])
                 isShown = card["isShown"] as? Bool ?? true
+                isOnFill = card["isOnFill"] as? Bool ?? false
                 selection = card["selection"] as? String
                 closer = card["close"] as? () -> Void ?? {}
                 timer = card["bodyTime"] as? (Duration) -> Void ?? { _ in }
