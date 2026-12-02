@@ -1,59 +1,19 @@
 frame=
 class=gap-part
 recents=false
-value=ring
 detail=Measured 2 h ago
 
-number=ring
-class=hidden small:flex grow
-type=ring
-value=40483633
-max=139347653
-display=38G
-
-text=total
-class=hidden wide:flex strip:flex
-title=38.6 GB to free
-detail=Xcode builds · 24.3 GB
-
-box=big
-class=hidden square:flex large:flex flex-col gap-2
-
-text=big-total
-parent=big
-title=38.6 GB to free
-
-number=bar-xcode-builds
-parent=big
-type=bar
-title=Xcode builds
-value=25480396
-max=40483633
-display=24.3 GB
-
-number=bar-ios-support
-parent=big
-type=bar
-title=iOS device support
-value=8493465
-max=40483633
-display=8.1 GB
-
-number=bar-npm
-parent=big
-type=bar
-title=npm cache
-value=3565158
-max=40483633
-display=3.4 GB
-
-number=bar-homebrew
-parent=big
-type=bar
-title=Homebrew downloads
-value=1992294
-max=40483633
-display=1.9 GB
+card=card
+class=hidden card:flex card:grow
+state=busy
+total=38.6 GB
+short=38G
+when=Measured 2 h ago
+ago=2 h ago
+cache=Xcode builds|25480396|24.3 GB|24G|hammer
+cache=iOS device support|8493465|8.1 GB|8.1G|iphone
+cache=npm cache|3565158|3.4 GB|3.4G|shippingbox
+cache=Homebrew downloads|1992294|1.9 GB|1.9G|mug
 
 items=list
 class=card:hidden
