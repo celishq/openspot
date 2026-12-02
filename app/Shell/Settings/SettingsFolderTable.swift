@@ -7,7 +7,7 @@ struct SettingsFolderTable: View {
     @State private var selected: String?
 
     var body: some View {
-        let paths = book.paths(of: row)
+        let paths = book.items(of: row)
         VStack(alignment: .leading, spacing: 0) {
             List(selection: $selected) {
                 ForEach(paths, id: \.self) { path in

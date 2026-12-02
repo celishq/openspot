@@ -26,6 +26,20 @@ final class CallInputTests: SpotRunsCase {
         return files.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
     }
 
+    func testAListSettingReachesTheCallAsOneLineForEachValue() async throws {
+        try script(toml: "[settings]\nfeeds = '[url]'\nfolders = '[file]'", "grep '^setting\\.' | sort > '\(path("env"))'")
+        let sheet = try sheet()
+        runs.take(settings: [
+            KeptSetting(spot: "script", key: "feeds", value: "https://a.example\nhttps://b.example"),
+            KeptSetting(spot: "script", key: "folders", value: "/tmp/a\n/tmp/b")
+        ])
+
+        sheet.show(need: .change)
+
+        try await wait("the call") { self.text("env").hasSuffix("\n") }
+        XCTAssertEqual(text("env"), "setting.feeds=https://a.example\nsetting.feeds=https://b.example\nsetting.folders=/tmp/a\nsetting.folders=/tmp/b\n")
+    }
+
     func testACallCarriesTheValuesOfTheFieldsOfItsOwnHeaderAndOfNoOtherSpot() async throws {
         try script(toml: "[settings]\nfolder = 'text'\napi-key = 'text'", "grep '^setting\\.' | sort > '\(path("env"))'")
         try script("other", toml: "[settings]\nfolder = 'text'", log: "other", "")

@@ -17,7 +17,8 @@ struct FieldValues: Equatable, Sendable {
                 secrets.append(value)
                 continue
             }
-            lines.append(.init(key: field.id, value: value))
+            let values = field.parameter.type.isList ? value.split(separator: "\n").map(String.init) : [value]
+            lines.append(contentsOf: values.map { .init(key: field.id, value: $0) })
         }
         self.settings = lines
         self.secrets = secrets

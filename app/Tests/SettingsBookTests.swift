@@ -356,12 +356,28 @@ final class SettingsBookTests: PanelCase {
         await book.add("/a/Downloads", to: try row("shelf/folders"))
 
         XCTAssertEqual(try row("shelf/folders").kind, .files)
-        XCTAssertEqual(book.paths(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
+        XCTAssertEqual(book.items(of: try row("shelf/folders")), ["/a/Downloads", "/a/Desktop"])
         XCTAssertEqual(book.value(of: try row("shelf/folders")).word, "Downloads, Desktop")
         await book.remove("/a/Downloads", from: try row("shelf/folders"))
         XCTAssertEqual(try row("shelf/folders").value, "/a/Desktop")
         await book.remove("/a/Desktop", from: try row("shelf/folders"))
         XCTAssertNil(try row("shelf/folders").value)
+    }
+
+    func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {
+        try script("news", toml: "title = 'News'\n[settings]\nfeeds = { type = '[url]', title = 'Feeds' }\ntags = '[text]'", "")
+        await read()
+
+        await book.add("https://a.example/feed", to: try row("news/feeds"))
+        await book.add("https://b.example/feed", to: try row("news/feeds"))
+        await book.add("https://a.example/feed", to: try row("news/feeds"))
+
+        XCTAssertEqual(try row("news/feeds").kind, .list)
+        XCTAssertEqual(try row("news/tags").kind, .list)
+        XCTAssertEqual(book.items(of: try row("news/feeds")), ["https://a.example/feed", "https://b.example/feed"])
+        XCTAssertEqual(book.value(of: try row("news/feeds")).word, "https://a.example/feed, https://b.example/feed")
+        await book.remove("https://a.example/feed", from: try row("news/feeds"))
+        XCTAssertEqual(try row("news/feeds").value, "https://b.example/feed")
     }
 
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {
