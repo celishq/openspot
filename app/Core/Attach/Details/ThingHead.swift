@@ -20,11 +20,8 @@ public struct ThingHead: Hashable, Sendable {
             self.init(label: facts.title, blocks: value.details, room: SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
             return
         }
-        guard facts.spansHead, let picture = facts.picture else {
-            self.init(title: facts.title, caption: facts.caption, picture: facts.picture, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines)
-            return
-        }
-        self.init(title: facts.title, caption: facts.caption, picture: nil, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines, wide: picture)
+        let wide = facts.spansHead ? facts.picture : nil
+        self.init(title: facts.title, caption: facts.caption, picture: wide == nil ? facts.picture : nil, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines, wide: wide)
     }
 
     init?(_ chip: AttachmentChip) {
@@ -43,7 +40,7 @@ public struct ThingHead: Hashable, Sendable {
         if let caption, !caption.isEmpty { blocks.append(TextBlock("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
         if let picture { blocks.append(TextBlock("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
         if let symbol { blocks.append(TextBlock("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
-        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + (wide == nil ? 0 : SpotTokens.menuHeadPictureRoom), picture: wide)
+        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + (wide == nil ? 0 : SpotTokens.menuHeadBandRoom), picture: wide)
     }
 
     private init(label: String, blocks: [TextBlock], room: CGFloat, picture: String? = nil) {
@@ -55,7 +52,7 @@ public struct ThingHead: Hashable, Sendable {
     }
 
     public var textHeight: CGFloat {
-        SpotTokens.menuHeadContent(room: room) - (picture == nil ? 0 : SpotTokens.menuHeadPictureRoom)
+        SpotTokens.menuHeadContent(room: room) - (picture == nil ? 0 : SpotTokens.menuHeadBandRoom)
     }
 
     static func check(_ blocks: [TextBlock]) throws {

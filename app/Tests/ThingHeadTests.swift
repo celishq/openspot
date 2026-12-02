@@ -33,7 +33,7 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertEqual(shot.picture, "/a/shot.PNG")
         XCTAssertNil(node("picture", of: shot))
         XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
-        XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadPictureRoom)
+        XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadBandRoom)
         XCTAssertNil(notes.picture)
     }
 
@@ -57,7 +57,7 @@ final class ThingHeadTests: XCTestCase {
         let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(max(image.width, image.height), Clipboard.thumbnailPixels)
-        XCTAssertGreaterThanOrEqual(CGFloat(image.width), SpotTokens.menuHeadPictureSize.width * SpotTokens.pictureScale)
+        XCTAssertGreaterThanOrEqual(CGFloat(image.width), SpotTokens.menuHeadBandSize.width * SpotTokens.pictureScale)
         XCTAssertLessThan(data.count, 200_000)
     }
 

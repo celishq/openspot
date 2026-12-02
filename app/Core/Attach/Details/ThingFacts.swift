@@ -9,19 +9,18 @@ struct ThingFacts: Equatable, Sendable {
     let spansHead: Bool
 
     init(_ value: Thing) {
+        spansHead = value.type == .image
         switch value.payload {
         case .url(let url):
             title = value.title ?? url
             caption = URL(string: url)?.host() ?? url
             picture = nil
-            spansHead = false
         case .text(let words):
             let line = words.split(whereSeparator: \.isNewline).first.map(String.init) ?? words
             let count = words.split(whereSeparator: \.isWhitespace).count
             title = line
             caption = value.type == .color ? "Colour" : count == 1 ? "1 word" : "\(count) words"
             picture = value.type == .color ? line : nil
-            spansHead = false
         case .files(let files):
             let paths = files.paths
             let folder = (((paths.first ?? "") as NSString).deletingLastPathComponent as NSString).lastPathComponent
@@ -29,14 +28,13 @@ struct ThingFacts: Equatable, Sendable {
                 title = "\(paths.count) files"
                 caption = folder
                 picture = nil
-                spansHead = false
                 return
             }
             let name = value.copy == nil ? (path as NSString).lastPathComponent : value.title ?? (path as NSString).lastPathComponent
             let ending = (path as NSString).pathExtension
-            let kind: String? = value.type == .folder ? "Folder" : ending.isEmpty ? "File" : name.lowercased().hasSuffix(".\(ending.lowercased())") ? nil : ending.uppercased()
+            let nameShowsEnding = name.lowercased().hasSuffix(".\(ending.lowercased())")
+            let kind: String? = value.type == .folder ? "Folder" : ending.isEmpty ? "File" : nameShowsEnding ? nil : ending.uppercased()
             picture = Self.picture(of: value)
-            spansHead = value.type == .image && picture != nil
             title = Self.middle(name, keeping: spansHead ? SpotTokens.menuHeadWideCharacters : SpotTokens.menuHeadCharacters)
             let stamp = files.stamp(of: path)
             let size = stamp?.size.map { $0.formatted(.byteCount(style: .file)) }
