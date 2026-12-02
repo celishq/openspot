@@ -1159,6 +1159,7 @@
 		C583A9A34A9F3ECB14B2136A /* PowerHolds.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA71FAD85EB60C6E6012CC14 /* PowerHolds.swift */; };
 		C58C7B87F5B01D991170835E /* CallAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6910599F29033D190D37EB5 /* CallAnswer.swift */; };
 		C5B0DCB0ADEC0978F96695A6 /* SpotItemIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A5BD7E71A28853B4699B5D /* SpotItemIcon.swift */; };
+		C5DE1DC9C44DB72A40BB6F15 /* SpotPulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42FD5DCC48EE1F96911E844 /* SpotPulse.swift */; };
 		C5FA4D93C15E6C7978456EFA /* ModelApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9204CF6E01A471586CAB7A0 /* ModelApp.swift */; };
 		C624547B076FE8A68F13BF37 /* EmojiCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF096BD2E9025B33FF465C8 /* EmojiCatalogTests.swift */; };
 		C64853D2A051E7BD647354A3 /* SettingCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632E063F6AA0982987BAF065 /* SettingCall.swift */; };
@@ -2884,6 +2885,7 @@
 		D3C1DDFF6C56340C25C490F0 /* SpotRuns+Cache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotRuns+Cache.swift"; sourceTree = "<group>"; };
 		D3E883DDC9351D9B7BE614BB /* SpotsModelConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsModelConfigTests.swift; sourceTree = "<group>"; };
 		D423853BFF8C994B954AB931 /* AccessGrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessGrant.swift; sourceTree = "<group>"; };
+		D42FD5DCC48EE1F96911E844 /* SpotPulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPulse.swift; sourceTree = "<group>"; };
 		D44991F59651A175AB94FB7C /* SheetHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetHost.swift; sourceTree = "<group>"; };
 		D44B9B0F4AEF09FE626F3DE5 /* SettingsView+Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Look.swift"; sourceTree = "<group>"; };
 		D45B1119621517187A646E37 /* SpotRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRows.swift; sourceTree = "<group>"; };
@@ -3644,6 +3646,7 @@
 				C4FA103B4248ACCC87C35B54 /* SpotLeafBadge.swift */,
 				25FC7F894D69748148D7B1D1 /* SpotLeafShape.swift */,
 				724E60DC832FD47BED2A03EB /* SpotNativeIcon.swift */,
+				D42FD5DCC48EE1F96911E844 /* SpotPulse.swift */,
 			);
 			path = Attach;
 			sourceTree = "<group>";
@@ -6987,6 +6990,7 @@
 				37AFC875CC518063771A1882 /* SpotPileFade.swift in Sources */,
 				096988AD621994D7965250D2 /* SpotPointerMove.swift in Sources */,
 				2F06D03355A53E364547DE9E /* SpotPower.swift in Sources */,
+				C5DE1DC9C44DB72A40BB6F15 /* SpotPulse.swift in Sources */,
 				26EC8658AA9CD00D0698D8A5 /* SpotPushedCard.swift in Sources */,
 				68784B0D074356161E66A06D /* SpotQuietHost.swift in Sources */,
 				40A7A0382B757CC7FC693379 /* SpotReads.swift in Sources */,

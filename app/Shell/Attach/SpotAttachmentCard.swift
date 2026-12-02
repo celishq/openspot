@@ -12,6 +12,7 @@ struct SpotAttachmentCard: View, Equatable {
         let shape = SpotRoundShape(radius: SpotTokens.attachmentCardRadius)
         ZStack {
             picture
+                .modifier(SpotPulse(isActive: isLoading))
                 .id(look)
                 .transition(.opacity)
         }

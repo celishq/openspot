@@ -44,6 +44,8 @@ public enum MotionTokens {
     public static let shineStart = -0.5
     public static let shineEnd = 1.5
     public static let shineHalf = 0.5
+    public static var pulse: Double { 0.8 * slow }
+    public static let pulseDim = 0.4
     public static let contentStart = 0.2
     public static let contentSoftness = 4.0
 
