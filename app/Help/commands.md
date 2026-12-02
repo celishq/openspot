@@ -72,6 +72,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot session forward [<steps>]`               | Goes to the session after, as `⇧⌘]` does.                                                        |
 | `openspot panel open`                              | Opens the panel, as its key does.                                                                |
 | `openspot panel close`                             | Closes the panel.                                                                                |
+| `openspot panel reset`                             | Puts the panel back in the middle of the screen, where it opens until you drag it again.        |
 | `openspot panel type <text> [--pace <ms>] [--clear]` | Types the text into the field one character at a time, `--pace` milliseconds apart (80 by default), after the text the field holds, or in place of it with `--clear`. |
 | `openspot panel key <key>...`                      | Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. |
 | `openspot panel press <part>`                      | Presses a part of the open sheet by its id, such as a button.                                    |

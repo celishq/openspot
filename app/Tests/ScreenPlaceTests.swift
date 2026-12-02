@@ -88,6 +88,18 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(ScreenPlace(screens: [main]).origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10)), CGPoint(x: 428, y: 185))
     }
 
+    func testAKeptPlaceOnAScreenIsWhereThePanelOpensWhateverWindowIsInFront() {
+        let kept = CGPoint(x: 100, y: 120)
+
+        XCTAssertEqual(place.origin(of: size, kept: kept, window: window, pointer: pointer), kept)
+    }
+
+    func testAKeptPlaceOffEveryScreenFallsBackToTheCentredPlace() {
+        let one = ScreenPlace(screens: [main])
+
+        XCTAssertEqual(one.origin(of: size, kept: CGPoint(x: -2000, y: 100), window: nil, pointer: pointer), CGPoint(x: 428, y: 185))
+    }
+
     func testWithOneScreenThePanelOpensThereWhereverTheWindowIs() {
         let one = ScreenPlace(screens: [main])
         let alone = one.origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10))

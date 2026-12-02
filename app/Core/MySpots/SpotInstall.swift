@@ -41,6 +41,10 @@ public struct SpotInstall: Equatable, Sendable {
         return clash == .keepBoth ? "Installed \(name) as \(SpotID(path: folder).name).\n" : "Installed \(name).\n"
     }
 
+    public func landing(_ clash: SpotClash?) -> String {
+        clashes() && clash == .keepBoth ? SpotID(path: free()).name : id
+    }
+
     private var target: String {
         SpotID(path: source.lastPathComponent).folderName
     }

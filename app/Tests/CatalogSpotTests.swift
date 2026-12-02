@@ -34,6 +34,13 @@ final class CatalogSpotTests: BuiltInCase {
         XCTAssertEqual(opened, ["grid"])
     }
 
+    func testResetPanelPositionPutsThePanelBackInTheMiddle() async throws {
+        _ = try await spot("reset-place").perform("reset", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["reset place"])
+    }
+
     func testTheSpotsSpotShowsWithAnEmptyFolder() throws {
         let scan = try SpotsFolder(url: spots, core: repoSpots).scan()
 

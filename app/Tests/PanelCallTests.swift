@@ -33,6 +33,14 @@ final class PanelCallTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
+    func testResetPutsThePanelBackInTheMiddle() async throws {
+        let reset = try await call("reset")
+
+        XCTAssertEqual(reset.code, 0)
+        XCTAssertEqual(reset.output, "The panel is back in the middle of the screen.\n")
+        XCTAssertEqual(host.placeResets, 1)
+    }
+
     func testStateTellsWhatThePanelShows() async throws {
         try spot("rows", "printf 'item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n'")
         await model.reload()

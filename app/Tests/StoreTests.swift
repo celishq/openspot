@@ -8,6 +8,8 @@ final class StoreTests: XCTestCase {
     private var store: Store!
     private var toasts: [String] = []
     private var changes = 0
+    private var landed: [String] = []
+    private var movedOff: [String] = []
 
     override func setUp() async throws {
         root = try temporaryFolder()
@@ -27,7 +29,12 @@ final class StoreTests: XCTestCase {
         try "#!/bin/sh\necho one\n".writeScript(to: examples.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
-        store = Store(places: places, changed: { [weak self] in self?.changes += 1 }, toast: { [weak self] in self?.toasts.append($0.words) })
+        store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
+            installed: { [weak self] id in
+                self?.landed.append(id)
+                return self?.movedOff ?? []
+            },
+            toast: { [weak self] in self?.toasts.append($0.words) })
     }
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
@@ -279,6 +286,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.button, .installed)
     }
 
+    func testAnOpenPageOffersInstallOnceItsSpotIsRemovedElsewhere() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("paste")
+        await store.installPage()
+        XCTAssertEqual(store.page?.button, .installed)
+
+        try FileManager.default.removeItem(at: spots.appendingPathComponent("paste.spot"))
+        await store.read()
+
+        XCTAssertEqual(store.page?.id, "paste")
+        XCTAssertEqual(store.page?.button, .install)
+    }
+
     func testInstallFromAPageWhoseSourceChangedSinceShowsTheReview() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -310,6 +331,17 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(marks, ["clock", "paste installed"])
         XCTAssertEqual(toasts, ["Installed Paste."])
         XCTAssertEqual(changes, 1)
+        XCTAssertEqual(landed, ["paste"])
+    }
+
+    func testAnInstallNamesTheSpotsItsLandingMovedOffTheGrid() async throws {
+        movedOff = ["Clock", "Disk"]
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        try await installed("paste")
+
+        XCTAssertEqual(toasts, ["Installed Paste. Moved Clock, Disk off the grid."])
     }
 
     func testInstallRefusesASourceFolderChangedSinceItsReview() async throws {
@@ -362,6 +394,7 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/clock.sh"), encoding: .utf8).contains("mine"))
         XCTAssertEqual(toasts, ["Installed Clock as clock-2."])
+        XCTAssertEqual(landed, ["clock-2"])
     }
 
     private func spotFile(_ id: String, _ body: String, toml: String) throws -> URL {

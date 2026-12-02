@@ -36,6 +36,7 @@ struct SpotsView: View {
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.gridTop)
                     .padding(.bottom, Self.gridBottom)
+                    .background { PanelDragArea(isOn: !model.isArranging) }
             }
             .scrollDisabled(model.isGridFixed)
             .scrollPosition($scroll)

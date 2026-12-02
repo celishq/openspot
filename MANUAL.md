@@ -130,8 +130,10 @@ Put a spot in the menu bar, in a window or in a float from its page in Settings,
 A spot that adds actions to the menu of a link, a text or a file, as RSS adds Add RSS feed, has a Context Menu switch
 on that page too. Turn it off, and those actions leave every such menu while the spot stays on.
 
+Drag the empty space between the cards, or the search field while it is empty, to move the panel. It opens at that same place from then on. Search Reset Panel Position and press Return to put it back in the middle.
+
 Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
-The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by
+The panel moves to the middle of the screen, and goes back to your place when Arrange ends. The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by
 name. Type in the field at the top to keep only the matches. Drag a spot onto a free slot to pin it there, drag a card
 off the grid to take it off, or drop a spot on a card to swap the two. A lifted spot takes the size of the slot it
 lands in. The 4 / 6 / 8 switch sets the columns, and ✓ or Esc ends Arrange. Open the Store, at the bottom, opens the
@@ -149,7 +151,7 @@ free slot, as `openspot grid pin <id>` does.
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
-- A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid.
+- A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid, and so does an install from the Store, at the spot's own size.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
 
 ## Order the search

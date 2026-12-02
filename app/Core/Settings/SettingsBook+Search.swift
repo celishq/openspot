@@ -18,12 +18,17 @@ extension SettingsBook {
     }
 
     func take(rows: [SettingRow]) {
-        let items = [Self.window] + rows.map { row in
+        let items = [Self.window] + rows.filter { !isPress($0) }.map { row in
             SpotItem(title: row.title, subtitle: row.detail, run: row.item, picture: Icon(text: row.icon), place: row.name)
         }
         guard items != searchRows.all else { return }
         searchRows.replace(items)
         model?.searchRowsChanged()
+    }
+
+    private func isPress(_ row: SettingRow) -> Bool {
+        guard row.kind == .key, let sole = model?.entries.first(where: { $0.id == row.spot && $0.item == nil })?.spot.soleCommand else { return false }
+        return row.key == GlobalKey.Act.command(sole).setting
     }
 
     static func place(of item: SpotItem) -> SettingsPlace? {

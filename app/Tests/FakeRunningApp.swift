@@ -121,6 +121,12 @@ actor FakeRunningApp: RunningApp {
         opened.append("grid")
     }
 
+    func take(_ act: PanelAct) -> Bool {
+        guard act == .resetPlace else { return false }
+        opened.append("reset place")
+        return true
+    }
+
     func openStore(_ id: String?, search: String?) -> Bool {
         opened.append((["store"] + [id, search.map { "search \($0)" }].compactMap { $0 }).joined(separator: " "))
         return true

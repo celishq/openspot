@@ -164,6 +164,19 @@ final class SettingsEntryTests: PanelCase {
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
     }
 
+    func testTheKeyRowOfTheOneActionThatASpotRunsOnItsPressIsNotInThePanelsSearch() async throws {
+        takeCalls()
+        try script("reset", toml: "title = 'Reset Panel Position'\n[actions.reset]\ntitle = 'Reset'\n[settings]\nnote = { type = 'text', title = 'Note' }", ":")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "reset/note" } }
+
+        model.search("reset")
+
+        XCTAssertFalse(model.visible.contains { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Reset" }, "\(model.visible.map(\.id))")
+    }
+
     func testSettingsItselfIsFoundInThePanelsSearch() async throws {
         takeCalls()
         await model.reload()
