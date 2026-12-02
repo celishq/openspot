@@ -31,13 +31,18 @@ public struct SpotRows: Equatable, Sendable {
             field.isSecret
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
                 : SettingRow(
-                    spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty ? nil : $0 }, kind: Self.kind(of: field),
-                    section: nil, icon: field.icon ?? Self.valueIcon, detail: field.parameter.detail, options: field.options, default: field.defaultValue
+                    spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty && field.defaultValue == nil ? nil : $0 }, kind: Self.kind(of: field),
+                    section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, .text, Self.valueIcon) }
         let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
         return fieldRows + keptRows + keyRows + placeRows
+    }
+
+    private func detail(of field: Manifest.Setting) -> String? {
+        guard field.writes else { return field.parameter.detail }
+        return [field.parameter.detail, "\(name) writes only to these folders and the Trash."].compactMap { $0 }.joined(separator: " ")
     }
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {

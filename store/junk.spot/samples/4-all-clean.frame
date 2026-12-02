@@ -1,0 +1,25 @@
+frame=
+class=gap-part
+recents=false
+detail=Measured 2 h ago
+
+card=card
+class=h-16 card:grow
+state=clean
+step=Nothing holds 1 MB or more
+when=Measured 2 h ago
+ago=2 h ago
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l

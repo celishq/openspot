@@ -249,6 +249,12 @@
         },
         "views" : {
           "$ref" : "#/$defs/texts"
+        },
+        "writes" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -426,6 +432,12 @@
     },
     "views" : {
       "$ref" : "#/$defs/texts"
+    },
+    "writes" : {
+      "items" : {
+        "type" : "string"
+      },
+      "type" : "array"
     }
   },
   "title" : "spot.toml",

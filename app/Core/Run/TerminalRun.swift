@@ -15,22 +15,24 @@ public struct TerminalRun {
     public let input: String?
     let inputs: [TextBlock.Field]
     let settings: [TextBlock.Field]
+    let chosen: [String: [String: String]]
     let callers: SpotCallers?
     let environment: [String: String]?
     let folder: URL?
     let usage: StatsLog?
 
     public init(spot: Spot, handler: String?, input: String?) {
-        self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], callers: nil, environment: nil, folder: nil)
+        self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil) {
         self.usage = usage
         self.spot = spot
         self.handler = handler
         self.input = input
         self.inputs = inputs
         self.settings = settings
+        self.chosen = chosen
         self.callers = callers
         self.environment = environment
         self.folder = folder
@@ -58,7 +60,7 @@ public struct TerminalRun {
         let caller = callers?.issue(for: spot, reason: isInShow ? ShowEvent.sheet.name : nil)
         let process = ScriptProcess(
             spot: spot, program: program, swift: swift, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
-            errorLimit: Self.errorLimit, base: environment, folder: folder
+            settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
         if let callers, let caller { callers.attach(process, to: caller) }

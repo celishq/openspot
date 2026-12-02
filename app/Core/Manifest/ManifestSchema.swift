@@ -25,6 +25,7 @@ public enum ManifestSchema {
         var properties: [String: Any] = [:]
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
+        properties[Manifest.writesKey] = ["type": "array", "items": ["type": "string"]]
         properties["fetch-limit"] = ["type": "string", "pattern": "^[0-9]+MB$"]
         properties["state"] = ["enum": [SpotFile.draft]]
         properties[Manifest.Triggers.table] = reference("on")

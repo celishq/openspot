@@ -24,6 +24,9 @@ struct SettingCalls {
             if try secrets.read()[spot]?[key] != nil || Self.isSecret(key, of: spot, in: places) {
                 throw SpotError.failed(1, "Openspot keeps `\(key)` of \(spot) as a secret, so only its own form changes it. Open the Settings of \(spot), and press Return on its row.")
             }
+            if caller != nil, Self.isWrites(key, of: spot, in: places) {
+                throw SpotError.failed(1, "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row.")
+            }
             let config = try places.config.change { $0.set(setting: key, of: spot, to: value) }
             await app?.configChanged([ReservedSetting.icon, SpotPlace.attachment.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
             return ""
@@ -101,6 +104,11 @@ struct SettingCalls {
     private static func isSecret(_ key: String, of spot: String, in places: AppPlaces) -> Bool {
         let script = try? places.spots.scan().scripts.first { $0.id == spot }
         return script?.settings.contains { $0.id == key && $0.isSecret } == true
+    }
+
+    private static func isWrites(_ key: String, of spot: String, in places: AppPlaces) -> Bool {
+        let script = try? places.spots.scan().scripts.first { $0.id == spot }
+        return script?.settings.contains { $0.id == key && $0.writes } == true
     }
 
     func change(_ key: String, of spot: String) -> CommandAPI.Work {

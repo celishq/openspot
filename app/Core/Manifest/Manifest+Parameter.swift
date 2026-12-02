@@ -14,6 +14,7 @@ extension Manifest {
         public let detail: String?
         public let options: [String]
         public let pattern: AnswerPattern?
+        public let writes: Bool
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
             let fault = { (reason: String) in SpotError.fault("\(Manifest.fileName): \(place) \(reason)") }
@@ -74,6 +75,7 @@ extension Manifest {
             self.isRequired = isRequired
             self.defaultValue = defaultValue
             self.pattern = pattern
+            writes = false
             self.title = try text("title")
             self.icon = try text("icon")
             self.detail = try text("description")
@@ -90,6 +92,20 @@ extension Manifest {
             detail = nil
             self.options = options
             pattern = nil
+            writes = false
+        }
+
+        init(writes folders: [String]) {
+            name = Manifest.writesKey
+            type = ValueType(.file, isList: true)
+            isRequired = false
+            defaultValue = folders.joined(separator: "\n")
+            title = "Folders it writes to"
+            icon = "folder"
+            detail = nil
+            options = []
+            pattern = nil
+            writes = true
         }
 
         func fault(in values: [String]) -> String? {

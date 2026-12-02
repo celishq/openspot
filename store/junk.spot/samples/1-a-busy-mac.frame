@@ -1,0 +1,102 @@
+frame=
+class=gap-part
+recents=false
+detail=Measured 2 h ago
+
+card=card
+class=hidden card:flex card:grow
+state=busy
+total=38.6 GB
+short=38G
+when=Measured 2 h ago
+ago=2 h ago
+cache=Xcode builds|25480396|24.3 GB|24G|hammer
+cache=iOS device support|8493465|8.1 GB|8.1G|iphone
+cache=npm cache|3565158|3.4 GB|3.4G|shippingbox
+cache=Homebrew downloads|1992294|1.9 GB|1.9G|mug
+
+items=list
+class=card:hidden
+
+item=xcode-builds
+parent=list
+title=Xcode builds
+detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
+icon=hammer
+path=/Users/you/Library/Developer/Xcode/DerivedData
+close=false
+
+item=ios-support
+parent=list
+title=iOS device support
+detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
+icon=iphone
+path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+close=false
+
+item=npm
+parent=list
+title=npm cache
+detail=3.4 GB · ~/.npm/_cacache
+icon=shippingbox
+path=/Users/you/.npm/_cacache
+close=false
+
+item=homebrew
+parent=list
+title=Homebrew downloads
+detail=1.9 GB · ~/Library/Caches/Homebrew
+icon=mug
+path=/Users/you/Library/Caches/Homebrew
+close=false
+
+item=pip
+parent=list
+title=pip cache
+detail=612 MB · ~/Library/Caches/pip
+icon=cube
+path=/Users/you/Library/Caches/pip
+close=false
+
+item=go-build
+parent=list
+title=Go build cache
+detail=318 MB · ~/Library/Caches/go-build
+icon=cube
+path=/Users/you/Library/Caches/go-build
+close=false
+
+button=press
+title=Remove
+scope=item
+confirm=Press again to remove it
+wait=Removing
+
+button=all
+title=Remove all junk
+icon=trash
+scope=spot
+shortcut=cmd+shift+backspace
+confirm=Press again to remove every cache in the list
+wait=Removing
+close=false
+
+button=reveal
+title=Show in Finder
+icon=folder
+scope=item
+shortcut=cmd+o
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l

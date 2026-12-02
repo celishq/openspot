@@ -364,6 +364,19 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(try row("shelf/folders").value)
     }
 
+    func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
+        try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
+        await read()
+
+        XCTAssertEqual(book.items(of: try row("junk/writes")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/writes"))
+        await book.remove("/a/two", from: try row("junk/writes"))
+
+        XCTAssertEqual(book.items(of: try row("junk/writes")), [])
+        XCTAssertEqual(try row("junk/writes").value, "")
+    }
+
     func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {
         try script("news", toml: "title = 'News'\n[settings]\nfeeds = { type = '[url]', title = 'Feeds' }\ntags = '[text]'", "")
         await read()

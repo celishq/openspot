@@ -110,6 +110,107 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "listed")
     }
 
+    private func writing() throws -> SpotRun {
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        try FileManager.default.createDirectory(atPath: home + "/.Trash", withIntermediateDirectories: true)
+        for name in ["a", "b"] { try FileManager.default.createDirectory(at: outside.appendingPathComponent(name), withIntermediateDirectories: true) }
+        try script(toml: "writes = ['\(outside.path)/a']", """
+        r=
+        echo a > '\(outside.path)/a/w' 2>/dev/null && r="${r}a "
+        echo a > '\(outside.path)/b/w' 2>/dev/null && r="${r}b "
+        echo a > '\(outside.path)/w' 2>/dev/null && r="${r}outside "
+        echo a > "$HOME/.Trash/careful-$$" 2>/dev/null && r="${r}trash" && rm -f "$HOME/.Trash/careful-$$"
+        printf 'text=t\\ntitle=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWritesToTheFoldersOfItsWritesSettingAndTheTrashAlone() async throws {
+        let result = try await result(of: writing())
+
+        XCTAssertEqual(result, "a trash")
+    }
+
+    func testThePersonsFoldersTakeThePlaceOfTheDefaultFolders() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: outside.appendingPathComponent("b").path)])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "b trash")
+    }
+
+    func testAPersonWhoRemovesEveryFolderLeavesTheSpotNoFolderToWrite() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: "")])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "none")
+    }
+
+    func testSpotRunInTerminalWritesToThePersonsFoldersAsTheRunsOfThePanelDo() async throws {
+        _ = try writing()
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
+        _ = try places.config.change { $0.set(setting: "writes", of: "script", to: outside.appendingPathComponent("b").path) }
+        let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
+        runs.api = api
+
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "script"], folder: folder.path), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertTrue(answer.output.contains("title=b trash\n"), answer.output)
+    }
+
+    private func api(folders: String? = nil) throws -> CommandAPI {
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
+        if let folders { _ = try places.config.change { $0.set(setting: "writes", of: "script", to: folders) } }
+        let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
+        runs.api = api
+        return api
+    }
+
+    private func call(_ arguments: [String], from spot: Spot, in api: CommandAPI) async throws -> CommandAnswer {
+        let request = CommandRequest(arguments: arguments, folder: folder.path, caller: runs.callers.issue(for: spot))
+        return await try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
+    }
+
+    func testASpotCannotChooseTheFoldersItWritesTo() async throws {
+        let sheet = try writing()
+        let api = try api()
+
+        let answer = try await call(["setting", "set", "writes", "/"], from: sheet.spot, in: api)
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "Only you choose the folders that script writes to. Open the Settings of script, and add a folder under its row.\n")
+        XCTAssertNil(api.places.config.read().setting("writes", of: "script"))
+    }
+
+    func testAFolderThatIsNotAFullPathOpensNothing() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: ".\n~/x\n")])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "none")
+    }
+
+    func testOpenspotFileWriteReachesTheFoldersASpotWritesTo() async throws {
+        let sheet = try writing()
+        let api = try api()
+        let listed = outside.appendingPathComponent("a/n.txt").standardizedFileURL.path
+        let other = outside.appendingPathComponent("b/n.txt").standardizedFileURL.path
+
+        let inside = try await call(["file", "write", listed], from: sheet.spot, in: api)
+        let outside = try await call(["file", "write", other], from: sheet.spot, in: api)
+
+        XCTAssertEqual(inside.code, 0, inside.errors)
+        XCTAssertEqual(outside.code, 1)
+    }
+
     func testTheSandboxLeavesAppleEventsToTheSpot() {
         let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
 

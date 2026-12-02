@@ -82,6 +82,20 @@ Only your own spot gets the value. Any other spot, and any terminal, gets `â€¢â€
 | `description` | What the setting is for.                                                                   |
 | `icon`        | The icon of its row.                                                                       |
 
+## Write only to some folders
+
+A spot writes only to its data folder, unless `uses` names `files`, which lets it write anywhere. A spot that cleans or
+moves files needs only the folders it works in. Name them in `writes`, at the top of `spot.toml`:
+
+```toml
+title = "Junk"
+writes = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
+```
+
+Your spot then writes to these folders and the Trash, and nowhere else outside its data folder. Its Settings show the
+folders under Folders it writes to, where people add a folder or remove one; only people change it. Your spot gets each
+folder on stdin, one `setting.writes=` line each. A spot with `writes` takes neither `files` in `uses` nor `stay = true`.
+
 ## Next
 
 - [Keep your own data](data.md)

@@ -3,13 +3,14 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "title", "icon", "detail", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit"
+        "title", "icon", "detail", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
     private static let stayKey = "stay"
+    static let writesKey = "writes"
 
     private struct Script {
         var values: [String: [String]] = [:]
@@ -27,7 +28,14 @@ public struct Manifest: Equatable, Sendable {
                     throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
                 }
                 written.append(key)
-                values[key, default: []] += try Manifest.texts(key, value).filter { !$0.isEmpty }
+                var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
+                if key == Manifest.writesKey {
+                    if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
+                        throw SpotError.fault("\(Manifest.fileName): writes takes folders that start with / or ~, such as writes = [\"~/Library/Caches\"], and got \(wrong).")
+                    }
+                    texts = texts.map { NSString(string: $0).expandingTildeInPath }
+                }
+                values[key, default: []] += texts
             }
         }
     }
@@ -110,7 +118,7 @@ public struct Manifest: Equatable, Sendable {
         fetchLimit = text("fetch-limit")
         id = text("id")
         share = script.written.contains("share") ? list("share") : nil
-        settings = script.settings
+        settings = script.settings + (script.written.contains(Self.writesKey) ? [Setting(Parameter(writes: list(Self.writesKey)))] : [])
         actions = script.actions
         bindings = script.bindings
         events = script.events
