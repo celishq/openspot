@@ -107,7 +107,8 @@ extension SpotsModel {
     private func runShown(_ entry: Entry) {
         if openWaiting(entry.spot.id) { return }
         switch content {
-        case .slash: launch(entry, with: slash?.text ?? "")
+        case .slash where entry.role != .answer: launch(entry, with: slash?.text ?? "")
+        case .slash: run(seen: entry)
         case .cards, .search: run(seen: entry)
         }
     }

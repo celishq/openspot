@@ -50,7 +50,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             detail=Soon · Work
             icon=video
             color=#1BADF8
-            start=\(iso(750))
+            start=\(iso(720))
             end=\(iso(1650))
             meeting=https://meet.google.com/abc-defg-hij
 

@@ -64,6 +64,9 @@ anything else, your sheet opens and shows it. If it prints nothing, the panel cl
 
 A command word starts with a letter, and holds only letters, digits, `-` and `_`.
 
+While people type a command whose `search` pattern also matches the text, such as `/hex`, the rows of your `search`
+show above the command's row. Return on such a row presses it, so a row can show what the command will do, and do it.
+
 ## Put your rows in the search
 
 `places = ["grid", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. With it, Ports from

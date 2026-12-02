@@ -44,7 +44,7 @@ extension SpotsModel {
         content = rows.isEmpty ? .search : .slash
         if !rows.isEmpty {
             foundSpots = []
-            return takeVisible(rows)
+            return takeVisible(previews(of: rows, for: text) + rows)
         }
         var ids = Set<String>()
         let answering = entries.filter { isInSearch($0.id) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
@@ -61,6 +61,14 @@ extension SpotsModel {
             isWhole: !answering.contains { sheets[$0.id]?.isAnswering == true }
         )
         takeFound(ask)
+    }
+
+    private func previews(of rows: [Entry], for text: String) -> [Entry] {
+        var ids = Set<String>()
+        return entries
+            .filter { entry in rows.contains { $0.spot.id == entry.id } && entry.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+            .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
+            .filter { ids.insert($0.id).inserted }
     }
 
     func indexSpots() {
@@ -138,7 +146,7 @@ extension SpotsModel {
     }
 
     func searchRowsChanged() {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, content == .search else { return }
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, content != .cards else { return }
         showVisible()
     }
 
