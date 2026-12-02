@@ -209,6 +209,15 @@ color=#1BADF8
 meeting=https://example.com/call
 hides=tick
 
+item=event:e5
+parent=items
+title=Celis sync
+detail=14:30–15:00 · Team
+icon=calendar
+color=#C643FC
+hides=tick
+hides=join
+
 item=event:e3
 parent=items
 title=Yoga
