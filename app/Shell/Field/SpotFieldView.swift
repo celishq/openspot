@@ -142,12 +142,13 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil)
+            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: isInSheet ? 1 : SpotTokens.fieldLineLimit)
                 .textFieldStyle(.plain)
                 .focused($isFocused)
                 .onKeyPress(keys: [.return, Self.enter]) { press in
                     guard press.modifiers.isDisjoint(with: [.command, .option, .control]), !Self.isComposing else { return .ignored }
-                    return model.handleSearchKey(ActionKey(name: "return", isShift: press.modifiers.contains(.shift))) ? .handled : .ignored
+                    _ = model.handleSearchKey(ActionKey(name: "return", isShift: press.modifiers.contains(.shift)))
+                    return .handled
                 }
                 .onKeyPress(keys: [.downArrow, .upArrow, .leftArrow, .rightArrow]) { press in
                     if Self.isComposing { return .ignored }
