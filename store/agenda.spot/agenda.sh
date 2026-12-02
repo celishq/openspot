@@ -183,11 +183,12 @@ rows() {
   printf '%s\n\n%s\n' "$events" "$reminders" | TEXTS=$(printf '%s\n' "$@") awk '
     BEGIN { RS = ""; FS = "\n"; count = split(tolower(ENVIRON["TEXTS"]), texts, "\n") }
     /^item=(event|reminder):/ {
-      title = ""; detail = ""; meeting = 0
+      title = ""; detail = ""; meeting = 0; done = 0
       for (i = 1; i <= NF; i++) {
         if ($i ~ /^title=/) title = substr($i, 7)
         if ($i ~ /^detail=/) detail = substr($i, 8)
         if ($i ~ /^meeting=/) meeting = 1
+        if ($i == "done=true") done = 1
       }
       shown = tolower(title " " detail)
       found = count == 0
@@ -196,8 +197,8 @@ rows() {
       print $1
       print "parent=items"
       for (i = 2; i <= NF; i++) print $i
-      if ($1 ~ /^item=reminder:/) print "hides=join"
-      else { print "hides=tick"; if (!meeting) print "hides=join" }
+      if ($1 ~ /^item=reminder:/) { print "hides=join"; print (done ? "hides=tick" : "hides=untick") }
+      else { print "hides=tick"; print "hides=untick"; if (!meeting) print "hides=join" }
       print ""
     }'
 }
@@ -230,7 +231,7 @@ case "$1" in
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
     card
     printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
-    printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
+    printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
     typed=$(value value)
     if [ -n "$typed" ]; then
       adding reminders "$typed" reminder 'Add reminder'
@@ -277,7 +278,7 @@ case "$1" in
     [ -z "$picked" ] || toggle $picked
     calendars_form
     ;;
-  tick)
+  tick | untick)
     state=$(value item.done)
     to=true
     [ "$state" = true ] && to=false

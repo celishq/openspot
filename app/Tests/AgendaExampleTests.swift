@@ -308,13 +308,16 @@ final class AgendaExampleTests: RepoSpotsCase {
             let items = Dictionary(uniqueKeysWithValues: output.items.map { ($0.run, $0) })
 
             XCTAssertEqual(output.items.map(\.run), ["event:A/1", "event:B/2", "event:C/3", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4"])
-            XCTAssertEqual(items["event:B/2"]?.hides, ["tick"])
-            XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "join"])
-            XCTAssertEqual(items["reminder:R1"]?.hides, ["join"])
+            XCTAssertEqual(items["event:B/2"]?.hides, ["tick", "untick"])
+            XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "untick", "join"])
+            XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "untick"])
+            XCTAssertEqual(items["reminder:R2"]?.hides, ["join", "tick"])
+            XCTAssertEqual(items["reminder:R3"]?.hides, ["join", "untick"])
             XCTAssertEqual(items["reminder:R2"]?.symbol, "checkmark.circle.fill")
             XCTAssertEqual(items["reminder:R2"]?.title, "Take pills")
             XCTAssertEqual(output.errors, [])
-            XCTAssertEqual(output.actions.map(\.id), ["join", "tick", "calendars"])
+            XCTAssertEqual(output.actions.map(\.id), ["join", "tick", "untick", "calendars"])
+            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Mark as done", "Mark as not done", "Choose calendars"])
             XCTAssertEqual(output.openTitle, "Open")
         }
     }
@@ -431,7 +434,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             try await agenda.perform("tick", input: "input.item=\(row)\ninput.item.done=false\n", timeout: 30)
             try await agenda.perform(card, input: "input.value=true\n", timeout: 30)
-            try await agenda.perform("tick", input: "input.item=\(done)\ninput.item.done=true\n", timeout: 30)
+            try await agenda.perform("untick", input: "input.item=\(done)\ninput.item.done=true\n", timeout: 30)
 
             let marks = try self.calls(in: folder).filter { $0.contains("reminders done") }
             XCTAssertEqual(try self.calls(in: folder).filter { $0.contains("reminders due") }.count, 1)
