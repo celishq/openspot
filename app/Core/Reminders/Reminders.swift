@@ -28,7 +28,7 @@ public struct Reminders {
 
     public func lists() async throws -> String {
         guard try await isAllowed() else { return CalendarAccess.unaskedText }
-        return Self.text(store.lists().map(\.row))
+        return Self.text(store.lists().map { $0.row() })
     }
 
     public func done(_ id: String, _ isDone: Bool) async throws -> String {

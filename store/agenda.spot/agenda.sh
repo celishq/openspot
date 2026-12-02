@@ -2,19 +2,14 @@
 . "$OPENSPOT_SH"
 
 # Prints the ids of the calendars and lists that Agenda hides: those of the calendars setting once the person picks, and
-# until then each calendar the person unticked in Calendar, or with none, each subscribed calendar, such as one of
-# holidays, each calendar of birthdays, and each the person can't change, such as a colleague's.
+# until then each calendar that openspot marks hidden.
 hidden_ids() {
-  picked=$(value setting.calendars)
   if [ -n "$picked" ]; then printf '%s' "$picked"; return 0; fi
-  openspot calendar calendars </dev/null | awk 'BEGIN { RS = ""; FS = "\n" }
-    /\nhidden=true(\n|$)/ { unticked = unticked substr($1, 6) " " }
-    /\ntype=(subscription|birthday|read-only)(\n|$)/ { typed = typed substr($1, 6) " " }
-    END { printf "%s", (unticked != "" ? unticked : typed) }'
+  openspot calendar calendars </dev/null | awk 'BEGIN { RS = ""; FS = "\n" } /\nhidden=true(\n|$)/ { printf "%s ", substr($1, 6) }'
 }
 
-# Prints a --hide flag for each calendar and list that Agenda hides.
-hides() { for id in $hidden; do printf -- '--hide %s ' "$id"; done; }
+# Prints a --hide flag for each calendar and list of the calendars setting.
+hides() { for id in $picked; do [ "$id" = none ] || printf -- '--hide %s ' "$id"; done; }
 
 # Turns each calendar or list of the ids on or off, and keeps the ids of the hidden ones in the calendars setting, or
 # none when the person shows them all.
@@ -52,7 +47,7 @@ calendars_form() {
       END { printf "%s", options }'
 }
 
-events() { openspot calendar events --days 3 $(hides) </dev/null; }
+events() { openspot calendar events --days 3 ${picked:+--all} $(hides) </dev/null; }
 reminders() { openspot reminders due --days 3 $(hides) </dev/null; }
 
 # Prints one key of the first block of the text.
@@ -226,9 +221,10 @@ allow() {
   openspot "$@" </dev/null >/dev/null || exit 1
 }
 
+picked=$(value setting.calendars)
+
 case "$1" in
   show | sheet.text | calendar.change | reminders.change)
-    hidden=$(hidden_ids)
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
@@ -288,7 +284,6 @@ case "$1" in
     openspot reminders done "$(value item)" "$to" </dev/null
     ;;
   join:*)
-    hidden=$(hidden_ids)
     events=$(events) || exit 1
     link=$(printf '%s\n' "$events" | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }

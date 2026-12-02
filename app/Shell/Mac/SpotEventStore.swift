@@ -33,7 +33,7 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
 
     func calendars() -> [CalendarList] {
         let unticked = Set(UserDefaults(suiteName: "com.apple.iCal")?.dictionary(forKey: "DisabledCalendars")?["MainWindow"] as? [String] ?? [])
-        return store.calendars(for: .event).map { Self.list($0, isHidden: unticked.contains($0.calendarIdentifier)) }
+        return store.calendars(for: .event).map { Self.list($0, isUnticked: unticked.contains($0.calendarIdentifier)) }
     }
 
     func defaultCalendar() -> CalendarList? {
@@ -65,10 +65,10 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
     }
 
     static func list(_ calendar: EKCalendar?) -> CalendarList {
-        list(calendar, isHidden: false)
+        list(calendar, isUnticked: false)
     }
 
-    static func list(_ calendar: EKCalendar?, isHidden: Bool) -> CalendarList {
+    static func list(_ calendar: EKCalendar?, isUnticked: Bool) -> CalendarList {
         let color = calendar?.cgColor.flatMap { $0.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil) }?.components
         return CalendarList(
             id: calendar?.calendarIdentifier ?? "",
@@ -76,7 +76,7 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
             account: calendar?.source?.title ?? "",
             color: color.flatMap { $0.count >= 3 ? HexColor(red: $0[0], green: $0[1], blue: $0[2]).text : nil },
             kind: calendar.flatMap(kind),
-            isHidden: isHidden
+            isUnticked: isUnticked
         )
     }
 

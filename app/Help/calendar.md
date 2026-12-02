@@ -26,7 +26,7 @@ reminders. Each list prints items, and the id of each item goes to each other ve
 
 | Command                                                  | Does                                                                                    |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `openspot calendar events [--days n] [--hide id]...` | Prints each event that has not ended, through the end of day `n`, where day 1, the default, is today. |
+| `openspot calendar events [--days n] [--all] [--hide id]...` | Prints each event that has not ended, through the end of day `n`, where day 1, the default, is today. It leaves out each hidden calendar, and `--all` keeps them. |
 | `openspot calendar calendars`                            | Prints each calendar as an item.                                                          |
 | `openspot calendar add [--dry-run] <words>...`           | Adds an event from the words to the default calendar, and prints its item.              |
 | `openspot calendar show <id>`                            | Opens Calendar on the day of an event.                                                  |
@@ -71,7 +71,7 @@ An item has the keys of an item: `title`, a `detail` in the language of the Mac 
 | `meeting`  | The address of a call that the event's address, location or notes hold, such as a Zoom, Meet or Teams link. |
 | `done`     | `true` or `false` on a reminder.                                                            |
 
-An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person subscribes to, such as one of holidays, has `type=subscription`, the calendar of birthdays `type=birthday`, and any other calendar or list that the person can't change, such as a room's or a colleague's, `type=read-only`. A calendar that the person unticked in Calendar has `hidden=true`.
+An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person unticked in Calendar has `hidden=true`. When they unticked none, each calendar they subscribe to, such as one of holidays, the calendar of birthdays and each calendar they can't change, such as a room's or a colleague's, has `hidden=true`.
 
 An id is one word that starts with `event:` or `reminder:`. Pass it on as it is: its form can change. Each time of a
 repeating event has its own id. A reminder that the person ticks today stays in `due` with `done=true` until the day

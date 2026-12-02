@@ -160,18 +160,19 @@ final class EventsTests: XCTestCase {
         XCTAssertNil(rows[1].value("color"))
     }
 
-    func testACalendarThePersonUntickedInCalendarSaysItIsHidden() async throws {
+    func testACalendarThePersonUntickedInCalendarIsHiddenAndNoOther() async throws {
         let store = FakeEventStore(events: [], calendars: [
             work,
-            CalendarList(id: "RM", title: "Room 5", account: "Work", color: nil, isHidden: true)
+            CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription),
+            CalendarList(id: "RM", title: "Room 5", account: "Work", color: nil, isUnticked: true)
         ])
 
         let rows = rows(try await calendar(store).calendars())
 
-        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, "true"])
+        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, nil, "true"])
     }
 
-    func testASubscribedBirthdayOrReadOnlyCalendarSaysItsKind() async throws {
+    func testWithNothingUntickedASubscribedBirthdayOrReadOnlyCalendarIsHidden() async throws {
         let store = FakeEventStore(events: [], calendars: [
             work,
             CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription),
@@ -181,6 +182,18 @@ final class EventsTests: XCTestCase {
 
         let rows = rows(try await calendar(store).calendars())
 
-        XCTAssertEqual(rows.map { $0.value("type") }, [nil, "subscription", "birthday", "read-only"])
+        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, "true", "true", "true"])
+        XCTAssertEqual(rows.map { $0.value("type") }, [nil, nil, nil, nil])
+    }
+
+    func testEventsLeaveOutAHiddenCalendarUnlessAll() async throws {
+        let store = FakeEventStore(events: [], calendars: [work, CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription)])
+
+        _ = try await calendar(store).events(days: 1, hiding: ["B1"])
+        let shown = store.ranges.last?.hidden
+        _ = try await calendar(store).events(days: 1, hiding: ["B1"], isAll: true)
+
+        XCTAssertEqual(shown, ["B1", "H1"])
+        XCTAssertEqual(store.ranges.last?.hidden, ["B1"])
     }
 }

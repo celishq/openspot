@@ -9,8 +9,8 @@ final class CalendarCalls: @unchecked Sendable {
         self.mac = mac
     }
 
-    func events(days: Int, hiding hidden: [String], isInShow: Bool) -> CommandAPI.Work {
-        CommandAnswer.work { try await self.events(isInShow).events(days: days, hiding: hidden) }
+    func events(days: Int, hiding hidden: [String], isAll: Bool, isInShow: Bool) -> CommandAPI.Work {
+        CommandAnswer.work { try await self.events(isInShow).events(days: days, hiding: hidden, isAll: isAll) }
     }
 
     func calendars(isInShow: Bool) -> CommandAPI.Work {

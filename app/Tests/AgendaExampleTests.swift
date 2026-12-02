@@ -128,7 +128,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(output.errors, [])
             let calls = try self.calls(in: folder)
             XCTAssertEqual(calls.map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
-                "calendar calendars", "calendar events --days 3", "reminders due --days 3"
+                "calendar events --days 3", "reminders due --days 3"
             ])
             XCTAssertTrue(calls.allSatisfy { $0.hasSuffix("|") }, "a call took stdin: \(calls)")
         }
@@ -500,16 +500,16 @@ final class AgendaExampleTests: RepoSpotsCase {
             _ = try await agenda.items(input: "setting.calendars=A8E2 7D10\n", timeout: 30)
 
             XCTAssertEqual(try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
-                "calendar events --days 3 --hide A8E2 --hide 7D10", "reminders due --days 3 --hide A8E2 --hide 7D10"
+                "calendar events --days 3 --all --hide A8E2 --hide 7D10", "reminders due --days 3 --hide A8E2 --hide 7D10"
             ])
         }
     }
 
-    func testUntilThePersonPicksAgendaHidesEachSubscribedBirthdayAndReadOnlyCalendarAndAPickShowsThemAgain() async throws {
+    func testUntilThePersonPicksAgendaShowsWhatOpenspotShowsAndAPickShowsAHiddenCalendarAgain() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
-            try "item=A8E2\ntitle=Work\ndetail=iCloud\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=BD\ntitle=Birthdays\ndetail=Other\ntype=birthday\n\nitem=RM\ntitle=Room 5\ndetail=Work\ntype=read-only\n\n"
+            try "item=A8E2\ntitle=Work\ndetail=iCloud\n\nitem=H1\ntitle=Holidays\ndetail=Other\nhidden=true\n\nitem=BD\ntitle=Birthdays\ndetail=Other\nhidden=true\n\nitem=RM\ntitle=Room 5\ndetail=Work\nhidden=true\n\n"
                 .write(to: folder.appendingPathComponent("calendars"), atomically: true, encoding: .utf8)
             let kept = { (try? self.read("setting-calendars", in: folder)).map { "setting.calendars=\($0)\n" } ?? "" }
             let reads = { try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") } }
@@ -525,20 +525,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(ItemForm(output: Frame(text: form))?.soleChoice?.picks, ["A8E2", "7D10"])
             XCTAssertEqual(oneShown, "BD RM")
             XCTAssertEqual(allShown, "RM")
-            XCTAssertEqual(try reads(), ["calendar events --days 3 --hide H1 --hide BD --hide RM", "calendar events --days 3 --hide RM"])
-        }
-    }
-
-    func testUntilThePersonPicksAgendaHidesEachCalendarUntickedInCalendarInPlaceOfTheTypeRules() async throws {
-        let agenda = try spot(named: "Agenda")
-        try await withPrivateHome { folder in
-            try self.fakeOpenspot(in: folder)
-            try "item=A8E2\ntitle=Work\ndetail=iCloud\nhidden=true\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=RM\ntitle=Room 5\ndetail=Work\nhidden=true\n\n"
-                .write(to: folder.appendingPathComponent("calendars"), atomically: true, encoding: .utf8)
-
-            _ = try await agenda.items(timeout: 30)
-
-            XCTAssertEqual(try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") }, ["calendar events --days 3 --hide A8E2 --hide RM"])
+            XCTAssertEqual(try reads(), ["calendar events --days 3", "calendar events --days 3 --all --hide RM"])
         }
     }
 
