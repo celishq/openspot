@@ -26,16 +26,11 @@ class=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow
 
 box=row1
 parent=list
-class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
-
-text=row1-time
-parent=row1
-title=All day
-class=w-12 shrink-0 font-detail tabular-nums text-secondary
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
 box=row1-mark
 parent=row1
-class=w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
 
 box=row1-bar
 parent=row1-mark
@@ -47,35 +42,45 @@ parent=row1
 title=Holiday
 class=grow truncate
 
+text=row1-time
+parent=row1
+title=All day
+class=shrink-0 font-detail tabular-nums text-secondary hidden strip:flex large:flex
+
 box=row2
 parent=list
-class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
-text=row2-time
+box=row2-bar
 parent=row2
-title=Late
-class=w-12 shrink-0 font-detail tabular-nums text-bad
+class=w-1 shrink-0 self-stretch rounded-full bg-current strip:hidden large:hidden
+color=#FF9500
+
+text=row2-title
+parent=row2
+title=Send the invoice
+class=grow truncate strip:hidden large:hidden
 
 switch=r1
 parent=row2
-class=grow
+class=hidden strip:flex large:flex grow
 type=tick
 title=Send the invoice
 value=false
 color=#FF9500
 
+text=row2-time
+parent=row2
+title=Late
+class=shrink-0 font-detail tabular-nums text-bad
+
 box=row3
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
-
-text=row3-time
-parent=row3
-title=Now
-class=w-12 shrink-0 font-detail tabular-nums font-semibold
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
 box=row3-mark
 parent=row3
-class=w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
 
 box=row3-bar
 parent=row3-mark
@@ -87,23 +92,24 @@ parent=row3
 title=Team standup
 class=grow truncate
 
+text=row3-time
+parent=row3
+title=Now
+class=shrink-0 font-detail tabular-nums font-semibold
+
 button=join:event:e1
 parent=row3
 icon=video
-class=rounded-full shrink-0
+title=Join
+class=hidden strip:flex large:flex shrink-0
 
 box=row4
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
-
-text=row4-time
-parent=row4
-title=14:30
-class=w-12 shrink-0 font-detail tabular-nums text-secondary
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
 box=row4-mark
 parent=row4
-class=w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
 
 box=row4-bar
 parent=row4-mark
@@ -115,18 +121,18 @@ parent=row4
 title=Design review
 class=grow truncate
 
+text=row4-time
+parent=row4
+title=14:30
+class=shrink-0 font-detail tabular-nums text-secondary
+
 box=row5
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
-
-text=row5-time
-parent=row5
-title=14:30
-class=w-12 shrink-0 font-detail tabular-nums text-secondary
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
 box=row5-mark
 parent=row5
-class=w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
 
 box=row5-bar
 parent=row5-mark
@@ -137,6 +143,11 @@ text=row5-title
 parent=row5
 title=Celis sync
 class=grow truncate
+
+text=row5-time
+parent=row5
+title=14:30
+class=shrink-0 font-detail tabular-nums text-secondary
 
 button=press
 parent=items

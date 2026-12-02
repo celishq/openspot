@@ -90,9 +90,10 @@ card() {
 }
 
 # Prints the list of the strip, wide, square and large cards: a row for each event and open reminder, today first and
-# then the next days, each after a small head with its name. Each row holds its time, a bar in the colour of its
-# calendar or a tick in the colour of its list, and its title, and an event whose call is on or starts within 10 minutes
-# a button that joins it. The strip and wide cards show the first 2 rows, and the
+# then the next days, each after a small head with its name. Each row holds a bar in the colour of its calendar or list,
+# its title and its time. On the strip and large cards, which are four cells wide, a reminder has a tick in place of its
+# bar, an event of a whole day says so, and an event whose call is on or starts within 10 minutes has a button that
+# joins it. The strip and wide cards show the first 2 rows, and the
 # square and large cards the first 6, a head included, so a size shows only whole rows.
 list() {
   printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
@@ -137,16 +138,19 @@ list() {
     }
     {
       start("box")
-      printf " flex-row items-center gap-2\n\n"
-      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=w-12 shrink-0 font-detail tabular-nums %s\n\n", rows, rows, $7, ($7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary")
+      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2\n\n"
+      tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
-        printf "box=row%d-mark\nparent=row%d\nclass=w-6 shrink-0 self-stretch items-center\n\n", rows, rows
-        printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
+        printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center\n\n", rows, rows
+        printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, tint
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
-        if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\nclass=rounded-full shrink-0\n\n", $8, rows
       } else {
-        printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, ($6 == "" ? "" : "color=" $6 "\n")
+        printf "box=row%d-bar\nparent=row%d\nclass=w-1 shrink-0 self-stretch rounded-full bg-current strip:hidden large:hidden\n%s\n", rows, rows, tint
+        printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate strip:hidden large:hidden\n\n", rows, rows, $5
+        printf "switch=%s\nparent=row%d\nclass=hidden strip:flex large:flex grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
+      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, ($7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary"), ($7 == "All day" ? " hidden strip:flex large:flex" : "")
+      if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\ntitle=Join\nclass=hidden strip:flex large:flex shrink-0\n\n", $8, rows
     }
     END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'
 }
