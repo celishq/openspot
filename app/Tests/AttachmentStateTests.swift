@@ -29,6 +29,26 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(model.menu?.selected, 0)
     }
 
+    func testASpotOutOfTheContextMenuAddsNoActionToAChipUntilItIsBack() async throws {
+        let config = ConfigFile(url: folder.appendingPathComponent("config/config.toml"))
+        try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try config.change { $0.set(setting: "menu", of: "save", to: "false") }
+        try await openWithTab(takers: ["keep", "save"])
+
+        XCTAssertTrue(model.handleKey(tab))
+        XCTAssertEqual(shown, ["keep"])
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+        model.panelWillHide()
+        model.panelDidHide()
+
+        try config.change { $0.set(setting: "menu", of: "save", to: nil) }
+        await open()
+        try await wait("the value of the tab") { self.model.attachments.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+
+        XCTAssertEqual(Set(shown), ["keep", "save"])
+    }
+
     func testTheFooterOffersTabOnceAnAttachmentIsReady() async throws {
         try await openWithTab()
 

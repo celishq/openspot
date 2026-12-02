@@ -129,7 +129,7 @@ public struct SpotChoices: Equatable, Sendable {
         case .search: isInSearch(of: id, over: defaults)
         case .menuBar: (choice(of: id)?.isInMenuBar ?? defaults.choice(of: id)?.isInMenuBar) == true
         case .window: (isWindow(of: id) ?? defaults.isWindow(of: id)) == true
-        case .grid, .attachment, .float: nil
+        case .grid, .attachment, .menu, .float: nil
         }
     }
 
@@ -139,7 +139,7 @@ public struct SpotChoices: Equatable, Sendable {
         case .search: set(isInSearch: isOn, of: id)
         case .menuBar: set(isInMenuBar: isOn, of: id)
         case .window: set(isWindow: isOn, of: id)
-        case .attachment, .float: break
+        case .attachment, .menu, .float: break
         }
     }
 
