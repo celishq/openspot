@@ -95,6 +95,9 @@ extension SpotTokens {
     static var menuHeadCharacters: Int {
         Int(((menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
     }
+    static var menuHeadWideCharacters: Int {
+        Int((menuHeadWidth(in: menuWidth) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
+    }
     public static func menuHeadContent(room: CGFloat) -> CGFloat {
         max(0, room - 2 * menuPadding - dividerHeight)
     }
