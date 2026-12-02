@@ -21,7 +21,7 @@ class=hidden small:flex wide:flex square:flex flex-row items-center gap-part
 
 number=at
 parent=sum
-class=grow wide:hidden square:hidden
+class=grow text-center wide:hidden square:hidden
 value=Now
 title=Team standup
 
@@ -98,6 +98,11 @@ parent=row3
 title=Team standup
 class=grow truncate
 
+button=join:event:e1
+parent=row3
+icon=video
+class=hidden strip:flex large:flex shrink-0 rounded-full
+
 text=row3-time
 parent=row3
 title=Now
@@ -107,12 +112,6 @@ text=row3-span
 parent=row3
 title=until 09:45
 class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5
-
-button=join:event:e1
-parent=row3
-icon=video
-title=Join
-class=hidden strip:flex large:flex shrink-0
 
 box=row4
 parent=list

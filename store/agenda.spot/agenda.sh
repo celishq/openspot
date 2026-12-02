@@ -126,7 +126,7 @@ NEXT
   printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
   printf 'box=sum\nclass=hidden small:flex wide:flex square:flex flex-row items-center gap-part\n\n'
-  printf 'number=at\nparent=sum\nclass=grow wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
+  printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
   printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
   [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"
   list
@@ -163,9 +163,9 @@ list() {
         printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
+      if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\nclass=hidden strip:flex large:flex shrink-0 rounded-full\n\n", $8, rows
       if (when != "") printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, when, look, ($7 == "All day" && $1 == today ? " hidden strip:flex large:flex" : span != when ? " strip:hidden large:hidden" : "")
       if (span != when) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, span, look
-      if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\ntitle=Join\nclass=hidden strip:flex large:flex shrink-0\n\n", $8, rows
     }
     END {
       if (rows == 0) printf "text=row1\nparent=list\nclass=font-detail font-semibold text-secondary\ntitle=%s\n\n", (unasked ? "Allow Calendar to show your day" : "Nothing on these days")
