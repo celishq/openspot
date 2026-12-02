@@ -494,7 +494,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
-    func testSelectAllInTheCalendarsSettingShowsEachCalendarAndList() async throws {
+    func testSelectAllInTheCalendarsSettingShowsEachCalendarAndListAndDeselectAllHidesThem() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
@@ -502,13 +502,21 @@ final class AgendaExampleTests: RepoSpotsCase {
             let calendars = "calendars"
             let first = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "setting.calendars=B1 7D10\n", limit: 30)
             let form = try XCTUnwrap(ItemForm(output: Frame(text: first)))
-            let all = try XCTUnwrap(FormDraft(form: form).selectingAll())
+            let all = try XCTUnwrap(FormDraft(form: form).togglingAll())
 
             let after = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: (Message(calendars, inputs: all.inputs).text ?? "") + "setting.calendars=B1 7D10\n", limit: 30)
 
             XCTAssertEqual(all.values["calendars"], "B1\n7D10")
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "none")
             XCTAssertEqual(ItemForm(output: Frame(text: after))?.soleChoice?.picks, ["A8E2", "B1", "7D10"])
+            let shown = try XCTUnwrap(ItemForm(output: Frame(text: after)))
+            XCTAssertTrue(FormDraft(form: shown).picksAll)
+            let none = try XCTUnwrap(FormDraft(form: shown).togglingAll())
+
+            let cleared = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: (Message(calendars, inputs: none.inputs).text ?? "") + "setting.calendars=none\n", limit: 30)
+
+            XCTAssertEqual(Set(try self.read("setting-calendars", in: folder).split(separator: " ").map(String.init)), ["A8E2", "B1", "7D10"])
+            XCTAssertEqual(ItemForm(output: Frame(text: cleared))?.soleChoice?.picks, [])
         }
     }
 }

@@ -145,12 +145,17 @@ public struct FormDraft: Equatable, Sendable {
         takeChoice()
     }
 
-    public func selectingAll() -> FormDraft? {
-        guard let choice = form.soleChoice, let picks = choice.picks else { return nil }
-        let rest = choice.options.map(\.id).filter { !picks.contains($0) }
-        guard !rest.isEmpty else { return nil }
+    public var picksAll: Bool {
+        guard let choice = form.soleChoice, let picks = choice.picks else { return false }
+        return choice.options.allSatisfy { picks.contains($0.id) }
+    }
+
+    public func togglingAll() -> FormDraft? {
+        guard let choice = form.soleChoice, let picks = choice.picks, !choice.options.isEmpty else { return nil }
+        let ids = choice.options.map(\.id)
+        let rest = ids.filter { !picks.contains($0) }
         var draft = self
-        draft.values[choice.name] = rest.joined(separator: "\n")
+        draft.values[choice.name] = (rest.isEmpty ? ids : rest).joined(separator: "\n")
         return draft
     }
 

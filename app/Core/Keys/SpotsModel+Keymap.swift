@@ -175,9 +175,9 @@ extension SpotsModel {
                 submitForm()
                 return true
             },
-            KeyRow("a", command: true, shift: true, words: draft.isMultiple ? "Select all" : nil) { [self] _ in
+            KeyRow("a", command: true, shift: true, words: draft.isMultiple ? (draft.picksAll ? "Deselect all" : "Select all") : nil) { [self] _ in
                 guard draft.isMultiple else { return nil }
-                if let all = form.draft.selectingAll() { send(form, all) }
+                if let all = form.draft.togglingAll() { send(form, all) }
                 return true
             },
             KeyRow("up", act: change { $0.step(by: -1) }),

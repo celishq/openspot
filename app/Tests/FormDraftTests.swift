@@ -134,16 +134,18 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.choices?.selectedItem?.run, "a")
         _ = draft.step(by: 1)
         XCTAssertEqual(draft.values["shown"], "b")
-        XCTAssertEqual(draft.selectingAll()?.values["shown"], "b")
+        XCTAssertEqual(draft.togglingAll()?.values["shown"], "b")
         XCTAssertEqual(draft.values["shown"], "b")
         let kept = FormDraft(form: form, after: draft)
         XCTAssertEqual(kept.choices?.selectedItem?.run, "b")
         XCTAssertEqual(kept.values["shown"], "b")
         let all = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=shown\ntitle=A\ntype=multiple\nvalue=a\nvalue=b\n\noption=a\n\noption=b\n")))
-        XCTAssertNil(FormDraft(form: all).selectingAll())
+        XCTAssertEqual(FormDraft(form: all).picksAll, true)
+        XCTAssertEqual(FormDraft(form: all).togglingAll()?.values["shown"], "a\nb")
         let none = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=shown\ntitle=A\ntype=multiple\n\noption=a\n\noption=b\n")))
-        XCTAssertEqual(FormDraft(form: none).selectingAll()?.values["shown"], "a\nb")
-        XCTAssertNil(FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=one\ntitle=A\n\noption=a\n\noption=b\n")))).selectingAll())
+        XCTAssertEqual(FormDraft(form: none).togglingAll()?.values["shown"], "a\nb")
+        XCTAssertEqual(FormDraft(form: none).picksAll, false)
+        XCTAssertNil(FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=one\ntitle=A\n\noption=a\n\noption=b\n")))).togglingAll())
     }
 
     func testAnOptionKeepsEachColonOfItsTitleBeforeItsIcon() throws {
