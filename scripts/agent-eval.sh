@@ -17,7 +17,7 @@ if [ "$1" = "--run" ]; then
     eval "set -- $(cat "$tasks/$task/ask")"
     prompt=$("$real" --config "$place" prompt "$@" </dev/null | sed "s|\"$real\"|openspot|g")
     if [ -f "$tasks/$task/build" ]; then
-      . "$root/spots/openspot.spot/build.sh"
+      . "$root/core/openspot.spot/build.sh"
       made=$(cat "$tasks/$task/build")
       mkdir -p "$place/spots/$made.spot"
       printf 'state = "draft"\n' >"$place/spots/$made.spot/spot.toml"

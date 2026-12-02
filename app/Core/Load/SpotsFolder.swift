@@ -1,7 +1,7 @@
 import Foundation
 
 public struct SpotsFolder: Sendable {
-    private static let coreName = "spots"
+    private static let coreName = "core"
     static let appName = "openspot.spot"
     static let appNameReason = "The folder `\(appName)` has the name of Openspot's own spots, so Openspot does not load it. Give it another name, such as `my-\(appName)`."
 

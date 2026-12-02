@@ -30,7 +30,7 @@ class BuiltInCase: XCTestCase {
     }
 
     var repoSpots: URL {
-        Repo.root.appendingPathComponent("spots")
+        Repo.root.appendingPathComponent("core")
     }
 
     var guide: URL {

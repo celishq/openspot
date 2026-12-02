@@ -1,6 +1,6 @@
 # spots, store and examples — conventions
 
-These rules hold for the core spots in `spots/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
+These rules hold for the core spots in `core/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
 [PROTOCOL.md](../PROTOCOL.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
 
 ## Rules
@@ -20,7 +20,7 @@ These rules hold for the core spots in `spots/`, the spots of the built-in store
 
 ## The app's own words
 
-The spots of `spots/openspot.spot/` are parts of the app, such as Settings and New spot, and take a few words that no
+The spots of `core/openspot.spot/` are parts of the app, such as Settings and New spot, and take a few words that no
 other spot gets. In any other spot, `edits`, `starts`, `shown` and the keys of an action below are unknown keys, except `offers = ["attachments"]`,
 `account` and `agent` are removed from its uses, and the variables are absent. `builtin` names these spots to the others.
 

@@ -14,7 +14,7 @@ final class ReadmeTests: XCTestCase {
     }
 
     func testEachCoreSpotHasAReadme() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../spots").standardizedFileURL
+        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../core").standardizedFileURL
         let choices = SpotsFolder(url: folder, core: spots).coreChoices()
 
         XCTAssertFalse(choices.isEmpty)
@@ -25,7 +25,7 @@ final class ReadmeTests: XCTestCase {
 
     func testEachLinkOfAShippedReadmeReachesAWebPageOrAFileBesideIt() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
-        let readmes = try ["spots", "store", "examples"].flatMap { place in
+        let readmes = try ["core", "store", "examples"].flatMap { place in
             try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
                 .map { $0.appendingPathComponent(Readme.name) }
                 .filter { FileManager.default.fileExists(atPath: $0.path) }

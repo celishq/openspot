@@ -15,7 +15,7 @@ spot() {
 fixtures() {
   rm -rf "$work/state"
   mkdir -p "$work/state/spots" "$work/state/config" "$work/state/core"
-  cp -R spots/openspot.spot "$work/state/core/"
+  cp -R core/openspot.spot "$work/state/core/"
   spot rows Rows list.bullet "" <<'SPOT'
 #!/bin/sh
 printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nvalue=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ntone=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"

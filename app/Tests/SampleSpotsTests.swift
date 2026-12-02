@@ -3,7 +3,7 @@ import XCTest
 
 final class SampleSpotsTests: RepoSpotsCase {
     func testACopyAsksForTheCopiedToast() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("core")
         let tools = try temporaryFolder()
         try "#!/bin/sh\ncat >/dev/null\n".writeScript(to: tools.appendingPathComponent("pbcopy"))
         try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = toast ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
@@ -16,7 +16,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     }
 
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("core")
         let store = Repo.root.appendingPathComponent("store")
         let root = try temporaryFolder()
         let places = AppPlaces(environment: ["OPENSPOT_CONFIG": root.path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path], home: root, defaults: UserDefaults(suiteName: "openspot-fit-\(UUID().uuidString)") ?? .standard, defaultConfig: nil)

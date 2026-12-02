@@ -57,8 +57,8 @@ final class CoreSpotsTests: XCTestCase {
     func testEachSpotOfTheDefaultConfigIsASpotThatShips() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let config = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
-        let spots = try ["spots", "store"].flatMap { try FileManager.default.contentsOfDirectory(atPath: repo.appendingPathComponent($0).path) }
-        let app = try SpotsFolder(url: folder, core: repo.appendingPathComponent("spots")).scan().spots.filter(\.isBuiltIn).map(\.id)
+        let spots = try ["core", "store"].flatMap { try FileManager.default.contentsOfDirectory(atPath: repo.appendingPathComponent($0).path) }
+        let app = try SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots.filter(\.isBuiltIn).map(\.id)
 
         XCTAssertEqual(config.faults, [])
         for choice in config.arrangement.choices {
@@ -79,7 +79,7 @@ final class CoreSpotsTests: XCTestCase {
     func testEmojisOfferTheirRowsToTheSearchAndStartOutOfIt() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-        let emoji = try XCTUnwrap(SpotsFolder(url: folder, core: repo.appendingPathComponent("spots")).scan().spots.first { $0.id == "emoji" })
+        let emoji = try XCTUnwrap(SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots.first { $0.id == "emoji" })
 
         XCTAssertTrue(emoji.showsRowsInSearch)
         XCTAssertTrue(emoji.places.contains(.grid))
@@ -176,7 +176,7 @@ final class CoreSpotsTests: XCTestCase {
 
     func testEachRepoSpotHasASubtitle() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let place = SpotsFolder(url: folder, core: repo.appendingPathComponent("spots"))
+        let place = SpotsFolder(url: folder, core: repo.appendingPathComponent("core"))
 
         XCTAssertEqual(place.coreChoices().filter { $0.subtitle == nil }.map(\.name), [])
     }

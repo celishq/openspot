@@ -7,7 +7,7 @@ final class ShippedChipRowsTests: AttachmentCase {
         Repo.root
     }
 
-    private func rows(of words: String, in paths: [String] = ["spots/links.spot", "spots/snippets.spot", "store/snooze.spot"]) async throws -> [String] {
+    private func rows(of words: String, in paths: [String] = ["core/links.spot", "core/snippets.spot", "store/snooze.spot"]) async throws -> [String] {
         for path in paths {
             let copy = spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
             try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: copy)

@@ -124,7 +124,7 @@ final class SessionWindowTests: PanelCase {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("spots/openspot.spot"))
+        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         await model.reload()
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "other" })
 
@@ -162,7 +162,7 @@ final class SessionWindowTests: PanelCase {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("spots/openspot.spot"))
+        try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         await model.reload()
 

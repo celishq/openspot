@@ -190,4 +190,4 @@ An event reaches your spot only while it shows, except `app.launch` and `app.upd
 ## The app's own keys
 
 `edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut` and `when` in an action, work only in
-Openspot's own spots, except `offers = ["attachments"]`; see [The app's own words](../../spots/AGENTS.md#the-apps-own-words).
+Openspot's own spots, except `offers = ["attachments"]`; see [The app's own words](../../core/AGENTS.md#the-apps-own-words).

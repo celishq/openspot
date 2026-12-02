@@ -18,7 +18,7 @@ struct RepoDoc {
     static func all() throws -> [RepoDoc] {
         let help = try FileManager.default.contentsOfDirectory(atPath: Repo.root.appendingPathComponent("app/Help").path)
             .filter { $0.hasSuffix(".md") }.sorted().map { "app/Help/" + $0 }
-        return try (["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "PROTOCOL.md", "README.md", "TRUST.md", "MANUAL.md", "spots/AGENTS.md"] + help)
+        return try (["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "PROTOCOL.md", "README.md", "TRUST.md", "MANUAL.md", "core/AGENTS.md"] + help)
             .map(RepoDoc.init) + pages()
     }
 

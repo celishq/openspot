@@ -35,7 +35,7 @@ class RepoSpotsCase: XCTestCase {
 
     var scan: ScanResult {
         get throws {
-            var scan = try SpotsFolder(url: store, core: Repo.root.appendingPathComponent("spots")).scan()
+            var scan = try SpotsFolder(url: store, core: Repo.root.appendingPathComponent("core")).scan()
             scan.addSettings(in: ConfigFile(url: FileManager.default.temporaryDirectory.appendingPathComponent("openspot-samples/config.toml")))
             return scan
         }

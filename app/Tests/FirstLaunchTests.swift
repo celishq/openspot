@@ -58,7 +58,7 @@ final class FirstLaunchTests: XCTestCase {
     func testEveryRepoSpotIsQuiet() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-        let scan = try SpotsFolder(url: spots, core: repo.appendingPathComponent("spots")).scan()
+        let scan = try SpotsFolder(url: spots, core: repo.appendingPathComponent("core")).scan()
 
         XCTAssertEqual(scan.refused, [])
         XCTAssertFalse(scan.scripts.contains { $0.triggers.every != nil })

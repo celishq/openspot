@@ -36,8 +36,8 @@ it declares.
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network. A fetch reads up to 2 MB, or up to the `fetch-limit` of its `spot.toml`, at most 32 MB.                                    |
 | `files`     | No call. The spot writes outside its data folder.                                                                                                               |
-| `account`   | `account new`, `account sign-out` and `account sync`. Only a spot of `spots/openspot.spot` can have it; see [The account](#the-account). |
-| `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `spots/openspot.spot` can have it: New spot. |
+| `account`   | `account new`, `account sign-out` and `account sync`. Only a spot of `core/openspot.spot` can have it; see [The account](#the-account). |
+| `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it: New spot. |
 
 - A call that needs a use the manifest doesn't name fails. Openspot tells you once a day for each spot and use, and the
   spot shows as Needs review in Settings until you allow the use; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
@@ -184,7 +184,7 @@ Its id is the id of its first event, so the same words always give the same acco
 - `openspot account show` tells any spot the public facts: whether an account is signed in, its `id`, its `npub`, the `handle`
   it was made with, the day it was made (`since`), whether its words are backed up, and whether it syncs.
 - No call prints or takes the 12 words. `account new`, `account sign-out` and `account sync` answer only a spot of
-  `spots/openspot.spot` that names `account` in its uses. The Account page of Settings shows, checks and takes the words
+  `core/openspot.spot` that names `account` in its uses. The Account page of Settings shows, checks and takes the words
   inside the app, and it asks for Touch ID or the Mac's password before each act on the key. An unlock counts for 5
   minutes, and only for the act it was asked for. A Mac with neither a password nor Touch ID cannot unlock the key.
 - Copy Words puts the shown words on the clipboard marked as concealed, so the Timeline and clipboard managers that
@@ -209,5 +209,5 @@ Its id is the id of its first event, so the same words always give the same acco
   sends your handle, your account events and a profile that your key signs, and `openspot.sh` keeps each handle for the
   first account that reserves it. Signing in asks each registry of the list for the handle and the newest key of the
   account, by its id.
-- Only a spot of `spots/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
+- Only a spot of `core/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
   `openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.

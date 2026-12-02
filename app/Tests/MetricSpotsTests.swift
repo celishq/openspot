@@ -42,7 +42,7 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     private func copy(_ name: String) throws {
-        let source = try XCTUnwrap(["spots", "store"].map { Repo.root.appendingPathComponent("\($0)/\(name).spot/\(name).sh") }.first { FileManager.default.fileExists(atPath: $0.path) })
+        let source = try XCTUnwrap(["core", "store"].map { Repo.root.appendingPathComponent("\($0)/\(name).spot/\(name).sh") }.first { FileManager.default.fileExists(atPath: $0.path) })
         let lines = try String(contentsOf: source, encoding: .utf8).components(separatedBy: "\n")
         let header = lines.dropFirst().prefix { $0.hasPrefix("#") }.count + 1
         let body = lines.prefix(header) + ["echo $$ >> '\(path("pids"))'"] + lines.dropFirst(header)

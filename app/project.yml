@@ -138,10 +138,10 @@ targets:
       - name: Copy the core spots and their defaults
         basedOnDependencyAnalysis: false
         script: |
-          core="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/spots"
+          core="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/core"
           rm -rf "$core"
           mkdir -p "$(dirname "$core")"
-          cp -RL "$SRCROOT/../spots" "$core"
+          cp -RL "$SRCROOT/../core" "$core"
           rm -rf "$core"/*.spot/tests
           store="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/store"
           rm -rf "$store"
@@ -156,7 +156,7 @@ targets:
           list="$DERIVED_FILE_DIR/views.txt"
           mkdir -p "$DERIVED_FILE_DIR"
           resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-          { "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/spots"; "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/store"; } > "$list"
+          { "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/core"; "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/store"; } > "$list"
           while IFS= read -r library; do
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$library"
           done < "$list"
@@ -171,7 +171,7 @@ targets:
         script: |
           if [ -n "$OPENSPOT_DEV_STATE" ] && [ ! -e "$OPENSPOT_DEV_STATE/spots" ]; then
             mkdir -p "$OPENSPOT_DEV_STATE"
-            cp -R "$SRCROOT/../spots" "$OPENSPOT_DEV_STATE/spots"
+            cp -R "$SRCROOT/../core" "$OPENSPOT_DEV_STATE/spots"
             rm -rf "$OPENSPOT_DEV_STATE/spots/openspot.spot"
           fi
       - name: Strip Sparkle's localizations
