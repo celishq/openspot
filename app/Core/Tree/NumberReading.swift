@@ -60,8 +60,4 @@ public struct NumberReading: Equatable, Sendable {
         let places = lines.map { $0.split(separator: ".").dropFirst().first?.count ?? 0 }.max() ?? 0
         return String(format: "%.\(places)f", numbers.reduce(0, +))
     }
-
-    public var level: Double? {
-        fill ?? (max == nil ? nil : scaledPoints.last ?? nil)
-    }
 }
