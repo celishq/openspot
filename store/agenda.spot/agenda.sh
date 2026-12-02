@@ -55,8 +55,8 @@ field() { printf '%s\n' "$2" | sed -n "s/^$1=//p" | head -n 1; }
 
 # Keeps today, the time of now and the two days after, so that the card and the list read the clock once.
 clock() {
-  set -- $(date '+%F %H:%M') $(date -v+1d +%F) $(date -v+2d '+%F %A')
-  today=$1 now=$2 next1=$3 next2=$4 name2=$5
+  set -- $(date '+%F %H:%M') $(date -v+1d '+%F %a') $(date -v+2d '+%F %A %a')
+  today=$1 now=$2 next1=$3 short1=$4 next2=$5 name2=$6 short2=$7
 }
 
 # Prints a line for each event and reminder of the days, by day and time, with tabs between its day, its order, e or r,
@@ -95,69 +95,63 @@ day() {
     }' | sort -s -t "$(printf '\t')" -k1,2
 }
 
-# Prints the card: the next event and its time in the menu bar, its time alone on the small card, and the list on each
-# other card.
+# Prints the card. The menu bar shows the next event and its time. The small, wide and square cards show what is next:
+# an event on now or within the hour, else the count of today's open reminders, else the next event, each with its title,
+# and on the wide and square cards its time and a button that joins its call. The other cards list the rows.
 card() {
-  { read -r value; read -r time; read -r title; read -r color; } <<NEXT
-$(printf '%s\n' "$day" | awk -F '\t' -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
-  $3 == "e" && $7 != "All day" { found = 1; day = substr($2, 1, 10); time = substr($2, 12, 5); title = $5; color = $6; on = $7 == "Now"; exit }
+  { read -r value; read -r title; read -r color; read -r said; read -r about; read -r meta; read -r joins; read -r shown; } <<NEXT
+$(printf '%s\n' "$day" | awk -F '\t' -v today="$today" -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
+  $3 == "e" && $7 != "All day" && !found { found = 1; day = substr($2, 1, 10); time = substr($2, 12, 5); title = $5; color = $6; on = $7 == "Now"; span = $9; joins = $8; event = $4 }
+  $3 == "r" && $1 == today && $10 != "done" { if (!tasks++) { task = $5; due = $7; reminder = $4 } }
   END {
-    if (unasked) { print "Allow\nAllow\nShow your calendar here\n"; exit }
-    if (!found) { print "Free\nFree\nNothing on today or tomorrow\n"; exit }
-    value = time
+    if (unasked) { print "Allow\nShow your calendar here\n\nAllow\nShow your calendar here\n\n\n"; exit }
+    value = time; named = title
     split(time, at, ":"); split(now, here, ":")
     left = at[1] * 60 + at[2] - here[1] * 60 - here[2] + (day == next1 ? 1440 : day > next1 ? 2880 : 0)
-    if (on) { value = "Now"; time = "Now" }
+    if (!found) { value = "Free"; named = "Nothing on today or tomorrow" }
+    else if (on || left <= 0) value = "Now"
     else if (left < 60) value = "in " left " min"
-    else if (day == next1) title = title " · tomorrow"
-    else if (day > next1) title = title " · " name2
-    printf "%s\n%s\n%s\n%s\n", value, time, title, color
+    else if (day == next1) named = title " · tomorrow"
+    else if (day > next1) named = title " · " name2
+    if (span ~ /–/) { sub(/^.*–/, "", span); span = "until " span }
+    if (found && (on || left < 60)) { said = value; about = title; meta = span; shown = event }
+    else if (tasks) { said = tasks (tasks == 1 ? " task" : " tasks"); about = task; meta = due; joins = ""; shown = reminder }
+    else if (found && day == today) { said = time; about = title; meta = span; shown = event }
+    else { said = "Free"; about = found ? "Nothing else today" : "Nothing on today or tomorrow"; meta = found ? (day == next1 ? "Tomorrow" : name2) " " time : ""; joins = "" }
+    if (meta == said) meta = ""
+    printf "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n", value, named, color, said, about, meta, joins, shown
   }')
 NEXT
   printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
   printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
-  printf 'number=at\nclass=hidden small:flex grow\nvalue=%s\ntitle=%s\n\n' "$time" "$title"
+  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex flex-row items-center gap-part\n\n'
+  printf 'number=at\nparent=sum\nclass=grow wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
+  printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
+  [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"
   list
 }
 
-# Prints the list of the strip, wide, square and large cards: a row for each event and open reminder, today first and
-# then the next days, each after a small head with its name. Each row holds a bar in the colour of its calendar or list,
-# its title and its time. On the strip and large cards, which are four cells wide, a reminder has a tick in place of its
-# bar, an event of a whole day says so, and an event whose call is on or starts within 10 minutes has a button that
-# joins it. The strip and wide cards show the first 2 rows, and the
-# square and large cards the first 6, a head included, so a size shows only whole rows.
+# Prints the list of the strip, square and large cards: a row for each event and open reminder, today first and then the
+# next days, whose rows name their day in their time. Each row holds a bar in the colour of its calendar or a ring in the
+# colour of its list, its title and its time. On the strip and large cards, which are four cells wide, an event of a
+# whole day says so, an event shows its span, and an event whose call is on or starts within 10 minutes has a button that
+# joins it. The strip card shows the first 2 rows, the square card the first 3 under what is next, and the large card
+# the first 6, so a size shows only whole rows.
 list() {
-  printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
-  printf '%s' "$day" | awk -v today="$today" -v at="${today}T$now" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
+  printf 'box=list\nclass=hidden strip:flex square:flex large:flex gap-0.5 grow\n\n'
+  printf '%s' "$day" | awk -v today="$today" -v next1="$next1" -v short1="$short1" -v next2="$next2" -v short2="$short2" -v shown="$shown" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
-    BEGIN { FS = "\t"; slots = 6; label[next1] = "Tomorrow"; label[next2] = name2 }
-    function sizes(row) { return row <= 2 ? "strip:flex wide:flex square:flex large:flex" : "square:flex large:flex" }
+    BEGIN { FS = "\t"; slots = 6; label[next1] = short1; label[next2] = short2 }
     function start(kind) {
       rows++
-      printf "%s=row%d\nparent=list\nclass=hidden %s h-4 shrink-0", kind, rows, sizes(rows)
+      if ($4 != shown) square++
+      printf "%s=row%d\nparent=list\nclass=hidden %s%s%s h-4 shrink-0", kind, rows, (rows <= 2 ? "strip:flex " : ""), ($4 != shown && square <= 3 ? "square:flex " : ""), "large:flex"
     }
-    function now() {
-      if (!marked && due && !active) {
-        printf "box=now\nparent=row%d\nclass=hidden %s absolute bottom-0 right-0 w-10 h-px flex-row items-center\n\n", rows, sizes(rows + 1)
-        printf "box=now-line\nparent=now\nclass=grow h-px bg-bad\n\nbox=now-dot\nparent=now\nclass=size-1.5 shrink-0 rounded-full bg-bad\n\n"
-      }
-      marked = 1
-    }
-    function line(words) { start("text"); printf " font-detail font-semibold text-secondary\ntitle=%s\n\n", words }
+    function dated(time) { return $1 == today ? time : time == "All day" || time == "" ? label[$1] : label[$1] " " time }
     rows >= slots || $10 == "done" { next }
-    $1 != shown {
-      if ($1 != today) {
-        if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing else today")
-        if (rows + 2 > slots) { rows = slots; next }
-        if (shown == today) now()
-        line(label[$1])
-      }
-      shown = $1
-    }
     {
-      if ($1 == today && $7 != "Now" && $2 >= at) now()
-      if ($1 == today) { due++; if ($7 == "Now") active = 1 }
+      when = dated($7); span = dated($9)
       start("box")
       printf " flex-row items-center gap-2\n\n"
       tint = $6 == "" ? "" : "color=" $6 "\n"
@@ -169,11 +163,13 @@ list() {
         printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
-      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, look, ($7 == "All day" ? " hidden strip:flex large:flex" : $9 != $7 ? " strip:hidden large:hidden" : "")
-      if ($9 != $7) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, $9, look
+      if (when != "") printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, when, look, ($7 == "All day" && $1 == today ? " hidden strip:flex large:flex" : span != when ? " strip:hidden large:hidden" : "")
+      if (span != when) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, span, look
       if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\ntitle=Join\nclass=hidden strip:flex large:flex shrink-0\n\n", $8, rows
     }
-    END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'
+    END {
+      if (rows == 0) printf "text=row1\nparent=list\nclass=font-detail font-semibold text-secondary\ntitle=%s\n\n", (unasked ? "Allow Calendar to show your day" : "Nothing on these days")
+    }'
 }
 
 # Prints the items of the sheet in the order of the day, each with the actions that fit it. With texts, such as the
@@ -282,9 +278,9 @@ case "$1" in
     [ "$state" = true ] && to=false
     openspot reminders done "$(value item)" "$to" </dev/null
     ;;
-  join | join:*)
+  join | *join:*)
     link=$(value item.meeting)
-    [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
+    [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#*join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"
     ;;

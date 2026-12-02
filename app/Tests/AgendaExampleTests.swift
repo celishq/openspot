@@ -112,7 +112,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         try read("calls", in: folder).split(separator: "\n").map(String.init)
     }
 
-    func testTheCardShowsTheNextTimedEventOverTheRemindersThatEachSizeHasRoomFor() async throws {
+    func testTheMenuBarShowsTheNextEventAndTheSmallerCardsSayWhatIsNextWithItsTitle() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
@@ -124,7 +124,14 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(next.title, "Standup")
             XCTAssertEqual(next.color, PartColor(text: "#1BADF8"))
             XCTAssertEqual(output.face.shown(in: [.bar]).filter { ["head", "next", "list", "at"].contains($0) }, ["head", "next"])
-            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.small)), ["at"])
+            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.small)), ["sum", "at"])
+            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.wide)), ["sum", "at-more"])
+            let at = try XCTUnwrap(output.face.parts.first { $0.id == "at" })
+            let more = try XCTUnwrap(output.face.parts.first { $0.id == "at-more" })
+            let time = DateFormatter()
+            time.dateFormat = "HH:mm"
+            XCTAssertEqual([at.number?.text, at.title], ["12 min", "Standup"])
+            XCTAssertEqual([more.number?.text, more.title], ["in 12 min", "Standup · until \(time.string(from: self.now.addingTimeInterval(1650)))"])
             XCTAssertEqual(output.errors, [])
             let calls = try self.calls(in: folder)
             XCTAssertEqual(calls.map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
@@ -134,7 +141,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
-    func testEachCardSizeListsItsOwnCountOfWholeRowsTodayFirstThenEachNextDayUnderAHead() async throws {
+    func testEachCardSizeListsItsOwnCountOfWholeRowsTodayFirstAndALaterDaySaysItsDayInItsTime() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
@@ -191,48 +198,57 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(face.node("R1")?.parent, "row2")
             XCTAssertEqual(face.color(of: "R1"), .hex(0xFF9500))
             XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
-            XCTAssertEqual(part("row4")?.title, "Tomorrow")
-            XCTAssertEqual([part("row5-time")?.title, part("row5-title")?.title], [time.string(from: self.now.addingTimeInterval(86_400)), "Lunch"])
-            XCTAssertNil(face.node("row6"), "a head with no room for a row under it is left out")
+            let day = DateFormatter()
+            day.locale = Locale(identifier: "en_US_POSIX")
+            day.dateFormat = "EEE HH:mm"
+            XCTAssertEqual([part("row4-time")?.title, part("row4-title")?.title], [day.string(from: self.now.addingTimeInterval(86_400)), "Lunch"])
+            XCTAssertEqual(part("row5-title")?.title, "Dentist")
+            XCTAssertNil(face.node("row6"))
             XCTAssertEqual(part("next")?.number?.text, "Now")
             XCTAssertEqual(part("next")?.title, "Standup")
+            XCTAssertEqual(part("at")?.number?.text, "Now")
             XCTAssertNil(face.node("R2"))
             XCTAssertEqual(face.faults, [])
             XCTAssertEqual(face.rows(on: .large), ["row1", "row2", "row3", "row4", "row5"])
-            XCTAssertEqual(face.rows(on: .square), ["row1", "row2", "row3", "row4", "row5"])
+            XCTAssertEqual(face.rows(on: .square), ["row1", "row2", "row4"], "the square card leaves out the row its head shows")
             XCTAssertEqual(face.rows(on: .strip), ["row1", "row2"])
-            XCTAssertEqual(face.rows(on: .wide), ["row1", "row2"])
+            XCTAssertEqual(face.rows(on: .wide), [])
             XCTAssertEqual(face.rows(on: .small), [])
-            let wide = face.shown(in: Style.Variant.card(.wide))
-            let large = face.shown(in: Style.Variant.card(.large))
-            XCTAssertTrue(wide.contains("R1") && !wide.contains("row1-time"), "\(wide)")
-            XCTAssertTrue(large.contains("R1") && large.contains("row1-time"))
+            XCTAssertTrue(face.shown(in: Style.Variant.card(.large)).contains("row1-time"))
             XCTAssertNil(face.node("row2-bar"))
 
             try "item=event:C/3\ntitle=Lunch\nstart=\(self.iso(86_400))\nend=\(self.iso(90_000))\n".write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
             let tomorrow = try await agenda.items(timeout: 30).face
 
-            XCTAssertEqual(tomorrow.parts.first { $0.id == "row1" }?.title, "Nothing else today")
-            XCTAssertEqual(tomorrow.parts.first { $0.id == "row2" }?.title, "Tomorrow")
-            XCTAssertEqual(tomorrow.parts.first { $0.id == "row3-title" }?.title, "Lunch")
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "row1-title" }?.title, "Lunch")
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "at" }?.number?.text, "Free")
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "at-more" }?.title, "Nothing else today · Tomorrow \(time.string(from: self.now.addingTimeInterval(86_400)))")
         }
     }
 
-    func testWithNothingOnNowARedLineSplitsTheRowsDueFromTheComingOnesAndTheTimeOfAnEventOnNowIsARedChipThatSaysUntilItsEnd() async throws {
+    func testWithOpenRemindersAndNoEventWithinTheHourTheSmallerCardsCountTheTasksLeftToday() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
-            let marks = { (face: ViewTree) -> [String] in
-                let standup = face.row(titled: "Standup")
-                return face.shown(in: Style.Variant.card(.large)).filter { $0 == "now" || face.rows(on: .large).contains($0) }.map { $0 == standup ? "standup" : $0 == "now" ? "now" : "row" }
-            }
+            try "item=event:C/3\ntitle=Review\nstart=\(self.iso(7200))\nend=\(self.iso(9000))\n".write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+
+            let face = try await agenda.items(timeout: 30).face
+
+            XCTAssertEqual(face.parts.first { $0.id == "at" }?.number?.text, "3 tasks")
+            XCTAssertEqual(face.parts.first { $0.id == "at" }?.title, "Call mom")
+            XCTAssertEqual(face.parts.first { $0.id == "at-more" }?.title, "Call mom · Late")
+        }
+    }
+
+    func testAnEventShowsItsSpanOnTheFourCellCardsAndOnNowItsTimeIsARedChipThatSaysUntilItsEnd() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
 
             let idle = try await agenda.items(timeout: 30).face
 
-            XCTAssertEqual(marks(idle), ["row", "row", "row", "row", "now", "standup", "row"])
-            XCTAssertEqual(idle.node("now")?.parent, "row4", "the line sits on the row before it, so it takes no room in the list")
-            XCTAssertEqual(idle.node("now")?.style.isAbsolute, true)
+            XCTAssertNil(idle.node("now"))
             let time = DateFormatter()
             time.dateFormat = "HH:mm"
             let standup = try XCTUnwrap(idle.row(titled: "Standup"))
@@ -256,7 +272,6 @@ final class AgendaExampleTests: RepoSpotsCase {
             let busy = try await agenda.items(timeout: 30).face
             let row = try XCTUnwrap(busy.row(titled: "Standup"))
 
-            XCTAssertFalse(marks(busy).contains("now"))
             XCTAssertNil(busy.color(of: row))
             XCTAssertEqual(busy.node("\(row)-time")?.style.fill, .bad)
             XCTAssertEqual(busy.node("\(row)-span")?.style.fill, .bad)
