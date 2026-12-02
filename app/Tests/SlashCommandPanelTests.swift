@@ -63,8 +63,7 @@ final class SlashCommandPanelTests: PanelCase {
     func testASpotThatThePersonKeepsOutOfSearchIsNotFoundAndListsNoCommand() async throws {
         try writeNotes()
         try script("trash", toml: "title = 'Trash'", "\(TestSpot.toast) Emptied")
-        _ = try model.files.config.change { $0.arrangement.arrange(["notes"]) }
-        try String(contentsOf: model.files.config.url, encoding: .utf8).appending("search = false\n").write(to: model.files.config.url, atomically: true, encoding: .utf8)
+        _ = try model.files.config.change { $0.arrangement.set(isInSearch: false, of: "notes") }
         try await open()
 
         type("notes")

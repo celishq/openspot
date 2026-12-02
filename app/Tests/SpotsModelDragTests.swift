@@ -26,7 +26,7 @@ final class SpotsModelDragTests: XCTestCase {
             try "#!/bin/sh\n".writeScript(to: file)
             try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: file.path)
         }
-        await model.reload()
+        try await model.reloadOnGrid()
         model.dragRest = .zero
         model.arrange()
     }
@@ -140,7 +140,7 @@ final class SpotsModelDragTests: XCTestCase {
             config.arrangement.set(cell: GridCell(row: 1, column: 0), of: "c", columns: 4)
             config.arrangement.set(cell: GridCell(row: 1, column: 2), of: "d", columns: 4)
         }
-        await model.reload()
+        try await model.reloadOnGrid()
         XCTAssertEqual(place(of: "a"), SpotPlacement(index: 0, row: 4, column: 0, size: .square))
 
         let translation = move("a", to: row0)
@@ -270,7 +270,7 @@ final class SpotsModelDragTests: XCTestCase {
 
     func testEditSpotsShowsNoShelfAndASpotOffTheGridStaysOff() async throws {
         try files.config.change { $0.arrangement.set(isOnGrid: false, of: "a") }
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertEqual(order, ["b", "c", "d"])
     }
@@ -280,7 +280,7 @@ final class SpotsModelDragTests: XCTestCase {
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
-        await model.reload()
+        try await model.reloadOnGrid()
 
         XCTAssertLessThan(model.visible.count, 30)
         XCTAssertEqual(model.placements.map(\.row).max(), SpotTokens.rows - 1)
@@ -512,7 +512,7 @@ final class SpotsModelDragTests: XCTestCase {
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
-        await model.reload()
+        try await model.reloadOnGrid()
         model.arrange()
     }
 
@@ -533,7 +533,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.dragSpot("d", by: move("d", to: row0))
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("e"))
 
-        await model.reload()
+        try await model.reloadOnGrid()
         model.dropSpot(by: move("d", to: row0))
 
         XCTAssertNil(model.drag)
@@ -603,7 +603,7 @@ final class SpotsModelDragTests: XCTestCase {
     func testTheMinusTakesACoreSpotOffTheGridAndKeepsItOn() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"))
         try model.files.config.pin("timer", on: true)
-        await model.reload()
+        try await model.reloadOnGrid()
         XCTAssertTrue(order.contains("timer"))
 
         model.takeOffGrid("timer")
