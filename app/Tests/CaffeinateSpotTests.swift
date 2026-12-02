@@ -129,6 +129,14 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == run }))
     }
 
+    func testItsSwitchesAreSettingsOfTheirDefaultsBeforeAnyIsKept() throws {
+        let settings = try spot().settings
+
+        XCTAssertEqual(settings.map(\.id), ["display-on", "lid-closed"])
+        XCTAssertEqual(settings.map(\.parameter.type), [ValueType(.bool), ValueType(.bool)])
+        XCTAssertEqual(settings.map(\.defaultValue), ["true", "false"])
+    }
+
     func testItOffersItsDurationsAsASheetOfRowsAlone() async throws {
         let sheet = try sheet()
 

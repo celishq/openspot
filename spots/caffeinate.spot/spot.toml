@@ -11,3 +11,7 @@ places = ["grid", "menubar"]
 
 [actions.start]
 inputs.minutes = { type = "text", description = "45" }
+
+[settings]
+display-on = { type = "bool", title = "Keep the display on", description = "Off lets the screen lock", icon = "display", default = true }
+lid-closed = { type = "bool", title = "Work with the lid closed", description = "Can grow hot in a bag", icon = "laptopcomputer", default = false }
