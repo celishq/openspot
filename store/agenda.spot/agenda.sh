@@ -140,7 +140,11 @@ list() {
       printf "%s=row%d\nparent=list\nclass=hidden %s h-4 shrink-0", kind, rows, sizes(rows)
     }
     function now() {
-      if (!marked && due && !active) printf "box=now\nparent=list\nclass=hidden %s h-px shrink-0 rounded-full bg-bad\n\n", sizes(rows + 1)
+      if (!marked && due && !active) {
+        printf "box=now\nparent=list\nclass=hidden %s relative h-px shrink-0\n\n", sizes(rows + 1)
+        printf "box=now-mark\nparent=now\nclass=absolute right-0 w-10 h-px flex-row items-center\n\n"
+        printf "box=now-line\nparent=now-mark\nclass=grow h-px bg-bad\n\nbox=now-dot\nparent=now-mark\nclass=size-1.5 shrink-0 rounded-full bg-bad\n\n"
+      }
       marked = 1
     }
     function line(words) { start("text"); printf " font-detail font-semibold text-secondary\ntitle=%s\n\n", words }
@@ -158,7 +162,7 @@ list() {
       if ($1 == today && $7 != "Now" && $2 >= at) now()
       if ($1 == today) { due++; if ($7 == "Now") active = 1 }
       start("box")
-      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2%s\n%s\n", ($7 == "Now" ? " bg-current/15 rounded-inner" : ""), ($7 == "Now" && $6 != "" ? "color=" $6 "\n" : "")
+      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2\n\n"
       tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
         printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center\n\n", rows, rows
@@ -169,7 +173,7 @@ list() {
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate strip:hidden large:hidden\n\n", rows, rows, $5
         printf "switch=%s\nparent=row%d\nclass=hidden strip:flex large:flex grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
-      look = $7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary"
+      look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
       printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, look, ($7 == "All day" ? " hidden strip:flex large:flex" : $9 != $7 ? " strip:hidden large:hidden" : "")
       if ($9 != $7) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, $9, look
       if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\ntitle=Join\nclass=hidden strip:flex large:flex shrink-0\n\n", $8, rows

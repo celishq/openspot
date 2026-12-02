@@ -76,8 +76,7 @@ class=shrink-0 font-detail tabular-nums text-bad
 
 box=row3
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2 bg-current/15 rounded-inner
-color=#1BADF8
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
 
 box=row3-mark
 parent=row3
@@ -96,12 +95,12 @@ class=grow truncate
 text=row3-time
 parent=row3
 title=Now
-class=shrink-0 font-detail tabular-nums font-semibold strip:hidden large:hidden
+class=shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5 strip:hidden large:hidden
 
 text=row3-span
 parent=row3
 title=until 09:45
-class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5
 
 button=join:event:e1
 parent=row3
