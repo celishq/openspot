@@ -12,6 +12,7 @@ public struct ThingHead: Hashable, Sendable {
     public let tree: ViewTree
     public let room: CGFloat
     public let label: String
+    public let picture: String?
 
     init(_ value: Thing) {
         let facts = ThingFacts(value)
@@ -19,7 +20,11 @@ public struct ThingHead: Hashable, Sendable {
             self.init(label: facts.title, blocks: value.details, room: SpotTokens.detailsHeight(lines: SpotTokens.detailsLineLimit))
             return
         }
-        self.init(title: facts.title, caption: facts.caption, picture: facts.picture, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines)
+        guard value.type == .image, let picture = facts.picture else {
+            self.init(title: facts.title, caption: facts.caption, picture: facts.picture, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines)
+            return
+        }
+        self.init(title: facts.title, caption: facts.caption, picture: nil, titleLines: value.kind == .file ? 1 : SpotTokens.menuHeadTitleLines, wide: picture)
     }
 
     init?(_ chip: AttachmentChip) {
@@ -31,21 +36,26 @@ public struct ThingHead: Hashable, Sendable {
         }
     }
 
-    private init(title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines) {
+    private init(title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines, wide: String? = nil) {
         var blocks = [TextBlock("frame", "", [("class", "flex-row items-center gap-2")])]
         blocks.append(TextBlock("box", "lines", [("class", "flex-col grow")]))
         blocks.append(TextBlock("text", "words", [("title", title), ("class", titleLines == 1 ? "truncate" : "line-clamp-\(titleLines)"), ("parent", "lines")]))
         if let caption { blocks.append(TextBlock("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
         if let picture { blocks.append(TextBlock("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
         if let symbol { blocks.append(TextBlock("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
-        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom)
+        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + (wide == nil ? 0 : SpotTokens.menuHeadPictureRoom), picture: wide)
     }
 
-    private init(label: String, blocks: [TextBlock], room: CGFloat) {
+    private init(label: String, blocks: [TextBlock], room: CGFloat, picture: String? = nil) {
         self.label = label
+        self.picture = picture
         self.blocks = blocks
         self.room = room
         tree = Self.tree(of: blocks).tree
+    }
+
+    public var textHeight: CGFloat {
+        SpotTokens.menuHeadContent(room: room) - (picture == nil ? 0 : SpotTokens.menuHeadPictureRoom)
     }
 
     static func check(_ blocks: [TextBlock]) throws {
@@ -57,7 +67,7 @@ public struct ThingHead: Hashable, Sendable {
     }
 
     public static func == (one: ThingHead, other: ThingHead) -> Bool {
-        one.blocks == other.blocks && one.room == other.room && one.label == other.label
+        one.blocks == other.blocks && one.room == other.room && one.label == other.label && one.picture == other.picture
     }
 
     public func hash(into hasher: inout Hasher) {

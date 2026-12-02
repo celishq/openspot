@@ -20,11 +20,21 @@ final class ThingHeadTests: XCTestCase {
             node("picture", of: ThingHead(Thing(files: FileKinds([path]))))?.icon
         }
 
-        XCTAssertEqual(picture("/a/shot.PNG"), .image("/a/shot.PNG"))
         XCTAssertEqual(picture("/a/talk.mov"), .image("/a/talk.mov"))
         XCTAssertEqual(picture("/a/notes.md"), .file("/a/notes.md"))
         XCTAssertEqual(picture("/a/song.mp3"), .symbol("waveform"))
         XCTAssertNil(node("picture", of: ThingHead(Thing(text: "words"))))
+    }
+
+    func testAPictureSpansTheHeadOverItsTitleAndGrowsTheRoomByItsBand() {
+        let shot = ThingHead(Thing(files: FileKinds(["/a/shot.PNG"])))
+        let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
+
+        XCTAssertEqual(shot.picture, "/a/shot.PNG")
+        XCTAssertNil(node("picture", of: shot))
+        XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
+        XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadPictureRoom)
+        XCTAssertNil(notes.picture)
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
@@ -35,18 +45,19 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertNotEqual(details.tree.node("b")?.style.resolved(for: ThingHead.variants).isHidden, true)
     }
 
-    func testACopiedImageShowsASmallThumbnailSavedOnceFromItsBytes() throws {
+    func testACopiedImageSpansTheHeadWithAThumbnailSharpAtTheHeadsWidth() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let board = FakeClipboard()
         board.copy(image: try Self.png(width: 1200, height: 600), kind: "png")
         let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: folder))
 
-        guard case .image(let path)? = node("picture", of: ThingHead(value))?.icon else { return XCTFail("no thumbnail") }
+        let path = try XCTUnwrap(ThingHead(value).picture)
         let data = try Data(contentsOf: URL(fileURLWithPath: path))
         let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(max(image.width, image.height), Clipboard.thumbnailPixels)
+        XCTAssertGreaterThanOrEqual(CGFloat(image.width), SpotTokens.menuHeadPictureSize.width * SpotTokens.pictureScale)
         XCTAssertLessThan(data.count, 200_000)
     }
 

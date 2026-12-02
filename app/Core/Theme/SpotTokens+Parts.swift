@@ -85,6 +85,12 @@ extension SpotTokens {
     public static let menuHeadTitleLines = 2
     public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
     public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
+    public static let menuHeadPictureShare: CGFloat = 0.625
+    public static var menuHeadPictureSize: CGSize {
+        let width = menuHeadWidth(in: menuWidth)
+        return CGSize(width: width, height: (width * menuHeadPictureShare).rounded())
+    }
+    public static var menuHeadPictureRoom: CGFloat { menuHeadPictureSize.height + menuPadding }
 
     static var menuHeadCharacters: Int {
         Int(((menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) / (CGFloat(layout.type.body) * glyphWidthShare)).rounded(.down))
@@ -96,7 +102,6 @@ extension SpotTokens {
     public static var peekTextWidth: CGFloat { peekWidth - 4 * padding }
     public static var peekTextFrame: CGFloat { 5 * padding }
     public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
-    public static var detailsPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
 
     static func lines(of text: String, size: Double, room: CGFloat) -> Int {
         max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
