@@ -307,7 +307,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let output = try await agenda.items(timeout: 30)
             let items = Dictionary(uniqueKeysWithValues: output.items.map { ($0.run, $0) })
 
-            XCTAssertEqual(output.items.map(\.run), ["event:A/1", "event:B/2", "event:C/3", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4"])
+            XCTAssertEqual(output.items.map(\.run), ["reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:A/1", "event:B/2", "event:C/3"])
             XCTAssertEqual(items["event:B/2"]?.hides, ["tick", "untick"])
             XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "untick", "join"])
             XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "untick"])
@@ -319,6 +319,21 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(output.actions.map(\.id), ["join", "tick", "untick", "calendars"])
             XCTAssertEqual(output.actions.map(\.title), ["Join call", "Mark as done", "Mark as not done", "Choose calendars"])
             XCTAssertEqual(output.openTitle, "Open")
+        }
+    }
+
+    func testTheSheetListsEventsAndRemindersTogetherByTimeWithAnUndatedReminderAtTheTopOfToday() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            try "item=event:L/1\ntitle=Late call\nstart=\(self.iso(7200))\nend=\(self.iso(9000))\n\nitem=event:S/1\ntitle=Soon\nstart=\(self.iso(600))\nend=\(self.iso(1200))\n\n"
+                .write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+            try "item=reminder:D\ntitle=Due\ndue=\(self.iso(3600))\ndone=false\n\nitem=reminder:U\ntitle=Undated\ndone=false\n\n"
+                .write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
+
+            let output = try await agenda.items(timeout: 30)
+
+            XCTAssertEqual(output.items.map(\.run), ["reminder:U", "event:S/1", "reminder:D", "event:L/1"])
         }
     }
 

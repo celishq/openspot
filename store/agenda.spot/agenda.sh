@@ -177,14 +177,16 @@ list() {
     END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'
 }
 
-# Prints the items of the sheet: the events and the reminders, each with the actions that fit it. With texts,
+# Prints the items of the sheet: the events and the reminders by time, each with the actions that fit it, and a reminder
+# with no date at the top of today. With texts,
 # such as the typed text and each other form of it, it keeps the items whose title or detail holds any of them.
 rows() {
-  printf '%s\n\n%s\n' "$events" "$reminders" | TEXTS=$(printf '%s\n' "$@") awk '
+  printf '%s\n\n%s\n' "$events" "$reminders" | TEXTS=$(printf '%s\n' "$@") awk -v today="$today" '
     BEGIN { RS = ""; FS = "\n"; count = split(tolower(ENVIRON["TEXTS"]), texts, "\n") }
     /^item=(event|reminder):/ {
-      title = ""; detail = ""; meeting = 0; done = 0
+      title = ""; detail = ""; meeting = 0; done = 0; at = today "T00:00:01"
       for (i = 1; i <= NF; i++) {
+        if ($i ~ /^(start|due)=/) at = substr($i, index($i, "=") + 1, 19)
         if ($i ~ /^title=/) title = substr($i, 7)
         if ($i ~ /^detail=/) detail = substr($i, 8)
         if ($i ~ /^meeting=/) meeting = 1
@@ -194,13 +196,12 @@ rows() {
       found = count == 0
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
-      print $1
-      print "parent=items"
-      for (i = 2; i <= NF; i++) print $i
-      if ($1 ~ /^item=reminder:/) { print "hides=join"; print (done ? "hides=tick" : "hides=untick") }
-      else { print "hides=tick"; print "hides=untick"; if (!meeting) print "hides=join" }
-      print ""
-    }'
+      row = $1 "\001parent=items"
+      for (i = 2; i <= NF; i++) row = row "\001" $i
+      if ($1 ~ /^item=reminder:/) row = row "\001hides=join\001" (done ? "hides=tick" : "hides=untick")
+      else row = row "\001hides=tick\001hides=untick" (meeting ? "" : "\001hides=join")
+      printf "%s\t%s\001\001\n", at, row
+    }' | sort -s -t "$(printf '\t')" -k1,1 | cut -f2- | tr '\001' '\n'
 }
 
 # Prints an item that adds what the person typed, with what the words will make as its detail.
