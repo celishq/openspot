@@ -75,7 +75,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
-| `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |
+| `text`    | Words.                                 | `value`, the value on a card.                                        |
 | `number`  | One value.                             | `value`; `max`, a full ring or bar; `unit`, as in `84%`; `display`, words in place of the value; `type`, `ring` or `bar`. |
 | `series`  | Points over time, a bar each.          | `value`, points split by commas, `-` for a gap; `add`, points after the last; `keep`, the most it holds, 60 by default and 600 at most; `max`, `unit`, `display`. |
 | `icon`    | An icon alone.                         | `value`, the icon.                                                   |
@@ -329,6 +329,7 @@ icon=arrow.down.circle
 | `detail` | The line under the title.                                             |
 | `icon`   | An SF Symbol, an emoji, an image file or a web image.                 |
 | `tone`   | `good`, `warn` or `bad`: the colour of its words, or a dot on an item's icon. |
+| `color`  | Its own colour, as `#rrggbb`. Its words, the ring of a tick and [`bg-current`](classes.md#fills-edges-and-corners) take it, and so does each block inside it that has none. A number draws it as a bar at its edge, and a choice of `swatches` takes one for each swatch. |
 | `parent` | The id of the box or list it sits in.                                 |
 | `class`  | Its [classes](classes.md).                                            |
 | `grow`   | `true` takes the free height of its box.                              |

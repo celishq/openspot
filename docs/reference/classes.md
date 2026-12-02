@@ -62,7 +62,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `bg-accent`                                               | none         | The fill of the main button.                           |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of each tone.                                   |
 | `bg-transparent`                                          | the same     | No fill.                                               |
-| `bg-current`, `bg-current/<p>`                            | the same     | A fill of the colour of the words, or `<p>` percent of it, from 0 to 100 in steps of 5. |
+| `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's [`color`](blocks.md#keys-of-every-block), or of its words with none, or `<p>` percent of it, from 0 to 100 in steps of 5. |
 | `backdrop-blur`                                           | the same     | A blur of what's behind.                               |
 | `opacity-<p>`                                             | the same     | An opacity, `<p>` a percent from 0 to 100 in steps of 5. |
 | `border`                                                  | the same     | A line around the block.                               |

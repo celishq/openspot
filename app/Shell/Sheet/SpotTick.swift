@@ -5,6 +5,7 @@ struct SpotTick<Words: View>: View {
     @Environment(\.spotIsOnSolid) private var isOnSolid
     let isOn: Bool
     let words: Words
+    var ring: SpotColor?
     let onPress: (Bool) -> Void
 
     var body: some View {
@@ -13,7 +14,7 @@ struct SpotTick<Words: View>: View {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(SpotType.body.weight(.regular))
                     .imageScale(.large)
-                    .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid).opacity(isOn ? SpotTheme.secondary : 1))
+                    .foregroundStyle((ring ?? SpotTheme.ink(onSolid: isOnSolid)).opacity(isOn ? SpotTheme.secondary : 1))
                     .frame(width: SpotTokens.listIconSize)
                     .contentShape(Circle())
             }

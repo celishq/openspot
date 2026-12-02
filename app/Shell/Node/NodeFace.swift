@@ -13,10 +13,11 @@ struct NodeFace: View {
         let variants = context.variants
         let given = tree.states(in: variants, pressed: isPressed, hovered: isHovered, selected: isSelected)
         let style = node.style.resolved(for: given)
+        let colour = tree.color(of: node.id).map { SpotColor(system: SpotColorBar.color($0)) }
         if style.isHidden != true {
-            content(style)
+            content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
-                .modifier(NodeLook(style: style, drawsFill: !takesLook))
+                .modifier(NodeLook(style: style, drawsFill: !takesLook, current: colour))
                 .modifier(NodeHover(isFollowed: tree.tracksHover(node), isHovered: $isHovered))
                 .modifier(NodePress(isFollowed: !isOnCard && tree.follows([.pressed], at: node), isPressed: $isPressed))
                 .layoutValue(key: NodeSlot.self, value: style)
@@ -32,17 +33,17 @@ struct NodeFace: View {
     }
 
     @ViewBuilder
-    private func content(_ style: Style) -> some View {
+    private func content(_ style: Style, colour: SpotColor?) -> some View {
         switch node.kind {
         case .box: NodeBox(children: node.children, style: style, tree: tree)
-        case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon)
+        case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .icon:
             NodeIcon(icon: node.icon, side: node.naturalSize.width, pulses: style.pulses)
                 .frame(minWidth: isOnCard ? nil : SpotTokens.partSymbolWidth)
         case .picture: NodePicture(icon: node.icon, size: node.naturalSize)
         case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
         case .field where node.isSearch: NodeSearch()
-        case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style))
+        case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), ring: colour)
         case .choice: NodeChoice(node: node, look: SpotPart.Look(style: style))
         case .field, .slider, .hotkey: NodeField(node: node, look: SpotPart.Look(style: style))
         case .button: NodeButton(node: node, look: SpotPart.Look(style: style))

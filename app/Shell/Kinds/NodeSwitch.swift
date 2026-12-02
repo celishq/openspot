@@ -4,12 +4,13 @@ import SwiftUI
 struct NodeSwitch: View {
     let node: ViewNode
     let look: SpotPart.Look?
+    var ring: SpotColor?
     @Environment(\.spotNode) private var context
 
     var body: some View {
         if let part = context.host.part(of: node) {
             NodePartFrame(node: node, part: part, look: look) { size in
-                SwitchDrawing(part: part, look: look, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.set(part, to: $0) }
+                SwitchDrawing(part: part, look: look, ring: ring, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.set(part, to: $0) }
             }
         }
     }
@@ -18,6 +19,7 @@ struct NodeSwitch: View {
 private struct SwitchDrawing: View {
     let part: SpotPart
     let look: SpotPart.Look?
+    let ring: SpotColor?
     let size: CGSize
     let isCard: Bool
     let call: ScriptCall?
@@ -31,7 +33,7 @@ private struct SwitchDrawing: View {
         } else {
             NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
                 if part.isTick {
-                    SpotTick(isOn: isOn, words: EmptyView(), onPress: set)
+                    SpotTick(isOn: isOn, words: EmptyView(), ring: ring, onPress: set)
                         .fixedSize()
                 } else {
                     Toggle(part.label, isOn: Binding(get: { isOn }, set: set))
@@ -48,7 +50,7 @@ private struct SwitchDrawing: View {
     @ViewBuilder
     private var card: some View {
         if part.isTick {
-            SpotTick(isOn: isOn, words: NodeWords(part: part), onPress: set)
+            SpotTick(isOn: isOn, words: NodeWords(part: part), ring: ring, onPress: set)
         } else {
             ViewThatFits(in: .horizontal) {
                 if part.title != nil || part.detail != nil {
