@@ -198,12 +198,11 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(part("next")?.title, "Standup")
             XCTAssertNil(face.node("R2"))
             XCTAssertEqual(face.faults, [])
-            let rows = { (size: SpotSize) in face.shown(in: Style.Variant.card(size)).filter { $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil } }
-            XCTAssertEqual(rows(.large), ["row1", "row2", "row3", "row4", "row5"])
-            XCTAssertEqual(rows(.square), ["row1", "row2", "row3", "row4", "row5"])
-            XCTAssertEqual(rows(.strip), ["row1", "row2"])
-            XCTAssertEqual(rows(.wide), ["row1", "row2"])
-            XCTAssertEqual(rows(.small), [])
+            XCTAssertEqual(face.rows(on: .large), ["row1", "row2", "row3", "row4", "row5"])
+            XCTAssertEqual(face.rows(on: .square), ["row1", "row2", "row3", "row4", "row5"])
+            XCTAssertEqual(face.rows(on: .strip), ["row1", "row2"])
+            XCTAssertEqual(face.rows(on: .wide), ["row1", "row2"])
+            XCTAssertEqual(face.rows(on: .small), [])
             let wide = face.shown(in: Style.Variant.card(.wide))
             let large = face.shown(in: Style.Variant.card(.large))
             XCTAssertTrue(wide.contains("R1") && !wide.contains("row1-time"), "\(wide)")
@@ -225,8 +224,8 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
             let marks = { (face: ViewTree) -> [String] in
-                let standup = (1...6).map { "row\($0)" }.first { face.node("\($0)-title")?.title == "Standup" } ?? ""
-                return face.shown(in: Style.Variant.card(.large)).filter { $0 == "now" || $0 == standup || $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil }.map { $0 == standup ? "standup" : $0 == "now" ? "now" : "row" }
+                let standup = face.row(titled: "Standup")
+                return face.shown(in: Style.Variant.card(.large)).filter { $0 == "now" || face.rows(on: .large).contains($0) }.map { $0 == standup ? "standup" : $0 == "now" ? "now" : "row" }
             }
 
             let idle = try await agenda.items(timeout: 30).face
@@ -234,7 +233,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(marks(idle), ["row", "row", "row", "row", "now", "standup", "row"])
             let time = DateFormatter()
             time.dateFormat = "HH:mm"
-            let standup = (1...6).map { "row\($0)" }.first { idle.node("\($0)-title")?.title == "Standup" } ?? ""
+            let standup = try XCTUnwrap(idle.row(titled: "Standup"))
             XCTAssertEqual(idle.node("\(standup)-span")?.title, "\(time.string(from: self.now.addingTimeInterval(720)))–\(time.string(from: self.now.addingTimeInterval(1650)))")
             XCTAssertEqual(idle.node("\(standup)-time")?.title, time.string(from: self.now.addingTimeInterval(720)))
 
@@ -253,7 +252,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             """.write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             let busy = try await agenda.items(timeout: 30).face
-            let row = (1...6).map { "row\($0)" }.first { busy.node("\($0)-title")?.title == "Standup" } ?? ""
+            let row = try XCTUnwrap(busy.row(titled: "Standup"))
 
             XCTAssertFalse(marks(busy).contains("now"))
             XCTAssertNil(busy.color(of: row))
@@ -581,5 +580,15 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(Set(try self.read("setting-calendars", in: folder).split(separator: " ").map(String.init)), ["A8E2", "B1", "7D10"])
             XCTAssertEqual(ItemForm(output: Frame(text: cleared))?.soleChoice?.picks, [])
         }
+    }
+}
+
+private extension ViewTree {
+    func row(titled title: String) -> String? {
+        order.first { $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil && node("\($0)-title")?.title == title }
+    }
+
+    func rows(on size: SpotSize) -> [String] {
+        shown(in: Style.Variant.card(size)).filter { $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil }
     }
 }
