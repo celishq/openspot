@@ -175,6 +175,18 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(marks, [])
     }
 
+    func testASearchWithNoMatchHereNamesEachPlaceThatHasOne() async throws {
+        await store.read()
+        store.choose(.mine)
+
+        store.search("tells")
+
+        XCTAssertEqual(store.cards, [])
+        XCTAssertEqual(store.elsewhere, [.source(.builtIn(examples))])
+        store.choose(.source(.builtIn(examples)))
+        XCTAssertEqual(store.elsewhere, [])
+    }
+
     func testTheSearchRanksCardsByWordsInAnyOrderAsThePanelDoes() async throws {
         try "#!/bin/sh\n".writeScript(to: examples.appendingPathComponent("zones.spot/zones.sh"), toml: "title = 'Time Zones'")
         await store.read()

@@ -64,7 +64,9 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 
 1. Look at the sidebar. My spots holds each spot you have, under Updates, Yours and Comes with Openspot. Under
    Stores come Openspot, the spots that ship with the app, then each folder or GitHub link you added with Add Store….
-   A store shows each spot as the card of its first sample, or as its icon when it draws no card.
+   A store shows each spot as the card of its first sample, or as its icon when it draws no card. Its search takes
+   the name of a spot or what you want to do, such as "keep my Mac awake", and when nothing in it matches, it names
+   each other store that has a match.
 2. Click a spot. Its page shows its card, drawn from its first sample, its readme, and what it uses, runs by itself and
    can also do, before you install it. Try shows each of its samples at each size, from 1×1 to 4×2, beside its open
    sheet. Samples hold made-up data, and showing them runs none of the spot's code. Show Files lists its files, and a

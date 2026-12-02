@@ -10,10 +10,11 @@ public final class Store {
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
+    public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage?
     public private(set) var ask: StoreAsk?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
-    @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
+    @ObservationIgnored private var shelves: [StorePlace: StoreShelf] = [:]
     @ObservationIgnored private var opening: String?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
@@ -49,7 +50,7 @@ public final class Store {
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
-        shelves = shelf.cards.mapValues { SearchList($0) { SearchText(title: $0.spot.name, subtitle: $0.spot.subtitle, keywords: $0.spot.keywords) } }
+        shelves = shelf.shelves
         if shelves[place] == nil {
             place = .mine
             page = nil
@@ -268,8 +269,11 @@ public final class Store {
     }
 
     private func match() {
-        let next = shelves[place]?.matching(SearchQuery(text: query)) ?? []
+        let search = SearchQuery(text: query)
+        let next = shelves[place]?.matching(search) ?? []
         if next != cards { cards = next }
+        let found = next.isEmpty && !search.text.isEmpty ? placesInOrder.filter { $0 != place && shelves[$0]?.matching(search).isEmpty == false } : []
+        if found != elsewhere { elsewhere = found }
         let grouped = StoreGroup.of(next, at: place)
         if grouped != groups { groups = grouped }
     }
@@ -298,7 +302,7 @@ public final class Store {
                 file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil) }
             }.sorted { $0.spot.comesBefore($1.spot) }
         }
-        return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), cards: cards, tookUpdates: tookUpdates)
+        return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues(StoreShelf.init), tookUpdates: tookUpdates)
     }
 
     @concurrent
