@@ -139,9 +139,8 @@ list() {
     }
     function now() {
       if (!marked && due && !active) {
-        printf "box=now\nparent=list\nclass=hidden %s relative h-px shrink-0\n\n", sizes(rows + 1)
-        printf "box=now-mark\nparent=now\nclass=absolute right-0 w-10 h-px flex-row items-center\n\n"
-        printf "box=now-line\nparent=now-mark\nclass=grow h-px bg-bad\n\nbox=now-dot\nparent=now-mark\nclass=size-1.5 shrink-0 rounded-full bg-bad\n\n"
+        printf "box=now\nparent=row%d\nclass=hidden %s absolute bottom-0 right-0 w-10 h-px flex-row items-center\n\n", rows, sizes(rows + 1)
+        printf "box=now-line\nparent=now\nclass=grow h-px bg-bad\n\nbox=now-dot\nparent=now\nclass=size-1.5 shrink-0 rounded-full bg-bad\n\n"
       }
       marked = 1
     }

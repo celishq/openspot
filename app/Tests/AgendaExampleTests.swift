@@ -231,6 +231,8 @@ final class AgendaExampleTests: RepoSpotsCase {
             let idle = try await agenda.items(timeout: 30).face
 
             XCTAssertEqual(marks(idle), ["row", "row", "row", "row", "now", "standup", "row"])
+            XCTAssertEqual(idle.node("now")?.parent, "row4", "the line sits on the row before it, so it takes no room in the list")
+            XCTAssertEqual(idle.node("now")?.style.isAbsolute, true)
             let time = DateFormatter()
             time.dateFormat = "HH:mm"
             let standup = try XCTUnwrap(idle.row(titled: "Standup"))
