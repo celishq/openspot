@@ -1,4 +1,4 @@
-.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images spots attachment-demo toast-demo signing-demo sign-store junk-samples dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images settings-fit spots attachment-demo toast-demo signing-demo sign-store junk-samples dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 
@@ -43,6 +43,11 @@ eval-agent:
 
 eval-compare:
 	python3 -I scripts/agent-eval/summary.py $(foreach l,$(LABELS),.temp/agent-eval/$(l)/runs.tsv)
+
+settings-fit:
+	cd app && xcodegen generate >/dev/null
+	cd app && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Openspot.xcodeproj -scheme Openspot -destination 'platform=macOS' -derivedDataPath ../.temp/dd build >/dev/null
+	sh scripts/settings-fit.sh
 
 docs-images:
 	cd app && xcodegen generate >/dev/null
