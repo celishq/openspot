@@ -7,169 +7,131 @@ items=items
 class=card:hidden
 
 box=head
-class=hidden bar:flex wide:flex strip:flex flex-row gap-part grow
+class=hidden bar:flex flex-row gap-part grow
 
 number=next
 parent=head
 class=grow
-value=14:30
-title=Design review
+value=Now
+title=Team standup
 color=#1BADF8
 
 number=at
 class=hidden small:flex grow
-value=14:30
-title=Design review
+value=Now
+title=Team standup
 
-box=day
-class=hidden square:flex large:flex large:grid large:grid-cols-2 gap-group grow
+box=list
+class=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow
 
-box=today
-parent=day
-class=gap-1 overflow-hidden
+box=row1
+parent=list
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
-text=weekday
-parent=today
-title=Wednesday
-color=#FF3B30
-class=uppercase font-detail font-bold
+text=row1-time
+parent=row1
+title=All day
+class=w-12 shrink-0 font-detail tabular-nums text-secondary
 
-text=date
-parent=today
-title=2
-class=font-metric
+box=row1-mark
+parent=row1
+class=w-6 shrink-0 self-stretch items-center
 
-box=later
-parent=day
-class=hidden large:flex gap-1 overflow-hidden
+box=row1-bar
+parent=row1-mark
+class=w-1 grow rounded-full bg-current
+color=#63DA38
 
-box=b1
-parent=today
-class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-tile
+text=row1-title
+parent=row1
+title=Holiday
+class=grow truncate
+
+box=row2
+parent=list
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+text=row2-time
+parent=row2
+title=Late
+class=w-12 shrink-0 font-detail tabular-nums text-bad
 
 switch=r1
-parent=b1
+parent=row2
 class=grow
 type=tick
 title=Send the invoice
-detail=Late
 value=false
 color=#FF9500
 
-box=b2
-parent=later
-class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-current/15
+box=row3
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+text=row3-time
+parent=row3
+title=Now
+class=w-12 shrink-0 font-detail tabular-nums font-semibold
+
+box=row3-mark
+parent=row3
+class=w-6 shrink-0 self-stretch items-center
+
+box=row3-bar
+parent=row3-mark
+class=w-1 grow rounded-full bg-current
 color=#1BADF8
 
-box=b2-bar
-parent=b2
-class=w-1 self-stretch rounded-full bg-current
-
-box=b2-words
-parent=b2
-class=grow
-
-text=b2-title
-parent=b2-words
+text=row3-title
+parent=row3
 title=Team standup
-class=font-semibold truncate
+class=grow truncate
 
-text=b2-at
-parent=b2-words
-icon=video
-detail=meet.google.com
-class=truncate
+box=row4
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
-text=b2-time
-parent=b2-words
-detail=09:30–09:45
-class=tabular-nums
+text=row4-time
+parent=row4
+title=14:30
+class=w-12 shrink-0 font-detail tabular-nums text-secondary
 
-box=b3
-parent=later
-class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner 
+box=row4-mark
+parent=row4
+class=w-6 shrink-0 self-stretch items-center
 
-box=b3-bars
-parent=b3
-class=flex-row gap-0.5 self-stretch
-
-box=b3-bar1
-parent=b3-bars
-class=w-1 self-stretch rounded-full bg-current
+box=row4-bar
+parent=row4-mark
+class=w-1 grow rounded-full bg-current
 color=#1BADF8
 
-box=b3-bar2
-parent=b3-bars
-class=w-1 self-stretch rounded-full bg-current
-color=#C643FC
-
-box=b3-words
-parent=b3
-class=grow
-
-text=b3-title
-parent=b3-words
-title=2 Events
-class=font-semibold
-
-text=b3-e1
-parent=b3-words
+text=row4-title
+parent=row4
 title=Design review
-class=truncate
-color=#1BADF8
+class=grow truncate
 
-text=b3-e2
-parent=b3-words
-title=Celis sync
-class=truncate
+box=row5
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+text=row5-time
+parent=row5
+title=14:30
+class=w-12 shrink-0 font-detail tabular-nums text-secondary
+
+box=row5-mark
+parent=row5
+class=w-6 shrink-0 self-stretch items-center
+
+box=row5-bar
+parent=row5-mark
+class=w-1 grow rounded-full bg-current
 color=#C643FC
 
-text=b3-time
-parent=b3-words
-detail=14:30
-class=tabular-nums
-
-box=b4
-parent=later
-class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-tile
-
-switch=r2
-parent=b4
-class=grow
-type=tick
-title=Book the dentist
-detail=17:00
-value=false
-color=#FF9500
-
-box=b5
-parent=later
-class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-current/15
-color=#63DA38
-
-box=b5-bar
-parent=b5
-class=w-1 self-stretch rounded-full bg-current
-
-box=b5-words
-parent=b5
-class=grow
-
-text=b5-title
-parent=b5-words
-title=Yoga
-class=font-semibold truncate
-
-text=b5-at
-parent=b5-words
-icon=mappin
-detail=Studio
-class=truncate
-
-text=b5-time
-parent=b5-words
-detail=18:00–19:00
-class=tabular-nums
+text=row5-title
+parent=row5
+title=Celis sync
+class=grow truncate
 
 button=press
 parent=items

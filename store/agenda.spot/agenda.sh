@@ -42,8 +42,8 @@ calendars_form() {
       END { printf "%s", options }'
 }
 
-events() { openspot calendar events --days 2 $(hides) </dev/null; }
-reminders() { openspot reminders due --days 2 $(hides) </dev/null; }
+events() { openspot calendar events --days 3 $(hides) </dev/null; }
+reminders() { openspot reminders due --days 3 $(hides) </dev/null; }
 
 # Prints one key of the first block of the text.
 field() { printf '%s\n' "$2" | sed -n "s/^$1=//p" | head -n 1; }
@@ -54,12 +54,10 @@ epoch() { date -j -f '%Y-%m-%dT%H:%M:%S%z' "$(printf '%s' "$1" | sed 's/:\([0-9]
 # Prints the next event that has a time, or nothing.
 next_event() { printf '%s\n' "$events" | awk 'BEGIN { RS = "" } /\nallday=true/ { next } /^item=/ { print; exit }'; }
 
-# Prints the card: on the wide and strip cards the next event in large type, in the colour of its calendar, and its time
-# alone on the small card. The strip card adds Join while the event's call is on or starts within 10 minutes. The square
-# and large cards show the day.
+# Prints the card: the next event and its time in the menu bar, its time alone on the small card, and the list on each
+# other card.
 card() {
   next=$(next_event)
-  join=""
   if [ "$events" = status=unasked ]; then
     value=Allow
     time=Allow
@@ -82,96 +80,72 @@ card() {
     elif [ "$(date -r "$start" +%F)" != "$(date +%F)" ]; then
       title="$title · tomorrow"
     fi
-    if [ -n "$(field meeting "$next")" ] && { [ "$value" = Now ] || [ "$left" -le 10 ]; }; then join=1; fi
   fi
   printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
-  printf 'box=head\nclass=hidden bar:flex wide:flex strip:flex flex-row gap-part grow\n\n'
+  printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
   color=$(field color "$next")
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
-  [ -z "$join" ] || printf 'button=join-now\nparent=head\nclass=hidden strip:flex\ntitle=Join\n\n'
   printf 'number=at\nclass=hidden small:flex grow\nvalue=%s\ntitle=%s\n\n' "$time" "$title"
-  day
+  list
 }
 
-# Prints the day of the square and large cards, as the Calendar widget of macOS draws it: the weekday and the date over
-# the first event or reminder, and on the large card the rest beside them, in the order of their time. Each event is a
-# block tinted in the colour of its calendar, events that overlap fold into one block with a bar for each, and each open
-# reminder of today has a tick in the colour of its list.
-day() {
-  printf 'box=day\nclass=hidden square:flex large:flex large:grid large:grid-cols-2 gap-group grow\n\n'
-  printf 'box=today\nparent=day\nclass=gap-1 overflow-hidden\n\n'
-  printf 'text=weekday\nparent=today\ntitle=%s\ncolor=#FF3B30\nclass=uppercase font-detail font-bold\n\n' "$(date +%A)"
-  printf 'text=date\nparent=today\ntitle=%s\nclass=font-metric\n\n' "$(date +%e | tr -d ' ')"
-  printf 'box=later\nparent=day\nclass=hidden large:flex gap-1 overflow-hidden\n\n'
+# Prints the list of the strip, wide, square and large cards: a row for each event and open reminder, today first and
+# then the next days, each after a small head with its name. Each row holds its time, a bar in the colour of its
+# calendar or a tick in the colour of its list, and its title. The strip and wide cards show the first 2 rows, and the
+# square and large cards the first 6, a head included, so a size shows only whole rows.
+list() {
+  printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
   printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$(date +%F)" '
     BEGIN { RS = ""; FS = "\n" }
+    function hm(time) { return substr(time, 12, 5) }
     /^item=(event|reminder):/ {
       split("", key)
       for (i = 2; i <= NF; i++) { at = index($i, "="); key[substr($i, 1, at - 1)] = substr($i, at + 1) }
       title = key["title"]; gsub(/\t/, " ", title)
       if ($1 ~ /^item=event:/) {
-        if (substr(key["start"], 1, 10) > today) next
-        place = key["location"]
-        if (key["meeting"] != "") { place = key["meeting"]; sub(/^[a-z]+:\/\//, "", place); sub(/\/.*/, "", place) }
-        if (key["allday"] == "true") printf "%sT00:00:00\ta\t%s\t%s\t%s\t\t%s\t\n", today, substr($1, 6), title, key["color"], place
-        else printf "%s\te\t%s\t%s\t%s\t%s\t%s\t%s\n", key["start"], substr($1, 6), title, key["color"], key["end"], place, (key["meeting"] != "" ? "video" : "mappin")
+        day = substr(key["start"], 1, 10)
+        if (day < today) day = today
+        if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day" }
+        else { order = key["start"]; when = key["value"] == "true" ? "Now" : hm(key["start"]) }
+        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, key["meeting"]
       } else {
-        if (key["done"] == "true" || substr(key["due"], 1, 10) > today) next
-        when = key["due"]
-        if (when == "" || substr(when, 1, 10) < today) when = today "T00:00:00"
-        due = key["detail"]; sub(/ · .*/, "", due)
-        printf "%s\tr\t%s\t%s\t%s\t\t\t%s\n", when, substr($1, 15), title, key["color"], due
+        if (key["done"] == "true") next
+        day = substr(key["due"], 1, 10)
+        if (day == "" || day < today) { day = today; order = today "T00:00:01" } else order = key["due"]
+        when = key["allday"] == "true" || key["due"] == "" ? "" : hm(key["due"])
+        if (key["tone"] == "bad") when = "Late"
+        printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\n", day, order, substr($1, 15), title, key["color"], when
       }
-    }' | sort | awk -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
-    BEGIN { FS = "\t" }
-    function hm(time) { return substr(time, 12, 5) }
-    function color(hex) { return hex == "" ? "" : "color=" hex "\n" }
-    function head(classes, tint) {
-      count++
-      id = "b" count
-      printf "box=%s\nparent=%s\nclass=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner %s\n%s\n", id, (count == 1 ? "today" : "later"), classes, tint
+    }' | sort | awk -v today="$(date +%F)" -v next1="$(date -v+1d +%F)" -v next2="$(date -v+2d +%F)" -v name2="$(date -v+2d +%A)" \
+      -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
+    BEGIN { FS = "\t"; slots = 6; label[next1] = "Tomorrow"; label[next2] = name2 }
+    function start(kind) {
+      rows++
+      printf "%s=row%d\nparent=list\nclass=hidden %s h-4 shrink-0", kind, rows, (rows <= 2 ? "strip:flex wide:flex square:flex large:flex" : "square:flex large:flex")
     }
-    function flush() {
-      if (held == 0) return
-      if (held == 1) {
-        head("bg-current/15", color(colors[1]))
-        printf "box=%s-bar\nparent=%s\nclass=w-1 self-stretch rounded-full bg-current\n\n", id, id
-        printf "box=%s-words\nparent=%s\nclass=grow\n\n", id, id
-        printf "text=%s-title\nparent=%s-words\ntitle=%s\nclass=font-semibold truncate\n\n", id, id, titles[1]
-        if (places[1] != "") printf "text=%s-at\nparent=%s-words\nicon=%s\ndetail=%s\nclass=truncate\n\n", id, id, icons[1], places[1]
-        printf "text=%s-time\nparent=%s-words\ndetail=%s–%s\nclass=tabular-nums\n\n", id, id, hm(starts[1]), hm(ends[1])
+    function line(words) { start("text"); printf " font-detail font-semibold text-secondary\ntitle=%s\n\n", words }
+    rows >= slots { next }
+    $1 != shown {
+      if ($1 != today) {
+        if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing else today")
+        if (rows + 2 > slots) { rows = slots; next }
+        line(label[$1])
+      }
+      shown = $1
+    }
+    {
+      start("box")
+      printf " flex-row items-center gap-2\n\n"
+      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=w-12 shrink-0 font-detail tabular-nums %s\n\n", rows, rows, $7, ($7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary")
+      if ($3 == "e") {
+        printf "box=row%d-mark\nparent=row%d\nclass=w-6 shrink-0 self-stretch items-center\n\n", rows, rows
+        printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
+        printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {
-        head("", "")
-        printf "box=%s-bars\nparent=%s\nclass=flex-row gap-0.5 self-stretch\n\n", id, id
-        for (j = 1; j <= held; j++) printf "box=%s-bar%d\nparent=%s-bars\nclass=w-1 self-stretch rounded-full bg-current\n%s\n", id, j, id, color(colors[j])
-        printf "box=%s-words\nparent=%s\nclass=grow\n\n", id, id
-        printf "text=%s-title\nparent=%s-words\ntitle=%d Events\nclass=font-semibold\n\n", id, id, held
-        for (j = 1; j <= held; j++) printf "text=%s-e%d\nparent=%s-words\ntitle=%s\nclass=truncate\n%s\n", id, j, id, titles[j], color(colors[j])
-        printf "text=%s-time\nparent=%s-words\ndetail=%s\nclass=tabular-nums\n\n", id, id, hm(starts[1])
+        printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, ($6 == "" ? "" : "color=" $6 "\n")
       }
-      held = 0
     }
-    $2 == "e" && held > 0 && $1 < until {
-      held++; titles[held] = $4; colors[held] = $5; starts[held] = $1
-      if ($6 > until) until = $6
-      next
-    }
-    { flush() }
-    $2 == "e" { held = 1; titles[1] = $4; colors[1] = $5; starts[1] = $1; ends[1] = $6; places[1] = $7; icons[1] = $8; until = $6; next }
-    $2 == "a" {
-      head("bg-current/15", color($5))
-      printf "box=%s-bar\nparent=%s\nclass=w-1 self-stretch rounded-full bg-current\n\n", id, id
-      printf "text=%s-title\nparent=%s\ntitle=%s\ndetail=All day\nclass=grow truncate font-semibold\n\n", id, id, $4
-      next
-    }
-    $2 == "r" {
-      head("bg-tile", "")
-      printf "switch=%s\nparent=%s\nclass=grow\ntype=tick\ntitle=%s\ndetail=%s\nvalue=false\n%s\n", $3, id, $4, $8, color($5)
-    }
-    END {
-      flush()
-      if (count == 0) printf "text=free\nparent=today\ndetail=%s\n\n", unasked ? "Allow Calendar to show your day" : "Nothing else today"
-    }'
+    END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'
 }
 
 # Prints the items of the sheet: the events and the reminders, each with the actions that fit it. With texts,

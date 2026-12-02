@@ -123,19 +123,18 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(next.number?.text, "in 12 min")
             XCTAssertEqual(next.title, "Standup")
             XCTAssertEqual(next.color, "#1BADF8")
-            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.strip)), ["head", "next"])
-            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.wide)), ["head", "next"])
+            XCTAssertEqual(output.face.shown(in: [.bar]).filter { ["head", "next", "list", "at"].contains($0) }, ["head", "next"])
             XCTAssertEqual(output.face.shown(in: Style.Variant.card(.small)), ["at"])
             XCTAssertEqual(output.errors, [])
             let calls = try self.calls(in: folder)
             XCTAssertEqual(calls.map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
-                "calendar events --days 2", "reminders due --days 2"
+                "calendar events --days 3", "reminders due --days 3"
             ])
             XCTAssertTrue(calls.allSatisfy { $0.hasSuffix("|") }, "a call took stdin: \(calls)")
         }
     }
 
-    func testTheLargeCardDrawsTheDayAsTheCalendarWidgetWithOverlapsFoldedIntoOneBlock() async throws {
+    func testEachCardSizeListsItsOwnCountOfWholeRowsTodayFirstThenEachNextDayUnderAHead() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
@@ -144,90 +143,73 @@ final class AgendaExampleTests: RepoSpotsCase {
             title=Holiday
             allday=true
             start=\(self.iso(-60))
-            end=\(self.iso(80_000))
+            end=\(self.iso(60))
             color=#63DA38
 
             item=event:B/2
             title=Standup
-            start=\(self.iso(60))
-            end=\(self.iso(240))
+            value=true
+            start=\(self.iso(-60))
+            end=\(self.iso(600))
             color=#1BADF8
-            meeting=https://meet.google.com/abc-defg-hij
 
             item=event:C/3
-            title=Sync
-            start=\(self.iso(120))
-            end=\(self.iso(180))
+            title=Lunch
+            start=\(self.iso(86_400))
+            end=\(self.iso(90_000))
             color=#C643FC
 
             item=event:D/4
-            title=Review
-            start=\(self.iso(300))
-            end=\(self.iso(360))
-            color=#1BADF8
-            location=Room 4
-
-            item=event:E/5
-            title=Lunch
-            start=\(self.iso(200_000))
-            end=\(self.iso(203_600))
+            title=Dentist
+            start=\(self.iso(172_800))
+            end=\(self.iso(176_400))
 
             """.write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try """
             item=reminder:R1
             title=Call mom
-            detail=Late · Yesterday 18:00 · Family
             due=\(self.iso(-86_400))
             color=#FF9500
+            tone=bad
             done=false
 
             item=reminder:R2
             title=Take pills
-            detail=Done · Family
             due=\(self.iso(-60))
             done=true
-
-            item=reminder:R3
-            title=Pay the accountant
-            detail=Soon · Family
-            due=\(self.iso(270))
-            color=#FF9500
-            done=false
 
             """.write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
             let time = DateFormatter()
             time.dateFormat = "HH:mm"
-            let at = { (seconds: TimeInterval) in time.string(from: self.now.addingTimeInterval(seconds)) }
 
             let face = try await agenda.items(timeout: 30).face
             let part = { (id: String) in face.parts.first { $0.id == id } }
 
-            XCTAssertEqual(face.color(of: "weekday"), "#FF3B30")
-            XCTAssertTrue(face.node("weekday")?.style.isUppercase == true)
-            XCTAssertEqual(part("date")?.title, String(Calendar.current.component(.day, from: self.now)))
-            XCTAssertEqual(face.node("b1")?.parent, "today")
-            XCTAssertEqual(part("b1-title")?.title, "Holiday")
-            XCTAssertEqual(face.color(of: "b1-bar"), "#63DA38")
-            XCTAssertEqual(face.node("R1")?.parent, "b2")
+            XCTAssertEqual([part("row1-time")?.title, part("row1-title")?.title], ["All day", "Holiday"])
+            XCTAssertEqual(face.color(of: "row1-bar"), "#63DA38")
+            XCTAssertEqual(part("row2-time")?.title, "Late")
+            XCTAssertEqual(face.node("R1")?.parent, "row2")
             XCTAssertEqual(face.color(of: "R1"), "#FF9500")
-            XCTAssertEqual(part("R1")?.detail, "Late")
-            XCTAssertEqual(part("b3-title")?.title, "2 Events")
-            XCTAssertEqual([part("b3-e1")?.title, part("b3-e2")?.title], ["Standup", "Sync"])
-            XCTAssertEqual([face.color(of: "b3-bar1"), face.color(of: "b3-bar2")], ["#1BADF8", "#C643FC"])
-            XCTAssertEqual(part("b3-time")?.detail, at(60))
-            XCTAssertEqual(face.node("R3")?.parent, "b4")
-            XCTAssertEqual(part("b5-title")?.title, "Review")
-            XCTAssertEqual(part("b5-at")?.detail, "Room 4")
-            XCTAssertEqual(part("b5-time")?.detail, "\(at(300))–\(at(360))")
-            XCTAssertNil(face.node("b6"))
+            XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
+            XCTAssertEqual(part("row4")?.title, "Tomorrow")
+            XCTAssertEqual([part("row5-time")?.title, part("row5-title")?.title], [time.string(from: self.now.addingTimeInterval(86_400)), "Lunch"])
+            XCTAssertNil(face.node("row6"), "a head with no room for a row under it is left out")
             XCTAssertNil(face.node("R2"))
             XCTAssertEqual(face.faults, [])
-            let large = face.shown(in: Style.Variant.card(.large))
-            let square = face.shown(in: Style.Variant.card(.square))
-            XCTAssertTrue(large.contains("later") && large.contains("b5-time"))
-            XCTAssertEqual(Array(square.prefix(4)), ["day", "today", "weekday", "date"])
-            XCTAssertFalse(square.contains("later") || square.contains("head"))
-            XCTAssertFalse(large.contains("head"))
+            let rows = { (size: SpotSize) in face.shown(in: Style.Variant.card(size)).filter { $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil } }
+            XCTAssertEqual(rows(.large), ["row1", "row2", "row3", "row4", "row5"])
+            XCTAssertEqual(rows(.square), ["row1", "row2", "row3", "row4", "row5"])
+            XCTAssertEqual(rows(.strip), ["row1", "row2"])
+            XCTAssertEqual(rows(.wide), ["row1", "row2"])
+            XCTAssertEqual(rows(.small), [])
+
+            try "item=event:C/3\ntitle=Lunch\nstart=\(self.iso(86_400))\nend=\(self.iso(90_000))\n".write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+            try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
+            let tomorrow = try await agenda.items(timeout: 30).face
+
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "row1" }?.title, "Nothing else today")
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "row2" }?.title, "Tomorrow")
+            XCTAssertEqual(tomorrow.parts.first { $0.id == "row3-title" }?.title, "Lunch")
         }
     }
 
@@ -243,25 +225,6 @@ final class AgendaExampleTests: RepoSpotsCase {
 
                 XCTAssertEqual(output.face.parts.first { $0.id == "next" }?.title, "Standup", event)
             }
-        }
-    }
-
-    func testTheStripCardOffersToJoinACallThatStartsWithinTenMinutes() async throws {
-        let agenda = try spot(named: "Agenda")
-        try await withPrivateHome { folder in
-            try self.fakeOpenspot(in: folder)
-            let far = try await agenda.items(timeout: 30)
-            let near = "item=event:B/2\ntitle=Standup\ndetail=Soon · Work\nicon=video\nstart=\(self.iso(300))\nend=\(self.iso(1200))\nmeeting=https://meet.google.com/abc-defg-hij\n"
-            try near.write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
-
-            let output = try await agenda.items(timeout: 30)
-            try await agenda.perform("join-now", timeout: 30)
-
-            XCTAssertEqual(far.face.shown(in: Style.Variant.card(.strip)), ["head", "next"])
-            XCTAssertEqual(output.face.shown(in: Style.Variant.card(.strip)), ["head", "next", "join-now"])
-            XCTAssertEqual(output.face.parts.first { $0.id == "join-now" }?.title, "Join")
-            XCTAssertFalse(output.actions.contains { $0.id == "join-now" })
-            XCTAssertEqual(try self.read("opened", in: folder), "https://meet.google.com/abc-defg-hij\n")
         }
     }
 
@@ -421,7 +384,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             _ = try await agenda.items(input: "setting.calendars=A8E2 7D10\n", timeout: 30)
 
             XCTAssertEqual(try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
-                "calendar events --days 2 --hide A8E2 --hide 7D10", "reminders due --days 2 --hide A8E2 --hide 7D10"
+                "calendar events --days 3 --hide A8E2 --hide 7D10", "reminders due --days 3 --hide A8E2 --hide 7D10"
             ])
         }
     }
