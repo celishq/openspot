@@ -55,6 +55,7 @@ public struct Style: Equatable, Sendable {
 
     public enum Fill: Equatable, Sendable {
         case tile, well, accent, good, warn, bad, transparent
+        case current(Double)
     }
 
     public enum Corner: Equatable, Sendable {
@@ -93,6 +94,7 @@ public struct Style: Equatable, Sendable {
     public var weight: Weight?
     public var textAlignment: TextAlignment?
     public var truncates = false
+    public var isUppercase = false
     public var hidesWords = false
     public var lineLimit: Int?
     public var tabularNumbers = false
