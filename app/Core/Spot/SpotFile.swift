@@ -45,6 +45,16 @@ public struct SpotFile: Equatable, Sendable {
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
         }
+        let writes = manifest.settings.filter(\.writes)
+        if writes.count > 1 {
+            throw SpotError.fault("\(name) has writes on \(writes.map(\.section).joined(separator: " and ")). Give it to one list of folders.")
+        }
+        if let setting = writes.first, uses.contains(.files) {
+            throw SpotError.fault("\(name) has writes on \(setting.section) and files in its uses, which lets it write anywhere. Remove one.")
+        }
+        if let setting = writes.first, manifest.stay == true {
+            throw SpotError.fault("\(name) has writes on \(setting.section) and stay = true, so a folder that people remove would stay open to it. Remove one.")
+        }
         let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")

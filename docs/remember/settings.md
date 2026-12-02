@@ -98,6 +98,9 @@ Settings show the folders, say that it writes only to them, and let people add a
 remove every folder, the list stays empty, and your spot writes to none. Your spot gets the folders on stdin as it gets
 any list, one `setting.folders=` line for each.
 
+Only people change the list: `openspot setting set` from a spot refuses it. A spot has one such list, and takes neither
+`files` in `uses` nor `stay = true` beside it.
+
 
 ## Next
 

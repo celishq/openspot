@@ -164,6 +164,53 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertTrue(answer.output.contains("title=b trash\n"), answer.output)
     }
 
+    private func api(folders: String? = nil) throws -> CommandAPI {
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
+        if let folders { _ = try places.config.change { $0.set(setting: "folders", of: "script", to: folders) } }
+        let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
+        runs.api = api
+        return api
+    }
+
+    private func call(_ arguments: [String], from spot: Spot, in api: CommandAPI) async throws -> CommandAnswer {
+        let request = CommandRequest(arguments: arguments, folder: folder.path, caller: runs.callers.issue(for: spot))
+        return await try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
+    }
+
+    func testASpotCannotChooseTheFoldersItWritesTo() async throws {
+        let sheet = try writing()
+        let api = try api()
+
+        let answer = try await call(["setting", "set", "folders", "/"], from: sheet.spot, in: api)
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "Only you choose the folders that script writes to. Open the Settings of script, and add a folder under its row.\n")
+        XCTAssertNil(api.places.config.read().setting("folders", of: "script"))
+    }
+
+    func testAFolderThatIsNotAFullPathOpensNothing() async throws {
+        let sheet = try writing()
+        runs.take(settings: [KeptSetting(spot: "script", key: "folders", value: ".\n~/x\n")])
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "none")
+    }
+
+    func testOpenspotFileWriteReachesTheFoldersASpotWritesTo() async throws {
+        let sheet = try writing()
+        let api = try api()
+        let listed = outside.appendingPathComponent("a/n.txt").standardizedFileURL.path
+        let other = outside.appendingPathComponent("b/n.txt").standardizedFileURL.path
+
+        let inside = try await call(["file", "write", listed], from: sheet.spot, in: api)
+        let outside = try await call(["file", "write", other], from: sheet.spot, in: api)
+
+        XCTAssertEqual(inside.code, 0, inside.errors)
+        XCTAssertEqual(outside.code, 1)
+    }
+
     func testTheSandboxLeavesAppleEventsToTheSpot() {
         let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
 

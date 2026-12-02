@@ -89,6 +89,22 @@ final class SpotTablesTests: XCTestCase {
         )
     }
 
+    func testASpotHasOneListOfFoldersToWriteToAndNeitherFilesNorStayBesideIt() {
+        let list = "folders = { type = '[file]', writes = true }"
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[settings]\n\(list)\nmore = { type = '[file]', writes = true }"),
+            "T has writes on [settings] folders and [settings] more. Give it to one list of folders."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\nuses = ['files']\n[settings]\n\(list)"),
+            "T has writes on [settings] folders and files in its uses, which lets it write anywhere. Remove one."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\nstay = true\n[settings]\n\(list)"),
+            "T has writes on [settings] folders and stay = true, so a folder that people remove would stay open to it. Remove one."
+        )
+    }
+
     func testAListDefaultHoldsOneValueALineWithTheHomeFolderForATilde() throws {
         let manifest = try Manifest(text: "title = 'T'\n[settings]\nfolders = { type = '[file]', writes = true, default = ['/a', '~/b'] }", folder: "/none")
         let folders = try XCTUnwrap(manifest.settings.first)

@@ -23,7 +23,7 @@ struct SpotPath {
     }
 
     func refusal(in context: CallContext) -> CommandAPI.Work? {
-        guard let fence = context.fence else { return nil }
+        guard let fence = context.readFence() else { return nil }
         let own = ProcessInfo.processInfo.environment
         let climbs = given.split(separator: "/").contains("..")
         guard climbs || !fence.sandbox.allows(writing: url, data: data?.path, temp: own["TMPDIR"] ?? NSTemporaryDirectory(), home: own["HOME"] ?? NSHomeDirectory()) else { return nil }
