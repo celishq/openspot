@@ -7,7 +7,7 @@ items=items
 class=card:hidden
 
 box=head
-class=hidden bar:flex wide:flex strip:flex square:flex large:flex flex-row gap-part grow
+class=hidden bar:flex wide:flex strip:flex flex-row gap-part grow
 
 number=next
 parent=head
@@ -21,46 +21,155 @@ class=hidden small:flex grow
 value=14:30
 title=Design review
 
-box=counts
-class=hidden square:flex square:grid grid-cols-2 gap-part
+box=day
+class=hidden square:flex large:flex large:grid large:grid-cols-2 gap-group grow
 
-text=todo
-parent=counts
-title=3 to do
+box=today
+parent=day
+class=gap-1 overflow-hidden
 
-text=late
-parent=counts
-title=1 late
-tone=bad
+text=weekday
+parent=today
+title=Wednesday
+color=#FF3B30
+class=uppercase font-detail font-bold
 
-box=row-r1
-class=hidden large:flex flex-row gap-part
+text=date
+parent=today
+title=2
+class=font-metric
+
+box=later
+parent=day
+class=hidden large:flex gap-1 overflow-hidden
+
+box=b1
+parent=today
+class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-tile
 
 switch=r1
-parent=row-r1
+parent=b1
 class=grow
 type=tick
 title=Send the invoice
-value=false
-
-text=due-r1
-parent=row-r1
 detail=Late
-tone=bad
+value=false
+color=#FF9500
 
-box=row-r2
-class=hidden large:flex flex-row gap-part
+box=b2
+parent=later
+class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-current/15
+color=#1BADF8
+
+box=b2-bar
+parent=b2
+class=w-1 self-stretch rounded-full bg-current
+
+box=b2-words
+parent=b2
+class=grow
+
+text=b2-title
+parent=b2-words
+title=Team standup
+class=font-semibold truncate
+
+text=b2-at
+parent=b2-words
+icon=video
+detail=meet.google.com
+class=truncate
+
+text=b2-time
+parent=b2-words
+detail=09:30–09:45
+class=tabular-nums
+
+box=b3
+parent=later
+class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner 
+
+box=b3-bars
+parent=b3
+class=flex-row gap-0.5 self-stretch
+
+box=b3-bar1
+parent=b3-bars
+class=w-1 self-stretch rounded-full bg-current
+color=#1BADF8
+
+box=b3-bar2
+parent=b3-bars
+class=w-1 self-stretch rounded-full bg-current
+color=#C643FC
+
+box=b3-words
+parent=b3
+class=grow
+
+text=b3-title
+parent=b3-words
+title=2 Events
+class=font-semibold
+
+text=b3-e1
+parent=b3-words
+title=Design review
+class=truncate
+color=#1BADF8
+
+text=b3-e2
+parent=b3-words
+title=Celis sync
+class=truncate
+color=#C643FC
+
+text=b3-time
+parent=b3-words
+detail=14:30
+class=tabular-nums
+
+box=b4
+parent=later
+class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-tile
 
 switch=r2
-parent=row-r2
+parent=b4
 class=grow
 type=tick
 title=Book the dentist
+detail=17:00
 value=false
+color=#FF9500
 
-text=due-r2
-parent=row-r2
-detail=Today 17:00
+box=b5
+parent=later
+class=flex-row shrink-0 gap-1.5 p-1.5 rounded-inner bg-current/15
+color=#63DA38
+
+box=b5-bar
+parent=b5
+class=w-1 self-stretch rounded-full bg-current
+
+box=b5-words
+parent=b5
+class=grow
+
+text=b5-title
+parent=b5-words
+title=Yoga
+class=font-semibold truncate
+
+text=b5-at
+parent=b5-words
+icon=mappin
+detail=Studio
+class=truncate
+
+text=b5-time
+parent=b5-words
+detail=18:00–19:00
+class=tabular-nums
 
 button=press
 parent=items
