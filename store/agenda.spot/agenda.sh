@@ -161,7 +161,7 @@ list() {
       printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2%s\n%s\n", ($7 == "Now" ? " bg-current/15 rounded-inner" : ""), ($7 == "Now" && $6 != "" ? "color=" $6 "\n" : "")
       tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
-        printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center\n\n", rows, rows
+        printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center\n\n", rows, rows
         printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, tint
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {

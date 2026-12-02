@@ -6,16 +6,18 @@ struct SpotTick<Words: View>: View {
     let isOn: Bool
     let words: Words
     var ring: SpotColor?
+    var isDot = false
     let onPress: (Bool) -> Void
 
     var body: some View {
         HStack(spacing: SpotTokens.wordsGap) {
             Button { onPress(!isOn) } label: {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(SpotType.body.weight(.regular))
-                    .imageScale(.large)
+                Image(systemName: isDot ? (isOn ? "checkmark" : "circle.fill") : (isOn ? "checkmark.circle.fill" : "circle"))
+                    .font((isDot ? SpotType.detail : SpotType.body).weight(isDot ? .bold : .regular))
+                    .imageScale(isDot ? .small : .large)
                     .foregroundStyle((ring ?? SpotTheme.ink(onSolid: isOnSolid)).opacity(isOn ? SpotTheme.secondary : 1))
-                    .frame(width: SpotTokens.listIconSize)
+                    .frame(width: isDot ? SpotTokens.cardTickWidth : SpotTokens.listIconSize)
+                    .frame(maxHeight: .infinity)
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)

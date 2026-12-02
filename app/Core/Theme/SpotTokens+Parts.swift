@@ -16,6 +16,7 @@ extension SpotTokens {
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
+    public static let cardTickWidth: CGFloat = 12
     public static var mediaRadius: CGFloat { layout.radius.media }
     public static let wordsTileCircleShare: CGFloat = 0.36
     public static let wordsTileIconShare: CGFloat = 0.5

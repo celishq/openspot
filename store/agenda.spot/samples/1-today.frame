@@ -30,7 +30,7 @@ class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row i
 
 box=row1-mark
 parent=row1
-class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
 
 box=row1-bar
 parent=row1-mark
@@ -81,7 +81,7 @@ color=#1BADF8
 
 box=row3-mark
 parent=row3
-class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
 
 box=row3-bar
 parent=row3-mark
@@ -115,7 +115,7 @@ class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 s
 
 box=row4-mark
 parent=row4
-class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
 
 box=row4-bar
 parent=row4-mark
@@ -143,7 +143,7 @@ class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 s
 
 box=row5-mark
 parent=row5
-class=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center
+class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
 
 box=row5-bar
 parent=row5-mark
