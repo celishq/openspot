@@ -32,6 +32,7 @@ struct SpotAttachmentStack: View {
         .modifier(AttachmentHide(model: model))
         .contentShape(Rectangle())
         .onTapGesture { model.pressAttachment() }
+        .modifier(AttachmentHit(model: model))
         .accessibilityElement(children: .ignore)
         .modifier(SpotAttachmentLabel(model: model))
         .accessibilityAddTraits(.isButton)
@@ -45,6 +46,14 @@ private struct AttachmentHide: ViewModifier {
         content.animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
             $0.opacity(model.isAttachmentHidden ? MotionTokens.hiddenOpacity : 1)
         }
+    }
+}
+
+private struct AttachmentHit: ViewModifier {
+    let model: SpotsModel
+
+    func body(content: Content) -> some View {
+        content.allowsHitTesting(!model.isAttachmentHidden)
     }
 }
 
