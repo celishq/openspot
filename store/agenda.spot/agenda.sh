@@ -283,14 +283,9 @@ case "$1" in
     [ "$state" = true ] && to=false
     openspot reminders done "$(value item)" "$to" </dev/null
     ;;
-  join:*)
-    events=$(events) || exit 1
-    link=$(printf '%s\n' "$events" | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
-    [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
-    open "$link"
-    ;;
-  join)
+  join | join:*)
     link=$(value item.meeting)
+    [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"
     ;;
