@@ -122,7 +122,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let next = try XCTUnwrap(output.face.parts.first { $0.id == "next" })
             XCTAssertEqual(next.number?.text, "in 12 min")
             XCTAssertEqual(next.title, "Standup")
-            XCTAssertEqual(next.color, "#1BADF8")
+            XCTAssertEqual(next.color, PartColor(text: "#1BADF8"))
             let ticks = output.face.parts.filter(\.isTick)
             XCTAssertEqual(ticks.map(\.id), ["R1", "R3"])
             XCTAssertEqual(ticks.map(\.control), [.toggle(false), .toggle(false)])

@@ -1,19 +1,107 @@
 frame=
 class=gap-part
 recents=false
+value=ring
 detail=Measured 2 h ago
 
-card=card
-class=hidden card:flex card:grow
-state=busy
-total=38.6 GB
-short=38G
-when=Measured 2 h ago
-ago=2 h ago
-cache=Xcode builds|25480396|24.3 GB|24G|hammer
-cache=iOS device support|8493465|8.1 GB|8.1G|iphone
-cache=npm cache|3565158|3.4 GB|3.4G|shippingbox
-cache=Homebrew downloads|1992294|1.9 GB|1.9G|mug
+box=card
+class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+
+number=ring
+parent=card
+class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
+type=ring
+display=37G
+max=39531313
+
+part=ring-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+color=accent
+
+part=ring-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
+color=warn
+
+part=ring-npm
+title=npm cache
+value=3565158
+display=3.4 GB
+color=good
+
+part=ring-Homebrew downloads
+title=mug
+value=homebrew
+display=0.0 GB
+color=1992294
+
+box=words
+parent=card
+class=small:hidden card:grow gap-part justify-center
+
+text=head
+parent=words
+class=font-title font-semibold truncate
+title=37.7 GB
+detail=to free · 2 h ago
+
+number=bar
+parent=words
+class=hidden strip:flex square:flex large:flex h-2
+type=bar
+display=
+max=39531313
+
+part=bar-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+color=accent
+
+part=bar-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
+color=warn
+
+part=bar-npm
+title=npm cache
+value=3565158
+display=3.4 GB
+color=good
+
+part=bar-Homebrew downloads
+title=mug
+value=homebrew
+display=0.0 GB
+color=1992294
+
+number=caches
+parent=words
+type=list
+class=hidden square:flex large:flex
+max=39531313
+
+part=caches-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+color=accent
+
+part=caches-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
+color=warn
+
+part=caches-npm
+title=npm cache
+value=3565158
+display=3.4 GB
+color=good
 
 items=list
 class=card:hidden
@@ -48,22 +136,6 @@ title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
 path=/Users/you/Library/Caches/Homebrew
-close=false
-
-item=pip
-parent=list
-title=pip cache
-detail=612 MB · ~/Library/Caches/pip
-icon=cube
-path=/Users/you/Library/Caches/pip
-close=false
-
-item=go-build
-parent=list
-title=Go build cache
-detail=318 MB · ~/Library/Caches/go-build
-icon=cube
-path=/Users/you/Library/Caches/go-build
 close=false
 
 button=press

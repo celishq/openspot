@@ -67,7 +67,7 @@ struct SpotFormView: View {
                 .font(SpotType.body.weight(.medium))
                 .frame(maxWidth: .infinity)
                 .frame(height: SpotTokens.listRow)
-                .spotFill(isActive: true, in: shape)
+                .spotFill(isSolid: true, in: shape)
                 .contentShape(shape)
             }
             .buttonStyle(.plain)

@@ -23,20 +23,20 @@ struct SpotCardView: View, @MainActor Equatable {
 
     var body: some View {
         ZStack(alignment: .topLeading) { content }
-            .environment(\.spotIsOnSolid, isFilled)
+            .environment(\.spotIsOnSolid, isSolid)
             .environment(\.spotViewPlace, SpotViewPlace(model: model))
             .environment(\.spotViewDates, entry.spot.viewDates)
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
             .background(shape(of: .dropFill).fill(SpotTheme.accent).opacity(dropFill))
-            .modifier(CardPress(shape: shape(of: .press), isFilled: isFilled, showsPress: showsPress))
+            .modifier(CardPress(shape: shape(of: .press), isSolid: isSolid, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape(of: .ring))).allowsHitTesting(false))
-            .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isFilled))
+            .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isSolid))
             .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
             .contentShape(shape(of: .hit))
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
-            .animation(SpotMotion.fade(isShown: isFilled), value: isFilled)
+            .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
             .scaleEffect(showsPress ? MotionTokens.pressedScale : 1)
             .animation(SpotMotion.press, value: showsPress)
             .modifier(SpotShake(count: { [model, entry] in model.refusals(of: entry.item?.run, in: entry.spot.id) }))
@@ -82,11 +82,11 @@ struct SpotCardView: View, @MainActor Equatable {
         isDropTarget ? 1 : takesDrag ? SpotTheme.dragFill : 0
     }
 
-    private var isFilled: Bool {
-        Self.isFilled(entry, takesDrag: takesDrag, isDropTarget: isDropTarget)
+    private var isSolid: Bool {
+        Self.isSolid(entry, takesDrag: takesDrag, isDropTarget: isDropTarget)
     }
 
-    static func isFilled(_ entry: SpotsModel.Entry, takesDrag: Bool, isDropTarget: Bool) -> Bool {
+    static func isSolid(_ entry: SpotsModel.Entry, takesDrag: Bool, isDropTarget: Bool) -> Bool {
         entry.isActive && !takesDrag && !isDropTarget
     }
 
@@ -165,7 +165,7 @@ struct SpotCardView: View, @MainActor Equatable {
         if let item = entry.item, item.icon != nil || item.color != nil {
             SpotItemPicture(item: item, size: SpotTokens.glyph)
         } else {
-            SpotGlyph(entry: entry, showsDisc: size != .small && !isFilled)
+            SpotGlyph(entry: entry, showsDisc: size != .small && !isSolid)
         }
     }
 }
@@ -182,12 +182,12 @@ private struct CardRing: ViewModifier {
 
 private struct CardPress: ViewModifier {
     let shape: SpotRoundShape
-    let isFilled: Bool
+    let isSolid: Bool
     let showsPress: Bool
 
     func body(content: Content) -> some View {
         content
-            .overlay(shape.fill((isFilled ? SpotTheme.onSolid : SpotTheme.ink).opacity(showsPress ? SpotTheme.pressFill : 0)).allowsHitTesting(false))
+            .overlay(shape.fill((isSolid ? SpotTheme.onSolid : SpotTheme.ink).opacity(showsPress ? SpotTheme.pressFill : 0)).allowsHitTesting(false))
             .contentShape(shape)
     }
 }

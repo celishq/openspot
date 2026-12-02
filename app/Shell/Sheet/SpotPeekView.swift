@@ -101,7 +101,7 @@ private struct PeekFace: View {
             }
             .clipShape(inner)
         case .color(let hex):
-            inner.fill(SpotColorBar.color(hex))
+            inner.fill(PartColor(text: hex)?.colour ?? SpotTheme.ink)
         case .text(let text):
             PeekText(model: model, text: text)
         case .link(let url, let host):

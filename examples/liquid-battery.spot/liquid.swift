@@ -30,7 +30,7 @@ struct SpotView: View {
     }
 
     private func words(over: Bool) -> some View {
-        SpotMetric(spot, value: spot["title"] ?? "–", detail: spot["detail"] ?? "", mark: isCharging ? "bolt.fill" : nil, onFill: over)
+        SpotMetric(spot, value: spot["title"] ?? "–", detail: spot["detail"] ?? "", mark: isCharging ? "bolt.fill" : nil, onSolid: over)
     }
 }
 

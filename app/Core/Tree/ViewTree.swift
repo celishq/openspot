@@ -85,7 +85,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     static func patchID(of block: TextBlock, in kinds: [BlockKind]) -> String? {
-        guard let first = block.fields.first, !first.value.isEmpty, first.key != BlockKind.option.word,
+        guard let first = block.fields.first, !first.value.isEmpty, first.key != BlockKind.option.word, first.key != BlockKind.part.word,
               FrameRoot.isKind(first.key, in: kinds) else { return nil }
         return first.value
     }

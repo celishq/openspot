@@ -17,6 +17,7 @@ struct SpotCustomView: View, @MainActor Equatable {
     @Environment(\.spotMoves) private var moves
     @Environment(\.spotViewPlace) private var place
     @Environment(\.spotIsHeld) private var isHeld
+    @Environment(\.spotIsOnSolid) private var isOnSolid
     @Environment(\.spotSurfaceEdge) private var surface
     @Environment(\.colorScheme) private var scheme
 
@@ -80,9 +81,10 @@ struct SpotCustomView: View, @MainActor Equatable {
             "answers": answers,
             "inset": SpotTokens.padding,
             "corner": corner,
-            "ink": SpotTheme.ink,
+            "isOnSolid": isOnSolid,
+            "ink": SpotTheme.ink(onSolid: isOnSolid).color,
             "secondary": SpotTheme.secondary,
-            "accent": SpotTheme.accent,
+            "accent": SpotTheme.accent.color,
             "title": SpotType.title,
             "detail": SpotType.detail,
             "metric": SpotType.metric,

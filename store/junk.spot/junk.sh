@@ -158,6 +158,107 @@ kept_kb() {
   openspot cache get scan | awk -F '\t' -v id="$1" '$1 == "row" && (id == "" || $2 == id) { s += $3 } END { print s + 0 }'
 }
 
+# Prints the card's box, which a sheet shows too when it lists no cache and has measured or is measuring.
+card_box() {
+  if [ -n "$rows" ] || { [ -z "$at" ] && [ "$kind" != scanning ]; }; then b_show='hidden card:flex'; else b_show=flex; fi
+  printf '\nbox=card\n'
+  openspot_kv class "$b_show card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
+}
+
+# Prints the ring of the card: its words, and either the caches as parts or one fraction in one colour.
+ring() {
+  printf '\nnumber=ring\nparent=card\nclass=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0\ntype=ring\n'
+  openspot_kv display "$1"
+  measure ring "$2" "$3" 4
+}
+
+# Prints the words beside the ring: a title and a line, with a short title for a wide or a strip card when one is given.
+words() {
+  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-part justify-center\n'
+  if [ -n "${3-}" ]; then
+    printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
+    openspot_kv title "$3"
+    openspot_kv detail "$2"
+    printf '\ntext=head\nparent=words\nclass=wide:hidden strip:hidden font-title font-semibold truncate\n'
+  else
+    printf '\ntext=head\nparent=words\nclass=font-title font-semibold truncate\n'
+  fi
+  openspot_kv title "$1"
+  openspot_kv detail "$2"
+}
+
+# Prints the bar under the words, of the caches as parts or of one fraction in one colour.
+bar() {
+  printf '\nnumber=bar\nparent=words\nclass=hidden strip:flex square:flex large:flex h-2\ntype=bar\ndisplay=\n'
+  measure bar "$1" "$2" 4
+}
+
+# Prints the biggest caches as rows of a list, faded while Junk works.
+caches() {
+  [ -n "$rows" ] || return 0
+  printf '\nnumber=caches\nparent=words\ntype=list\n'
+  openspot_kv class "hidden square:flex large:flex${1-}"
+  measure caches parts "" 3
+}
+
+# Prints the value of a ring, a bar or a list named by $1: the biggest caches as parts, each in its colour, or the fraction $2 of 1 in the colour $3.
+measure() {
+  if [ "$2" = parts ]; then
+    printf 'max=%s\n' "$total"
+    printf '%s\n' "$rows" | head -n "$4" | awk 'BEGIN { split("accent warn good", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r m_paint m_kb m_id m_title m_icon m_path m_n; do
+      printf '\n'
+      openspot_kv part "$1-$m_id"
+      openspot_kv title "$m_title"
+      openspot_kv value "$m_kb"
+      openspot_kv display "$(size "$m_kb")"
+      [ -z "$kind" ] && openspot_kv color "$m_paint"
+    done
+  else
+    printf 'value=%s\nmax=1\n' "$2"
+    [ -n "$3" ] && openspot_kv color "$3"
+  fi
+  return 0
+}
+
+card_new() {
+  card_box
+  ring "–" 0 ""
+  words "Not measured" "Open to measure"
+}
+
+card_scanning() {
+  card_box
+  ring "$percent" "${fraction:-0}" accent
+  words "Scanning $percent" "${scanning_what:-Your caches}" Scanning
+  bar "${fraction:-0}" accent
+  caches ' opacity-50'
+}
+
+card_removing() {
+  r_done=$(printf '%s' "$state" | cut -f3)
+  r_all=$(printf '%s' "$state" | cut -f4)
+  r_part=$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", (n > 0 ? (d - 1) / n : 0) }')
+  card_box
+  ring "$(awk -v f="$r_part" 'BEGIN { printf "%d%%", f * 100 }')" "$r_part" warn
+  words Removing "$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }') · $r_done of $r_all"
+  bar "$r_part" warn
+  caches ' opacity-50'
+}
+
+card_busy() {
+  card_box
+  ring "$(short "$total")" parts ""
+  words "$(size "$total")" "to free · $(ago $((now - at)))"
+  bar parts ""
+  caches
+}
+
+card_clean() {
+  card_box
+  ring "✓" 1 good
+  words "All clean" "Measured $(ago $((now - at)))"
+}
+
 finish() {
   [ "$(value setting.trash)" = false ] && f_verb=Freed || f_verb="Moved to the Trash:"
   openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
@@ -177,75 +278,38 @@ case "$1" in
       }
       $1 in kb { print kb[$1], $1, $2, $3, $4, c[$1] }' | sort -t '	' -k1,1nr)
     total=$(printf '%s\n' "$rows" | awk -F '\t' '{ s += $1 } END { print s + 0 }')
-    free=$(df -k /System/Volumes/Data | awk 'NR == 2 { print $4 }')
     percent=$(awk -v f="${fraction:-0}" 'BEGIN { printf "%d%%", f * 100 }')
+    scan_entry=$(printf '%s' "$state" | cut -f6)
+    if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
+      scanning_what="Xcode builds · ${scan_entry##*/}"
+    else
+      scanning_what=$(tilde "$scan_entry")
+    fi
 
-    printf 'frame=\nclass=gap-part\nrecents=false\n'
+    printf 'frame=\nclass=gap-part\nrecents=false\nvalue=ring\n'
     if [ "$kind" = scanning ]; then
-      f_entry=$(printf '%s' "$state" | cut -f6)
-      if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
-        openspot_kv detail "Scanning Xcode builds · ${f_entry##*/}"
-      else
-        openspot_kv detail "Scanning $(tilde "$f_entry")"
-      fi
+      openspot_kv detail "Scanning $scanning_what"
+      printf 'progress=%s\n' "$fraction"
     elif [ -n "$at" ]; then
       openspot_kv detail "Measured $(ago $((now - at)))"
     fi
 
     if [ "$kind" = scanning ]; then
-      printf 'progress=%s\n' "$fraction"
-    fi
-
-    if [ -n "$rows" ]; then
-      printf '\ncard=card\nclass=hidden card:flex card:grow\n'
-    else
-      printf '\ncard=card\nclass=h-16 card:grow\n'
-    fi
-    if [ "$kind" = scanning ] || { [ -z "$at" ] && [ -z "$rows" ]; }; then
-      printf 'state=scanning\nprogress=%s\n' "${fraction:-0}"
-      scan_entry=$(printf '%s' "$state" | cut -f6)
-      if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
-        openspot_kv now "Xcode builds · ${scan_entry##*/}"
-      elif [ -n "$scan_entry" ]; then
-        openspot_kv now "$(tilde "$scan_entry")"
-      else
-        openspot_kv now "Your caches"
-      fi
-      [ -n "$state" ] && openspot_kv step "Cache $(($(printf '%s' "$state" | cut -f3) + 1)) of $(printf '%s' "$state" | cut -f4)"
+      card_scanning
     elif [ "$kind" = removing ]; then
-      r_done=$(printf '%s' "$state" | cut -f3)
-      r_all=$(printf '%s' "$state" | cut -f4)
-      printf 'state=removing\nprogress=%s\n' "$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", n > 0 ? (d - 1) / n : 0 }')"
-      openspot_kv now "$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }')"
-      openspot_kv step "$r_done of $r_all · $(printf '%s' "$state" | cut -f5)"
+      card_removing
+    elif [ -z "$at" ]; then
+      card_new
     elif [ "$total" -gt 0 ]; then
-      printf 'state=busy\n'
+      card_busy
     else
-      printf 'state=clean\n'
-      openspot_kv step "Nothing holds $(value setting.smallest) or more"
+      card_clean
     fi
-    if [ "$total" -gt 0 ]; then
-      openspot_kv total "$(size "$total")"
-      openspot_kv short "$(short "$total")"
-    fi
-    if [ -n "$at" ]; then
-      openspot_kv when "Measured $(ago $((now - at)))"
-      openspot_kv ago "$(ago $((now - at)))"
-    fi
-    printf '%s\n' "$rows" | head -n 4 | while IFS='	' read -r c_kb c_id c_title c_icon c_path c_n; do
-      [ -n "$c_id" ] || continue
-      openspot_kv cache "$c_title|$c_kb|$(size "$c_kb")|$(short "$c_kb")|$c_icon"
-    done
 
     [ -n "$rows" ] && printf '\nitems=list\nclass=card:hidden\n'
     if [ -n "$rows" ] && [ "$kind" = scanning ]; then
-      scan_entry=$(printf '%s' "$state" | cut -f6)
       printf '\nitem=scanning\nparent=list\npin=top\nicon=hourglass\nhides=press\n'
-      if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
-        openspot_kv title "Scanning Xcode builds · ${scan_entry##*/}"
-      else
-        openspot_kv title "Scanning $(tilde "$scan_entry")"
-      fi
+      openspot_kv title "Scanning $scanning_what"
       openspot_kv detail "$percent · cache $(($(printf '%s' "$state" | cut -f3) + 1)) of $(printf '%s' "$state" | cut -f4)"
     fi
     printf '%s\n' "$rows" | while IFS='	' read -r r_kb r_id r_title r_icon r_path r_n; do
@@ -268,11 +332,15 @@ case "$1" in
       printf '\nbutton=all\ntitle=Remove all junk\nicon=trash\nscope=spot\nshortcut=cmd+shift+backspace\nconfirm=Press again to remove every cache in the list\nwait=Removing\nclose=false\n'
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
+    if [ "$kind" != scanning ] && [ -z "$at" ]; then
+      printf '\nitems=list\nclass=card:hidden\n\nitem=measure\nparent=list\ntitle=Measure your caches\nicon=arrow.clockwise\nclose=false\nwait=Measuring\n'
+    fi
     printf '\nbutton=rescan\ntitle=Measure again\nicon=arrow.clockwise\nscope=spot\nshortcut=cmd+r\nwait=Measuring\nclose=false\n'
     printf '\nbutton=log\ntitle=Show what was removed\nicon=list.bullet.rectangle\nscope=spot\nshortcut=cmd+l\n'
     ;;
   press)
     p_id=$(value item)
+    [ "$p_id" = measure ] && { scan; exit 0; }
     p_before=$(kept_kb "$p_id")
     empty "$p_id"
     finish $((p_before - $(kept_kb "$p_id")))
@@ -298,10 +366,10 @@ case "$1" in
     last=$(openspot cache get scan | awk -F '\t' '$1 == "at" { print $2 }')
     case "$(value setting.rescan)" in
       Week) due=604800 ;;
-      "Only when I ask") due= ;;
-      *) due=86400 ;;
+      Day) due=86400 ;;
+      *) due= ;;
     esac
-    if [ -n "$last" ] && { [ -z "$due" ] || [ $((now - last)) -lt "$due" ]; }; then
+    if [ -z "$due" ] || { [ -n "$last" ] && [ $((now - last)) -lt "$due" ]; }; then
       openspot cache get scan | openspot cache set scan
     else
       scan

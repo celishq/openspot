@@ -6,7 +6,7 @@ extension BlockKind {
         "placeholder", "readonly", "required", "type", "close", "confirm", "scope",
         "shortcut", "tone", "unit", "recording", "grow", "parent", "class"
     ]
-    private static let optionKeys: Set<String> = ["option", "title", "icon"]
+    private static let childKeys: [String: Set<String>] = ["option": ["option", "title", "icon"], "part": ["part", "title", "value", "display", "color"]]
 
     public static func faults(in block: TextBlock, kinds: [BlockKind] = BlockKind.all) -> [String] {
         BlockKind.of(block, in: kinds).map { faults(in: block, kind: $0) } ?? []
@@ -16,11 +16,12 @@ extension BlockKind {
         let name = block.fields.first?.value ?? ""
         let known = commonKeys.union(kind.keys)
         var faults = kind.isOpen ? [] : block.fields.dropFirst().map(\.key).filter { !known.contains($0) }.map { "the part \(name) has an unknown key: \($0)" }
-        for option in block.children {
-            let id = option.value("option") ?? ""
-            faults += option.fields.map(\.key).filter { !optionKeys.contains($0) }.map { "the option \(id) of \(name) has an unknown key: \($0)" }
+        for child in block.children {
+            guard let first = child.fields.first else { continue }
+            let known = childKeys[first.key] ?? []
+            faults += child.fields.map(\.key).filter { !known.contains($0) }.map { "the \(first.key) \(first.value) of \(name) has an unknown key: \($0)" }
         }
-        faults += block.values("color").filter { !isColor($0) }.map { "the part \(name) needs a color as #rrggbb: \($0)" }
+        faults += (block.values("color") + block.children.flatMap { $0.values("color") }).flatMap(TextBlock.points(in:)).filter { !isColor($0) }.map { "the part \(name) needs a color as #rrggbb or accent, good, warn or bad: \($0)" }
         if let tone = block.value("tone"), MetricValue.Tone(rawValue: tone) == nil {
             faults.append("the part \(name) has an unknown tone: \(tone)")
         }
@@ -53,6 +54,6 @@ extension BlockKind {
     }
 
     static func isColor(_ text: String) -> Bool {
-        text.count == 7 && text.first == "#" && text.dropFirst().allSatisfy(\.isHexDigit)
+        PartColor(text: text) != nil
     }
 }

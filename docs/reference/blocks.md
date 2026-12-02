@@ -75,8 +75,8 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
-| `text`    | Words.                                 | `value`, the value on a card; `color`, a `#rrggbb` bar at its edge.  |
-| `number`  | One value.                             | `value`; `max`, a full ring or bar; `unit`, as in `84%`; `display`, words in place of the value; `type`, `ring` or `bar`. |
+| `text`    | Words.                                 | `value`, the value on a card; `color`, a bar at its edge, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. |
+| `number`  | One value, or the parts of one.        | `value`, or its parts split by commas, which a ring or a bar shows side by side and the words show as their sum; `max`, a full ring or bar, which parts don't need; `unit`, as in `84%`; `display`, words in place of the value, and none when it's empty; `type`, `ring`, `bar` or `list`, its parts as rows of their colour, title and value; `color`, the colour of each part, split by commas, as `#rrggbb` or `accent`, `good`, `warn` or `bad`, shades of the accent by default. |
 | `series`  | Points over time, a bar each.          | `value`, points split by commas, `-` for a gap; `add`, points after the last; `keep`, the most it holds, 60 by default and 600 at most; `max`, `unit`, `display`. |
 | `icon`    | An icon alone.                         | `value`, the icon.                                                   |
 | `picture` | An image that fills its room.          | `icon`, the image.                                                   |
@@ -85,6 +85,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `switch`  | On or off.                             | `value`, `true` or `false`; `type`, `tick` for a round tick.         |
 | `choice`  | A menu of the `option` blocks after it. With none yet, it spins. | `value`, the chosen id; `type`, `list`, `swatches` or `multiple`; `color`, one colour of `swatches`. |
 | `option`  | One choice of a `choice`.              | `title`, its id by default; `icon`.                                  |
+| `part`    | One part of the `number` before it, in place of its `value`. | `title`, its id by default; `value`; `display`, words in place of the value; `color`. |
 | A view    | A block your SwiftUI file draws, named by the file, such as `week=`. | Any key; see [Draw your own view](../further/views.md). |
 
 A `field`, `switch` or `choice` runs its id with its new value as `value`. A text field sends as people type, and a
@@ -205,6 +206,37 @@ unit=%
 type=ring
 ```
 
+```ini
+frame=
+class=gap-part
+
+number=junk
+title=Junk
+value=24.3,8.1,3.4
+unit=GB
+type=ring
+color=accent,warn,#8e8e93
+```
+
+```ini
+frame=
+class=gap-part
+
+number=caches
+type=list
+unit=GB
+
+part=xcode
+title=Xcode builds
+value=24.3
+color=accent
+
+part=npm
+title=npm cache
+value=3.4
+color=warn
+```
+
 ### `series`
 
 ```ini
@@ -319,6 +351,29 @@ icon=doc
 option=downloads
 title=Downloads
 icon=arrow.down.circle
+```
+
+### `part`
+
+```ini
+frame=
+class=gap-part
+
+number=disk
+title=Disk
+type=bar
+max=500
+unit=GB
+
+part=apps
+title=Apps
+value=120
+color=accent
+
+part=photos
+title=Photos
+value=60
+color=good
 ```
 
 ## Keys of every block

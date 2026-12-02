@@ -6,6 +6,7 @@ struct NodeText: View {
     let detail: String?
     let tone: MetricValue.Tone?
     let icon: Icon?
+    var color: PartColor?
     @Environment(\.multilineTextAlignment) private var alignment
 
     var body: some View {
@@ -34,6 +35,7 @@ struct NodeText: View {
                 }
             }
         }
+        .modifier(SpotColorBar(color: color))
     }
 
     private var lines: HorizontalAlignment {

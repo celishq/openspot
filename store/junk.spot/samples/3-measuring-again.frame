@@ -1,21 +1,62 @@
 frame=
 class=gap-part
 recents=false
+value=ring
 detail=Scanning ~/.npm/_cacache
 progress=0.412
 
-card=card
-class=hidden card:flex card:grow
-state=scanning
-progress=0.412
-now=~/.npm/_cacache
-step=Cache 8 of 17
-total=32.4 GB
-short=32G
-when=Measured 2 h ago
-ago=2 h ago
-cache=Xcode builds|25480396|24.3 GB|24G|hammer
-cache=iOS device support|8493465|8.1 GB|8.1G|iphone
+box=card
+class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+
+number=ring
+parent=card
+class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
+type=ring
+display=41%
+value=0.412
+max=1
+color=accent
+
+box=words
+parent=card
+class=small:hidden card:grow gap-part justify-center
+
+text=brief
+parent=words
+class=hidden wide:flex strip:flex font-title font-semibold truncate
+title=Scanning
+detail=~/.npm/_cacache
+
+text=head
+parent=words
+class=wide:hidden strip:hidden font-title font-semibold truncate
+title=Scanning 41%
+detail=~/.npm/_cacache
+
+number=bar
+parent=words
+class=hidden strip:flex square:flex large:flex h-2
+type=bar
+display=
+value=0.412
+max=1
+color=accent
+
+number=caches
+parent=words
+type=list
+class=hidden square:flex large:flex opacity-50
+max=33973861
+
+part=caches-xcode-builds
+title=Xcode builds
+value=25480396
+display=24.3 GB
+
+part=caches-ios-support
+title=iOS device support
+value=8493465
+display=8.1 GB
 
 items=list
 class=card:hidden
