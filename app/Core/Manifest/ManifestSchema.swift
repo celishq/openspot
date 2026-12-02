@@ -25,6 +25,7 @@ public enum ManifestSchema {
         var properties: [String: Any] = [:]
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
+        properties[Manifest.writesKey] = ["type": "array", "items": ["type": "string"]]
         properties["fetch-limit"] = ["type": "string", "pattern": "^[0-9]+MB$"]
         properties["state"] = ["enum": [SpotFile.draft]]
         properties[Manifest.Triggers.table] = reference("on")
@@ -46,14 +47,10 @@ public enum ManifestSchema {
         let fields: [String: [String: Any]] = [
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
-            "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"], "writes": ["type": "boolean"],
+            "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
             Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
-        var setting = object(settingKeys, from: fields)
-        var settingProperties = setting["properties"] as? [String: Any] ?? [:]
-        settingProperties["default"] = ["anyOf": [value, ["type": "array", "items": ["type": "string"]]]]
-        setting["properties"] = settingProperties
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
         var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey]), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
@@ -63,7 +60,7 @@ public enum ManifestSchema {
         return [
             "texts": ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"]]]],
             "type": ["enum": names],
-            "setting": setting,
+            "setting": object(settingKeys, from: fields),
             "parameter": parameter,
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),

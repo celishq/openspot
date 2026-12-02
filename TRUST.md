@@ -151,8 +151,8 @@ Each process of a spot runs in a sandbox, which holds `network` and `files` to w
 
 - A spot reaches no network unless `uses` names `network`.
 - A spot writes only to its data folder and the temp folders unless `uses` names `files`. With `screen`, it can also
-  write to the Desktop, Movies and the screenshots folder. A `[file]` setting with `writes` adds the folders that its
-  Settings list, and the Trash while the list holds one.
+  write to the Desktop, Movies and the screenshots folder. `writes` adds the folders that its Settings list, and the
+  Trash while the list holds one.
 - The sandbox stops nothing else. A spot still reads your files, starts programs and sends Apple events.
 
 ## Signed releases

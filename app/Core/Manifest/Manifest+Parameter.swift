@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Parameter: Equatable, Sendable {
         static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
-        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "writes"]
+        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon"]
 
         public let name: String
         public let type: ValueType
@@ -59,20 +59,11 @@ extension Manifest {
             case .integer(let number): defaultValue = String(number)
             case .number(let number): defaultValue = String(number)
             case .boolean(let flag): defaultValue = String(flag)
-            case .strings(let items) where type.isList: defaultValue = items.map { type.kind == .file ? NSString(string: $0).expandingTildeInPath : $0 }.joined(separator: "\n")
             default: throw fault("takes one value in default.")
             }
-            if case .string? = fields["default"], type.isList { throw fault("takes a list in default, such as default = [\"a\", \"b\"].") }
-            if let wrong = defaultValue?.split(separator: "\n", omittingEmptySubsequences: false).map(String.init).first(where: { !type.accepts($0, options: options) }) {
-                throw fault("has a default that is not \(type.article): \(wrong).")
+            if let defaultValue, type.isList || !type.accepts(defaultValue, options: options) {
+                throw fault("has a default that is not \(type.isList ? "one value" : type.article): \(defaultValue).")
             }
-            var writes = false
-            switch fields["writes"] {
-            case nil: break
-            case .boolean(let flag): writes = flag
-            default: throw fault("takes true or false in writes.")
-            }
-            if writes, type != ValueType(.file, isList: true) { throw fault("has writes, which only a [file] setting takes.") }
             var pattern: AnswerPattern?
             if let text = try text("pattern") {
                 guard type == ValueType(.url) || type == ValueType(.text) else { throw fault("has a pattern, which only a url or a text takes.") }
@@ -84,7 +75,7 @@ extension Manifest {
             self.isRequired = isRequired
             self.defaultValue = defaultValue
             self.pattern = pattern
-            self.writes = writes
+            writes = false
             self.title = try text("title")
             self.icon = try text("icon")
             self.detail = try text("description")
@@ -102,6 +93,19 @@ extension Manifest {
             self.options = options
             pattern = nil
             writes = false
+        }
+
+        init(writes folders: [String]) {
+            name = Manifest.writesKey
+            type = ValueType(.file, isList: true)
+            isRequired = false
+            defaultValue = folders.joined(separator: "\n")
+            title = "Folders it writes to"
+            icon = "folder"
+            detail = nil
+            options = []
+            pattern = nil
+            writes = true
         }
 
         func fault(in values: [String]) -> String? {

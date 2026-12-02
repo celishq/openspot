@@ -365,16 +365,16 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
-        try script("junk", toml: "title = 'Junk'\n[settings]\nfolders = { type = '[file]', title = 'Folders', description = 'Its caches.', writes = true, default = ['/a/one', '/a/two'] }", "")
+        try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
         await read()
 
-        XCTAssertEqual(book.paths(of: try row("junk/folders")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/folders").detail, "Its caches. Junk writes only to these folders and the Trash.")
-        await book.remove("/a/one", from: try row("junk/folders"))
-        await book.remove("/a/two", from: try row("junk/folders"))
+        XCTAssertEqual(book.paths(of: try row("junk/writes")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/writes"))
+        await book.remove("/a/two", from: try row("junk/writes"))
 
-        XCTAssertEqual(book.paths(of: try row("junk/folders")), [])
-        XCTAssertEqual(try row("junk/folders").value, "")
+        XCTAssertEqual(book.paths(of: try row("junk/writes")), [])
+        XCTAssertEqual(try row("junk/writes").value, "")
     }
 
     func testARecordedKeyBecomesTheValueOfItsRow() async throws {

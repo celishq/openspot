@@ -35,6 +35,7 @@ Each key of the top level, before the first table.
 | `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["grid"]`; A spot with no `"grid"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
+| `writes`   | [text] | The only folders it writes to, such as `["~/.npm/_cacache"]`; see [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `source`   | [text] | More Swift files or folders of a Swift spot.                                               |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block, such as `["week.swift"]`.              |
@@ -95,9 +96,8 @@ Each setting, input, output and value of an event takes one of these types.
 | `title`       | text     | The words of its row. The name, capitalised, by default. |
 | `description` | text     | What it's for.                                       |
 | `icon`        | text     | The icon of its row.                                 |
-| `default`     | its type | The value until people choose one. A list takes a list, such as `["~/a", "/b"]`; `~` is the home folder. |
+| `default`     | its type | The value until people choose one.                   |
 | `options`     | [text]   | The values of a `choice`.                            |
-| `writes`      | bool     | On a `[file]` setting, `true` lets your spot write only to its folders and the Trash; see [Write only to the folders people choose](../remember/settings.md#write-only-to-the-folders-people-choose). |
 
 A setting can't take a name that Openspot keeps for people: `icon`, `menubar`, `attachment`, `open`, `float`, `search`,
 `grid`, `enabled`, `global`, `tray`, any

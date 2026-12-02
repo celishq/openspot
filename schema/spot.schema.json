@@ -249,6 +249,12 @@
         },
         "views" : {
           "$ref" : "#/$defs/texts"
+        },
+        "writes" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -257,20 +263,10 @@
       "additionalProperties" : false,
       "properties" : {
         "default" : {
-          "anyOf" : [
-            {
-              "type" : [
-                "string",
-                "number",
-                "boolean"
-              ]
-            },
-            {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            }
+          "type" : [
+            "string",
+            "number",
+            "boolean"
           ]
         },
         "description" : {
@@ -290,9 +286,6 @@
         },
         "type" : {
           "$ref" : "#/$defs/type"
-        },
-        "writes" : {
-          "type" : "boolean"
         }
       },
       "type" : "object"
@@ -439,6 +432,12 @@
     },
     "views" : {
       "$ref" : "#/$defs/texts"
+    },
+    "writes" : {
+      "items" : {
+        "type" : "string"
+      },
+      "type" : "array"
     }
   },
   "title" : "spot.toml",
