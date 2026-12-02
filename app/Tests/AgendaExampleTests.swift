@@ -206,8 +206,9 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(rows(.small), [])
             let wide = face.shown(in: Style.Variant.card(.wide))
             let large = face.shown(in: Style.Variant.card(.large))
-            XCTAssertTrue(wide.contains("row2-bar") && wide.contains("row2-title") && !wide.contains("R1") && !wide.contains("row1-time"))
-            XCTAssertTrue(large.contains("R1") && large.contains("row1-time") && !large.contains("row2-bar") && !large.contains("row2-title"))
+            XCTAssertTrue(wide.contains("R1") && !wide.contains("row1-time"), "\(wide)")
+            XCTAssertTrue(large.contains("R1") && large.contains("row1-time"))
+            XCTAssertNil(face.node("row2-bar"))
 
             try "item=event:C/3\ntitle=Lunch\nstart=\(self.iso(86_400))\nend=\(self.iso(90_000))\n".write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)

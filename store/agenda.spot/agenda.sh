@@ -162,16 +162,14 @@ list() {
       if ($1 == today && $7 != "Now" && $2 >= at) now()
       if ($1 == today) { due++; if ($7 == "Now") active = 1 }
       start("box")
-      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2\n\n"
+      printf " flex-row items-center gap-2\n\n"
       tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
-        printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center\n\n", rows, rows
+        printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 self-stretch items-center\n\n", rows, rows
         printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, tint
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {
-        printf "box=row%d-bar\nparent=row%d\nclass=w-1 shrink-0 self-stretch rounded-full bg-current strip:hidden large:hidden\n%s\n", rows, rows, tint
-        printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate strip:hidden large:hidden\n\n", rows, rows, $5
-        printf "switch=%s\nparent=row%d\nclass=hidden strip:flex large:flex grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
+        printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
       printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, look, ($7 == "All day" ? " hidden strip:flex large:flex" : $9 != $7 ? " strip:hidden large:hidden" : "")

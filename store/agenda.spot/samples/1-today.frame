@@ -26,11 +26,11 @@ class=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow
 
 box=row1
 parent=list
-class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 box=row1-mark
 parent=row1
-class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
+class=w-3 shrink-0 self-stretch items-center
 
 box=row1-bar
 parent=row1-mark
@@ -49,21 +49,11 @@ class=shrink-0 font-detail tabular-nums text-secondary hidden strip:flex large:f
 
 box=row2
 parent=list
-class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
-
-box=row2-bar
-parent=row2
-class=w-1 shrink-0 self-stretch rounded-full bg-current strip:hidden large:hidden
-color=#FF9500
-
-text=row2-title
-parent=row2
-title=Send the invoice
-class=grow truncate strip:hidden large:hidden
+class=hidden strip:flex wide:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 switch=r1
 parent=row2
-class=hidden strip:flex large:flex grow
+class=grow
 type=tick
 title=Send the invoice
 value=false
@@ -76,11 +66,11 @@ class=shrink-0 font-detail tabular-nums text-bad
 
 box=row3
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 box=row3-mark
 parent=row3
-class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
+class=w-3 shrink-0 self-stretch items-center
 
 box=row3-bar
 parent=row3-mark
@@ -110,11 +100,11 @@ class=hidden strip:flex large:flex shrink-0
 
 box=row4
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 box=row4-mark
 parent=row4
-class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
+class=w-3 shrink-0 self-stretch items-center
 
 box=row4-bar
 parent=row4-mark
@@ -138,11 +128,11 @@ class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-second
 
 box=row5
 parent=list
-class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-1.5 strip:gap-2 large:gap-2
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 box=row5-mark
 parent=row5
-class=w-1 strip:w-3 large:w-3 shrink-0 self-stretch items-center
+class=w-3 shrink-0 self-stretch items-center
 
 box=row5-bar
 parent=row5-mark

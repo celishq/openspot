@@ -6,7 +6,7 @@ struct SpotTick<Words: View>: View {
     let isOn: Bool
     let words: Words
     var ring: SpotColor?
-    var isDot = false
+    var isSmall = false
     let onPress: (Bool) -> Void
 
     var body: some View {
@@ -14,7 +14,7 @@ struct SpotTick<Words: View>: View {
             Button { onPress(!isOn) } label: {
                 mark
                     .foregroundStyle(colour.opacity(isOn ? SpotTheme.secondary : 1))
-                    .frame(width: isDot ? SpotTokens.cardTickWidth : SpotTokens.listIconSize)
+                    .frame(width: isSmall ? SpotTokens.cardTickWidth : SpotTokens.listIconSize)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
@@ -31,14 +31,14 @@ struct SpotTick<Words: View>: View {
 
     @ViewBuilder
     private var mark: some View {
-        if isDot, !isOn {
+        if isSmall, !isOn {
             Circle()
-                .fill(colour)
-                .frame(width: SpotTokens.cardTickDot, height: SpotTokens.cardTickDot)
+                .strokeBorder(colour, lineWidth: SpotTokens.cardTickLine)
+                .frame(width: SpotTokens.cardTickRing, height: SpotTokens.cardTickRing)
         } else {
-            Image(systemName: isDot ? "checkmark" : (isOn ? "checkmark.circle.fill" : "circle"))
-                .font((isDot ? SpotType.detail : SpotType.body).weight(isDot ? .bold : .regular))
-                .imageScale(isDot ? .small : .large)
+            Image(systemName: isSmall ? "checkmark" : (isOn ? "checkmark.circle.fill" : "circle"))
+                .font((isSmall ? SpotType.detail : SpotType.body).weight(isSmall ? .bold : .regular))
+                .imageScale(isSmall ? .small : .large)
         }
     }
 }
