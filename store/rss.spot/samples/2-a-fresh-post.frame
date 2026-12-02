@@ -1,0 +1,54 @@
+frame=
+detail=Moon photos from the night sky club
+
+item=add
+title=Add feed
+icon=plus.circle.fill
+pin=top
+route=new
+route.title=New feed
+
+item=i1
+title=Moon photos from the night sky club
+detail=Night Sky Club · 5m ago
+icon=dot.radiowaves.up.forward
+url=https://nightsky.example.com/moon-photos
+link=https://nightsky.example.com/moon-photos
+
+peek=i1-peek
+parent=i1
+class=flex-col gap-part
+
+text=i1-head
+parent=i1-peek
+title=Moon photos from the night sky club
+detail=Night Sky Club · 5m ago
+class=font-title
+
+text=i1-body
+parent=i1-peek
+title=Twelve members shot the full moon from three towns. The sharpest came from a phone on a fence post.
+class=line-clamp-12
+
+item=i2
+title=Ten soups for a cold week
+detail=Kitchen Table · 2h ago
+icon=dot.radiowaves.up.forward
+url=https://kitchen.example.com/ten-soups
+link=https://kitchen.example.com/ten-soups
+
+peek=i2-peek
+parent=i2
+class=flex-col gap-part
+
+text=i2-head
+parent=i2-peek
+title=Ten soups for a cold week
+detail=Kitchen Table · 2h ago
+class=font-title
+
+text=i2-body
+parent=i2-peek
+title=From a plain leek soup to a spiced lentil pot, each takes under an hour and keeps for three days.
+class=line-clamp-12
+
