@@ -14,7 +14,7 @@ public final class Store {
     public private(set) var page: StorePage?
     public private(set) var ask: StoreAsk?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
-    @ObservationIgnored private var shelves: [StorePlace: StoreShelf] = [:]
+    @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var opening: String?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
@@ -302,7 +302,7 @@ public final class Store {
                 file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil) }
             }.sorted { $0.spot.comesBefore($1.spot) }
         }
-        return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues(StoreShelf.init), tookUpdates: tookUpdates)
+        return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)
     }
 
     @concurrent

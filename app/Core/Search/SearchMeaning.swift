@@ -1,6 +1,6 @@
 import Foundation
 
-struct SpotIntent: Equatable, Sendable {
+struct SearchMeaning: Equatable, Sendable {
     private let words: [String]
 
     init(_ texts: [String]) {
