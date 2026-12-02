@@ -174,7 +174,7 @@ ring() {
 
 # Prints the words beside the ring: a title and a line, with a short title for a wide or a strip card when one is given.
 words() {
-  printf '\nbox=words\nparent=card\nclass=small:hidden grow gap-part justify-center\n'
+  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-part justify-center\n'
   if [ -n "${3-}" ]; then
     printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
     openspot_kv title "$3"

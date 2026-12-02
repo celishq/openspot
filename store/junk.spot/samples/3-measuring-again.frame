@@ -19,7 +19,7 @@ color=accent
 
 box=words
 parent=card
-class=small:hidden grow gap-part justify-center
+class=small:hidden card:grow gap-part justify-center
 
 text=brief
 parent=words
