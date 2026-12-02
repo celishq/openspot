@@ -45,7 +45,9 @@ extension SpotsModel {
         if !rows.isEmpty {
             foundSpots = []
             let spots = Set(rows.map(\.spot.id))
-            return takeVisible(answers(of: answering(text) { spots.contains($0.id) }) + rows)
+            let previews = answers(of: answering(text) { spots.contains($0.id) })
+            let previewed = Set(previews.map(\.spot.id))
+            return takeVisible(previews + rows.filter { !previewed.contains($0.spot.id) })
         }
         let answering = answering(text) { isInSearch($0.id) }
         let answers = answers(of: answering).prefix(Self.searchLimit)
