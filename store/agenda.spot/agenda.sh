@@ -2,12 +2,15 @@
 . "$OPENSPOT_SH"
 
 # Prints the ids of the calendars and lists that Agenda hides: those of the calendars setting once the person picks, and
-# until then each subscribed calendar, such as one of holidays, each calendar of birthdays, and each the person can't
-# change, such as a room's or a colleague's.
+# until then each calendar the person unticked in Calendar, or with none, each subscribed calendar, such as one of
+# holidays, each calendar of birthdays, and each the person can't change, such as a colleague's.
 hidden_ids() {
   picked=$(value setting.calendars)
   if [ -n "$picked" ]; then printf '%s' "$picked"; return 0; fi
-  openspot calendar calendars </dev/null | awk 'BEGIN { RS = ""; FS = "\n" } /\ntype=(subscription|birthday|read-only)(\n|$)/ { printf "%s ", substr($1, 6) }'
+  openspot calendar calendars </dev/null | awk 'BEGIN { RS = ""; FS = "\n" }
+    /\nhidden=true(\n|$)/ { unticked = unticked substr($1, 6) " " }
+    /\ntype=(subscription|birthday|read-only)(\n|$)/ { typed = typed substr($1, 6) " " }
+    END { printf "%s", (unticked != "" ? unticked : typed) }'
 }
 
 # Prints a --hide flag for each calendar and list that Agenda hides.

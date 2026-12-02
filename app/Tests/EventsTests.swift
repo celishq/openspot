@@ -160,6 +160,17 @@ final class EventsTests: XCTestCase {
         XCTAssertNil(rows[1].value("color"))
     }
 
+    func testACalendarThePersonUntickedInCalendarSaysItIsHidden() async throws {
+        let store = FakeEventStore(events: [], calendars: [
+            work,
+            CalendarList(id: "RM", title: "Room 5", account: "Work", color: nil, isHidden: true)
+        ])
+
+        let rows = rows(try await calendar(store).calendars())
+
+        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, "true"])
+    }
+
     func testASubscribedBirthdayOrReadOnlyCalendarSaysItsKind() async throws {
         let store = FakeEventStore(events: [], calendars: [
             work,

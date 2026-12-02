@@ -466,6 +466,19 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
+    func testUntilThePersonPicksAgendaHidesEachCalendarUntickedInCalendarInPlaceOfTheTypeRules() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            try "item=A8E2\ntitle=Work\ndetail=iCloud\nhidden=true\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=RM\ntitle=Room 5\ndetail=Work\nhidden=true\n\n"
+                .write(to: folder.appendingPathComponent("calendars"), atomically: true, encoding: .utf8)
+
+            _ = try await agenda.items(timeout: 30)
+
+            XCTAssertEqual(try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") }, ["calendar events --days 3 --hide A8E2 --hide RM"])
+        }
+    }
+
     func testTheCalendarsSettingPicksEachShownCalendarAndListAndAPickHidesOrShowsOne() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
