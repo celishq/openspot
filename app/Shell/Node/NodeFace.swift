@@ -13,11 +13,11 @@ struct NodeFace: View {
         let variants = context.variants
         let given = tree.states(in: variants, pressed: isPressed, hovered: isHovered, selected: isSelected)
         let style = node.style.resolved(for: given)
-        let colour = tree.color(of: node.id).flatMap(PartColor.init(text:))?.colour
+        let colour = tree.color(of: node.id)?.colour
         if style.isHidden != true {
             content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
-                .modifier(NodeLook(style: style, drawsFill: !takesLook, current: colour))
+                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
                 .modifier(NodeHover(isFollowed: tree.tracksHover(node), isHovered: $isHovered))
                 .modifier(NodePress(isFollowed: !isOnCard && tree.follows([.pressed], at: node), isPressed: $isPressed))
                 .layoutValue(key: NodeSlot.self, value: style)
@@ -43,7 +43,7 @@ struct NodeFace: View {
         case .picture: NodePicture(icon: node.icon, size: node.naturalSize)
         case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
         case .field where node.isSearch: NodeSearch()
-        case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), ring: colour)
+        case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), colour: colour)
         case .choice: NodeChoice(node: node, look: SpotPart.Look(style: style))
         case .field, .slider, .hotkey: NodeField(node: node, look: SpotPart.Look(style: style))
         case .button: NodeButton(node: node, look: SpotPart.Look(style: style))

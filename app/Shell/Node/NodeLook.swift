@@ -4,7 +4,7 @@ import SwiftUI
 struct NodeLook: ViewModifier {
     let style: Style
     var drawsFill = true
-    var current: SpotColor?
+    var colour: SpotColor?
     @Environment(\.spotSurfaceEdge) private var surface
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
@@ -30,7 +30,7 @@ struct NodeLook: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top))
             .background {
                 if style.blursBackdrop { shape.fill(.regularMaterial) }
-                if drawsFill, let fill = style.fill { shape.fill(Self.colour(fill, current: current, onSolid: isOnSolid)) }
+                if drawsFill, let fill = style.fill { shape.fill(Self.colour(fill, current: colour, onSolid: isOnSolid)) }
             }
             .overlay {
                 if style.hasBorder { shape.strokeBorder(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track), lineWidth: SpotTokens.nodeBorder) }

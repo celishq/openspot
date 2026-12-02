@@ -67,11 +67,11 @@ final class ViewNodeTests: XCTestCase {
         title=Plain
         """).tree
 
-        XCTAssertEqual(tree.color(of: "event"), "#1BADF8")
-        XCTAssertEqual(tree.color(of: "bar"), "#1BADF8")
-        XCTAssertEqual(tree.color(of: "title"), "#1BADF8")
-        XCTAssertEqual(tree.color(of: "other"), "#63DA38")
-        XCTAssertEqual(tree.color(of: "tick"), "#FF9500")
+        XCTAssertEqual(tree.color(of: "event"), .hex(0x1BADF8))
+        XCTAssertEqual(tree.color(of: "bar"), .hex(0x1BADF8))
+        XCTAssertEqual(tree.color(of: "title"), .hex(0x1BADF8))
+        XCTAssertEqual(tree.color(of: "other"), .hex(0x63DA38))
+        XCTAssertEqual(tree.color(of: "tick"), .hex(0xFF9500))
         XCTAssertNil(tree.color(of: "swatch"))
         XCTAssertNil(tree.color(of: "plain"))
         XCTAssertEqual(tree.faults, [])

@@ -186,10 +186,10 @@ final class AgendaExampleTests: RepoSpotsCase {
             let part = { (id: String) in face.parts.first { $0.id == id } }
 
             XCTAssertEqual([part("row1-time")?.title, part("row1-title")?.title], ["All day", "Holiday"])
-            XCTAssertEqual(face.color(of: "row1-bar"), "#63DA38")
+            XCTAssertEqual(face.color(of: "row1-bar"), .hex(0x63DA38))
             XCTAssertEqual(part("row2-time")?.title, "Late")
             XCTAssertEqual(face.node("R1")?.parent, "row2")
-            XCTAssertEqual(face.color(of: "R1"), "#FF9500")
+            XCTAssertEqual(face.color(of: "R1"), .hex(0xFF9500))
             XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
             XCTAssertEqual(part("row4")?.title, "Tomorrow")
             XCTAssertEqual([part("row5-time")?.title, part("row5-title")?.title], [time.string(from: self.now.addingTimeInterval(86_400)), "Lunch"])
