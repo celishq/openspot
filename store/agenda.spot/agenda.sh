@@ -1,25 +1,31 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Prints a --hide flag for each calendar and list that the person hides in the calendars setting.
-hides() { for id in $(value setting.calendars); do printf -- '--hide %s ' "$id"; done; }
+# Prints the ids of the calendars and lists that Agenda hides: those of the calendars setting once the person picks, and
+# until then each subscribed calendar, such as one of holidays, and each calendar of birthdays.
+hidden_ids() {
+  picked=$(value setting.calendars)
+  if [ -n "$picked" ]; then printf '%s' "$picked"; return 0; fi
+  openspot calendar calendars </dev/null | awk 'BEGIN { RS = ""; FS = "\n" } /\ntype=(subscription|birthday)(\n|$)/ { printf "%s ", substr($1, 6) }'
+}
 
-# Turns each calendar or list of the ids on or off, and keeps the ids of the hidden ones in the calendars setting.
+# Prints a --hide flag for each calendar and list that Agenda hides.
+hides() { for id in $hidden; do printf -- '--hide %s ' "$id"; done; }
+
+# Turns each calendar or list of the ids on or off, and keeps the ids of the hidden ones in the calendars setting, or
+# none when the person shows them all.
 toggle() {
   for id in "$@"; do
     next=""
     found=""
     for each in $hidden; do
+      [ "$each" != none ] || continue
       if [ "$each" = "$id" ]; then found=1; else next="$next $each"; fi
     done
     [ -n "$found" ] || next="$next $id"
     hidden=${next# }
   done
-  if [ -n "$hidden" ]; then
-    openspot setting set calendars "$hidden" </dev/null
-  else
-    openspot setting set calendars </dev/null
-  fi
+  openspot setting set calendars "${hidden:-none}" </dev/null
 }
 
 # Prints the form that picks the calendars and lists that Agenda shows, with a checkmark on each shown one.
@@ -196,6 +202,7 @@ allow() {
 
 case "$1" in
   show | sheet.text | calendar.change | reminders.change)
+    hidden=$(hidden_ids)
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
     card
@@ -226,7 +233,7 @@ case "$1" in
     esac
     ;;
   calendars)
-    hidden=$(value setting.calendars)
+    hidden=$(hidden_ids)
     picked=$(value input.calendars)
     [ -z "$picked" ] || toggle $picked
     calendars_form
@@ -238,6 +245,7 @@ case "$1" in
     openspot reminders done "$(value item)" "$to" </dev/null
     ;;
   join:*)
+    hidden=$(hidden_ids)
     events=$(events) || exit 1
     link=$(printf '%s\n' "$events" | awk -v id="item=${1#join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }

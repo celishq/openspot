@@ -69,8 +69,17 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
             id: calendar?.calendarIdentifier ?? "",
             title: calendar?.title ?? "",
             account: calendar?.source?.title ?? "",
-            color: color.flatMap { $0.count >= 3 ? HexColor(red: $0[0], green: $0[1], blue: $0[2]).text : nil }
+            color: color.flatMap { $0.count >= 3 ? HexColor(red: $0[0], green: $0[1], blue: $0[2]).text : nil },
+            kind: calendar.flatMap(kind)
         )
+    }
+
+    private static func kind(of calendar: EKCalendar) -> CalendarList.Kind? {
+        switch calendar.type {
+        case .subscription: .subscription
+        case .birthday: .birthday
+        default: nil
+        }
     }
 
     private static func isDeclined(_ event: EKEvent) -> Bool {

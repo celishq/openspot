@@ -128,7 +128,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(output.errors, [])
             let calls = try self.calls(in: folder)
             XCTAssertEqual(calls.map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }, [
-                "calendar events --days 3", "reminders due --days 3"
+                "calendar calendars", "calendar events --days 3", "reminders due --days 3"
             ])
             XCTAssertTrue(calls.allSatisfy { $0.hasSuffix("|") }, "a call took stdin: \(calls)")
         }
@@ -416,6 +416,30 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
+    func testUntilThePersonPicksAgendaHidesEachSubscribedAndBirthdayCalendarAndAPickShowsThemAgain() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            try "item=A8E2\ntitle=Work\ndetail=iCloud\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=BD\ntitle=Birthdays\ndetail=Other\ntype=birthday\n\n"
+                .write(to: folder.appendingPathComponent("calendars"), atomically: true, encoding: .utf8)
+            let kept = { (try? self.read("setting-calendars", in: folder)).map { "setting.calendars=\($0)\n" } ?? "" }
+            let reads = { try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") } }
+
+            _ = try await agenda.items(timeout: 30)
+            let form = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: kept(), limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: "input.calendars=H1\n" + kept(), limit: 30)
+            let oneShown = try self.read("setting-calendars", in: folder)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: "input.calendars=BD\n" + kept(), limit: 30)
+            let allShown = try self.read("setting-calendars", in: folder)
+            _ = try await agenda.items(input: kept(), timeout: 30)
+
+            XCTAssertEqual(ItemForm(output: Frame(text: form))?.soleChoice?.picks, ["A8E2", "7D10"])
+            XCTAssertEqual(oneShown, "BD")
+            XCTAssertEqual(allShown, "none")
+            XCTAssertEqual(try reads(), ["calendar events --days 3 --hide H1 --hide BD", "calendar events --days 3 --hide none"])
+        }
+    }
+
     func testTheCalendarsSettingPicksEachShownCalendarAndListAndAPickHidesOrShowsOne() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
@@ -440,7 +464,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "input.calendars=B1\n" + kept(), limit: 30)
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "7D10")
             _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "input.calendars=7D10\n" + kept(), limit: 30)
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("setting-calendars").path))
+            XCTAssertEqual(try self.read("setting-calendars", in: folder), "none")
         }
     }
 
@@ -457,7 +481,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let after = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: (Message(calendars, inputs: all.inputs).text ?? "") + "setting.calendars=B1 7D10\n", limit: 30)
 
             XCTAssertEqual(all.values["calendars"], "B1\n7D10")
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("setting-calendars").path))
+            XCTAssertEqual(try self.read("setting-calendars", in: folder), "none")
             XCTAssertEqual(ItemForm(output: Frame(text: after))?.soleChoice?.picks, ["A8E2", "B1", "7D10"])
         }
     }

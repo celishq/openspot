@@ -159,4 +159,16 @@ final class EventsTests: XCTestCase {
         XCTAssertEqual(rows[0].value("color"), "#1BADF8")
         XCTAssertNil(rows[1].value("color"))
     }
+
+    func testASubscribedOrBirthdayCalendarSaysItsKind() async throws {
+        let store = FakeEventStore(events: [], calendars: [
+            work,
+            CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription),
+            CalendarList(id: "BD", title: "Birthdays", account: "Other", color: nil, kind: .birthday)
+        ])
+
+        let rows = rows(try await calendar(store).calendars())
+
+        XCTAssertEqual(rows.map { $0.value("type") }, [nil, "subscription", "birthday"])
+    }
 }
