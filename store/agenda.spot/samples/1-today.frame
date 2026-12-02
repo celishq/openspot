@@ -17,7 +17,7 @@ title=Team standup
 color=#1BADF8
 
 box=sum
-class=hidden small:flex wide:flex square:flex flex-row items-center gap-part
+class=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-part
 
 number=at
 parent=sum

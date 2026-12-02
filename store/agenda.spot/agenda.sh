@@ -125,7 +125,7 @@ NEXT
   printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
   printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
-  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex flex-row items-center gap-part\n\n'
+  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-part\n\n'
   printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
   printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
   [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"
