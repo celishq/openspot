@@ -101,8 +101,8 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         return window
     }
 
-    static func make(settings model: SpotsModel, content: some View) -> SpotSheetWindow {
-        let window = make(pages: "Settings", name: "settings-window", content: content)
+    static func make(settings model: SpotsModel, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {
+        let window = make(pages: "Settings", name: "settings-window", size: size, content: content)
         window.book = model.settingsBook
         return window
     }
@@ -151,7 +151,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 }
 
-private extension NSView {
+extension NSView {
     var firstSplitView: NSSplitView? {
         self as? NSSplitView ?? subviews.lazy.compactMap(\.firstSplitView).first
     }
