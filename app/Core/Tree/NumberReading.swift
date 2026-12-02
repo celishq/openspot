@@ -27,13 +27,21 @@ public struct NumberReading: Equatable, Sendable {
         bare = shown
         self.isSeries = isSeries
         let colors = PartColor.list(block.value("color"))
+        let values = numbers.map { $0 ?? 0 }
+        let whole = max ?? (isSplit ? values.reduce(0, +) : 0)
+        var used = 0.0
         parts = isSeries ? [] : lines.indices.map { index in
             let piece = pieces.indices.contains(index) ? pieces[index] : nil
-            let line = lines[index]
+            let share = whole > 0 ? Swift.min(Swift.max(values[index] / whole, 0), 1 - used) : 0
+            defer { used += share }
+            let named = piece.flatMap { $0.value("color").flatMap(PartColor.init(text:)) } ?? (colors.indices.contains(index) ? colors[index] : nil)
             return NumberPart(
                 title: piece.flatMap { $0.value("title") ?? $0.fields.first?.value },
-                text: piece?.value("display") ?? Self.written(line, unit: unit),
-                color: piece.flatMap { $0.value("color").flatMap(PartColor.init(text:)) } ?? (colors.indices.contains(index) ? colors[index] : nil)
+                text: piece?.value("display") ?? Self.written(lines[index], unit: unit),
+                color: named ?? (isSplit ? .accent : nil),
+                from: used,
+                share: share,
+                strength: named == nil && isSplit ? SpotTokens.partShades[Swift.min(index, SpotTokens.partShades.count - 1)] : 1
             )
         }
         text = Self.written(shown, unit: unit)
@@ -49,24 +57,9 @@ public struct NumberReading: Equatable, Sendable {
         return shown + (unit.first?.isLetter == true ? " " : "") + unit
     }
 
-    public var shares: [Double] {
-        let values = points.compactMap { $0 }
-        guard !isSeries, max != nil || values.count > 1 else { return [] }
-        return Self.shares(of: values, in: max ?? values.reduce(0, +))
-    }
-
     public var fill: Double? {
-        shares.isEmpty ? nil : shares.reduce(0, +)
-    }
-
-    private static func shares(of points: [Double], in whole: Double) -> [Double] {
-        guard whole > 0 else { return [] }
-        var used = 0.0
-        return points.map { point in
-            let share = Swift.min(Swift.max(point / whole, 0), 1 - used)
-            used += share
-            return share
-        }
+        guard !isSeries, max != nil || parts.count > 1, let last = parts.last else { return nil }
+        return last.to
     }
 
     private static func sum(of lines: [String]) -> String? {

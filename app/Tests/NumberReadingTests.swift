@@ -62,7 +62,7 @@ final class NumberReadingTests: XCTestCase {
         let block = try part("number=junk\nvalue=6,3,1\nunit=GB\ntype=ring\ncolor=accent,warn,#8e8e93\n")
         let caches = try XCTUnwrap(block.number)
 
-        XCTAssertEqual(caches.shares, [0.6, 0.3, 0.1])
+        XCTAssertEqual(caches.parts.map(\.share), [0.6, 0.3, 0.1])
         XCTAssertEqual(caches.parts.map(\.color), [.accent, .warn, PartColor(text: "#8e8e93")])
         XCTAssertEqual(caches.text, "10 GB")
         XCTAssertEqual(caches.look, .ring)
@@ -74,8 +74,8 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(junk.look, .list)
         XCTAssertEqual(junk.parts.map(\.title), ["Xcode builds", "npm cache", "pip"])
         XCTAssertEqual(junk.parts.map(\.text), ["6 GB", "3.0 GB", "1 GB"])
-        XCTAssertEqual(junk.parts.map(\.color), [.accent, nil, nil])
-        XCTAssertEqual(junk.shares, [0.6, 0.3, 0.1])
+        XCTAssertEqual(junk.parts.map(\.color), [.accent, .accent, .accent])
+        XCTAssertEqual(junk.parts.map(\.share), [0.6, 0.3, 0.1])
         XCTAssertEqual(junk.text, "10 GB")
         XCTAssertEqual(Frame(text: "number=junk\ntype=ring\n\npart=a\nvalue=1\n\npart=b\nvalue=2\n\ntext=after\ntitle=After\n".placed).parts.map(\.id), ["junk", "after"])
     }
@@ -90,22 +90,33 @@ final class NumberReadingTests: XCTestCase {
         ])
     }
 
+    func testEachPartStartsWhereTheLastEndsAndAPartWithNoColourIsAShadeOfTheAccent() throws {
+        let caches = try XCTUnwrap(try part("number=junk\ntype=ring\nvalue=5,3,2\ncolor=warn\n").number)
+        let battery = try XCTUnwrap(try part("number=battery\ntype=ring\nvalue=84\nmax=100\n").number)
+
+        XCTAssertEqual(caches.parts.map(\.from), [0, 0.5, 0.8])
+        XCTAssertEqual(caches.parts.map(\.color), [.warn, .accent, .accent])
+        XCTAssertEqual(caches.parts.map(\.strength), [1, 0.68, 0.45])
+        XCTAssertEqual(battery.parts.map(\.color), [nil])
+        XCTAssertEqual(battery.parts.map(\.strength), [1])
+    }
+
     func testAnEmptyDisplayShowsNoWords() throws {
         XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\ndisplay=\n").number?.text, "")
     }
 
     func testSeveralValuesUnderAMaxFillOnlyTheirShareAndStopAtTheEnd() throws {
-        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\n").number?.shares, [0.2, 0.3])
-        XCTAssertEqual(try part("number=disk\nvalue=80,30\nmax=100\ntype=bar\n").number?.shares.map { ($0 * 100).rounded() }, [80, 20])
+        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\n").number?.parts.map(\.share), [0.2, 0.3])
+        XCTAssertEqual(try part("number=disk\nvalue=80,30\nmax=100\ntype=bar\n").number?.parts.map(\.share).map { ($0 * 100).rounded() }, [80, 20])
     }
 
     func testOneValueKeepsOneShareAndColour() throws {
         let block = try part("number=battery\nvalue=84\nmax=100\ntype=ring\ncolor=good\n")
         let battery = try XCTUnwrap(block.number)
 
-        XCTAssertEqual(battery.shares, [0.84])
+        XCTAssertEqual(battery.parts.map(\.share), [0.84])
         XCTAssertEqual(battery.parts.map(\.color), [.good])
-        XCTAssertEqual(try part("number=cups\nvalue=3\n").number?.shares, [])
+        XCTAssertEqual(try part("number=cups\nvalue=3\n").number?.parts.map(\.share), [0])
     }
 
     func testAColourIsANameOfTheThemeOrAHexAndAnyOtherIsAFault() throws {

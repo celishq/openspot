@@ -14,8 +14,12 @@ struct SpotNumberView: View {
         part.number
     }
 
+    private var tint: SpotColor {
+        SpotToneWords.colour(of: part.tone) ?? SpotTheme.ink(onSolid: isOnSolid)
+    }
+
     private var colour: Color {
-        (SpotToneWords.colour(of: part.tone) ?? SpotTheme.ink(onSolid: isOnSolid)).color
+        tint.color
     }
 
     var body: some View {
@@ -85,7 +89,7 @@ struct SpotNumberView: View {
             let side = min(room.size.width, room.size.height)
             let line = isBig ? SpotTokens.metricBigRingLine : side >= SpotTokens.glyph ? SpotTokens.metricRingLine : SpotTokens.lineRingLine
             ZStack {
-                SpotRing(parts: SpotMeterPart.parts(of: reading, colour: colour), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
+                SpotRing(parts: SpotMeterPart.parts(of: reading, colour: tint), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
                 VStack(spacing: 0) {
                     shown
                         .font(isBig ? SpotType.ringValue : SpotType.controlValue)
@@ -155,7 +159,7 @@ struct SpotNumberView: View {
     }
 
     private var line: some View {
-        let parts = SpotMeterPart.parts(of: reading, colour: colour)
+        let parts = SpotMeterPart.parts(of: reading, colour: tint)
         return GeometryReader { room in
             ZStack(alignment: .leading) {
                 Capsule().fill(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track))
@@ -173,7 +177,7 @@ struct SpotNumberView: View {
 
     private var list: some View {
         let pieces = reading?.parts ?? []
-        let marks = SpotMeterPart.parts(of: reading, colour: colour)
+        let marks = SpotMeterPart.parts(of: reading, colour: tint)
         return VStack(alignment: .leading, spacing: SpotType.lineGap) {
             ForEach(pieces.indices, id: \.self) { index in
                 HStack(spacing: SpotTokens.colorBarGap) {
