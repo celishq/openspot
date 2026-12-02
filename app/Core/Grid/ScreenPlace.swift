@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 public struct ScreenPlace: Sendable {
@@ -17,9 +18,22 @@ public struct ScreenPlace: Sendable {
         self.screens = screens
     }
 
-    public func origin(of size: CGSize, window: CGRect?, pointer: CGPoint) -> CGPoint? {
+    public func origin(of size: CGSize, window: CGRect?, pointer: CGPoint, shift: CGSize = .zero) -> CGPoint? {
         guard let area = screen(window: window, pointer: pointer)?.area else { return nil }
-        return CGPoint(x: (area.midX - size.width / 2).rounded(.down), y: (area.minY + (area.height - size.height) * 0.75).rounded(.down))
+        let centred = Self.centred(size, in: area)
+        let x = min(max(centred.x + shift.width, area.minX), area.maxX - size.width)
+        let y = min(max(centred.y + shift.height, area.minY), area.maxY - size.height)
+        return CGPoint(x: x.rounded(.down), y: y.rounded(.down))
+    }
+
+    public func shift(of frame: CGRect, pointer: CGPoint) -> CGSize {
+        guard let area = screen(window: frame, pointer: pointer)?.area else { return .zero }
+        let centred = Self.centred(frame.size, in: area)
+        return CGSize(width: frame.minX - centred.x, height: frame.minY - centred.y)
+    }
+
+    private static func centred(_ size: CGSize, in area: CGRect) -> CGPoint {
+        CGPoint(x: (area.midX - size.width / 2).rounded(.down), y: (area.minY + (area.height - size.height) * 0.75).rounded(.down))
     }
 
     public func origin(of size: CGSize, under pointer: CGPoint) -> CGPoint? {

@@ -16,6 +16,7 @@ final class SpotsPanel: NSPanel {
     private var reachFrame: NSRect?
     private var reached: CGRect?
     private var desktopRead: Task<Void, Never>?
+    private var shift = CGSize.zero
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -74,7 +75,8 @@ final class SpotsPanel: NSPanel {
         let window = screens.count < 2 ? nil : SpotFrontWindow.frame(of: app)
         if restFrame == nil { reach(nil) }
         let rest = restFrame ?? frame
-        guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, window: window, pointer: NSEvent.mouseLocation) else { return }
+        let shift = restFrame == nil ? shift : .zero
+        guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, window: window, pointer: NSEvent.mouseLocation, shift: shift) else { return }
         guard restFrame != nil else { return setFrameOrigin(origin) }
         restFrame = NSRect(origin: origin, size: rest.size)
         cover()
@@ -180,7 +182,9 @@ final class SpotsPanel: NSPanel {
     func arrange(_ isOn: Bool) {
         if isOn {
             guard restFrame == nil else { return }
-            restFrame = reachFrame ?? frame
+            let rest = reachFrame ?? frame
+            let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, window: rest, pointer: NSEvent.mouseLocation)
+            restFrame = NSRect(origin: origin ?? rest.origin, size: rest.size)
             reachFrame = nil
             cover()
         } else if let rest = restFrame {
@@ -191,7 +195,8 @@ final class SpotsPanel: NSPanel {
             desktopRead?.cancel()
             desktopRead = nil
             place.desktop = nil
-            resize(to: rest)
+            let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, window: rest, pointer: NSEvent.mouseLocation, shift: shift)
+            resize(to: NSRect(origin: origin ?? rest.origin, size: rest.size))
         }
     }
 
@@ -233,8 +238,23 @@ final class SpotsPanel: NSPanel {
         default: break
         }
         if isForceDragging, takeForceDrag(event) { return }
+        let origin = frame.origin
+        let reach = reachFrame
         super.sendEvent(event)
+        if event.type == .leftMouseDown || event.type == .leftMouseDragged, restFrame == nil, reachFrame == reach, frame.origin != origin {
+            keepMove(by: CGSize(width: frame.minX - origin.x, height: frame.minY - origin.y))
+        }
     }
+
+    private func keepMove(by delta: CGSize) {
+        reachFrame?.origin.x += delta.width
+        reachFrame?.origin.y += delta.height
+        let rest = reachFrame ?? frame
+        shift = ScreenPlace(screens: ScreenPlace.Screen.all).shift(of: rest, pointer: NSEvent.mouseLocation)
+        model?.files.defaults.set([shift.width, shift.height], forKey: Self.shiftKey)
+    }
+
+    private static let shiftKey = "panelShift"
 
     private func takeFlags(_ event: NSEvent) {
         model?.hold(event.keyModifiers)
@@ -408,6 +428,9 @@ final class SpotsPanel: NSPanel {
             defer: false
         )
         panel.model = model
+        if let kept = model.files.defaults.array(forKey: shiftKey) as? [CGFloat], kept.count == 2 {
+            panel.shift = CGSize(width: kept[0], height: kept[1])
+        }
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
