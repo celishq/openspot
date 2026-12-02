@@ -3,7 +3,7 @@
 People open the panel over the app they work in. A source spot puts what they work on there, such as the front tab, in
 the panel's field as a chip. People press Tab, and the panel lists each spot and action that takes it. Return hands it to one.
 
-You'll build Page Title, which takes the front tab and copies its title. Browser Tab, which comes with Openspot, is the
+You'll build Page Title, which takes the front tab and copies its title. Browser Tab, from the Openspot store, is the
 source.
 
 ## Take a value

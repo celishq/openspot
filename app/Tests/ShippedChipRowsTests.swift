@@ -7,7 +7,7 @@ final class ShippedChipRowsTests: AttachmentCase {
         Repo.root
     }
 
-    private func rows(of words: String, in paths: [String] = ["spots/links.spot", "spots/snippets.spot", "spots/snooze.spot"]) async throws -> [String] {
+    private func rows(of words: String, in paths: [String] = ["spots/links.spot", "spots/snippets.spot", "store/snooze.spot"]) async throws -> [String] {
         for path in paths {
             let copy = spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
             try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: copy)
@@ -35,7 +35,7 @@ final class ShippedChipRowsTests: AttachmentCase {
     }
 
     func testATextChipOffersNoWish() async throws {
-        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["store/wishes.spot", "spots/snooze.spot"])
+        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["store/wishes.spot", "store/snooze.spot"])
 
         XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour", "Settings"])
     }

@@ -171,8 +171,8 @@ While you type more letters, the rows already shown keep their places, and only 
 
 ## Hand what you work on to a spot
 
-When you open the panel, what Selection, Browser Tab and Clipboard read, such as the files you selected in Finder, shows
-as a small stack of cards on the right of the field. On the Settings page of each, the Search Field switch in Where It
+When you open the panel, what Selection and Clipboard read, such as the files you selected in Finder, shows
+as a small stack of cards on the right of the field. Browser Tab, from the Store, adds the front tab of your browser. On the Settings page of each, the Search Field switch in Where It
 Shows hides or shows its card, and Access shows whether macOS lets Openspot read what it needs. `⌘,` on a card
 opens that page, and so does Return on a card that Openspot may not read yet. Nothing else
 changes until you press Tab.

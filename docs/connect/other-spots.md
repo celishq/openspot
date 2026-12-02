@@ -1,7 +1,7 @@
 # Use another spot
 
 You'll build Remind me, which asks when to remind you and then does. It doesn't draw its own time picker. It borrows
-Snooze, a spot that comes with Openspot.
+Snooze, a spot of the Openspot store.
 
 ## Make the spot
 

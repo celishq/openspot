@@ -57,7 +57,7 @@ final class CoreSpotsTests: XCTestCase {
     func testEachSpotOfTheDefaultConfigIsASpotThatShips() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let config = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
-        let spots = try FileManager.default.contentsOfDirectory(atPath: repo.appendingPathComponent("spots").path)
+        let spots = try ["spots", "store"].flatMap { try FileManager.default.contentsOfDirectory(atPath: repo.appendingPathComponent($0).path) }
         let app = try SpotsFolder(url: folder, core: repo.appendingPathComponent("spots")).scan().spots.filter(\.isBuiltIn).map(\.id)
 
         XCTAssertEqual(config.faults, [])
@@ -90,12 +90,12 @@ final class CoreSpotsTests: XCTestCase {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let metrics = ["battery", "cpu", "devices", "disk", "memory"]
-        let scan = try SpotsFolder(url: folder, core: repo.appendingPathComponent("spots")).scan()
+        let scan = try SpotsFolder(url: repo.appendingPathComponent("store")).scan()
         let named = SpotChoices(choices: metrics.map { SpotChoices.Choice(id: $0) })
 
         for id in metrics {
             let spot = try XCTUnwrap(scan.spots.first { $0.id == id }, id)
-            XCTAssertTrue(SpotsModel.Entry(spot: spot, run: nil, choice: named, defaults: defaults, isCore: true).isOnGrid, id)
+            XCTAssertTrue(SpotsModel.Entry(spot: spot, run: nil, choice: named, defaults: defaults, isCore: false).isOnGrid, id)
         }
     }
 

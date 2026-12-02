@@ -20,7 +20,7 @@ final class SourceSpotTests: AttachmentCase {
     }
 
     private func copy(_ name: String) throws {
-        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots/\(name).spot")
+        let source = try XCTUnwrap(Repo.spotFolders.map { Repo.root.appendingPathComponent("\($0)/\(name).spot") }.first { FileManager.default.fileExists(atPath: $0.path) })
         try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent("\(name).spot"))
     }
 

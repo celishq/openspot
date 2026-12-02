@@ -25,10 +25,6 @@ final class MetricSpotsTests: SpotRunsCase {
     private let fake = FakeClock()
     private let metrics = ["battery", "cpu", "devices", "disk", "memory"]
 
-    private var repoSpots: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
-    }
-
     override func setUp() async throws {
         try await super.setUp()
         let tools = folder.appendingPathComponent("tools")
@@ -47,7 +43,7 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     private func copy(_ name: String) throws {
-        let source = repoSpots.appendingPathComponent("\(name).spot/\(name).sh")
+        let source = try XCTUnwrap(["spots", "store"].map { Repo.root.appendingPathComponent("\($0)/\(name).spot/\(name).sh") }.first { FileManager.default.fileExists(atPath: $0.path) })
         let lines = try String(contentsOf: source, encoding: .utf8).components(separatedBy: "\n")
         let header = lines.dropFirst().prefix { $0.hasPrefix("#") }.count + 1
         let body = lines.prefix(header) + ["echo $$ >> '\(path("pids"))'"] + lines.dropFirst(header)

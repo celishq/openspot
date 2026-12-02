@@ -37,7 +37,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func draw() throws -> Spot {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
+        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("store")
         return try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "draw" })
     }
 

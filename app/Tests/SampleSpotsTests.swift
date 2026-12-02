@@ -16,7 +16,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     }
 
     func testASampleIsWhatItsSpotDrawsOverMadeUpData() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("store")
         let environment = ["PATH": "/usr/bin:/bin", "OPENSPOT_SH": Repo.root.appendingPathComponent("app/Shell/openspot.sh").path]
         let reads = [
             ("battery", "1-on-battery", [" -InternalBattery-0 (id=1)\t84%; discharging; 3:12 remaining present: true"]),
@@ -28,14 +28,15 @@ final class SampleSpotsTests: RepoSpotsCase {
         for (id, sample, read) in reads {
             let drawn = try runSpot(spots.spotFile(id), ["show"] + read, environment: environment).output
             let kept = try String(contentsOf: spots.appendingPathComponent("\(id).spot/samples/\(sample).frame"), encoding: .utf8)
-            XCTAssertEqual(kept, drawn, "Save what `\(id).sh show` prints over its sample data into spots/\(id).spot/samples/\(sample).frame.")
+            XCTAssertEqual(kept, drawn, "Save what `\(id).sh show` prints over its sample data into store/\(id).spot/samples/\(sample).frame.")
         }
     }
 
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
         let spots = Repo.root.appendingPathComponent("spots")
-        let starting = Set(SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).startingSpots())
-        let core = try SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).scan()
+        let store = Repo.root.appendingPathComponent("store")
+        let starting = Set(SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).startingSpots() + SpotsFolder.startingIDs.filter { StoreSource(url: store).fetch($0) != nil })
+        let core = try SpotsFolder(url: store, core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnGrid(of: $0.id) ?? $0.isOnGrid) && !$0.isBuiltIn }
         let placements = GridLayout().place(shown.map { GridSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })
