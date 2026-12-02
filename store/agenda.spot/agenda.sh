@@ -195,6 +195,12 @@ adding() {
   echo
 }
 
+# Adds the reminder or the event that the words make, and says so.
+add() {
+  added=$(openspot "$1" add "$2" </dev/null) || { printf '%s\n' "$added"; exit 1; }
+  openspot toast "Added $(field title "$added")."
+}
+
 # Asks macOS for leave with a call outside a read. When the person said no, Openspot shows the link to the fix.
 allow() {
   openspot "$@" </dev/null >/dev/null || exit 1
@@ -226,12 +232,28 @@ case "$1" in
       add-reminder | add-event)
         noun=reminders
         [ "$picked" = add-event ] && noun=calendar
-        added=$(openspot "$noun" add "$(value item.words)" </dev/null) || { printf '%s\n' "$added"; exit 1; }
-        openspot toast "Added $(field title "$added")."
+        add "$noun" "$(value item.words)"
         ;;
       reminder:*) openspot reminders show "$picked" </dev/null ;;
       *) openspot calendar show "$picked" </dev/null ;;
     esac
+    ;;
+  search)
+    words=$(value input.text | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
+    [ -n "$words" ] || exit 0
+    made=$(openspot reminders add --dry-run "$words" </dev/null 2>/dev/null) || exit 0
+    if [ "$made" = status=unasked ]; then
+      printf 'item=allow-reminders\ntitle=Allow Reminders\ndetail=Add reminders from the search\nicon=checklist\n\n'
+      exit 0
+    fi
+    printf 'item=add-reminder\ntitle=%s\ndetail=%s\nicon=plus.circle\n' "$(field title "$made")" "$(field detail "$made")"
+    openspot_kv words "$words"
+    echo
+    ;;
+  command)
+    words=$(value input.text)
+    [ -n "$words" ] || { echo 'Type what to remind you of before /remind, such as call mom tomorrow at 10.' >&2; exit 1; }
+    add reminders "$words"
     ;;
   calendars)
     hidden=$(hidden_ids)

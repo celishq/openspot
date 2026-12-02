@@ -9,6 +9,8 @@ places = ["grid", "menubar", "window"]
 "sheet.text" = true
 "calendar.change" = { days = 3 }
 "reminders.change" = { days = 3 }
+command = ["remind"]
+search = '(^|\s)/remind(\s|$)'
 
 [settings]
 calendars = { type = "text", icon = "calendar" }

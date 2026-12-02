@@ -354,6 +354,30 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
+    func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() async throws {
+        let agenda = try spot(named: "Agenda")
+        XCTAssertEqual(agenda.triggers.commands, ["remind"])
+        var matches = AnswerMatches()
+        let pattern = try XCTUnwrap(agenda.triggers.search)
+        XCTAssertEqual(["Call Ana tomorrow 9am /remind", "/remind Call Ana", "Call /reminders", "Call Ana"].map { matches.matches(pattern, $0) }, [true, true, false, false])
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+
+            let preview = try await agenda.answer("search", input: "input.text=Call Ana tomorrow /remind 9am\n", timeout: 30)
+
+            XCTAssertEqual(preview.items.map(\.run), ["add-reminder"])
+            XCTAssertEqual(preview.items.first?.title, "Call Ana")
+            XCTAssertEqual(preview.items.first?.subtitle, "Tomorrow 09:00 · Family")
+            XCTAssertEqual(preview.items.first?.fields.first { $0.key == "words" }?.value, "Call Ana tomorrow 9am")
+            XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add --dry-run Call Ana tomorrow 9am|"))
+
+            try await agenda.perform("command", input: "input.name=remind\ninput.text=Call Ana tomorrow 9am\n", timeout: 30)
+
+            XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add Call Ana tomorrow 9am|"))
+            XCTAssertTrue(try self.calls(in: folder).contains("act|toast Added Call Ana.|"))
+        }
+    }
+
     func testTheTickActionOfARowOrATickOnTheCardMarksTheReminderWhoseIdTheListPrinted() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
