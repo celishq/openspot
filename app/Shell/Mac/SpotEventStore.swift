@@ -78,7 +78,7 @@ final class SpotEventStore: EventStore, @unchecked Sendable {
         switch calendar.type {
         case .subscription: .subscription
         case .birthday: .birthday
-        default: nil
+        default: calendar.allowsContentModifications ? nil : .readOnly
         }
     }
 

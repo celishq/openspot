@@ -3,6 +3,7 @@ import Foundation
 public struct CalendarList: Equatable, Sendable {
     public enum Kind: String, Sendable {
         case subscription, birthday
+        case readOnly = "read-only"
     }
 
     public let id: String

@@ -442,11 +442,11 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
-    func testUntilThePersonPicksAgendaHidesEachSubscribedAndBirthdayCalendarAndAPickShowsThemAgain() async throws {
+    func testUntilThePersonPicksAgendaHidesEachSubscribedBirthdayAndReadOnlyCalendarAndAPickShowsThemAgain() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
-            try "item=A8E2\ntitle=Work\ndetail=iCloud\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=BD\ntitle=Birthdays\ndetail=Other\ntype=birthday\n\n"
+            try "item=A8E2\ntitle=Work\ndetail=iCloud\n\nitem=H1\ntitle=Holidays\ndetail=Other\ntype=subscription\n\nitem=BD\ntitle=Birthdays\ndetail=Other\ntype=birthday\n\nitem=RM\ntitle=Room 5\ndetail=Work\ntype=read-only\n\n"
                 .write(to: folder.appendingPathComponent("calendars"), atomically: true, encoding: .utf8)
             let kept = { (try? self.read("setting-calendars", in: folder)).map { "setting.calendars=\($0)\n" } ?? "" }
             let reads = { try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") } }
@@ -460,9 +460,9 @@ final class AgendaExampleTests: RepoSpotsCase {
             _ = try await agenda.items(input: kept(), timeout: 30)
 
             XCTAssertEqual(ItemForm(output: Frame(text: form))?.soleChoice?.picks, ["A8E2", "7D10"])
-            XCTAssertEqual(oneShown, "BD")
-            XCTAssertEqual(allShown, "none")
-            XCTAssertEqual(try reads(), ["calendar events --days 3 --hide H1 --hide BD", "calendar events --days 3 --hide none"])
+            XCTAssertEqual(oneShown, "BD RM")
+            XCTAssertEqual(allShown, "RM")
+            XCTAssertEqual(try reads(), ["calendar events --days 3 --hide H1 --hide BD --hide RM", "calendar events --days 3 --hide RM"])
         }
     }
 

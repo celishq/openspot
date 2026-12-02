@@ -71,7 +71,7 @@ An item has the keys of an item: `title`, a `detail` in the language of the Mac 
 | `meeting`  | The address of a call that the event's address, location or notes hold, such as a Zoom, Meet or Teams link. |
 | `done`     | `true` or `false` on a reminder.                                                            |
 
-An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person subscribes to, such as one of holidays, has `type=subscription`, and the calendar of birthdays `type=birthday`.
+An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person subscribes to, such as one of holidays, has `type=subscription`, the calendar of birthdays `type=birthday`, and any other calendar or list that the person can't change, such as a room's or a colleague's, `type=read-only`.
 
 An id is one word that starts with `event:` or `reminder:`. Pass it on as it is: its form can change. Each time of a
 repeating event has its own id. A reminder that the person ticks today stays in `due` with `done=true` until the day
