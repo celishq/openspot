@@ -117,17 +117,19 @@ list() {
       if ($1 ~ /^item=event:/) {
         day = substr(key["start"], 1, 10)
         if (day < today) day = today
-        if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day" }
-        else { order = key["start"]; when = key["value"] == "true" ? "Now" : hm(key["start"]) }
+        ends = substr(key["end"], 1, 10) == day
+        if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day"; span = when }
+        else if (key["value"] == "true") { order = key["start"]; when = "Now"; span = ends ? "until " hm(key["end"]) : when }
+        else { order = key["start"]; when = hm(key["start"]); span = ends ? when "–" hm(key["end"]) : when }
         joins = key["meeting"] != "" && (key["value"] == "true" || key["start"] <= soon)
-        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, (joins ? substr($1, 6) : "")
+        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, (joins ? substr($1, 6) : ""), span
       } else {
         if (key["done"] == "true") next
         day = substr(key["due"], 1, 10)
         if (day == "" || day < today) { day = today; order = today "T00:00:01" } else order = key["due"]
         when = key["allday"] == "true" || key["due"] == "" ? "" : hm(key["due"])
         if (key["tone"] == "bad") when = "Late"
-        printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\n", day, order, substr($1, 15), title, key["color"], when
+        printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\t%s\n", day, order, substr($1, 15), title, key["color"], when, when
       }
     }' | sort | awk -v today="$today" -v at="${today}T$now" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
@@ -167,7 +169,9 @@ list() {
         printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate strip:hidden large:hidden\n\n", rows, rows, $5
         printf "switch=%s\nparent=row%d\nclass=hidden strip:flex large:flex grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
       }
-      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, ($7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary"), ($7 == "All day" ? " hidden strip:flex large:flex" : "")
+      look = $7 == "Now" ? "font-semibold" : $7 == "Late" ? "text-bad" : "text-secondary"
+      printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, $7, look, ($7 == "All day" ? " hidden strip:flex large:flex" : $9 != $7 ? " strip:hidden large:hidden" : "")
+      if ($9 != $7) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, $9, look
       if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\ntitle=Join\nclass=hidden strip:flex large:flex shrink-0\n\n", $8, rows
     }
     END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'

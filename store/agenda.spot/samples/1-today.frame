@@ -96,7 +96,12 @@ class=grow truncate
 text=row3-time
 parent=row3
 title=Now
-class=shrink-0 font-detail tabular-nums font-semibold
+class=shrink-0 font-detail tabular-nums font-semibold strip:hidden large:hidden
+
+text=row3-span
+parent=row3
+title=until 09:45
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold
 
 button=join:event:e1
 parent=row3
@@ -125,7 +130,12 @@ class=grow truncate
 text=row4-time
 parent=row4
 title=14:30
-class=shrink-0 font-detail tabular-nums text-secondary
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row4-span
+parent=row4
+title=14:30–15:30
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
 
 box=row5
 parent=list
@@ -148,7 +158,12 @@ class=grow truncate
 text=row5-time
 parent=row5
 title=14:30
-class=shrink-0 font-detail tabular-nums text-secondary
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row5-span
+parent=row5
+title=14:30–15:00
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
 
 button=press
 parent=items

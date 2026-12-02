@@ -219,7 +219,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
-    func testWithNothingOnNowARedLineSplitsTheRowsDueFromTheComingOnesAndAnEventOnNowIsTintedInstead() async throws {
+    func testWithNothingOnNowARedLineSplitsTheRowsDueFromTheComingOnesAndAnEventOnNowIsTintedAndSaysUntilItsEnd() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
@@ -231,6 +231,11 @@ final class AgendaExampleTests: RepoSpotsCase {
             let idle = try await agenda.items(timeout: 30).face
 
             XCTAssertEqual(marks(idle), ["row", "row", "row", "row", "now", "standup", "row"])
+            let time = DateFormatter()
+            time.dateFormat = "HH:mm"
+            let standup = (1...6).map { "row\($0)" }.first { idle.node("\($0)-title")?.title == "Standup" } ?? ""
+            XCTAssertEqual(idle.node("\(standup)-span")?.title, "\(time.string(from: self.now.addingTimeInterval(720)))–\(time.string(from: self.now.addingTimeInterval(1650)))")
+            XCTAssertEqual(idle.node("\(standup)-time")?.title, time.string(from: self.now.addingTimeInterval(720)))
 
             try """
             item=event:B/2
@@ -251,6 +256,8 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             XCTAssertFalse(marks(busy).contains("now"))
             XCTAssertEqual(busy.color(of: row), "#1BADF8")
+            XCTAssertEqual(busy.node("\(row)-span")?.title, "until \(time.string(from: self.now.addingTimeInterval(600)))")
+            XCTAssertEqual(busy.node("\(row)-time")?.title, "Now")
         }
     }
 
