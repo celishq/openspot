@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class FakeHost: SpotsHost {
     var dismissals = 0
+    var rowsAtDismissal: [[String]] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
@@ -34,6 +35,7 @@ final class FakeHost: SpotsHost {
 
     func dismiss() {
         dismissals += 1
+        rowsAtDismissal.append(model?.openItems?.shown.map(\.title) ?? [])
         model?.panelWillHide()
         model?.panelDidHide()
     }
