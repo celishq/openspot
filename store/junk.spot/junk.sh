@@ -224,7 +224,7 @@ case "$1" in
     elif [ "$total" -gt 0 ]; then
       c_title=$(size "$total"); c_detail="to free · $(ago $((now - at)))"; c_shown=$(short "$total"); c_max=$total
       c_ring=$(printf '%s\n' "$rows" | head -n 4 | cut -f1 | paste -sd , -)
-      c_color=$(printf '%s\n' "$rows" | head -n 4 | awk 'BEGIN { split("accent #ff9f0a #30b0c7 #8e8e93", c, " ") } { printf "%s%s", (NR > 1 ? "," : ""), c[NR] }')
+      c_color=$(printf '%s\n' "$rows" | head -n 4 | awk 'BEGIN { split("accent warn good", c, " ") } NR <= 3 { printf "%s%s", (NR > 1 ? "," : ""), c[NR] }')
       c_bar=$c_ring
     else
       c_title="All clean"; c_detail="Measured $(ago $((now - at)))"; c_ring=1; c_max=1; c_shown="✓"; c_color=good
@@ -255,7 +255,7 @@ case "$1" in
       [ -n "$c_color" ] && openspot_kv color "$c_color"
     fi
     if [ "$kind" = scanning ] || [ "$kind" = removing ]; then c_fade=' opacity-50'; else c_fade=; fi
-    printf '%s\n' "$rows" | head -n 3 | awk 'BEGIN { split("accent #ff9f0a #30b0c7", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r c_paint c_kb c_id c_title c_icon c_path c_n; do
+    printf '%s\n' "$rows" | head -n 3 | awk 'BEGIN { split("accent warn good", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r c_paint c_kb c_id c_title c_icon c_path c_n; do
       printf '\n'
       openspot_kv box "c-$c_id"
       printf 'parent=words\n'

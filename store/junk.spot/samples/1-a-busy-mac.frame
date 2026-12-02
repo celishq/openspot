@@ -14,7 +14,7 @@ type=ring
 value=25480396,8493465,3565158,1992294
 max=39531313
 display=38G
-color=accent,#ff9f0a,#30b0c7,#8e8e93
+color=accent,warn,good
 
 box=words
 parent=card
@@ -33,7 +33,7 @@ type=bar
 display=
 value=25480396,8493465,3565158,1992294
 max=39531313
-color=accent,#ff9f0a,#30b0c7,#8e8e93
+color=accent,warn,good
 
 box=c-xcode-builds
 parent=words
@@ -58,7 +58,7 @@ text=c-ios-support-name
 parent=c-ios-support
 class=truncate
 title=iOS device support
-color=#ff9f0a
+color=warn
 
 text=c-ios-support-size
 parent=c-ios-support
@@ -73,7 +73,7 @@ text=c-npm-name
 parent=c-npm
 class=truncate
 title=npm cache
-color=#30b0c7
+color=good
 
 text=c-npm-size
 parent=c-npm
