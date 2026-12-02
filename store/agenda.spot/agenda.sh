@@ -129,12 +129,17 @@ list() {
         if (key["tone"] == "bad") when = "Late"
         printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\n", day, order, substr($1, 15), title, key["color"], when
       }
-    }' | sort | awk -v today="$today" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
+    }' | sort | awk -v today="$today" -v at="${today}T$now" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
     BEGIN { FS = "\t"; slots = 6; label[next1] = "Tomorrow"; label[next2] = name2 }
+    function sizes(row) { return row <= 2 ? "strip:flex wide:flex square:flex large:flex" : "square:flex large:flex" }
     function start(kind) {
       rows++
-      printf "%s=row%d\nparent=list\nclass=hidden %s h-4 shrink-0", kind, rows, (rows <= 2 ? "strip:flex wide:flex square:flex large:flex" : "square:flex large:flex")
+      printf "%s=row%d\nparent=list\nclass=hidden %s h-4 shrink-0", kind, rows, sizes(rows)
+    }
+    function now() {
+      if (!marked && due && !active) printf "box=now\nparent=list\nclass=hidden %s h-px shrink-0 rounded-full bg-bad\n\n", sizes(rows + 1)
+      marked = 1
     }
     function line(words) { start("text"); printf " font-detail font-semibold text-secondary\ntitle=%s\n\n", words }
     rows >= slots { next }
@@ -142,13 +147,16 @@ list() {
       if ($1 != today) {
         if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing else today")
         if (rows + 2 > slots) { rows = slots; next }
+        if (shown == today) now()
         line(label[$1])
       }
       shown = $1
     }
     {
+      if ($1 == today && $7 != "Now" && $2 >= at) now()
+      if ($1 == today) { due++; if ($7 == "Now") active = 1 }
       start("box")
-      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2\n\n"
+      printf " flex-row items-center gap-1.5 strip:gap-2 large:gap-2%s\n%s\n", ($7 == "Now" ? " bg-current/15 rounded-inner" : ""), ($7 == "Now" && $6 != "" ? "color=" $6 "\n" : "")
       tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
         printf "box=row%d-mark\nparent=row%d\nclass=w-1 strip:w-6 large:w-6 shrink-0 self-stretch items-center\n\n", rows, rows

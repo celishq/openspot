@@ -219,6 +219,41 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
+    func testWithNothingOnNowARedLineSplitsTheRowsDueFromTheComingOnesAndAnEventOnNowIsTintedInstead() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            let marks = { (face: ViewTree) -> [String] in
+                let standup = (1...6).map { "row\($0)" }.first { face.node("\($0)-title")?.title == "Standup" } ?? ""
+                return face.shown(in: Style.Variant.card(.large)).filter { $0 == "now" || $0 == standup || $0.range(of: "^row[0-9]+$", options: .regularExpression) != nil }.map { $0 == standup ? "standup" : $0 == "now" ? "now" : "row" }
+            }
+
+            let idle = try await agenda.items(timeout: 30).face
+
+            XCTAssertEqual(marks(idle), ["row", "row", "row", "row", "now", "standup", "row"])
+
+            try """
+            item=event:B/2
+            title=Standup
+            value=true
+            start=\(self.iso(-60))
+            end=\(self.iso(600))
+            color=#1BADF8
+
+            item=event:C/3
+            title=Design review
+            start=\(self.iso(7200))
+            end=\(self.iso(9000))
+
+            """.write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+            let busy = try await agenda.items(timeout: 30).face
+            let row = (1...6).map { "row\($0)" }.first { busy.node("\($0)-title")?.title == "Standup" } ?? ""
+
+            XCTAssertFalse(marks(busy).contains("now"))
+            XCTAssertEqual(busy.color(of: row), "#1BADF8")
+        }
+    }
+
     func testARowJoinsItsCallWhileTheCallIsOnOrStartsWithinTenMinutes() async throws {
         let agenda = try spot(named: "Agenda")
         try await withPrivateHome { folder in
