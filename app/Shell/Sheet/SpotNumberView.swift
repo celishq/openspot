@@ -121,14 +121,16 @@ struct SpotNumberView: View {
 
     private var barLine: some View {
         VStack(alignment: .leading, spacing: SpotType.barLineGap) {
-            HStack(alignment: .firstTextBaseline, spacing: SpotTokens.placeGap) {
-                label
-                Spacer(minLength: 0)
-                shown
-                    .font(SpotType.value)
-                    .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
-                    .lineLimit(1)
-                    .minimumScaleFactor(leastScale)
+            if part.title != nil || reading?.text.isEmpty == false {
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.placeGap) {
+                    label
+                    Spacer(minLength: 0)
+                    shown
+                        .font(SpotType.value)
+                        .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
+                        .lineLimit(1)
+                        .minimumScaleFactor(leastScale)
+                }
             }
             line
         }

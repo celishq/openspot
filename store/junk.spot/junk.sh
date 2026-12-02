@@ -180,7 +180,7 @@ case "$1" in
     free=$(df -k /System/Volumes/Data | awk 'NR == 2 { print $4 }')
     percent=$(awk -v f="${fraction:-0}" 'BEGIN { printf "%d%%", f * 100 }')
 
-    printf 'frame=\nclass=gap-part\nrecents=false\n'
+    printf 'frame=\nclass=gap-part\nrecents=false\nvalue=ring\n'
     if [ "$kind" = scanning ]; then
       f_entry=$(printf '%s' "$state" | cut -f6)
       if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
@@ -197,46 +197,80 @@ case "$1" in
     fi
 
     if [ -n "$rows" ] || { [ "$kind" != scanning ] && [ -z "$at" ]; }; then
-      printf '\ncard=card\nclass=hidden card:flex card:grow\n'
+      c_show='hidden card:flex'
     else
-      printf '\ncard=card\nclass=h-16 card:grow\n'
+      c_show='flex'
     fi
+    c_bar=
+    c_brief=
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
-      printf 'state=new\n'
+      c_title="Not measured"; c_detail="Open to measure"; c_ring=0; c_max=1; c_shown="–"; c_color=
     elif [ "$kind" = scanning ]; then
-      printf 'state=scanning\nprogress=%s\n' "${fraction:-0}"
+      c_title="Scanning $percent"; c_brief=Scanning; c_ring=${fraction:-0}; c_max=1; c_shown=$percent; c_color=accent; c_bar=$c_ring
       scan_entry=$(printf '%s' "$state" | cut -f6)
       if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
-        openspot_kv now "Xcode builds · ${scan_entry##*/}"
+        c_detail="Xcode builds · ${scan_entry##*/}"
       elif [ -n "$scan_entry" ]; then
-        openspot_kv now "$(tilde "$scan_entry")"
+        c_detail=$(tilde "$scan_entry")
       else
-        openspot_kv now "Your caches"
+        c_detail="Your caches"
       fi
-      [ -n "$state" ] && openspot_kv step "Cache $(($(printf '%s' "$state" | cut -f3) + 1)) of $(printf '%s' "$state" | cut -f4)"
     elif [ "$kind" = removing ]; then
       r_done=$(printf '%s' "$state" | cut -f3)
       r_all=$(printf '%s' "$state" | cut -f4)
-      printf 'state=removing\nprogress=%s\n' "$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", n > 0 ? (d - 1) / n : 0 }')"
-      openspot_kv now "$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }')"
-      openspot_kv step "$r_done of $r_all · $(printf '%s' "$state" | cut -f5)"
+      c_ring=$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", n > 0 ? (d - 1) / n : 0 }')
+      c_title="Removing"; c_max=1; c_shown=$(awk -v f="$c_ring" 'BEGIN { printf "%d%%", f * 100 }'); c_color=warn; c_bar=$c_ring
+      c_detail="$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }') · $r_done of $r_all"
     elif [ "$total" -gt 0 ]; then
-      printf 'state=busy\n'
+      c_title=$(size "$total"); c_detail="to free · $(ago $((now - at)))"; c_shown=$(short "$total"); c_max=$total
+      c_ring=$(printf '%s\n' "$rows" | head -n 4 | cut -f1 | paste -sd , -)
+      c_color=$(printf '%s\n' "$rows" | head -n 4 | awk 'BEGIN { split("accent #ff9f0a #30b0c7 #8e8e93", c, " ") } { printf "%s%s", (NR > 1 ? "," : ""), c[NR] }')
+      c_bar=$c_ring
     else
-      printf 'state=clean\n'
-      openspot_kv step "Nothing holds $(value setting.smallest) or more"
+      c_title="All clean"; c_detail="Measured $(ago $((now - at)))"; c_ring=1; c_max=1; c_shown="✓"; c_color=good
     fi
-    if [ "$total" -gt 0 ]; then
-      openspot_kv total "$(size "$total")"
-      openspot_kv short "$(short "$total")"
+
+    printf '\nbox=card\n'
+    openspot_kv class "$c_show card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
+    printf '\nnumber=ring\nparent=card\nclass=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0\ntype=ring\n'
+    openspot_kv value "$c_ring"
+    [ -n "$c_max" ] && openspot_kv max "$c_max"
+    openspot_kv display "$c_shown"
+    [ -n "$c_color" ] && openspot_kv color "$c_color"
+    printf '\nbox=words\nparent=card\nclass=small:hidden grow gap-part justify-center\n'
+    if [ -n "$c_brief" ]; then
+      printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
+      openspot_kv title "$c_brief"
+      openspot_kv detail "$c_detail"
+      printf '\ntext=head\nparent=words\nclass=wide:hidden strip:hidden font-title font-semibold truncate\n'
+    else
+      printf '\ntext=head\nparent=words\nclass=font-title font-semibold truncate\n'
     fi
-    if [ -n "$at" ]; then
-      openspot_kv when "Measured $(ago $((now - at)))"
-      openspot_kv ago "$(ago $((now - at)))"
+    openspot_kv title "$c_title"
+    openspot_kv detail "$c_detail"
+    if [ -n "$c_bar" ]; then
+      printf '\nnumber=bar\nparent=words\nclass=hidden strip:flex square:flex large:flex h-2\ntype=bar\ndisplay=\n'
+      openspot_kv value "$c_bar"
+      [ -n "$c_max" ] && openspot_kv max "$c_max"
+      [ -n "$c_color" ] && openspot_kv color "$c_color"
     fi
-    printf '%s\n' "$rows" | head -n 4 | while IFS='	' read -r c_kb c_id c_title c_icon c_path c_n; do
-      [ -n "$c_id" ] || continue
-      openspot_kv cache "$c_title|$c_kb|$(size "$c_kb")|$(short "$c_kb")|$c_icon"
+    if [ "$kind" = scanning ] || [ "$kind" = removing ]; then c_fade=' opacity-50'; else c_fade=; fi
+    printf '%s\n' "$rows" | head -n 3 | awk 'BEGIN { split("accent #ff9f0a #30b0c7", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r c_paint c_kb c_id c_title c_icon c_path c_n; do
+      printf '\n'
+      openspot_kv box "c-$c_id"
+      printf 'parent=words\n'
+      openspot_kv class "hidden square:flex large:flex flex-row justify-between gap-part font-detail$c_fade"
+      printf '\n'
+      openspot_kv text "c-$c_id-name"
+      openspot_kv parent "c-$c_id"
+      printf 'class=truncate\n'
+      openspot_kv title "$c_title"
+      [ -z "$kind" ] && openspot_kv color "$c_paint"
+      printf '\n'
+      openspot_kv text "c-$c_id-size"
+      openspot_kv parent "c-$c_id"
+      printf 'class=text-secondary shrink-0 tabular-nums\n'
+      openspot_kv title "$(size "$c_kb")"
     done
 
     [ -n "$rows" ] && printf '\nitems=list\nclass=card:hidden\n'

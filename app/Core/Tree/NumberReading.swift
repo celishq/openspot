@@ -18,7 +18,8 @@ public struct NumberReading: Equatable, Sendable {
         let max = block.number("max")
         let points = numbers.compactMap { $0 }
         let isSplit = !isSeries && lines.count > 1
-        let shown = block.value("display") ?? (isSplit ? Self.sum(of: lines) : nil) ?? lines.last { Double($0)?.isFinite == true } ?? lines.last ?? ""
+        let display = block.fields.last { $0.key == "display" }?.value
+        let shown = display ?? (isSplit ? Self.sum(of: lines) : nil) ?? lines.last { Double($0)?.isFinite == true } ?? lines.last ?? ""
         let top = max ?? points.max() ?? 0
         self.unit = unit
         look = isSeries ? .stat : block.value("type").flatMap(NumberLook.init(type:)) ?? .stat

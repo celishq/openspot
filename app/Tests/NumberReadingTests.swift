@@ -68,6 +68,10 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(caches.look, .ring)
     }
 
+    func testAnEmptyDisplayShowsNoWords() throws {
+        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\ndisplay=\n").number?.text, "")
+    }
+
     func testSeveralValuesUnderAMaxFillOnlyTheirShareAndStopAtTheEnd() throws {
         XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\n").number?.shares, [0.2, 0.3])
         XCTAssertEqual(try part("number=disk\nvalue=80,30\nmax=100\ntype=bar\n").number?.shares.map { ($0 * 100).rounded() }, [80, 20])

@@ -1,14 +1,30 @@
 frame=
 class=gap-part
 recents=false
+value=ring
 detail=Measured 2 h ago
 
-card=card
-class=h-16 card:grow
-state=clean
-step=Nothing holds 1 MB or more
-when=Measured 2 h ago
-ago=2 h ago
+box=card
+class=flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+
+number=ring
+parent=card
+class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
+type=ring
+value=1
+max=1
+display=✓
+color=good
+
+box=words
+parent=card
+class=small:hidden grow gap-part justify-center
+
+text=head
+parent=words
+class=font-title font-semibold truncate
+title=All clean
+detail=Measured 2 h ago
 
 button=rescan
 title=Measure again

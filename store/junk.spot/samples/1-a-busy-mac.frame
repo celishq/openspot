@@ -1,19 +1,84 @@
 frame=
 class=gap-part
 recents=false
+value=ring
 detail=Measured 2 h ago
 
-card=card
-class=hidden card:flex card:grow
-state=busy
-total=38.6 GB
-short=38G
-when=Measured 2 h ago
-ago=2 h ago
-cache=Xcode builds|25480396|24.3 GB|24G|hammer
-cache=iOS device support|8493465|8.1 GB|8.1G|iphone
-cache=npm cache|3565158|3.4 GB|3.4G|shippingbox
-cache=Homebrew downloads|1992294|1.9 GB|1.9G|mug
+box=card
+class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+
+number=ring
+parent=card
+class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
+type=ring
+value=25480396,8493465,3565158,1992294
+max=39531313
+display=38G
+color=accent,#ff9f0a,#30b0c7,#8e8e93
+
+box=words
+parent=card
+class=small:hidden grow gap-part justify-center
+
+text=head
+parent=words
+class=font-title font-semibold truncate
+title=38.6 GB
+detail=to free · 2 h ago
+
+number=bar
+parent=words
+class=hidden strip:flex square:flex large:flex h-2
+type=bar
+display=
+value=25480396,8493465,3565158,1992294
+max=39531313
+color=accent,#ff9f0a,#30b0c7,#8e8e93
+
+box=c-xcode-builds
+parent=words
+class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
+
+text=c-xcode-builds-name
+parent=c-xcode-builds
+class=truncate
+title=Xcode builds
+color=accent
+
+text=c-xcode-builds-size
+parent=c-xcode-builds
+class=text-secondary shrink-0 tabular-nums
+title=24.3 GB
+
+box=c-ios-support
+parent=words
+class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
+
+text=c-ios-support-name
+parent=c-ios-support
+class=truncate
+title=iOS device support
+color=#ff9f0a
+
+text=c-ios-support-size
+parent=c-ios-support
+class=text-secondary shrink-0 tabular-nums
+title=8.1 GB
+
+box=c-npm
+parent=words
+class=hidden square:flex large:flex flex-row justify-between gap-part font-detail
+
+text=c-npm-name
+parent=c-npm
+class=truncate
+title=npm cache
+color=#30b0c7
+
+text=c-npm-size
+parent=c-npm
+class=text-secondary shrink-0 tabular-nums
+title=3.4 GB
 
 items=list
 class=card:hidden

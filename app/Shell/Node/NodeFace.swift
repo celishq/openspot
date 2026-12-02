@@ -35,7 +35,7 @@ struct NodeFace: View {
     private func content(_ style: Style) -> some View {
         switch node.kind {
         case .box: NodeBox(children: node.children, style: style, tree: tree)
-        case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon)
+        case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, color: node.part?.color)
         case .icon:
             NodeIcon(icon: node.icon, side: node.naturalSize.width, pulses: style.pulses)
                 .frame(minWidth: isOnCard ? nil : SpotTokens.partSymbolWidth)
