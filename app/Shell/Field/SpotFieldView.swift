@@ -102,6 +102,7 @@ struct SpotFieldView: View {
         }
         .font(SpotType.input)
         .foregroundStyle(SpotTheme.glassInk)
+        .gesture(WindowDragGesture(), isEnabled: !isInSheet && !model.isArranging)
         .modifier(FieldPlace(isShown: model.isShown))
     }
 

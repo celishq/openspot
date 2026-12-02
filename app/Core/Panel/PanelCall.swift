@@ -16,6 +16,7 @@ enum PanelCall: NounCall {
     static let noun = CommandNoun("panel", group: .app, verbs: [
         CommandVerb("open", "", "Opens the panel, as its key does.", rule: rule) { $0.none ? Self.act(.open, name: "panel open") : nil },
         CommandVerb("close", "", "Closes the panel.", rule: rule) { $0.none ? Self.act(.close, name: "panel close") : nil },
+        CommandVerb("reset", "", "Puts the panel back in the middle of the screen, where it opens until you drag it again.", rule: rule) { $0.none ? Self.act(.resetPlace, name: "panel reset") : nil },
         CommandVerb("type", "<text> [--pace <ms>] [--clear]", "Types the text into the field one character at a time, --pace milliseconds apart (80 by default), after the text the field holds, or in place of it with --clear.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard let pace = fit.value("--pace").map({ Int($0) }) ?? Self.pace, pace >= 0 else { return nil }
@@ -77,7 +78,7 @@ enum PanelCall: NounCall {
         case .act(let act, let name):
             CommandAnswer.work {
                 guard await app.take(act) else { throw SpotError.failed(1, Self.refusal(of: act, name: name)) }
-                return ""
+                return act == .resetPlace ? "The panel is back in the middle of the screen.\n" : ""
             }
         case .type(let text, let pace, let clear):
             CommandAnswer.work {

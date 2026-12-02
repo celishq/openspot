@@ -130,7 +130,7 @@ Put a spot in the menu bar, in a window or in a float from its page in Settings,
 A spot that adds actions to the menu of a link, a text or a file, as RSS adds Add RSS feed, has a Context Menu switch
 on that page too. Turn it off, and those actions leave every such menu while the spot stays on.
 
-Drag the empty space between the cards to move the panel. It opens there from then on, on any screen.
+Drag the empty space between the cards, or the search field while it is empty, to move the panel. It opens there from then on, on any screen. Reset Panel Position, in the `⌘K` menu of the Spots card, puts it back in the middle.
 
 Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
 The panel moves to the middle of the screen, and goes back to your place when Arrange ends. The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by

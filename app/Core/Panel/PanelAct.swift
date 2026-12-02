@@ -6,4 +6,5 @@ public enum PanelAct: Equatable, Sendable {
     case type(String)
     case key(ActionKey)
     case press(String)
+    case resetPlace
 }

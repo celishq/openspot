@@ -19,6 +19,9 @@ extension SpotsModel {
                 guard let part = openParts?.parts.first(where: { $0.id == id }) else { return false }
                 pressPart(part)
                 return true
+            case .resetPlace:
+                host.resetPlace()
+                return true
             }
         }
     }

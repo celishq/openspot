@@ -120,11 +120,15 @@ title = "Quit"
 title = "Spots"
 icon = "puzzlepiece.extension"
 detail = "Arrange your spots"
-keywords = ["arrange", "edit spots"]
+keywords = ["arrange", "edit spots", "reset panel position"]
+uses = ["app"]
 
 [scripts.spots.actions.edit]
 title = "Arrange"
 close = false
+
+[scripts.spots.actions.reset]
+title = "Reset Panel Position"
 
 [scripts.spots.on]
 command = ["spots"]

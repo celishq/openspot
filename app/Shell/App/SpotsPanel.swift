@@ -17,6 +17,8 @@ final class SpotsPanel: NSPanel {
     private var reached: CGRect?
     private var desktopRead: Task<Void, Never>?
     private var shift = CGSize.zero
+    private var isPlacing = false
+    private var placedOrigin = NSPoint.zero
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -235,23 +237,51 @@ final class SpotsPanel: NSPanel {
         case .keyUp: model?.releaseKey()
         case .scrollWheel: if takePeekScroll(event) || takeSwipe(event) { return }
         case .rightMouseDown: if takeRightClick(event) { return }
+        case .leftMouseDown: if takeFieldDrag(event) { return }
         default: break
         }
         if isForceDragging, takeForceDrag(event) { return }
-        let origin = frame.origin
-        let reach = reachFrame
         super.sendEvent(event)
-        if event.type == .leftMouseDown || event.type == .leftMouseDragged, restFrame == nil, reachFrame == reach, frame.origin != origin {
-            keepMove(by: CGSize(width: frame.minX - origin.x, height: frame.minY - origin.y))
-        }
     }
 
-    private func keepMove(by delta: CGSize) {
+    override func setFrame(_ frameRect: NSRect, display flag: Bool) {
+        isPlacing = true
+        super.setFrame(frameRect, display: flag)
+        isPlacing = false
+        placedOrigin = frame.origin
+    }
+
+    override func setFrameOrigin(_ point: NSPoint) {
+        isPlacing = true
+        super.setFrameOrigin(point)
+        isPlacing = false
+        placedOrigin = frame.origin
+    }
+
+    private func takeMove() {
+        guard !isPlacing, frame.origin != placedOrigin else { return }
+        let delta = CGSize(width: frame.minX - placedOrigin.x, height: frame.minY - placedOrigin.y)
+        placedOrigin = frame.origin
+        guard restFrame == nil else { return }
         reachFrame?.origin.x += delta.width
         reachFrame?.origin.y += delta.height
         let rest = reachFrame ?? frame
-        shift = ScreenPlace(screens: ScreenPlace.Screen.all).shift(of: rest, pointer: NSEvent.mouseLocation)
-        model?.files.defaults.set([shift.width, shift.height], forKey: Self.shiftKey)
+        keep(shift: ScreenPlace(screens: ScreenPlace.Screen.all).shift(of: rest, pointer: NSEvent.mouseLocation))
+    }
+
+    private func keep(shift next: CGSize) {
+        shift = next
+        model?.files.defaults.set([next.width, next.height], forKey: Self.shiftKey)
+    }
+
+    func resetPlace() {
+        keep(shift: .zero)
+        guard restFrame == nil else { return }
+        let rest = reachFrame ?? frame
+        guard let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, window: rest, pointer: NSEvent.mouseLocation) else { return }
+        let delta = CGSize(width: origin.x - rest.minX, height: origin.y - rest.minY)
+        reachFrame?.origin = origin
+        setFrameOrigin(NSPoint(x: frame.minX + delta.width, y: frame.minY + delta.height))
     }
 
     private static let shiftKey = "panelShift"
@@ -286,6 +316,16 @@ final class SpotsPanel: NSPanel {
         guard let model, model.isShown, !model.isArranging else { return false }
         openMenu(at: event)
         return model.openSheetID == nil || model.menu != nil
+    }
+
+    private func takeFieldDrag(_ event: NSEvent) -> Bool {
+        guard let model, model.isShown, !model.isArranging, model.openSheetID == nil, model.query.isEmpty,
+              SpotTokens.fieldRect(room: 0).contains(panelPoint(of: event)),
+              let view = contentView?.hitTest(event.locationInWindow),
+              view is NSText || view is NSTextField
+        else { return false }
+        performDrag(with: event)
+        return true
     }
 
     private func takeForceDrag(_ event: NSEvent) -> Bool {
@@ -446,6 +486,9 @@ final class SpotsPanel: NSPanel {
         panel.watchInputSource(model: model)
         panel.center()
         panel.takeBackdrop()
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak panel] _ in
+            MainActor.assumeIsolated { panel?.takeMove() }
+        }
         return panel
     }
 }

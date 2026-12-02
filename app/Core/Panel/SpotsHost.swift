@@ -13,6 +13,7 @@ public protocol SpotsHost: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
     func arrange(_ isOn: Bool)
+    func resetPlace()
     func setEntryKey(on isOn: Bool)
     func hold(_ keys: [GlobalKey])
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void)
@@ -61,6 +62,8 @@ extension SpotsHost {
     public func toast(_ note: ToastNote, of spot: String) {}
 
     public func arrange(_ isOn: Bool) {}
+
+    public func resetPlace() {}
 
     public func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {
         change(motion, body) {

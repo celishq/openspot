@@ -34,6 +34,10 @@ extension OpenspotApp: SpotsHost {
         panel?.arrange(isOn)
     }
 
+    func resetPlace() {
+        panel?.resetPlace()
+    }
+
     func widen() {
         SpotLoadedTheme.shared.widen()
         panel?.layOut()

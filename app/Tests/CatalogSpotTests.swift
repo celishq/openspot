@@ -24,7 +24,7 @@ final class CatalogSpotTests: BuiltInCase {
         XCTAssertFalse(spot.triggers.shows)
         XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
         XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), true)
-        XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
+        XCTAssertEqual(spot.keywords, ["arrange", "edit spots", "reset panel position"])
     }
 
     func testAPressOpensEditSpotsInTheApp() async throws {
@@ -32,6 +32,13 @@ final class CatalogSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["grid"])
+    }
+
+    func testResetPanelPositionPutsThePanelBackInTheMiddle() async throws {
+        _ = try await catalog.perform("reset", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["reset place"])
     }
 
     func testTheSpotsSpotShowsWithAnEmptyFolder() throws {

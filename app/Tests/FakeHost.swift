@@ -16,6 +16,7 @@ final class FakeHost: SpotsHost {
     var floats: [String] = []
     var landings: [String] = []
     var arranged: [Bool] = []
+    var placeResets = 0
     var windows: [String] = []
     var settingsOpens = 0
     var settingsFocuses = 0
@@ -220,6 +221,10 @@ final class FakeHost: SpotsHost {
 
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
+    }
+
+    func resetPlace() {
+        placeResets += 1
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
