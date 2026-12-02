@@ -18,7 +18,9 @@ final class SampleSpotsTests: RepoSpotsCase {
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
         let spots = Repo.root.appendingPathComponent("spots")
         let store = Repo.root.appendingPathComponent("store")
-        let starting = Set(SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).startingSpots() + SpotsFolder.startingIDs.filter { StoreSource(url: store).fetch($0) != nil })
+        let root = try temporaryFolder()
+        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": root.path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path], home: root, defaults: UserDefaults(suiteName: "openspot-fit-\(UUID().uuidString)") ?? .standard, defaultConfig: nil)
+        let starting = Set(places.readStartingSet().all)
         let core = try SpotsFolder(url: store, core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnGrid(of: $0.id) ?? $0.isOnGrid) && !$0.isBuiltIn }

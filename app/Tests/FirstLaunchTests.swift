@@ -55,21 +55,13 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(file.read().arrangement.choices.map(\.id), ["apps", "files"])
     }
 
-    func testTheStartingSpotsAndEveryRepoSpotAreQuiet() throws {
+    func testEveryRepoSpotIsQuiet() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let place = SpotsFolder(url: spots, core: repo.appendingPathComponent("spots"))
 
-        let starting = place.startingSpots()
+        let scan = try SpotsFolder(url: spots, core: repo.appendingPathComponent("spots")).scan()
 
-        XCTAssertFalse(starting.isEmpty)
-        XCTAssertTrue(starting.contains("settings"))
-        let scan = try SpotsFolder(url: spots, core: place.core).scan()
         XCTAssertEqual(scan.refused, [])
         XCTAssertFalse(scan.scripts.contains { $0.triggers.every != nil })
-    }
-
-    func testWithNoCoreFolderNoSpotsStartOn() {
-        XCTAssertEqual(SpotsFolder(url: spots).startingSpots(), [])
     }
 
     func testTheKeyToastNamesTheKeyInUse() throws {

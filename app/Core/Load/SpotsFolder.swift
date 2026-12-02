@@ -4,7 +4,6 @@ public struct SpotsFolder: Sendable {
     private static let coreName = "spots"
     static let appName = "openspot.spot"
     static let appNameReason = "The folder `\(appName)` has the name of Openspot's own spots, so Openspot does not load it. Give it another name, such as `my-\(appName)`."
-    static let startingIDs: Set<String> = ["apps", "caffeinate", "color-picker", "emoji", "files", "links", "settings", "snippets", "translate"]
 
     public let url: URL
     public let core: URL?
@@ -103,10 +102,6 @@ public struct SpotsFolder: Sendable {
     public func isFirstLaunch(config: ConfigFile) -> Bool {
         guard !FileManager.default.fileExists(atPath: config.url.path) else { return false }
         return ((try? SpotsFolder(url: url).scan())?.spots ?? []).isEmpty
-    }
-
-    public func startingSpots() -> [String] {
-        coreChoices().map(Self.coreID(of:)).filter(Self.startingIDs.contains)
     }
 
     public func isCore(_ spot: Spot) -> Bool {
