@@ -1,0 +1,14 @@
+title = "Junk"
+icon = "trash"
+detail = "Dev caches to remove"
+writes = ["~/Library/Developer/Xcode/DerivedData", "~/Library/Developer/Xcode/iOS DeviceSupport", "~/Library/Developer/Xcode/watchOS DeviceSupport", "~/Library/Developer/Xcode/macOS DeviceSupport", "~/Library/Developer/CoreSimulator/Caches", "~/Library/Caches/com.apple.dt.Xcode", "~/Library/Caches/org.swift.swiftpm", "~/.npm/_cacache", "~/Library/Caches/Yarn", "~/Library/pnpm/store", "~/.bun/install/cache", "~/Library/Caches/Homebrew", "~/Library/Caches/pip", "~/.gradle/caches", "~/Library/Caches/CocoaPods", "~/.cargo/registry/cache", "~/Library/Caches/go-build"]
+
+[on]
+"cache.scan" = "1h"
+"panel.open" = true
+
+[settings]
+keep_days = { type = "number", title = "Keep Xcode builds used in the last days", icon = "hammer", default = 7 }
+rescan = { type = "choice", title = "Measure again every", icon = "arrow.clockwise", options = ["Day", "Week", "Only when I ask"], default = "Day" }
+smallest = { type = "choice", title = "Show caches from", icon = "line.3.horizontal.decrease", options = ["1 MB", "100 MB", "1 GB"], default = "1 MB" }
+trash = { type = "bool", title = "Move to the Trash", icon = "trash", description = "Off removes for good, and frees the space at once.", default = true }

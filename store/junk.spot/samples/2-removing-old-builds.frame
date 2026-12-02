@@ -1,0 +1,142 @@
+frame=
+class=gap-part
+recents=false
+value=ring
+detail=Measured 2 h ago
+
+number=ring
+class=hidden small:flex grow
+type=ring
+value=40483633
+max=139347633
+display=38G
+
+text=total
+class=hidden wide:flex strip:flex
+title=38.6 GB to free
+detail=Xcode builds · 24.3 GB
+
+box=big
+class=hidden square:flex large:flex flex-col gap-2
+
+text=big-total
+parent=big
+title=38.6 GB to free
+
+number=bar-xcode-builds
+parent=big
+type=bar
+title=Xcode builds
+value=25480396
+max=40483633
+display=24.3 GB
+
+number=bar-ios-support
+parent=big
+type=bar
+title=iOS device support
+value=8493465
+max=40483633
+display=8.1 GB
+
+number=bar-npm
+parent=big
+type=bar
+title=npm cache
+value=3565158
+max=40483633
+display=3.4 GB
+
+number=bar-homebrew
+parent=big
+type=bar
+title=Homebrew downloads
+value=1992294
+max=40483633
+display=1.9 GB
+
+items=list
+class=card:hidden
+
+item=xcode-builds
+parent=list
+title=Xcode builds
+detail=Removing 5 of 14 · Openspot-dkqzrtvbhw
+icon=hammer
+path=/Users/you/Library/Developer/Xcode/DerivedData
+close=false
+
+item=ios-support
+parent=list
+title=iOS device support
+detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
+icon=iphone
+path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+close=false
+
+item=npm
+parent=list
+title=npm cache
+detail=3.4 GB · ~/.npm/_cacache
+icon=shippingbox
+path=/Users/you/.npm/_cacache
+close=false
+
+item=homebrew
+parent=list
+title=Homebrew downloads
+detail=1.9 GB · ~/Library/Caches/Homebrew
+icon=mug
+path=/Users/you/Library/Caches/Homebrew
+close=false
+
+item=pip
+parent=list
+title=pip cache
+detail=612 MB · ~/Library/Caches/pip
+icon=cube
+path=/Users/you/Library/Caches/pip
+close=false
+
+item=go-build
+parent=list
+title=Go build cache
+detail=318 MB · ~/Library/Caches/go-build
+icon=cube
+path=/Users/you/Library/Caches/go-build
+close=false
+
+button=press
+title=Remove
+scope=item
+confirm=Press again to remove it
+wait=Removing
+
+button=all
+title=Remove all junk
+icon=trash
+scope=spot
+shortcut=cmd+shift+backspace
+confirm=Press again to remove every cache in the list
+wait=Removing
+close=false
+
+button=reveal
+title=Show in Finder
+icon=folder
+scope=item
+shortcut=cmd+o
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l

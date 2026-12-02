@@ -1,0 +1,103 @@
+frame=
+class=gap-part
+recents=false
+value=ring
+detail=Scanning 8 of 17
+progress=0.412
+
+number=ring
+class=hidden small:flex grow
+type=ring
+value=33973861
+max=131195101
+display=32G
+
+text=total
+class=hidden wide:flex strip:flex
+title=32.4 GB to free
+detail=Scanning · 41%
+
+box=big
+class=hidden square:flex large:flex flex-col gap-2
+
+text=big-total
+parent=big
+title=32.4 GB to free
+
+number=bar-xcode-builds
+parent=big
+type=bar
+title=Xcode builds
+value=25480396
+max=33973861
+display=24.3 GB
+
+number=bar-ios-support
+parent=big
+type=bar
+title=iOS device support
+value=8493465
+max=33973861
+display=8.1 GB
+
+items=list
+class=card:hidden
+
+item=scanning
+parent=list
+pin=top
+icon=hourglass
+hides=press
+title=Scanning ~/.npm/_cacache
+detail=41% · cache 8 of 17
+
+item=xcode-builds
+parent=list
+title=Xcode builds
+detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
+icon=hammer
+path=/Users/you/Library/Developer/Xcode/DerivedData
+close=false
+
+item=ios-support
+parent=list
+title=iOS device support
+detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
+icon=iphone
+path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+close=false
+
+button=press
+title=Remove
+scope=item
+confirm=Press again to remove it
+wait=Removing
+
+button=all
+title=Remove all junk
+icon=trash
+scope=spot
+shortcut=cmd+shift+backspace
+confirm=Press again to remove every cache in the list
+wait=Removing
+close=false
+
+button=reveal
+title=Show in Finder
+icon=folder
+scope=item
+shortcut=cmd+o
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l
