@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Junk card at each size and in each state: what there is to free and which caches hold it, the progress of a scan
-/// or a removal, or a check when nothing is left.
+/// or a removal, a check when nothing is left, or Not measured before the first measure.
 struct SpotView: View {
     let spot: SpotInput
 
@@ -69,12 +69,14 @@ struct SpotView: View {
         .frame(width: spot.size.width, height: spot.size.height, alignment: .leading)
     }
 
-    /// The ring: the share of each cache when there is junk, the progress while it works, and a full ring when clean.
+    /// The ring: the share of each cache when there is junk, the progress while it works, a full ring when clean, and the bare track before the first measure.
     private func dial(side: CGFloat) -> some View {
         let line = max(4, side * 0.1)
         return ZStack {
             Circle().stroke(spot.ink.opacity(spot.theme.color.track), lineWidth: line)
-            if state == "busy" {
+            if state == "new" {
+                EmptyView()
+            } else if state == "busy" {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, part in
                     Circle()
                         .trim(from: part.from, to: max(part.from, part.to - 0.012))
@@ -98,6 +100,8 @@ struct SpotView: View {
         switch state {
         case "clean":
             Image(systemName: "checkmark").font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(tint)
+        case "new":
+            Text("–").font(.system(size: side * 0.3, weight: .semibold)).foregroundStyle(spot.ink.opacity(spot.secondary))
         case "scanning", "removing":
             Text("\(Int(progress * 100))%").font(.system(size: side * 0.3, weight: .semibold)).monospacedDigit().foregroundStyle(spot.ink)
         default:
@@ -123,11 +127,13 @@ struct SpotView: View {
     private var headline: some View {
         let title: String = switch state {
         case "clean": "All clean"
+        case "new": "Not measured"
         case "scanning": shape == .wide ? "Scanning" : "Scanning \(Int(progress * 100))%"
         case "removing": "Removing"
         default: spot["total"] ?? ""
         }
         let detail: String? = switch state {
+        case "new": shape == .wide ? nil : "Open to measure"
         case "scanning": shape == .wide ? nil : spot["now"]
         case "removing": shape == .wide ? nil : shape == .large ? "\(spot["now"] ?? "") · \(spot["step"] ?? "")" : spot["now"]
         case "clean": shape == .wide ? spot["ago"] : spot["when"]
@@ -149,10 +155,10 @@ struct SpotView: View {
         }
     }
 
-    /// One bar: each cache's share when there is junk, the progress while it works, and nothing when clean.
+    /// One bar: each cache's share when there is junk, the progress while it works, and nothing when clean or before the first measure.
     @ViewBuilder
     private var meter: some View {
-        if state != "clean" {
+        if state != "clean", state != "new" {
             GeometryReader { box in
                 HStack(spacing: 2) {
                     if state == "busy" {
@@ -174,7 +180,9 @@ struct SpotView: View {
     /// The caches, each with its colour on the ring and the bar, or the line under a check when nothing is left.
     @ViewBuilder
     private var list: some View {
-        if state == "clean" {
+        if state == "new" {
+            EmptyView()
+        } else if state == "clean" {
             Text(spot["step"] ?? "")
                 .font(spot.theme.font.detail)
                 .foregroundStyle(spot.ink.opacity(spot.secondary))

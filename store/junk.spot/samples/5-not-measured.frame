@@ -1,0 +1,31 @@
+frame=
+class=gap-part
+recents=false
+
+card=card
+class=hidden card:flex card:grow
+state=new
+
+items=list
+class=card:hidden
+
+item=measure
+parent=list
+title=Measure your caches
+icon=arrow.clockwise
+close=false
+wait=Measuring
+
+button=rescan
+title=Measure again
+icon=arrow.clockwise
+scope=spot
+shortcut=cmd+r
+wait=Measuring
+close=false
+
+button=log
+title=Show what was removed
+icon=list.bullet.rectangle
+scope=spot
+shortcut=cmd+l

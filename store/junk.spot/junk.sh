@@ -196,12 +196,14 @@ case "$1" in
       printf 'progress=%s\n' "$fraction"
     fi
 
-    if [ -n "$rows" ]; then
+    if [ -n "$rows" ] || { [ "$kind" != scanning ] && [ -z "$at" ]; }; then
       printf '\ncard=card\nclass=hidden card:flex card:grow\n'
     else
       printf '\ncard=card\nclass=h-16 card:grow\n'
     fi
-    if [ "$kind" = scanning ] || { [ -z "$at" ] && [ -z "$rows" ]; }; then
+    if [ "$kind" != scanning ] && [ -z "$at" ]; then
+      printf 'state=new\n'
+    elif [ "$kind" = scanning ]; then
       printf 'state=scanning\nprogress=%s\n' "${fraction:-0}"
       scan_entry=$(printf '%s' "$state" | cut -f6)
       if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
@@ -268,11 +270,15 @@ case "$1" in
       printf '\nbutton=all\ntitle=Remove all junk\nicon=trash\nscope=spot\nshortcut=cmd+shift+backspace\nconfirm=Press again to remove every cache in the list\nwait=Removing\nclose=false\n'
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
+    if [ "$kind" != scanning ] && [ -z "$at" ]; then
+      printf '\nitems=list\nclass=card:hidden\n\nitem=measure\nparent=list\ntitle=Measure your caches\nicon=arrow.clockwise\nclose=false\nwait=Measuring\n'
+    fi
     printf '\nbutton=rescan\ntitle=Measure again\nicon=arrow.clockwise\nscope=spot\nshortcut=cmd+r\nwait=Measuring\nclose=false\n'
     printf '\nbutton=log\ntitle=Show what was removed\nicon=list.bullet.rectangle\nscope=spot\nshortcut=cmd+l\n'
     ;;
   press)
     p_id=$(value item)
+    [ "$p_id" = measure ] && { scan; exit 0; }
     p_before=$(kept_kb "$p_id")
     empty "$p_id"
     finish $((p_before - $(kept_kb "$p_id")))
@@ -298,10 +304,10 @@ case "$1" in
     last=$(openspot cache get scan | awk -F '\t' '$1 == "at" { print $2 }')
     case "$(value setting.rescan)" in
       Week) due=604800 ;;
-      "Only when I ask") due= ;;
-      *) due=86400 ;;
+      Day) due=86400 ;;
+      *) due= ;;
     esac
-    if [ -n "$last" ] && { [ -z "$due" ] || [ $((now - last)) -lt "$due" ]; }; then
+    if [ -z "$due" ] || { [ -n "$last" ] && [ $((now - last)) -lt "$due" ]; }; then
       openspot cache get scan | openspot cache set scan
     else
       scan
