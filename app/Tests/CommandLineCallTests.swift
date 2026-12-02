@@ -300,9 +300,9 @@ final class CommandLineCallTests: XCTestCase {
 
     func testACalendarCallReadsItsDaysAndHiddenCalendarsAndRunsInARead() {
         let read: [String: String] = [:]
-        XCTAssertEqual(CommandLineCall(arguments: ["calendar", "events"], environment: read, reason: "panel")?.value as? CalendarCall, .events(days: 1, hidden: []))
+        XCTAssertEqual(CommandLineCall(arguments: ["calendar", "events"], environment: read, reason: "panel")?.value as? CalendarCall, .events(days: 1, hidden: [], isAll: false))
         XCTAssertEqual(
-            CommandLineCall(arguments: ["calendar", "events", "--days", "2", "--hide", "A8E2", "--hide", "B1"])?.value as? CalendarCall, .events(days: 2, hidden: ["A8E2", "B1"]))
+            CommandLineCall(arguments: ["calendar", "events", "--days", "2", "--all", "--hide", "A8E2", "--hide", "B1"])?.value as? CalendarCall, .events(days: 2, hidden: ["A8E2", "B1"], isAll: true))
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "calendars"], environment: read, reason: "panel")?.value as? CalendarCall, .calendars)
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "events", "--days", "0"])?.value as? CallFault, .unknown(["calendar", "events", "--days", "0"]))
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "events", "--days"])?.value as? CallFault, .unknown(["calendar", "events", "--days"]))

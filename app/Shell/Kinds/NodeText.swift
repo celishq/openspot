@@ -6,7 +6,7 @@ struct NodeText: View {
     let detail: String?
     let tone: MetricValue.Tone?
     let icon: Icon?
-    var color: PartColor?
+    var colour: SpotColor?
     @Environment(\.multilineTextAlignment) private var alignment
 
     var body: some View {
@@ -19,6 +19,8 @@ struct NodeText: View {
                 if let title {
                     if detail == nil, let colour = SpotToneWords.colour(of: tone) {
                         Text(title).foregroundStyle(colour)
+                    } else if let colour {
+                        Text(title).foregroundStyle(colour)
                     } else {
                         Text(title)
                     }
@@ -27,6 +29,8 @@ struct NodeText: View {
                     Group {
                         if let colour = SpotToneWords.colour(of: tone) {
                             Text(detail).foregroundStyle(colour)
+                        } else if let colour {
+                            Text(detail).foregroundStyle(colour.opacity(SpotTheme.secondary))
                         } else {
                             Text(detail).modifier(SpotSecondaryText())
                         }
@@ -35,7 +39,6 @@ struct NodeText: View {
                 }
             }
         }
-        .modifier(SpotColorBar(color: color))
     }
 
     private var lines: HorizontalAlignment {

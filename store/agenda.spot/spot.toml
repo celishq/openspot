@@ -1,14 +1,16 @@
 title = "Agenda"
 icon = "calendar"
-detail = "Today and tomorrow, with your reminders"
+detail = "Today and the next two days, with your reminders"
 uses = ["calendar"]
 places = ["grid", "menubar", "window"]
 
 [on]
 "panel.open" = true
 "sheet.text" = true
-"calendar.change" = { days = 2 }
-"reminders.change" = { days = 2 }
+"calendar.change" = { days = 3 }
+"reminders.change" = { days = 3 }
+command = ["remind"]
+search = '(^|\s)/remind(\s|$)'
 
 [settings]
 calendars = { type = "text", icon = "calendar" }

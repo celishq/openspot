@@ -74,7 +74,7 @@ final class PlaygroundTests: XCTestCase {
     func testEachKindOfTheReferenceHasAFrameWithNoFaults() throws {
         let blocks = try playground(guide: try RepoDoc("docs/reference/blocks.md").text).blocks
 
-        XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "`value`, the value on a card; `color`, a bar at its edge, as `#rrggbb` or `accent`, `good`, `warn` or `bad`.")
+        XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "`value`, the value on a card.")
         XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "")
 
         XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option", "part"])

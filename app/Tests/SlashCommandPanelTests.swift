@@ -176,6 +176,26 @@ final class SlashCommandPanelTests: PanelCase {
         XCTAssertTrue(sent.hasPrefix("command\ninput.name=say\ninput.text=hi\n"), sent)
     }
 
+    func testWhileACommandIsTypedItsSpotPreviewsTheTextInPlaceOfItsRowAndReturnRunsThePreview() async throws {
+        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = '/say'\n\"panel.open\" = true", """
+        stdin=$(cat)
+        case "$1" in
+          command) \(TestSpot.toast) Said ;;
+          press) \(TestSpot.toast) Pressed ;;
+          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.text=//p')" ;;
+        esac
+        """)
+        try await open()
+
+        type("hi /say")
+
+        try await wait("the preview in place of the command") { self.model.visible.map(\.role) == [.answer] }
+        XCTAssertEqual(model.visible.first?.state.title.hasPrefix("Will say"), true)
+        XCTAssertEqual(model.selected, 0)
+        model.runSelected()
+        try await wait("the press of the preview") { self.host.confirms == ["Pressed"] }
+    }
+
     func testASlashAfterTheTextListsEveryCommandAndReturnSendsTheText() async throws {
         try writeNotes()
         try await open()

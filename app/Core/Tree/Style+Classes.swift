@@ -66,6 +66,8 @@ extension Style {
         case "text-center": textAlignment = .center
         case "text-right": textAlignment = .right
         case "truncate": truncates = true
+        case "uppercase": isUppercase = true
+        case "bg-current": fill = .current(1)
         case "sr-only": hidesWords = true
         case "tabular-nums": tabularNumbers = true
         case "animate-pulse": pulses = true
@@ -128,6 +130,7 @@ extension Style {
         if let value = Self.value(of: word, after: "col-span-") { return Self.put(Self.count(value), in: &columnSpan) }
         if let value = Self.value(of: word, after: "row-span-") { return Self.put(Self.count(value), in: &rowSpan) }
         if let value = Self.value(of: word, after: "line-clamp-") { return Self.put(Self.count(value), in: &lineLimit) }
+        if let value = Self.value(of: word, after: "bg-current/") { return Self.put(Self.share(value).map(Fill.current), in: &fill) }
         if let value = Self.value(of: word, after: "opacity-") { return Self.put(Self.share(value), in: &opacity) }
         return false
     }

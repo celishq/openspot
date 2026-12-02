@@ -14,8 +14,9 @@ public struct Events {
         self.isInShow = isInShow
     }
 
-    public func events(days: Int, hiding hidden: [String]) async throws -> String {
+    public func events(days: Int, hiding hidden: [String], isAll: Bool = false) async throws -> String {
         guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        let hidden = isAll ? hidden : hidden + CalendarList.hidden(store.calendars())
         let events = store.events(from: clock.now, to: clock.end(ofDay: days), hiding: hidden)
             .filter { $0.end > clock.now }
             .sorted { first, second in
@@ -28,7 +29,9 @@ public struct Events {
 
     public func calendars() async throws -> String {
         guard try await isAllowed() else { return CalendarAccess.unaskedText }
-        return Self.text(store.calendars().map(\.row))
+        let lists = store.calendars()
+        let hidden = Set(CalendarList.hidden(lists))
+        return Self.text(lists.map { $0.row(isHidden: hidden.contains($0.id)) })
     }
 
     public func day(of id: String) async throws -> Date {

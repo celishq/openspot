@@ -44,14 +44,13 @@ extension SpotsModel {
         content = rows.isEmpty ? .search : .slash
         if !rows.isEmpty {
             foundSpots = []
-            return takeVisible(rows)
+            let spots = Set(rows.map(\.spot.id))
+            let previews = answers(of: answering(text) { spots.contains($0.id) })
+            let previewed = Set(previews.map(\.spot.id))
+            return takeVisible(previews + rows.filter { !previewed.contains($0.spot.id) })
         }
-        var ids = Set<String>()
-        let answering = entries.filter { isInSearch($0.id) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
-        let answers = answering
-            .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
-            .filter { ids.insert($0.id).inserted }
-            .prefix(Self.searchLimit)
+        let answering = answering(text) { isInSearch($0.id) }
+        let answers = answers(of: answering).prefix(Self.searchLimit)
         let ask = SearchAsk(
             query: runs.search(of: text),
             sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns) },
@@ -61,6 +60,17 @@ extension SpotsModel {
             isWhole: !answering.contains { sheets[$0.id]?.isAnswering == true }
         )
         takeFound(ask)
+    }
+
+    private func answering(_ text: String, among isAsked: (Entry) -> Bool) -> [Entry] {
+        entries.filter { isAsked($0) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+    }
+
+    private func answers(of answering: [Entry]) -> [Entry] {
+        var ids = Set<String>()
+        return answering
+            .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
+            .filter { ids.insert($0.id).inserted }
     }
 
     func indexSpots() {
@@ -138,7 +148,7 @@ extension SpotsModel {
     }
 
     func searchRowsChanged() {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, content == .search else { return }
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, content != .cards else { return }
         showVisible()
     }
 

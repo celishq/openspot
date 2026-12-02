@@ -75,7 +75,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
-| `text`    | Words.                                 | `value`, the value on a card; `color`, a bar at its edge, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. |
+| `text`    | Words.                                 | `value`, the value on a card.                                        |
 | `number`  | One value, or the parts of one.        | `value`, or its parts split by commas, which a ring or a bar shows side by side and the words show as their sum; `max`, a full ring or bar, which parts don't need; `unit`, as in `84%`; `display`, words in place of the value, and none when it's empty; `type`, `ring`, `bar` or `list`, its parts as rows of their colour, title and value; `color`, the colour of each part, split by commas, as `#rrggbb` or `accent`, `good`, `warn` or `bad`, shades of the accent by default. |
 | `series`  | Points over time, a bar each.          | `value`, points split by commas, `-` for a gap; `add`, points after the last; `keep`, the most it holds, 60 by default and 600 at most; `max`, `unit`, `display`. |
 | `icon`    | An icon alone.                         | `value`, the icon.                                                   |
@@ -384,6 +384,7 @@ color=good
 | `detail` | The line under the title.                                             |
 | `icon`   | An SF Symbol, an emoji, an image file or a web image.                 |
 | `tone`   | `good`, `warn` or `bad`: the colour of its words, or a dot on an item's icon. |
+| `color`  | Its own colour, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. Its words, the ring of a tick and [`bg-current`](classes.md#fills-edges-and-corners) take it, and so does each block inside it that has none. A number draws it as a bar at its edge, and a choice of `swatches` takes one for each swatch. |
 | `parent` | The id of the box or list it sits in.                                 |
 | `class`  | Its [classes](classes.md).                                            |
 | `grow`   | `true` takes the free height of its box.                              |

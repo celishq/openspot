@@ -7,60 +7,195 @@ items=items
 class=card:hidden
 
 box=head
-class=hidden bar:flex wide:flex strip:flex square:flex large:flex flex-row gap-part grow
+class=hidden bar:flex flex-row gap-part grow
 
 number=next
 parent=head
 class=grow
-value=14:30
-title=Design review
+value=Now
+title=Team standup
 color=#1BADF8
 
+box=sum
+class=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-part
+
 number=at
-class=hidden small:flex grow
-value=14:30
-title=Design review
+parent=sum
+class=grow text-center wide:hidden square:hidden
+value=Now
+title=Team standup
 
-box=counts
-class=hidden square:flex square:grid grid-cols-2 gap-part
+number=at-more
+parent=sum
+class=hidden wide:flex square:flex grow
+value=Now
+title=Team standup · until 09:45
 
-text=todo
-parent=counts
-title=3 to do
+button=at-join:event:e1
+parent=sum
+icon=video
+title=Join
+class=hidden wide:flex square:flex shrink-0
 
-text=late
-parent=counts
-title=1 late
-tone=bad
+box=list
+class=hidden strip:flex square:flex large:flex gap-0.5 grow
 
-box=row-r1
-class=hidden large:flex flex-row gap-part
+box=row1
+parent=list
+class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row1-mark
+parent=row1
+class=w-3 shrink-0 self-stretch items-center
+
+box=row1-bar
+parent=row1-mark
+class=w-1 grow rounded-full bg-current
+color=#63DA38
+
+text=row1-title
+parent=row1
+title=Holiday
+class=grow truncate
+
+text=row1-time
+parent=row1
+title=All day
+class=shrink-0 font-detail tabular-nums text-secondary hidden strip:flex large:flex
+
+box=row2
+parent=list
+class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
 switch=r1
-parent=row-r1
+parent=row2
 class=grow
 type=tick
 title=Send the invoice
 value=false
+color=#FF9500
 
-text=due-r1
-parent=row-r1
-detail=Late
-tone=bad
+text=row2-time
+parent=row2
+title=Late
+class=shrink-0 font-detail tabular-nums text-bad
 
-box=row-r2
-class=hidden large:flex flex-row gap-part
+box=row3
+parent=list
+class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
 
-switch=r2
-parent=row-r2
-class=grow
-type=tick
-title=Book the dentist
-value=false
+box=row3-mark
+parent=row3
+class=w-3 shrink-0 self-stretch items-center
 
-text=due-r2
-parent=row-r2
-detail=Today 17:00
+box=row3-bar
+parent=row3-mark
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
+
+text=row3-title
+parent=row3
+title=Team standup
+class=grow truncate
+
+button=join:event:e1
+parent=row3
+icon=video
+class=hidden strip:flex large:flex shrink-0 rounded-full
+
+text=row3-time
+parent=row3
+title=Now
+class=shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5 strip:hidden large:hidden
+
+text=row3-span
+parent=row3
+title=until 09:45
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5
+
+box=row4
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row4-mark
+parent=row4
+class=w-3 shrink-0 self-stretch items-center
+
+box=row4-bar
+parent=row4-mark
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
+
+text=row4-title
+parent=row4
+title=Design review
+class=grow truncate
+
+text=row4-time
+parent=row4
+title=14:30
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row4-span
+parent=row4
+title=14:30–15:30
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
+
+box=row5
+parent=list
+class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row5-mark
+parent=row5
+class=w-3 shrink-0 self-stretch items-center
+
+box=row5-bar
+parent=row5-mark
+class=w-1 grow rounded-full bg-current
+color=#C643FC
+
+text=row5-title
+parent=row5
+title=Celis sync
+class=grow truncate
+
+text=row5-time
+parent=row5
+title=14:30
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row5-span
+parent=row5
+title=14:30–15:00
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
+
+box=row6
+parent=list
+class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row6-mark
+parent=row6
+class=w-3 shrink-0 self-stretch items-center
+
+box=row6-bar
+parent=row6-mark
+class=w-1 grow rounded-full bg-current
+color=#63DA38
+
+text=row6-title
+parent=row6
+title=Lunch with Sam
+class=grow truncate
+
+text=row6-time
+parent=row6
+title=Thu 12:30
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row6-span
+parent=row6
+title=Thu 12:30–13:30
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
 
 button=press
 parent=items
@@ -99,6 +234,15 @@ icon=video
 color=#1BADF8
 meeting=https://example.com/call
 hides=tick
+
+item=event:e5
+parent=items
+title=Celis sync
+detail=14:30–15:00 · Team
+icon=calendar
+color=#C643FC
+hides=tick
+hides=join
 
 item=event:e3
 parent=items

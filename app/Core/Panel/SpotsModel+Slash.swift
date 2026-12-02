@@ -35,7 +35,7 @@ extension SpotsModel {
     }
 
     var slashHint: String? {
-        guard let slash, openSheetID == nil, form == nil, menu == nil, let entry = selectedEntry else { return nil }
+        guard let slash, openSheetID == nil, form == nil, menu == nil, let entry = selectedEntry, entry.role == .command else { return nil }
         let button = commands.button(of: entry)
         guard !slash.text.isEmpty || button != nil else { return nil }
         let title = button?.title ?? entry.state.title

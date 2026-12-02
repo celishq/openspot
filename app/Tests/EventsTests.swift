@@ -159,4 +159,41 @@ final class EventsTests: XCTestCase {
         XCTAssertEqual(rows[0].value("color"), "#1BADF8")
         XCTAssertNil(rows[1].value("color"))
     }
+
+    func testACalendarThePersonUntickedInCalendarIsHiddenAndNoOther() async throws {
+        let store = FakeEventStore(events: [], calendars: [
+            work,
+            CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription),
+            CalendarList(id: "RM", title: "Room 5", account: "Work", color: nil, isUnticked: true)
+        ])
+
+        let rows = rows(try await calendar(store).calendars())
+
+        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, nil, "true"])
+    }
+
+    func testWithNothingUntickedASubscribedBirthdayOrReadOnlyCalendarIsHidden() async throws {
+        let store = FakeEventStore(events: [], calendars: [
+            work,
+            CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription),
+            CalendarList(id: "BD", title: "Birthdays", account: "Other", color: nil, kind: .birthday),
+            CalendarList(id: "RM", title: "Room 5", account: "Work", color: nil, kind: .readOnly)
+        ])
+
+        let rows = rows(try await calendar(store).calendars())
+
+        XCTAssertEqual(rows.map { $0.value("hidden") }, [nil, "true", "true", "true"])
+        XCTAssertEqual(rows.map { $0.value("type") }, [nil, nil, nil, nil])
+    }
+
+    func testEventsLeaveOutAHiddenCalendarUnlessAll() async throws {
+        let store = FakeEventStore(events: [], calendars: [work, CalendarList(id: "H1", title: "Holidays", account: "Other", color: nil, kind: .subscription)])
+
+        _ = try await calendar(store).events(days: 1, hiding: ["B1"])
+        let shown = store.ranges.last?.hidden
+        _ = try await calendar(store).events(days: 1, hiding: ["B1"], isAll: true)
+
+        XCTAssertEqual(shown, ["B1", "H1"])
+        XCTAssertEqual(store.ranges.last?.hidden, ["B1"])
+    }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct NodeLook: ViewModifier {
     let style: Style
     var drawsFill = true
+    var colour: SpotColor?
     @Environment(\.spotSurfaceEdge) private var surface
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
@@ -14,6 +15,9 @@ struct NodeLook: ViewModifier {
                 if let face = style.font { font = Self.font(face) }
                 if let weight = style.weight { font = (font ?? SpotType.body).weight(Self.weight(weight)) }
                 if style.tabularNumbers { font = (font ?? SpotType.body).monospacedDigit() }
+            }
+            .transformEnvironment(\.textCase) { [style] textCase in
+                if style.isUppercase { textCase = .uppercase }
             }
             .transformEnvironment(\.multilineTextAlignment) { [style] alignment in
                 if let chosen = style.textAlignment { alignment = Self.alignment(chosen) }
@@ -26,7 +30,7 @@ struct NodeLook: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top))
             .background {
                 if style.blursBackdrop { shape.fill(.regularMaterial) }
-                if drawsFill, let fill = style.fill { shape.fill(Self.colour(fill, onSolid: isOnSolid)) }
+                if drawsFill, let fill = style.fill { shape.fill(Self.colour(fill, current: colour, onSolid: isOnSolid)) }
             }
             .overlay {
                 if style.hasBorder { shape.strokeBorder(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track), lineWidth: SpotTokens.nodeBorder) }
@@ -84,7 +88,7 @@ struct NodeLook: ViewModifier {
         }
     }
 
-    @MainActor private static func colour(_ fill: Style.Fill, onSolid: Bool) -> SpotColor {
+    @MainActor private static func colour(_ fill: Style.Fill, current: SpotColor?, onSolid: Bool) -> SpotColor {
         switch fill {
         case .tile: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.fill)
         case .well: SpotTheme.well
@@ -93,6 +97,7 @@ struct NodeLook: ViewModifier {
         case .warn: SpotTheme.warn
         case .bad: SpotTheme.bad
         case .transparent: .clear
+        case .current(let share): (current ?? SpotTheme.ink(onSolid: onSolid)).opacity(share)
         }
     }
 }

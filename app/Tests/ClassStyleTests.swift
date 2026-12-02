@@ -102,6 +102,20 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertTrue(shape.clips)
     }
 
+    func testACurrentFillTakesTheColourOfTheBlockAtAShare() {
+        XCTAssertEqual(Style(classes: "bg-current").fill, .current(1))
+        XCTAssertEqual(Style(classes: "bg-current/15").fill, .current(0.15))
+        XCTAssertEqual(Style(classes: "bg-current/0").fill, .current(0))
+        XCTAssertEqual(Style(classes: "bg-current/12").unknown, ["bg-current/12"])
+        XCTAssertEqual(Style(classes: "bg-current/").unknown, ["bg-current/"])
+    }
+
+    func testUppercaseSetsTheWordsInCapitals() {
+        XCTAssertTrue(Style(classes: "uppercase").isUppercase)
+        XCTAssertFalse(Style(classes: "").isUppercase)
+        XCTAssertTrue(Style(classes: "card:uppercase").resolved(for: [.card]).isUppercase)
+    }
+
     func testAPrefixKeepsAClassForItsPlaceSizeStateOrAppearance() {
         let style = Style(classes: "p-3 card:p-0 card:hover:hidden dark:text-accent wide:flex-row")
         XCTAssertEqual(style.padding[.top], .steps(3))

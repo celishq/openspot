@@ -14,6 +14,7 @@ public struct ViewTree: Equatable, Sendable {
     public private(set) var holdsScroll = false
     private(set) var order: [String] = []
     private var rows: [String: Row] = [:]
+    private var colors: [String: PartColor] = [:]
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -22,6 +23,10 @@ public struct ViewTree: Equatable, Sendable {
 
     public func node(_ id: String) -> ViewNode? {
         nodes[id]
+    }
+
+    public func color(of id: String) -> PartColor? {
+        colors[id]
     }
 
     public func draws(on size: SpotSize) -> Bool {
@@ -163,6 +168,13 @@ public struct ViewTree: Equatable, Sendable {
                 rows[row.id] = Row(parent: parents[row.id], style: styles.kept(row.style, classes: row.classes, grows: row.style.grows))
                 if parents[row.id] != nil { rowsListed.insert(row.id) }
             }
+        }
+        let owned = nodes.compactMapValues { $0.kind == .choice ? nil : $0.block.value("color").flatMap(PartColor.init(text:)) }
+        for id in order where nodes[id] != nil {
+            var seen: Set<String> = []
+            var next: String? = id
+            while let at = next, seen.insert(at).inserted, owned[at] == nil { next = parents[at] }
+            if let colour = next.flatMap({ owned[$0] }) { colors[id] = colour }
         }
         holdsItems = nodes.values.contains { $0.kind == .items }
         holdsScroll = nodes.values.contains { $0.style.scrolls }
