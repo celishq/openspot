@@ -70,11 +70,13 @@ struct SpotFieldView: View {
                 searchText
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .transaction { $0.animation = nil }
+                    .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
+                    .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
@@ -122,7 +124,7 @@ struct SpotFieldView: View {
     static var fieldTextWidth: CGFloat { SpotTokens.gridWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
 
     private var textWidth: CGFloat {
-        isInSheet ? Self.fieldTextWidth : Self.attachmentLeft - SpotTokens.attachmentGap - fieldTextLeft
+        isInSheet ? Self.fieldTextWidth : Self.rect.maxX - SpotTokens.padding - fieldTextLeft
     }
 
     static var attachmentLeft: CGFloat {
