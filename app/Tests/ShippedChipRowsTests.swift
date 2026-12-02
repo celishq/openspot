@@ -3,16 +3,12 @@ import XCTest
 
 @MainActor
 final class ShippedChipRowsTests: AttachmentCase {
-    private var repo: URL {
-        Repo.root
-    }
-
-    private func rows(of words: String, in paths: [String] = ["core/links.spot", "core/snippets.spot", "store/snooze.spot"]) async throws -> [String] {
-        for path in paths {
-            let copy = spots.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
-            try FileManager.default.copyItem(at: repo.appendingPathComponent(path), to: copy)
-            for name in try FileManager.default.contentsOfDirectory(atPath: copy.path) {
-                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: copy.appendingPathComponent(name).path)
+    private func rows(of words: String, in names: [String] = ["links", "snippets", "snooze"]) async throws -> [String] {
+        for name in names {
+            let copy = spots.appendingPathComponent("\(name).spot")
+            try FileManager.default.copyItem(at: Repo.spot(name), to: copy)
+            for file in try FileManager.default.contentsOfDirectory(atPath: copy.path) {
+                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: copy.appendingPathComponent(file).path)
             }
         }
         try source(adds: words)
@@ -29,13 +25,13 @@ final class ShippedChipRowsTests: AttachmentCase {
     }
 
     func testALinkChipOffersAddWish() async throws {
-        let shown = try await rows(of: "url=https://shop.example/p/1 title=Lamp app=com.apple.Safari", in: ["store/wishes.spot"])
+        let shown = try await rows(of: "url=https://shop.example/p/1 title=Lamp app=com.apple.Safari", in: ["wishes"])
 
         XCTAssertEqual(shown, ["Add Wish", "Settings"])
     }
 
     func testATextChipOffersNoWish() async throws {
-        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["store/wishes.spot", "store/snooze.spot"])
+        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["wishes", "snooze"])
 
         XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour", "Settings"])
     }

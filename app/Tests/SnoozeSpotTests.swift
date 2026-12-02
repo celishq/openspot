@@ -6,7 +6,7 @@ final class SnoozeSpotTests: XCTestCase {
     private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
 
     private func context() throws -> JSContext {
-        let file = Repo.root.appendingPathComponent("store/snooze.spot/snooze.js")
+        let file = Repo.spot("snooze").appendingPathComponent("snooze.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript("""
@@ -101,8 +101,7 @@ final class SnoozeSpotTests: XCTestCase {
     }
 
     func testReturnOnSnoozeOpensItsSheet() throws {
-        let folder = Repo.root.appendingPathComponent("store")
-        let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "snooze" })
+        let spot = try XCTUnwrap(try Repo.scan("snooze"))
 
         XCTAssertEqual(spot.mainAct, .sheet)
         XCTAssertEqual(spot.commands.map(\.id), ["waiting"])

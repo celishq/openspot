@@ -10,7 +10,7 @@ final class WishesChipTests: AttachmentCase {
         defer { try? FileManager.default.removeItem(atPath: data + "/Wishes.md") }
         FakeWeb.answers.withLock { $0[link] = FakeWeb.Answer(status: 200, body: Data(#"<title>Desk lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#.utf8), headers: ["Content-Type": "text/html"]) }
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
-        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("store/wishes.spot"), to: spots.appendingPathComponent("wishes.spot"))
+        try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
         try source(adds: "url=\(link) title=Lamp app=com.apple.Safari")
         await open()
         try await wait("the chip") { self.chips.first?.value != nil }

@@ -3,7 +3,7 @@ import XCTest
 
 final class ConfettiSpotTests: RepoSpotsCase {
     private var spotFolder: URL {
-        examples.deletingLastPathComponent().appendingPathComponent("store/confetti.spot")
+        Repo.spot("confetti")
     }
 
     private var confetti: Spot {
