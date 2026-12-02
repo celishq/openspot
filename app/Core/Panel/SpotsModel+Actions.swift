@@ -268,12 +268,9 @@ extension SpotsModel {
     public func cancelForm() {
         pendingAsk = nil
         guard let form else { return }
+        if !form.openedSheet, form.route != nil, popPage() { return }
         self.form = nil
-        if form.openedSheet {
-            closeSheet(moving: true)
-        } else if form.route != nil, !popPage() {
-            closeSheet(moving: true)
-        }
+        if form.openedSheet || form.route != nil { closeSheet(moving: true) }
     }
 
     func showPageForm(_ form: ItemForm, of id: String) {
