@@ -6,8 +6,10 @@ struct ThingFacts: Equatable, Sendable {
     let title: String
     let caption: String
     let picture: String?
+    let spansHead: Bool
 
     init(_ value: Thing) {
+        spansHead = value.type == .image
         switch value.payload {
         case .url(let url):
             title = value.title ?? url
@@ -29,19 +31,20 @@ struct ThingFacts: Equatable, Sendable {
                 return
             }
             let name = value.copy == nil ? (path as NSString).lastPathComponent : value.title ?? (path as NSString).lastPathComponent
-            let ending = (path as NSString).pathExtension.uppercased()
-            let kind = value.type == .folder ? "Folder" : ending.isEmpty ? "File" : ending
-            title = Self.middle(name, keeping: SpotTokens.menuHeadCharacters)
+            let ending = (path as NSString).pathExtension
+            let nameShowsEnding = name.lowercased().hasSuffix(".\(ending.lowercased())")
+            let kind: String? = value.type == .folder ? "Folder" : ending.isEmpty ? "File" : nameShowsEnding ? nil : ending.uppercased()
+            picture = Self.picture(of: value)
+            title = Self.middle(name, keeping: spansHead ? SpotTokens.menuHeadWideCharacters : SpotTokens.menuHeadCharacters)
             let stamp = files.stamp(of: path)
             let size = stamp?.size.map { $0.formatted(.byteCount(style: .file)) }
-            let day = stamp?.modified.map { Self.day($0) }
-            caption = ((value.copy == nil ? [folder, kind] : [kind]) + [size, day].compactMap { $0 }).joined(separator: " · ")
-            picture = Self.picture(of: value)
+            let day = stamp?.modified.flatMap { Self.day($0) }
+            caption = ((value.copy == nil ? [folder, kind] : [kind]) + [size, day]).compactMap { $0 }.joined(separator: " · ")
         }
     }
 
-    static func day(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
-        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+    static func day(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String? {
+        if calendar.isDate(date, inSameDayAs: now) { return nil }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
         let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
         return sameYear ? date.formatted(.dateTime.month(.abbreviated).day()) : date.formatted(.dateTime.month(.abbreviated).day().year())

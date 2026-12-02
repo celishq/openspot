@@ -6,7 +6,7 @@ struct Clipboard {
     static let secretHold: TimeInterval = 60
     static let changed = "The clipboard changed since the panel opened. Copy it again, then hand it on."
 
-    static var thumbnailPixels: Int { Int((SpotTokens.detailsPicture * 2).rounded(.up)) }
+    static var thumbnailPixels: Int { Int((SpotTokens.menuHeadBandSize.width * SpotTokens.pictureScale).rounded(.up)) }
 
     let board: any MacClipboard
 

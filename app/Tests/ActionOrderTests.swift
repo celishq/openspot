@@ -252,8 +252,8 @@ final class ActionOrderTests: AttachmentCase {
 
         let facts = ThingFacts(Thing(files: FileKinds.Disk().read([file.path])))
 
-        XCTAssertEqual(facts.caption, "\(folder.lastPathComponent) · PDF · \(Int64(2_400_000).formatted(.byteCount(style: .file))) · Yesterday")
-        XCTAssertEqual(ThingFacts.day(day.addingTimeInterval(86_400)), "Today")
+        XCTAssertEqual(facts.caption, "\(folder.lastPathComponent) · \(Int64(2_400_000).formatted(.byteCount(style: .file))) · Yesterday")
+        XCTAssertNil(ThingFacts.day(day.addingTimeInterval(86_400)))
     }
 
     func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
@@ -263,9 +263,15 @@ final class ActionOrderTests: AttachmentCase {
         let text = ThingFacts(Thing(text: "Dear Ann,\nthank you"))
         let colour = ThingFacts(Thing(text: "#ff8800"))
 
-        XCTAssertEqual(file.caption, "Downloads · PDF")
+        let picture = ThingFacts(Thing(files: FileKinds(["/Users/a/Desktop/\(long.replacingOccurrences(of: ".pdf", with: ".png"))"])))
+        let bare = ThingFacts(Thing(files: FileKinds(["/Users/a/Downloads/Makefile"])))
+
+        XCTAssertEqual(file.caption, "Downloads")
+        XCTAssertEqual(bare.caption, "Downloads · File")
         XCTAssertTrue(file.title.hasSuffix("two.pdf") && file.title.contains("…"), file.title)
         XCTAssertEqual(file.title.count, SpotTokens.menuHeadCharacters)
+        XCTAssertEqual(picture.title.count, SpotTokens.menuHeadWideCharacters)
+        XCTAssertGreaterThan(SpotTokens.menuHeadWideCharacters, SpotTokens.menuHeadCharacters)
         XCTAssertEqual(file.picture, "/Users/a/Downloads/\(long)")
         XCTAssertEqual([link.title, link.caption], ["Fix the menu", "github.com"])
         XCTAssertNil(link.picture)
