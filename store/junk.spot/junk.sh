@@ -158,6 +158,25 @@ kept_kb() {
   openspot cache get scan | awk -F '\t' -v id="$1" '$1 == "row" && (id == "" || $2 == id) { s += $3 } END { print s + 0 }'
 }
 
+# Prints the value of a ring, a bar or a list: the biggest caches as parts, each in its colour, or one fraction of 1.
+measure() {
+  if [ "$1" = parts ]; then
+    printf 'max=%s\n' "$total"
+    printf '%s\n' "$rows" | head -n "$2" | awk 'BEGIN { split("accent warn good", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r m_paint m_kb m_id m_title m_icon m_path m_n; do
+      printf '\n'
+      openspot_kv part "$3-$m_id"
+      openspot_kv title "$m_title"
+      openspot_kv value "$m_kb"
+      openspot_kv display "$(size "$m_kb")"
+      [ -z "$kind" ] && [ -n "$m_paint" ] && openspot_kv color "$m_paint"
+    done
+  else
+    printf 'value=%s\nmax=1\n' "$1"
+    [ -n "$c_color" ] && openspot_kv color "$c_color"
+  fi
+  return 0
+}
+
 finish() {
   [ "$(value setting.trash)" = false ] && f_verb=Freed || f_verb="Moved to the Trash:"
   openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
@@ -204,9 +223,9 @@ case "$1" in
     c_bar=
     c_brief=
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
-      c_title="Not measured"; c_detail="Open to measure"; c_ring=0; c_max=1; c_shown="–"; c_color=
+      c_title="Not measured"; c_detail="Open to measure"; c_ring=0; c_shown="–"; c_color=
     elif [ "$kind" = scanning ]; then
-      c_title="Scanning $percent"; c_brief=Scanning; c_ring=${fraction:-0}; c_max=1; c_shown=$percent; c_color=accent; c_bar=$c_ring
+      c_title="Scanning $percent"; c_brief=Scanning; c_ring=${fraction:-0}; c_shown=$percent; c_color=accent; c_bar=$c_ring
       scan_entry=$(printf '%s' "$state" | cut -f6)
       if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
         c_detail="Xcode builds · ${scan_entry##*/}"
@@ -219,24 +238,20 @@ case "$1" in
       r_done=$(printf '%s' "$state" | cut -f3)
       r_all=$(printf '%s' "$state" | cut -f4)
       c_ring=$(awk -v d="$r_done" -v n="$r_all" 'BEGIN { printf "%.3f", n > 0 ? (d - 1) / n : 0 }')
-      c_title="Removing"; c_max=1; c_shown=$(awk -v f="$c_ring" 'BEGIN { printf "%d%%", f * 100 }'); c_color=warn; c_bar=$c_ring
+      c_title="Removing"; c_shown=$(awk -v f="$c_ring" 'BEGIN { printf "%d%%", f * 100 }'); c_color=warn; c_bar=$c_ring
       c_detail="$(targets | awk -F '\t' -v id="$(printf '%s' "$state" | cut -f2)" '$1 == id { print $2 }') · $r_done of $r_all"
     elif [ "$total" -gt 0 ]; then
-      c_title=$(size "$total"); c_detail="to free · $(ago $((now - at)))"; c_shown=$(short "$total"); c_max=$total
-      c_ring=$(printf '%s\n' "$rows" | head -n 4 | cut -f1 | paste -sd , -)
-      c_color=$(printf '%s\n' "$rows" | head -n 4 | awk 'BEGIN { split("accent warn good", c, " ") } NR <= 3 { printf "%s%s", (NR > 1 ? "," : ""), c[NR] }')
-      c_bar=$c_ring
+      c_title=$(size "$total"); c_detail="to free · $(ago $((now - at)))"; c_shown=$(short "$total")
+      c_ring=parts; c_color=; c_bar=parts
     else
-      c_title="All clean"; c_detail="Measured $(ago $((now - at)))"; c_ring=1; c_max=1; c_shown="✓"; c_color=good
+      c_title="All clean"; c_detail="Measured $(ago $((now - at)))"; c_ring=1; c_shown="✓"; c_color=good
     fi
 
     printf '\nbox=card\n'
     openspot_kv class "$c_show card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
     printf '\nnumber=ring\nparent=card\nclass=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0\ntype=ring\n'
-    openspot_kv value "$c_ring"
-    [ -n "$c_max" ] && openspot_kv max "$c_max"
     openspot_kv display "$c_shown"
-    [ -n "$c_color" ] && openspot_kv color "$c_color"
+    measure "$c_ring" 4 ring
     printf '\nbox=words\nparent=card\nclass=small:hidden grow gap-part justify-center\n'
     if [ -n "$c_brief" ]; then
       printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
@@ -250,28 +265,14 @@ case "$1" in
     openspot_kv detail "$c_detail"
     if [ -n "$c_bar" ]; then
       printf '\nnumber=bar\nparent=words\nclass=hidden strip:flex square:flex large:flex h-2\ntype=bar\ndisplay=\n'
-      openspot_kv value "$c_bar"
-      [ -n "$c_max" ] && openspot_kv max "$c_max"
-      [ -n "$c_color" ] && openspot_kv color "$c_color"
+      measure "$c_bar" 4 bar
     fi
-    if [ "$kind" = scanning ] || [ "$kind" = removing ]; then c_fade=' opacity-50'; else c_fade=; fi
-    printf '%s\n' "$rows" | head -n 3 | awk 'BEGIN { split("accent warn good", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r c_paint c_kb c_id c_title c_icon c_path c_n; do
-      printf '\n'
-      openspot_kv box "c-$c_id"
-      printf 'parent=words\n'
-      openspot_kv class "hidden square:flex large:flex flex-row justify-between gap-part font-detail$c_fade"
-      printf '\n'
-      openspot_kv text "c-$c_id-name"
-      openspot_kv parent "c-$c_id"
-      printf 'class=truncate\n'
-      openspot_kv title "$c_title"
-      [ -z "$kind" ] && openspot_kv color "$c_paint"
-      printf '\n'
-      openspot_kv text "c-$c_id-size"
-      openspot_kv parent "c-$c_id"
-      printf 'class=text-secondary shrink-0 tabular-nums\n'
-      openspot_kv title "$(size "$c_kb")"
-    done
+    if [ -n "$rows" ]; then
+      if [ "$kind" = scanning ] || [ "$kind" = removing ]; then c_fade=' opacity-50'; else c_fade=; fi
+      printf '\nnumber=caches\nparent=words\ntype=list\n'
+      openspot_kv class "hidden square:flex large:flex$c_fade"
+      measure parts 3 caches
+    fi
 
     [ -n "$rows" ] && printf '\nitems=list\nclass=card:hidden\n'
     if [ -n "$rows" ] && [ "$kind" = scanning ]; then

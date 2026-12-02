@@ -22,6 +22,7 @@ struct SpotNumberView: View {
         switch look {
         case .ring: ring.padding(inset)
         case .bar: bar.padding(.horizontal, inset)
+        case .list: list.padding(.horizontal, inset)
         case .stat where reading?.isSeries == true: trend.padding(inset)
         case .stat: stat.padding(.horizontal, inset)
         }
@@ -84,7 +85,7 @@ struct SpotNumberView: View {
             let side = min(room.size.width, room.size.height)
             let line = isBig ? SpotTokens.metricBigRingLine : side >= SpotTokens.glyph ? SpotTokens.metricRingLine : SpotTokens.lineRingLine
             ZStack {
-                SpotRing(parts: SpotMeterPart.parts(of: reading, colors: part.colors, colour: colour), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
+                SpotRing(parts: SpotMeterPart.parts(of: reading, colour: colour), line: line, track: SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track).color)
                 VStack(spacing: 0) {
                     shown
                         .font(isBig ? SpotType.ringValue : SpotType.controlValue)
@@ -154,7 +155,7 @@ struct SpotNumberView: View {
     }
 
     private var line: some View {
-        let parts = SpotMeterPart.parts(of: reading, colors: part.colors, colour: colour)
+        let parts = SpotMeterPart.parts(of: reading, colour: colour)
         return GeometryReader { room in
             ZStack(alignment: .leading) {
                 Capsule().fill(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track))
@@ -168,6 +169,31 @@ struct SpotNumberView: View {
             }
         }
         .frame(height: SpotTokens.metricBarLine)
+    }
+
+    private var list: some View {
+        let pieces = reading?.parts ?? []
+        let marks = SpotMeterPart.parts(of: reading, colour: colour)
+        return VStack(alignment: .leading, spacing: SpotType.lineGap) {
+            ForEach(pieces.indices, id: \.self) { index in
+                HStack(spacing: SpotTokens.colorBarGap) {
+                    Capsule()
+                        .fill(marks.indices.contains(index) ? marks[index].colour : colour)
+                        .frame(width: SpotTokens.colorBarWidth)
+                    Text(pieces[index].title ?? "")
+                        .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
+                        .lineLimit(1)
+                    Spacer(minLength: SpotTokens.placeGap)
+                    Text(pieces[index].text)
+                        .monospacedDigit()
+                        .modifier(SpotSecondaryText())
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .font(SpotType.detail)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var bars: some View {

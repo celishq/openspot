@@ -68,6 +68,28 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(caches.look, .ring)
     }
 
+    func testThePartBlocksAfterANumberAreItsPartsWithTheirNamesAndColours() throws {
+        let junk = try XCTUnwrap(try part("number=junk\ntype=list\nunit=GB\n\npart=xcode\ntitle=Xcode builds\nvalue=6\ncolor=accent\n\npart=npm\ntitle=npm cache\nvalue=3\ndisplay=3.0 GB\n\npart=pip\nvalue=1\n\ntext=after\ntitle=After\n").number)
+
+        XCTAssertEqual(junk.look, .list)
+        XCTAssertEqual(junk.parts.map(\.title), ["Xcode builds", "npm cache", "pip"])
+        XCTAssertEqual(junk.parts.map(\.text), ["6 GB", "3.0 GB", "1 GB"])
+        XCTAssertEqual(junk.parts.map(\.color), ["accent", nil, nil])
+        XCTAssertEqual(junk.shares, [0.6, 0.3, 0.1])
+        XCTAssertEqual(junk.text, "10 GB")
+        XCTAssertEqual(Frame(text: "number=junk\ntype=ring\n\npart=a\nvalue=1\n\npart=b\nvalue=2\n\ntext=after\ntitle=After\n".placed).parts.map(\.id), ["junk", "after"])
+    }
+
+    func testAPartWithAnUnknownKeyOrColourIsAFaultAndPartsNeedNoMax() throws {
+        func faults(_ text: String) -> [String] { FrameCheck(text: text.placed).partFaults }
+
+        XCTAssertEqual(faults("number=n\ntype=ring\n\npart=a\nvalue=1\n\npart=b\nvalue=2\n"), [])
+        XCTAssertEqual(faults("number=n\ntype=ring\n\npart=a\nvalue=1\nicon=x\n\npart=b\nvalue=2\ncolor=pink\n"), [
+            "the part a of n has an unknown key: icon",
+            "the part n needs a color as #rrggbb or accent, good, warn or bad: pink",
+        ])
+    }
+
     func testAnEmptyDisplayShowsNoWords() throws {
         XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\ndisplay=\n").number?.text, "")
     }
@@ -99,7 +121,7 @@ final class NumberReadingTests: XCTestCase {
 
         XCTAssertEqual(try faults("number=n\nvalue=1\ntype=ring\n"), ["the number n has type=ring, which needs a max"])
         XCTAssertEqual(try faults("number=n\nvalue=1\nmax=2\ntype=bar\n"), [])
-        XCTAssertEqual(try faults("number=n\nvalue=1\ntype=pie\n"), ["the part n has an unknown type: pie. Use ring or bar"])
+        XCTAssertEqual(try faults("number=n\nvalue=1\ntype=pie\n"), ["the part n has an unknown type: pie. Use ring, bar or list"])
         XCTAssertEqual(try faults("series=s\nvalue=1,2\ntype=ring\n"), ["the part s has an unknown type: ring"])
     }
 
