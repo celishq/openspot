@@ -310,7 +310,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let output = try await agenda.items(timeout: 30)
             let items = Dictionary(uniqueKeysWithValues: output.items.map { ($0.run, $0) })
 
-            XCTAssertEqual(output.items.map(\.run), ["reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:A/1", "event:B/2", "event:C/3"])
+            XCTAssertEqual(output.items.map(\.run), ["event:A/1", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:B/2", "event:C/3"])
             XCTAssertEqual(items["event:B/2"]?.hides, ["tick", "untick"])
             XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "untick", "join"])
             XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "untick"])

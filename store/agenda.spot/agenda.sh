@@ -59,28 +59,59 @@ clock() {
   today=$1 now=$2 next1=$3 next2=$4 name2=$5
 }
 
+# Prints a line for each event and reminder of the days, by day and time, with tabs between its day, its order, e or r,
+# its id, its title, its colour, its time, the id of the event whose call it can join, its time span, done or nothing,
+# and its whole block with \001 in place of each line end. An event that started before today and a late reminder sit
+# on today, and a reminder with no date at its top. An event can join its call while it is on or starts within 10 minutes.
+day() {
+  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$today" -v now="$now" '
+    BEGIN {
+      RS = ""; FS = "\n"
+      split(now, here, ":"); total = here[1] * 60 + here[2] + 10
+      soon = total >= 1440 ? today "T23:59:59" : sprintf("%sT%02d:%02d:00", today, int(total / 60), total % 60)
+    }
+    function hm(time) { return substr(time, 12, 5) }
+    /^item=(event|reminder):/ {
+      split("", key)
+      for (i = 2; i <= NF; i++) { at = index($i, "="); key[substr($i, 1, at - 1)] = substr($i, at + 1) }
+      title = key["title"]; gsub(/\t/, " ", title)
+      block = $0; gsub(/\t/, " ", block); gsub(/\n/, "\001", block)
+      if ($1 ~ /^item=event:/) {
+        day = substr(key["start"], 1, 10)
+        if (day < today) day = today
+        ends = substr(key["end"], 1, 10) == day
+        if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day"; span = when }
+        else if (key["value"] == "true") { order = key["start"]; when = "Now"; span = ends ? "until " hm(key["end"]) : when }
+        else { order = key["start"]; when = hm(key["start"]); span = ends ? when "–" hm(key["end"]) : when }
+        joins = key["meeting"] != "" && (key["value"] == "true" || key["start"] <= soon)
+        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\t%s\t\t%s\n", day, order, substr($1, 6), title, key["color"], when, (joins ? substr($1, 6) : ""), span, block
+      } else {
+        day = substr(key["due"], 1, 10)
+        if (day == "" || day < today) { day = today; order = today "T00:00:01" } else order = key["due"]
+        when = key["allday"] == "true" || key["due"] == "" ? "" : hm(key["due"])
+        if (key["tone"] == "bad") when = "Late"
+        printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\t%s\t%s\t%s\n", day, order, substr($1, 15), title, key["color"], when, when, (key["done"] == "true" ? "done" : ""), block
+      }
+    }' | sort -s -t "$(printf '\t')" -k1,2
+}
+
 # Prints the card: the next event and its time in the menu bar, its time alone on the small card, and the list on each
 # other card.
 card() {
   { read -r value; read -r time; read -r title; read -r color; } <<NEXT
-$(printf '%s\n' "$events" | awk -v today="$today" -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
-  BEGIN { RS = ""; FS = "\n" }
-  /^item=/ && !/\nallday=true/ {
-    for (i = 2; i <= NF; i++) { cut = index($i, "="); key[substr($i, 1, cut - 1)] = substr($i, cut + 1) }
-    found = 1
-    exit
-  }
+$(printf '%s\n' "$day" | awk -F '\t' -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
+  $3 == "e" && $7 != "All day" { found = 1; day = substr($2, 1, 10); time = substr($2, 12, 5); title = $5; color = $6; on = $7 == "Now"; exit }
   END {
     if (unasked) { print "Allow\nAllow\nShow your calendar here\n"; exit }
     if (!found) { print "Free\nFree\nNothing on today or tomorrow\n"; exit }
-    time = substr(key["start"], 12, 5); day = substr(key["start"], 1, 10); title = key["title"]; value = time
+    value = time
     split(time, at, ":"); split(now, here, ":")
     left = at[1] * 60 + at[2] - here[1] * 60 - here[2] + (day == next1 ? 1440 : day > next1 ? 2880 : 0)
-    if (key["value"] == "true") { value = "Now"; time = "Now" }
+    if (on) { value = "Now"; time = "Now" }
     else if (left < 60) value = "in " left " min"
     else if (day == next1) title = title " · tomorrow"
     else if (day > next1) title = title " · " name2
-    printf "%s\n%s\n%s\n%s\n", value, time, title, key["color"]
+    printf "%s\n%s\n%s\n%s\n", value, time, title, color
   }')
 NEXT
   printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
@@ -98,35 +129,7 @@ NEXT
 # square and large cards the first 6, a head included, so a size shows only whole rows.
 list() {
   printf 'box=list\nclass=hidden strip:flex wide:flex square:flex large:flex gap-0.5 grow\n\n'
-  printf '%s\n\n%s\n' "$events" "$reminders" | awk -v today="$today" -v now="$now" '
-    BEGIN {
-      RS = ""; FS = "\n"
-      split(now, here, ":"); total = here[1] * 60 + here[2] + 10
-      soon = total >= 1440 ? today "T23:59:59" : sprintf("%sT%02d:%02d:00", today, int(total / 60), total % 60)
-    }
-    function hm(time) { return substr(time, 12, 5) }
-    /^item=(event|reminder):/ {
-      split("", key)
-      for (i = 2; i <= NF; i++) { at = index($i, "="); key[substr($i, 1, at - 1)] = substr($i, at + 1) }
-      title = key["title"]; gsub(/\t/, " ", title)
-      if ($1 ~ /^item=event:/) {
-        day = substr(key["start"], 1, 10)
-        if (day < today) day = today
-        ends = substr(key["end"], 1, 10) == day
-        if (key["allday"] == "true") { order = day "T00:00:00"; when = "All day"; span = when }
-        else if (key["value"] == "true") { order = key["start"]; when = "Now"; span = ends ? "until " hm(key["end"]) : when }
-        else { order = key["start"]; when = hm(key["start"]); span = ends ? when "–" hm(key["end"]) : when }
-        joins = key["meeting"] != "" && (key["value"] == "true" || key["start"] <= soon)
-        printf "%s\t%s\te\t%s\t%s\t%s\t%s\t%s\t%s\n", day, order, substr($1, 6), title, key["color"], when, (joins ? substr($1, 6) : ""), span
-      } else {
-        if (key["done"] == "true") next
-        day = substr(key["due"], 1, 10)
-        if (day == "" || day < today) { day = today; order = today "T00:00:01" } else order = key["due"]
-        when = key["allday"] == "true" || key["due"] == "" ? "" : hm(key["due"])
-        if (key["tone"] == "bad") when = "Late"
-        printf "%s\t%s\tr\t%s\t%s\t%s\t%s\t\t%s\n", day, order, substr($1, 15), title, key["color"], when, when
-      }
-    }' | sort | awk -v today="$today" -v at="${today}T$now" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
+  printf '%s' "$day" | awk -v today="$today" -v at="${today}T$now" -v next1="$next1" -v next2="$next2" -v name2="$name2" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
     BEGIN { FS = "\t"; slots = 6; label[next1] = "Tomorrow"; label[next2] = name2 }
     function sizes(row) { return row <= 2 ? "strip:flex wide:flex square:flex large:flex" : "square:flex large:flex" }
@@ -143,7 +146,7 @@ list() {
       marked = 1
     }
     function line(words) { start("text"); printf " font-detail font-semibold text-secondary\ntitle=%s\n\n", words }
-    rows >= slots { next }
+    rows >= slots || $10 == "done" { next }
     $1 != shown {
       if ($1 != today) {
         if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing else today")
@@ -174,31 +177,27 @@ list() {
     END { if (rows == 0) line(unasked ? "Allow Calendar to show your day" : "Nothing on these days") }'
 }
 
-# Prints the items of the sheet: the events and the reminders by time, each with the actions that fit it, and a reminder
-# with no date at the top of today. With texts,
-# such as the typed text and each other form of it, it keeps the items whose title or detail holds any of them.
+# Prints the items of the sheet in the order of the day, each with the actions that fit it. With texts, such as the
+# typed text and each other form of it, it keeps the items whose title or detail holds any of them.
 rows() {
-  printf '%s\n\n%s\n' "$events" "$reminders" | TEXTS=$(printf '%s\n' "$@") awk -v today="$today" '
-    BEGIN { RS = ""; FS = "\n"; count = split(tolower(ENVIRON["TEXTS"]), texts, "\n") }
-    /^item=(event|reminder):/ {
-      title = ""; detail = ""; meeting = 0; done = 0; at = today "T00:00:01"
-      for (i = 1; i <= NF; i++) {
-        if ($i ~ /^(start|due)=/) at = substr($i, index($i, "=") + 1, 19)
-        if ($i ~ /^title=/) title = substr($i, 7)
-        if ($i ~ /^detail=/) detail = substr($i, 8)
-        if ($i ~ /^meeting=/) meeting = 1
-        if ($i == "done=true") done = 1
+  printf '%s' "$day" | TEXTS=$(printf '%s\n' "$@") awk -F '\t' '
+    BEGIN { count = split(tolower(ENVIRON["TEXTS"]), texts, "\n") }
+    {
+      n = split($11, line, "\001"); detail = ""; meeting = 0
+      for (i = 2; i <= n; i++) {
+        if (line[i] ~ /^detail=/) detail = substr(line[i], 8)
+        if (line[i] ~ /^meeting=/) meeting = 1
       }
-      shown = tolower(title " " detail)
+      shown = tolower($5 " " detail)
       found = count == 0
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
-      row = $1 "\001parent=items"
-      for (i = 2; i <= NF; i++) row = row "\001" $i
-      if ($1 ~ /^item=reminder:/) row = row "\001hides=join\001" (done ? "hides=tick" : "hides=untick")
+      row = line[1] "\001parent=items"
+      for (i = 2; i <= n; i++) row = row "\001" line[i]
+      if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick" : "hides=untick")
       else row = row "\001hides=tick\001hides=untick" (meeting ? "" : "\001hides=join")
-      printf "%s\t%s\001\001\n", at, row
-    }' | sort -s -t "$(printf '\t')" -k1,1 | cut -f2- | tr '\001' '\n'
+      printf "%s\001\001\n", row
+    }' | tr '\001' '\n'
 }
 
 # Prints an item that adds what the person typed, with what the words will make as its detail.
@@ -228,6 +227,7 @@ case "$1" in
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
+    day=$(day)
     card
     printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
     printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
