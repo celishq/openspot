@@ -2,7 +2,7 @@ frame=
 class=gap-0
 
 box=head
-class=gap-2 px-1.5 pt-3
+class=gap-1.5 px-1.5 pt-2
 
 text=title
 parent=head
@@ -10,7 +10,7 @@ class=font-heading
 title=A few keys work on every spot
 
 box=facts
-class=gap-group px-1.5 pt-6
+class=gap-4 px-1.5 pt-4
 
 box=find
 parent=facts

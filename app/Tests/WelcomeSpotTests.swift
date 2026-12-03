@@ -36,14 +36,14 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(try node("title", in: output).style.font, .heading, file: file, line: line)
         XCTAssertEqual(try part("detail", in: output).title, detail, file: file, line: line)
         XCTAssertEqual(try node("detail", in: output).style.font, .lead, file: file, line: line)
-        XCTAssertEqual(try node("end", in: output).style.padding[.top], .steps(6), file: file, line: line)
-        XCTAssertEqual(head.style.padding[.top], .steps(3), file: file, line: line)
+        XCTAssertEqual(try node("end", in: output).style.padding[.top], .steps(4), file: file, line: line)
+        XCTAssertEqual(head.style.padding[.top], .steps(2), file: file, line: line)
     }
 
     private func assertDrawing(_ output: Frame, _ file: String, after: String, line: UInt = #line) throws {
         let note = try node("note", in: output)
         XCTAssertEqual(note.kind, .picture, line: line)
-        XCTAssertEqual(note.style.height, .steps(10), line: line)
+        XCTAssertEqual(note.style.height, .steps(8), line: line)
         XCTAssertEqual(note.style.ink, .accent, line: line)
         XCTAssertEqual(name(note.icon?.image), file, line: line)
         let head = try node("head", in: output).children
@@ -96,7 +96,7 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(record.key, ActionKey(name: "backspace"))
         XCTAssertEqual(output.tree.children, ["head", "body", "end"])
         XCTAssertEqual(try node("body", in: output).children, ["key"])
-        XCTAssertEqual(try node("body", in: output).style.padding[.top], .steps(5))
+        XCTAssertEqual(try node("body", in: output).style.padding[.top], .steps(3))
         XCTAssertEqual(try node("end", in: output).children, ["use", "record"])
         XCTAssertFalse(try part("key", in: output).asksToRecord)
     }
