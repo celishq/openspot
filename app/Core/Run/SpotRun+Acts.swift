@@ -17,12 +17,19 @@ extension SpotRun {
         }
     }
 
-    public func press(_ part: SpotPart) {
+    @discardableResult
+    public func press(_ part: SpotPart) -> Bool {
         let key = Self.key(part: part.id)
-        if let running = running(key) { return pressAgain(running) }
-        guard let generation = panel?.advance() else { return }
+        if let running = running(key) {
+            pressAgain(running)
+            return true
+        }
+        let asks = panel?.tree.confirm(of: part.id) != nil && self[part: part.id]?.isConfirming != true
+        panel?.confirm(asks ? part.id : nil)
+        guard !asks, let generation = panel?.advance() else { return false }
         editing = nil
         change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
+        return true
     }
 
     public var isCardRunning: Bool {

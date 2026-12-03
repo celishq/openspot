@@ -23,6 +23,12 @@ final class ForgetSpotTests: BuiltInCase {
         XCTAssertNotEqual(defaults.arrangement.isInSearch(of: spot.id), false)
     }
 
+    private func account(_ shown: String) throws {
+        let real = tools.appendingPathComponent("openspot-real")
+        try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: real)
+        try fake("openspot", "[ \"$1 $2\" = 'account show' ] && printf '\(shown)' && exit 0\nexec '\(real.path)' \"$@\"")
+    }
+
     func testThePageNamesWhatGoesUnderItsDrawingWithKeepMeOnEsc() async throws {
         let output = try await forget.items(timeout: 60)
 
@@ -33,18 +39,41 @@ final class ForgetSpotTests: BuiltInCase {
         XCTAssertEqual(try part("keep", in: output).title, "Keep me")
         XCTAssertEqual(try part("keep", in: output).key, ActionKey(name: "escape"))
         XCTAssertEqual(try part("forget", in: output).title, "Forget everything")
-        XCTAssertTrue(try XCTUnwrap(part("trash", in: output).title).contains("other Macs"))
+        XCTAssertEqual(output.tree.node("forget")?.block.value("confirm"), "Press again to forget everything")
+        XCTAssertEqual(try part("trash", in: output).title, "Files go to the Trash. Your account leaves your other Macs too, since iCloud Keychain tells them.")
     }
 
-    func testTheFirstPressAsksForASecondAndOnlyTheSecondForgets() async throws {
-        let asked = try await forget.answer("forget", timeout: 60)
-        let first = await app.forgets
+    func testAnAccountWhoseWordsAreNotBackedUpGetsAWarningAndBackUpBeforeForget() async throws {
+        try account("item=account\\nsignedIn=true\\nbackedUp=false\\nsync=true\\n")
 
-        _ = try await forget.answer("sure", timeout: 60)
+        let output = try await forget.items(timeout: 60)
 
-        XCTAssertEqual(first, 0)
-        XCTAssertEqual(asked.tree.node("end")?.children, ["keep", "sure"])
-        XCTAssertEqual(try part("sure", in: asked).title, "Press again to forget everything")
+        XCTAssertEqual(output.tree.node("end")?.children, ["backup", "keep", "forget"])
+        XCTAssertEqual(try part("backup", in: output).title, "Back up my words")
+        XCTAssertEqual(try part("trash", in: output).title, "Files go to the Trash. Your account's words aren't backed up, so it leaves for good, from your other Macs too.")
+    }
+
+    func testABackedUpAccountGetsThePlainPage() async throws {
+        try account("item=account\\nsignedIn=true\\nbackedUp=true\\nsync=true\\n")
+
+        let output = try await forget.items(timeout: 60)
+
+        XCTAssertEqual(output.tree.node("end")?.children, ["keep", "forget"])
+        XCTAssertFalse(try XCTUnwrap(part("trash", in: output).title).contains("backed up"))
+    }
+
+    func testBackUpOpensTheAccountInSettings() async throws {
+        _ = try await forget.answer("backup", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["settings at account"])
+        let forgets = await app.forgets
+        XCTAssertEqual(forgets, 0)
+    }
+
+    func testForgetAsksTheAppToForget() async throws {
+        _ = try await forget.answer("forget", timeout: 60)
+
         let forgets = await app.forgets
         XCTAssertEqual(forgets, 1)
     }

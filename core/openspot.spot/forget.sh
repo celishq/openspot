@@ -7,7 +7,14 @@ gone() {
   printf '\ntext=%s-words\nparent=%s\nclass=grow\ntitle=%s\n' "$1" "$1" "$3"
 }
 
-# Prints the page: what goes, then Keep me and Forget everything. With an argument, the second button asks for its second press.
+# Succeeds when an account is kept and its words are not backed up yet.
+unsaved() {
+  shown=$(openspot account show 2>/dev/null) || return 1
+  case "$shown" in *signedIn=true*) ;; *) return 1 ;; esac
+  case "$shown" in *backedUp=true*) return 1 ;; esac
+}
+
+# Prints the page: what goes, with a warning and Back up while the account's words are not backed up, then Keep me and Forget everything.
 page() {
   here=$(cd "${0%/*}" && pwd)
   printf 'frame=\nclass=gap-0\n'
@@ -20,14 +27,16 @@ page() {
   gone settings gearshape 'Your settings and your history'
   gone caches archivebox 'Its caches'
   gone keys key 'Your account and your secrets'
-  printf '\ntext=trash\nclass=px-1.5 pt-4 text-secondary\ntitle=%s\n' "Files go to the Trash. Your account leaves for good, from your other Macs too, since iCloud Keychain tells them. Back up its words first."
-  printf '\nbox=end\nclass=gap-part pt-4\n'
-  printf '\nbutton=keep\nparent=end\ntitle=Keep me\nshortcut=escape\nclass=bg-accent\nclose=false\n'
-  if [ -n "${1-}" ]; then
-    printf '\nbutton=sure\nparent=end\ntitle=Press again to forget everything\nclass=bg-bad\nclose=false\n'
+  if unsaved; then
+    printf '\ntext=trash\nclass=px-1.5 pt-4 text-warn\ntitle=%s\n' "Files go to the Trash. Your account's words aren't backed up, so it leaves for good, from your other Macs too."
+    printf '\nbox=end\nclass=gap-part pt-4\n'
+    printf '\nbutton=backup\nparent=end\ntitle=Back up my words\n'
   else
-    printf '\nbutton=forget\nparent=end\ntitle=Forget everything\nclose=false\n'
+    printf '\ntext=trash\nclass=px-1.5 pt-4 text-secondary\ntitle=%s\n' "Files go to the Trash. Your account leaves your other Macs too, since iCloud Keychain tells them."
+    printf '\nbox=end\nclass=gap-part pt-4\n'
   fi
+  printf '\nbutton=keep\nparent=end\ntitle=Keep me\nshortcut=escape\nclass=bg-accent\nclose=false\n'
+  printf '\nbutton=forget\nparent=end\ntitle=Forget everything\nconfirm=Press again to forget everything\nclose=false\n'
 }
 
 case "$1" in
@@ -36,8 +45,8 @@ case "$1" in
     openspot route close || exit 1
     openspot toast 'Glad you stayed'
     ;;
-  forget) page sure ;;
-  sure) exec openspot app forget ;;
+  backup) exec openspot app settings --at account ;;
+  forget) exec openspot app forget ;;
   *)
     echo 'Forget everything cannot do that.' >&2
     exit 1
