@@ -1,0 +1,13 @@
+icon = "translate"
+detail = "Between languages"
+size = "small"
+uses = ["clipboard"]
+
+[on]
+command = ["translate"]
+
+[actions.translate]
+title = "Translate"
+offers = ["attachments"]
+close = false
+inputs.text = { type = "text", required = true, description = "The text to translate" }

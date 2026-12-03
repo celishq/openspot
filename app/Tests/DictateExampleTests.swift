@@ -5,7 +5,7 @@ import XCTest
 final class DictateExampleTests: RepoSpotsCase {
     private static let model = "ggml-large-v3-turbo.bin"
     private static let program = Task { () throws -> URL in
-        let spot = Repo.root.appendingPathComponent("store/dictate.spot")
+        let spot = Repo.spot("dictate")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let main = folder.appendingPathComponent("main.swift")

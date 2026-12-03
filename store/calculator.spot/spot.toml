@@ -1,0 +1,10 @@
+title = "Calculator"
+icon = "equal.square"
+detail = "Sums, units, currencies and dates"
+keywords = ["convert", "exchange rate", "math", "time zone"]
+uses = ["network", "clipboard"]
+answers = "card"
+
+[on]
+"cache.rates" = "6h"
+search = "^\\s*([-+(.$€£¥₴₿₹₩₺₪π0-9]|(?i:the|today|tomorrow|yesterday|now|time|next|last|in|days|weeks|months|years|hours|minutes|sqrt|sin|cos|tan|ln|log|abs|round|pi|noon|midnight)\\b)"

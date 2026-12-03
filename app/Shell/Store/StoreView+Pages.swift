@@ -35,6 +35,9 @@ extension StoreView {
         } else if store.cards.isEmpty {
             group(nil) {
                 plain(store.query.isEmpty ? "No spots here yet." : "No spot here matches “\(store.query)”.")
+                ForEach(store.elsewhere, id: \.self) { place in
+                    Button("Look in \(place.source?.name ?? "My spots")") { store.choose(place) }
+                }
                 if !store.query.isEmpty {
                     Button("Clear Search") { store.search("") }
                 }

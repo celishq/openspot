@@ -13,7 +13,7 @@ final class SnoozePanelTests: AttachmentCase {
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("spots/snooze.spot"), to: core.appendingPathComponent("snooze.spot"))
+        try FileManager.default.copyItem(at: Repo.spot("snooze"), to: core.appendingPathComponent("snooze.spot"))
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
         let files = AppPlaces(

@@ -1,0 +1,8 @@
+title = "Draw"
+icon = "scribble.variable"
+detail = "Sketch on a board"
+size = "small"
+stay = true
+uses = ["files"]
+source = ["model", "app"]
+places = ["grid", "window"]

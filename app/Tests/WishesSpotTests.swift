@@ -22,7 +22,7 @@ final class WishesSpotTests: XCTestCase {
     """
 
     private func context(files: [String: String] = [:], settings: String = "{}", pages: [String: String] = [:], picked: String = "") throws -> JSContext {
-        let file = Repo.root.appendingPathComponent("store/wishes.spot/wishes.js")
+        let file = Repo.spot("wishes").appendingPathComponent("wishes.js")
         let context = try XCTUnwrap(JSContext())
         context.setObject(try String(data: JSONSerialization.data(withJSONObject: files), encoding: .utf8), forKeyedSubscript: "filesJSON" as NSString)
         context.setObject(try String(data: JSONSerialization.data(withJSONObject: pages), encoding: .utf8), forKeyedSubscript: "pagesJSON" as NSString)

@@ -1,5 +1,0 @@
-detail = "Its charge, and the time left"
-places = ["grid", "menubar"]
-
-[on]
-"power.change" = true

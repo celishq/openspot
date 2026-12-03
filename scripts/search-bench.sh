@@ -7,15 +7,15 @@ mkdir -p "$out/build" "$out/data"
 if [ ! -s "$out/data/settings.txt" ]; then
   for name in apps settings; do
     mkdir -p "$out/spot-data/$name"
-    OPENSPOT_SH="$PWD/app/Shell/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "spots/$name.spot/$name.sh" read >"$out/data/$name.txt"
+    OPENSPOT_SH="$PWD/app/Shell/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "core/$name.spot/$name.sh" read >"$out/data/$name.txt"
   done
 fi
 manifest() {
   awk -v want="$2" -v key="$3" '/^\[/ { section = substr($0, 2, length($0) - 2); next } section == want && $1 == key { sub(/^[^=]*= *"/, ""); sub(/"$/, ""); print; exit }' "$1"
 }
 if [ ! -s "$out/data/spots.txt" ]; then
-  for file in spots/*.spot/*.sh; do
-    case $file in spots/openspot.spot/*) continue ;; esac
+  for file in core/*.spot/*.sh; do
+    case $file in core/openspot.spot/*) continue ;; esac
     name=$(basename "$file" .sh)
     folder=${file%/*}
     section=

@@ -5,7 +5,7 @@ state=.temp/openspot
 [ -d "$state/spots" ] || make dev-state >/dev/null
 for source in selection browser-tab clipboard; do
   rm -rf "$state/spots/$source.spot"
-  cp -R "spots/$source.spot" "$state/spots/"
+  cp -R "core/$source.spot" "$state/spots/"
 done
 files="$PWD/$state/demo-files"
 mkdir -p "$files"

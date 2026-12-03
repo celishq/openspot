@@ -7,7 +7,7 @@ final class StoreProofTests: XCTestCase {
     }
 
     func testEachCoreSpotVerifies() throws {
-        try verify("spots")
+        try verify("core")
     }
 
     private func verify(_ name: String) throws {

@@ -41,7 +41,7 @@ final class WelcomeLaunchTests: XCTestCase {
     }
 
     private var repoSpots: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("spots")
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core")
     }
 
     private var keyField: SpotPart? {

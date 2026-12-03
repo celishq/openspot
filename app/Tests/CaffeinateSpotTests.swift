@@ -88,8 +88,7 @@ final class CaffeinateSpotTests: XCTestCase {
     }
 
     private func spot() throws -> Spot {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        return try XCTUnwrap(try SpotsFolder(url: root.appendingPathComponent("spots")).scan().spots.first { $0.id == "caffeinate" })
+        try XCTUnwrap(try Repo.scan("caffeinate"))
     }
 
     private func lines(_ name: String) -> [String] {

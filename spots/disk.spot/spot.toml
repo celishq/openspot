@@ -1,6 +1,0 @@
-detail = "The space in use"
-icon = "internaldrive"
-places = ["grid", "menubar"]
-
-[on]
-"disk.mount" = true

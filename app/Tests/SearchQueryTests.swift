@@ -259,4 +259,13 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(SearchQuery(text: "сафари").forms, ["safari"])
         XCTAssertEqual(SearchQuery(text: "safari").forms, [])
     }
+
+    func testAListFindsAnItemByWhatItIsAboutAfterEachNameMatch() {
+        let list = SearchList(["Caffeinate", "Awake Clock", "Calculator"]) { name in
+            SearchText(title: name, about: name == "Caffeinate" ? ["Keeps the Mac awake while it works."] : [])
+        }
+
+        XCTAssertEqual(list.matching(SearchQuery(text: "keep my mac awake")), ["Caffeinate"])
+        XCTAssertEqual(list.matching(SearchQuery(text: "awake")), ["Awake Clock", "Caffeinate"])
+    }
 }

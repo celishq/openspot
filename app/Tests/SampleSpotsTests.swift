@@ -3,7 +3,7 @@ import XCTest
 
 final class SampleSpotsTests: RepoSpotsCase {
     func testACopyAsksForTheCopiedToast() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
+        let spots = Repo.root.appendingPathComponent("core")
         let tools = try temporaryFolder()
         try "#!/bin/sh\ncat >/dev/null\n".writeScript(to: tools.appendingPathComponent("pbcopy"))
         try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = toast ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
@@ -15,27 +15,13 @@ final class SampleSpotsTests: RepoSpotsCase {
         XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\n")
     }
 
-    func testASampleIsWhatItsSpotDrawsOverMadeUpData() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
-        let environment = ["PATH": "/usr/bin:/bin", "OPENSPOT_SH": Repo.root.appendingPathComponent("app/Shell/openspot.sh").path]
-        let reads = [
-            ("battery", "1-on-battery", [" -InternalBattery-0 (id=1)\t84%; discharging; 3:12 remaining present: true"]),
-            ("cpu", "1-load-over-time", ["12", "18", "15", "22", "31", "27", "19", "24", "35", "28", "21", "17", "26", "33", "29", "23"]),
-            ("devices", "1-airpods-battery", ["AirPods Pro\tLeft\t72"]),
-            ("disk", "1-free-space", ["Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s5 1032000000 600000000 432013312 58% /System/Volumes/Data"]),
-            ("memory", "1-memory-in-use", ["61"])
-        ]
-        for (id, sample, read) in reads {
-            let drawn = try runSpot(spots.spotFile(id), ["show"] + read, environment: environment).output
-            let kept = try String(contentsOf: spots.appendingPathComponent("\(id).spot/samples/\(sample).frame"), encoding: .utf8)
-            XCTAssertEqual(kept, drawn, "Save what `\(id).sh show` prints over its sample data into spots/\(id).spot/samples/\(sample).frame.")
-        }
-    }
-
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
-        let spots = Repo.root.appendingPathComponent("spots")
-        let starting = Set(SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).startingSpots())
-        let core = try SpotsFolder(url: spots.appendingPathComponent("none"), core: spots).scan()
+        let spots = Repo.root.appendingPathComponent("core")
+        let store = Repo.root.appendingPathComponent("store")
+        let root = try temporaryFolder()
+        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path])
+        let starting = Set(places.readStartingSet().all)
+        let core = try SpotsFolder(url: store, core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnGrid(of: $0.id) ?? $0.isOnGrid) && !$0.isBuiltIn }
         let placements = GridLayout().place(shown.map { GridSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })

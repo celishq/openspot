@@ -1,7 +1,7 @@
 export LC_ALL=C
 cd "${1:-$(dirname "$0")/..}" || exit 1
 
-spot_folders="spots store examples"
+spot_folders="core store examples"
 
 need() {
   for folder; do

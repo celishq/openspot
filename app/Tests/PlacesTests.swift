@@ -36,6 +36,24 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.windows, ["shelf"])
     }
 
+    func testASpotStartsAtTheSizeItsManifestNamesUntilThePersonPicksAnother() async throws {
+        try script("clock", toml: "title = 'Clock'\nsize = 'large'", "printf 'text=a\\ntitle=A\\n'")
+        await model.reload()
+        XCTAssertEqual(try entry("clock").size, .large)
+
+        _ = try model.files.config.change { $0.arrangement.set(size: .small, of: "clock") }
+        await model.reload()
+
+        XCTAssertEqual(try entry("clock").size, .small)
+    }
+
+    func testASizeThatIsNoSizeIsAFaultThatNamesTheSizes() async throws {
+        try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "printf 'text=a\\ntitle=A\\n'")
+        await model.reload()
+
+        XCTAssertEqual(try entry("clock").spot.fault?.faults, ["Clock has size = \"huge\". Write one of \(SpotSize.names)."])
+    }
+
     func testASpotThatNamesNoMenuBarOrWindowShowsInNeitherThoughTheConfigAsks() async throws {
         try script("plain", toml: "title = 'Plain'", "printf 'text=a\\ntitle=A\\n'")
         _ = try model.files.config.change {

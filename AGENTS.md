@@ -23,21 +23,21 @@
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `app/Help/` holds the guide of each `openspot` noun that has one, which `openspot help <noun>` prints. The build copies it
   into the app.
-- `spots/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
-  from there. `spots/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
-  API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [spots/AGENTS.md](spots/AGENTS.md) holds the rules of a spot and of an
+- `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
+  from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
+  API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
   them into the spots of a Debug build. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
   `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
-  `make junk-samples` writes the samples of Junk from what its script prints for each saved state, and `JunkSamplesTests`
-  fails when they differ.
+  `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
+  for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
-- `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `spots/` or
-  `~/.config/openspot`. The build fills it once from `spots/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. A Debug build lists no handle registry, so it asks `openspot.sh` nothing; `OPENSPOT_REGISTRIES=<domains>`, or Settings › Developer › Handle registries, lists some. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
+- `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `core/` or
+  `~/.config/openspot`. The build fills it once from `core/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. A Debug build lists no handle registry, so it asks `openspot.sh` nothing; `OPENSPOT_REGISTRIES=<domains>`, or Settings › Developer › Handle registries, lists some. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
 
 ## Writing
 
@@ -52,13 +52,13 @@
 
 ## Docs
 
-`PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `spots/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
+`PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
 `make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; put one that needs a network or a rare tool in a `text` fence), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
 
 ## Comments
 
-- Code and the scripts in `scripts/` hold no comment and no docstring. A spot may; see [spots/AGENTS.md](spots/AGENTS.md). A name, a type or a test says what a comment would.
+- Code and the scripts in `scripts/` hold no comment and no docstring. A spot may; see [core/AGENTS.md](core/AGENTS.md). A name, a type or a test says what a comment would.
 - The one exception is a `// @todo #<id>` puzzle.
 - `make verify` runs `scripts/check-comments.sh`, which fails on a comment.
 
@@ -70,7 +70,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
   own fields first, then its keys, Open, each command and Float, then its menu bar and its window, with the same Not set and
   `⌘⌫` Remove on every key row.
-- A card's ⌘K menu holds the standard actions in one order, which `spots/openspot.spot/actions.js` offers to every card.
+- A card's ⌘K menu holds the standard actions in one order, which `core/openspot.spot/actions.js` offers to every card.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
   on the same black button. The prompt tells the agent to finish alone, with no question.
@@ -260,7 +260,7 @@ interaction.
 
 - Nothing wakes while the panel is hidden unless work is due. A sleep has a tolerance, and a write to disk waits to merge
   with others.
-- A shipped spot does no work all day; see [spots/AGENTS.md](spots/AGENTS.md).
+- A shipped spot does no work all day; see [core/AGENTS.md](core/AGENTS.md).
 - Each buffer, log and cache has a limit in bytes. A kept tail is cut back when it holds twice its limit. A loop that reads a
   stream wraps each pass in `autoreleasepool`.
 - Each collection kept per call, page or frame drops an entry when the thing it tracks ends, and has a limit in count.
@@ -286,7 +286,7 @@ interaction.
 - Fakes stand in only at I/O: the disk, the process, the clock.
 - A test of Core builds each spot it runs, with each kind of part that the real one prints, so a change of the protocol
   never waits on a spot that has not moved. Only a test of one real spot, or a rule over every spot that ships, reads
-  `spots/`, `store/` or `examples/`.
+  `core/`, `store/` or `examples/`.
 - Write the failing test first, then the code that passes it.
 - Write a script for a test with `writeScript(to:)`. macOS checks a new executable file on its first run, for 150 ms or more.
 - Give a test a short pause through a setting, such as `stopPause`, and keep one test of the real time.

@@ -4,7 +4,7 @@ Fixes and new spots are welcome. For a large change, open an issue first.
 
 ## Add a spot
 
-Add one spot folder, with its `spot.toml` and its scripts, to [`spots`](spots). [How Openspot works](PROTOCOL.md) shows how, one goal at a time, and its reference gives every rule.
+Add one spot folder, with its `spot.toml` and its scripts, to [`core`](core). [How Openspot works](PROTOCOL.md) shows how, one goal at a time, and its reference gives every rule.
 
 ## Change the app
 

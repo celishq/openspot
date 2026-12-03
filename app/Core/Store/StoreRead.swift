@@ -3,6 +3,6 @@ import Foundation
 struct StoreRead: Sendable {
     let sources: [StoreSource]
     let states: [StoreSource: StoreState]
-    let cards: [StorePlace: [StoreCard]]
+    let shelves: [StorePlace: SearchList<StoreCard>]
     let tookUpdates: Bool
 }

@@ -1,0 +1,8 @@
+icon = "eyedropper"
+detail = "Copy a color"
+size = "small"
+keywords = ["eyedropper", "hex", "rgb", "pixel", "colour"]
+uses = ["screen", "clipboard"]
+
+[actions.pick]
+title = "Pick a color"

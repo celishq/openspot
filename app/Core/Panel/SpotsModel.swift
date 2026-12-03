@@ -431,7 +431,9 @@ public final class SpotsModel {
     public func beginFirstLaunch() async {
         isFirstLaunch = true
         do {
-            try files.config.begin(naming: folder.startingSpots())
+            let starting = files.readStartingSet()
+            try files.config.begin(naming: starting.all)
+            try await files.install(starting)
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }

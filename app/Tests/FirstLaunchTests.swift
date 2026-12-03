@@ -55,21 +55,13 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(file.read().arrangement.choices.map(\.id), ["apps", "files"])
     }
 
-    func testTheStartingSpotsAndEveryRepoSpotAreQuiet() throws {
+    func testEveryRepoSpotIsQuiet() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let place = SpotsFolder(url: spots, core: repo.appendingPathComponent("spots"))
 
-        let starting = place.startingSpots()
+        let scan = try SpotsFolder(url: spots, core: repo.appendingPathComponent("core")).scan()
 
-        XCTAssertFalse(starting.isEmpty)
-        XCTAssertTrue(starting.contains("settings"))
-        let scan = try SpotsFolder(url: spots, core: place.core).scan()
         XCTAssertEqual(scan.refused, [])
         XCTAssertFalse(scan.scripts.contains { $0.triggers.every != nil })
-    }
-
-    func testWithNoCoreFolderNoSpotsStartOn() {
-        XCTAssertEqual(SpotsFolder(url: spots).startingSpots(), [])
     }
 
     func testTheKeyToastNamesTheKeyInUse() throws {
@@ -87,7 +79,10 @@ final class FirstLaunchTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let host = FakeHost()
         let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
+            environment: [
+                "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path,
+                "OPENSPOT_STORE": root.appendingPathComponent("store").path
+            ],
             home: root,
             defaults: defaults
         )
@@ -118,5 +113,22 @@ final class FirstLaunchTests: XCTestCase {
 
         XCTAssertEqual(host.presents, 1)
         XCTAssertNil(model.openSheetID)
+    }
+
+    @MainActor
+    func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnTheGrid() async throws {
+        let store = root.appendingPathComponent("store")
+        try TestSpot(toml: "title = 'Caffeinate'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("caffeinate"))
+        try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("pen"))
+        let (model, host) = try await firstLaunch(toml: nil)
+
+        await model.beginFirstLaunch()
+
+        XCTAssertEqual(host.presents, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("caffeinate").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("pen").path))
+        let arrangement = model.files.config.read().arrangement
+        XCTAssertEqual(arrangement.choices.map(\.id), ["caffeinate"])
+        XCTAssertNotEqual(arrangement.isOnGrid(of: "caffeinate"), false)
     }
 }
