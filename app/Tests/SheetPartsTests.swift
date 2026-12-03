@@ -607,9 +607,9 @@ final class SheetPartsTests: XCTestCase {
         var sheet = try XCTUnwrap(SheetParts(output: Frame(text: treeForm)))
         XCTAssertTrue(sheet.moveLine(by: 1))
 
-        sheet.moveToLineEdge(last: true)
+        sheet.move(by: 1, toEdge: true)
         let last = sheet.selectedPart?.id
-        sheet.moveToLineEdge(last: false)
+        sheet.move(by: -1, toEdge: true)
 
         XCTAssertEqual(last, "save")
         XCTAssertEqual(sheet.selectedPart?.id, "wifi")

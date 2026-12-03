@@ -321,13 +321,13 @@ final class ActionMenuTests: XCTestCase {
 
     func testAJumpToAnEdgeStaysInsideAnOpenSubmenu() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
-        menu.moveToEdge(last: true)
+        menu.move(by: 1, toEdge: true)
         let lastTop = menu.selectedRow?.title
         XCTAssertNil(menu.press())
 
-        menu.moveToEdge(last: true)
+        menu.move(by: 1, toEdge: true)
         let lastInside = menu.selectedRow?.title
-        menu.moveToEdge(last: false)
+        menu.move(by: -1, toEdge: true)
 
         XCTAssertEqual(lastTop, "Change Icon")
         XCTAssertEqual(lastInside, "Reset Icon")

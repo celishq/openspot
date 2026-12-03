@@ -60,7 +60,7 @@ extension SpotsModel {
         let move = { (step: Int) -> @MainActor (ActionKey) -> Bool? in
             { key in
                 if key.isCommand {
-                    sheet.list.moveToEdge(last: step > 0)
+                    sheet.list.moveLine(by: step, toEdge: true)
                 } else {
                     sheet.list.move(by: step)
                 }

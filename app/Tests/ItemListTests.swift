@@ -379,13 +379,13 @@ final class ItemListTests: XCTestCase {
         var list = grid(10, perLine: 4)
         list.move(by: 5)
 
-        list.moveToLineEdge(last: true)
+        list.move(by: 1, toEdge: true)
         let end = list.selected
-        list.moveToLineEdge(last: false)
+        list.move(by: -1, toEdge: true)
         let start = list.selected
         list.move(by: 3)
         list.moveLine(by: 1)
-        list.moveToLineEdge(last: true)
+        list.move(by: 1, toEdge: true)
 
         XCTAssertEqual(end, 7)
         XCTAssertEqual(start, 4)
@@ -396,12 +396,12 @@ final class ItemListTests: XCTestCase {
         var list = grid(10, perLine: 4)
         list.move(by: 5)
 
-        list.moveToEdge(last: false)
+        list.moveLine(by: -1, toEdge: true)
         let top = list.selected
-        list.moveToEdge(last: true)
+        list.moveLine(by: 1, toEdge: true)
         let bottom = list.selected
         list.move(by: -6)
-        list.moveToEdge(last: true)
+        list.moveLine(by: 1, toEdge: true)
 
         XCTAssertEqual(top, 1)
         XCTAssertEqual(bottom, 9)

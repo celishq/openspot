@@ -307,25 +307,11 @@ public struct ItemList: Equatable, Sendable {
         return nil
     }
 
-    public mutating func moveToEdge(last: Bool) {
-        landFinding()
-        guard !shown.isEmpty else {
-            selected = 0
-            return
-        }
-        let column = selected % perLine
-        selected = last ? min((shown.count - 1) / perLine * perLine + column, shown.count - 1) : column
-    }
-
-    public mutating func moveToLineEdge(last: Bool) {
+    public mutating func move(by step: Int, toEdge: Bool = false) {
         landFinding()
         let start = selected / perLine * perLine
-        selected = last ? min(start + perLine - 1, max(shown.count - 1, 0)) : start
-    }
-
-    public mutating func move(by step: Int) {
-        landFinding()
-        selected = min(max(selected + step, 0), max(shown.count - 1, 0))
+        let target = toEdge ? (step > 0 ? start + perLine - 1 : start) : selected + step
+        selected = min(max(target, 0), max(shown.count - 1, 0))
     }
 
     public mutating func take(perLine: Int) {
@@ -365,8 +351,13 @@ public struct ItemList: Equatable, Sendable {
         shown.isEmpty || selected / perLine == (shown.count - 1) / perLine
     }
 
-    public mutating func moveLine(by lines: Int) {
+    public mutating func moveLine(by lines: Int, toEdge: Bool = false) {
         landFinding()
+        guard !toEdge else {
+            let lastLine = (max(shown.count, 1) - 1) / perLine
+            selected = min((lines > 0 ? lastLine * perLine : 0) + selected % perLine, max(shown.count - 1, 0))
+            return
+        }
         let target = selected + lines * perLine
         guard target >= 0, !shown.isEmpty else { return }
         let lastLine = (shown.count - 1) / perLine
