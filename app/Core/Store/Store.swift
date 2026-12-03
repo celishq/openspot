@@ -102,7 +102,7 @@ public final class Store {
     public func show(remote link: String) async -> Bool {
         let stores = places.config.keptStores
         let fetch = places.fetch
-        switch await Self.run({ try await RemoteSpot.read(link, keptIn: stores, fetch: fetch) }) {
+        switch await Self.run({ try await StoreSource.read(oneSpot: link, keptIn: stores, fetch: fetch) }) {
         case .failure(let error):
             toast(.failure("Openspot cannot open \(link). \(SpotsModel.reason(error))"))
             return false

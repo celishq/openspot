@@ -19,7 +19,7 @@ public enum DeepLink: Equatable, Sendable {
         case ("store", 2): self = .store(id: words[1], search: nil)
         case ("spot", 2): self = .spot(words[1])
         case ("install", 1):
-            guard let from = value("from"), RemoteSpot.names(from) else { return nil }
+            guard let from = value("from"), StoreSource.namesOneSpot(from) else { return nil }
             self = .install(from: from)
         default: return nil
         }

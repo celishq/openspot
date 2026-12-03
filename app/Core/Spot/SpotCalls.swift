@@ -36,13 +36,13 @@ struct SpotCalls {
 
     func add(_ source: String, isConfirmed: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, folder, app] in
-            guard RemoteSpot.names(source) else {
+            guard StoreSource.namesOneSpot(source) else {
                 let source = SpotSource(text: source, place: folder)
                 let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, naming: source.readFolderName())
                 await app?.spotsChanged()
                 return answer
             }
-            let store = try await RemoteSpot.read(source, keptIn: places.config.keptStores, fetch: places.fetch)
+            let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
             guard let spot = store.spots().first.flatMap({ store.fetch($0.id) }) else { throw SpotError.failed(1, "\(source) holds no spot.") }
             let origin = store.origin(of: spot)
             let command = "openspot spot add \(source) --yes"

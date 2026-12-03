@@ -1,46 +1,41 @@
 import Foundation
 
-public enum RemoteSpot {
+extension StoreSource {
     static let fetchedName = "fetched"
 
-    public static func names(_ text: String) -> Bool {
-        address(of: text) != nil
+    public static func namesOneSpot(_ text: String) -> Bool {
+        spotAddress(of: text) != nil
     }
 
-    public static func read(_ text: String, keptIn stores: URL, fetch: Fetch) async throws -> StoreSource {
-        guard let address = address(of: text) else {
+    public static func read(oneSpot text: String, keptIn stores: URL, fetch: Fetch) async throws -> StoreSource {
+        guard let address = spotAddress(of: text) else {
             throw SpotError.failed(1, "Openspot cannot read \(text) as a link to one spot. Give one such as https://github.com/celishq/openspot/tree/main/examples/clock.spot.")
         }
         guard address.scheme == "https" else { throw SpotError.failed(1, "Openspot fetches a spot only over https, so it cannot take \(text).") }
-        if isFolder(address) {
-            let link = try await GitHubStore.resolve(address.absoluteString, fetch: fetch)
-            let store = GitHubStore(link: link, folder: stores.appendingPathComponent(link.folderName, isDirectory: true))
-            try await store.refresh(fetch: fetch, now: RunClock().now(), force: true)
-            return .github(store)
+        guard isFile(address) else {
+            let source = try await read(address.absoluteString, keptIn: stores, fetch: fetch)
+            try await source.github?.refresh(fetch: fetch, now: RunClock().now(), force: true)
+            return source
         }
         return try StoreSource(file: try await download(address, into: stores.deletingLastPathComponent().appendingPathComponent(fetchedName, isDirectory: true), fetch: fetch))
     }
 
-    private static func address(of text: String) -> URL? {
+    private static func spotAddress(of text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let full = trimmed.lowercased().hasPrefix("github.com/") ? "https://" + trimmed : trimmed
-        guard let url = URL(string: full), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else { return nil }
-        if isGitHub(url) {
-            let parts = url.pathComponents.filter { $0 != "/" }
-            guard parts.count > 4, parts[2] == "tree" || parts[2] == "blob" else { return nil }
-            guard parts.contains(where: { ($0 as NSString).pathExtension == SpotPackage.fileExtension }) else { return nil }
-            guard parts[2] == "blob", url.pathExtension == SpotPackage.fileExtension else { return url }
-            return URL(string: full.replacingOccurrences(of: "/blob/", with: "/raw/"))
-        }
-        return url.pathExtension == SpotPackage.fileExtension ? url : nil
+        guard full.contains("://"), let url = URL(string: full), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else { return nil }
+        guard isGitHub(url) else { return url.pathExtension == SpotPackage.fileExtension ? url : nil }
+        guard GitHubLink.readings(of: full).first?.isOneSpot == true else { return nil }
+        guard url.pathComponents.dropFirst(3).first == "blob", url.pathExtension == SpotPackage.fileExtension else { return url }
+        return URL(string: full.replacingOccurrences(of: "/blob/", with: "/raw/"))
     }
 
     private static func isGitHub(_ url: URL) -> Bool {
         ["github.com", "www.github.com"].contains(url.host()?.lowercased() ?? "")
     }
 
-    private static func isFolder(_ url: URL) -> Bool {
-        isGitHub(url) && url.pathComponents.dropFirst(3).first != "raw"
+    private static func isFile(_ url: URL) -> Bool {
+        !isGitHub(url) || url.pathComponents.dropFirst(3).first == "raw"
     }
 
     private static func download(_ address: URL, into folder: URL, fetch: Fetch) async throws -> URL {

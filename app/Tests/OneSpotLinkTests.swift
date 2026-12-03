@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RemoteSpotTests: XCTestCase {
+final class OneSpotLinkTests: XCTestCase {
     private var root: URL!
     private var places: AppPlaces!
     private var owner = ""
@@ -18,7 +18,7 @@ final class RemoteSpotTests: XCTestCase {
         places = AppPlaces(
             environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path],
             home: root,
-            defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
+            defaults: UserDefaults(suiteName: "openspot-one-spot-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
             defaultConfig: nil,
             fetch: Fetch(configuration: FakeWeb.configuration, wait: 30)
@@ -146,11 +146,11 @@ final class RemoteSpotTests: XCTestCase {
     }
 
     func testOnlyALinkThatNamesOneSpotIsRemote() {
-        XCTAssertTrue(RemoteSpot.names("https://github.com/o/r/tree/main/clock.spot"))
-        XCTAssertTrue(RemoteSpot.names("https://example.com/clock.spot"))
-        XCTAssertFalse(RemoteSpot.names("https://github.com/o/r"))
-        XCTAssertFalse(RemoteSpot.names("https://github.com/o/r/tree/main/examples"))
-        XCTAssertFalse(RemoteSpot.names("git@github.com:o/r.git"))
-        XCTAssertFalse(RemoteSpot.names("~/Downloads/clock.spot"))
+        XCTAssertTrue(StoreSource.namesOneSpot("https://github.com/o/r/tree/main/clock.spot"))
+        XCTAssertTrue(StoreSource.namesOneSpot("https://example.com/clock.spot"))
+        XCTAssertFalse(StoreSource.namesOneSpot("https://github.com/o/r"))
+        XCTAssertFalse(StoreSource.namesOneSpot("https://github.com/o/r/tree/main/examples"))
+        XCTAssertFalse(StoreSource.namesOneSpot("git@github.com:o/r.git"))
+        XCTAssertFalse(StoreSource.namesOneSpot("~/Downloads/clock.spot"))
     }
 }
