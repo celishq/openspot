@@ -47,17 +47,6 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(try entry("clock").size, .small)
     }
 
-    func testASpotThatDrawsOnTheScreenSaysSoAndAnyOtherPlaceIsAFault() async throws {
-        try script("pen", toml: "title = 'Pen'\ndraws = 'screen'", "true")
-        try script("ink", toml: "title = 'Ink'\ndraws = 'paper'", "true")
-        try script("note", toml: "title = 'Note'", "true")
-        await model.reload()
-
-        XCTAssertTrue(try entry("pen").spot.drawsOnScreen)
-        XCTAssertFalse(try entry("note").spot.drawsOnScreen)
-        XCTAssertEqual(try entry("ink").spot.fault?.faults, ["Ink has draws = \"paper\". Write draws = \"screen\" when it draws outside the panel, or remove it."])
-    }
-
     func testASizeThatIsNoSizeIsAFaultThatNamesTheSizes() async throws {
         try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "printf 'text=a\\ntitle=A\\n'")
         await model.reload()

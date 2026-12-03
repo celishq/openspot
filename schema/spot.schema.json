@@ -174,11 +174,6 @@
         "detail" : {
           "$ref" : "#/$defs/texts"
         },
-        "draws" : {
-          "enum" : [
-            "screen"
-          ]
-        },
         "edits" : {
           "$ref" : "#/$defs/texts"
         },
@@ -364,11 +359,6 @@
     },
     "detail" : {
       "$ref" : "#/$defs/texts"
-    },
-    "draws" : {
-      "enum" : [
-        "screen"
-      ]
     },
     "edits" : {
       "$ref" : "#/$defs/texts"

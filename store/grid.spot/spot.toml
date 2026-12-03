@@ -1,7 +1,6 @@
 title = "Grid"
 icon = "square.grid.3x3"
 detail = "Drag over a grid to place the front window"
-draws = "screen"
 uses = ["screen"]
 stay = true
 source = ["grid"]

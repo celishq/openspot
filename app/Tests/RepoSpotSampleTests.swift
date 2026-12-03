@@ -37,7 +37,7 @@ final class RepoSpotSampleTests: XCTestCase {
 
     func testEachStoreSpotThatDrawsInThePanelShowsASample() throws {
         let spots = StoreSource(url: Repo.root.appendingPathComponent("store")).spots().compactMap(\.spots.first)
-        let bare = spots.filter { !$0.drawsOnScreen && SpotSamples.read(of: $0).forms.isEmpty }.map { $0.url.deletingLastPathComponent().lastPathComponent }
+        let bare = spots.filter { ($0.showsState || $0.showsInSheet) && SpotSamples.read(of: $0).forms.isEmpty }.map { $0.url.deletingLastPathComponent().lastPathComponent }
 
         XCTAssertFalse(spots.isEmpty)
         XCTAssertEqual(bare.sorted(), [], "Save what each prints over made-up data into samples/1-<what it shows>.frame.")

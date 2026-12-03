@@ -1,6 +1,5 @@
 icon = "eyedropper"
 detail = "Copy a color"
-draws = "screen"
 size = "small"
 keywords = ["eyedropper", "hex", "rgb", "pixel", "colour"]
 uses = ["screen", "clipboard"]

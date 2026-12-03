@@ -35,7 +35,6 @@ public struct SpotFacts: Equatable, Sendable {
     public let settings: [Manifest.Setting]
     public internal(set) var isBuiltIn = false
     public internal(set) var isDraft = false
-    public internal(set) var drawsOnScreen = false
     public internal(set) var manifestNotes: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.grid]
     public let keywords: [String]
