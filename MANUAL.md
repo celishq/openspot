@@ -104,7 +104,7 @@ Its sidebar holds seven sections:
 
 | Section   | Holds                                                                                   |
 | --------- | --------------------------------------------------------------------------------------- |
-| Access    | What macOS gives Openspot, and each spot that can't run yet. Settings opens here, unless you open it at a spot. |
+| Access    | What macOS gives Openspot. Each spot that can't run yet is under Needs you, in General, where Settings opens. |
 | Spots     | A page for each spot: its state, its uses, its keys, its settings and where it shows.  |
 | Keys      | Every key of Openspot and of its spots. Two rows with the same key both show it red.    |
 | Look      | The themes. A click on a theme uses it.                                                 |

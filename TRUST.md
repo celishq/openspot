@@ -86,11 +86,13 @@ menu until macOS gives the access. A press of that action asks for the access, a
 
 ## Settings › Access
 
-Settings opens at Access. It shows what macOS gives Openspot, and which spots can't run yet.
+Settings shows which spots can't run yet, and what macOS gives Openspot. You allow an access where you press a spot, so
+these pages are a record.
 
-- **Needs you** lists each spot that can't run, with one grey line of what it lacks.
-- **macOS gives Openspot** lists each access that a spot needs, the spots that need it, and whether macOS allows it.
-  The accesses that no spot needs fold into one row.
+- **Needs you**, at the top of General, where Settings opens, lists each spot that can't run, with one grey line of
+  what it lacks and Allow….
+- **Privacy** lists each access that a spot needs, the spots that need it, and whether macOS allows it. The accesses
+  that no spot needs fold into one row.
 
 A spot is in one of two states:
 
