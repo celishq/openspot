@@ -16,6 +16,16 @@ extension SpotsModel {
         return take(key, in: searchRows)
     }
 
+    public func handlePanelKey(_ key: ActionKey, isPlain: Bool = true) -> Bool {
+        asOnePress {
+            if handleKey(key) { return true }
+            guard key.name == "return" ? isPlain : Self.arrows.contains(key.name) else { return false }
+            return handleSearchKey(key)
+        }
+    }
+
+    private static let arrows: Set<String> = ["up", "down", "left", "right"]
+
     private func take(_ key: ActionKey, in rows: [KeyRow]) -> Bool {
         asOnePress {
             for row in rows where row.takes(key) {
