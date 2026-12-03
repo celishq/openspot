@@ -48,7 +48,7 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url", "paste-link"])
         XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy", "paste-text"])
         XCTAssertEqual(names(copied), ["open", "paste"])
-        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "", "⌘⏎", "⌘⏎"])
+        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘C", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "⌘C", "⌘⏎", "⌘⏎"])
     }
 
     func testThingsIsNotFoundInSearchNorArrangedButKeepsItsActions() throws {
