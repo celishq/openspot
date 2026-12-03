@@ -63,6 +63,22 @@ final class AppDataTests: XCTestCase {
         ])
     }
 
+    func testAConfigThatHoldsTheHomeOrTheAppIsLeft() throws {
+        let app = home.appendingPathComponent("Applications/Openspot.app", isDirectory: true)
+        let link = try temporaryFolder().appendingPathComponent("config")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: home)
+
+        let configs = [home.path, home.path + "/", home.deletingLastPathComponent().path, "/", link.path, home.appendingPathComponent("Applications").path]
+
+        for config in configs {
+            let folders = AppData(places: places(["OPENSPOT_CONFIG": config]), bundle: "openspot.celis.ai.dev", app: app).folders
+            let held = folders.map { $0.resolvingSymlinksInPath().path }.filter { folder in
+                [home, app].contains { $0.resolvingSymlinksInPath().path == folder || $0.resolvingSymlinksInPath().path.hasPrefix(folder + "/") }
+            }
+            XCTAssertEqual(held, [], config)
+        }
+    }
+
     func testForgetMovesEachPlaceToTheTrashAndEmptiesTheDefaultsAndTheKeys() throws {
         let config = home.appendingPathComponent("state", isDirectory: true)
         let swift = SwiftProgram.folder(of: config, in: home.appendingPathComponent("Library/Caches/dev.openspot/swift"))

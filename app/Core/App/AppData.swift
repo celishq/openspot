@@ -15,7 +15,7 @@ public struct AppData: Sendable {
         self.trash = trash
     }
 
-    public init(places: AppPlaces, bundle: String? = Bundle.main.bundleIdentifier) {
+    public init(places: AppPlaces, bundle: String? = Bundle.main.bundleIdentifier, app: URL = Bundle.main.bundleURL) {
         let caches = places.home.appendingPathComponent("Library/Caches", isDirectory: true)
         let found = [
             places.configFolder,
@@ -23,8 +23,10 @@ public struct AppData: Sendable {
             SwiftProgram.cache(of: places.configFolder, home: places.home),
             bundle.map { caches.appendingPathComponent($0, isDirectory: true) }
         ].compactMap { $0?.standardizedFileURL }
+        let kept = [places.home, app].map { $0.resolvingSymlinksInPath().pathComponents }
         let folders = found.enumerated().filter { index, folder in
-            !found[..<index].contains { folder.path == $0.path || folder.path.hasPrefix($0.path + "/") }
+            let parts = folder.resolvingSymlinksInPath().pathComponents
+            return !kept.contains { $0.starts(with: parts) } && !found[..<index].contains { folder.pathComponents.starts(with: $0.pathComponents) }
         }.map(\.element)
         self.init(folders: folders, defaults: places.defaults, account: places.account, secrets: places.secrets, trash: places.trash)
     }
