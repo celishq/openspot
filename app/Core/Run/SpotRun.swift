@@ -65,6 +65,7 @@ public final class SpotRun {
         var purpose: Purpose
         var chain: [String] = []
         var isPressed = true
+        var install: InstallGrant?
 
         var handler: String {
             message.handler

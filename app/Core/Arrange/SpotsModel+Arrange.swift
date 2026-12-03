@@ -47,10 +47,9 @@ extension SpotsModel {
     public func showInstalled(_ id: String) -> GridTop {
         asOnePress {
             let top = putOnTop(id)
-            if form == nil, openSheetID == nil {
-                if let entry = entry(id), entry.kind.opensSheet || entry.spot.showsInSheet { open(id) } else { _ = showCard(id) }
-            }
-            runs.installed(id)
+            let keepsPanel = form != nil || openSheetID != nil
+            if !keepsPanel { _ = showCard(id) }
+            runs.installed(id, keepsPanel: keepsPanel)
             return top
         }
     }
