@@ -161,6 +161,7 @@ free slot, as `openspot grid pin <id>` does.
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
 - A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid, and so does an install from the Store, at the spot's own size.
+- The card of a spot you add marks New at its top-right corner until you use it or next close the panel with the grid in sight.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
 
 ## Order the search

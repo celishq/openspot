@@ -1,0 +1,65 @@
+import XCTest
+@testable import OpenspotCore
+
+final class NewCardTests: PanelCase {
+    private func install(_ name: String, toml: String = "", _ body: String = "") async throws {
+        await model.reload()
+        try script(name, toml: "title = '\(name.capitalized)'\n\(toml)", body)
+        try spots.spotFile(name).deletingLastPathComponent().take(added: Date())
+        await model.reload()
+        model.showInstalled(name)
+    }
+
+    func testAnInstalledSpotIsNew() async throws {
+        try await install("fresh")
+
+        XCTAssertEqual(model.newCards, ["fresh"])
+    }
+
+    func testATapClearsTheMark() async throws {
+        try await install("fresh")
+        XCTAssertEqual(model.newCards, ["fresh"])
+
+        model.tap("fresh")
+        await model.reload()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testAHideAfterTheGridShowedClearsTheMark() async throws {
+        try await install("fresh")
+        try await wait("the grid in sight") { self.model.cardsPlay }
+        XCTAssertEqual(model.newCards, ["fresh"])
+
+        host.dismiss()
+        await model.reload()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testAHideWhileASheetCoveredTheGridKeepsTheMark() async throws {
+        try await install("list", "printf 'item=a\\ntitle=A\\n'")
+        try await wait("the open sheet") { self.model.isShown && self.model.openSheetID == "list" }
+
+        host.dismiss()
+
+        XCTAssertEqual(model.newCards, ["list"])
+    }
+
+    func testASpotThatWasThereAtTheFirstLoadIsNotNew() async throws {
+        try script("old", toml: "title = 'Old'", "")
+        try spots.spotFile("old").deletingLastPathComponent().take(added: Date())
+
+        await model.reload()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testARunTheAppStartsKeepsTheMark() async throws {
+        let heard = folder.appendingPathComponent("heard")
+        try await install("setup", toml: "[on]\n\"spot.install\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(heard.path)'")
+        try await wait("the install run") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("spot.install") == true }
+
+        XCTAssertEqual(model.newCards, ["setup"])
+    }
+}

@@ -45,6 +45,7 @@ public final class SpotsModel {
             askAnswers()
             showVisible()
             prepareCardGlyphs()
+            takeNewCards()
         }
     }
     public var query = "" {
@@ -239,6 +240,9 @@ public final class SpotsModel {
         didSet { takeCardsPlay() }
     }
     public private(set) var cardsPlay = false
+    public internal(set) var newCards: Set<String> = []
+    @ObservationIgnored var gridSeen: Date?
+    @ObservationIgnored var usedCards: Set<String> = []
 
     private func takeCardsPlay() {
         let next = isShown && mode == .grid
@@ -392,6 +396,7 @@ public final class SpotsModel {
             timeline: files.timeline
         )
         self.runs = runs
+        gridSeen = files.readGridSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -442,6 +447,7 @@ public final class SpotsModel {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
             try await files.install(starting)
+            seeGrid()
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }
@@ -521,6 +527,7 @@ public final class SpotsModel {
         restoreTime = config.restoreTime
         if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
+        if gridSeen == nil { seeGrid() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         readWindows()
         if problems != self.problems, !problems.isEmpty {
@@ -650,6 +657,7 @@ public final class SpotsModel {
 
     public func panelWillHide() {
         asOnePress {
+            if cardsPlay { seeGrid() }
             parkPanel()
             dropPeekNow()
             holdCommand(false)

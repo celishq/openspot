@@ -231,6 +231,12 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
+    func installed(at date: Date) -> Spot {
+        var spot = self
+        spot.installDate = date
+        return spot
+    }
+
     func withIcon(_ text: String?) -> Spot {
         guard let icon = Icon(text: text) else { return self }
         var spot = self

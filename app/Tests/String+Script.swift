@@ -2,6 +2,7 @@ import Foundation
 @testable import OpenspotCore
 
 extension String {
+    static let past = Date(timeIntervalSince1970: 1_700_000_000)
     static let longLoop = "i=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done"
 
     func writeScript(to url: URL) throws {
@@ -24,7 +25,8 @@ extension String {
                 try handle?.close()
                 chmod(claim, 0o755)
                 guard rename(claim, url.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: url.path)
+                try FileManager.default.setAttributes([.creationDate: Self.past], ofItemAtPath: url.path)
+                if url.deletingLastPathComponent().pathExtension == SpotPackage.fileExtension { try url.deletingLastPathComponent().take(added: Self.past) }
                 return
             }
             try Self.addFile(to: shared)

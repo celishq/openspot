@@ -83,6 +83,7 @@ enum SpotType {
     static let chevron = Font.system(size: 12, weight: .semibold)
     static let cornerMark = Font.system(size: 10, weight: .bold)
     static let cornerFault = Font.system(size: 10, weight: .semibold)
+    static let cornerWord = Font.system(size: 10, weight: .semibold)
     static let number = Font.system(size: 24, weight: .semibold, design: .rounded).monospacedDigit()
     static let lineGap: CGFloat = 1
     static let barLineGap: CGFloat = lineGap + 2
