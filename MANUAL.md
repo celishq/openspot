@@ -77,7 +77,9 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 
 - Once the spot is yours, its page says Installed, or Comes with Openspot, and offers Open, which opens its sheet, and
   a ⋯ menu with Settings, Show in Finder and Remove. A row of My spots has the same menu. Update shows when a newer
-  version waits for your yes, and the menu offers Revert… when you edited it. Update names only what the new version
+  version waits for your yes, and the menu offers Revert… when you edited it. On the page of a spot of the Openspot store,
+  or of a spot from a GitHub link to one `.spot` folder, the ⋯ menu offers Copy Link: an `openspot.sh` page that opens
+  the spot in Openspot, or offers the download to a Mac without it. Update names only what the new version
   adds. Revert asks before it moves your copy to the Trash.
 - The search at the top of the sidebar keeps only the spots of the chosen place that match. Back and forward step
   through the places and pages you opened, as in Settings.

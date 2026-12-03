@@ -136,6 +136,19 @@ public enum StoreSource: Hashable, Sendable {
         (try? SpotsFolder(url: folder).scan())?.files ?? []
     }
 
+    public func link(of spot: URL) -> URL? {
+        switch self {
+        case .builtIn:
+            return URL(string: "https://\(HandleRegistry.standard)/spot/\(SpotID(path: spot.lastPathComponent).name)")
+        case .github(let store) where store.link.isOneSpot:
+            var parts = URLComponents(string: "https://\(HandleRegistry.standard)/install")
+            parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
+            return parts?.url
+        case .github, .folder, .file:
+            return nil
+        }
+    }
+
     func origin(of spot: URL) -> SpotSource {
         switch self {
         case .builtIn: .builtIn(spot)

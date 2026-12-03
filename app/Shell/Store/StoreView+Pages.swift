@@ -212,7 +212,7 @@ extension StoreView {
                     .keyboardShortcut(.defaultAction)
             }
             Menu {
-                StoreSpotMenu(store: store, model: model, id: page.id, spot: page.spot, isCore: page.button == .locked, opens: page.button == .update)
+                StoreSpotMenu(store: store, model: model, id: page.id, spot: page.spot, isCore: page.button == .locked, opens: page.button == .update, link: page.link)
                 if page.button == .edited {
                     Button("Revert…") { Task { await store.revert(page.id) } }
                 }
