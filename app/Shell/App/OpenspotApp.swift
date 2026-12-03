@@ -173,7 +173,9 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
                 continue
             }
             Task {
-                if await !link.follow(running) { model.toast(.failure("Openspot cannot open \(url.absoluteString).")) }
+                let isFollowed = await link.follow(running)
+                if case .install = link { return }
+                if !isFollowed { model.toast(.failure("Openspot cannot open \(url.absoluteString).")) }
             }
         }
     }

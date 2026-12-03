@@ -14,6 +14,10 @@ enum StoreWindow {
         await show(model: model) { await $0.show(file: file) }
     }
 
+    static func show(model: SpotsModel, remote link: String) async -> Bool {
+        await show(model: model) { await $0.show(remote: link) }
+    }
+
     private static func show(model: SpotsModel, _ open: (Store) async -> Bool) async -> Bool {
         let (store, window) = kept ?? make(model: model)
         kept = (store, window)

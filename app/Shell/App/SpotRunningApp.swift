@@ -130,6 +130,10 @@ struct SpotRunningApp: RunningApp {
         await StoreWindow.show(model: model, file: file)
     }
 
+    func openStore(remote link: String) async -> Bool {
+        await StoreWindow.show(model: model, remote: link)
+    }
+
     func reveal(_ id: String) async -> Bool {
         await model.reveal(id)
     }

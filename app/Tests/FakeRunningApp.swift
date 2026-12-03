@@ -137,6 +137,11 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
+    func openStore(remote link: String) -> Bool {
+        opened.append("store remote \(link)")
+        return true
+    }
+
 
     func reveal(_ id: String) -> Bool {
         opened.append("reveal \(id)")

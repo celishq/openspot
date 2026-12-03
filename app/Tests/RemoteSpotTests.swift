@@ -115,6 +115,21 @@ final class RemoteSpotTests: XCTestCase {
         XCTAssertTrue(FakeWeb.asked.withLock { $0.allSatisfy { $0.url?.absoluteString != "http://example.com/clock.spot" } })
     }
 
+    func testALinkOpensTheReviewOfTheSpotAndOnlyItsInstallAddsIt() async throws {
+        try await push("title = 'Clock'", at: first)
+        let store = Store(places: places)
+
+        let shown = await store.show(remote: "https://github.com/\(owner)/spots/tree/main/examples/clock.spot")
+
+        XCTAssertTrue(shown)
+        XCTAssertEqual(store.page?.id, "clock")
+        XCTAssertFalse(installed())
+        XCTAssertEqual(try places.lock.entries(), [])
+        await store.installPage()
+        XCTAssertTrue(installed())
+        XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots@main:examples/clock.spot#clock.spot"])
+    }
+
     func testOnlyALinkThatNamesOneSpotIsRemote() {
         XCTAssertTrue(RemoteSpot.names("https://github.com/o/r/tree/main/clock.spot"))
         XCTAssertTrue(RemoteSpot.names("https://example.com/clock.spot"))

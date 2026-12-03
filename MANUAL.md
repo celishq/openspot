@@ -87,7 +87,9 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
   works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
 - A link opens the Store from any page: `openspot://store/<id>` opens the page of a spot, and
   `openspot://store?search=<words>` the Store with the words in its search. `openspot://spot/<id>` opens the panel on a
-  spot of yours. The Nightly build takes the same links as `openspot-nightly://`.
+  spot of yours. `openspot://install?from=<link>` fetches one spot, from an https address of a `.spot` file or a GitHub
+  link to a `.spot` folder, and opens its page as its review; nothing is copied until you press Install. The Nightly
+  build takes the same links as `openspot-nightly://`.
 - Each act of the Store is also a command, so an agent can do it: `openspot store list`, `store get`, `store update`,
   `store revert`, `store add`, `store remove` and `store open`.
 
