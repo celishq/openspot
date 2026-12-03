@@ -117,7 +117,7 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `title`          | text              | The words people run it by. With none, it runs only from a button, a view, a timer or another spot. |
 | `icon`           | text              | Its icon.                                              |
 | `confirm`        | text              | The words that ask people to press a second time.      |
-| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
+| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot with a sheet runs on Return only when it closes the panel. |
 | `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
 | `uses`           | [text]            | The [uses](#uses) that only this action needs, such as `["paste"]`. The spot opens without the access of such a use, and only the action waits for it. |

@@ -180,4 +180,11 @@ final class CoreSpotsTests: XCTestCase {
 
         XCTAssertEqual(place.coreChoices().filter { $0.subtitle == nil }.map(\.name), [])
     }
+
+    func testReturnOnTheSpotsRowArrangesTheSpots() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let spots = try SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots
+
+        XCTAssertEqual(spots.first { $0.id == "openspot/spots" }?.mainAct, .command("edit"))
+    }
 }
