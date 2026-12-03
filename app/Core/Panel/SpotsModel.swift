@@ -439,8 +439,24 @@ public final class SpotsModel {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }
         await reload()
+        do {
+            try keepStartingGrid()
+        } catch {
+            toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
+        }
         if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
         host.present()
+    }
+
+    private func keepStartingGrid() throws {
+        let chosen = cards.filter { $0.item == nil && (arrangement.names($0.id) || defaultArrangement.names($0.id)) }
+        _ = try files.config.change { config in
+            config.arrangement.arrange(chosen.map(\.id))
+            for card in chosen {
+                config.arrangement.set(isOnGrid: card.isOnGrid, of: card.id)
+                config.arrangement.set(size: card.size, of: card.id)
+            }
+        }
     }
 
     public func reload() async {
