@@ -44,17 +44,29 @@ struct SpotView: View {
 }
 
 /// A picture file that shows only its shape, in one colour, at its own proportions and no taller than its place.
+/// It reads the file once, as it is made, so it shows on the sheet's first frame.
 private struct Drawing: View {
     let path: String
     let color: Color
-    @State private var image: NSImage?
+    private let image: NSImage?
 
     private static let kept = NSCache<NSString, NSImage>()
 
+    init(path: String, color: Color) {
+        self.path = path
+        self.color = color
+        if let known = Self.kept.object(forKey: path as NSString) {
+            image = known
+        } else {
+            image = NSImage(contentsOfFile: path)
+            if let image { Self.kept.setObject(image, forKey: path as NSString) }
+        }
+    }
+
     var body: some View {
         Group {
-            if let shown = image ?? Self.kept.object(forKey: path as NSString) {
-                Image(nsImage: shown)
+            if let image {
+                Image(nsImage: image)
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
@@ -64,12 +76,5 @@ private struct Drawing: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .task(id: path) {
-            guard Self.kept.object(forKey: path as NSString) == nil else { return }
-            let path = path
-            guard let loaded = await Task.detached(priority: .userInitiated, operation: { NSImage(contentsOfFile: path) }).value else { return }
-            Self.kept.setObject(loaded, forKey: path as NSString)
-            image = loaded
-        }
     }
 }
