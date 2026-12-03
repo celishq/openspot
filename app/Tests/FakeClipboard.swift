@@ -10,7 +10,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     private var countValue = 0
     private var readsValue = 0
     private var pasteValue = 0
-    private var pastedValue: [String] = []
+    private var lentValue: [String] = []
     private var staysHereValue = false
     private var frontValue: FrontApp?
 
@@ -64,26 +64,6 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     }
 
     func copy(text: String) throws { copy(text) }
-    func copy(secret: String) throws -> Int {
-        lock.withLock {
-            textValue = secret
-            typesValue = ClipboardContents.secretTypes.union([ClipboardContents.textType])
-            filesValue = []
-            staysHereValue = true
-            countValue += 1
-            return countValue
-        }
-    }
-    func clear(unchangedSince count: Int) {
-        lock.withLock {
-            guard countValue == count else { return }
-            textValue = ""
-            typesValue = []
-            filesValue = []
-            staysHereValue = false
-            countValue += 1
-        }
-    }
     var staysHere: Bool { lock.withLock { staysHereValue } }
     func copy(file: URL) throws { copy(file.absoluteString) }
     func text() -> String {
@@ -103,34 +83,34 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
         }
     }
     func paste() throws { lock.withLock { pasteValue += 1 } }
-    func paste(_ value: Pasted) throws -> KeptCopy {
+    func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
         lock.withLock {
-            let kept = [["text": Data(textValue.utf8)]] + filesValue.map { ["file": Data($0.absoluteString.utf8)] }
-            let types = typesValue
+            let kept = [["text": Data(textValue.utf8), "types": Data(typesValue.sorted().joined(separator: "\n").utf8)]] + filesValue.map { ["file": Data($0.absoluteString.utf8)] }
             switch value {
             case .text(let text): textValue = text
             case .file(let url): textValue = url.absoluteString
             }
-            typesValue = [ClipboardContents.transientType, ClipboardContents.textType]
+            typesValue = types.union([ClipboardContents.textType])
             filesValue = []
+            staysHereValue = true
             countValue += 1
-            pasteValue += 1
-            pastedValue.append(textValue)
-            return KeptCopy(items: kept + [["types": Data(types.sorted().joined(separator: "\n").utf8)]], count: countValue)
+            lentValue.append(textValue)
+            return ClipboardLoan(kept: kept, count: countValue)
         }
     }
-    func putBack(_ copy: KeptCopy) -> Int? {
+    func end(_ loan: ClipboardLoan) -> Int? {
         lock.withLock {
-            guard countValue == copy.count else { return nil }
-            textValue = copy.items.compactMap { $0["text"] }.first.map { String(decoding: $0, as: UTF8.self) } ?? ""
-            filesValue = copy.items.compactMap { $0["file"] }.compactMap { URL(string: String(decoding: $0, as: UTF8.self)) }
-            typesValue = Set(copy.items.compactMap { $0["types"] }.first.map { String(decoding: $0, as: UTF8.self).split(separator: "\n").map(String.init) } ?? [])
+            guard countValue == loan.count else { return nil }
+            textValue = loan.kept.compactMap { $0["text"] }.first.map { String(decoding: $0, as: UTF8.self) } ?? ""
+            filesValue = loan.kept.compactMap { $0["file"] }.compactMap { URL(string: String(decoding: $0, as: UTF8.self)) }
+            typesValue = Set(loan.kept.compactMap { $0["types"] }.first.map { String(decoding: $0, as: UTF8.self).split(separator: "\n").map(String.init) } ?? [])
+            staysHereValue = false
             countValue += 1
             return countValue
         }
     }
     var pastePause: Duration { .zero }
-    var pasted: [String] { lock.withLock { pastedValue } }
+    var lent: [String] { lock.withLock { lentValue } }
     var front: FrontApp? {
         get { lock.withLock { frontValue } }
         set { lock.withLock { frontValue = newValue } }

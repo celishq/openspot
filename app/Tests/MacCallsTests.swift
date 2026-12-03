@@ -132,7 +132,7 @@ final class MacCallsTests: XCTestCase {
         let file = try run(["clipboard", "paste", "list.txt"], in: place)
 
         XCTAssertEqual([text.code, file.code], [0, 0], text.output + file.output)
-        XCTAssertEqual(board.pasted, ["hello", URL(fileURLWithPath: "\(place.path)/list.txt").absoluteString])
+        XCTAssertEqual(board.lent, ["hello", URL(fileURLWithPath: "\(place.path)/list.txt").absoluteString])
         XCTAssertEqual(board.text(), "kept text")
         XCTAssertEqual(board.pasteCount, 2)
     }

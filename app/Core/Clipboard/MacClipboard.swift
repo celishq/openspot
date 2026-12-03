@@ -2,8 +2,8 @@ import Foundation
 
 public protocol MacClipboard: Sendable {
     func copy(text: String) throws
-    func copy(secret: String) throws -> Int
-    func clear(unchangedSince count: Int)
+    func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan
+    func end(_ loan: ClipboardLoan) -> Int?
     func copy(file: URL) throws
     func text() -> String
     func types() -> Set<String>
@@ -11,7 +11,5 @@ public protocol MacClipboard: Sendable {
     func count() -> Int
     func image() -> Data?
     func paste() throws
-    func paste(_ value: Pasted) throws -> KeptCopy
-    func putBack(_ copy: KeptCopy) -> Int?
     var pastePause: Duration { get }
 }

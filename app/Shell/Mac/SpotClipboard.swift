@@ -23,25 +23,6 @@ struct SpotClipboard: MacClipboard {
         guard isCopied else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
     }
 
-    func copy(secret text: String) throws -> Int {
-        let item = NSPasteboardItem()
-        item.setString(text, forType: .string)
-        for type in ClipboardContents.secretTypes { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
-        let count = Self.board.withLock { _ -> Int? in
-            NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
-            return NSPasteboard.general.writeObjects([item]) ? NSPasteboard.general.changeCount : nil
-        }
-        guard let count else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
-        return count
-    }
-
-    func clear(unchangedSince count: Int) {
-        Self.board.withLock { _ in
-            guard NSPasteboard.general.changeCount == count else { return }
-            NSPasteboard.general.clearContents()
-        }
-    }
-
     func text() -> String {
         Self.board.withLock { _ in NSPasteboard.general.string(forType: .string) ?? "" }
     }
@@ -68,26 +49,19 @@ struct SpotClipboard: MacClipboard {
         try post(to: try Self.target())
     }
 
-    func paste(_ value: Pasted) throws -> KeptCopy {
-        let target = try Self.target()
+    func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
         if case .file(let url) = value, !FileManager.default.fileExists(atPath: url.path) { throw SpotError.fault("Openspot cannot find \(url.lastPathComponent).") }
-        let kept = autoreleasepool { Self.board.withLock { _ in Self.put(value) } }
-        guard let kept else { throw SpotError.fault("Openspot could not paste. Try again.") }
-        do {
-            try post(to: target)
-        } catch {
-            _ = putBack(kept)
-            throw error
-        }
-        return kept
+        let loan = autoreleasepool { Self.board.withLock { _ in Self.put(value, marked: types) } }
+        guard let loan else { throw SpotError.fault("Openspot could not copy that. Try again.") }
+        return loan
     }
 
-    func putBack(_ copy: KeptCopy) -> Int? {
+    func end(_ loan: ClipboardLoan) -> Int? {
         autoreleasepool {
             Self.board.withLock { _ in
-                guard NSPasteboard.general.changeCount == copy.count else { return nil }
+                guard NSPasteboard.general.changeCount == loan.count else { return nil }
                 NSPasteboard.general.clearContents()
-                let items = copy.items.map { types in
+                let items = loan.kept.map { types in
                     let item = NSPasteboardItem()
                     for (type, data) in types { item.setData(data, forType: NSPasteboard.PasteboardType(type)) }
                     return item
@@ -108,7 +82,7 @@ struct SpotClipboard: MacClipboard {
         return target
     }
 
-    private static func put(_ value: Pasted) -> KeptCopy? {
+    private static func put(_ value: Pasted, marked types: Set<String>) -> ClipboardLoan? {
         let board = NSPasteboard.general
         let items = (board.pasteboardItems ?? []).map { item in
             Dictionary(item.types.compactMap { type in item.data(forType: type).map { (type.rawValue, $0) } }) { first, _ in first }
@@ -118,10 +92,10 @@ struct SpotClipboard: MacClipboard {
         case .text(let text): item.setString(text, forType: .string)
         case .file(let url): fill(item, with: url)
         }
-        item.setData(Data(), forType: NSPasteboard.PasteboardType(ClipboardContents.transientType))
-        board.clearContents()
+        for type in types { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
+        board.prepareForNewContents(with: .currentHostOnly)
         guard board.writeObjects([item]) else { return nil }
-        return KeptCopy(items: items, count: board.changeCount)
+        return ClipboardLoan(kept: items, count: board.changeCount)
     }
 
     private func post(to target: NSRunningApplication) throws {

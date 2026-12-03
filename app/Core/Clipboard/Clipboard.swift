@@ -10,10 +10,10 @@ struct Clipboard {
 
     let board: any MacClipboard
 
-    func copy(secret text: String, clock: RunClock) throws -> CopiedSecret {
-        let copied = CopiedSecret(board: board, count: try board.copy(secret: text))
-        clock.after(Self.secretHold) { copied.clear() }
-        return copied
+    func copy(secret text: String, clock: RunClock) throws -> ClipboardLoan {
+        let loan = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
+        clock.after(Self.secretHold) { [board] in _ = board.end(loan) }
+        return loan
     }
 
     func value(count: Int, images: URL) -> Thing? {

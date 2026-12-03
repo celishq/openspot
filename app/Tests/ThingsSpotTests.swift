@@ -35,7 +35,7 @@ final class ThingsSpotTests: BuiltInCase {
         try await things.perform("paste-link", input: "input.url=https://example.com/a\n", timeout: 60)
         try await things.perform("paste", input: "input.file=\(file.path)\n", timeout: 60)
 
-        XCTAssertEqual(clipboard.pasted, ["hello", "https://example.com/a", file.absoluteString])
+        XCTAssertEqual(clipboard.lent, ["hello", "https://example.com/a", file.absoluteString])
         XCTAssertEqual(clipboard.text(), "kept")
     }
 
