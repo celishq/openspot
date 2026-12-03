@@ -85,6 +85,9 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
   The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
   names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
   works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
+- A link opens the Store from any page: `openspot://store/<id>` opens the page of a spot, and
+  `openspot://store?search=<words>` the Store with the words in its search. `openspot://spot/<id>` opens the panel on a
+  spot of yours. The Nightly build takes the same links as `openspot-nightly://`.
 - Each act of the Store is also a command, so an agent can do it: `openspot store list`, `store get`, `store update`,
   `store revert`, `store add`, `store remove` and `store open`.
 
