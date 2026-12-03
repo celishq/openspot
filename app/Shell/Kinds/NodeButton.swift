@@ -115,11 +115,11 @@ private struct ButtonDrawing: View {
         case .strong:
             centered(isActive: true)
         case .tone(let tone):
-            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: SpotTheme.onAccent)
+            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
                 .padding(.horizontal, SpotTokens.padding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(SpotTheme.onAccent)
-                .background(PartColor(tone: tone).colour, in: shape)
+                .foregroundStyle(part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
+                .background(part.isConfirming ? SpotTheme.confirm : PartColor(tone: tone).colour, in: shape)
                 .spotHover(isOnSolid: true, in: shape)
                 .contentShape(shape)
         case .tile:
