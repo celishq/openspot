@@ -88,18 +88,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 title(of: row, isRunning: call != nil, isConfirming: isConfirming)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
-                    Text(row.keyLabel)
-                        .font(SpotType.detail)
-                        .modifier(SpotSecondaryText())
+                    quiet(Text(row.keyLabel).font(SpotType.detail), isConfirming: isConfirming)
                     if showsHandles, menu.movable?.contains(index) == true {
-                        Image(systemName: "line.3.horizontal")
-                            .font(SpotType.detail)
-                            .modifier(SpotSecondaryText())
+                        quiet(Image(systemName: "line.3.horizontal").font(SpotType.detail), isConfirming: isConfirming)
                     }
                 } else {
-                    Image(systemName: "chevron.right")
-                        .font(SpotType.chevron)
-                        .modifier(SpotSecondaryText())
+                    quiet(Image(systemName: "chevron.right").font(SpotType.chevron), isConfirming: isConfirming)
                 }
             }
             .padding(.horizontal, SpotTokens.menuTextInset)
@@ -125,6 +119,15 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             text.foregroundStyle(SpotTheme.confirm)
         } else {
             text
+        }
+    }
+
+    @ViewBuilder
+    private func quiet(_ mark: some View, isConfirming: Bool) -> some View {
+        if isConfirming {
+            mark.foregroundStyle(SpotTheme.onConfirm.opacity(SpotTheme.secondary))
+        } else {
+            mark.modifier(SpotSecondaryText())
         }
     }
 
