@@ -139,9 +139,9 @@ public enum StoreSource: Hashable, Sendable {
     public func link(of spot: URL) -> URL? {
         switch self {
         case .builtIn:
-            return URL(string: "https://\(HandleRegistry.standard)/spot/\(SpotID(path: spot.lastPathComponent).name)")
+            return URL(string: "https://\(OpenspotSite.host)/spot/\(SpotID(path: spot.lastPathComponent).name)")
         case .github(let store) where store.link.isOneSpot:
-            var parts = URLComponents(string: "https://\(HandleRegistry.standard)/install")
+            var parts = URLComponents(string: "https://\(OpenspotSite.host)/install")
             parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
             return parts?.url
         case .github, .folder, .file:

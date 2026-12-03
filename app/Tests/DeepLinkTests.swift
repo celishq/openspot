@@ -14,6 +14,17 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(words("openspot://install?from=https%3A%2F%2Fexample.com%2Fclock.spot"), ["store", "open", "--file", "https://example.com/clock.spot"])
     }
 
+    func testEachBuildRegistersASchemeThatTheLinkReads() throws {
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("project.yml")
+        let text = try String(contentsOf: project, encoding: .utf8)
+        let schemes = text.split(separator: "\n").compactMap { line -> String? in
+            let parts = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            return parts.count == 2 && parts[0] == "OPENSPOT_URL_SCHEME" ? parts[1] : nil
+        }
+        XCTAssertEqual(Set(schemes), DeepLink.schemes)
+        XCTAssertTrue(text.contains("- $(OPENSPOT_URL_SCHEME)"))
+    }
+
     func testALinkNeverNamesAVerbButOpen() {
         let links = [
             "openspot://spot/remove", "openspot://store/--yes", "openspot://spot/caffeinate?query=x", "openspot://store?search=--file",

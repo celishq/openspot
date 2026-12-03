@@ -9,15 +9,18 @@ extension AppPlaces {
     @discardableResult
     public func refreshStores(now: Date) async -> Bool {
         var changed = false
-        let installed = ((try? lock.entries()) ?? []).compactMap { entry -> GitHubStore? in
-            if case .github(let store, _) = lock.origin(of: entry), store.link.isOneSpot { store } else { nil }
-        }
         var seen = Set<GitHubStore>()
-        let stores = (foundStores(in: config.read()).compactMap(\.github) + installed).filter { seen.insert($0).inserted }
+        let stores = (foundStores(in: config.read()).compactMap(\.github) + installedStores()).filter { seen.insert($0).inserted }
         for store in stores where (try? await store.refresh(fetch: fetch, now: now)) == true {
             changed = true
         }
         return changed
+    }
+
+    func installedStores() -> [GitHubStore] {
+        ((try? lock.entries()) ?? []).compactMap { entry in
+            if case .github(let store, _) = lock.origin(of: entry), store.link.isOneSpot { store } else { nil }
+        }
     }
 
     public func readStartingSet() -> StartingSet {
