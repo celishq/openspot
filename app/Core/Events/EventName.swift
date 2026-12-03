@@ -14,6 +14,7 @@ public enum EventName {
     public static let remindersChange = "reminders.change"
     public static let spotWant = "spot.want"
     public static let spotChange = "spot.change"
+    public static let spotInstall = "spot.install"
 
     public static let sheetOpen = "sheet.open"
     public static let panelOpen = "panel.open"

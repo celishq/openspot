@@ -183,6 +183,7 @@ days that any spot names.
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
+| `spot.install`     | itself  | none                             | Once when people install your spot, after the panel opens on it; see [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |
 | `system.load`      | itself  | `cpu=<percent> memory=<percent>` | Every 5 seconds while your spot shows.                    |
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |
@@ -191,7 +192,7 @@ days that any spot names.
 | `calendar.change`  | itself  | none                             | When an event of your calendars, from yesterday through the days your spot names, changes. |
 | `reminders.change` | itself  | none                             | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
 
-An event reaches your spot only while it shows, except `app.launch` and `app.update`.
+An event reaches your spot only while it shows, except `app.launch`, `app.update` and `spot.install`.
 
 ## The app's own keys
 
