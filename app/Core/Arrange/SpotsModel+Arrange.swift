@@ -45,10 +45,14 @@ extension SpotsModel {
 
     @discardableResult
     public func showInstalled(_ id: String) -> GridTop {
-        let top = putOnTop(id)
-        if let entry = entry(id), entry.kind.opensSheet || entry.spot.showsInSheet { open(id) } else { _ = showCard(id) }
-        runs.installed(id)
-        return top
+        asOnePress {
+            let top = putOnTop(id)
+            if form == nil, openSheetID == nil {
+                if let entry = entry(id), entry.kind.opensSheet || entry.spot.showsInSheet { open(id) } else { _ = showCard(id) }
+            }
+            runs.installed(id)
+            return top
+        }
     }
 
     private func laidGrid() -> (spots: [Entry], placements: [SpotPlacement]) {

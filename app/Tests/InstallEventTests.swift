@@ -48,4 +48,35 @@ final class InstallEventTests: PanelCase {
         try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["launch"]?.calls.isEmpty == true }
         XCTAssertFalse(heard.contains { $0.hasSuffix("spot.install") }, "\(heard)")
     }
+
+    func testAnInstallWorksTheHintOutOnce() async throws {
+        try spot("notes", toml: "", "")
+        try spot("mail", toml: "", "")
+        try await model.reloadOnGrid()
+        model.isShown = true
+        model.followHint()
+        await Task { @MainActor in }.value
+        try spot("fresh", toml: "", "")
+        await model.reload()
+        let takes = model.hintTakes
+
+        model.showInstalled("fresh")
+        await Task { @MainActor in }.value
+
+        XCTAssertEqual(model.hintTakes - takes, 1)
+    }
+
+    func testAnInstallKeepsTheOpenSheetAndPutsTheSpotOnTopUnderIt() async throws {
+        try await openList()
+        try await openPage()
+        try spot("fresh", toml: "", "")
+        await model.reload()
+
+        let top = model.showInstalled("fresh")
+
+        XCTAssertEqual(top, .placed(off: []))
+        XCTAssertEqual(model.openSheetID, "list")
+        XCTAssertEqual(titles, ["Detail a"])
+        XCTAssertEqual(model.placements.first { $0.row == 0 && $0.column == 0 }.map { model.visible[$0.index].id }, "fresh")
+    }
 }
