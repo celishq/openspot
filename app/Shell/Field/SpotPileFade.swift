@@ -8,11 +8,7 @@ struct SpotPileFade: ViewModifier {
     let pileLeft: CGFloat
 
     func body(content: Content) -> some View {
-        if isOn {
-            content.mask { mask }
-        } else {
-            content
-        }
+        content.mask { mask }
     }
 
     private var mask: some View {
@@ -25,6 +21,8 @@ struct SpotPileFade: ViewModifier {
                 .animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
                     $0.opacity(model.isAttachmentHidden ? 1 : MotionTokens.hiddenOpacity)
                 }
+            SpotTheme.mask
+                .opacity(isOn ? MotionTokens.hiddenOpacity : 1)
         }
     }
 }
