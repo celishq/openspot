@@ -56,8 +56,9 @@ openspot setting set zone Europe/London
 ## Set up after an install
 
 A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
-[`spot.install`](../reference/spot-toml.md#events) names. It can show its first steps, such as a page that asks for its
-settings:
+[`spot.install`](../reference/spot-toml.md#events) names. Openspot selects its card and opens nothing more, so a spot
+that has first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, then shows them, such as a page that asks for
+its settings:
 
 ```toml
 title = "Team clock"
@@ -72,7 +73,7 @@ pages = ["setup"]
 #!/bin/sh
 route=$(sed -n 's/^input.route=//p')
 case "$1" in
-  spot.install) openspot route push setup ;;
+  spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
   show)
     if [ "$route" = setup ]; then printf 'item=city\ntitle=Press ⌘, to pick your city\n'
     else printf 'item=time\ntitle=%s\n' "$(date +%H:%M)"; fi ;;

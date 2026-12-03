@@ -66,14 +66,14 @@ final class CoreSpotsTests: XCTestCase {
         }
     }
 
-    func testTheDefaultGridOpensWithStartHereThenStoreAndNewSpotSmallAndLeavesSpotsOff() throws {
+    func testTheDefaultGridOpensWithStartHereThenNewSpotStoreAndSpotsWide() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
 
-        XCTAssertEqual(defaults.choices.prefix(3).map(\.id), ["start", "openspot/store", "openspot/new"])
-        XCTAssertEqual(defaults.size(of: "openspot/store"), .small)
-        XCTAssertEqual(defaults.size(of: "openspot/new"), .small)
-        XCTAssertEqual(defaults.isOnGrid(of: "openspot/spots"), false)
+        XCTAssertEqual(defaults.choices.prefix(4).map(\.id), ["start", "openspot/new", "openspot/store", "openspot/spots"])
+        XCTAssertEqual(defaults.size(of: "openspot/store"), .wide)
+        XCTAssertEqual(defaults.size(of: "openspot/new"), .wide)
+        XCTAssertEqual(defaults.isOnGrid(of: "openspot/spots"), true)
     }
 
     func testEmojisOfferTheirRowsToTheSearchAndStartOutOfIt() throws {

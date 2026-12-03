@@ -38,8 +38,9 @@ extension AppPlaces {
         for id in ids {
             _ = try await catalog.install(id, in: self, from: store)?.run(isConfirmed: true)
         }
+        let defaults = readDefaultConfig().arrangement
         _ = try config.change { config in
-            for id in ids { config.arrangement.set(isOnGrid: true, of: id) }
+            for id in ids { config.arrangement.set(isOnGrid: defaults.isOnGrid(of: id) ?? true, of: id) }
         }
     }
 }

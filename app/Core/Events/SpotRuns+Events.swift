@@ -36,9 +36,9 @@ extension SpotRuns {
         }
     }
 
-    func installed(_ id: String) {
+    func installed(_ id: String, keepsPanel: Bool) {
         guard let sheet = sheets[id], sheet.spot.triggers.events.contains(EventName.spotInstall) else { return }
-        sheet.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall)
+        sheet.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
     }
 
     public func showOfferedItems() {

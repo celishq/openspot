@@ -15,7 +15,7 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testItIsAWideCardOffTheDefaultGridThatAKeywordFinds() throws {
+    func testItIsAWideCardOnTheDefaultGridThatAKeywordFinds() throws {
         let spot = try catalog
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
@@ -23,7 +23,7 @@ final class CatalogSpotTests: BuiltInCase {
         XCTAssertEqual(spot.subtitle, "Arrange your spots")
         XCTAssertFalse(spot.triggers.shows)
         XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), false)
+        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), true)
         XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
     }
 
