@@ -33,6 +33,7 @@ struct SettingsTile: View {
         case .spots: "square.grid.2x2.fill"
         case .screen: "rectangle.dashed.badge.record"
         case .clipboard: "doc.on.clipboard.fill"
+        case .paste: "keyboard.fill"
         case .calendar: "calendar"
         case .power: "bolt.fill"
         case .timer: "timer"

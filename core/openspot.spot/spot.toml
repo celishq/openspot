@@ -198,7 +198,7 @@ title = "Things"
 icon = "doc.on.doc"
 detail = "Show a file in Finder, open it, or copy its path, a link or a text"
 places = []
-uses = ["clipboard", "browser"]
+uses = ["clipboard", "paste", "browser"]
 
 [scripts.things.actions.file]
 title = "Copy"
@@ -261,7 +261,7 @@ icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
 pages = ["span"]
-uses = ["timeline", "read", "clipboard"]
+uses = ["timeline", "read", "clipboard", "paste"]
 
 [scripts.timeline.on]
 "sheet.open" = true

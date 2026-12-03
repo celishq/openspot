@@ -2,7 +2,7 @@ title = "Dictate"
 icon = "mic"
 detail = "Convert speech to text"
 stay = true
-uses = ["clipboard", "network", "timeline"]
+uses = ["clipboard", "paste", "network", "timeline"]
 source = ["dictate"]
 places = ["grid", "window"]
 

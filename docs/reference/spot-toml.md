@@ -53,7 +53,8 @@ is missing fails, and Openspot tells people once a day.
 | `app`       | Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar. |
 | `spots`     | Add, remove, change or run other spots, read their logs, and read or change their settings. |
 | `screen`    | Take a picture or a recording of the screen, read or move windows, and pick a colour. |
-| `clipboard` | Copy, paste and read the clipboard.                                                  |
+| `clipboard` | Copy and read the clipboard.                                                         |
+| `paste`     | Type the clipboard into the front app.                                               |
 | `calendar`  | Read and add events and reminders.                                                   |
 | `power`     | Keep the Mac awake with its lid closed.                                              |
 | `timer`     | Add, list and remove its timers.                                                     |

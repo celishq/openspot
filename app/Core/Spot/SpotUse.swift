@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, clipboard, calendar, power, network, files, timer, attachment, read, browser, timeline
+    case app, spots, screen, clipboard, paste, calendar, power, network, files, timer, attachment, read, browser, timeline
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -32,6 +32,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .spots: "Other Spots"
         case .screen: "Screen"
         case .clipboard: "Clipboard"
+        case .paste: "Paste"
         case .calendar: "Calendars & Reminders"
         case .power: "Power"
         case .timer: "Timers"
@@ -51,7 +52,8 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .app: "Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar."
         case .spots: "Add, remove, change or run other spots, read their logs, and read or change their settings."
         case .screen: "Take a picture or a recording of the screen, read or move windows, and pick a colour."
-        case .clipboard: "Copy, paste and read the clipboard."
+        case .clipboard: "Copy and read the clipboard."
+        case .paste: "Type the clipboard into the front app."
         case .calendar: "Read and add events and reminders."
         case .power: "Keep the Mac awake with its lid closed."
         case .timer: "Add, list and remove its timers."

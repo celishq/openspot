@@ -25,7 +25,7 @@ it, and none of them is a part of the sheet.
 ```toml
 title = "Swatches"
 icon = "paintpalette"
-uses = ["clipboard"]
+uses = ["clipboard", "paste"]
 ```
 
 `swatches.spot/swatches.sh`:
@@ -59,7 +59,7 @@ words by the quotes and backslashes of a shell, and starts no shell, so a pipe o
 
 - The lines run one after another. `clipboard paste` reaches the app that was in front before the panel, never Openspot.
 - The first line that fails stops the rest and shows its failure.
-- Each line runs under the uses of your spot, such as `clipboard`, and your spot itself doesn't run.
+- Each line runs under the uses of your spot, such as `clipboard` and `paste`, and your spot itself doesn't run.
 - A button with no `action=` runs your spot with its id and the row, as a button of the sheet does: Rename runs
   `swatches.sh rename`. `action=run <spot>/<action>` runs an action of another spot.
 
