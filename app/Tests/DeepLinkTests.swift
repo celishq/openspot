@@ -2,37 +2,54 @@ import XCTest
 @testable import OpenspotCore
 
 final class DeepLinkTests: XCTestCase {
-    private func link(_ text: String) -> DeepLink? {
-        URL(string: text).flatMap(DeepLink.init(url:))
+    private func words(_ text: String) -> [String]? {
+        URL(string: text).flatMap(DeepLink.init(url:))?.words
     }
 
-    func testReadsTheStoreAndSpotLinksOfBothBuilds() {
-        XCTAssertEqual(link("openspot://store"), .store(id: nil, search: nil))
-        XCTAssertEqual(link("openspot://store/ports"), .store(id: "ports", search: nil))
-        XCTAssertEqual(link("openspot://store?search=dark%20mode"), .store(id: nil, search: "dark mode"))
-        XCTAssertEqual(link("openspot-nightly://spot/caffeinate"), .spot("caffeinate"))
-        XCTAssertEqual(link("openspot://install?from=https%3A%2F%2Fexample.com%2Fclock.spot"), .install(from: "https://example.com/clock.spot"))
+    func testALinkOfEitherBuildIsTheWordsOfAnOpenCommand() {
+        XCTAssertEqual(words("openspot://store"), ["store", "open"])
+        XCTAssertEqual(words("openspot://store/ports"), ["store", "open", "ports"])
+        XCTAssertEqual(words("openspot://store?search=dark%20mode"), ["store", "open", "--search", "dark mode"])
+        XCTAssertEqual(words("openspot-nightly://spot/caffeinate"), ["spot", "open", "caffeinate"])
+        XCTAssertEqual(words("openspot://install?from=https%3A%2F%2Fexample.com%2Fclock.spot"), ["store", "open", "--file", "https://example.com/clock.spot"])
+    }
+
+    func testALinkNeverNamesAVerbButOpen() {
+        let links = [
+            "openspot://spot/remove", "openspot://store/--yes", "openspot://spot/caffeinate?query=x", "openspot://store?search=--file",
+            "openspot://install?from=%2Ftmp%2Fclock.spot", "openspot://store/get/ports", "openspot://app/quit"
+        ]
+        for link in links {
+            guard let words = words(link) else { continue }
+            XCTAssertEqual(words[1], "open", link)
+            XCTAssertFalse(words.dropFirst(2).contains { $0.hasPrefix("-") && !["--search", "--file"].contains($0) }, link)
+            XCTAssertTrue(words.count < 4 || ["--search", "--file"].contains(words[2]), link)
+        }
     }
 
     func testRefusesALinkItDoesNotKnow() {
-        XCTAssertNil(link("https://openspot.sh/s/ports"))
-        XCTAssertNil(link("openspot://spot"))
-        XCTAssertNil(link("openspot://spot/a/b"))
-        XCTAssertNil(link("openspot://delete/ports"))
-        XCTAssertNil(link("openspot://store/..%2Fhome"))
-        XCTAssertNil(link("openspot://install"))
-        XCTAssertNil(link("openspot://install?from=https%3A%2F%2Fexample.com%2Fnotes.txt"))
+        XCTAssertNil(words("https://openspot.sh/spot/ports"))
+        XCTAssertNil(words("openspot://spot"))
+        XCTAssertNil(words("openspot://spot/a/b"))
+        XCTAssertNil(words("openspot://delete/ports"))
+        XCTAssertNil(words("openspot://store/..%2Fhome"))
+        XCTAssertNil(words("openspot://store/--yes"))
+        XCTAssertNil(words("openspot://install"))
+        XCTAssertNil(words("openspot://install?from=https%3A%2F%2Fexample.com%2Fnotes.txt"))
+        XCTAssertNil(words("openspot://install?from=%2Ftmp%2Fclock.spot"))
     }
 
-    func testFollowingALinkOpensItsPage() async {
+    func testFollowingALinkRunsItsCommand() async throws {
         let app = FakeRunningApp()
-        let store = await link("openspot://store/ports")?.follow(app)
-        let spot = await link("openspot://spot/caffeinate")?.follow(app)
-        let install = await link("openspot://install?from=https%3A%2F%2Fexample.com%2Fclock.spot")?.follow(app)
-        XCTAssertEqual(store, true)
-        XCTAssertEqual(spot, true)
-        XCTAssertEqual(install, true)
+        let root = try temporaryFolder()
+        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path]), app: app)
+
+        let spot = try await XCTUnwrap(URL(string: "openspot://spot/caffeinate").flatMap(DeepLink.init(url:))).follow(in: api, folder: root.path)
+        let install = try await XCTUnwrap(URL(string: "openspot://install?from=https%3A%2F%2Fexample.com%2Fclock.spot").flatMap(DeepLink.init(url:))).follow(in: api, folder: root.path)
+
+        XCTAssertEqual(spot.code, 0, spot.errors)
+        XCTAssertEqual(install.code, 0, install.errors)
         let opened = await app.opened
-        XCTAssertEqual(opened, ["store ports", "open caffeinate", "store source https://example.com/clock.spot"])
+        XCTAssertEqual(opened, ["open caffeinate", "store source https://example.com/clock.spot"])
     }
 }

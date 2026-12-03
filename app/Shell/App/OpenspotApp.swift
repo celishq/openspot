@@ -61,7 +61,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private var isLaunched = false
     private var showsAtLaunch = false
     private var openedAtLaunch: [URL] = []
-    private var running: SpotRunningApp?
+    private var api: CommandAPI?
     private var startsAgain = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -106,13 +106,12 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         #endif
         let update = AppUpdate { [model] in model.updateIsReady($0) }
         self.update = update
-        let running = SpotRunningApp(model: model, update: update)
-        self.running = running
         var parts = mac.mac
         parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
-        }, app: running, runs: model.runs)
+        }, app: SpotRunningApp(model: model, update: update), runs: model.runs)
+        self.api = api
         model.runs.api = api
         model.runs.cache.listenForMemoryPressure()
         Task { await launch(update: update, api: api) }
@@ -168,14 +167,14 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         let files = urls.filter(\.isFileURL)
         if !files.isEmpty { model.openInStore(files) }
         for url in urls where !url.isFileURL {
-            guard let link = DeepLink(url: url), let running else {
+            guard let link = DeepLink(url: url), let api else {
                 model.toast(.failure("Openspot cannot open \(url.absoluteString)."))
                 continue
             }
             Task {
-                let isFollowed = await link.follow(running)
-                if case .install = link { return }
-                if !isFollowed { model.toast(.failure("Openspot cannot open \(url.absoluteString).")) }
+                let answer = await link.follow(in: api, folder: model.files.home.path)
+                guard answer.code != 0, !link.isInstall else { return }
+                model.toast(.failure("Openspot cannot open \(url.absoluteString)."))
             }
         }
     }
