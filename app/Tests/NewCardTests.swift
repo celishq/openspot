@@ -28,7 +28,8 @@ final class NewCardTests: PanelCase {
 
     func testAHideAfterTheGridShowedClearsTheMark() async throws {
         try await install("fresh")
-        try await wait("the grid in sight") { self.model.cardsPlay }
+        try await wait("the panel") { self.model.isShown }
+        XCTAssertEqual(model.mode, .grid)
         XCTAssertEqual(model.newCards, ["fresh"])
 
         host.dismiss()
