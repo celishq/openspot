@@ -25,8 +25,7 @@ public protocol RunningApp: Sendable {
     func searchSources() async -> [SearchSource]
     func changeSearch(_ change: SearchChange) async -> [SearchSource]
     func openStore(_ id: String?, search: String?) async -> Bool
-    func openStore(file: URL) async -> Bool
-    func openStore(remote link: String) async -> Bool
+    func openStore(source text: String) async -> Bool
     func reveal(_ id: String) async -> Bool
     func playground(at place: PlaygroundPlace?) async -> Bool
     func changeSetting(_ key: String, of spot: String) async -> Bool
@@ -59,11 +58,7 @@ extension RunningApp {
         false
     }
 
-    public func openStore(file: URL) async -> Bool {
-        false
-    }
-
-    public func openStore(remote link: String) async -> Bool {
+    public func openStore(source text: String) async -> Bool {
         false
     }
 

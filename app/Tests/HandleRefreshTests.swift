@@ -41,7 +41,7 @@ final class HandleRefreshTests: XCTestCase {
         FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data(entry.utf8), headers: [:]) }
         let store = Store(places: places)
 
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         try await wait("the handle of the author") { self.places.knownHandles.read(account) == "tester@handles.test" }
         XCTAssertEqual(asked(), [url])

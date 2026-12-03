@@ -33,6 +33,6 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(spot, true)
         XCTAssertEqual(install, true)
         let opened = await app.opened
-        XCTAssertEqual(opened, ["store ports", "open caffeinate", "store remote https://example.com/clock.spot"])
+        XCTAssertEqual(opened, ["store ports", "open caffeinate", "store source https://example.com/clock.spot"])
     }
 }

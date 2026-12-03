@@ -132,13 +132,8 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
-    func openStore(file: URL) -> Bool {
-        opened.append("store file \(file.path)")
-        return true
-    }
-
-    func openStore(remote link: String) -> Bool {
-        opened.append("store remote \(link)")
+    func openStore(source text: String) -> Bool {
+        opened.append("store source \(text)")
         return true
     }
 

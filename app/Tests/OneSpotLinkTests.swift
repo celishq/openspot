@@ -134,7 +134,7 @@ final class OneSpotLinkTests: XCTestCase {
         try await push("title = 'Clock'", at: first)
         let store = Store(places: places)
 
-        let shown = await store.show(remote: "https://github.com/\(owner)/spots/tree/main/examples/clock.spot")
+        let shown = await store.show(source: "https://github.com/\(owner)/spots/tree/main/examples/clock.spot")
 
         XCTAssertTrue(shown)
         XCTAssertEqual(store.page?.id, "clock")

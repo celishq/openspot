@@ -29,7 +29,7 @@ public enum DeepLink: Equatable, Sendable {
         switch self {
         case .store(let id, let search): await app.openStore(id, search: search)
         case .spot(let id): await app.open(FlowSheet(spot: id))
-        case .install(let from): await app.openStore(remote: from)
+        case .install(let from): await app.openStore(source: from)
         }
     }
 

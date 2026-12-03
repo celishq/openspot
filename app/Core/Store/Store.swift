@@ -89,22 +89,13 @@ public final class Store {
         return page?.id == id
     }
 
-    public func show(file url: URL) async -> Bool {
-        switch await Self.run({ try StoreSource(file: url) }) {
-        case .failure(let error):
-            toast(.failure("Openspot cannot open \(url.lastPathComponent). \(SpotsModel.reason(error))"))
-            return false
-        case .success(let source):
-            return await show(opened: source)
-        }
-    }
-
-    public func show(remote link: String) async -> Bool {
+    public func show(source text: String) async -> Bool {
         let stores = places.config.keptStores
         let fetch = places.fetch
-        switch await Self.run({ try await StoreSource.read(oneSpot: link, keptIn: stores, fetch: fetch) }) {
+        let isLink = StoreSource.namesOneSpot(text)
+        switch await Self.run({ isLink ? try await StoreSource.read(oneSpot: text, keptIn: stores, fetch: fetch) : try StoreSource(file: URL(fileURLWithPath: text)) }) {
         case .failure(let error):
-            toast(.failure("Openspot cannot open \(link). \(SpotsModel.reason(error))"))
+            toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotsModel.reason(error))"))
             return false
         case .success(let source):
             return await show(opened: source)
