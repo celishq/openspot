@@ -212,6 +212,7 @@ uses = ["clipboard", "paste", "browser"]
 [scripts.things.actions.file]
 title = "Copy"
 icon = "doc.on.doc"
+shortcut = "cmd+c"
 offers = ["attachments"]
 inputs.file = { type = "path", required = true, description = "The file to copy" }
 
@@ -260,6 +261,7 @@ inputs.url = { type = "url", required = true, description = "The link to copy" }
 [scripts.things.actions.copy]
 title = "Copy"
 icon = "doc.on.doc"
+shortcut = "cmd+c"
 offers = ["attachments"]
 takes = ["text", "color"]
 inputs.text = { type = "text", required = true, description = "The text to copy" }
