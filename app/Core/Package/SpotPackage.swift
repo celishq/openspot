@@ -205,24 +205,22 @@ public struct SpotPackage: Equatable, Sendable {
         guard paths.count == 1, let path = paths.first, URL(fileURLWithPath: path).pathExtension.lowercased() == "zip",
               let names = try? run("/usr/bin/zipinfo", ["-1", path])
         else { return false }
-        return names.split(separator: "\n").contains { entry in
-            let parts = entry.split(separator: "/").map(String.init)
-            return parts.first != macFolder && parts.contains { !$0.hasPrefix(".") && ($0 as NSString).pathExtension.lowercased() == fileExtension }
-        }
+        return names.split(separator: "\n").contains { spotDepth(of: $0.split(separator: "/").map(String.init)) != nil }
     }
 
-    private static let macFolder = "__MACOSX"
+    private static func spotDepth(of names: [String]) -> Int? {
+        guard names.first != "__MACOSX" else { return nil }
+        return names.firstIndex { !$0.hasPrefix(".") && ($0 as NSString).pathExtension.lowercased() == fileExtension }
+    }
 
     private static func spots(in folder: URL) -> [URL] {
-        let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+        let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)
         var spots: [URL] = []
         while let url = walk?.nextObject() as? URL {
-            if url.lastPathComponent == macFolder {
-                walk?.skipDescendants()
-            } else if url.pathExtension.lowercased() == fileExtension {
-                spots.append(url)
-                walk?.skipDescendants()
-            }
+            let names = Array(url.pathComponents.dropFirst(folder.pathComponents.count))
+            guard let depth = spotDepth(of: names) else { continue }
+            if depth == names.count - 1 { spots.append(url) }
+            walk?.skipDescendants()
         }
         return spots
     }

@@ -6,8 +6,7 @@ struct SpotAddDrop: DropDelegate {
 
     func validateDrop(info: DropInfo) -> Bool {
         model.followDrag()
-        let paths = SpotGridDrop.paths
-        return SpotPackage.isFile(paths) || (!paths.isEmpty && paths.allSatisfy { $0.lowercased().hasSuffix(".zip") })
+        return !SpotGridDrop.paths.isEmpty
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
