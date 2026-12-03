@@ -65,4 +65,23 @@ struct ClipboardCalls {
             return ""
         }
     }
+
+    func paste(file path: String, runs: SpotRuns?) -> CommandAPI.Work {
+        paste(.file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL), runs: runs)
+    }
+
+    func paste(_ value: Pasted, runs: SpotRuns?) -> CommandAPI.Work {
+        CommandAnswer.work { [mac] in
+            let clipboard = try Mac.part(mac, "clipboard")
+            let seen = await runs?.copySeen()
+            let kept = try clipboard.paste(value)
+            if clipboard.pastePause > .zero { try? await Task.sleep(for: clipboard.pastePause) }
+            if let runs {
+                await runs.keep(seen) { clipboard.putBack(kept) }
+            } else {
+                _ = clipboard.putBack(kept)
+            }
+            return ""
+        }
+    }
 }

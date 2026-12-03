@@ -11,4 +11,7 @@ public protocol MacClipboard: Sendable {
     func count() -> Int
     func image() -> Data?
     func paste() throws
+    func paste(_ value: Pasted) throws -> KeptCopy
+    func putBack(_ copy: KeptCopy) -> Int?
+    var pastePause: Duration { get }
 }

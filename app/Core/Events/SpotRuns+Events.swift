@@ -169,6 +169,16 @@ extension SpotRuns {
         return seenCopy.map { time.timeIntervalSince($0.at) }
     }
 
+    func copySeen() -> SeenCopy? {
+        _ = copyAge()
+        return seenCopy
+    }
+
+    func keep(_ seen: SeenCopy?, over putBack: () -> Int?) {
+        guard let count = putBack(), let seen else { return }
+        seenCopy = SeenCopy(count: count, at: seen.at, app: seen.app, value: seen.value, isRead: seen.isRead)
+    }
+
     func copyApp() -> FrontApp? {
         _ = copyAge()
         return seenCopy?.app
