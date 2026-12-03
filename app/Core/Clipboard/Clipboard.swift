@@ -4,6 +4,7 @@ import ImageIO
 struct Clipboard {
     static let heldLength = 1_000_000
     static let secretHold: TimeInterval = 60
+    static let pasteHold: TimeInterval = 0.5
     static let changed = "The clipboard changed since the panel opened. Copy it again, then hand it on."
 
     static var thumbnailPixels: Int { Int((SpotTokens.menuHeadBandSize.width * SpotTokens.pictureScale).rounded(.up)) }
@@ -14,6 +15,23 @@ struct Clipboard {
         let loan = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
         clock.after(Self.secretHold) { [board] in _ = board.end(loan) }
         return loan
+    }
+
+    func paste(_ value: Pasted, runs: SpotRuns) async throws {
+        let seen = await runs.copySeen()
+        let loan = try board.lend(value, marked: [ClipboardContents.transientType])
+        do {
+            try board.paste()
+            try? await runs.clock.sleep(.seconds(Self.pasteHold), nil)
+        } catch {
+            await end(loan, as: seen, runs: runs)
+            throw error
+        }
+        await end(loan, as: seen, runs: runs)
+    }
+
+    private func end(_ loan: ClipboardLoan, as seen: SeenCopy?, runs: SpotRuns) async {
+        await runs.keep(seen) { board.end(loan) }
     }
 
     func value(count: Int, images: URL) -> Thing? {

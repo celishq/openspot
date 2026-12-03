@@ -109,7 +109,6 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
             return countValue
         }
     }
-    var pastePause: Duration { .zero }
     var lent: [String] { lock.withLock { lentValue } }
     var front: FrontApp? {
         get { lock.withLock { frontValue } }

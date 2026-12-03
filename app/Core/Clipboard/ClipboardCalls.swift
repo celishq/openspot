@@ -66,31 +66,13 @@ struct ClipboardCalls {
         }
     }
 
-    private func end(_ loan: ClipboardLoan, of clipboard: any MacClipboard, seen: SeenCopy?, runs: SpotRuns?) async {
-        if let runs {
-            await runs.keep(seen) { clipboard.end(loan) }
-        } else {
-            _ = clipboard.end(loan)
-        }
-    }
-
-    func paste(file path: String, runs: SpotRuns?) -> CommandAPI.Work {
+    func paste(file path: String, runs: SpotRuns) -> CommandAPI.Work {
         paste(.file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL), runs: runs)
     }
 
-    func paste(_ value: Pasted, runs: SpotRuns?) -> CommandAPI.Work {
+    func paste(_ value: Pasted, runs: SpotRuns) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            let clipboard = try Mac.part(mac, "clipboard")
-            let seen = await runs?.copySeen()
-            let loan = try clipboard.lend(value, marked: [ClipboardContents.transientType])
-            do {
-                try clipboard.paste()
-                if clipboard.pastePause > .zero { try? await Task.sleep(for: clipboard.pastePause) }
-            } catch {
-                await end(loan, of: clipboard, seen: seen, runs: runs)
-                throw error
-            }
-            await end(loan, of: clipboard, seen: seen, runs: runs)
+            try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(value, runs: runs)
             return ""
         }
     }

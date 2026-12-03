@@ -174,8 +174,8 @@ extension SpotRuns {
         return seenCopy
     }
 
-    func keep(_ seen: SeenCopy?, over putBack: () -> Int?) {
-        guard let count = putBack(), let seen else { return }
+    func keep(_ seen: SeenCopy?, over end: () -> Int?) {
+        guard let count = end(), let seen else { return }
         seenCopy = SeenCopy(count: count, at: seen.at, app: seen.app, value: seen.value, isRead: seen.isRead)
     }
 

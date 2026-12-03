@@ -43,8 +43,6 @@ struct SpotClipboard: MacClipboard {
         Self.board.withLock { _ in NSPasteboard.general.data(forType: .png) ?? NSPasteboard.general.data(forType: .tiff) }
     }
 
-    var pastePause: Duration { .milliseconds(500) }
-
     func paste() throws {
         try post(to: try Self.target())
     }

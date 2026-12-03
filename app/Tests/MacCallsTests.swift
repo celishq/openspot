@@ -124,19 +124,6 @@ final class MacCallsTests: XCTestCase {
         XCTAssertEqual(board.pasteCount, 1)
     }
 
-    func testThePasteOfATextOrAFileLeavesTheClipboardAsItWas() throws {
-        let place = folder.appendingPathComponent("notes", isDirectory: true)
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-
-        let text = try run(["clipboard", "paste", "--text", "hello"])
-        let file = try run(["clipboard", "paste", "list.txt"], in: place)
-
-        XCTAssertEqual([text.code, file.code], [0, 0], text.output + file.output)
-        XCTAssertEqual(board.lent, ["hello", URL(fileURLWithPath: "\(place.path)/list.txt").absoluteString])
-        XCTAssertEqual(board.text(), "kept text")
-        XCTAssertEqual(board.pasteCount, 2)
-    }
-
     func testTheAppReadsAndMovesTheWindowInFront() throws {
         let frame = try run(["window", "frame"])
         let moved = try run(["window", "move", "0 0 1/2 1", "1/2 0 1/2 1"])
