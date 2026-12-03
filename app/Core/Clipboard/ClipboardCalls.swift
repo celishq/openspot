@@ -4,15 +4,22 @@ struct ClipboardCalls {
     let mac: (any MacClipboard)?
     let folder: URL
 
-    func copy(_ path: String?, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
-        CommandAnswer.work { [mac, folder] in
+    func copy(_ given: ClipboardGiven, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+        CommandAnswer.work { [mac, self] in
             let clipboard = try Mac.part(mac, "clipboard")
-            if let path {
-                try clipboard.copy(file: URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
-            } else {
-                try clipboard.copy(text: await input())
+            switch await value(of: given, input: input) {
+            case .file(let url): try clipboard.copy(file: url)
+            case .text(let text): try clipboard.copy(text: text)
             }
             return ""
+        }
+    }
+
+    private func value(of given: ClipboardGiven, input: @Sendable () async -> String) async -> Pasted {
+        switch given {
+        case .input: .text(await input())
+        case .text(let text): .text(text)
+        case .file(let path): .file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
         }
     }
 
@@ -66,13 +73,9 @@ struct ClipboardCalls {
         }
     }
 
-    func paste(file path: String, runs: SpotRuns) -> CommandAPI.Work {
-        paste(.file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL), runs: runs)
-    }
-
-    func paste(_ value: Pasted, runs: SpotRuns) -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
-            try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(value, runs: runs)
+    func paste(_ given: ClipboardGiven, runs: SpotRuns) -> CommandAPI.Work {
+        CommandAnswer.work { [mac, self] in
+            try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await value(of: given, input: { "" }), runs: runs)
             return ""
         }
     }
