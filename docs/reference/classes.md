@@ -59,6 +59,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
 | `bg-well`                                                 | none         | A well, the darker fill of a part that holds a thing.  |
+| `bg-track`                                                | none         | A track, the fill of an empty bar and of a symbol's circle on a card. |
 | `bg-accent`                                               | none         | The fill of the main button.                           |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of each tone.                                   |
 | `bg-transparent`                                          | the same     | No fill.                                               |

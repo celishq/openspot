@@ -59,10 +59,10 @@ drawing() {
 
 # Prints one thing to try on the last page, drawn like a spot's card: its icon in a circle, then its title and detail.
 card() {
-  printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-3 h-16 px-4 bg-tile rounded-card\ngrow=false\n' "$1"
-  printf '\nbox=%s-mark\nparent=%s\nclass=size-10 items-center justify-center rounded-full bg-well\n' "$1" "$1"
-  printf '\nicon=%s-icon\nparent=%s-mark\nclass=size-5\nvalue=%s\n' "$1" "$1" "$4"
-  printf '\ntext=%s-words\nparent=%s\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
+  printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-2 h-16 px-3 bg-tile rounded-card\ngrow=false\n' "$1"
+  printf '\nbox=%s-mark\nparent=%s\nclass=size-9 items-center justify-center rounded-full bg-track\n' "$1" "$1"
+  printf '\nicon=%s-icon\nparent=%s-mark\nclass=size-5 text-ink font-semibold\nvalue=%s\n' "$1" "$1" "$4"
+  printf '\ntext=%s-words\nparent=%s\nclass=font-title\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
 }
 
 # Prints the box of the buttons, 24 points under what is above it.

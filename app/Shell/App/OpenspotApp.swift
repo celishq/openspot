@@ -247,10 +247,15 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     func present() {
-        guard model.isWarming, let nodes = model.openSheetID.flatMap({ model.sheets[$0]?.panel?.tree.nodes.values }) else { return reveal() }
+        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.sheets[$0]?.panel }) else { return reveal() }
+        let nodes = parts.tree.nodes.values
         Task { @MainActor [weak self] in
             for view in nodes.compactMap(\.source) { await SpotViews.shared.load(view) }
-            for path in nodes.compactMap(\.icon?.image) { _ = await SpotPictureStore.shared.image(SpotPictureStore.Key(path: path, changed: nil)) }
+            for node in nodes {
+                guard let path = node.icon?.image else { continue }
+                let key = SpotPictureStore.Key(path: path, changed: parts.pictureTimes[path])
+                if node.style.ink == nil { _ = await SpotPictureStore.shared.image(key) } else { _ = await SpotPictureStore.shared.shape(key) }
+            }
             self?.nextFrame { self?.reveal() }
         }
     }

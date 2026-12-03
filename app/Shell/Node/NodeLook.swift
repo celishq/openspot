@@ -92,6 +92,7 @@ struct NodeLook: ViewModifier {
         switch fill {
         case .tile: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.fill)
         case .well: SpotTheme.well
+        case .track: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.track)
         case .accent: SpotTheme.accent
         case .good: SpotTheme.good
         case .warn: SpotTheme.warn

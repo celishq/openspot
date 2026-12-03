@@ -25,12 +25,14 @@ final class SpotPictureStore {
     private static let byteLimit = 16 << 20
 
     private let bitmaps = NSCache<NSString, AnyObject>()
+    private let shapes = NSCache<NSString, NSImage>()
     private var loads: [Key: Task<CGImage?, Never>] = [:]
     private var softLoads: [Key: Task<CGImage?, Never>] = [:]
     private var frameLoads: [Key: Task<PictureFrames?, Never>] = [:]
 
     private init() {
         bitmaps.totalCostLimit = Self.byteLimit
+        shapes.totalCostLimit = Self.byteLimit
     }
 
     func cached(_ key: Key) -> CGImage? {
@@ -68,6 +70,18 @@ final class SpotPictureStore {
         loads[key] = nil
         if let image { bitmaps.setObject(Bitmap(image), forKey: Self.name(of: key), cost: image.bytesPerRow * image.height) }
         return image
+    }
+
+    func cachedShape(_ key: Key) -> NSImage? {
+        shapes.object(forKey: Self.name(of: key))
+    }
+
+    func shape(_ key: Key) async -> NSImage? {
+        if let shape = cachedShape(key) { return shape }
+        let data = await Task.detached(priority: .userInitiated) { await WebPictures.shared.path(of: key.path).flatMap { FileManager.default.contents(atPath: $0) } }.value
+        guard let data, let shape = NSImage(data: data) else { return nil }
+        shapes.setObject(shape, forKey: Self.name(of: key), cost: data.count)
+        return shape
     }
 
     func cachedFitted(_ key: Key) -> (image: CGImage, backdrop: CGImage)? {

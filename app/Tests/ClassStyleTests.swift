@@ -92,6 +92,7 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertEqual(colour.ink, .secondary)
         XCTAssertEqual(colour.fill, .tile)
         XCTAssertEqual(Style(classes: "bg-well").fill, .well)
+        XCTAssertEqual(Style(classes: "bg-track").fill, .track)
         XCTAssertTrue(colour.blursBackdrop)
         XCTAssertEqual(colour.opacity, 0.45)
         XCTAssertEqual(Style(classes: "bg-transparent").fill, .transparent)
