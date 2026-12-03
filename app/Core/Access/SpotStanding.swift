@@ -19,36 +19,28 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     public let accesses: [MacAccess]
     public let missing: [MacAccess]
     public let refused: [SpotUse]
+    public let lockedActions: [String: [MacAccess]]
     let needs: Set<MacAccess>
     let maybe: Set<MacAccess>
-    let byUse: [UseNeeds]
     let last: [SpotUse: Date]
 
-    init(_ spot: Spot, id: String? = nil, written: [[String]], statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
-        let rules = Self.rules(of: spot, written: written, last: last)
+    init(_ spot: Spot, id: String? = nil, statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
-        needs = rules.reduce(Set<MacAccess>()) { $0.union($1.needs) }
-        maybe = rules.reduce(Set<MacAccess>()) { $0.union($1.mayNeed) }.subtracting(needs)
-        var found: [SpotUse: (needs: Set<MacAccess>, maybe: Set<MacAccess>)] = [:]
-        for rule in rules {
-            guard let use = rule.use, !rule.needs.isEmpty || !rule.mayNeed.isEmpty else { continue }
-            let kept = found[use] ?? ([], [])
-            found[use] = (kept.needs.union(rule.needs), kept.maybe.union(rule.mayNeed))
-        }
-        let byUse = found.map { use, accesses in UseNeeds(id: use, needs: ordered(accesses.needs), maybe: ordered(accesses.maybe.subtracting(accesses.needs))) }
-        let declared = spot.uses.sorted { $0.rawValue < $1.rawValue }
+        needs = Self.needs(of: spot.ownUses)
+        let actionNeeds = spot.actionUses.mapValues(Self.needs(of:))
+        let every = spot.uses.reduce(Set<MacAccess>()) { $0.union($1.needs).union($1.mayNeed) }
+        maybe = every.subtracting(needs)
         self.id = id ?? spot.id
         self.spot = spot
-        self.byUse = byUse.sorted { $0.id.rawValue < $1.id.rawValue }
-        let uses = declared.map { use in byUse.first { $0.id == use } ?? UseNeeds(id: use, needs: [], maybe: []) }
-        self.uses = uses
-        accesses = MacAccess.allCases.filter(needs.union(maybe).contains)
+        uses = spot.uses.sorted { $0.rawValue < $1.rawValue }.map { UseNeeds(id: $0, needs: ordered($0.needs), maybe: ordered($0.mayNeed)) }
+        accesses = MacAccess.allCases.filter(every.contains)
         let missing = Self.missing(needs, statuses: statuses)
         let undeclared = Self.undeclared(by: spot, refused: refused ?? [:])
-        let isRead = needs.allSatisfy { statuses[$0] != nil }
+        let isRead = actionNeeds.values.reduce(needs) { $0.union($1) }.allSatisfy { statuses[$0] != nil }
         readiness = !isRead ? .unread : !undeclared.isEmpty ? .review : !missing.isEmpty ? .access : refused == nil ? .unread : .ready
         self.missing = missing
         self.refused = undeclared
+        lockedActions = actionNeeds.mapValues { Self.missing($0, statuses: statuses) }.filter { !$0.value.isEmpty }
         var times: [SpotUse: Date] = [:]
         for (call, date) in last {
             guard let use = CommandLineCall.looseRule(of: call.split(separator: " ").map(String.init), spot: spot.id)?.rule.use else { continue }
@@ -57,13 +49,16 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         self.last = times
     }
 
-    static func lacks(_ spot: Spot, written: [[String]], statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]) -> Bool {
-        let needs = rules(of: spot, written: written, last: last).reduce(Set<MacAccess>()) { $0.union($1.needs) }
-        return !undeclared(by: spot, refused: refused).isEmpty || !missing(needs, statuses: statuses).isEmpty
+    static func lacks(_ spot: Spot, statuses: [MacAccess: AccessStatus], refused: [SpotUse: Date]) -> Bool {
+        !undeclared(by: spot, refused: refused).isEmpty || !missing(needs(of: spot.ownUses), statuses: statuses).isEmpty
     }
 
-    private static func rules(of spot: Spot, written: [[String]], last: [String: Date]) -> [CallRule] {
-        (written + last.keys.map { $0.split(separator: " ").map(String.init) }).compactMap { CommandLineCall.looseRule(of: $0, spot: spot.id)?.rule }
+    static func locked(_ spot: Spot, statuses: [MacAccess: AccessStatus]) -> Set<String> {
+        Set(spot.actionUses.filter { !missing(needs(of: $0.value), statuses: statuses).isEmpty }.keys)
+    }
+
+    private static func needs(of uses: Set<SpotUse>) -> Set<MacAccess> {
+        uses.reduce(Set<MacAccess>()) { $0.union($1.needs) }
     }
 
     private static func missing(_ needs: Set<MacAccess>, statuses: [MacAccess: AccessStatus]) -> [MacAccess] {
@@ -72,6 +67,10 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
 
     private static func undeclared(by spot: Spot, refused: [SpotUse: Date]) -> [SpotUse] {
         SpotUse.allCases.filter { refused[$0] != nil && !spot.uses.contains($0) }
+    }
+
+    var byUse: [UseNeeds] {
+        uses.filter { !$0.needs.isEmpty || !$0.maybe.isEmpty }
     }
 
     public var title: String {

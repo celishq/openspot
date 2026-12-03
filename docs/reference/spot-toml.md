@@ -52,10 +52,13 @@ is missing fails, and Openspot tells people once a day.
 | ----------- | ------------------------------------------------------------------------------------ |
 | `app`       | Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar. |
 | `spots`     | Add, remove, change or run other spots, read their logs, and read or change their settings. |
-| `screen`    | Take a picture or a recording of the screen, read or move windows, and pick a colour. |
+| `screen`    | Take a picture or a recording of the screen.                                         |
+| `windows`   | Read and move the windows of other apps.                                             |
+| `color`     | Pick a colour on the screen.                                                         |
 | `clipboard` | Copy and read the clipboard.                                                         |
 | `paste`     | Type the clipboard into the front app.                                               |
-| `calendar`  | Read and add events and reminders.                                                   |
+| `calendar`  | Read and add events.                                                                 |
+| `reminders` | Read, add and tick reminders.                                                        |
 | `power`     | Keep the Mac awake with its lid closed.                                              |
 | `timer`     | Add, list and remove its timers.                                                     |
 | `timeline`  | Add to its own timeline and read it back, and run on its events also while the panel is closed. Only the person can pause the timeline or change how long it keeps; see [Keep a timeline](../remember/timeline.md). |
@@ -117,6 +120,7 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
 | `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
+| `uses`           | [text]            | The [uses](#uses) that only this action needs, such as `["paste"]`. The spot opens without the access of such a use, and only the action waits for it. |
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
 | `outputs.<name>` | a type or a table | A value it gives back, as an `out.<name>=` line.       |
 

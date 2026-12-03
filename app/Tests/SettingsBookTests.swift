@@ -72,7 +72,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .access)
         XCTAssertEqual(book.spots.standing("cups")?.missing, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
-        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
         XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") })
         XCTAssertEqual(try row("openspot/panel-key").kind, .key)
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
@@ -93,7 +93,7 @@ final class SettingsBookTests: PanelCase {
         try await wait("the spots and rows show") { book.spots.standing("cups") != nil }
         XCTAssertEqual(book.access.access(.screen)?.status, .unread)
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .unread)
-        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
         XCTAssertEqual(try row("cups/key.fill").title, "Fill")
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])

@@ -1,7 +1,7 @@
 icon = "text.quote"
 detail = "Copy text"
 size = "small"
-uses = ["clipboard", "paste"]
+uses = ["clipboard"]
 places = ["grid", "search"]
 
 [actions.new]
@@ -15,3 +15,6 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 
 [on]
 "panel.open" = true
+
+[actions.paste]
+uses = ["paste"]

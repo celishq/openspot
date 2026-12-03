@@ -41,7 +41,9 @@ public struct SpotFile: Equatable, Sendable {
         }
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
-        let uses = try SpotUse.set(manifest.uses, of: name)
+        let ownUses = try SpotUse.set(manifest.uses, of: name)
+        let actionUses = try Dictionary(manifest.actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
+        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
         }
@@ -125,11 +127,13 @@ public struct SpotFile: Equatable, Sendable {
             sources: sources,
             pages: manifest.pages,
             uses: uses,
+            ownUses: ownUses,
             keywords: manifest.keywords,
             editsSpots: manifest.edits == Self.editsSpots,
             starts: starts
         )
         command.actions = isDraft ? [] : manifest.actions
+        command.actionUses = actionUses
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.query = manifest.query

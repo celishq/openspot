@@ -2,5 +2,8 @@ title = "Emojis & Symbols"
 icon = "face.smiling"
 detail = "Copy an emoji or a symbol"
 size = "small"
-uses = ["clipboard", "paste"]
+uses = ["clipboard"]
 places = ["grid", "search"]
+
+[actions.paste]
+uses = ["paste"]

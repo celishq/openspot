@@ -25,10 +25,13 @@ it declares.
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
 | `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
-| `screen`    | `screen sources`, `screen shot`, `screen record`, `window frame`, `window move` and `color pick`                                                                |
+| `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
+| `windows`   | `window frame` and `window move`                                                                                                                                |
+| `color`     | `color pick`                                                                                                                                                    |
 | `clipboard` | `clipboard copy` and `clipboard read`                                                                                                                           |
 | `paste`     | `clipboard paste`                                                                                                                                               |
-| `calendar`  | each call of `calendar` and `reminders`                                                                                                                         |
+| `calendar`  | each call of `calendar`                                                                                                                                         |
+| `reminders` | each call of `reminders`                                                                                                                                        |
 | `power`     | `power lid-closed`                                                                                                                                              |
 | `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `read` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
 | `timer`     | each call of `timer`                                                                                                                                            |
@@ -76,8 +79,10 @@ calls need it.
 | Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
 | Keep-awake helper | `power lid-closed`                                       |                                         |
 
-A spot needs an access when a call in its files, or a call it made, needs it. An access that a call only may need is
-asked for at its first use, and never stops a spot.
+A spot needs an access when a call of one of its own `uses` needs it, such as `paste` Accessibility. An access that a
+call only may need is asked for at its first use, and never stops a spot. An action that declares a use of its own, such as
+a Paste that declares `paste`, needs its access alone: the spot opens, and only that action shows a lock in its `⌘K`
+menu until macOS gives the access.
 
 ## Settings › Access
 
@@ -91,7 +96,7 @@ A spot is in one of three states:
 
 | State        | Means                                                                    |
 | ------------ | ------------------------------------------------------------------------ |
-| Ready        | macOS gives Openspot each access that the spot's calls need.            |
+| Ready        | macOS gives Openspot each access that the spot's own uses need.         |
 | Needs access | macOS doesn't give Openspot an access that the spot needs yet.          |
 | Needs review | The spot made a call of a use that its `uses` doesn't name.             |
 

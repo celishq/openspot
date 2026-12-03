@@ -52,6 +52,7 @@ public struct Spot: Equatable, Sendable {
         sources: [String] = [],
         pages: [String] = [],
         uses: Set<SpotUse> = [],
+        ownUses: Set<SpotUse>? = nil,
         keywords: [String] = [],
         editsSpots: Bool = false,
         starts: SpotStart? = nil
@@ -63,7 +64,7 @@ public struct Spot: Equatable, Sendable {
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
+            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))

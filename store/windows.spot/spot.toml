@@ -1,7 +1,7 @@
 title = "Windows"
 icon = "macwindow"
 detail = "Give each command a key"
-uses = ["screen"]
+uses = ["windows"]
 
 [actions.full]
 title = "Full screen"
