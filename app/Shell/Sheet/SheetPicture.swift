@@ -4,10 +4,11 @@ import SwiftUI
 struct SheetPicture: View {
     let arrived: SpotPictureStore.Key
     var fits = false
-    var isShape = false
+    var ink: SpotColor?
     @State private var followed: (from: SpotPictureStore.Key, changed: Double?)?
     @State private var loaded: (key: SpotPictureStore.Key, image: CGImage)?
-    @State private var shape: (key: SpotPictureStore.Key, image: NSImage)?
+    @State private var shape: (key: SpotPictureStore.Key, colour: String, shape: SpotPictureStore.Shape)?
+    @Environment(\.colorScheme) private var scheme
     @State private var softened: (key: SpotPictureStore.Key, fitted: (image: CGImage, backdrop: CGImage))?
     @State private var moving: (key: SpotPictureStore.Key, frames: PictureFrames)?
     @Environment(\.spotIsHeld) private var isHeld
@@ -25,9 +26,10 @@ struct SheetPicture: View {
             .overlay {
                 if PictureFrames.moves(key.path), let frames = SpotPictureStore.shared.cachedFrames(key) ?? (moving?.key == key ? moving?.frames : nil) {
                     SpotMovingPicture(frames: frames, gravity: fits ? .resizeAspect : .resizeAspectFill, isPlaying: place.plays(isShown: isShown, moves: moves) && !isHeld)
-                } else if isShape {
-                    if let image = SpotPictureStore.shared.cachedShape(key) ?? (shape?.key == key ? shape?.image : nil) {
-                        Image(nsImage: image).renderingMode(.template).resizable().scaledToFit()
+                } else if let ink {
+                    let colour = ink.hex(in: scheme)
+                    if let drawn = SpotPictureStore.shared.cachedShape(key, colour: colour) ?? (shape?.key == key && shape?.colour == colour ? shape?.shape : nil) {
+                        Image(nsImage: drawn.image).renderingMode(drawn.isTinted ? .template : .original).resizable().scaledToFit()
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }
                 } else if fits, let fitted = SpotPictureStore.shared.cachedFitted(key) ?? (softened?.key == key ? softened?.fitted : nil) {
@@ -38,12 +40,12 @@ struct SheetPicture: View {
                     SpotTheme.ink.opacity(SpotTheme.fill)
                 }
             }
-            .task(id: key) {
+            .task(id: Load(key: key, colour: ink?.hex(in: scheme))) {
                 guard !isHeld else { return }
                 if PictureFrames.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
                     moving = (key, frames)
-                } else if isShape {
-                    if let image = await SpotPictureStore.shared.shape(key) { shape = (key, image) }
+                } else if let colour = ink?.hex(in: scheme) {
+                    if let drawn = await SpotPictureStore.shared.shape(key, colour: colour) { shape = (key, colour, drawn) }
                 } else if fits, let fitted = await SpotPictureStore.shared.fitted(key) {
                     softened = (key, fitted)
                 } else if !fits, let image = await SpotPictureStore.shared.image(key) {
@@ -55,6 +57,11 @@ struct SheetPicture: View {
                 for await changed in PictureFile(path: arrived.path).changes { followed = (arrived, changed) }
             }
     }
+}
+
+private struct Load: Hashable {
+    let key: SpotPictureStore.Key
+    let colour: String?
 }
 
 private struct FittedPicture: View {

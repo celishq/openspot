@@ -13,6 +13,16 @@ final class SpotPictureStore {
         let changed: Double?
     }
 
+    final class Shape {
+        let image: NSImage
+        let isTinted: Bool
+
+        init(_ image: NSImage, isTinted: Bool) {
+            self.image = image
+            self.isTinted = isTinted
+        }
+    }
+
     private final class Bitmap {
         let image: CGImage
 
@@ -25,7 +35,7 @@ final class SpotPictureStore {
     private static let byteLimit = 16 << 20
 
     private let bitmaps = NSCache<NSString, AnyObject>()
-    private let shapes = NSCache<NSString, NSImage>()
+    private let shapes = NSCache<NSString, Shape>()
     private var loads: [Key: Task<CGImage?, Never>] = [:]
     private var softLoads: [Key: Task<CGImage?, Never>] = [:]
     private var frameLoads: [Key: Task<PictureFrames?, Never>] = [:]
@@ -72,16 +82,27 @@ final class SpotPictureStore {
         return image
     }
 
-    func cachedShape(_ key: Key) -> NSImage? {
-        shapes.object(forKey: Self.name(of: key))
+    func cachedShape(_ key: Key, colour: String) -> Shape? {
+        shapes.object(forKey: Self.shapeName(of: key, colour: colour))
     }
 
-    func shape(_ key: Key) async -> NSImage? {
-        if let shape = cachedShape(key) { return shape }
-        let data = await Task.detached(priority: .userInitiated) { await WebPictures.shared.path(of: key.path).flatMap { FileManager.default.contents(atPath: $0) } }.value
-        guard let data, let shape = NSImage(data: data) else { return nil }
-        shapes.setObject(shape, forKey: Self.name(of: key), cost: data.count)
+    func shape(_ key: Key, colour: String) async -> Shape? {
+        if let shape = cachedShape(key, colour: colour) { return shape }
+        let read = await Task.detached(priority: .userInitiated) { () -> (data: Data, isTinted: Bool)? in
+            guard let path = await WebPictures.shared.path(of: key.path), let data = FileManager.default.contents(atPath: path) else { return nil }
+            guard let text = String(data: data, encoding: .utf8), text.contains(Self.currentColour) else { return (data, true) }
+            return (Data(text.replacingOccurrences(of: Self.currentColour, with: colour).utf8), false)
+        }.value
+        guard let read, let image = NSImage(data: read.data) else { return nil }
+        let shape = Shape(image, isTinted: read.isTinted)
+        shapes.setObject(shape, forKey: Self.shapeName(of: key, colour: colour), cost: read.data.count)
         return shape
+    }
+
+    private nonisolated static let currentColour = "currentColor"
+
+    private static func shapeName(of key: Key, colour: String) -> NSString {
+        "\(colour)|" + (name(of: key) as String) as NSString
     }
 
     func cachedFitted(_ key: Key) -> (image: CGImage, backdrop: CGImage)? {

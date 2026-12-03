@@ -171,6 +171,10 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(words.map(\.title), ["Create your own spot", "Change it with your agent"])
         XCTAssertEqual(words.map(\.detail), ["Open New spot and describe it.", "Select it and press ⌘E."])
         XCTAssertEqual(try ["card-1-icon", "card-2-icon"].map { try node($0, in: output).icon?.symbol }, ["plus", "pencil"])
+        let notes = try ["card-1-note", "card-2-note"].map { try node($0, in: output) }
+        XCTAssertEqual(notes.map(\.kind), [.picture, .picture])
+        XCTAssertEqual(notes.map(\.style.ink), [.accent, .accent])
+        XCTAssertEqual(notes.map { name($0.icon?.image) }, ["note-1.svg", "note-2.svg"])
         let button = try part("done", in: output)
         XCTAssertEqual(button.title, "Start using Openspot")
         XCTAssertNil(button.key)
@@ -183,7 +187,7 @@ final class WelcomeSpotTests: BuiltInCase {
         for page in [nil, "key", "agent"] {
             let output = try await read(page: page)
 
-            let paths = ["note"].compactMap { output.tree.node($0) }.compactMap(\.icon?.image)
+            let paths = ["note", "card-1-note", "card-2-note"].compactMap { output.tree.node($0) }.compactMap(\.icon?.image)
             XCTAssertEqual(paths.isEmpty, page == "key", page ?? "first")
             for path in paths {
                 XCTAssertTrue(FileManager.default.fileExists(atPath: path), path)

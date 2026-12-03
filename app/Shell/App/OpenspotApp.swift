@@ -254,7 +254,11 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
             for node in nodes {
                 guard let path = node.icon?.image else { continue }
                 let key = SpotPictureStore.Key(path: path, changed: parts.pictureTimes[path])
-                if node.style.ink == nil { _ = await SpotPictureStore.shared.image(key) } else { _ = await SpotPictureStore.shared.shape(key) }
+                if let ink = node.style.ink {
+                    _ = await SpotPictureStore.shared.shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
+                } else {
+                    _ = await SpotPictureStore.shared.image(key)
+                }
             }
             self?.nextFrame { self?.reveal() }
         }

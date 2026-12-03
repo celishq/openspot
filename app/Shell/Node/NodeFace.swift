@@ -40,7 +40,7 @@ struct NodeFace: View {
         case .icon:
             NodeIcon(icon: node.icon, side: node.naturalSize.width, pulses: style.pulses)
                 .frame(minWidth: isOnCard ? nil : SpotTokens.partSymbolWidth, maxWidth: .infinity, maxHeight: .infinity)
-        case .picture: NodePicture(icon: node.icon, size: node.naturalSize, isShape: style.ink != nil)
+        case .picture: NodePicture(icon: node.icon, size: node.naturalSize, ink: style.ink.map(NodeLook.colour(of:)))
         case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
         case .field where node.isSearch: NodeSearch()
         case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), colour: colour)
