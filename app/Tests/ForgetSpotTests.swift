@@ -33,6 +33,7 @@ final class ForgetSpotTests: BuiltInCase {
         XCTAssertEqual(try part("keep", in: output).title, "Keep me")
         XCTAssertEqual(try part("keep", in: output).key, ActionKey(name: "escape"))
         XCTAssertEqual(try part("forget", in: output).title, "Forget everything")
+        XCTAssertTrue(try XCTUnwrap(part("trash", in: output).title).contains("other Macs"))
     }
 
     func testTheFirstPressAsksForASecondAndOnlyTheSecondForgets() async throws {

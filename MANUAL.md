@@ -123,10 +123,11 @@ Its sidebar holds seven sections:
 
 ## Start over
 
-Search Forget everything and press Return. The page lists what goes, and Forget everything asks for a second press. Then
-Openspot moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
+Search Forget everything and press Return. The page lists what goes, and Forget everything asks for a second press, then
+for Touch ID or your password. Openspot then moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
 secrets of your spots from the Keychain, and quits. The app stays, and its next start is a first start. Back up the
-words of your account first, since the key cannot come back. Esc keeps everything.
+words of your account first, since the key cannot come back, and it also leaves your other Macs, since it syncs through
+iCloud Keychain. Esc keeps everything.
 
 ## Let a spot use what it needs
 

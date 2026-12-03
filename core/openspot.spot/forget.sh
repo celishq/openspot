@@ -20,7 +20,7 @@ page() {
   gone settings gearshape 'Your settings and your history'
   gone caches archivebox 'Its caches'
   gone keys key 'Your account and your secrets'
-  printf '\ntext=trash\nclass=px-1.5 pt-4 text-secondary\ntitle=%s\n' "Files go to the Trash. Your account can't come back, so back up its words first."
+  printf '\ntext=trash\nclass=px-1.5 pt-4 text-secondary\ntitle=%s\n' "Files go to the Trash. Your account leaves for good, from your other Macs too, since iCloud Keychain tells them. Back up its words first."
   printf '\nbox=end\nclass=gap-part pt-4\n'
   printf '\nbutton=keep\nparent=end\ntitle=Keep me\nshortcut=escape\nclass=bg-accent\nclose=false\n'
   if [ -n "${1-}" ]; then
