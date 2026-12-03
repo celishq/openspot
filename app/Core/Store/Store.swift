@@ -78,9 +78,7 @@ public final class Store {
         defer { arrive() }
         if let text {
             query = text
-            let query = SearchQuery(text: text)
-            let matched = (placesInOrder.dropFirst() + [.mine]).first { shelves[$0]?.matching(query).isEmpty == false }
-            move(to: matched ?? .mine)
+            move(to: places(matching: SearchQuery(text: text)).first ?? .mine)
             match()
         }
         guard let id else { return true }
@@ -272,10 +270,14 @@ public final class Store {
         let search = SearchQuery(text: query)
         let next = shelves[place]?.matching(search) ?? []
         if next != cards { cards = next }
-        let found = next.isEmpty && !search.text.isEmpty ? placesInOrder.filter { $0 != place && shelves[$0]?.matching(search).isEmpty == false } : []
+        let found = next.isEmpty && !search.text.isEmpty ? places(matching: search).filter { $0 != place } : []
         if found != elsewhere { elsewhere = found }
         let grouped = StoreGroup.of(next, at: place)
         if grouped != groups { groups = grouped }
+    }
+
+    private func places(matching search: SearchQuery) -> [StorePlace] {
+        (placesInOrder.dropFirst() + [.mine]).filter { shelves[$0]?.matching(search).isEmpty == false }
     }
 
     @concurrent
