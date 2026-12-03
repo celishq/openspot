@@ -27,7 +27,7 @@ struct SpotGridDrop: DropDelegate {
     func dropUpdated(info: DropInfo) -> DropProposal? {
         let taker = model.card(at: info.location).flatMap { model.takesDrag($0) ? $0 : nil }
         if target != taker { target = taker }
-        return DropProposal(operation: taker != nil || SpotPackage.isFile(model.dragPaths) ? .copy : .forbidden)
+        return DropProposal(operation: taker != nil || model.dropsSpot(model.dragPaths) ? .copy : .forbidden)
     }
 
     func dropExited(info: DropInfo) {
@@ -37,7 +37,7 @@ struct SpotGridDrop: DropDelegate {
     func performDrop(info: DropInfo) -> Bool {
         target = nil
         let paths = Self.paths
-        if SpotPackage.isFile(paths) {
+        if model.dropsSpot(paths) {
             model.openInStore(paths.map { URL(fileURLWithPath: $0) })
             return true
         }

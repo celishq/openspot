@@ -25,7 +25,11 @@ extension SpotsModel {
 
     @concurrent
     private nonisolated static func read(_ paths: [String], _ kinds: @Sendable ([String]) -> FileKinds, _ folder: URL) async -> (FileKinds, SpotDrop?) {
-        SpotPackage.isFile(paths) ? (FileKinds(), SpotDrop(paths: paths, folder: folder)) : (kinds(paths), nil)
+        SpotPackage.isFile(paths) || SpotPackage.holdsSpot(paths) ? (FileKinds(), SpotDrop(paths: paths, folder: folder)) : (kinds(paths), nil)
+    }
+
+    public func dropsSpot(_ paths: [String]) -> Bool {
+        SpotPackage.isFile(paths) || (paths == readPaths && draggedSpot != nil)
     }
 
     public func card(at point: CGPoint) -> String? {

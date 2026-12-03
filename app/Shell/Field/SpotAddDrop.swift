@@ -6,12 +6,16 @@ struct SpotAddDrop: DropDelegate {
 
     func validateDrop(info: DropInfo) -> Bool {
         model.followDrag()
-        return SpotPackage.isFile(SpotGridDrop.paths)
+        return !SpotGridDrop.paths.isEmpty
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: model.dropsSpot(SpotGridDrop.paths) ? .copy : .forbidden)
     }
 
     func performDrop(info: DropInfo) -> Bool {
         let paths = SpotGridDrop.paths
-        guard SpotPackage.isFile(paths) else { return false }
+        guard model.dropsSpot(paths) else { return false }
         model.openInStore(paths.map { URL(fileURLWithPath: $0) })
         return true
     }
