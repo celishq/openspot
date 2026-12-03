@@ -34,6 +34,7 @@ public enum ManifestSchema {
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
+        properties[Manifest.descriptionsTable] = ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })]
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
     }

@@ -15,7 +15,7 @@ enum AccessCall: NounCall {
             rule: CallRule(use: .read, used: "asked for access to read", inShow: .waits, flags: .needsApp)
         ) { $0.one.map(Self.ask) },
         CommandVerb(
-            "grant", "[id] [--end]", "With a spot, opens Settings at it and walks you through each macOS access that it lacks. With an access, such as screen, it walks you through that one, at its page, one at a time, beside System Settings. With none, it prints the guided grant that runs as one block: item=grant, the spot=, its steps=, the step= it waits on with the place= of its switch in System Settings, the steps it is done= with, and restart=true when the step needs Openspot to start again. It prints nothing when none runs. --end ends it.",
+            "grant", "[id] [--end]", "With a spot, opens Settings at it and walks you through each macOS access that it lacks. With an access, such as screen, it walks you through that one, at its page, one at a time, beside System Settings. With none, it prints the guided grant that runs as one block: item=grant, the spot=, its steps=, the step= it waits on with the place= of its switch in System Settings, why= the spot needs it, from its [descriptions] or else a line of the access, the steps it is done= with, and restart=true when the step needs Openspot to start again. It prints nothing when none runs. --end ends it.",
             rule: CallRule(use: .spots, used: "used the guided grant", flags: .needsApp)
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") else { return nil }

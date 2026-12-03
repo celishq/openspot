@@ -16,7 +16,7 @@ final class AccessGrantTests: XCTestCase {
         suite = "openspot-grant-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']")
+        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']\n\n[descriptions]\ncalendar = 'Reads the meeting you are in.'")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = ['calendar']")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
         accesses = FakeAccesses([.calendars: .denied, .screen: .denied])
@@ -107,7 +107,26 @@ final class AccessGrantTests: XCTestCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\nsteps=calendars,screen\nstep=screen\ndone=calendars\nplace=Privacy & Security › Screen & System Audio Recording\nrestart=true\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\nsteps=calendars,screen\nstep=screen\ndone=calendars\nplace=Privacy & Security › Screen & System Audio Recording\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
+    }
+
+    func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
+        _ = try await call(["access", "grant", "standup"])
+
+        let answer = try await call(["access", "grant"])
+
+        XCTAssertTrue(answer.output.contains("\nwhy=Reads the meeting you are in.\n"), answer.output)
+    }
+
+    func testAChangeOfAnAccessTellsEachSpotThatListens() async throws {
+        let heard = folder.appendingPathComponent("heard")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        await model.reload()
+        _ = try await call(["access", "grant", "standup"])
+
+        try await turn(.calendars)
+
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change calendars") == true }
     }
 
     func testTheLastAccessEndsTheGrantAndTheWatch() async throws {

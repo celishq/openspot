@@ -28,7 +28,9 @@ extension SpotsModel {
         _ = start(next)
     }
 
-    private func start(_ next: AccessGrant) -> Bool {
+    private func start(_ asked: AccessGrant) -> Bool {
+        var next = asked
+        if let id = next.spot, let spot = sheets[id]?.spot ?? entry(id)?.spot { next.whys = spot.whys(of: next.steps) }
         grantWatch?.cancel()
         grant = next.step == nil ? nil : next
         settingsBook.grant = grant
@@ -44,6 +46,7 @@ extension SpotsModel {
         guard var next = grant else { return }
         next.take(statuses)
         guard next != grant else { return }
+        for access in next.done.subtracting(grant?.done ?? []) { runs.raise(.named(EventName.accessChange, value: access.rawValue, showsEachSpot: true)) }
         grant = next
         settingsBook.grant = next
         host.focusSettings()

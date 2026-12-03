@@ -139,6 +139,20 @@ An input, an output or a value of an event takes a type alone, such as `url = "u
 | `options`     | [text]   | none    | The values of a `choice`.                          |
 | `pattern`     | text     | none    | A regular expression that each value must match. Only for a `url` or a `text`. |
 
+## [descriptions]
+
+Why the spot needs each of its uses, in its own words. Openspot shows the line when it asks you for the access of macOS
+that the use needs, in place of a line about macOS.
+
+```toml
+uses = ["calendar"]
+
+[descriptions]
+calendar = "Reads the meeting you are in, to name the note."
+```
+
+A key is one of the spot's uses, or of an action's `uses`; any other fails the load.
+
 ## [bindings]
 
 `name = { spot = "<id>" }` names one spot that your spot runs or listens to, such as
@@ -182,6 +196,7 @@ days that any spot names.
 | `clipboard.change` | itself  | none                             | When the clipboard changes.                               |
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
+| `access.change`    | itself  | the access, such as `screen`     | When you allow an access of macOS while Openspot asks for it. |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
 | `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the grid and selects its card. Openspot opens its sheet or its window only when the handler runs `openspot spot open`, with its own id or any other. A sheet or a form open in the panel stays, and then the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |

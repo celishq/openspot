@@ -5,6 +5,7 @@ public enum EventName {
     public static let clipboard = "clipboard.change"
     public static let screenWake = "screen.wake"
     public static let appUpdate = "app.update"
+    public static let accessChange = "access.change"
     public static let appLaunch = "app.launch"
     public static let systemLoad = "system.load"
     public static let powerChange = "power.change"
