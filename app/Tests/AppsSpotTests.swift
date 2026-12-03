@@ -72,7 +72,7 @@ final class AppsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testDeleteShowsTheAppAndItsFilesTicksOnlyThoseOfItsBundleIdAndTrashesThoseThatStayChosen() async throws {
+    func testUninstallPushesAPageOfTheAppAndItsFilesTicksOnlyThoseOfItsBundleIdAndTrashesThoseThatStayChosen() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
             let app = try Self.fakeApp(in: folder, running: false)
@@ -80,28 +80,27 @@ final class AppsSpotTests: RepoSpotsCase {
             let support = try Self.library(folder, "Application Support/Zed/settings.json")
             let preferences = try Self.library(folder, "Preferences/dev.zed.Zed.plist")
             _ = try Self.library(folder, "Caches/com.other.App/db")
+            let page = "uninstall:\(app.path)"
 
             try await apps.handle("uninstall", [app.path], timeout: 60)
-            let sheet = try await apps.items(input: "input.event=spot.change\n", timeout: 60)
+            let list = try await apps.items(input: "input.event=spot.change\n", timeout: 60)
+            let sheet = try await apps.items(page: page, timeout: 60)
 
-            XCTAssertEqual(sheet.root?.value("title"), "Delete Zed")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
+            XCTAssertEqual(list.items.map(\.title), ["Finder", "Notes", "Zed"])
             XCTAssertEqual(sheet.root?.value("detail"), "Move the app and its files to the Trash. A folder found only by the app's name waits for your tick.")
-            XCTAssertEqual(sheet.parts.map(\.id), [])
-            XCTAssertEqual(sheet.actions.map(\.id), ["cancel", "remove"])
-            XCTAssertEqual(sheet.actions.map(\.key), [ActionKey(name: "escape"), ActionKey(name: "return", isCommand: true)])
-            XCTAssertEqual(sheet.actions.map(\.scope), [.spot, .spot])
-            XCTAssertEqual(Set(sheet.items.map(\.run)), [
-                app.path, support.deletingLastPathComponent().path, cache.deletingLastPathComponent().path, preferences.path
-            ])
+            XCTAssertEqual(sheet.actions.map(\.id), ["remove"])
+            XCTAssertEqual(sheet.actions.map(\.key), [ActionKey(name: "return", isCommand: true)])
+            XCTAssertEqual(sheet.actions.map(\.scope), [.spot])
             XCTAssertEqual(sheet.items.map(\.run), [app.path, support.deletingLastPathComponent().path, cache.deletingLastPathComponent().path, preferences.path])
             XCTAssertEqual(sheet.items.map(\.isOn), [true, false, true, true])
             XCTAssertEqual(sheet.pick, .stay)
 
-            try await apps.handle(SpotItem(title: "dev.zed.Zed.plist", run: preferences.path), timeout: 60)
-            let kept = try await apps.items(input: "input.event=spot.change\n", timeout: 60)
+            try await apps.perform("press", input: "input.item=\(preferences.path)\n", page: page, timeout: 60)
+            let kept = try await apps.items(page: page, timeout: 60)
             XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.isOn, false)
-            try await apps.handle(SpotItem(title: "Zed", run: support.deletingLastPathComponent().path), timeout: 60)
-            try await apps.handle("remove", timeout: 60)
+            try await apps.perform("press", input: "input.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
+            try await apps.perform("remove", page: page, timeout: 60)
 
             let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
             XCTAssertTrue(said.contains(app.path + "\n"))
@@ -109,8 +108,37 @@ final class AppsSpotTests: RepoSpotsCase {
             XCTAssertFalse(said.contains(preferences.path))
             XCTAssertTrue(said.contains(support.deletingLastPathComponent().path + "\n"))
             XCTAssertEqual(self.toasts(in: folder), ["Moved Zed and 2 of its files to the Trash"])
-            let after = try await apps.items(input: "input.event=spot.change\n", timeout: 60)
-            XCTAssertTrue(after.parts.isEmpty)
+            XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\nroute back\n")
+        }
+    }
+
+    func testAFailedMoveToTheTrashNamesItsCause() async throws {
+        let apps = try apps()
+        try await withPrivateHome { folder in
+            let app = try Self.fakeApp(in: folder, running: false)
+            let page = "uninstall:\(app.path)"
+            let causes: [(String, String, String?)] = [
+                ("User canceled. (-128)", "You cancelled, so Zed stays where it is.", nil),
+                ("Finder got an error: Not authorized to send Apple events to Finder. (-1743)", "Openspot cannot move Zed to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again.", "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"),
+                ("Finder got an error: The operation can’t be completed because the disk is locked. (-1425)", "Finder did not move Zed to the Trash: Finder got an error: The operation can’t be completed because the disk is locked.", nil)
+            ]
+            for (finder, message, link) in causes {
+                try "#!/bin/sh\necho '0:120: execution error: \(finder)' >&2\nexit 1\n".writeScript(to: folder.appendingPathComponent("tools/osascript"))
+                do {
+                    try await apps.perform("remove", page: page, timeout: 60)
+                    XCTFail("A failed move did not fail")
+                } catch SpotError.failed(_, let said, let help) {
+                    XCTAssertEqual(said, message)
+                    XCTAssertEqual(help?.absoluteString, link)
+                }
+            }
+            try FileManager.default.removeItem(at: app)
+            do {
+                try await apps.perform("remove", page: page, timeout: 60)
+                XCTFail("A move of a gone app did not fail")
+            } catch SpotError.failed(_, let said, _) {
+                XCTAssertEqual(said, "Zed is no longer in \(app.deletingLastPathComponent().path), so there is nothing to move to the Trash.")
+            }
         }
     }
 
@@ -177,7 +205,7 @@ final class AppsSpotTests: RepoSpotsCase {
                 try await apps.handle("uninstall", ["/System/Applications/Notes.app"], timeout: 60)
                 XCTFail("A system app was taken for deletion")
             } catch SpotError.failed(_, let message, _) {
-                XCTAssertEqual(message, "Notes is part of macOS, so it cannot be deleted.")
+                XCTAssertEqual(message, "Notes is part of macOS, so it cannot be uninstalled.")
             }
         }
     }
