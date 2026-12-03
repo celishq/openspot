@@ -121,6 +121,13 @@ Its sidebar holds seven sections:
 - `openspot setting list` prints each row, and `openspot setting set` changes the same values: `menubar`, `window`,
   `open`, `float` and `key.<action>` of a spot, and `attachment`, which [Show beside the search field](#hand-what-you-work-on-to-a-spot) sets.
 
+## Start over
+
+Search Forget everything and press Return. The page lists what goes, and Forget everything asks for a second press. Then
+Openspot moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
+secrets of your spots from the Keychain, and quits. The app stays, and its next start is a first start. Back up the
+words of your account first, since the key cannot come back. Esc keeps everything.
+
 ## Let a spot use what it needs
 
 A spot runs with each use it declares, or not at all. Settings › Access shows each spot that can't run under Needs

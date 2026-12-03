@@ -53,6 +53,16 @@ shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine"]
 
+[scripts.forget]
+title = "Forget everything"
+icon = "heart.slash"
+detail = "Openspot"
+keywords = ["reset", "erase", "start over", "delete my data"]
+uses = ["app", "account"]
+
+[scripts.forget.on]
+"sheet.open" = true
+
 [scripts.icon]
 title = "Icon"
 icon = "paintbrush.pointed"
