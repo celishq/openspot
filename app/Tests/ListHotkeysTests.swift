@@ -3,7 +3,7 @@ import XCTest
 
 final class ListHotkeysTests: XCTestCase {
     private func text(hotkeys: String?, rows: [String]) -> String {
-        let head = "items=list\n" + (hotkeys.map { "hotkeys=\($0)\n" } ?? "")
+        let head = (hotkeys.map { "frame=\nhotkeys=\($0)\n\n" } ?? "") + "items=list\n"
         return ([head] + rows.map { "item=\($0)\nparent=list\ntitle=\($0)\n" + ($0 == "empty" ? "hides=press\n" : "") }).joined(separator: "\n")
     }
 
@@ -29,8 +29,17 @@ final class ListHotkeysTests: XCTestCase {
     }
 
     func testHotkeysOtherThanTrueIsReported() {
-        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the list list has hotkeys=yes, which takes only true"])
+        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the root has hotkeys=yes, which takes only true"])
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])
+    }
+
+    func testHotkeysOnAListAreAnUnknownKey() {
+        XCTAssertEqual(FrameCheck(text: "items=list\nhotkeys=true\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: hotkeys"])
+    }
+
+    func testAListWithHotkeysKeepsTheOrderItPrints() {
+        XCTAssertFalse(Frame(text: text(hotkeys: "true", rows: ["a"])).keepsRecent)
+        XCTAssertTrue(Frame(text: text(hotkeys: nil, rows: ["a"])).keepsRecent)
     }
 
     func testAnUnknownKeyOnAListIsReported() {
