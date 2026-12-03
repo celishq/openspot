@@ -22,16 +22,16 @@ struct ClipboardCalls {
 
     func read(within limit: TimeInterval, runs: SpotRuns) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            guard await runs.isCopy(within: limit) else { return "" }
+            guard await runs.copyWatch.isSeen(within: limit) else { return "" }
             return mac?.text() ?? ""
         }
     }
 
     func blocks(images: URL, clock: RunClock, within limit: TimeInterval? = nil, runs: SpotRuns? = nil) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            if let limit, let runs, await !runs.isCopy(within: limit) { return "" }
+            if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
-            let app = await runs?.copyApp()
+            let app = await runs?.copyWatch.copyApp()
             let source = [app.map { TextBlock.Field(key: "app", value: $0.bundleID) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
             switch ClipboardContents(of: mac) {
             case .none:

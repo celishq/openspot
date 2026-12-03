@@ -18,7 +18,7 @@ struct Clipboard {
     }
 
     func paste(_ value: Pasted, runs: SpotRuns) async throws {
-        let seen = await runs.copySeen()
+        let seen = await runs.copyWatch.lend()
         let loan = try board.lend(value, marked: [ClipboardContents.transientType])
         do {
             try board.paste()
@@ -31,7 +31,7 @@ struct Clipboard {
     }
 
     private func end(_ loan: ClipboardLoan, as seen: SeenCopy?, runs: SpotRuns) async {
-        await runs.keep(seen) { board.end(loan) }
+        await runs.copyWatch.take(back: seen) { board.end(loan) }
     }
 
     func value(count: Int, images: URL) -> Thing? {
