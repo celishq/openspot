@@ -20,7 +20,7 @@ public struct AppData: Sendable {
         let found = [
             places.configFolder,
             AppCache.folder(environment: places.environment, home: places.home),
-            SwiftProgram.folder(of: places.configFolder, in: caches.appendingPathComponent("dev.openspot/swift", isDirectory: true)),
+            SwiftProgram.cache(of: places.configFolder, home: places.home),
             bundle.map { caches.appendingPathComponent($0, isDirectory: true) }
         ].compactMap { $0?.standardizedFileURL }
         let folders = found.enumerated().filter { index, folder in

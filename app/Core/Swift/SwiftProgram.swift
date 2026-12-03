@@ -40,7 +40,11 @@ public struct SwiftProgram: Sendable {
         let environment = ProcessInfo.processInfo.environment
         self.shipped = (shipped ?? SpotsFolder.core(environment: environment)).map { $0.standardizedFileURL.path + "/" }
         let home = URL(fileURLWithPath: environment["HOME"] ?? NSHomeDirectory(), isDirectory: true)
-        self.cache = cache ?? Self.folder(of: SpotsFolder.config(environment: environment, home: home), in: home.appendingPathComponent("Library/Caches/dev.openspot/swift", isDirectory: true))
+        self.cache = cache ?? Self.cache(of: SpotsFolder.config(environment: environment, home: home), home: home)
+    }
+
+    static func cache(of config: URL, home: URL) -> URL {
+        folder(of: config, in: home.appendingPathComponent("Library/Caches/dev.openspot/swift", isDirectory: true))
     }
 
     static func folder(of config: URL, in root: URL) -> URL {
