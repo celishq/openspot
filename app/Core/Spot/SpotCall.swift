@@ -47,8 +47,8 @@ public enum SpotCall: NounCall {
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
         CommandVerb(
-            "add", "[git url | folder | file.spot] [--yes]",
-            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
+            "add", "[git url | folder | file.spot | link to one spot] [--yes]",
+            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which store update keeps up to date; Openspot adds it only when someone signed it. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1 else { return nil }
