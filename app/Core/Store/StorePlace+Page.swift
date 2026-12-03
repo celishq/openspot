@@ -49,7 +49,7 @@ extension StorePlace {
     }
 
     private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {
-        SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: [:], last: [:], refused: [:]).uses
+        SpotStanding(spot, statuses: [:], last: [:], refused: [:]).uses
     }
 
     private static func files(_ lines: [ReviewLine]?, beside spot: Spot) -> [StoreFile] {

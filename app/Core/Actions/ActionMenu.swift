@@ -21,6 +21,7 @@ public struct ActionMenu: Equatable, Sendable {
         public let line: Int
     }
 
+    static let lock = Icon.symbol("lock.fill")
     static let changeTitle = "Change"
     static let setTitle = "Set"
 
@@ -49,14 +50,14 @@ public struct ActionMenu: Equatable, Sendable {
     private var searches = true
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: ThingHead? = nil) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
         self.head = head
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
             rows.append(Row(title: title, keyLabel: "⏎", action: nil))
         }
-        rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: item?.icon(ofButton: $0.id)) }
+        rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : item?.icon(ofButton: $0.id)) }
         let named = Set(rows.map(\.title))
         rows += Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true) })
         let sorted = offered.enumerated().sorted {

@@ -11,7 +11,7 @@ public enum ClipboardCall: NounCall {
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input) : nil
         },
-        CommandVerb("paste", "[file] [--text text]", "Pastes the clipboard into the front app, or into the app that was in front when Openspot showed, never into Openspot. With a file or --text, it pastes that instead, marked so that no clipboard history keeps it, then puts back what the clipboard held.", rule: CallRule(use: .clipboard, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
+        CommandVerb("paste", "[file] [--text text]", "Pastes the clipboard into the front app, or into the app that was in front when Openspot showed, never into Openspot. With a file or --text, it pastes that instead, marked so that no clipboard history keeps it, then puts back what the clipboard held.", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map(ClipboardGiven.file)) : nil

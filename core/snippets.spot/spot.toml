@@ -15,3 +15,6 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 
 [on]
 "panel.open" = true
+
+[actions.paste]
+uses = ["paste"]

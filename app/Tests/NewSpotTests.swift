@@ -31,13 +31,13 @@ final class NewSpotTests: BuiltInCase {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func testItIsAListThatTheDefaultGridShowsAsAStripAndOpensWithCommandN() throws {
+    func testItIsAListThatTheDefaultGridShowsSmallAndOpensWithCommandN() throws {
         let spot = try newSpot()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "New spot")
         XCTAssertEqual(spot.kind, .list)
-        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .strip)
+        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .small)
         XCTAssertTrue(spot.isOnGrid)
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "n", isCommand: true), over: defaults.arrangement), spot.id)
     }

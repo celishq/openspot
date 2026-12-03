@@ -88,10 +88,22 @@ struct NodeLook: ViewModifier {
         }
     }
 
+    @MainActor static func colour(of ink: Style.Ink) -> SpotColor {
+        switch ink {
+        case .ink: SpotTheme.ink
+        case .secondary: SpotTheme.ink.opacity(SpotTheme.secondary)
+        case .accent: SpotTheme.accent
+        case .good: SpotTheme.good
+        case .warn: SpotTheme.warn
+        case .bad: SpotTheme.bad
+        }
+    }
+
     @MainActor private static func colour(_ fill: Style.Fill, current: SpotColor?, onSolid: Bool) -> SpotColor {
         switch fill {
         case .tile: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.fill)
         case .well: SpotTheme.well
+        case .track: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.track)
         case .accent: SpotTheme.accent
         case .good: SpotTheme.good
         case .warn: SpotTheme.warn

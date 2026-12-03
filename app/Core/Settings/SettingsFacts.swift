@@ -11,7 +11,7 @@ public struct SettingsFacts: Sendable {
         let (config, lastUses) = (basis.config, basis.lastUses)
         let scripts = basis.scan.files.filter { $0.id != FaultSpot.fileID }.flatMap(\.spots)
         let loaded = scripts.map { spot in
-            SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: system.statuses, last: lastUses[spot.id] ?? [:], refused: system.refused.map { $0[spot.id] ?? [:] })
+            SpotStanding(spot, statuses: system.statuses, last: lastUses[spot.id] ?? [:], refused: system.refused.map { $0[spot.id] ?? [:] })
         }
         let flags = system.flags.merging(system.unreadFlags(of: api).map { ($0, SettingRow.unreadValue) }) { flag, _ in flag }
         let calls = api.settingCalls

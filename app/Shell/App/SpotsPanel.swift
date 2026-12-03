@@ -47,10 +47,7 @@ final class SpotsPanel: NSPanel {
     }
 
     func warm(then done: @escaping () -> Void) {
-        model?.isWarming = true
-        alphaValue = 0
-        ignoresMouseEvents = true
-        open { orderFrontRegardless() }
+        hold()
         Task { @MainActor [weak self] in
             await self?.model?.waitForShows()
             self?.contentView?.layoutSubtreeIfNeeded()
@@ -63,6 +60,13 @@ final class SpotsPanel: NSPanel {
                 done()
             }
         }
+    }
+
+    func hold() {
+        model?.isWarming = true
+        alphaValue = 0
+        ignoresMouseEvents = true
+        open { orderFrontRegardless() }
     }
 
     private func endWarming() {

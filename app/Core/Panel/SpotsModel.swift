@@ -132,6 +132,7 @@ public final class SpotsModel {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
     public internal(set) var waiting: Set<String> = []
+    @ObservationIgnored var lockedActions: [String: Set<String>] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
     @ObservationIgnored var waitingRead: Task<Void, Never>?
@@ -430,6 +431,13 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
+        if runs.firstLaunchSheet == nil { await reload() }
+        if let first = runs.firstLaunchSheet, isWarming {
+            pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
+        } else {
+            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            host.present()
+        }
         do {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
@@ -438,8 +446,22 @@ public final class SpotsModel {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }
         await reload()
-        if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
-        host.present()
+        do {
+            try keepStartingGrid()
+        } catch {
+            toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
+        }
+    }
+
+    private func keepStartingGrid() throws {
+        let chosen = cards.filter { $0.item == nil && (arrangement.names($0.id) || defaultArrangement.names($0.id)) }
+        _ = try files.config.change { config in
+            config.arrangement.arrange(chosen.map(\.id))
+            for card in chosen {
+                config.arrangement.set(isOnGrid: card.isOnGrid, of: card.id)
+                config.arrangement.set(size: card.size, of: card.id)
+            }
+        }
     }
 
     public func reload() async {

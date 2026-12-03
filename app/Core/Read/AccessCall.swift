@@ -57,7 +57,8 @@ enum AccessCall: NounCall {
                 return "Settings walks you through \(asked.title).\n"
             }
             let last = (runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats))[id] ?? [:]
-            let needs = SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: statuses, last: last, refused: [:]).missing
+            let standing = SpotStanding(spot, statuses: statuses, last: last, refused: [:])
+            let needs = MacAccess.allCases.filter((standing.missing + standing.lockedActions.values.flatMap(\.self)).contains)
             guard !needs.isEmpty else { return "\(spot.name) has each macOS access it needs.\n" }
             guard await app.grant(id, needs: needs) else { throw SpotError.failed(1, "Openspot has no Settings to walk you through. Open Settings, then run this again.") }
             let titles = AccessGrant(spot: id, steps: needs).steps.map(\.title)

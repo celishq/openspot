@@ -52,14 +52,18 @@ lead() {
   printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$1"
 }
 
-# Prints a hand-drawn note of the heading, which welcome.swift draws in the accent colour, always at one height.
+# Prints a hand-drawn note of the heading, its shape in the accent colour, always at one height.
 drawing() {
-  printf '\nwelcome=note\nparent=head\nclass=h-10\ngrow=false\ndrawing=%s/%s\n' "$here" "$1"
+  printf '\npicture=note\nparent=head\nclass=h-10 text-accent\ngrow=false\nicon=%s/%s\n' "$here" "$1"
 }
 
-# Prints one thing to try on the last page, which welcome.swift draws like a spot's card: its title, detail and icon.
+# Prints one thing to try on the last page, drawn like a spot's card: its icon in a circle with a hand-drawn number, then its title and detail.
 card() {
-  printf '\nwelcome=%s\nparent=cards\nclass=h-16\ngrow=false\ntitle=%s\ndetail=%s\nicon=%s\n' "$1" "$2" "$3" "$4"
+  printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-2 h-16 px-3 bg-tile rounded-card\ngrow=false\n' "$1"
+  printf '\nbox=%s-mark\nparent=%s\nclass=relative size-9 rounded-full bg-track\n' "$1" "$1"
+  printf '\nicon=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-ink font-semibold\nvalue=%s\n' "$1" "$1" "$4"
+  printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nicon=%s/%s\n' "$1" "$1" "$here" "$5"
+  printf '\ntext=%s-words\nparent=%s\nclass=font-title\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
 }
 
 # Prints the box of the buttons, 24 points under what is above it.
@@ -99,8 +103,8 @@ agent() {
   lead 'Easily, with any of your favourite agents'
   drawing note-and-pls.svg
   printf '\nbox=cards\nclass=gap-part pt-1.5\n'
-  card card-1 'Create your own spot' 'Open New spot and describe it.' plus
-  card card-2 'Change it with your agent' 'Select it and press ⌘E.' pencil
+  card card-1 'Create your own spot' 'Open New spot and describe it.' plus note-1.svg
+  card card-2 'Change it with your agent' 'Select it and press ⌘E.' pencil note-2.svg
   buttons
   printf '\nbutton=done\nparent=end\ntitle=Start using Openspot\nclass=bg-accent\nclose=false\n'
 }

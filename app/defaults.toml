@@ -1,22 +1,49 @@
 search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
 
 [[spots]]
+id = "start"
+size = "wide"
+
+[[spots]]
+id = "openspot/store"
+size = "small"
+grid = true
+
+[[spots]]
 id = "openspot/new"
-size = "strip"
+size = "small"
 key = "cmd+n"
+
+[[spots]]
+id = "system"
+
+[[spots]]
+id = "apps"
+
+[[spots]]
+id = "files"
+
+[[spots]]
+id = "openspot/timeline"
+size = "wide"
+key = "cmd+shift+y"
+
+[[spots]]
+id = "links"
+
+[[spots]]
+id = "emoji"
+size = "wide"
+search = false
+
+[[spots]]
+id = "snippets"
+size = "wide"
 
 [[spots]]
 id = "openspot/spots"
 size = "wide"
-grid = true
-
-[[spots]]
-id = "openspot/store"
-size = "wide"
-grid = true
-
-[[spots]]
-id = "apps"
+grid = false
 
 [[spots]]
 id = "caffeinate"
@@ -31,23 +58,10 @@ id = "confetti"
 id = "draw"
 
 [[spots]]
-id = "emoji"
-search = false
-
-[[spots]]
-id = "files"
-
-[[spots]]
-id = "links"
-
-[[spots]]
 id = "usage"
 
 [[spots]]
 id = "shortcuts"
-
-[[spots]]
-id = "snippets"
 
 [[spots]]
 id = "translate"
@@ -82,12 +96,6 @@ id = "openspot/welcome"
 grid = false
 search = false
 
-[[spots]]
-id = "system"
-
-[[spots]]
-id = "openspot/timeline"
-key = "cmd+shift+y"
 
 [action-order]
 file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]

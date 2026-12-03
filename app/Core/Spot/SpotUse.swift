@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, clipboard, calendar, power, network, files, timer, attachment, read, browser, timeline
+    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser, timeline
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -31,8 +31,12 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .app: "Openspot"
         case .spots: "Other Spots"
         case .screen: "Screen"
+        case .windows: "Windows"
+        case .color: "Colour Picker"
         case .clipboard: "Clipboard"
-        case .calendar: "Calendars & Reminders"
+        case .paste: "Paste"
+        case .calendar: "Calendars"
+        case .reminders: "Reminders"
         case .power: "Power"
         case .timer: "Timers"
         case .attachment: "Panel Field"
@@ -50,9 +54,13 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         switch self {
         case .app: "Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar."
         case .spots: "Add, remove, change or run other spots, read their logs, and read or change their settings."
-        case .screen: "Take a picture or a recording of the screen, read or move windows, and pick a colour."
-        case .clipboard: "Copy, paste and read the clipboard."
-        case .calendar: "Read and add events and reminders."
+        case .screen: "Take a picture or a recording of the screen."
+        case .windows: "Read and move the windows of other apps."
+        case .color: "Pick a colour on the screen."
+        case .clipboard: "Copy and read the clipboard."
+        case .paste: "Type the clipboard into the front app."
+        case .calendar: "Read and add events."
+        case .reminders: "Read, add and tick reminders."
         case .power: "Keep the Mac awake with its lid closed."
         case .timer: "Add, list and remove its timers."
         case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its chip."

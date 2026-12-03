@@ -47,13 +47,15 @@ fail in `show`. `toast` works anywhere.
 
 | Command                                     | Does                                                      | `uses`      |
 | ------------------------------------------- | --------------------------------------------------------- | ----------- |
-| `openspot clipboard copy`, `paste`, `read`  | Copies stdin, the text of `--text` or a file, pastes into the front app, reads text. | `clipboard` |
+| `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
+| `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |
 | `openspot toast <words>`, `--remove <id>`   | Shows a short message, even when the panel is closed, or takes it away. [A toast](../reference/commands.md#a-toast) has its options. | none        |
-| `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `screen`    |
+| `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `windows`   |
 | `openspot screen shot`, `record start`      | Takes a picture or a recording of the screen.             | `screen`    |
-| `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `screen`, none |
+| `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `color`, none |
 | `openspot timer add <time> <action>`        | Runs an action of your spot at a time.                    | `timer`     |
-| `openspot calendar`, `reminders`            | Reads and adds events and reminders.                      | `calendar`  |
+| `openspot calendar`                         | Reads and adds events.                                    | `calendar`  |
+| `openspot reminders`                        | Reads, adds and ticks reminders.                          | `reminders` |
 | `openspot power lid-closed`                 | Keeps the Mac awake with its lid closed.                  | `power`     |
 
 Two uses have no command. Without `network`, your spot can't reach the network. Without `files`, it can write only to

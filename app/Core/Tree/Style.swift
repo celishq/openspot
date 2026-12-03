@@ -54,7 +54,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Fill: Equatable, Sendable {
-        case tile, well, accent, good, warn, bad, transparent
+        case tile, well, track, accent, good, warn, bad, transparent
         case current(Double)
     }
 

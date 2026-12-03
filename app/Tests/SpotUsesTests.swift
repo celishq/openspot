@@ -194,7 +194,7 @@ final class SpotUsesTests: SpotRunsCase {
         try script(toml: "uses = ['camera']")
 
         XCTAssertEqual(try SpotsFolder(url: folder).scan().refused.map(\.reason), [
-            "Script has an unknown use in its uses: camera. Use app, spots, screen, clipboard, calendar, power, network, files, timer, attachment, read, browser or timeline"
+            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser or timeline"
         ])
     }
 
@@ -205,9 +205,9 @@ final class SpotUsesTests: SpotRunsCase {
             (["setting", "set", "--spot", "a", "enabled", "true"], "spots"), (["spot", "run", "a"], "spots"), (["spot", "log", "a"], "spots"),
             (["setting", "list"], "spots"), (["setting", "get", "--spot", "other", "k"], "spots"),
             (["setting", "get", "k"], nil), (["setting", "set", "k", "v"], nil), (["screen", "sources"], "screen"),
-            (["window", "move", "0 0 1 1"], "screen"), (["clipboard", "copy"], "clipboard"), (["clipboard", "paste"], "clipboard"),
+            (["window", "move", "0 0 1 1"], "windows"), (["clipboard", "copy"], "clipboard"), (["clipboard", "paste"], "paste"),
             (["clipboard", "read"], "clipboard"),
-            (["calendar", "events"], "calendar"), (["reminders", "lists"], "calendar"), (["version"], nil),
+            (["calendar", "events"], "calendar"), (["reminders", "lists"], "reminders"), (["version"], nil),
             (["power", "lid-closed"], "power"), (["power", "readings"], nil),
             (["spot", "stats"], nil), (["spot", "list"], nil), (["event", "emit", "a.b"], nil)
         ]
