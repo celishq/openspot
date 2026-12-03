@@ -79,6 +79,9 @@ id = "settings"
 grid = false
 
 [[spots]]
+id = "calculator"
+
+[[spots]]
 id = "openspot/playground"
 grid = false
 

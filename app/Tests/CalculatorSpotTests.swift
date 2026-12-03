@@ -24,6 +24,7 @@ final class CalculatorSpotTests: RepoSpotsCase {
         XCTAssertFalse(calculator.triggers.shows)
         XCTAssertFalse(calculator.isOnGrid)
         XCTAssertFalse(calculator.isFound)
+        XCTAssertFalse(calculator.places.contains(.grid))
     }
 
     private let rates = #"{"date":"2026-11-10","usd":{"usd":1,"eur":0.8973,"uah":45.4772}}"#

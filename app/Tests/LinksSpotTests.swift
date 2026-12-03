@@ -331,7 +331,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let items = try await links.items(timeout: 60).items
 
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Screenshots"])
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
             XCTAssertEqual(items.first?.iconFile, folder.path + "/Downloads")
             XCTAssertNil(items.first?.hides)

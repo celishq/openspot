@@ -1,7 +1,7 @@
 import Foundation
 
 public struct StartingSet: Equatable, Sendable {
-    static let ids = ["start", "system", "apps", "files", "links", "emoji", "snippets", "settings"]
+    static let ids = ["start", "system", "apps", "files", "links", "emoji", "snippets", "settings", "calculator"]
 
     public let core: [String]
     public let store: [String]

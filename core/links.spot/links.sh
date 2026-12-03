@@ -15,10 +15,9 @@ esc='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
 # Makes the list once, with the folder shortcuts.
 prepare() {
   [ -e "$data" ] && return
-  shots=$(defaults read com.apple.screencapture location 2>/dev/null || echo "~/Desktop")
-  jq -nc --arg shots "$shots" '[
+  jq -nc '[
     {id: "downloads", title: "Downloads", url: "~/Downloads"},
-    {id: "screenshots", title: "Screenshots", url: $shots}
+    {id: "documents", title: "Documents", url: "~/Documents"}
   ]' | store
 }
 

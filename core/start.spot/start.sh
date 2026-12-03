@@ -10,9 +10,9 @@ fact() {
 case "$1" in
   show)
     printf 'frame=\nclass=gap-0\n'
-    printf '\nbox=head\nclass=gap-2 px-1.5 pt-3\n'
+    printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
     printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=A few keys work on every spot\n'
-    printf '\nbox=facts\nclass=gap-group px-1.5 pt-6\n'
+    printf '\nbox=facts\nclass=gap-4 px-1.5 pt-4\n'
     fact find magnifyingglass 'Type to find anything' 'Such as an app, a file or a setting.'
     fact use return 'Press Return to use a card' 'Each spot does its main thing.'
     fact menu command 'Press ⌘K to see every action' 'It shows what the selected card can do.'
