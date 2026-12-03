@@ -88,16 +88,25 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(ScreenPlace(screens: [main]).origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10)), CGPoint(x: 428, y: 185))
     }
 
-    func testAKeptPlaceOnAScreenIsWhereThePanelOpensWhateverWindowIsInFront() {
-        let kept = CGPoint(x: 100, y: 120)
+    func testAKeptTopCentreOnAScreenIsWhereThePanelOpensWhateverWindowIsInFront() {
+        XCTAssertEqual(place.origin(of: size, keptTop: CGPoint(x: 420, y: 840), window: window, pointer: pointer), CGPoint(x: 100, y: 120))
+    }
 
-        XCTAssertEqual(place.origin(of: size, kept: kept, window: window, pointer: pointer), kept)
+    func testAKeptTopCentreHoldsForEachWidthOfTheGrid() throws {
+        let top = CGPoint(x: 420, y: 840)
+        for width in [469.0, 789.0] {
+            let size = CGSize(width: width, height: 720)
+            let origin = try XCTUnwrap(place.origin(of: size, keptTop: top, window: nil, pointer: pointer))
+            let frame = CGRect(origin: origin, size: size)
+
+            XCTAssertEqual(CGPoint(x: frame.midX, y: frame.maxY), top)
+        }
     }
 
     func testAKeptPlaceOffEveryScreenFallsBackToTheCentredPlace() {
         let one = ScreenPlace(screens: [main])
 
-        XCTAssertEqual(one.origin(of: size, kept: CGPoint(x: -2000, y: 100), window: nil, pointer: pointer), CGPoint(x: 428, y: 185))
+        XCTAssertEqual(one.origin(of: size, keptTop: CGPoint(x: -2000, y: 100), window: nil, pointer: pointer), CGPoint(x: 428, y: 185))
     }
 
     func testWithOneScreenThePanelOpensThereWhereverTheWindowIs() {
