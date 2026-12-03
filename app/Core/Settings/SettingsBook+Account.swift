@@ -48,7 +48,7 @@ extension SettingsBook {
     }
 
     func forgetCopiedWords() {
-        copiedWords?.clear()
+        if let loan = copiedWords { _ = model?.runs.api?.mac.clipboard?.end(loan) }
         copiedWords = nil
     }
 

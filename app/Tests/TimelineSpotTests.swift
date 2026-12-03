@@ -332,7 +332,7 @@ final class TimelineSpotTests: BuiltInCase {
         try await timeline.perform("paste", input: "input.item=a\n", timeout: 60)
         try await timeline.perform("paste", input: "input.item=b\n", timeout: 60)
 
-        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "clipboard paste", "timeline get b", "clipboard copy |whole of b", "clipboard paste"])
+        XCTAssertEqual(effects, ["timeline get a", "clipboard paste --text whole of a", "timeline get b", "clipboard paste --text whole of b"])
     }
 
     func testTheSheetSaysCopyOnReturnAndOffersPasteOnCommandReturnAndATextShowsAa() async throws {

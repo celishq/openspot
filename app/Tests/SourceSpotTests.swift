@@ -212,7 +212,7 @@ final class SourceSpotTests: AttachmentCase {
         await model.reload()
 
         board.copy("secret")
-        try await wait("the seen copy") { self.model.runs.seenCopy?.count == self.board.count() }
+        try await wait("the seen copy") { self.model.runs.copyWatch.seen?.count == self.board.count() }
         try await wait("the end of the run") { self.model.sheets["clipboard"]?.calls.isEmpty == true }
         model.runs.take(settings: [KeptSetting(spot: "clipboard", key: "history", value: "true")])
         board.copy("after")
