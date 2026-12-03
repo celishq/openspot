@@ -603,6 +603,18 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertFalse(sheet.moveLine(by: -1))
     }
 
+    func testAJumpAlongALineStopsAtItsFirstAndItsLastPart() throws {
+        var sheet = try XCTUnwrap(SheetParts(output: Frame(text: treeForm)))
+        XCTAssertTrue(sheet.moveLine(by: 1))
+
+        sheet.moveToLineEdge(last: true)
+        let last = sheet.selectedPart?.id
+        sheet.moveToLineEdge(last: false)
+
+        XCTAssertEqual(last, "save")
+        XCTAssertEqual(sheet.selectedPart?.id, "wifi")
+    }
+
     func testAFocusLineFollowsTheRowThatTheSheetResolves() throws {
         let text = "frame=\nclass=gap-part\n\nbox=foot\nclass=sheet:flex-row card:flex-col\n\nswitch=wifi\nparent=foot\nvalue=true\n\nbutton=save\nparent=foot\ntitle=Save\n"
         var sheet = try XCTUnwrap(SheetParts(output: Frame(text: text)))

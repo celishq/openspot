@@ -58,6 +58,10 @@ extension SpotRun {
         panel?.move(by: step)
     }
 
+    public func movePartToLineEdge(last: Bool) {
+        panel?.moveToLineEdge(last: last)
+    }
+
     public func movePartLine(by lines: Int) -> Bool {
         panel?.moveLine(by: lines) ?? false
     }

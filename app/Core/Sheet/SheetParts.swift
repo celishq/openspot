@@ -158,6 +158,11 @@ public struct SheetParts: Equatable, Sendable {
         selected = line[min(max(index + step, 0), line.count - 1)]
     }
 
+    public mutating func moveToLineEdge(last: Bool) {
+        guard let current = selectedPart, let line = focusLines.first(where: { $0.contains(current.id) }) else { return }
+        selected = last ? line.last : line.first
+    }
+
     @discardableResult
     public mutating func moveLine(by lines: Int) -> Bool {
         guard let current = selectedPart else { return false }

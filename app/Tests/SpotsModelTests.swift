@@ -1495,6 +1495,12 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
         XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
         XCTAssertEqual(model.openParts?.parts.first?.value, "45")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right", isCommand: true)))
+        XCTAssertEqual(model.openParts?.parts.first?.value, "100")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "left", isCommand: true)))
+        XCTAssertEqual(model.openParts?.parts.first?.value, "0")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
+        XCTAssertFalse(model.handleKey(ActionKey(name: "left", isCommand: true)))
     }
 
     func testTheSideArrowsMoveAlongAGridSheetUntilItsSearchHoldsText() async throws {
