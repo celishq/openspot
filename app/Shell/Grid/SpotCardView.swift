@@ -229,7 +229,7 @@ private struct NewMark: View {
     let size: SpotSize
 
     var body: some View {
-        if entry.item == nil, model.newCards.contains(entry.id), !model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
+        if model.isNew(entry), !model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
             SpotCornerMark(label: .word("New"), size: size)
                 .allowsHitTesting(false)
                 .accessibilityLabel("New")

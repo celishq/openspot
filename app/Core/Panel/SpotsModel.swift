@@ -241,7 +241,6 @@ public final class SpotsModel {
         didSet { takeCardsPlay() }
     }
     public private(set) var cardsPlay = false
-    public internal(set) var newCards: Set<String> = []
     @ObservationIgnored var gridSeen: Date?
     @ObservationIgnored var usedCards: Set<String> = []
 

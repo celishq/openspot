@@ -232,6 +232,7 @@ public final class SpotRun {
     }
     public internal(set) var failure: String?
     public internal(set) var failedItem: String?
+    var isNew = false
     @ObservationIgnored public internal(set) var calls: [ScriptCall] = []
     @ObservationIgnored public internal(set) var partsAnswers = 0
     @ObservationIgnored var actCalls: [ScriptCall] = []
