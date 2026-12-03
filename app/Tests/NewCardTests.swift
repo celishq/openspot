@@ -79,6 +79,7 @@ final class NewCardTests: PanelCase {
 
     func testAHideWhileASheetCoveredTheGridKeepsTheMark() async throws {
         try await install("list", "printf 'item=a\\ntitle=A\\n'")
+        model.open("list")
         try await wait("the open sheet") { self.model.isShown && self.model.openSheetID == "list" }
 
         host.dismiss()

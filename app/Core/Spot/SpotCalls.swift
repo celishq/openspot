@@ -90,6 +90,12 @@ struct SpotCalls {
     func open(_ id: String, query: String?) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
         return CommandAnswer.work { [runs, spotCaller] in
+            if let spotCaller, let install = await spotCaller.install {
+                guard id == spotCaller.spot.id else {
+                    throw SpotError.failed(1, "\(spotCaller.spot.name) can open only itself when it is installed, so Openspot did not open `\(id)`. Run `openspot spot open \(spotCaller.spot.id)`.")
+                }
+                guard install == .open else { return "" }
+            }
             if await runs?.sheets[id]?.spot.isDraft == true {
                 throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
             }
