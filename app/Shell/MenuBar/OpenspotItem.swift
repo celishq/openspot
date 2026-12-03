@@ -20,6 +20,7 @@ final class OpenspotItem {
         item.button?.setAccessibilityLabel(Self.name)
         item.button?.target = target
         item.button?.action = action
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         drag = item.button.map { SpotMenuBarDrag(button: $0, onEnter: onDragEnter, onDrop: onDrop) }
         icon = image.flatMap { makeIcon(model: model, image: $0) }
     }
@@ -34,6 +35,20 @@ final class OpenspotItem {
 
     private var padding: CGFloat {
         item.button?.window.map { $0.frame.width - item.length } ?? 0
+    }
+
+    static func asksMenu(_ event: NSEvent) -> Bool {
+        event.type == .rightMouseUp || event.modifierFlags.contains(.control)
+    }
+
+    func openMenu(target: AnyObject, show: Selector) {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Show \(Self.name)", action: show, keyEquivalent: "").target = target
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit \(Self.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
+        item.button?.performClick(nil)
+        item.menu = nil
     }
 
     func show(running summary: String?) {

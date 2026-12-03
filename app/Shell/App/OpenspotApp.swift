@@ -183,6 +183,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     @objc private func pressItem() {
+        if let event = NSApp.currentEvent, OpenspotItem.asksMenu(event) {
+            item?.openMenu(target: self, show: #selector(showPanel))
+            return
+        }
         if !model.openAct() { togglePanel() }
     }
 
@@ -198,7 +202,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    func showPanel() {
+    @objc func showPanel() {
         guard isLaunched else {
             showsAtLaunch = true
             return
