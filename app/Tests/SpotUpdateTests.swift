@@ -106,6 +106,19 @@ final class SpotUpdateTests: XCTestCase {
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
     }
 
+    func testAnUpdateKeepsTheDayTheSpotWasAdded() async throws {
+        try await installed("clock")
+        let folder = spots.appendingPathComponent("clock.spot", isDirectory: true)
+        try folder.take(added: String.past)
+        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+
+        let answer = try await call(["store", "update", "clock"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
+        XCTAssertEqual(try URL(fileURLWithPath: folder.path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate, String.past)
+    }
+
     func testAnUpdateMovesTheOldCopyWithThePersonsTestsToTheTrash() async throws {
         try await installed("clock")
         try FileManager.default.createDirectory(at: spots.appendingPathComponent("clock.spot/tests"), withIntermediateDirectories: true)
