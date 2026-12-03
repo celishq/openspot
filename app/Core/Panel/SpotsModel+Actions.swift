@@ -110,6 +110,7 @@ extension SpotsModel {
     }
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+        use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {
             runChipFix()

@@ -113,6 +113,9 @@ public enum SpotSource: Equatable, Sendable {
         let kept = paths.filter { Self.isSame(work.appendingPathComponent($0), folder.appendingPathComponent($0)) }
         let wholes = replacing.filter { old in !paths.contains { $0.hasPrefix(old + "/") } }
         let parts = paths.filter { path in replacing.contains { path.hasPrefix($0 + "/") } }
+        let added = Dictionary(uniqueKeysWithValues: paths.filter { !kept.contains($0) }.compactMap { path in
+            (try? folder.appendingPathComponent(path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate).map { (path, $0) }
+        })
         for path in wholes + parts where !kept.contains(path) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) {
             try discard(folder.appendingPathComponent(path))
         }
@@ -120,6 +123,7 @@ public enum SpotSource: Equatable, Sendable {
             let target = folder.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: work.appendingPathComponent(path), to: target)
+            if let date = added[path] { try? target.take(added: date) }
         }
         for root in Set(paths.compactMap { $0.split(separator: "/").first.map(String.init) }) {
             let proof = work.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)

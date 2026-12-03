@@ -3,6 +3,7 @@ import Foundation
 extension SpotsModel {
     public func press(_ key: GlobalKey) {
         asOnePress {
+            use(key.spot)
             if confirming == key, runConfirmed() { return }
             if confirmWords(of: key) != nil, showCard(key.spot) {
                 confirming = key
@@ -90,10 +91,12 @@ extension SpotsModel {
     }
 
     public func setLevel(_ id: String, to value: Double) {
+        use(id)
         sheets[id]?.setLevel(value)
     }
 
     public func setCardPart(_ id: String, _ part: String, to value: String?) {
+        use(id)
         sheets[id]?.setCardPart(part, to: value)
     }
 
@@ -127,6 +130,7 @@ extension SpotsModel {
     public func press(_ id: String) {
         asOnePress {
             guard let entry = entry(id), !openWaiting(entry.spot.id) else { return }
+            use(id)
             if let sheet = sheets[id], sheet.awaitsAnswer {
                 sheet.afterAnswer { [weak self] in self?.press(id) }
                 return
@@ -148,6 +152,7 @@ extension SpotsModel {
 
 
     public func run(_ entry: Entry) {
+        use(entry.spot.id)
         missedSearch.drop()
         if entry.spot.id == SettingsBook.searchSpot.id, let item = entry.item {
             openSettings(at: SettingsBook.place(of: item))

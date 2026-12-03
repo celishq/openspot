@@ -15,6 +15,7 @@ public struct SpotLoad: Sendable {
         let spots: [Spot]?
         let refusal: String?
         let added: Date?
+        let installed: Date?
 
         func add(to result: inout ScanResult) {
             if let refusal { result.refused.append(ScanResult.Refusal(file: id, reason: refusal)) }
@@ -28,6 +29,7 @@ public struct SpotLoad: Sendable {
                 return spot.builtIn()
             case .own, .core:
                 var own = added.map(spot.added(at:)) ?? spot
+                own = installed.map(own.installed(at:)) ?? own
                 own.uses.subtract(SpotUse.appOnly)
                 return own
             }

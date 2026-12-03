@@ -398,6 +398,7 @@ extension SpotTokens {
     public static let storePrimaryWidth: CGFloat = 52
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6
+    public static let cornerWordPadding: CGFloat = 6
     public static let storeTrustTitleWidth: CGFloat = 110
     public static let headingFace = 24.0
     public static let leadFace = 15.0

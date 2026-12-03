@@ -14,6 +14,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isAttachmentHidden = false
     public internal(set) var isMenuHidden = false
     public internal(set) var order: Int
+    public internal(set) var installDate: Date?
     public let host: HostSheet?
     public let growsFromField: Bool
     public internal(set) var mode: SpotMode
