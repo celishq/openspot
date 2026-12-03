@@ -34,6 +34,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isSolid))
             .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
+            .overlay(alignment: .topTrailing) { NewMark(model: model, entry: entry, size: size) }
             .contentShape(shape(of: .hit))
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
@@ -199,7 +200,7 @@ private struct FailureMark: View {
 
     var body: some View {
         if let failure = model.failure(of: entry) {
-            SpotCornerMark(symbol: "exclamationmark.triangle.fill", size: size)
+            SpotCornerMark(label: .symbol("exclamationmark.triangle.fill"), size: size)
                 .accessibilityLabel("Last run failed")
                 .accessibilityAddTraits(.isButton)
                 .modifier(SpotFailureTip(model: model, id: entry.id, text: failure))
@@ -215,9 +216,23 @@ private struct WaitingMark: View {
 
     var body: some View {
         if entry.item == nil, model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
-            SpotCornerMark(symbol: "lock.fill", size: size)
+            SpotCornerMark(label: .symbol("lock.fill"), size: size)
                 .allowsHitTesting(false)
                 .accessibilityLabel("Needs you in Settings")
+        }
+    }
+}
+
+private struct NewMark: View {
+    let model: SpotsModel
+    let entry: SpotsModel.Entry
+    let size: SpotSize
+
+    var body: some View {
+        if model.isNew(entry), !model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
+            SpotCornerMark(label: .word("New"), size: size)
+                .allowsHitTesting(false)
+                .accessibilityLabel("New")
         }
     }
 }

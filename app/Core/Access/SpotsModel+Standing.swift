@@ -3,26 +3,33 @@ import Foundation
 extension SpotsModel {
     func readWaiting() {
         let spots = entries.filter { $0.role == .card && $0.item == nil && !$0.spot.isBuiltIn }.map(\.spot)
-        let (api, runs) = (runs.api, runs)
+        let api = runs.api
         waitingRead?.cancel()
         waitingRead = Task { [weak self] in
-            let found = await Self.waiting(spots, api: api, runs: runs)
-            guard let self, !Task.isCancelled, found != waiting else { return }
-            waiting = found
+            let found = await Self.waiting(spots, api: api)
+            guard let self, !Task.isCancelled else { return }
+            if found.waiting != waiting { waiting = found.waiting }
+            if found.locked != lockedActions { lockedActions = found.locked }
         }
     }
 
     @concurrent
-    private nonisolated static func waiting(_ spots: [Spot], api: CommandAPI?, runs: SpotRuns) async -> Set<String> {
-        guard let api else { return [] }
+    private nonisolated static func waiting(_ spots: [Spot], api: CommandAPI?) async -> (waiting: Set<String>, locked: [String: Set<String>]) {
+        guard let api else { return ([], [:]) }
         await api.system.read(MacAccess.allCases.filter { ![.automation, .accessibility].contains($0) }, from: api.mac, browsers: [])
         await api.system.readRefused(in: api)
-        let (facts, last) = (api.system.facts, runs.usage.lastUses)
+        let facts = api.system.facts
         var statuses = facts.statuses
         if let accesses = api.mac.accesses { statuses[.accessibility] = await accesses.status(of: .accessibility) }
-        return Set(spots.filter { spot in
-            SpotStanding.lacks(spot, written: KeptCalls.shared.read(spot), statuses: statuses, last: last[spot.id] ?? [:], refused: facts.refused?[spot.id] ?? [:])
+        let waiting = Set(spots.filter { spot in
+            SpotStanding.lacks(spot, statuses: statuses, refused: facts.refused?[spot.id] ?? [:])
         }.map(\.id))
+        let locked = Dictionary(spots.map { ($0.id, SpotStanding.locked($0, statuses: statuses)) }.filter { !$0.1.isEmpty }) { first, _ in first }
+        return (waiting, locked)
+    }
+
+    func isLocked(_ action: String, of id: String) -> Bool {
+        lockedActions[id]?.contains(action) == true
     }
 
     func openWaiting(_ id: String) -> Bool {

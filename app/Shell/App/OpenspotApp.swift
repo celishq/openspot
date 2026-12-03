@@ -61,6 +61,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private var isLaunched = false
     private var showsAtLaunch = false
     private var openedAtLaunch: [URL] = []
+    private var api: CommandAPI?
     private var startsAgain = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -110,6 +111,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
         }, app: SpotRunningApp(model: model, update: update), runs: model.runs)
+        self.api = api
         model.runs.api = api
         model.runs.cache.listenForMemoryPressure()
         Task { await launch(update: update, api: api) }
@@ -133,17 +135,20 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
-        panel?.warm { [weak self] in
-            guard let self else { return }
-            update?.start()
+        let settle = { [weak self] in
+            self?.update?.start()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }
-            if isFirstLaunch {
-                Task { await self.model.beginFirstLaunch() }
-            }
+        }
+        if isFirstLaunch {
+            panel?.hold()
+            settle()
+            Task { await model.beginFirstLaunch() }
+        } else {
+            panel?.warm(then: settle)
         }
         isLaunched = true
         if showsAtLaunch { showPanel() }
-        if !openedAtLaunch.isEmpty { model.openInStore(openedAtLaunch) }
+        if !openedAtLaunch.isEmpty { take(openedAtLaunch) }
         model.runs.listen(to: mac)
         await model.resumeGrant()
     }
@@ -155,9 +160,25 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         if isLaunched {
-            model.openInStore(urls)
+            take(urls)
         } else {
             openedAtLaunch = urls
+        }
+    }
+
+    private func take(_ urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        if !files.isEmpty { model.openInStore(files) }
+        for url in urls where !url.isFileURL {
+            guard let link = DeepLink(url: url), let api else {
+                model.toast(.failure("Openspot cannot open \(url.absoluteString)."))
+                continue
+            }
+            Task {
+                let answer = await link.follow(in: api, folder: model.files.home.path)
+                guard answer.code != 0, !link.isInstall else { return }
+                model.toast(.failure("Openspot cannot open \(url.absoluteString)."))
+            }
         }
     }
 
@@ -227,6 +248,24 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     func present() {
+        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.sheets[$0]?.panel }) else { return reveal() }
+        let nodes = parts.tree.nodes.values
+        Task { @MainActor [weak self] in
+            for view in nodes.compactMap(\.source) { await SpotViews.shared.load(view) }
+            for node in nodes {
+                guard let path = node.icon?.image else { continue }
+                let key = SpotPictureStore.Key(path: path, changed: parts.pictureTimes[path])
+                if let ink = node.style.ink {
+                    _ = await SpotPictureStore.shared.shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
+                } else {
+                    _ = await SpotPictureStore.shared.image(key)
+                }
+            }
+            self?.nextFrame { self?.reveal() }
+        }
+    }
+
+    private func reveal() {
         showPanel()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.dragSourceFocusDelay) { [weak self] in
             guard self?.model.holdsFocus == true else { return }

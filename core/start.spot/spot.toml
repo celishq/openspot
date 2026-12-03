@@ -1,0 +1,8 @@
+title = "Start here"
+icon = "hand.wave"
+detail = "The basics"
+places = ["grid", "search"]
+keywords = ["help", "basics", "keys", "how"]
+
+[on]
+"sheet.open" = true

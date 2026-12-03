@@ -1,7 +1,7 @@
 import Foundation
 
 struct SeenCopy {
-    let count: Int
+    var count: Int
     let at: Date
     var app: FrontApp?
     var value: Thing?

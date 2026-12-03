@@ -150,6 +150,6 @@ struct SpotList {
     }
 
     private func readStanding(of spot: Spot, id: String? = nil) -> SpotStanding {
-        SpotStanding(spot, id: id, written: KeptCalls.shared.read(spot), statuses: statuses, last: lastUses[spot.id] ?? [:], refused: refused[spot.id] ?? [:])
+        SpotStanding(spot, id: id, statuses: statuses, last: lastUses[spot.id] ?? [:], refused: refused[spot.id] ?? [:])
     }
 }

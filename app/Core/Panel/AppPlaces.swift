@@ -161,6 +161,16 @@ public struct AppPlaces: Sendable {
         defaults.set(rows, forKey: Self.recentKey(id))
     }
 
+    public func readGridSeen() -> Date? {
+        defaults.object(forKey: Self.gridSeenKey) as? Date
+    }
+
+    public func keep(gridSeen date: Date) {
+        defaults.set(date, forKey: Self.gridSeenKey)
+    }
+
+    private static let gridSeenKey = "grid.seen"
+
     private static func recentKey(_ id: String) -> String {
         "recent.\(id)"
     }

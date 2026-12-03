@@ -139,7 +139,8 @@ extension SpotsModel {
             item: target.item,
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
-            offered: offered(on: target, answers: &answers, asks: asks)
+            offered: offered(on: target, answers: &answers, asks: asks),
+            locked: lockedActions[target.entry.spot.id] ?? []
         )
     }
 

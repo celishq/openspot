@@ -33,6 +33,11 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     @MainActor
+    var install: InstallGrant? {
+        call?.request.install
+    }
+
+    @MainActor
     func markPage() {
         call?.marks.insert(.page)
     }

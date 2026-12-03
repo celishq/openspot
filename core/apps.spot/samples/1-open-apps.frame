@@ -8,7 +8,7 @@ shortcut=cmd+shift+q
 close=false
 
 button=uninstall
-title=Delete
+title=Uninstall
 shortcut=cmd+backspace
 close=false
 

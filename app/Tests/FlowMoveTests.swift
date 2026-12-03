@@ -158,6 +158,35 @@ final class FlowMoveTests: PanelCase {
         XCTAssertFalse(model.pop(in: "list"))
     }
 
+    func testAnActionOnASearchRowThatPushesAPageOpensItsSpotAtThatPageAndTheRowStaysInTheSearch() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\npages = ['uninstall:*']\n[on]\n\"panel.open\" = true", """
+        os='\(client.path)'
+        stdin=$(cat)
+        page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.route=//p')
+        case "$1" in
+          show) if [ -n "$page" ]; then printf 'item=f\\ntitle=Files of %s\\n' "$page"; else printf 'button=uninstall\\ntitle=Uninstall\\nclose=false\\n\\nitem=zed\\ntitle=Zed\\n'; fi ;;
+          uninstall) "$os" route push "uninstall:$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.item=//p')" --title 'Uninstall Zed' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "zed"
+        try await wait("the search row") { self.model.visible.contains { $0.id == "apps\nzed" } }
+        model.selected = model.visible.firstIndex { $0.id == "apps\nzed" } ?? 0
+        model.openMenu(on: try XCTUnwrap(model.target))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Uninstall" })
+
+        model.pressMenu(row: row)
+
+        try await wait("the page") { self.model.openSheetID == "apps" && self.titles == ["Files of uninstall:zed"] }
+        XCTAssertEqual(model.flow.current, FlowSheet(spot: "apps", route: "uninstall:zed", title: "Uninstall Zed"))
+        XCTAssertTrue(model.handleKey(escape))
+        try await wait("the search") { self.model.openSheetID == nil }
+        model.query = "zed"
+        try await wait("the row in the search again") { self.model.visible.contains { $0.id == "apps\nzed" } }
+    }
+
     func testAPushOfAPageThatTheSpotDoesNotTakeMovesNothingAndSaysSo() async throws {
         try await openList()
         try script("narrow", toml: "title = 'Narrow'\npages = ['ok:*']", "printf 'item=n\\ntitle=N\\n'")

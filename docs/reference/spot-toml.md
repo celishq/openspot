@@ -52,9 +52,13 @@ is missing fails, and Openspot tells people once a day.
 | ----------- | ------------------------------------------------------------------------------------ |
 | `app`       | Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar. |
 | `spots`     | Add, remove, change or run other spots, read their logs, and read or change their settings. |
-| `screen`    | Take a picture or a recording of the screen, read or move windows, and pick a colour. |
-| `clipboard` | Copy, paste and read the clipboard.                                                  |
-| `calendar`  | Read and add events and reminders.                                                   |
+| `screen`    | Take a picture or a recording of the screen.                                         |
+| `windows`   | Read and move the windows of other apps.                                             |
+| `color`     | Pick a colour on the screen.                                                         |
+| `clipboard` | Copy and read the clipboard.                                                         |
+| `paste`     | Type the clipboard into the front app.                                               |
+| `calendar`  | Read and add events.                                                                 |
+| `reminders` | Read, add and tick reminders.                                                        |
 | `power`     | Keep the Mac awake with its lid closed, and run before the Mac sleeps.               |
 | `bluetooth` | Find Bluetooth LE devices, and read and write their values, such as a lamp's.        |
 | `display`   | List the displays, and turn one off and on.                                          |
@@ -115,9 +119,10 @@ One table for each thing your spot does by name. Openspot runs `<script> <id>` w
 | `title`          | text              | The words people run it by. With none, it runs only from a button, a view, a timer or another spot. |
 | `icon`           | text              | Its icon.                                              |
 | `confirm`        | text              | The words that ask people to press a second time.      |
-| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot runs on Return only when it closes the panel. |
+| `close`          | bool              | `false` keeps the panel open after it runs. The one action of a spot with a sheet runs on Return only when it closes the panel. |
 | `takes`          | [text]            | The [types](blocks.md#items) of value it takes from a chip or a row, such as `["image"]`. An input of type `url` takes a `link`, `text` a `text`, and `file` any file. |
 | `offers`         | [text]            | `["attachments"]`: it shows only as a row for a chip, not in the search, the `⌘K` menu or the keys. See [Offer an action](../connect/attachments.md#offer-an-action). |
+| `uses`           | [text]            | The [uses](#uses) that only this action needs, such as `["paste"]`. The spot opens without the access of such a use, and only the action waits for it. |
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
 | `outputs.<name>` | a type or a table | A value it gives back, as an `out.<name>=` line.       |
 
@@ -180,6 +185,7 @@ days that any spot names.
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
+| `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the grid and selects its card. Openspot opens its sheet or its window only when the handler runs `openspot spot open`, with its own id or any other. A sheet or a form open in the panel stays, and then the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |
 | `system.load`      | itself  | `cpu=<percent> memory=<percent>` | Every 5 seconds while your spot shows.                    |
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |
@@ -192,7 +198,7 @@ days that any spot names.
 | `display.sleep`    | itself  | its name                         | When a display goes dark: asleep, unplugged or turned off. |
 | `display.wake`     | itself  | its name                         | When a display lights and a person is there.              |
 
-An event reaches your spot only while it shows, except `app.launch`, `app.update` and the last four. Those four run
+An event reaches your spot only while it shows, except `app.launch`, `app.update`, `spot.install` and the last four. Those four run
 your spot shown or not, and their run can change the Mac; see
 [Act when the Mac sleeps or a display changes](../react/mac-events.md#act-when-the-mac-sleeps-or-a-display-changes).
 

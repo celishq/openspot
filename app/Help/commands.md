@@ -39,7 +39,7 @@ these commands fail in it:
 - calls that change the Mac or the person's data: `window move`, `clipboard copy`, `clipboard paste`,
   `power lid-closed`, `bluetooth write`, `display off`, `display on`, `calendar add`, `reminders add`,
   `reminders done`, `spot add`, `spot remove` and `spot delete`;
-- calls that change Openspot or its places: `app quit`, `app restart`, each call of `theme` but `theme list` and
+- calls that change Openspot or its places: `app quit`, `app restart`, `app forget`, each call of `theme` but `theme list` and
   `theme open`, `update install`, `spot allow`, and `setting set` of a key that Openspot keeps for the person;
 - calls that move the flow of sheets: `route push`, `route back` and `route close`;
 - calls that open a window or the panel: `app settings`, `spot open`, `spot choose`, `spot edit`, `spot prompt`,
@@ -65,7 +65,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot route push <route> [--title <words>] [--replace]` | Shows a route of the spot over the sheet that shows.                                   |
 | `openspot route back [--root]`                     | Goes back one sheet of the spot, or to its first sheet.                                         |
 | `openspot route close`                             | Takes each sheet of the spot off.                                                               |
-| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. |
+| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. A `spot.install` handler opens nothing while a sheet or a form shows. |
 | `openspot spot push <id> [page]`                   | Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows. |
 | `openspot spot pop <id> [--all]`                   | Goes back one sheet of a spot that shows, or to its first sheet.                                |
 | `openspot session open <id>`                       | Opens again a session of the timeline as it was: its pages, its page and its text. It runs no action. |
@@ -84,7 +84,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot spot prompt <id>`                        | Copies a prompt that asks a coding agent to change a spot. A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too. |
 | `openspot spot share <id>`                         | Shares a spot, as Share in its ⌘K menu does.                                                    |
 | `openspot spot delete <id>`                        | Moves a spot's folder to the Trash, as Remove in its ⌘K menu does. Its data stays.              |
-| `openspot spot add <git url, folder or .spot>` | Adds a spot and records it in `spots.lock`, and an update that needs a new use also needs `--yes`. |
+| `openspot spot add <git url, folder, .spot or link to one spot>` | Adds a spot and records it in `spots.lock`, and an update that needs a new use also needs `--yes`. A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as `https://github.com/owner/spots/tree/main/clock.spot`, which `store update` keeps up to date. Openspot adds it only when someone signed it, and leaves it off the grid; when your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` adds it under a new id. |
 | `openspot spot remove <id>`                        | Moves a spot that `spot add` or `store get` added to the Trash. Its data stays.                 |
 | `openspot spot allow <id> <use>` | Lets a spot that `spot add` added make the calls of a use that its `spot.toml` doesn't name, and records the use in `spots.lock`, as an update with `--yes` does. Only the person can run it. |
 | `openspot spot list [--core] [--json]` | Prints an `item=<id>` record for each spot: its `state=` (`ready`, `access` or `review`), its `uses=`, the macOS accesses it `needs=` that are denied or not asked yet, the uses it was `refused=`, the time of its last call of each use as `last.<use>=`, and the accesses that the calls of each use need as `access.<use>=`, or may need as `maybe.<use>=`. `--core` prints each spot that comes with Openspot, with `own=` when a spot of your spots folder takes its place. |
@@ -115,7 +115,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot store revert <id> [--yes]` | Moves a spot you edited to the Trash and installs the version of its store in its place. Its data stays. |
 | `openspot store add <folder or link>` | Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the repository at any depth, or only those under the folder that the link names. |
 | `openspot store remove <folder or link>` | Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got from it stay. |
-| `openspot store open [<id>] [--search <text>] [--file <spot folder>]` | Opens the Store, at the page of a spot when given its id, with the words of `--search` in its search, or at the review of the spot folder of `--file`, which it can install. |
+| `openspot store open [<id>] [--search <text>] [--file <spot folder or link>]` | Opens the Store, at the page of a spot when given its id, with the words of `--search` in its search, or at the review of the spot folder or the link to one spot of `--file`, which it can install. |
 | `openspot store folders [--json]`                  | Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is found. |
 | `openspot playground open [<page>]`                | Opens the Playground, at a page such as block/text, example/<name> or mine/<name>.              |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |
@@ -151,6 +151,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot theme <verb>`                            | Lists the themes, and uses, makes and changes one: `list`, `use`, `new`, `duplicate`, `rename`, `delete`, `open` and `reload`. |
 | `openspot theme list [--json]` | Prints an `item=<name>` record for each theme, with `builtin=true` and `used=true` where they hold, and its colours: `dark.background=`, `dark.ink=`, `dark.accent=`, and the same of `light`. |
 | `openspot app restart` | Ends the running app and starts it again. A guided grant at a step that needs the start, such as Screen Recording, opens again at that step. |
+| `openspot app forget` | Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its spots from the Keychain, then quits, so its next start is a first start. The app stays. It asks for Touch ID or your password first. Only Openspot's own spots can run it. |
 | `openspot app settings [--at <where>]` | Opens the Settings window, at a place when one is given: `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `keys`, `look`, `account`, `general`, `developer` or `search/<words>`. |
 | `openspot account show [--json]`                   | Prints the public facts of the account that signs what you share.                               |
 | `openspot account new [<handle>]` | Makes the account key, with the handle, such as `tony` or `tony@openspot.sh`, and prints the account's record. Only Openspot's own spots can run it. |

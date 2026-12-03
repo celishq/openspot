@@ -88,6 +88,29 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertNil(try store.key())
     }
 
+    func testOnlyOpenspotsOwnSpotsForgetEverything() async throws {
+        for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
+            let answer = try await call(["app", "forget"], from: caller)
+            XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n")
+        }
+        let forgets = await app.forgets
+        XCTAssertEqual(forgets, 0)
+    }
+
+    func testForgetAsksTouchIDAlsoWhenNoAccountIsKept() async throws {
+        await app.set(allows: false)
+        let denied = try await call(["app", "forget"], from: keyed)
+        await app.set(allows: true)
+        let allowed = try await call(["app", "forget"], from: keyed)
+
+        XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot forgets nothing.\n")
+        XCTAssertEqual(allowed.code, 0, allowed.errors)
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["forget everything", "forget everything"])
+        let forgets = await app.forgets
+        XCTAssertEqual(forgets, 1)
+    }
+
     func testNewMakesTheKeyWithItsHandleAndPrintsTheAccount() async throws {
         let wrong = try await call(["account", "new", "Tony P"], from: keyed)
         let made = try await call(["account", "new", "tony"], from: keyed)

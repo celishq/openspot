@@ -38,4 +38,22 @@ final class PreviousAppTests: XCTestCase {
 
         XCTAssertEqual(previous.app, "Mail")
     }
+
+    func testAShowOverOpenspotReturnsToOpenspot() {
+        var previous = PreviousApp<String>()
+
+        previous.show(over: "Safari", own: "Openspot")
+        previous.show(over: "Openspot", own: "Openspot")
+
+        XCTAssertTrue(previous.returnsToOwn)
+    }
+
+    func testAShowOverAnotherAppReturnsToIt() {
+        var previous = PreviousApp<String>()
+
+        previous.show(over: "Openspot", own: "Openspot")
+        previous.show(over: "Safari", own: "Openspot")
+
+        XCTAssertFalse(previous.returnsToOwn)
+    }
 }

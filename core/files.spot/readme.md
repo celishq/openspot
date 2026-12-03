@@ -4,4 +4,4 @@ Open the panel within 2 minutes of a download, a screenshot or a file you move i
 
 To paste a screenshot you just took, press Tab on its chip and pick Paste, which pastes it into the app in front of you. Paste takes any one file of a chip, such as a row of Files.
 
-It searches with Spotlight. When Spotlight indexing is off, it says so and searches only the watched folders. It watches Downloads, Desktop and the folders of screenshots and screen recordings, or the folders you choose in its Settings. It reads only names and dates, and sends nothing over the network.
+It searches with Spotlight. When Spotlight indexing is off, it says so and searches only the watched folders. It watches Downloads, Desktop and the folders of screenshots and screen recordings, or the folders you choose in its Settings. Until you first open Files, a screenshot or a recording shows as a chip only when macOS saves it outside Downloads, Desktop and Documents, since macOS asks before an app reads those. macOS saves them to the Desktop unless you change it. After that first open, a new file in any of them shows too. It reads only names and dates, and sends nothing over the network.

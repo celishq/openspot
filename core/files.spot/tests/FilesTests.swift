@@ -47,6 +47,28 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(index.asked, [])
     }
 
+    func testAPanelOpenBeforeTheFirstOpenOffersANewFileOfTheCaptureFoldersOutsideTheGuardedOnes() throws {
+        captures = ["location-screenshot": "~/Shots/", "location-screenrecording": "~/Desktop/Recordings"]
+        disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
+        disk.add("/Users/you/Desktop/Recordings/Recording.mov", added: 10, before: now)
+        disk.add("/Users/you/Downloads/new.zip", added: 1, before: now)
+
+        _ = try answer("show", "input.event=panel.open")
+
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
+    }
+
+    func testAPanelOpenAfterTheFirstOpenWithNoFoldersOffersNothing() throws {
+        captures = ["location-screenshot": "~/Shots/"]
+        disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
+        let data = try folder()
+        FileManager.default.createFile(atPath: data.appendingPathComponent("opened").path, contents: Data())
+
+        _ = try answer("show", "input.event=panel.open", data: data)
+
+        XCTAssertEqual(programs.said, [])
+    }
+
     func testTheFirstOpenKeepsDownloadsDesktopAndTheCaptureFoldersAndASecondKeepsNothing() throws {
         captures = ["location-screenshot": "~/Shots/", "location-screenrecording": "/Users/you/Videos"]
         let names = ["Downloads/a.zip", "Desktop/b.txt", "Shots/c.png", "Videos/d.mov", "Documents/e.md"]

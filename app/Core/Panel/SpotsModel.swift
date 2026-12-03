@@ -45,6 +45,7 @@ public final class SpotsModel {
             askAnswers()
             showVisible()
             prepareCardGlyphs()
+            takeNewCards()
         }
     }
     public var query = "" {
@@ -61,6 +62,7 @@ public final class SpotsModel {
     @ObservationIgnored private var cardGlyphs: [String] = []
     @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var growingSheet: String?
+    @ObservationIgnored public var forgetsAtQuit = false
     @ObservationIgnored var spotList = ItemList()
     @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
@@ -132,6 +134,7 @@ public final class SpotsModel {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
     public internal(set) var waiting: Set<String> = []
+    @ObservationIgnored var lockedActions: [String: Set<String>] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
     @ObservationIgnored var waitingRead: Task<Void, Never>?
@@ -238,6 +241,8 @@ public final class SpotsModel {
         didSet { takeCardsPlay() }
     }
     public private(set) var cardsPlay = false
+    @ObservationIgnored var gridSeen: Date?
+    @ObservationIgnored var usedCards: Set<String> = []
 
     private func takeCardsPlay() {
         let next = isShown && mode == .grid
@@ -391,6 +396,7 @@ public final class SpotsModel {
             timeline: files.timeline
         )
         self.runs = runs
+        gridSeen = files.readGridSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -430,16 +436,38 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
+        if runs.firstLaunchSheet == nil { await reload() }
+        if let first = runs.firstLaunchSheet, isWarming {
+            pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
+        } else {
+            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            host.present()
+        }
         do {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
             try await files.install(starting)
+            seeGrid()
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }
         await reload()
-        if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
-        host.present()
+        do {
+            try keepStartingGrid()
+        } catch {
+            toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
+        }
+    }
+
+    private func keepStartingGrid() throws {
+        let chosen = cards.filter { $0.item == nil && (arrangement.names($0.id) || defaultArrangement.names($0.id)) }
+        _ = try files.config.change { config in
+            config.arrangement.arrange(chosen.map(\.id))
+            for card in chosen {
+                config.arrangement.set(isOnGrid: card.isOnGrid, of: card.id)
+                config.arrangement.set(size: card.size, of: card.id)
+            }
+        }
     }
 
     public func reload() async {
@@ -499,6 +527,7 @@ public final class SpotsModel {
         restoreTime = config.restoreTime
         if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
+        if gridSeen == nil { seeGrid() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         readWindows()
         if problems != self.problems, !problems.isEmpty {
@@ -628,6 +657,7 @@ public final class SpotsModel {
 
     public func panelWillHide() {
         asOnePress {
+            if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seeGrid() }
             parkPanel()
             dropPeekNow()
             holdCommand(false)
@@ -670,6 +700,7 @@ public final class SpotsModel {
     public func quit() {
         settingsBook.forgetCopiedWords()
         runs.quit()
+        if forgetsAtQuit { try? AppData(places: files).forget() }
     }
 
     private func holdAssignedKeys(_ config: Config) {

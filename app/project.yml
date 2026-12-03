@@ -23,6 +23,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     UPDATE_PUBLIC_KEY: ""
     OPENSPOT_DEV_STATE: ""
+    OPENSPOT_URL_SCHEME: openspot
   configs:
     Release:
       CODE_SIGN_IDENTITY: "-"
@@ -87,6 +88,10 @@ targets:
         NSCameraUsageDescription: $(PRODUCT_NAME) records the camera when a spot records the screen with your camera.
         NSCalendarsFullAccessUsageDescription: $(PRODUCT_NAME) shows and adds your events when a spot that you use asks for them.
         NSRemindersFullAccessUsageDescription: $(PRODUCT_NAME) shows, adds and ticks your reminders when a spot that you use asks for them.
+        CFBundleURLTypes:
+          - CFBundleURLName: Openspot link
+            CFBundleURLSchemes:
+              - $(OPENSPOT_URL_SCHEME)
         CFBundleDocumentTypes:
           - CFBundleTypeName: Openspot spot
             CFBundleTypeRole: Viewer
@@ -198,6 +203,7 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPENSPOT_TOOLS
           ENABLE_HARDENED_RUNTIME: NO
           OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
+          OPENSPOT_URL_SCHEME: openspot-nightly
   OpenspotClient:
     type: tool
     platform: macOS

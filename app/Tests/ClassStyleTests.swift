@@ -92,6 +92,7 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertEqual(colour.ink, .secondary)
         XCTAssertEqual(colour.fill, .tile)
         XCTAssertEqual(Style(classes: "bg-well").fill, .well)
+        XCTAssertEqual(Style(classes: "bg-track").fill, .track)
         XCTAssertTrue(colour.blursBackdrop)
         XCTAssertEqual(colour.opacity, 0.45)
         XCTAssertEqual(Style(classes: "bg-transparent").fill, .transparent)
@@ -108,6 +109,17 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertEqual(Style(classes: "bg-current/0").fill, .current(0))
         XCTAssertEqual(Style(classes: "bg-current/12").unknown, ["bg-current/12"])
         XCTAssertEqual(Style(classes: "bg-current/").unknown, ["bg-current/"])
+    }
+
+    func testWordsOnASolidToneFillTakeTheInkOnTheFillUnlessAClassNamesOne() {
+        for fill in ["bg-accent", "bg-good", "bg-warn", "bg-bad"] {
+            XCTAssertEqual(Style(classes: fill).wordsInk, .onFill, fill)
+            XCTAssertEqual(Style(classes: "\(fill) text-ink").wordsInk, .ink, fill)
+        }
+        XCTAssertNil(Style(classes: "bg-tile").wordsInk)
+        XCTAssertNil(Style(classes: "bg-current").wordsInk)
+        XCTAssertEqual(Style(classes: "text-secondary").wordsInk, .secondary)
+        XCTAssertEqual(Style(classes: "hover:bg-bad").resolved(for: [.hover]).wordsInk, .onFill)
     }
 
     func testUppercaseSetsTheWordsInCapitals() {

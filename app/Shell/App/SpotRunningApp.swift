@@ -41,6 +41,11 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
+    func forget() async {
+        await MainActor.run { model.forgetsAtQuit = true }
+        await quit()
+    }
+
     func apply(_ theme: Theme) async {
         await MainActor.run {
             model.take(theme)
@@ -126,8 +131,8 @@ struct SpotRunningApp: RunningApp {
         await StoreWindow.show(model: model, id: id, search: search)
     }
 
-    func openStore(file: URL) async -> Bool {
-        await StoreWindow.show(model: model, file: file)
+    func openStore(source text: String) async -> Bool {
+        await StoreWindow.show(model: model, source: text)
     }
 
     func reveal(_ id: String) async -> Bool {

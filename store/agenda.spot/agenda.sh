@@ -137,12 +137,12 @@ NEXT
 # colour of its list, its title and its time. On the strip and large cards, which are four cells wide, an event of a
 # whole day says so, an event shows its span, and an event whose call is on or starts within 10 minutes has a button that
 # joins it. The strip card shows the first 2 rows, the square card the first 3 under what is next, and the large card
-# the first 6, so a size shows only whole rows.
+# the first 5, so a size shows only whole rows.
 list() {
   printf 'box=list\nclass=hidden strip:flex square:flex large:flex gap-0.5 grow\n\n'
   printf '%s' "$day" | awk -v today="$today" -v next1="$next1" -v short1="$short1" -v next2="$next2" -v short2="$short2" -v shown="$shown" \
       -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
-    BEGIN { FS = "\t"; slots = 6; label[next1] = short1; label[next2] = short2 }
+    BEGIN { FS = "\t"; slots = 5; label[next1] = short1; label[next2] = short2 }
     function start(kind) {
       rows++
       if ($4 != shown) square++

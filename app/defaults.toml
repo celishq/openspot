@@ -1,14 +1,13 @@
 search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
 
 [[spots]]
-id = "openspot/new"
-size = "strip"
-key = "cmd+n"
+id = "start"
+size = "wide"
 
 [[spots]]
-id = "openspot/spots"
+id = "openspot/new"
 size = "wide"
-grid = true
+key = "cmd+n"
 
 [[spots]]
 id = "openspot/store"
@@ -16,7 +15,37 @@ size = "wide"
 grid = true
 
 [[spots]]
+id = "openspot/spots"
+size = "wide"
+grid = true
+
+[[spots]]
 id = "apps"
+
+[[spots]]
+id = "files"
+
+[[spots]]
+id = "openspot/timeline"
+size = "wide"
+key = "cmd+shift+y"
+
+[[spots]]
+id = "links"
+
+[[spots]]
+id = "system"
+
+[[spots]]
+id = "emoji"
+size = "wide"
+grid = false
+search = false
+
+[[spots]]
+id = "snippets"
+size = "wide"
+grid = false
 
 [[spots]]
 id = "caffeinate"
@@ -31,23 +60,10 @@ id = "confetti"
 id = "draw"
 
 [[spots]]
-id = "emoji"
-search = false
-
-[[spots]]
-id = "files"
-
-[[spots]]
-id = "links"
-
-[[spots]]
 id = "usage"
 
 [[spots]]
 id = "shortcuts"
-
-[[spots]]
-id = "snippets"
 
 [[spots]]
 id = "translate"
@@ -61,7 +77,15 @@ id = "openspot/reset-place"
 grid = false
 
 [[spots]]
+id = "openspot/forget"
+grid = false
+
+[[spots]]
 id = "settings"
+grid = false
+
+[[spots]]
+id = "calculator"
 grid = false
 
 [[spots]]
@@ -82,12 +106,6 @@ id = "openspot/welcome"
 grid = false
 search = false
 
-[[spots]]
-id = "system"
-
-[[spots]]
-id = "openspot/timeline"
-key = "cmd+shift+y"
 
 [action-order]
 file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]

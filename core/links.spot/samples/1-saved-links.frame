@@ -58,7 +58,7 @@ title=Downloads
 detail=~/Downloads
 icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DownloadsFolder.icns
 
-item=screenshots
-title=Screenshots
-detail=~/Desktop
-icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DesktopFolderIcon.icns
+item=documents
+title=Documents
+detail=~/Documents
+icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DocumentsFolderIcon.icns

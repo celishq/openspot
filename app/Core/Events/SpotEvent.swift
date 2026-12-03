@@ -25,6 +25,7 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.frontApp, takesValue: true, words: "when you switch apps"),
         SpotEvent(name: EventName.appUpdate, takesValue: true, words: "when Openspot downloads an update"),
         SpotEvent(name: EventName.appLaunch, takesValue: false, words: "when Openspot starts"),
+        SpotEvent(name: EventName.spotInstall, takesValue: false, words: "when you install it"),
         SpotEvent(name: EventName.screenWake, takesValue: false, words: "when the screen wakes"),
         SpotEvent(name: EventName.systemLoad, takesValue: true, words: "every 5 seconds while it shows"),
         SpotEvent(name: EventName.powerChange, takesValue: true, words: "when the power changes"),

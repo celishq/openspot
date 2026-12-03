@@ -47,6 +47,7 @@ final class FakeHost: SpotsHost {
     }
 
     var presents = 0
+    var atPresent: (() -> Void)?
     var focusTakes = 0
 
     func takeFocus() {
@@ -56,6 +57,7 @@ final class FakeHost: SpotsHost {
 
     func present() {
         presents += 1
+        atPresent?()
     }
 
     var allowsActs = true

@@ -63,22 +63,23 @@ public final class KeptScan: Sendable {
             visited.insert(key)
             if let kept = kept.withLock({ $0[key] }), kept.states == states { return kept.entries }
             let manifest = Manifest(folder: folder)
-            let entries = files.filter { $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest) }
+            let installed = origin == .own ? (try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate) : nil
+            let entries = files.filter { $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
             kept.withLock { $0[key] = Kept(states: states, entries: entries) }
             return entries
         }
     }
 
-    private static func entry(of file: URL, origin: SpotLoad.Origin, manifest: Manifest) -> SpotLoad.Entry {
+    private static func entry(of file: URL, origin: SpotLoad.Origin, manifest: Manifest, installed: Date?) -> SpotLoad.Entry {
         let id = SpotID(file: file).description
         let added = origin == .own ? (try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) : nil
         ScanWork.meter?.parse()
         do {
-            let parsed = SpotLoad.Entry(id: id, file: file, origin: origin, spots: try SpotFile(file: file, id: id, manifest: manifest, isApp: origin == .app)?.spots, refusal: nil, added: added)
-            return SpotLoad.Entry(id: id, file: file, origin: origin, spots: parsed.spots?.map(parsed.placed), refusal: nil, added: added)
+            let parsed = SpotLoad.Entry(id: id, file: file, origin: origin, spots: try SpotFile(file: file, id: id, manifest: manifest, isApp: origin == .app)?.spots, refusal: nil, added: added, installed: installed)
+            return SpotLoad.Entry(id: id, file: file, origin: origin, spots: parsed.spots?.map(parsed.placed), refusal: nil, added: added, installed: installed)
         } catch {
             let reason = (error as? SpotError)?.reason ?? String(describing: error)
-            return SpotLoad.Entry(id: id, file: file, origin: origin, spots: nil, refusal: reason, added: added)
+            return SpotLoad.Entry(id: id, file: file, origin: origin, spots: nil, refusal: reason, added: added, installed: installed)
         }
     }
 

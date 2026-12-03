@@ -52,6 +52,7 @@ public struct Spot: Equatable, Sendable {
         sources: [String] = [],
         pages: [String] = [],
         uses: Set<SpotUse> = [],
+        ownUses: Set<SpotUse>? = nil,
         keywords: [String] = [],
         editsSpots: Bool = false,
         starts: SpotStart? = nil
@@ -63,7 +64,7 @@ public struct Spot: Equatable, Sendable {
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses,
+            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
@@ -158,7 +159,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close else { return nil }
+        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close || !self.hasSheet else { return nil }
         return self.commands.first?.id
     }
 
@@ -227,6 +228,12 @@ public struct Spot: Equatable, Sendable {
     func added(at date: Date) -> Spot {
         var spot = self
         spot.order = -Int(date.timeIntervalSince1970)
+        return spot
+    }
+
+    func installed(at date: Date) -> Spot {
+        var spot = self
+        spot.installDate = date
         return spot
     }
 

@@ -2,8 +2,9 @@ import Foundation
 
 /// The Files spot: the new files of the watched folders as a chip, and a sheet of recent files that a search narrows.
 ///
-/// It reads no folder until the person first opens it, since macOS asks for each one: that first open keeps Downloads,
-/// Desktop and the folders of screenshots and screen recordings as the watched folders.
+/// Until the person first opens it, it reads only the folders of screenshots and screen recordings that macOS does not
+/// guard, since macOS asks for each guarded one: that first open keeps Downloads, Desktop and the capture folders as the
+/// watched folders.
 struct Files {
     let disk: Disk
     let index: Index
@@ -33,7 +34,6 @@ struct Files {
     /// Keeps the default folders on the first open, when the person has chosen none, and gives the watched folders.
     private func begin(_ call: Call) -> [String] {
         let chosen = call.values("setting.folders")
-        let mark = (data as NSString).appendingPathComponent("opened")
         guard !FileManager.default.fileExists(atPath: mark) else { return chosen }
         FileManager.default.createFile(atPath: mark, contents: Data())
         guard chosen.isEmpty else { return chosen }
@@ -44,6 +44,8 @@ struct Files {
         return kept
     }
 
+    private var mark: String { (data as NSString).appendingPathComponent("opened") }
+
     private func capturing(_ key: String) -> String {
         var folder = capture(key) ?? capture("location") ?? home + "/Desktop"
         if folder.hasPrefix("~") { folder = home + folder.dropFirst() }
@@ -51,10 +53,19 @@ struct Files {
         return folder
     }
 
+    /// The folders of screenshots and screen recordings that macOS does not guard, which Files watches before the person
+    /// first opens it: Downloads, Desktop and Documents wait for that open.
+    private var unguardedCaptures: [String] {
+        let guarded = ["Downloads", "Desktop", "Documents"].map { home + "/" + $0 }
+        let folders = [capturing("location-screenshot"), capturing("location-screenrecording")]
+        return Array(Set(folders.filter { folder in !guarded.contains { folder == $0 || folder.hasPrefix($0 + "/") } })).sorted()
+    }
+
     /// Puts each file that came into a watched folder within the setting `within` in the panel's field, each as a chip of its own for the time it has left, or past 6 all as one chip for the time the newest has left.
     private func offer(_ call: Call) {
         let within = call.value("setting.within").flatMap(Double.init) ?? 120
-        let new = watched(call.values("setting.folders"))
+        let chosen = call.values("setting.folders")
+        let new = watched(chosen.isEmpty && !FileManager.default.fileExists(atPath: mark) ? unguardedCaptures : chosen)
             .filter { $0.stamp.added >= now.addingTimeInterval(-within) }
             .sorted { $0.stamp.added > $1.stamp.added }
         guard !new.isEmpty else { return }

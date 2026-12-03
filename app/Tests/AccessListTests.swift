@@ -22,7 +22,7 @@ final class AccessListTests: XCTestCase {
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: spots.spotFile("lid"), toml: "title = 'Lid'\nuses = ['power']")
         try "#!/bin/sh\nopenspot screen record start display mic \"$1\"\nopenspot clipboard copy\n".writeScript(to: spots.spotFile("shot"), toml: "title = 'Shot'\nuses = ['screen', 'clipboard']")
-        try "#!/bin/sh\nopenspot color pick\n".writeScript(to: spots.spotFile("pick"), toml: "title = 'Pick'\nuses = ['screen']")
+        try "#!/bin/sh\nopenspot color pick\n".writeScript(to: spots.spotFile("pick"), toml: "title = 'Pick'\nuses = ['color']")
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
     }
 
@@ -49,28 +49,41 @@ final class AccessListTests: XCTestCase {
         return found
     }
 
-    func testASpotNeedsTheAccessOfEachCallInItsFilesAndMayNeedTheRest() throws {
+    func testASpotNeedsTheAccessOfEachCallOfItsOwnUsesAndMayNeedTheRest() throws {
         let script = spots.spotFile("film")
-        try "#!/bin/sh\nopenspot screen shot\n".writeScript(to: script, toml: "views = ['film.js']")
-        try "openspot.call([\"calendar\", \"events\"])\nopenspot.call([\"screen\", \"record\", \"start\"])\n".write(to: script.deletingLastPathComponent().appendingPathComponent("film.js"), atomically: true, encoding: .utf8)
-        let spot = Spot(id: "film", name: "Film", url: script, dataName: "film", views: ["film": script.deletingLastPathComponent().appendingPathComponent("film.js").path])
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste', 'screen', 'calendar']")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "film" })
 
-        let standing = SpotStanding(spot, written: KeptCalls.shared.read(spot), statuses: [:], last: ["window move": Date()], refused: [:])
+        let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
 
-        XCTAssertEqual(standing.needs, [.screen, .calendars, .accessibility])
-        XCTAssertEqual(standing.maybe, [.camera, .microphone, .input])
+        XCTAssertEqual(standing.needs, [.accessibility, .screen, .calendars])
+        XCTAssertEqual(standing.maybe, [.automation, .camera, .microphone, .input])
+    }
+
+    func testAnActionNeedsItsAccessAloneSoTheSpotOpensAndTheActionLocks() throws {
+        let script = spots.spotFile("type")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['clipboard']\n\n[actions.paste]\nuses = ['paste']")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "type" })
+
+        let denied = SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:])
+        let allowed = SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:])
+
+        XCTAssertEqual(denied.readiness, .ready)
+        XCTAssertEqual(denied.lockedActions, ["paste": [.accessibility]])
+        XCTAssertEqual(allowed.lockedActions, [:])
+        XCTAssertEqual(spot.uses, [.clipboard, .paste])
+        XCTAssertEqual(denied.uses.map(\.id), [.clipboard, .paste])
     }
 
     func testAKnownMissingAccessNeedsAccessBeforeThePastUsesAreReadAndAnUnreadOneWaits() throws {
-        let script = spots.spotFile("shot")
-        try "#!/bin/sh\nopenspot screen shot\n".writeScript(to: script, toml: "")
-        let spot = Spot(id: "shot", name: "Shot", url: script, dataName: "shot")
-        let written = KeptCalls.shared.read(spot)
+        let script = spots.spotFile("typist")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste']")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
 
-        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .denied], last: [:], refused: nil).readiness, .access)
-        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .allowed], last: [:], refused: nil).readiness, .unread)
-        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [:], last: [:], refused: [:]).readiness, .unread)
-        XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .allowed], last: [:], refused: [:]).readiness, .ready)
+        XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: nil).readiness, .access)
+        XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: nil).readiness, .unread)
+        XCTAssertEqual(SpotStanding(spot, statuses: [:], last: [:], refused: [:]).readiness, .unread)
+        XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:]).readiness, .ready)
     }
 
     func testAccessListPrintsEachOfTheTenAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
@@ -128,7 +141,7 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(found["shot"]?["maybe.screen"], "camera,microphone,input")
         XCTAssertNil(found["shot"]?["access.clipboard"])
         XCTAssertEqual(found["lid"]?["access.power"], "helper")
-        XCTAssertNil(found["pick"]?["access.screen"])
+        XCTAssertNil(found["pick"]?["access.color"])
     }
 
     func testTheCoreListPrintsTheStateOfACoreSpotThatLacksAnAccess() async throws {
@@ -149,7 +162,7 @@ final class AccessListTests: XCTestCase {
         reads.set(trust: .unasked)
         let runs = SpotRuns(clock: clock.value, stats: stats)
         let api = api(runs: runs)
-        let shot = Spot(id: "shot", name: "Shot", url: spots.spotFile("shot"), dataName: "shot", uses: [.screen, .clipboard])
+        let shot = Spot(id: "shot", name: "Shot", url: spots.spotFile("shot"), dataName: "shot", uses: [.screen, .windows, .clipboard])
 
         _ = try await call(["window", "frame"], api: api, from: shot, runs: runs)
         let listed = try await call(["spot", "list"], api: api)
@@ -157,24 +170,23 @@ final class AccessListTests: XCTestCase {
         let restarted = SpotRuns(clock: clock.value, stats: stats)
         let again = try await call(["spot", "list"], api: self.api(runs: restarted))
 
-        XCTAssertEqual(records(listed.output)["shot"]?["last.screen"], "1970-01-01T00:16:40Z")
+        XCTAssertEqual(records(listed.output)["shot"]?["last.windows"], "1970-01-01T00:16:40Z")
         XCTAssertNil(records(listed.output)["shot"]?["last.clipboard"])
-        XCTAssertEqual(records(again.output)["shot"]?["last.screen"], "1970-01-01T00:16:40Z")
-        XCTAssertEqual(records(again.output)["shot"]?["needs"], "accessibility,screen")
+        XCTAssertEqual(records(again.output)["shot"]?["last.windows"], "1970-01-01T00:16:40Z")
     }
 
     func testTheCoreListShowsTheLastUseOfEachCoreSpot() async throws {
         let script = core.appendingPathComponent("frame.spot/frame.sh")
-        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = ['screen']")
+        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = ['windows']")
         reads.set(trust: .unasked)
         let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
         let api = api(runs: runs)
-        let frame = Spot(id: "frame", name: "Frame", url: script, dataName: "frame", uses: [.screen])
+        let frame = Spot(id: "frame", name: "Frame", url: script, dataName: "frame", uses: [.windows])
 
         _ = try await call(["window", "frame"], api: api, from: frame, runs: runs)
         let listed = records(try await call(["spot", "list", "--core"], api: api).output)
 
-        XCTAssertEqual(listed["frame"]?["last.screen"], "1970-01-01T00:16:40Z")
+        XCTAssertEqual(listed["frame"]?["last.windows"], "1970-01-01T00:16:40Z")
     }
 
     func testARefusedUseShowsAsReviewUntilItIsAllowed() async throws {

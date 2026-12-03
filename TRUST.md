@@ -25,9 +25,13 @@ it declares.
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
 | `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
-| `screen`    | `screen sources`, `screen shot`, `screen record`, `window frame`, `window move` and `color pick`                                                                |
-| `clipboard` | `clipboard copy`, `clipboard paste` and `clipboard read`                                                                                                        |
-| `calendar`  | each call of `calendar` and `reminders`                                                                                                                         |
+| `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
+| `windows`   | `window frame` and `window move`                                                                                                                                |
+| `color`     | `color pick`                                                                                                                                                    |
+| `clipboard` | `clipboard copy` and `clipboard read`                                                                                                                           |
+| `paste`     | `clipboard paste`                                                                                                                                               |
+| `calendar`  | each call of `calendar`                                                                                                                                         |
+| `reminders` | each call of `reminders`                                                                                                                                        |
 | `power`     | `power lid-closed`. A spot needs it to list `mac.sleep` in its `[on]`, which holds the sleep of the Mac for 6 seconds at most.                                  |
 | `bluetooth` | each call of `bluetooth`. Only a spot with it reaches the Bluetooth LE service of the Mac from its own process.                                                 |
 | `display`   | each call of `display`                                                                                                                                          |
@@ -38,7 +42,7 @@ it declares.
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network. A fetch reads up to 2 MB, or up to the `fetch-limit` of its `spot.toml`, at most 32 MB.                                    |
 | `files`     | No call. The spot writes outside its data folder.                                                                                                               |
-| `account`   | `account new`, `account sign-out` and `account sync`. Only a spot of `core/openspot.spot` can have it; see [The account](#the-account). |
+| `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](#the-account). |
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it: New spot. |
 
 - A call that needs a use the manifest doesn't name fails. Openspot tells you once a day for each spot and use, and the
@@ -78,8 +82,10 @@ calls need it.
 | Keep-awake helper | `power lid-closed`                                       |                                         |
 | Bluetooth         | each call of `bluetooth`                                 |                                         |
 
-A spot needs an access when a call in its files, or a call it made, needs it. An access that a call only may need is
-asked for at its first use, and never stops a spot.
+A spot needs an access when a call of one of its own `uses` needs it, such as `paste` Accessibility. An access that a
+call only may need is asked for at its first use, and never stops a spot. An action that declares a use of its own, such as
+a Paste that declares `paste`, needs its access alone: the spot opens, and only that action shows a lock in its `⌘K`
+menu until macOS gives the access.
 
 ## Settings › Access
 
@@ -93,7 +99,7 @@ A spot is in one of three states:
 
 | State        | Means                                                                    |
 | ------------ | ------------------------------------------------------------------------ |
-| Ready        | macOS gives Openspot each access that the spot's calls need.            |
+| Ready        | macOS gives Openspot each access that the spot's own uses need.         |
 | Needs access | macOS doesn't give Openspot an access that the spot needs yet.          |
 | Needs review | The spot made a call of a use that its `uses` doesn't name.             |
 
@@ -187,7 +193,7 @@ Its id is the id of its first event, so the same words always give the same acco
 
 - `openspot account show` tells any spot the public facts: whether an account is signed in, its `id`, its `npub`, the `handle`
   it was made with, the day it was made (`since`), whether its words are backed up, and whether it syncs.
-- No call prints or takes the 12 words. `account new`, `account sign-out` and `account sync` answer only a spot of
+- No call prints or takes the 12 words. `account new`, `account sign-out`, `account sync` and `app forget` answer only a spot of
   `core/openspot.spot` that names `account` in its uses. The Account page of Settings shows, checks and takes the words
   inside the app, and it asks for Touch ID or the Mac's password before each act on the key. An unlock counts for 5
   minutes, and only for the act it was asked for. A Mac with neither a password nor Touch ID cannot unlock the key.

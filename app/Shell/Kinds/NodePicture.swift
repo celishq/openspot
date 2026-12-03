@@ -4,12 +4,13 @@ import SwiftUI
 struct NodePicture: View {
     let icon: Icon?
     let size: CGSize
+    var ink: SpotColor?
     @Environment(\.spotPictureTimes) private var times
 
     var body: some View {
         Group {
             if let path = icon?.image {
-                SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: times[path]))
+                SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: times[path]), ink: ink)
             } else if let path = icon?.file {
                 NodeFileThumbnail(path: path)
             } else if let icon {

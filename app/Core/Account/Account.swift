@@ -146,7 +146,7 @@ struct Account: Sendable {
         return nil
     }
 
-    private func unlock(to act: String, or outcome: String) async throws {
+    func unlock(to act: String, or outcome: String) async throws {
         guard await allows(act) else { throw SpotError.failed(1, "Touch ID didn't pass, so \(outcome).") }
     }
 }

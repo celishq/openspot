@@ -38,6 +38,11 @@ extension SpotRuns {
         }
     }
 
+    func installed(_ id: String, keepsPanel: Bool) {
+        guard let sheet = sheets[id], sheet.spot.triggers.events.contains(EventName.spotInstall) else { return }
+        sheet.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
+    }
+
     public func showOfferedItems() {
         for sheet in sheets.values where sheet.spot.showsOfferedItems {
             sheet.showToEnd()
@@ -127,17 +132,6 @@ extension SpotRuns {
         clipboardWatch != nil
     }
 
-    func keptValue(of count: Int) -> Thing?? {
-        guard let seenCopy, seenCopy.count == count, seenCopy.isRead else { return nil }
-        return .some(seenCopy.value)
-    }
-
-    func keep(_ value: Thing?, of count: Int) {
-        if seenCopy?.count != count { seenCopy = seen(count, at: now()) }
-        seenCopy?.value = value
-        seenCopy?.isRead = true
-    }
-
     func watchClipboard(looksNow: Bool = false) {
         let isWanted = sheets.values.contains { $0.hearsEvents && $0.spot.triggers.events.contains(EventName.clipboard) }
         guard let source, isWanted, !hasQuit, !isAway else {
@@ -146,7 +140,7 @@ extension SpotRuns {
             return
         }
         guard clipboardWatch == nil else { return }
-        if !looksNow || seenCopy == nil { _ = copyAge() }
+        if !looksNow || copyWatch.seen == nil { copyWatch.look() }
         clipboardWatch = Task { [weak self, weak source, sleep = clock.sleep] in
             var looks = looksNow
             while !Task.isCancelled {
@@ -155,41 +149,18 @@ extension SpotRuns {
                     try? await sleep(wait, isPanelOpen ? wait / 2 : wait)
                 }
                 looks = false
-                guard !Task.isCancelled, let self, let source else { return }
-                let next = source.clipboardCount
-                guard next != seenCopy?.count else { continue }
-                seenCopy = seen(next, at: now())
+                guard !Task.isCancelled, let self, source != nil else { return }
+                guard copyWatch.look() else { continue }
                 raise(.named(EventName.clipboard, value: nil))
             }
         }
     }
 
-    func copyAge() -> TimeInterval? {
-        guard let source else { return nil }
-        let count = source.clipboardCount
-        let time = now()
-        if seenCopy?.count != count { seenCopy = seen(count, at: time) }
-        return seenCopy.map { time.timeIntervalSince($0.at) }
-    }
-
-    func copyApp() -> FrontApp? {
-        _ = copyAge()
-        return seenCopy?.app
-    }
-
-    private func seen(_ count: Int, at time: Date) -> SeenCopy {
-        SeenCopy(count: count, at: time, app: isPanelOpen ? nil : source?.frontApp)
-    }
-
     func copy(before current: Thing, of spot: String, within limit: TimeInterval?) -> Thing? {
         let time = now()
-        guard let age = copyAge() else { return nil }
+        guard let age = copyWatch.age() else { return nil }
         timelineUsed()
         return Clipboard.copy(before: current, seen: time.addingTimeInterval(-age), in: timeline, of: spot, within: limit, at: time)
-    }
-
-    func isCopy(within limit: TimeInterval) -> Bool {
-        copyAge().map { $0 < limit } ?? false
     }
 
     func want(_ id: String) {

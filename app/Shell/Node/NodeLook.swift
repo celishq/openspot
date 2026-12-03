@@ -25,7 +25,7 @@ struct NodeLook: ViewModifier {
             .transformEnvironment(\.lineLimit) { [style] limit in
                 if style.truncates { limit = 1 } else if let lines = style.lineLimit { limit = lines }
             }
-            .modifier(NodeInk(ink: style.ink))
+            .modifier(NodeInk(ink: style.wordsInk))
             .padding(insets)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top))
             .background {
@@ -88,10 +88,23 @@ struct NodeLook: ViewModifier {
         }
     }
 
+    @MainActor static func colour(of ink: Style.Ink) -> SpotColor {
+        switch ink {
+        case .ink: SpotTheme.ink
+        case .secondary: SpotTheme.ink.opacity(SpotTheme.secondary)
+        case .accent: SpotTheme.accent
+        case .good: SpotTheme.good
+        case .warn: SpotTheme.warn
+        case .bad: SpotTheme.bad
+        case .onFill: SpotTheme.onAccent
+        }
+    }
+
     @MainActor private static func colour(_ fill: Style.Fill, current: SpotColor?, onSolid: Bool) -> SpotColor {
         switch fill {
         case .tile: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.fill)
         case .well: SpotTheme.well
+        case .track: SpotTheme.ink(onSolid: onSolid).opacity(SpotTheme.track)
         case .accent: SpotTheme.accent
         case .good: SpotTheme.good
         case .warn: SpotTheme.warn
@@ -114,6 +127,7 @@ private struct NodeInk: ViewModifier {
         case .good: content.foregroundStyle(SpotTheme.good)
         case .warn: content.foregroundStyle(SpotTheme.warn)
         case .bad: content.foregroundStyle(SpotTheme.bad)
+        case .onFill: content.foregroundStyle(SpotTheme.onAccent)
         }
     }
 }

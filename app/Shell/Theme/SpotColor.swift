@@ -48,6 +48,15 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
         system ?? Color(scheme == .dark ? dark : light)
     }
 
+    func hex(in scheme: ColorScheme) -> String {
+        guard let colour = NSColor(color(in: scheme)).usingColorSpace(.sRGB) else { return "currentColor" }
+        return String(format: "#%02x%02x%02x", Self.byte(colour.redComponent), Self.byte(colour.greenComponent), Self.byte(colour.blueComponent))
+    }
+
+    private static func byte(_ component: CGFloat) -> Int {
+        Int((min(max(component, 0), 1) * 255).rounded())
+    }
+
     var color: Color {
         if let system { return system }
         let dark = NSColor(Color(dark))

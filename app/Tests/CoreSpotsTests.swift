@@ -66,14 +66,14 @@ final class CoreSpotsTests: XCTestCase {
         }
     }
 
-    func testTheDefaultGridOpensWithNewSpotAsAStripThenSpotsAndStoreWide() throws {
+    func testTheDefaultGridOpensWithStartHereThenNewSpotStoreAndSpotsWide() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
 
-        XCTAssertEqual(defaults.choices.prefix(3).map(\.id), ["openspot/new", "openspot/spots", "openspot/store"])
-        XCTAssertEqual(defaults.size(of: "openspot/new"), .strip)
-        XCTAssertEqual(defaults.size(of: "openspot/spots"), .wide)
+        XCTAssertEqual(defaults.choices.prefix(4).map(\.id), ["start", "openspot/new", "openspot/store", "openspot/spots"])
         XCTAssertEqual(defaults.size(of: "openspot/store"), .wide)
+        XCTAssertEqual(defaults.size(of: "openspot/new"), .wide)
+        XCTAssertEqual(defaults.isOnGrid(of: "openspot/spots"), true)
     }
 
     func testEmojisOfferTheirRowsToTheSearchAndStartOutOfIt() throws {
@@ -179,5 +179,12 @@ final class CoreSpotsTests: XCTestCase {
         let place = SpotsFolder(url: folder, core: repo.appendingPathComponent("core"))
 
         XCTAssertEqual(place.coreChoices().filter { $0.subtitle == nil }.map(\.name), [])
+    }
+
+    func testReturnOnTheSpotsRowArrangesTheSpots() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let spots = try SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots
+
+        XCTAssertEqual(spots.first { $0.id == "openspot/spots" }?.mainAct, .command("edit"))
     }
 }

@@ -85,10 +85,11 @@ struct StoreCalls {
         return CommandAnswer.work { [places] in
             if let file {
                 var isFolder: ObjCBool = false
-                guard file.hasSuffix(".spot"), FileManager.default.fileExists(atPath: file, isDirectory: &isFolder), isFolder.boolValue else {
-                    throw SpotError.failed(1, "`\(file)` is not a spot folder. Give the path of a folder whose name ends in .spot.")
+                let isLink = StoreSource.namesOneSpot(file)
+                guard isLink || file.hasSuffix(".spot") && FileManager.default.fileExists(atPath: file, isDirectory: &isFolder) && isFolder.boolValue else {
+                    throw SpotError.failed(1, "`\(file)` is not a spot folder or a link to one spot. Give the path of a folder whose name ends in .spot, or an https link to one spot.")
                 }
-                guard await app.openStore(file: URL(fileURLWithPath: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                guard await app.openStore(source: file) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
                 return ""
             }
             if let id {

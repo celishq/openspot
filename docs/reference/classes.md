@@ -59,7 +59,8 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
 | `bg-well`                                                 | none         | A well, the darker fill of a part that holds a thing.  |
-| `bg-accent`                                               | none         | The fill of the main button.                           |
+| `bg-track`                                                | none         | A track, the fill of an empty bar and of a symbol's circle on a card. |
+| `bg-accent`                                               | none         | The fill of the main button. Words and symbols on it, and on a fill of a tone, are white unless a `text-` class names their colour. |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of each tone.                                   |
 | `bg-transparent`                                          | the same     | No fill.                                               |
 | `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's [`color`](blocks.md#keys-of-every-block), or of its words with none, or `<p>` percent of it, from 0 to 100 in steps of 5. |

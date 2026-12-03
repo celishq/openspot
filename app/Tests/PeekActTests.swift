@@ -5,7 +5,7 @@ import XCTest
 final class PeekActTests: PanelCase {
     private let board = FakeClipboard()
 
-    private func openColors(uses: String = "[\"clipboard\"]") async throws {
+    private func openColors(uses: String = "[\"clipboard\", \"paste\"]") async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("colors", toml: "title = 'Colors'\nuses = \(uses)\n\n[on]\n\"sheet.open\" = true", """
         [ -n "$1" ] && [ "$1" != show ] && printf '%s|%s\\n' "$1" "$(sed -n 's/^input.item=//p')" >> '\(folder.appendingPathComponent("runs").path)' && exit 0

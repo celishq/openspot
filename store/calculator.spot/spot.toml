@@ -1,6 +1,7 @@
 title = "Calculator"
 icon = "equal.square"
 detail = "Sums, units, currencies and dates"
+places = []
 keywords = ["convert", "exchange rate", "math", "time zone"]
 uses = ["network", "clipboard"]
 answers = "card"

@@ -23,25 +23,6 @@ struct SpotClipboard: MacClipboard {
         guard isCopied else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
     }
 
-    func copy(secret text: String) throws -> Int {
-        let item = NSPasteboardItem()
-        item.setString(text, forType: .string)
-        for type in ClipboardContents.secretTypes { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
-        let count = Self.board.withLock { _ -> Int? in
-            NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
-            return NSPasteboard.general.writeObjects([item]) ? NSPasteboard.general.changeCount : nil
-        }
-        guard let count else { throw SpotError.fault("Openspot could not copy the text. Try again.") }
-        return count
-    }
-
-    func clear(unchangedSince count: Int) {
-        Self.board.withLock { _ in
-            guard NSPasteboard.general.changeCount == count else { return }
-            NSPasteboard.general.clearContents()
-        }
-    }
-
     func text() -> String {
         Self.board.withLock { _ in NSPasteboard.general.string(forType: .string) ?? "" }
     }
@@ -63,12 +44,59 @@ struct SpotClipboard: MacClipboard {
     }
 
     func paste() throws {
+        try post(to: try Self.target())
+    }
+
+    func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
+        if case .file(let url) = value, !FileManager.default.fileExists(atPath: url.path) { throw SpotError.fault("Openspot cannot find \(url.lastPathComponent).") }
+        let loan = autoreleasepool { Self.board.withLock { _ in Self.put(value, marked: types) } }
+        guard let loan else { throw SpotError.fault("Openspot could not copy that. Try again.") }
+        return loan
+    }
+
+    func end(_ loan: ClipboardLoan) -> Int? {
+        autoreleasepool {
+            Self.board.withLock { _ in
+                guard NSPasteboard.general.changeCount == loan.count else { return nil }
+                NSPasteboard.general.clearContents()
+                let items = loan.kept.map { types in
+                    let item = NSPasteboardItem()
+                    for (type, data) in types { item.setData(data, forType: NSPasteboard.PasteboardType(type)) }
+                    return item
+                }
+                if !items.isEmpty { NSPasteboard.general.writeObjects(items) }
+                return NSPasteboard.general.changeCount
+            }
+        }
+    }
+
+    private static func target() throws -> NSRunningApplication {
         guard AXIsProcessTrusted() else {
             throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
         guard let target = SpotFrontApp.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
         }
+        return target
+    }
+
+    private static func put(_ value: Pasted, marked types: Set<String>) -> ClipboardLoan? {
+        let board = NSPasteboard.general
+        let items = (board.pasteboardItems ?? []).map { item in
+            Dictionary(item.types.compactMap { type in item.data(forType: type).map { (type.rawValue, $0) } }) { first, _ in first }
+        }
+        let item = NSPasteboardItem()
+        switch value {
+        case .text(let text): item.setString(text, forType: .string)
+        case .file(let url): fill(item, with: url)
+        }
+        for type in types { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
+        board.prepareForNewContents(with: .currentHostOnly)
+        guard board.writeObjects([item]) else { return nil }
+        return ClipboardLoan(kept: items, count: board.changeCount)
+    }
+
+    private func post(to target: NSRunningApplication) throws {
         if NSRunningApplication.current.isActive {
             target.activate()
             for _ in 0..<Self.activationChecks where !Thread.isMainThread && !target.isActive { usleep(Self.activationPause) }
@@ -91,12 +119,16 @@ struct SpotClipboard: MacClipboard {
 
     static func copy(_ url: URL, to pasteboard: NSPasteboard) -> Bool {
         let item = NSPasteboardItem()
+        fill(item, with: url)
+        pasteboard.clearContents()
+        return pasteboard.writeObjects([item]) && pasteboard.string(forType: .fileURL) == url.absoluteString
+    }
+
+    private static func fill(_ item: NSPasteboardItem, with url: URL) {
         item.setString(url.absoluteString, forType: .fileURL)
         if let picture = NSImage(contentsOf: url)?.tiffRepresentation {
             item.setData(picture, forType: .tiff)
             if url.pathExtension.lowercased() == "png", let data = try? Data(contentsOf: url) { item.setData(data, forType: .png) }
         }
-        pasteboard.clearContents()
-        return pasteboard.writeObjects([item]) && pasteboard.string(forType: .fileURL) == url.absoluteString
     }
 }

@@ -127,6 +127,32 @@ final class TriggerPanelTests: PanelCase {
         XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
     }
 
+    func testAButtonOfAFrameWithConfirmRunsOnlyOnItsSecondPress() async throws {
+        let calls = folder.appendingPathComponent("calls")
+        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
+        case "$1" in
+          go) echo go >> '\(calls.path)' ;;
+          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Go for real?\\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.pushFirst("frame", moving: true)
+        try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
+
+        model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
+
+        XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go for real?")
+        XCTAssertEqual(model.sheets["frame"]?.calls.isEmpty, true)
+        XCTAssertEqual(host.dismissals, 0)
+
+        model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
+
+        try await wait("the close") { self.host.dismissals == 1 }
+        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
+    }
+
     private func pressEnded(_ count: Int) async throws {
         let file = folder.appendingPathComponent("calls")
         try await wait("the end of the press") {

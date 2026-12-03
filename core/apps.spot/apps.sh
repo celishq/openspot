@@ -1,6 +1,5 @@
 #!/bin/sh
 data=$OPENSPOT_DATA
-pending="$data/uninstall"
 kept="$data/uninstall-kept"
 found="$data/app-list"
 lib="$HOME/Library"
@@ -75,7 +74,7 @@ quit_app() {
 apps() {
   printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
   printf 'button=quit\ntitle=Quit\nshortcut=cmd+shift+q\nclose=false\n\n'
-  printf 'button=uninstall\ntitle=Delete\nshortcut=cmd+backspace\nclose=false\n\n'
+  printf 'button=uninstall\ntitle=Uninstall\nshortcut=cmd+backspace\nclose=false\n\n'
   live="$data/running"
   { echo; running; } > "$live"
   find_apps
@@ -84,18 +83,16 @@ apps() {
     openspot_items
 }
 
-# Prints the sheet that asks which files of an app go to the Trash.
-uninstall_sheet() {
+# Prints the page that asks which files of an app go to the Trash.
+uninstall_page() {
   app=$1
-  name=$(basename "$app" .app)
   files=$( { printf '%s\n' "$app"; leftovers "$app"; } )
   names=$(by_name "$app")
   note=
   [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
-  printf 'frame=\nclass=gap-part\ntitle=Delete %s\ndetail=Move the app and its files to the Trash.%s\n\n' "$name" "$note"
+  printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'items=files\n\n'
   printf 'button=press\nparent=files\ntitle=Keep or move to Trash\nclose=false\n\n'
-  printf 'button=cancel\nparent=files\ntitle=Cancel\nshortcut=escape\nscope=spot\nclose=false\n\n'
   printf 'button=remove\nparent=files\ntitle=Move to Trash\nshortcut=cmd+return\nscope=spot\nclose=false\n\n'
   printf '%s\n' "$files" | while IFS= read -r path; do
     if chosen "$path"; then ticked=true; else ticked=false; fi
@@ -107,27 +104,30 @@ uninstall_sheet() {
 }
 
 # Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
+# It prints Finder's error when it fails.
 trash_files() {
   osascript -e 'on run paths' -e 'set targets to {}' -e 'repeat with p in paths' \
     -e 'set end of targets to ((POSIX file (p as text)) as alias)' -e 'end repeat' \
-    -e 'tell application "Finder" to delete targets' -e 'end run' "$@" >/dev/null
+    -e 'tell application "Finder" to delete targets' -e 'end run' "$@" 2>&1 >/dev/null
 }
+
+# The page of an uninstall is uninstall:<path of the app>.
+route=$(value route)
+app=
+case "$route" in
+  uninstall:*) app=${route#uninstall:} ;;
+esac
 
 case "$1" in
   show)
-    if [ "$(value event)" = spot.change ] && [ -s "$pending" ] && [ -d "$(cat "$pending")" ]; then
-      uninstall_sheet "$(cat "$pending")"
-    else
-      [ ! -e "$pending" ] && [ ! -e "$kept" ] || rm -f "$pending" "$kept"
-      apps
-    fi
+    if [ -n "$app" ]; then uninstall_page "$app"; else apps; fi
     ;;
   reveal)
     open -R "$(value item)"
     ;;
   press)
     item=$(value item)
-    if [ -s "$pending" ]; then
+    if [ -n "$app" ]; then
       if grep -Fxq "$item" "$kept" 2>/dev/null; then grep -Fxv "$item" "$kept" > "$kept.$$"; else { cat "$kept" 2>/dev/null; printf '%s\n' "$item"; } > "$kept.$$"; fi
       mv "$kept.$$" "$kept"
     else
@@ -145,26 +145,17 @@ case "$1" in
   uninstall)
     item=$(value item)
     case "$item" in
-      /System/*) echo "$(basename "$item" .app) is part of macOS, so it cannot be deleted." >&2; exit 1 ;;
+      /System/*) echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2; exit 1 ;;
     esac
-    printf '%s' "$item" > "$pending.$$" && mv "$pending.$$" "$pending"
     rm -f "$kept"
-    ;;
-  cancel)
-    rm -f "$pending" "$kept"
+    openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
     ;;
   remove)
-    [ -s "$pending" ] || exit 0
-    app=$(cat "$pending")
+    [ -n "$app" ] || exit 0
     name=$(basename "$app" .app)
-    if running | grep -Fxq "$app"; then
-      quit_app "$app"
-      i=0
-      while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-      if running | grep -Fxq "$app"; then
-        echo "$name is still open, so Openspot did not delete it. Quit $name, then try again." >&2
-        exit 1
-      fi
+    if [ ! -e "$app" ]; then
+      echo "$name is no longer in $(dirname "$app"), so there is nothing to move to the Trash." >&2
+      exit 1
     fi
     names=$(by_name "$app")
     set --
@@ -173,15 +164,42 @@ case "$1" in
     done <<EOF
 $( { printf '%s\n' "$app"; leftovers "$app"; } )
 EOF
-    if ! trash_files "$@"; then
-      echo "Openspot cannot move $name to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again." >&2
+    if [ $# -eq 0 ]; then
+      echo "Nothing is ticked, so $name and its files stay where they are. Tick what goes to the Trash, then try again." >&2
       exit 1
     fi
-    rm -f "$pending" "$kept"
-    case $# in
-      1) openspot toast "Moved $name to the Trash" ;;
-      2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
-      *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
-    esac
+    if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
+      quit_app "$app"
+      i=0
+      while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+      if running | grep -Fxq "$app"; then
+        echo "$name is still open, so Openspot did not move it to the Trash. Quit $name, then try again." >&2
+        exit 1
+      fi
+    fi
+    if ! said=$(trash_files "$@"); then
+      case "$said" in
+        *"(-128)"*) echo "You cancelled, so $name stays where it is." >&2 ;;
+        *"(-1743)"*)
+          echo "Openspot cannot move $name to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again." >&2
+          echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+          ;;
+        *) echo "Finder did not move $name to the Trash: $(printf '%s' "$said" | sed -e 's/^.*execution error: //' -e 's/ *(-[0-9]*)$//')" >&2 ;;
+      esac
+      exit 1
+    fi
+    rm -f "$kept"
+    if [ "$1" != "$app" ]; then
+      files="$# files"
+      [ $# -gt 1 ] || files="1 file"
+      openspot toast "Moved $files of $name to the Trash"
+    else
+      case $# in
+        1) openspot toast "Moved $name to the Trash" ;;
+        2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
+        *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
+      esac
+    fi
+    openspot route back
     ;;
 esac

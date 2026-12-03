@@ -70,11 +70,11 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor
-    private func firstLaunch(toml: String?) async throws -> (SpotsModel, FakeHost) {
+    private func firstLaunch(toml: String?, body: String = "printf 'text=a\\ntitle=A\\n'") async throws -> (SpotsModel, FakeHost) {
         let core = root.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot"), withIntermediateDirectories: true)
-        if let toml { try TestSpot(toml: toml, body: "printf 'text=a\\ntitle=A\\n'").write(to: core.spotFile("openspot/hello")) }
+        if let toml { try TestSpot(toml: toml, body: body).write(to: core.spotFile("openspot/hello")) }
         let suite = "openspot-first-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let host = FakeHost()
@@ -118,17 +118,58 @@ final class FirstLaunchTests: XCTestCase {
     @MainActor
     func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnTheGrid() async throws {
         let store = root.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'Caffeinate'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("caffeinate"))
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
         try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("pen"))
         let (model, host) = try await firstLaunch(toml: nil)
 
         await model.beginFirstLaunch()
 
         XCTAssertEqual(host.presents, 1)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("caffeinate").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("pen").path))
         let arrangement = model.files.config.read().arrangement
-        XCTAssertEqual(arrangement.choices.map(\.id), ["caffeinate"])
-        XCTAssertNotEqual(arrangement.isOnGrid(of: "caffeinate"), false)
+        XCTAssertEqual(arrangement.choices.map(\.id), ["system"])
+        XCTAssertNotEqual(arrangement.isOnGrid(of: "system"), false)
+    }
+
+    @MainActor
+    func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpTheGridBehindIt() async throws {
+        let store = root.appendingPathComponent("store")
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
+        var seen: (sheet: String?, installed: Bool, named: Bool)?
+        host.atPresent = { [spots] in
+            seen = (model.flow.current?.spot, FileManager.default.fileExists(atPath: spots.spotFile("system").path), model.files.config.read().arrangement.names("system"))
+        }
+
+        await model.beginFirstLaunch()
+
+        XCTAssertEqual(seen?.sheet, "openspot/hello")
+        XCTAssertEqual(seen?.installed, false)
+        XCTAssertEqual(seen?.named, false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
+        XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnGrid, true)
+        try await wait("the first sheet") { model.openSheetID == "openspot/hello" }
+    }
+
+    @MainActor
+    func testAFirstLaunchInAHiddenPanelShowsThePanelOnlyOnceTheWelcomeHasLanded() async throws {
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'", body: "sleep 1\nprintf 'text=a\\ntitle=A\\n'")
+        model.isWarming = true
+        model.panelWillShow()
+        let shows = host.shows
+        var openAtPresent: String?
+        var answeredAtPresent = false
+        host.atPresent = {
+            openAtPresent = model.openSheetID
+            answeredAtPresent = model.sheets["openspot/hello"]?.answered != nil
+        }
+
+        await model.beginFirstLaunch()
+
+        try await wait("the panel's present") { host.presents == 1 }
+        XCTAssertEqual(openAtPresent, "openspot/hello")
+        XCTAssertTrue(answeredAtPresent)
+        XCTAssertEqual(host.shows, shows)
     }
 }

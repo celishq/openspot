@@ -77,7 +77,9 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 
 - Once the spot is yours, its page says Installed, or Comes with Openspot, and offers Open, which opens its sheet, and
   a ⋯ menu with Settings, Show in Finder and Remove. A row of My spots has the same menu. Update shows when a newer
-  version waits for your yes, and the menu offers Revert… when you edited it. Update names only what the new version
+  version waits for your yes, and the menu offers Revert… when you edited it. On the page of a spot of the Openspot store,
+  or of a spot from a GitHub link to one `.spot` folder, the ⋯ menu offers Copy Link: an `openspot.sh` page that opens
+  the spot in Openspot, or offers the download to a Mac without it. Update names only what the new version
   adds. Revert asks before it moves your copy to the Trash.
 - The search at the top of the sidebar keeps only the spots of the chosen place that match. Back and forward step
   through the places and pages you opened, as in Settings.
@@ -85,6 +87,11 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
   The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
   names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
   works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
+- A link opens the Store from any page: `openspot://store/<id>` opens the page of a spot, and
+  `openspot://store?search=<words>` the Store with the words in its search. `openspot://spot/<id>` opens the panel on a
+  spot of yours. `openspot://install?from=<link>` fetches one spot, from an https address of a `.spot` file or a GitHub
+  link to a `.spot` folder, and opens its page as its review; nothing is copied until you press Install. The Nightly
+  build takes the same links as `openspot-nightly://`.
 - Each act of the Store is also a command, so an agent can do it: `openspot store list`, `store get`, `store update`,
   `store revert`, `store add`, `store remove` and `store open`.
 
@@ -113,6 +120,14 @@ Its sidebar holds seven sections:
 - `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
 - `openspot setting list` prints each row, and `openspot setting set` changes the same values: `menubar`, `window`,
   `open`, `float` and `key.<action>` of a spot, and `attachment`, which [Show beside the search field](#hand-what-you-work-on-to-a-spot) sets.
+
+## Start over
+
+Search Forget everything and press Return. The page lists what goes, and Forget everything asks for a second press, then
+for Touch ID or your password. Openspot then moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
+secrets of your spots from the Keychain, and quits. The app stays, and its next start is a first start. The key also
+leaves your other Macs, since it syncs through iCloud Keychain. While your account's words are not backed up, the page
+says so, and Back up my words opens your account in Settings. Esc keeps everything.
 
 ## Let a spot use what it needs
 
@@ -154,6 +169,7 @@ free slot, as `openspot grid pin <id>` does.
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
 - A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid, and so does an install from the Store, at the spot's own size.
+- The card of a spot you add marks New at its top-right corner until you use it or next close the panel with the grid in sight.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
 
 ## Order the search

@@ -171,6 +171,11 @@ final class AgendaExampleTests: RepoSpotsCase {
             start=\(self.iso(172_800))
             end=\(self.iso(176_400))
 
+            item=event:E/5
+            title=Gym
+            start=\(self.iso(180_000))
+            end=\(self.iso(183_600))
+
             """.write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try """
             item=reminder:R1

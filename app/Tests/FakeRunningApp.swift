@@ -7,6 +7,7 @@ actor FakeRunningApp: RunningApp {
     private(set) var checks = 0
     private(set) var installs = 0
     private(set) var quits = 0
+    private(set) var forgets = 0
     private(set) var opened: [String] = []
     private(set) var grants: [String] = []
     private var running: AccessGrant?
@@ -65,6 +66,10 @@ actor FakeRunningApp: RunningApp {
 
     func quit() {
         quits += 1
+    }
+
+    func forget() {
+        forgets += 1
     }
 
     private(set) var themes: [Theme] = []
@@ -132,8 +137,8 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
-    func openStore(file: URL) -> Bool {
-        opened.append("store file \(file.path)")
+    func openStore(source text: String) -> Bool {
+        opened.append("store source \(text)")
         return true
     }
 

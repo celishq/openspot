@@ -57,6 +57,6 @@ final class StoreSpotTests: BuiltInCase {
         try await spot.perform("review", input: "input.file=\(folder.path)\n", timeout: 60)
 
         let opened = await app.opened
-        XCTAssertEqual(opened, ["store file \(folder.path)"])
+        XCTAssertEqual(opened, ["store source \(folder.path)"])
     }
 }

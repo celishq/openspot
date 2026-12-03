@@ -6,7 +6,12 @@ import SwiftUI
 extension OpenspotApp: SpotsHost {
     func dismiss() {
         panel?.hide()
-        if NSApp.isActive { SpotFrontApp.previous?.activate() }
+        guard NSApp.isActive else { return }
+        if SpotFrontApp.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            SpotFrontApp.previous?.activate()
+        }
     }
 
     func show() {
@@ -120,7 +125,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func openStore(file: URL) {
-        Task { _ = await StoreWindow.show(model: model, file: file) }
+        Task { _ = await StoreWindow.show(model: model, source: file.path) }
     }
 
     func allows(_ reason: String) async -> Bool {

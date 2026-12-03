@@ -114,6 +114,14 @@ private struct ButtonDrawing: View {
             .contentShape(Rectangle())
         case .strong:
             centered(isActive: true)
+        case .tone(let tone):
+            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
+                .padding(.horizontal, SpotTokens.padding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
+                .background(part.isConfirming ? SpotTheme.confirm : PartColor(tone: tone).colour, in: shape)
+                .spotHover(isOnSolid: true, in: shape)
+                .contentShape(shape)
         case .tile:
             NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {}
                 .modifier(NodeTile(isOn: true))
@@ -145,12 +153,12 @@ private struct ButtonDrawing: View {
     }
 
     @ViewBuilder
-    private func keyed(_ title: some View) -> some View {
+    private func keyed(_ title: some View, keyInk: SpotColor? = nil) -> some View {
         if let key = part.key {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: SpotTokens.placeGap / 2) {
                     title
-                    SpotButtonKey(label: key.label)
+                    SpotButtonKey(label: key.label, ink: keyInk)
                 }
                 .frame(maxWidth: .infinity)
                 title.frame(maxWidth: .infinity)
@@ -161,11 +169,21 @@ private struct ButtonDrawing: View {
     }
 
     private func centered(isActive: Bool) -> some View {
-        keyed(words(part.label, font: SpotType.body.weight(.medium)))
+        let isSolid = isActive && !part.isConfirming
+        return confirmable(keyed(words(part.label, font: SpotType.body.weight(.medium))))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
-            .spotHover(isOnSolid: isActive, in: shape)
+            .spotFill(isSolid: isSolid, otherwise: part.isConfirming ? SpotTheme.confirm : SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotHover(isOnSolid: isSolid, in: shape)
             .contentShape(shape)
+    }
+
+    @ViewBuilder
+    private func confirmable(_ title: some View) -> some View {
+        if part.isConfirming {
+            title.foregroundStyle(SpotTheme.onConfirm)
+        } else {
+            title
+        }
     }
 }

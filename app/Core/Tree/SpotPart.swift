@@ -43,10 +43,14 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     public enum Look: Equatable, Sendable {
         case tile, chip, strong, bare
+        case tone(MetricValue.Tone)
 
         public init?(style: Style) {
             switch style.fill {
             case .accent: self = .strong
+            case .good: self = .tone(.good)
+            case .warn: self = .tone(.warn)
+            case .bad: self = .tone(.bad)
             case .tile: self = .tile
             case .transparent: self = .bare
             default:
@@ -58,7 +62,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     public let id: String
     public let kind: String
-    private let words: String?
+    private var words: String?
     public let detail: String?
     public internal(set) var icon: Icon?
     public let tone: MetricValue.Tone?
@@ -70,6 +74,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let after: AfterPress
     public let isTick: Bool
     public let isMultiline: Bool
+    public private(set) var isConfirming = false
 
     public struct NumberPiece: Equatable, Sendable {
         public let text: String
@@ -178,6 +183,11 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case .text(_, _, let isReadOnly): !isReadOnly
         default: press != .none
         }
+    }
+
+    mutating func show(_ words: String?, isConfirming: Bool) {
+        self.words = words
+        self.isConfirming = isConfirming
     }
 
     public mutating func set(_ value: String) {

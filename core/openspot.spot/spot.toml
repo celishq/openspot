@@ -53,6 +53,16 @@ shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine"]
 
+[scripts.forget]
+title = "Forget everything"
+icon = "heart.slash"
+detail = "Openspot"
+keywords = ["reset", "erase", "start over", "delete my data"]
+uses = ["app", "account"]
+
+[scripts.forget.on]
+"sheet.open" = true
+
 [scripts.icon]
 title = "Icon"
 icon = "paintbrush.pointed"
@@ -187,7 +197,6 @@ title = "Welcome spot"
 icon = "hand.wave"
 uses = ["app"]
 starts = "first-launch"
-views = ["welcome.swift"]
 pages = ["key", "agent"]
 
 [scripts.welcome.on]
@@ -196,9 +205,9 @@ pages = ["key", "agent"]
 [scripts.things]
 title = "Things"
 icon = "doc.on.doc"
-detail = "Show a file in Finder, open it, or copy its path, a link or a text"
+detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
 places = []
-uses = ["clipboard", "browser"]
+uses = ["clipboard", "paste", "browser"]
 
 [scripts.things.actions.file]
 title = "Copy"
@@ -255,13 +264,28 @@ offers = ["attachments"]
 takes = ["text", "color"]
 inputs.text = { type = "text", required = true, description = "The text to copy" }
 
+[scripts.things.actions.paste-text]
+title = "Paste"
+icon = "doc.on.clipboard"
+shortcut = "cmd+return"
+offers = ["attachments"]
+takes = ["text", "color"]
+inputs.text = { type = "text", required = true, description = "The text to paste into the app in front" }
+
+[scripts.things.actions.paste-link]
+title = "Paste"
+icon = "doc.on.clipboard"
+shortcut = "cmd+return"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, description = "The link to paste into the app in front" }
+
 [scripts.timeline]
 title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
 pages = ["span"]
-uses = ["timeline", "read", "clipboard"]
+uses = ["timeline", "read", "clipboard", "paste"]
 
 [scripts.timeline.on]
 "sheet.open" = true

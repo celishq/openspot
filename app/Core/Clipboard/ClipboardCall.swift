@@ -1,18 +1,21 @@
 import Foundation
 
 public enum ClipboardCall: NounCall {
-    case copy(String?)
-    case text(String)
-    case paste
+    case copy(ClipboardGiven)
+    case paste(ClipboardGiven?)
     case read(within: TimeInterval?, blocks: Bool = false)
 
     static let noun = CommandNoun("clipboard", group: .mac, verbs: [
         CommandVerb("copy", "[file] [--text text]", "Copies the file as Finder does, the text of --text, or the text on stdin.", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
-            if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.text(text) : nil }
-            return fit.rest.count <= 1 ? Self.copy(fit.rest.first) : nil
+            if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text)) : nil }
+            return fit.rest.count <= 1 ? Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input) : nil
         },
-        CommandVerb("paste", "", "Pastes the clipboard into the front app, or into the app that was in front when Openspot showed, never into Openspot.", rule: CallRule(use: .clipboard, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { $0.none ? Self.paste : nil },
+        CommandVerb("paste", "[file] [--text text]", "Pastes the clipboard into the front app, or into the app that was in front when Openspot showed, never into Openspot. With a file or --text, it pastes that instead, marked so that no clipboard history keeps it, then puts back what the clipboard held.", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
+            guard let fit = words.fit else { return nil }
+            if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
+            return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map(ClipboardGiven.file)) : nil
+        },
         CommandVerb(
             "read", "[--within age] [--blocks]", "Prints the text on the clipboard, or nothing when it holds none. --within prints it only when Openspot first saw that copy within the age, such as 2m: seconds, or a number with s, m, h or d. --blocks prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with `app=` and `icon=` of the app in front when Openspot saw the copy, an image saved to a file and a colour followed by its peek, and nothing for a password, a one-time code or a text over 25 MB.",
             rule: CallRule(use: .clipboard, used: "read the clipboard")
@@ -32,7 +35,7 @@ public enum ClipboardCall: NounCall {
     }
 
     func rule(_ rule: CallRule, spot: String?) -> CallRule {
-        guard case .copy(nil) = self else { return rule }
+        guard case .copy(.input) = self else { return rule }
         var rule = rule
         rule.flags.insert(.readsInput)
         return rule
@@ -41,9 +44,9 @@ public enum ClipboardCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let calls = ClipboardCalls(mac: context.mac.clipboard, folder: context.folder)
         return switch self {
-        case .copy(let path): calls.copy(path, input: context.input)
-        case .text(let text): calls.copy(nil, input: { text })
-        case .paste: calls.paste()
+        case .copy(let given): calls.copy(given, input: context.input)
+        case .paste(nil): calls.paste()
+        case .paste(let given?): context.runs.map { calls.paste(given, runs: $0) } ?? CommandAnswer.notRunning("clipboard paste")
         case .read(nil, false): calls.read()
         case .read(let within?, false): context.runs.map { calls.read(within: within, runs: $0) } ?? CommandAnswer.notRunning("clipboard read --within")
         case .read(nil, true): calls.blocks(images: context.places.clipboard, clock: context.runs?.clock ?? RunClock(), runs: context.runs)

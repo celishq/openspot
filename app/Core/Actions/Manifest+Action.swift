@@ -9,6 +9,7 @@ extension Manifest {
         static let takesKey = "takes"
         static let inputs = "inputs"
         static let outputs = "outputs"
+        static let usesKey = "uses"
 
         public let id: String
         public let title: String?
@@ -17,6 +18,7 @@ extension Manifest {
         public let inputs: [Parameter]
         public let outputs: [Parameter]
         public let offers: [String]
+        public let uses: [String]
         let takes: [Thing.ContentType]?
         let shortcut: String?
         let close: Bool?
@@ -33,6 +35,7 @@ extension Manifest {
             var appValues: [String: [String]] = [:]
             var appOrder: [String] = []
             var takes: [Thing.ContentType]?
+            var uses: [String] = []
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -49,6 +52,12 @@ extension Manifest {
                         throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
                     }
                     takes = types
+                } else if key == Self.usesKey {
+                    switch table[key] {
+                    case .string(let text): uses = [text]
+                    case .strings(let texts): uses = texts
+                    default: throw fault("takes a list of uses in uses, such as uses = [\"paste\"].")
+                    }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
                     switch table[key] {
@@ -61,7 +70,7 @@ extension Manifest {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
                 } else {
-                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, inputs.<name> or outputs.<name>.")
+                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, uses, inputs.<name> or outputs.<name>.")
                 }
             }
             self.id = id
@@ -72,6 +81,7 @@ extension Manifest {
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []
+            self.uses = uses
             self.takes = takes
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)

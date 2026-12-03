@@ -43,6 +43,17 @@ extension SpotsModel {
         }
     }
 
+    @discardableResult
+    public func showInstalled(_ id: String) -> GridTop {
+        asOnePress {
+            let top = putOnTop(id)
+            let keepsPanel = form != nil || openSheetID != nil
+            if !keepsPanel { _ = showCard(id) }
+            runs.installed(id, keepsPanel: keepsPanel)
+            return top
+        }
+    }
+
     private func laidGrid() -> (spots: [Entry], placements: [SpotPlacement]) {
         let shown = cards.filter(\.isOnGrid)
         let laid = grid.place(shown.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) })

@@ -4,15 +4,22 @@ struct ClipboardCalls {
     let mac: (any MacClipboard)?
     let folder: URL
 
-    func copy(_ path: String?, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
-        CommandAnswer.work { [mac, folder] in
+    func copy(_ given: ClipboardGiven, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+        CommandAnswer.work { [mac, self] in
             let clipboard = try Mac.part(mac, "clipboard")
-            if let path {
-                try clipboard.copy(file: URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
-            } else {
-                try clipboard.copy(text: await input())
+            switch await value(of: given, input: input) {
+            case .file(let url): try clipboard.copy(file: url)
+            case .text(let text): try clipboard.copy(text: text)
             }
             return ""
+        }
+    }
+
+    private func value(of given: ClipboardGiven, input: @Sendable () async -> String) async -> Pasted {
+        switch given {
+        case .input: .text(await input())
+        case .text(let text): .text(text)
+        case .file(let path): .file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
         }
     }
 
@@ -22,16 +29,16 @@ struct ClipboardCalls {
 
     func read(within limit: TimeInterval, runs: SpotRuns) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            guard await runs.isCopy(within: limit) else { return "" }
+            guard await runs.copyWatch.isSeen(within: limit) else { return "" }
             return mac?.text() ?? ""
         }
     }
 
     func blocks(images: URL, clock: RunClock, within limit: TimeInterval? = nil, runs: SpotRuns? = nil) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            if let limit, let runs, await !runs.isCopy(within: limit) { return "" }
+            if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
-            let app = await runs?.copyApp()
+            let app = await runs?.copyWatch.copyApp()
             let source = [app.map { TextBlock.Field(key: "app", value: $0.bundleID) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
             switch ClipboardContents(of: mac) {
             case .none:
@@ -62,6 +69,13 @@ struct ClipboardCalls {
     func paste() -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
             try Mac.part(mac, "clipboard").paste()
+            return ""
+        }
+    }
+
+    func paste(_ given: ClipboardGiven, runs: SpotRuns) -> CommandAPI.Work {
+        CommandAnswer.work { [mac, self] in
+            try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await value(of: given, input: { "" }), runs: runs)
             return ""
         }
     }
