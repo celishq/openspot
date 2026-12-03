@@ -59,6 +59,12 @@ extension SpotsModel {
         }
     }
 
+    public func moveSelectionToEdge(dx: Int, dy: Int) {
+        var edge = selected
+        while let next = grid.neighbour(of: edge, in: placements, dx: dx, dy: dy) { edge = next }
+        if edge != selected { selected = edge }
+    }
+
     public var selectedIsSlider: Bool {
         selectedEntry?.kind == .slider
     }

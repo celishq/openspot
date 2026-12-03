@@ -307,8 +307,8 @@ extension SpotsModel {
             },
             KeyRow("down", command: nil, shift: nil) { [self] key in moveLine(by: 1, toEdge: key.isCommand) },
             KeyRow("up", command: nil, shift: nil) { [self] key in moveLine(by: -1, toEdge: key.isCommand) },
-            KeyRow("left", command: nil, shift: nil) { [self] _ in moveAlong(by: -1) },
-            KeyRow("right", command: nil, shift: nil) { [self] _ in moveAlong(by: 1) },
+            KeyRow("left", command: nil, shift: nil) { [self] key in moveAlong(by: -1, toEdge: key.isCommand) },
+            KeyRow("right", command: nil, shift: nil) { [self] key in moveAlong(by: 1, toEdge: key.isCommand) },
         ]
     }
 
@@ -339,7 +339,9 @@ extension SpotsModel {
     }
 
     private func moveLine(by step: Int, toEdge: Bool) -> Bool {
-        if openSheetID == nil {
+        if openSheetID == nil, toEdge {
+            moveSelectionToEdge(dx: 0, dy: step)
+        } else if openSheetID == nil {
             moveSelection(dx: 0, dy: step)
         } else if toEdge {
             moveItemToEdge(last: step > 0)
@@ -349,12 +351,14 @@ extension SpotsModel {
         return true
     }
 
-    private func moveAlong(by step: Int) -> Bool? {
+    private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
         if openSheetID != nil {
             guard (openItems?.perLine ?? 1) > 1, searchText.isEmpty else { return false }
             moveItem(by: step)
         } else if !query.isEmpty {
             return false
+        } else if toEdge {
+            moveSelectionToEdge(dx: step, dy: 0)
         } else if selectedIsSlider {
             adjustSelected(by: Double(5 * step))
         } else {
