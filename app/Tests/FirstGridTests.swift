@@ -28,7 +28,7 @@ final class FirstGridTests: XCTestCase {
 
         let shown = model.cards.filter(\.isOnGrid).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
-            "openspot/store small", "openspot/new small", "system large", "apps wide", "files wide", "openspot/timeline wide",
+            "start wide", "openspot/store small", "openspot/new small", "system large", "apps wide", "files wide", "openspot/timeline wide",
             "links wide", "emoji small", "snippets small"
         ])
     }

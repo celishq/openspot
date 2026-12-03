@@ -1,6 +1,10 @@
 search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
 
 [[spots]]
+id = "start"
+size = "wide"
+
+[[spots]]
 id = "openspot/store"
 size = "small"
 grid = true

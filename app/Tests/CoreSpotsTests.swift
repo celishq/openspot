@@ -66,11 +66,11 @@ final class CoreSpotsTests: XCTestCase {
         }
     }
 
-    func testTheDefaultGridOpensWithStoreAndNewSpotSmallAndLeavesSpotsOff() throws {
+    func testTheDefaultGridOpensWithStartHereThenStoreAndNewSpotSmallAndLeavesSpotsOff() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
 
-        XCTAssertEqual(defaults.choices.prefix(2).map(\.id), ["openspot/store", "openspot/new"])
+        XCTAssertEqual(defaults.choices.prefix(3).map(\.id), ["start", "openspot/store", "openspot/new"])
         XCTAssertEqual(defaults.size(of: "openspot/store"), .small)
         XCTAssertEqual(defaults.size(of: "openspot/new"), .small)
         XCTAssertEqual(defaults.isOnGrid(of: "openspot/spots"), false)
