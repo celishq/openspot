@@ -9,6 +9,8 @@ public struct Mac: Sendable {
     public var translation: (any MacTranslation)?
     public var events: (any MacEvents)?
     public var power: (any MacPower)?
+    public var bluetooth: (any MacBluetooth)?
+    public var displays: (any MacDisplays)?
     public var reads: (any MacReads)?
     public var accesses: (any MacAccesses)?
     public var login: @Sendable () -> LoginItem?
@@ -33,6 +35,8 @@ public struct Mac: Sendable {
         translation: (any MacTranslation)? = nil,
         events: (any MacEvents)? = nil,
         power: (any MacPower)? = nil,
+        bluetooth: (any MacBluetooth)? = nil,
+        displays: (any MacDisplays)? = nil,
         reads: (any MacReads)? = nil,
         accesses: (any MacAccesses)? = nil,
         login: @escaping @Sendable () -> LoginItem? = { nil },
@@ -57,6 +61,8 @@ public struct Mac: Sendable {
         self.translation = translation
         self.events = events
         self.power = power
+        self.bluetooth = bluetooth
+        self.displays = displays
         self.reads = reads
         self.accesses = accesses
         self.login = login

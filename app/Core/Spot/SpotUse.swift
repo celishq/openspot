@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, clipboard, calendar, power, network, files, timer, attachment, read, browser, timeline
+    case app, spots, screen, clipboard, calendar, power, network, files, timer, attachment, read, browser, timeline, bluetooth, display
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -39,6 +39,8 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .read: "What You’re Working On"
         case .browser: "Browser"
         case .timeline: "Timeline"
+        case .bluetooth: "Bluetooth"
+        case .display: "Displays"
         case .network: "Network"
         case .files: "Files"
         case .account: "Account Key"
@@ -59,6 +61,8 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .read: "Read what people work on: the front tab, the files selected in Finder and the selected text."
         case .browser: "Open a page in a browser, and close the front tab of a browser."
         case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
+        case .bluetooth: "Read and change the Bluetooth devices near your Mac, such as a lamp."
+        case .display: "Turn a display off and on."
         case .network: "Reach the network, such as with env.fetch."
         case .files: "Write outside its data folder. No command needs it."
         case .account: "Sign what you publish with the account key."

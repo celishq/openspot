@@ -73,7 +73,7 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(SpotStanding(spot, written: written, statuses: [.screen: .allowed], last: [:], refused: [:]).readiness, .ready)
     }
 
-    func testAccessListPrintsEachOfTheNineAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
+    func testAccessListPrintsEachOfTheTenAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
         reads.set(trust: .unasked)
         accesses.set(.helper, to: .denied)
         accesses.set(.camera, to: .unasked)
@@ -82,7 +82,7 @@ final class AccessListTests: XCTestCase {
         let found = records(answer.output)
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(Set(found.keys), ["accessibility", "automation", "screen", "calendars", "reminders", "camera", "microphone", "input", "helper"])
+        XCTAssertEqual(Set(found.keys), ["accessibility", "automation", "screen", "calendars", "reminders", "camera", "microphone", "input", "helper", "bluetooth"])
         XCTAssertEqual(found["helper"], ["item": "helper", "title": "Keep-awake helper", "access": "denied", "spots": "lid"])
         XCTAssertEqual(found["screen"], ["item": "screen", "title": "Screen Recording", "access": "allowed", "spots": "shot"])
         XCTAssertEqual(found["camera"], ["item": "camera", "title": "Camera", "access": "unasked", "maybe": "shot"])

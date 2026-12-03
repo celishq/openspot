@@ -217,6 +217,14 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertFalse(words.contains { $0.contains("appleevent") })
     }
 
+    func testOnlyASpotWithTheBluetoothUseReachesTheBluetoothServiceOfTheMac() {
+        let closed = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
+        let open = Sandbox(uses: [.bluetooth]).words(data: "/d", temp: "/t", home: "/h")
+
+        XCTAssertTrue(closed.contains { $0.contains("(deny mach-lookup (global-name \"com.apple.server.bluetooth.le.att.xpc\")") })
+        XCTAssertFalse(open.contains { $0.contains("bluetooth") })
+    }
+
     func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
         let bin = outside.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MacAccess: String, CaseIterable, Sendable {
-    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, helper
+    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, bluetooth, helper
 
     public init?(pane: URL) {
         guard let found = Self.allCases.first(where: { $0.pane == pane }) else { return nil }
@@ -18,6 +18,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "Camera"
         case .microphone: "Microphone"
         case .input: "Input Monitoring"
+        case .bluetooth: "Bluetooth"
         case .helper: "Keep-awake helper"
         }
     }
@@ -66,6 +67,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .reminders: "Reads your reminders, and adds and ticks the ones you ask for."
         case .camera: "Films you beside a screen recording that asks for it."
         case .microphone: "Records your voice with a screen recording that asks for it."
+        case .bluetooth: "Reads and changes the Bluetooth devices a spot names."
         case .input: "Records each key and click with a screen recording that asks for it."
         case .helper: "Keeps the Mac awake with its lid closed."
         }

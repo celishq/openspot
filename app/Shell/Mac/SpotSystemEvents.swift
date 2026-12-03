@@ -1,6 +1,7 @@
 import AppKit
 import IOKit
 import IOKit.ps
+import IOKit.pwr_mgt
 import OpenspotCore
 
 @MainActor
@@ -11,6 +12,14 @@ final class SpotSystemEvents {
     private var devicePort: IONotificationPortRef?
     private var deviceWatch: io_iterator_t = 0
     private var mounts: NSObjectProtocol?
+    private var sleepRoot: io_connect_t = 0
+    private var sleepNote: io_object_t = 0
+    private var sleepPort: IONotificationPortRef?
+    private var sleepAsk: Int?
+    private var screens: [(center: NotificationCenter, watch: NSObjectProtocol)] = []
+    private static let canSleep: natural_t = 0xE000_0270
+    private static let willSleep: natural_t = 0xE000_0280
+    private static let sleepEvents = [EventName.macSleep, EventName.macWake, EventName.displaySleep, EventName.displayWake]
     private static let host = mach_host_self()
 
     static func measureLoad() -> LoadSample {
@@ -35,7 +44,8 @@ final class SpotSystemEvents {
         let sources = [
             MacSource(names: [EventName.powerChange], isRunning: { self.powerSource != nil }, start: { self.watchPower(context) }, stop: stopPower),
             MacSource(names: [EventName.diskMount], isRunning: { self.mounts != nil }, start: { self.watchMounts(heard) }, stop: stopMounts),
-            MacSource(names: [EventName.deviceConnect], isRunning: { self.devicePort != nil }, start: { self.watchDevices(context) }, stop: stopDevices)
+            MacSource(names: [EventName.deviceConnect], isRunning: { self.devicePort != nil }, start: { self.watchDevices(context) }, stop: stopDevices),
+            MacSource(names: Self.sleepEvents, isRunning: { self.sleepPort != nil }, start: { self.watchSleep(context, heard) }, stop: stopSleep)
         ]
         sources.forEach { $0.follow(watch) }
     }
@@ -49,6 +59,53 @@ final class SpotSystemEvents {
         }, context)?.takeRetainedValue() else { return }
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
         powerSource = source
+    }
+
+    func allowSleep() {
+        guard let ask = sleepAsk else { return }
+        sleepAsk = nil
+        IOAllowPowerChange(sleepRoot, ask)
+    }
+
+    private func watchSleep(_ context: UnsafeMutableRawPointer, _ heard: @escaping @MainActor (AppSignal) -> Void) {
+        sleepRoot = IORegisterForSystemPower(context, &sleepPort, { context, _, message, argument in
+            guard let context else { return }
+            let events = Unmanaged<SpotSystemEvents>.fromOpaque(context).takeUnretainedValue()
+            let ask = Int(bitPattern: argument)
+            MainActor.assumeIsolated { events.powerAsked(message, ask) }
+        }, &sleepNote)
+        guard sleepRoot != 0, let sleepPort else { return }
+        CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(sleepPort).takeUnretainedValue(), .commonModes)
+        let workspace = NSWorkspace.shared.notificationCenter
+        let names = [(workspace, NSWorkspace.screensDidSleepNotification), (workspace, NSWorkspace.screensDidWakeNotification), (NotificationCenter.default, NSApplication.didChangeScreenParametersNotification)]
+        screens = names.map { center, name in
+            (center, center.addObserver(forName: name, object: nil, queue: .main) { _ in MainActor.assumeIsolated { heard(.displays) } })
+        }
+    }
+
+    private func powerAsked(_ message: natural_t, _ ask: Int) {
+        switch message {
+        case Self.canSleep:
+            IOAllowPowerChange(sleepRoot, ask)
+        case Self.willSleep:
+            allowSleep()
+            sleepAsk = ask
+            heard?(.sleeping)
+        default:
+            break
+        }
+    }
+
+    private func stopSleep() {
+        allowSleep()
+        screens.forEach { $0.center.removeObserver($0.watch) }
+        screens = []
+        if sleepNote != 0 { IODeregisterForSystemPower(&sleepNote) }
+        if sleepRoot != 0 { IOServiceClose(sleepRoot) }
+        if let sleepPort { IONotificationPortDestroy(sleepPort) }
+        sleepNote = 0
+        sleepRoot = 0
+        sleepPort = nil
     }
 
     private func watchMounts(_ heard: @escaping @MainActor (AppSignal) -> Void) {

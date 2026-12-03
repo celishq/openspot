@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import AVFoundation
+import CoreBluetooth
 import CoreGraphics
 import EventKit
 import IOKit.hid
@@ -18,6 +19,7 @@ struct SpotAccesses: MacAccesses {
         case .camera: Self.status(of: .video)
         case .microphone: Self.status(of: .audio)
         case .input: Self.input()
+        case .bluetooth: Self.bluetooth()
         case .helper: Self.helper()
         }
     }
@@ -38,6 +40,8 @@ struct SpotAccesses: MacAccesses {
             _ = await AVCaptureDevice.requestAccess(for: .video)
         case .microphone where isUnasked:
             _ = await AVCaptureDevice.requestAccess(for: .audio)
+        case .bluetooth where isUnasked:
+            _ = try? await SpotBluetooth().answer(BluetoothAsk(kind: .devices, seconds: 1))
         case .input where isUnasked:
             _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         default:
@@ -61,6 +65,14 @@ struct SpotAccesses: MacAccesses {
     private static func status(of media: AVMediaType) -> AccessStatus {
         switch AVCaptureDevice.authorizationStatus(for: media) {
         case .authorized: .allowed
+        case .notDetermined: .unasked
+        default: .denied
+        }
+    }
+
+    private static func bluetooth() -> AccessStatus {
+        switch CBCentralManager.authorization {
+        case .allowedAlways: .allowed
         case .notDetermined: .unasked
         default: .denied
         }

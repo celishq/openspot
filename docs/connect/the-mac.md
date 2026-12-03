@@ -55,6 +55,8 @@ fail in `show`. `toast` works anywhere.
 | `openspot timer add <time> <action>`        | Runs an action of your spot at a time.                    | `timer`     |
 | `openspot calendar`, `reminders`            | Reads and adds events and reminders.                      | `calendar`  |
 | `openspot power lid-closed`                 | Keeps the Mac awake with its lid closed.                  | `power`     |
+| `openspot bluetooth devices`, `read`, `write` | Finds Bluetooth LE devices, and reads and writes their values. | `bluetooth` |
+| `openspot display list`, `off <id>`, `on <id>` | Lists the displays, and turns one off or on.             | `display`   |
 
 Two uses have no command. Without `network`, your spot can't reach the network. Without `files`, it can write only to
 its [data folder](../remember/data.md) and the temp folders. [The sandbox](../../TRUST.md#the-sandbox) says what else

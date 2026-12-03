@@ -2,6 +2,7 @@ import Foundation
 
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
+    private static let bluetoothServices = ["com.apple.server.bluetooth.le.att.xpc", "com.apple.server.bluetooth.le.pipe.xpc"]
 
     let uses: Set<SpotUse>
     var folders: [String]?
@@ -10,6 +11,9 @@ public struct Sandbox: Equatable, Sendable {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
         if !uses.contains(.network) {
             rules += ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))"]
+        }
+        if !uses.contains(.bluetooth) {
+            rules.append("(deny mach-lookup \(Self.bluetoothServices.map { "(global-name \"\($0)\")" }.joined(separator: " ")))")
         }
         let folders = writable(data: data, temp: temp, home: home)
         if let folders {

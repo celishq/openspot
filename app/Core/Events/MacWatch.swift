@@ -5,7 +5,7 @@ public struct MacWatch: Equatable, Sendable {
     public let reaches: [String: CalendarReach]
 
     public init(listedBy triggers: [Manifest.Triggers]) {
-        names = Set(triggers.flatMap(\.events))
+        names = Set(triggers.flatMap { $0.events + $0.acts })
         var days: [String: Int] = [:]
         for on in triggers {
             for event in on.events {

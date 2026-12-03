@@ -14,6 +14,10 @@ public enum EventName {
     public static let remindersChange = "reminders.change"
     public static let spotWant = "spot.want"
     public static let spotChange = "spot.change"
+    public static let macSleep = "mac.sleep"
+    public static let macWake = "mac.wake"
+    public static let displaySleep = "display.sleep"
+    public static let displayWake = "display.wake"
 
     public static let sheetOpen = "sheet.open"
     public static let panelOpen = "panel.open"

@@ -6,6 +6,8 @@ extension SpotRuns {
         case .panel: openPanel()
         case .wake: wake()
         case .sleep: usage.flush()
+        case .sleeping: macSleeps()
+        case .displays: lookAtDisplays()
         case .away: leave()
         case .back: come()
         case .clock: updateClock()
@@ -61,6 +63,7 @@ extension SpotRuns {
         guard watch != macWatch else { return }
         macWatch = watch
         source.watch(watch)
+        watchSleep()
     }
 
     var watchesLoad: Bool {
@@ -228,6 +231,7 @@ extension SpotRuns {
         updateClock()
         scheduleTimers()
         runSchedule()
+        macWoke()
     }
 
     private func show(_ name: String, _ value: String?, showsEachSpot: Bool) {
