@@ -83,16 +83,20 @@ extension SpotsModel {
             return true
         }
         let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] _ in
-                menu?.move(by: step)
+            { [self] key in
+                if key.isCommand {
+                    menu?.moveToEdge(last: step > 0)
+                } else {
+                    menu?.move(by: step)
+                }
                 return true
             }
         }
         return (isChipMenu ? chipMenuRows : []) + [
             KeyRow("k", command: true, act: close),
             KeyRow("escape", act: clearOrClose),
-            KeyRow("up", act: move(-1)),
-            KeyRow("down", act: move(1)),
+            KeyRow("up", command: nil, act: move(-1)),
+            KeyRow("down", command: nil, act: move(1)),
             KeyRow("return") { [self] _ in
                 putFirst()
                 pressMenu()

@@ -217,6 +217,15 @@ public struct ActionMenu: Equatable, Sendable {
         confirming = nil
     }
 
+    public mutating func moveToEdge(last: Bool) {
+        if let submenu {
+            self.submenu?.selected = last ? max(submenu.rows.count - 1, 0) : 0
+        } else {
+            selected = last ? max(shown.count - 1, 0) : 0
+        }
+        confirming = nil
+    }
+
     public mutating func select(_ action: CommandAction) {
         submenu = nil
         if !shown.contains(where: { $0.action == action }) { search("") }

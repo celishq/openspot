@@ -252,6 +252,18 @@ final class PanelKeysTests: PanelCase {
         XCTAssertNil(model.menu)
     }
 
+    func testCommandAndAnArrowInTheMenuJumpToItsFirstOrLastRow() async throws {
+        try await showGrid()
+        try select("weather")
+        XCTAssertTrue(model.handleKey(actions))
+        let last = try XCTUnwrap(model.menu?.shown.count) - 1
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertEqual(model.menu?.selected, last)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "up", isCommand: true)))
+        XCTAssertEqual(model.menu?.selected, 0)
+    }
+
     func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {
         try await showGrid()
         model.arrange()
