@@ -70,11 +70,11 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor
-    private func firstLaunch(toml: String?) async throws -> (SpotsModel, FakeHost) {
+    private func firstLaunch(toml: String?, body: String = "printf 'text=a\\ntitle=A\\n'") async throws -> (SpotsModel, FakeHost) {
         let core = root.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot"), withIntermediateDirectories: true)
-        if let toml { try TestSpot(toml: toml, body: "printf 'text=a\\ntitle=A\\n'").write(to: core.spotFile("openspot/hello")) }
+        if let toml { try TestSpot(toml: toml, body: body).write(to: core.spotFile("openspot/hello")) }
         let suite = "openspot-first-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let host = FakeHost()
@@ -154,17 +154,22 @@ final class FirstLaunchTests: XCTestCase {
 
     @MainActor
     func testAFirstLaunchInAHiddenPanelShowsThePanelOnlyOnceTheWelcomeHasLanded() async throws {
-        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'", body: "sleep 1\nprintf 'text=a\\ntitle=A\\n'")
         model.isWarming = true
         model.panelWillShow()
         let shows = host.shows
         var openAtPresent: String?
-        host.atPresent = { openAtPresent = model.openSheetID }
+        var answeredAtPresent = false
+        host.atPresent = {
+            openAtPresent = model.openSheetID
+            answeredAtPresent = model.sheets["openspot/hello"]?.answered != nil
+        }
 
         await model.beginFirstLaunch()
 
         try await wait("the panel's present") { host.presents == 1 }
         XCTAssertEqual(openAtPresent, "openspot/hello")
+        XCTAssertTrue(answeredAtPresent)
         XCTAssertEqual(host.shows, shows)
     }
 }

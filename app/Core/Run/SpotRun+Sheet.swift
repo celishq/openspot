@@ -9,8 +9,9 @@ extension SpotRun {
         list.selectFirst()
         if panel?.holdsParts != true, answered != nil { panel = lastAnswer.flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
         let keepsState = script.keepsState
-        if answered == nil, keepsState || (waits && list.search == .local) {
-            runs.opening.holdMotion(of: spot.id, limited: !keepsState, start: onReady)
+        let startsLaunch = spot.starts == .firstLaunch
+        if answered == nil, keepsState || startsLaunch || (waits && list.search == .local) {
+            runs.opening.holdMotion(of: spot.id, limited: !keepsState && !startsLaunch, start: onReady)
         } else {
             onReady()
         }

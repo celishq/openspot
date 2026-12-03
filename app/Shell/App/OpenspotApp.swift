@@ -229,6 +229,14 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     func present() {
+        guard model.isWarming, let spot = model.openSheetID.flatMap({ model.entry($0)?.spot }), !spot.views.isEmpty else { return reveal() }
+        Task { @MainActor [weak self] in
+            for view in spot.views.values { await SpotViews.shared.load(view) }
+            self?.nextFrame { self?.reveal() }
+        }
+    }
+
+    private func reveal() {
         showPanel()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.dragSourceFocusDelay) { [weak self] in
             guard self?.model.holdsFocus == true else { return }
