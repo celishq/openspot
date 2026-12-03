@@ -64,6 +64,21 @@ final class ReposSpotTests: RepoSpotsCase {
         }
     }
 
+    func testEachOfTheFirstNineReposTakesItsNumberKey() async throws {
+        let repos = try repos
+        try await withPrivateHome { folder in
+            let code = folder.appendingPathComponent("code")
+            try self.repo(code.appendingPathComponent("app"), head: "ref: refs/heads/main")
+            try self.repo(code.appendingPathComponent("site"), head: "ref: refs/heads/main")
+            try code.path.write(to: folder.appendingPathComponent("setting-folder"), atomically: true, encoding: .utf8)
+
+            let frame = try await kept(in: folder) { try await repos.items(timeout: 60) }
+
+            XCTAssertTrue(frame.hotkeys)
+            XCTAssertEqual(frame.items.map(\.title), ["app", "site"])
+        }
+    }
+
     func testAFolderWithNoRepoOffersToChooseAnother() async throws {
         let repos = try repos
         try await withPrivateHome { folder in

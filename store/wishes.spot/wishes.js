@@ -216,7 +216,7 @@ function list(env) {
   const group = env.settings.group === "Price" ? "Price" : "Type"
   const blocks = [{ frame: "", recents: "false", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
   blocks.push({ field: "search", type: "search", placeholder: "Search wishes" })
-  blocks.push({ items: "items" })
+  blocks.push({ items: "items", hotkeys: "true" })
   blocks.push({
     item: "add", parent: "items", title: "Add wish", icon: "plus.circle.fill", pin: "top", route: "add", "route.title": "New wish",
     hides: ["edit", "remove"], detail: wishes.length ? undefined : "Press Return, then paste a product link",

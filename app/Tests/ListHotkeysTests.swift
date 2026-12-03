@@ -18,6 +18,16 @@ final class ListHotkeysTests: XCTestCase {
         XCTAssertFalse(Frame(text: text(hotkeys: nil, rows: ["a"])).hotkeys)
     }
 
+    func testAPlainListTakesHotkeysFromItsFrameAndKeepsItsSearchAndActions() {
+        let frame = Frame(text: "frame=\nhotkeys=true\n\nbutton=copy\ntitle=Copy\n\nitem=a\ntitle=A\n\nitem=b\ntitle=B\n")
+
+        XCTAssertTrue(frame.hotkeys)
+        XCTAssertEqual(list(frame).item(numbered: 2)?.run, "b")
+        XCTAssertEqual(frame.search, .local)
+        XCTAssertEqual(frame.actions.map(\.id), ["copy"])
+        XCTAssertEqual(FrameCheck(text: "frame=\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, [])
+    }
+
     func testHotkeysOtherThanTrueIsReported() {
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the list list has hotkeys=yes, which takes only true"])
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])

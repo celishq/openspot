@@ -107,6 +107,14 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(blocks.first { $0.value("item") == "add" }?.value("route"), "add")
     }
 
+    func testEachOfTheFirstNineWishesTakesItsNumberKey() throws {
+        let context = try context(files: ["Wishes.md": book])
+
+        let blocks = try call(context, "show")
+
+        XCTAssertEqual(blocks.first { $0.value("items") != nil }?.value("hotkeys"), "true")
+    }
+
     func testTheListByPriceRangesTheWishesAndPutsTheOnesWithNoPriceLast() throws {
         let context = try context(files: ["Wishes.md": book], settings: "{ group: 'Price' }")
 

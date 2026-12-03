@@ -57,6 +57,7 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | `value`      | The id of the block that the card and the menu bar show, when there's more than one. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |
 | `recents`    | `false` keeps the order you print, instead of the rows pressed last first.           |
+| `hotkeys`    | `true` presses each of the first nine rows with ⌘1 to ⌘9, as `hotkeys` of `items` does for a list with a layout. |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
 | `wait`       | In a form, what Save says while the form is sent, such as Reading the page.          |
 | `send`       | In a form, `true` sends it as soon as it opens, when no required field is empty.    |

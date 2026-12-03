@@ -20,6 +20,22 @@ final class SnippetsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testEachOfTheFirstNineSnippetsTakesItsNumberKey() async throws {
+        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        try await withPrivateHome { _ in
+            let new = try await self.action("new", of: snippets)
+            var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+            draft.set("A", for: "title")
+            draft.set("B", for: "content")
+            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+
+            let frame = try await snippets.items(timeout: 60)
+
+            XCTAssertTrue(frame.hotkeys)
+            XCTAssertEqual(frame.items.map(\.title), ["A"])
+        }
+    }
+
     func testNewTakesTheTextOfASlashCommandAsItsText() async throws {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
         try await withPrivateHome { _ in
