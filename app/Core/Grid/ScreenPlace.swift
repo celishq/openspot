@@ -22,9 +22,10 @@ public struct ScreenPlace: Sendable {
         return CGPoint(x: (area.midX - size.width / 2).rounded(.down), y: (area.minY + (area.height - size.height) * 0.75).rounded(.down))
     }
 
-    public func origin(of size: CGSize, kept: CGPoint?, window: CGRect?, pointer: CGPoint) -> CGPoint? {
-        guard let kept else { return origin(of: size, window: window, pointer: pointer) }
-        let middle = CGPoint(x: kept.x + size.width / 2, y: kept.y + size.height / 2)
+    public func origin(of size: CGSize, keptTop top: CGPoint?, window: CGRect?, pointer: CGPoint) -> CGPoint? {
+        guard let top else { return origin(of: size, window: window, pointer: pointer) }
+        let middle = CGPoint(x: top.x, y: top.y - size.height / 2)
+        let kept = CGPoint(x: top.x - size.width / 2, y: top.y - size.height)
         return screens.contains { $0.frame.contains(middle) } ? kept : origin(of: size, window: window, pointer: pointer)
     }
 
