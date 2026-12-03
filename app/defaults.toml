@@ -23,7 +23,6 @@ id = "caffeinate"
 
 [[spots]]
 id = "color-picker"
-grid = true
 
 [[spots]]
 id = "confetti"
@@ -46,7 +45,6 @@ id = "usage"
 
 [[spots]]
 id = "shortcuts"
-grid = false
 
 [[spots]]
 id = "snippets"
