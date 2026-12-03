@@ -457,7 +457,7 @@ final class StoreTests: XCTestCase {
     func testAnOpenedSpotFileShowsItsPageWithItsTrustLines() async throws {
         let file = try spotFile("cups", "#!/bin/sh\npbcopy\n", toml: "title = 'Cups'\nuses = ['clipboard']")
 
-        let isShown = await store.show(file: file)
+        let isShown = await store.show(source: file.path)
 
         XCTAssertTrue(isShown)
         XCTAssertEqual(store.place.source?.url, file)
@@ -479,7 +479,7 @@ final class StoreTests: XCTestCase {
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
         try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
         await store.installPage()
 
         store.choose(.mine)
@@ -504,18 +504,18 @@ final class StoreTests: XCTestCase {
             .init(path: "mugs.spot/spot.toml", isExecutable: false, contents: Data("title = 'Mugs'".utf8))
         ]).zip(to: plain)
 
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
         XCTAssertEqual(store.page?.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1])])
         XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: account.id).url
         try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)
         try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
-        _ = await store.show(file: plain)
-        _ = await store.show(file: file)
+        _ = await store.show(source: plain.path)
+        _ = await store.show(source: file.path)
         XCTAssertEqual(store.page?.authors.first?.chop.symbol, "star")
 
-        _ = await store.show(file: plain)
+        _ = await store.show(source: plain.path)
         XCTAssertEqual(store.page?.id, "mugs")
         XCTAssertEqual(store.page?.authors, [])
     }
@@ -542,7 +542,7 @@ final class StoreTests: XCTestCase {
         try first.zip(to: file)
         try chopped("leaf", by: bob, over: first.proof, script: "#!/bin/sh\necho fork\n").zip(to: file)
 
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         let authors = try XCTUnwrap(store.page?.authors)
         XCTAssertEqual(authors.map(\.handle), ["leaf", "star"])
@@ -555,7 +555,7 @@ final class StoreTests: XCTestCase {
         let file = root.appendingPathComponent("Cups.spot")
         try chopped("star", by: SpotPackage.testWords, over: nil, script: "#!/bin/sh\n", swapping: true).zip(to: file)
 
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         XCTAssertEqual(store.page?.authors.map(\.chop), [.plain])
     }
@@ -563,7 +563,7 @@ final class StoreTests: XCTestCase {
     func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
         let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = ['screen', 'clipboard']")
 
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.uses.map(\.id), [.clipboard, .screen])
@@ -573,7 +573,7 @@ final class StoreTests: XCTestCase {
 
     func testInstallOfAnOpenedFileAddsTheFileItRead() async throws {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         try await installed("cups")
 
@@ -584,11 +584,11 @@ final class StoreTests: XCTestCase {
 
     func testInstallOfAFileSignedAgainOverTheSameFilesAddsItsOwnProof() async throws {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
         try FileManager.default.removeItem(at: file)
         _ = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
         let signed = try SpotPackage(contentsOf: file).proof?.text
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         try await installed("cups")
 
@@ -598,7 +598,7 @@ final class StoreTests: XCTestCase {
 
     func testInstallOfAnOpenedFileRefusesAFileChangedSince() async throws {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
         await store.install("cups")
         try FileManager.default.removeItem(at: file)
         _ = try spotFile("cups", "#!/bin/sh\necho two\n", toml: "title = 'Cups'")
@@ -612,7 +612,7 @@ final class StoreTests: XCTestCase {
     func testKeepBothOfAnOpenedFileGivesANewID() async throws {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'My cups'")
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
-        _ = await store.show(file: file)
+        _ = await store.show(source: file.path)
 
         await store.install("cups")
         await store.confirm(.keepBoth)
@@ -763,12 +763,14 @@ final class StoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
 
         let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path), input: { "" }))()
+        let link = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", "https://example.com/clock.spot"], folder: root.path), input: { "" }))()
         let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path), input: { "" }))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(link.code, 0, link.errors)
         let opened = await app.opened
-        XCTAssertEqual(opened, ["store file \(spot.path)"])
+        XCTAssertEqual(opened, ["store source \(spot.path)", "store source https://example.com/clock.spot"])
         XCTAssertEqual(plain.code, 1)
-        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder. Give the path of a folder whose name ends in .spot.\n")
+        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder or a link to one spot. Give the path of a folder whose name ends in .spot, or an https link to one spot.\n")
     }
 }

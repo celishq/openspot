@@ -86,6 +86,10 @@ public struct GitHubLink: Hashable, Sendable {
         "https://github.com/" + (ref == nil && !path.isEmpty ? "\(owner)/\(repo)/tree/HEAD/\(path)" : text)
     }
 
+    var isOneSpot: Bool {
+        (path as NSString).pathExtension == SpotPackage.fileExtension
+    }
+
     public var name: String {
         path.isEmpty ? repo : "\(repo) · \((path as NSString).lastPathComponent)"
     }

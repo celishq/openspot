@@ -10,8 +10,8 @@ enum StoreWindow {
         await show(model: model) { await $0.show(id, search: search) }
     }
 
-    static func show(model: SpotsModel, file: URL) async -> Bool {
-        await show(model: model) { await $0.show(file: file) }
+    static func show(model: SpotsModel, source text: String) async -> Bool {
+        await show(model: model) { await $0.show(source: text) }
     }
 
     private static func show(model: SpotsModel, _ open: (Store) async -> Bool) async -> Bool {
