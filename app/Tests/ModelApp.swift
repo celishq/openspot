@@ -12,6 +12,7 @@ struct ModelApp: RunningApp {
     func slowMotion(_ isOn: Bool?) async -> Bool? { await model.slowMotion(isOn) }
     func installUpdate() async -> Bool { false }
     func quit() async {}
+    func forget() async {}
     func apply(_ theme: Theme) async {}
     func open(_ page: FlowSheet) async -> Bool { await model.open(page) }
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool { await model.present(FlowSheet(spot: id, title: title), from: caller) }
