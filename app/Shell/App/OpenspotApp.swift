@@ -133,13 +133,16 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
-        panel?.warm { [weak self] in
-            guard let self else { return }
-            update?.start()
+        let settle = { [weak self] in
+            self?.update?.start()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }
-            if isFirstLaunch {
-                Task { await self.model.beginFirstLaunch() }
-            }
+        }
+        if isFirstLaunch {
+            panel?.hold()
+            settle()
+            Task { await model.beginFirstLaunch() }
+        } else {
+            panel?.warm(then: settle)
         }
         isLaunched = true
         if showsAtLaunch { showPanel() }

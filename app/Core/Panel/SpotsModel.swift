@@ -432,8 +432,12 @@ public final class SpotsModel {
     public func beginFirstLaunch() async {
         isFirstLaunch = true
         if runs.firstLaunchSheet == nil { await reload() }
-        if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
-        host.present()
+        if let first = runs.firstLaunchSheet, isWarming {
+            pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
+        } else {
+            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            host.present()
+        }
         do {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)

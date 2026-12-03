@@ -151,4 +151,20 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnGrid, true)
         try await wait("the first sheet") { model.openSheetID == "openspot/hello" }
     }
+
+    @MainActor
+    func testAFirstLaunchInAHiddenPanelShowsThePanelOnlyOnceTheWelcomeHasLanded() async throws {
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
+        model.isWarming = true
+        model.panelWillShow()
+        let shows = host.shows
+        var openAtPresent: String?
+        host.atPresent = { openAtPresent = model.openSheetID }
+
+        await model.beginFirstLaunch()
+
+        try await wait("the panel's present") { host.presents == 1 }
+        XCTAssertEqual(openAtPresent, "openspot/hello")
+        XCTAssertEqual(host.shows, shows)
+    }
 }
