@@ -131,4 +131,24 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(arrangement.choices.map(\.id), ["system"])
         XCTAssertNotEqual(arrangement.isOnGrid(of: "system"), false)
     }
+
+    @MainActor
+    func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpTheGridBehindIt() async throws {
+        let store = root.appendingPathComponent("store")
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
+        var seen: (sheet: String?, installed: Bool, named: Bool)?
+        host.atPresent = { [spots] in
+            seen = (model.flow.current?.spot, FileManager.default.fileExists(atPath: spots.spotFile("system").path), model.files.config.read().arrangement.names("system"))
+        }
+
+        await model.beginFirstLaunch()
+
+        XCTAssertEqual(seen?.sheet, "openspot/hello")
+        XCTAssertEqual(seen?.installed, false)
+        XCTAssertEqual(seen?.named, false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
+        XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnGrid, true)
+        try await wait("the first sheet") { model.openSheetID == "openspot/hello" }
+    }
 }

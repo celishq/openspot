@@ -431,6 +431,9 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
+        if runs.firstLaunchSheet == nil { await reload() }
+        if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+        host.present()
         do {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
@@ -444,8 +447,6 @@ public final class SpotsModel {
         } catch {
             toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
         }
-        if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
-        host.present()
     }
 
     private func keepStartingGrid() throws {
