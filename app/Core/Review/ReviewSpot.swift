@@ -54,9 +54,12 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Runs by itself", runs)
         ].compactMap { $0 }.joined()
         let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
+        let switches = MacAccess.allCases.filter { access in uses.contains { $0.needs.contains(access) } }
+        let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
+            ReviewLine(title: ReviewLine.asksTitle, words: asks),
             ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
@@ -71,6 +74,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ),
             Self.section("Needs", needs),
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
+            Self.section(ReviewLine.asksTitle, asks),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),

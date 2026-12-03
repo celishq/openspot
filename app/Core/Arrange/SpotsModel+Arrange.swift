@@ -50,6 +50,7 @@ extension SpotsModel {
             let keepsPanel = form != nil || openSheetID != nil
             if !keepsPanel { _ = showCard(id) }
             runs.installed(id, keepsPanel: keepsPanel)
+            if let entry = entry(id), entry.spot.ownUses.contains(where: { !$0.needs.isEmpty }) { askAccess(of: entry, opensSettings: false) }
             return top
         }
     }

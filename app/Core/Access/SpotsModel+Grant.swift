@@ -32,7 +32,7 @@ extension SpotsModel {
         askStep()
     }
 
-    func askAccess(of entry: Entry, for action: String? = nil) {
+    func askAccess(of entry: Entry, for action: String? = nil, opensSettings: Bool = true) {
         guard let api = runs.api else { return }
         let (spot, browsers) = (entry.spot, config.browsers)
         Task { [weak self] in
@@ -41,7 +41,7 @@ extension SpotsModel {
             let needs = action.flatMap { standing.lockedActions[$0] } ?? standing.missing
             guard let self else { return }
             guard !needs.isEmpty else {
-                openSettings(at: .spotOf(spot.id))
+                if opensSettings { openSettings(at: .spotOf(spot.id)) }
                 return
             }
             asOnePress {
