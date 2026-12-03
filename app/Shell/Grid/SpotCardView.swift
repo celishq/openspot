@@ -218,7 +218,7 @@ private struct WaitingMark: View {
         if entry.item == nil, model.waiting.contains(entry.spot.id), model.failure(of: entry) == nil {
             SpotCornerMark(label: .symbol("lock.fill"), size: size)
                 .allowsHitTesting(false)
-                .accessibilityLabel("Needs you in Settings")
+                .accessibilityLabel(SpotReadiness.access.word)
         }
     }
 }

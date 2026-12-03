@@ -136,7 +136,7 @@ you, with one line of what it lacks.
 
 - Allow… gives a spot the macOS access it lacks. It walks you through each one beside System Settings, and moves on
   by itself when you turn it on.
-- Review… allows the use that a spot tried and its `spot.toml` doesn't name, such as `network`.
+- Allow… also allows the use that a spot tried and its `spot.toml` doesn't name, such as `network`.
   `openspot spot allow <id> <use>` does the same in Terminal.
 
 [Trust in Openspot](TRUST.md#settings--access) says what each state means and what Openspot passes to a spot.
