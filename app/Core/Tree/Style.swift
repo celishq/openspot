@@ -50,7 +50,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Ink: Equatable, Sendable {
-        case ink, secondary, accent, good, warn, bad
+        case ink, secondary, accent, good, warn, bad, onFill
     }
 
     public enum Fill: Equatable, Sendable {
@@ -113,6 +113,13 @@ public struct Style: Equatable, Sendable {
     public var unknown: [String] = []
 
     public init() {}
+
+    public var wordsInk: Ink? {
+        switch fill {
+        case .accent, .good, .warn, .bad: ink ?? .onFill
+        default: ink
+        }
+    }
 
     var insets: CGSize {
         let side = { (edge: Edge) in padding[edge]?.points(of: 0) ?? 0 }
