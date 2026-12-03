@@ -13,6 +13,10 @@ enum SpotFrontApp {
         kept.withLock { $0.app }.flatMap(NSRunningApplication.init(processIdentifier:))
     }
 
+    static var returnsToOwn: Bool {
+        kept.withLock { $0.returnsToOwn }
+    }
+
     static var outside: NSRunningApplication? {
         if let front = NSWorkspace.shared.frontmostApplication, front != .current { return front }
         return previous

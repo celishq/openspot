@@ -64,7 +64,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot route push <route> [--title <words>] [--replace]` | Shows a route of the spot over the sheet that shows.                                   |
 | `openspot route back [--root]`                     | Goes back one sheet of the spot, or to its first sheet.                                         |
 | `openspot route close`                             | Takes each sheet of the spot off.                                                               |
-| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. A `spot.install` handler opens only its own spot, and not while a sheet or a form shows. |
+| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. A `spot.install` handler opens nothing while a sheet or a form shows. |
 | `openspot spot push <id> [page]`                   | Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows. |
 | `openspot spot pop <id> [--all]`                   | Goes back one sheet of a spot that shows, or to its first sheet.                                |
 | `openspot session open <id>`                       | Opens again a session of the timeline as it was: its pages, its page and its text. It runs no action. |
