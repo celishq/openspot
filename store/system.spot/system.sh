@@ -1,6 +1,10 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 data=$OPENSPOT_DATA
+here=$(dirname "$0")
+. "$here/system/battery.sh"
+. "$here/system/devices.sh"
+. "$here/system/disk.sh"
 
 # Prints the number block on stdin inside the gauges twice: as a ring with the classes $1, and as a bar with the
 # classes $2, named with -bar after it. Each place shows one of them, and the menu bar neither.
@@ -22,78 +26,6 @@ gauge() {
 # Prints the text kept in file $1 of the data folder, or nothing.
 kept() {
   [ -f "$data/$1" ] && /bin/cat "$data/$1"
-}
-
-# Prints the charge of the internal battery from `pmset -g batt`, with the time left and a tone when it runs low.
-battery_number() {
-  pmset -g batt | awk '
-    /InternalBattery/ && match($0, /[0-9]+%/) { line = $0 }
-    !first && /[0-9]+%/ { first = $0 }
-    END {
-      if (line == "") line = first
-      if (line == "") { printf "number=battery\ntitle=Battery\ndisplay=–\ndetail=No battery\nicon=powerplug.fill\nvalue=0\nmax=100\n"; exit }
-      $0 = line
-      match($0, /[0-9]+%/)
-      percent = substr($0, RSTART, RLENGTH - 1) + 0
-      symbol = "battery." int((percent + 12) / 25) * 25
-      detail = match($0, /[0-9]+:[0-9]+/) ? substr($0, RSTART, RLENGTH) " left" : ""
-      tone = ""
-      if ($0 ~ /discharging/) {
-        if (percent <= 20) tone = "bad"
-      } else if ($0 ~ /charging|charged/) {
-        symbol = "battery.100.bolt"
-        detail = "Charging"
-        tone = "good"
-      }
-      if (percent == 100) detail = "Full"
-      printf "number=battery\ntitle=Battery\nvalue=%d\nmax=100\nunit=%%\ndetail=%s\nicon=%s\ntone=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, tone
-    }'
-}
-
-# Prints the battery. Each read but a load reads it again, since a change while the panel is hidden reaches no spot.
-battery() {
-  if [ "$event" != system.load ] || [ ! -f "$data/battery.number" ]; then
-    battery_number | openspot_keep "$data/battery.number"
-  fi
-  kept battery.number
-}
-
-# Prints one line for each battery of each connected device: its name, the part, then the level.
-levels() {
-  system_profiler SPBluetoothDataType 2>/dev/null | awk '
-    /^      Connected:/ { on = 1; next }
-    /^      [^ ]/ { on = 0 }
-    on && /^          [^ ]/ { name = $0; sub(/^ +/, "", name); sub(/:$/, "", name); sub(/^.*’s /, "", name) }
-    on && /Battery Level:/ {
-      part = $0; sub(/^ +/, "", part); sub(/ ?Battery Level:.*/, "", part)
-      level = $NF; sub("%", "", level)
-      printf "%s\t%s\t%s\n", name, part, level
-    }'
-}
-
-# Prints the lowest level of the lines of `levels` on stdin, but a case's, with the name of its device.
-lowest() {
-  awk -F'\t' '
-  $2 != "Case" && (low == "" || $3 + 0 < low + 0) { low = $3; name = $1 }
-  END {
-    if (low == "") { printf "number=devices\ntitle=Devices\ndetail=No devices\ndisplay=–\nvalue=0\nmax=100\n"; exit }
-    symbol = name ~ /AirPods/ ? "airpods" : name ~ /Keyboard/ ? "keyboard" : name ~ /Mouse/ ? "magicmouse" : "headphones"
-    printf "number=devices\ntitle=Devices\ndetail=%s\nicon=%s\nvalue=%d\nmax=100\nunit=%%\ntone=%s\n", name, symbol, low, (low <= 20 ? "bad" : "")
-  }'
-}
-
-# Prints the device with the lowest battery, and keeps the level of each device for its rows. A device that connects
-# reads them again, and so does a show after 5 minutes, since the Bluetooth report takes a second.
-devices() {
-  again=
-  if [ "$event" = device.connect ] || [ ! -f "$data/devices.number" ]; then again=1
-  elif [ "$event" = show ] && [ $(($(/bin/date +%s) - $(/usr/bin/stat -f %m "$data/devices.number"))) -ge 300 ]; then again=1
-  fi
-  if [ -n "$again" ]; then
-    levels | openspot_keep "$data/devices.levels"
-    kept devices.levels | lowest | openspot_keep "$data/devices.number"
-  fi
-  kept devices.number
 }
 
 # Prints the use of all cores. The load that Openspot measures every 5 seconds gives it, and a read with no load
@@ -118,22 +50,6 @@ memory() {
   else detail= tone=
   fi
   printf 'number=memory\ntitle=Memory\nvalue=%s\nmax=100\nunit=%%\ndetail=%s\ntone=%s\n' "$used" "$detail" "$tone"
-}
-
-# Prints the space in use on the data volume, with the space that is free. A load keeps the last read.
-disk() {
-  if [ "$event" != system.load ] || [ ! -f "$data/disk.number" ]; then
-    disk_number | openspot_keep "$data/disk.number"
-  fi
-  kept disk.number
-}
-
-# Prints the space in use on the data volume from `df -k`.
-disk_number() {
-  df -k /System/Volumes/Data | awk 'NR == 2 {
-    used = $3 / ($3 + $4)
-    printf "number=disk\ntitle=Disk\nvalue=%d\nmax=100\nunit=%%\ndetail=%d GB free\n", used * 100, $4 / 1048576
-  }'
 }
 
 # Prints the text of the menu bar: the CPU, the memory and the battery of the number blocks on stdin, with the worst

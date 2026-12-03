@@ -48,6 +48,9 @@ final class MetricSpotsTests: SpotRunsCase {
         let body = lines.prefix(header) + ["echo $$ >> '\(path("pids"))'"] + lines.dropFirst(header)
         let toml = try String(contentsOf: source.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), encoding: .utf8)
         try body.joined(separator: "\n").writeScript(to: folder.appendingPathComponent("\(name).spot/\(name).sh"), toml: toml)
+        let readers = folder.appendingPathComponent("\(name).spot/\(name)")
+        try? FileManager.default.removeItem(at: readers)
+        try FileManager.default.copyItem(at: Repo.spot(name).appendingPathComponent(name), to: readers)
     }
 
     private func part(_ id: String) -> String? {

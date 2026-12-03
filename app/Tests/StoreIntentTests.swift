@@ -34,16 +34,7 @@ final class StoreIntentTests: XCTestCase {
     func testEachAskFindsItsSpotInTheFirstThree() async throws {
         let root = try temporaryFolder()
         let builtIn = Repo.root.appendingPathComponent("store")
-        let places = AppPlaces(
-            environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path,
-                "OPENSPOT_CORE": root.appendingPathComponent("core").path, "OPENSPOT_STORE": builtIn.path
-            ],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-intent-\(UUID().uuidString)") ?? .standard,
-            defaultConfig: nil
-        )
-        let store = Store(places: places)
+        let store = Store(places: .test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": root.appendingPathComponent("core").path, "OPENSPOT_STORE": builtIn.path]))
         await store.read()
         store.choose(.source(.builtIn(builtIn)))
 

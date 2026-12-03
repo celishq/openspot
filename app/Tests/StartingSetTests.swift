@@ -7,15 +7,7 @@ final class StartingSetTests: XCTestCase {
         for (folder, id) in [("core", "apps"), ("core", "mine"), ("store", "caffeinate"), ("store", "rss")] {
             try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent(folder).spotFile(id))
         }
-        let places = AppPlaces(
-            environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path,
-                "OPENSPOT_CORE": root.appendingPathComponent("core").path, "OPENSPOT_STORE": root.appendingPathComponent("store").path
-            ],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-starting-\(UUID().uuidString)") ?? .standard,
-            defaultConfig: nil
-        )
+        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": root.appendingPathComponent("core").path, "OPENSPOT_STORE": root.appendingPathComponent("store").path])
 
         let starting = places.readStartingSet()
 

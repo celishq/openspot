@@ -19,7 +19,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         let spots = Repo.root.appendingPathComponent("core")
         let store = Repo.root.appendingPathComponent("store")
         let root = try temporaryFolder()
-        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": root.path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path], home: root, defaults: UserDefaults(suiteName: "openspot-fit-\(UUID().uuidString)") ?? .standard, defaultConfig: nil)
+        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path])
         let starting = Set(places.readStartingSet().all)
         let core = try SpotsFolder(url: store, core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
