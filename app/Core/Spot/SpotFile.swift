@@ -4,6 +4,7 @@ public struct SpotFile: Equatable, Sendable {
     public static let inlineExtension = "js"
     static let editsSpots = "spots"
     static let draft = "draft"
+    static let screen = "screen"
 
     public let id: String
     public let spots: [Spot]
@@ -102,6 +103,9 @@ public struct SpotFile: Equatable, Sendable {
             guard let size = SpotSize(name: written) else { throw SpotError.fault("\(name) has size = \"\(written)\". Write one of \(SpotSize.names).") }
             return size
         }
+        guard manifest.draws == nil || manifest.draws == Self.screen else {
+            throw SpotError.fault("\(name) has draws = \"\(manifest.draws ?? "")\". Write draws = \"\(Self.screen)\" when it draws outside the panel, or remove it.")
+        }
         let isDraft = manifest.state == Self.draft
         let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
         var command = Spot(
@@ -135,6 +139,7 @@ public struct SpotFile: Equatable, Sendable {
         command.query = manifest.query
         command.fetchLimit = try Self.fetchLimit(of: manifest, name: name)
         command.isDraft = isDraft
+        command.drawsOnScreen = manifest.draws == Self.screen
         command.places = places
         if places.contains(.window), !command.hasSheet {
             throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true.")

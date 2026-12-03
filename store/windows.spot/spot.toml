@@ -1,6 +1,7 @@
 title = "Windows"
 icon = "macwindow"
 detail = "Give each command a key"
+draws = "screen"
 uses = ["screen"]
 
 [actions.full]
