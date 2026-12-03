@@ -53,6 +53,32 @@ openspot setting set zone Europe/London
 
 `openspot folder pick` is one way to ask, for a folder. A [form](../act/forms.md) is another.
 
+## Set up after an install
+
+When people install your spot, Openspot opens the panel on it: its sheet, or its card when it has no sheet. A spot that
+lists `spot.install` in `[on]` then runs once with that word, and can show its first steps, such as a page that asks for
+its settings:
+
+```toml
+title = "Team clock"
+pages = ["setup"]
+
+[on]
+"sheet.open" = true
+"spot.install" = true
+```
+
+```sh
+#!/bin/sh
+route=$(sed -n 's/^input.route=//p')
+case "$1" in
+  spot.install) openspot route push setup ;;
+  show)
+    if [ "$route" = setup ]; then printf 'item=city\ntitle=Press ⌘, to pick your city\n'
+    else printf 'item=time\ntitle=%s\n' "$(date +%H:%M)"; fi ;;
+esac
+```
+
 ## Keep a secret
 
 A key for a web service is a `secret`:

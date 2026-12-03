@@ -36,6 +36,11 @@ extension SpotRuns {
         }
     }
 
+    func installed(_ id: String) {
+        guard let sheet = sheets[id], sheet.spot.triggers.events.contains(EventName.spotInstall) else { return }
+        sheet.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall)
+    }
+
     public func showOfferedItems() {
         for sheet in sheets.values where sheet.spot.showsOfferedItems {
             sheet.showToEnd()

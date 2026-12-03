@@ -26,7 +26,7 @@ enum StoreWindow {
     private static func make(model: SpotsModel) -> (Store, SpotSheetWindow) {
         let store = Store(
             places: model.files, changed: { await model.spotsChanged() },
-            installed: { id in if case .placed(let off) = model.putOnTop(id) { off } else { [] } }, toast: { model.toast($0) }
+            installed: { id in if case .placed(let off) = model.showInstalled(id) { off } else { [] } }, toast: { model.toast($0) }
         )
         model.store = store
         let window = SpotSheetWindow.make(pages: "Store", name: "store-window", content: StoreView(store: store, model: model))
