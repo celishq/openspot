@@ -310,6 +310,10 @@ extension SpotsModel {
         openSheet?.list.moveToEdge(last: last)
     }
 
+    public func moveItemToLineEdge(last: Bool) {
+        openSheet?.list.moveToLineEdge(last: last)
+    }
+
     public func moveItem(by step: Int) {
         openSheet?.list.move(by: step)
     }

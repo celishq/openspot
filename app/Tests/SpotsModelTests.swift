@@ -1507,12 +1507,18 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "right")))
         XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "right", isCommand: true)))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "c")
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "left", isCommand: true)))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
 
         model.search("a")
         try await wait("the typed text") { model.searchText == "a" }
 
         XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left")))
         XCTAssertFalse(model.handleSearchKey(ActionKey(name: "right")))
+        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left", isCommand: true)))
+        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "right", isCommand: true)))
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "down")))
     }
 

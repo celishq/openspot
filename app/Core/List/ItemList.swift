@@ -309,7 +309,18 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func moveToEdge(last: Bool) {
         landFinding()
-        selected = last ? max(shown.count - 1, 0) : 0
+        guard !shown.isEmpty else {
+            selected = 0
+            return
+        }
+        let column = selected % perLine
+        selected = last ? min((shown.count - 1) / perLine * perLine + column, shown.count - 1) : column
+    }
+
+    public mutating func moveToLineEdge(last: Bool) {
+        landFinding()
+        let start = selected / perLine * perLine
+        selected = last ? min(start + perLine - 1, max(shown.count - 1, 0)) : start
     }
 
     public mutating func move(by step: Int) {
