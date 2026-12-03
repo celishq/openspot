@@ -169,34 +169,6 @@ parent=row5
 title=14:30–15:00
 class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
 
-box=row6
-parent=list
-class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
-
-box=row6-mark
-parent=row6
-class=w-3 shrink-0 self-stretch items-center
-
-box=row6-bar
-parent=row6-mark
-class=w-1 grow rounded-full bg-current
-color=#63DA38
-
-text=row6-title
-parent=row6
-title=Lunch with Sam
-class=grow truncate
-
-text=row6-time
-parent=row6
-title=Thu 12:30
-class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
-
-text=row6-span
-parent=row6
-title=Thu 12:30–13:30
-class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
-
 button=press
 parent=items
 title=Open
