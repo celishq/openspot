@@ -75,6 +75,10 @@ id = "openspot/reset-place"
 grid = false
 
 [[spots]]
+id = "openspot/forget"
+grid = false
+
+[[spots]]
 id = "settings"
 grid = false
 

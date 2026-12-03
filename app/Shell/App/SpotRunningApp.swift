@@ -41,6 +41,11 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
+    func forget() async {
+        await MainActor.run { model.forgetsAtQuit = true }
+        await quit()
+    }
+
     func apply(_ theme: Theme) async {
         await MainActor.run {
             model.take(theme)

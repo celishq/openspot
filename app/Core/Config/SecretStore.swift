@@ -56,6 +56,17 @@ public final class SecretStore: Equatable, Sendable {
         }
     }
 
+    func forget() throws {
+        try kept.withLock { values in
+            if let file {
+                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+            } else {
+                try write([:])
+            }
+            values = [:]
+        }
+    }
+
     private func change<Result: Sendable>(_ work: (inout Values) -> Result) throws -> Result {
         try kept.withLock { values in
             var all = try values ?? load()
