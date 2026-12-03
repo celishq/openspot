@@ -40,5 +40,7 @@ final class FirstGridTests: XCTestCase {
         }
         XCTAssertEqual(kept.isOnGrid(of: "openspot/spots"), false)
         XCTAssertNil(kept.isOnGrid(of: "openspot/updates"))
+        XCTAssertTrue(model.entries.contains { $0.spot.id == "calculator" })
+        XCTAssertNotEqual(kept.isOnGrid(of: "calculator"), true)
     }
 }
