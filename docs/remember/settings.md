@@ -55,9 +55,9 @@ openspot setting set zone Europe/London
 
 ## Set up after an install
 
-When people install your spot, Openspot opens the panel on it: its sheet, or its card when it has no sheet. A spot that
-lists `spot.install` in `[on]` then runs once with that word, and can show its first steps, such as a page that asks for
-its settings:
+A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
+[`spot.install`](../reference/spot-toml.md#events) names. It can show its first steps, such as a page that asks for its
+settings:
 
 ```toml
 title = "Team clock"

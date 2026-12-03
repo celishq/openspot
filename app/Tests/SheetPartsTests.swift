@@ -491,11 +491,11 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheClassesOfAPartChooseTheLookOfItsBox() throws {
-        let looks = ["bg-accent", "rounded-full", "bg-transparent", "bg-tile", "bg-tile hover:bg-accent", "rounded-inner"].map { classes in
+        let looks = ["bg-accent", "bg-good", "bg-warn", "bg-bad", "rounded-full", "bg-transparent", "bg-tile", "bg-tile hover:bg-accent", "rounded-inner"].map { classes in
             Frame(text: "frame=\nclass=gap-part\n\nbutton=b\ntitle=B\nclass=\(classes)\n").tree.look(of: "b")
         }
 
-        XCTAssertEqual(looks, [.strong, .chip, .bare, .tile, .tile, nil])
+        XCTAssertEqual(looks, [.strong, .tone(.good), .tone(.warn), .tone(.bad), .chip, .bare, .tile, .tile, nil])
         XCTAssertEqual(SpotPart.Look(style: Style(classes: "bg-tile hover:bg-accent").resolved(for: [.sheet, .hover])), .strong)
     }
 

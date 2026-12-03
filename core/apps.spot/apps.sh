@@ -157,7 +157,18 @@ case "$1" in
       echo "$name is no longer in $(dirname "$app"), so there is nothing to move to the Trash." >&2
       exit 1
     fi
-    if running | grep -Fxq "$app"; then
+    names=$(by_name "$app")
+    set --
+    while IFS= read -r path; do
+      chosen "$path" && set -- "$@" "$path"
+    done <<EOF
+$( { printf '%s\n' "$app"; leftovers "$app"; } )
+EOF
+    if [ $# -eq 0 ]; then
+      echo "Nothing is ticked, so $name and its files stay where they are. Tick what goes to the Trash, then try again." >&2
+      exit 1
+    fi
+    if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
       quit_app "$app"
       i=0
       while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
@@ -166,13 +177,6 @@ case "$1" in
         exit 1
       fi
     fi
-    names=$(by_name "$app")
-    set --
-    while IFS= read -r path; do
-      chosen "$path" && set -- "$@" "$path"
-    done <<EOF
-$( { printf '%s\n' "$app"; leftovers "$app"; } )
-EOF
     if ! said=$(trash_files "$@"); then
       case "$said" in
         *"(-128)"*) echo "You cancelled, so $name stays where it is." >&2 ;;
@@ -185,11 +189,17 @@ EOF
       exit 1
     fi
     rm -f "$kept"
-    case $# in
-      1) openspot toast "Moved $name to the Trash" ;;
-      2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
-      *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
-    esac
+    if [ "$1" != "$app" ]; then
+      files="$# files"
+      [ $# -gt 1 ] || files="1 file"
+      openspot toast "Moved $files of $name to the Trash"
+    else
+      case $# in
+        1) openspot toast "Moved $name to the Trash" ;;
+        2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
+        *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
+      esac
+    fi
     openspot route back
     ;;
 esac

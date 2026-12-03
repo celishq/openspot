@@ -4,13 +4,21 @@ extension SpotsModel {
     func takeNewCards() {
         guard let gridSeen else { return }
         let next = Set(entries.filter { $0.item == nil && ($0.spot.installDate ?? .distantPast) > gridSeen }.map(\.id)).subtracting(usedCards)
-        if next != newCards { newCards = next }
+        for (id, sheet) in sheets where sheet.isNew != next.contains(id) { sheet.isNew.toggle() }
+    }
+
+    var newCards: Set<String> {
+        Set(sheets.filter(\.value.isNew).keys)
+    }
+
+    public func isNew(_ entry: Entry) -> Bool {
+        entry.item == nil && sheets[entry.id]?.isNew == true
     }
 
     func use(_ id: String) {
-        guard newCards.contains(id) else { return }
+        guard let sheet = sheets[id], sheet.isNew else { return }
         usedCards.insert(id)
-        newCards.remove(id)
+        sheet.isNew = false
     }
 
     func seeGrid() {

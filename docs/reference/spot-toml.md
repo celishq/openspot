@@ -183,7 +183,7 @@ days that any spot names.
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
-| `spot.install`     | itself  | none                             | Once when people install your spot, after the panel opens on it; see [Set up after an install](../remember/settings.md#set-up-after-an-install). |
+| `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the grid and opens the panel on it, its sheet or its card. A sheet or a form open in the panel stays, and the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |
 | `system.load`      | itself  | `cpu=<percent> memory=<percent>` | Every 5 seconds while your spot shows.                    |
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |

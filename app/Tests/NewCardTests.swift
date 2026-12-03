@@ -26,6 +26,20 @@ final class NewCardTests: PanelCase {
         XCTAssertTrue(model.newCards.isEmpty)
     }
 
+    func testAUseOfOneCardTellsNoReaderOfAnotherCard() async throws {
+        try await install("fresh")
+        try await install("other")
+        let other = try XCTUnwrap(model.entries.first { $0.id == "other" })
+        XCTAssertTrue(model.isNew(other))
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = self.model.isNew(other) } onChange: { changed = true }
+
+        model.setLevel("fresh", to: 0.5)
+
+        XCTAssertEqual(model.newCards, ["other"])
+        XCTAssertFalse(changed)
+    }
+
     func testAHideAfterTheGridShowedClearsTheMark() async throws {
         try await install("fresh", toml: "[actions.go]\ntitle = 'Go'")
         try await wait("the panel") { self.model.isShown }
