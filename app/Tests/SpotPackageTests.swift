@@ -171,15 +171,66 @@ final class SpotPackageTests: XCTestCase {
         XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
     }
 
-    func testAZipOfSpotFoldersHoldsNoSpot() async throws {
-        let nested = target.appendingPathComponent("nested")
-        try script("weather.spot/weather.sh", in: nested)
-        let zip = target.appendingPathComponent("Nested.spot")
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", nested.path, zip.path])
+    private func zipped(_ place: URL, as name: String) async throws -> URL {
+        let zip = target.appendingPathComponent(name)
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", place.path, zip.path])
+        return zip
+    }
+
+    func testAZipOfASpotFolderHoldsThatSpot() async throws {
+        let place = target.appendingPathComponent("sent")
+        try script("weather.spot/weather.sh", in: place)
+        try plain("__MACOSX/._weather.spot", Data("fork".utf8), in: place)
+
+        let zip = try await zipped(place, as: "weather.spot.zip")
+
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+    }
+
+    func testAZipOfAFolderThatHoldsASpotFolderHoldsThatSpot() async throws {
+        let place = target.appendingPathComponent("sent")
+        try script("Downloads/weather.spot/weather.sh", in: place)
+
+        let zip = try await zipped(place, as: "Downloads.zip")
+
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+    }
+
+    func testAZipOfASpotFileHoldsThatSpot() async throws {
+        let place = target.appendingPathComponent("sent")
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try SpotPackage(files: [file("weather.spot/weather.sh")]).zip(to: place.appendingPathComponent("Weather.spot"))
+
+        let zip = try await zipped(place, as: "Weather.spot.zip")
+
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+    }
+
+    func testAZipOfTwoSpotsSaysItOpensOneAtATime() async throws {
+        let place = target.appendingPathComponent("sent")
+        try script("weather.spot/weather.sh", in: place)
+        try script("clock.spot/clock.sh", in: place)
+
+        let zip = try await zipped(place, as: "spots.zip")
 
         XCTAssertThrowsError(try SpotPackage(contentsOf: zip)) { error in
-            XCTAssertEqual((error as? SpotError)?.reason, "This file holds no spot.")
+            XCTAssertEqual((error as? SpotError)?.reason, "This file holds 2 spots. Openspot opens one spot at a time.")
         }
+    }
+
+    func testOnlyAZipThatNamesASpotHoldsOne() async throws {
+        let spot = target.appendingPathComponent("spot")
+        try script("weather.spot/weather.sh", in: spot)
+        let photos = target.appendingPathComponent("photos")
+        try plain("beach.png", Data("png".utf8), in: photos)
+        try plain("__MACOSX/._weather.spot", Data("fork".utf8), in: photos)
+
+        let spotZip = try await zipped(spot, as: "weather.spot.zip")
+        let photosZip = try await zipped(photos, as: "photos.zip")
+
+        XCTAssertTrue(SpotPackage.holdsSpot([spotZip.path]))
+        XCTAssertFalse(SpotPackage.holdsSpot([photosZip.path]))
+        XCTAssertFalse(SpotPackage.holdsSpot([spotZip.path, spotZip.path]))
     }
 
     func testOnlyOneSpotGoesIntoAFile() throws {

@@ -71,7 +71,17 @@ public struct SpotPackage: Equatable, Sendable {
         }
         let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
         let files = tops.filter { !$0.hasPrefix(".") && Self.type(of: place.appendingPathComponent($0)) != .typeDirectory }
-        guard !files.isEmpty else { throw SpotError.fault("This file holds no spot.") }
+        if files.allSatisfy({ ($0 as NSString).pathExtension.lowercased() == Self.fileExtension }) {
+            let spots = Self.spots(in: place)
+            guard spots.count < 2 else { throw SpotError.fault("This file holds \(spots.count) spots. Openspot opens one spot at a time.") }
+            guard let spot = spots.first else { throw SpotError.fault("This file holds no spot.") }
+            if Self.type(of: spot) == .typeDirectory {
+                try self.init(paths: [spot.lastPathComponent], in: spot.deletingLastPathComponent())
+            } else {
+                try self.init(contentsOf: spot)
+            }
+            return
+        }
         let root = "\(Self.name(of: files, file: url)).\(Self.fileExtension)"
         let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
@@ -189,6 +199,32 @@ public struct SpotPackage: Equatable, Sendable {
         guard roots.count == 1, let root = roots.first else { throw SpotError.fault("A .spot file holds one spot.") }
         let spot = place.appendingPathComponent(root, isDirectory: true)
         _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", spot.path, file.path])
+    }
+
+    public static func holdsSpot(_ paths: [String]) -> Bool {
+        guard paths.count == 1, let path = paths.first, URL(fileURLWithPath: path).pathExtension.lowercased() == "zip",
+              let names = try? run("/usr/bin/zipinfo", ["-1", path])
+        else { return false }
+        return names.split(separator: "\n").contains { entry in
+            let parts = entry.split(separator: "/").map(String.init)
+            return parts.first != macFolder && parts.contains { !$0.hasPrefix(".") && ($0 as NSString).pathExtension.lowercased() == fileExtension }
+        }
+    }
+
+    private static let macFolder = "__MACOSX"
+
+    private static func spots(in folder: URL) -> [URL] {
+        let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+        var spots: [URL] = []
+        while let url = walk?.nextObject() as? URL {
+            if url.lastPathComponent == macFolder {
+                walk?.skipDescendants()
+            } else if url.pathExtension.lowercased() == fileExtension {
+                spots.append(url)
+                walk?.skipDescendants()
+            }
+        }
+        return spots
     }
 
     private static func name(of tops: [String], file: URL) -> String {

@@ -182,6 +182,44 @@ final class PanelDiskTests: PanelCase {
         XCTAssertEqual(reads.count, 0)
     }
 
+    func testAZipThatHoldsASpotIsDroppedAsThatSpot() async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        let sent = try temporaryFolder()
+        try "#!/bin/sh\n".writeScript(to: sent.appendingPathComponent("weather.spot/weather.sh"))
+        let zip = try temporaryFolder().appendingPathComponent("weather.spot.zip").path
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", sent.path, zip])
+        host.draggedPaths = [zip]
+        host.isMouseDown = true
+        host.isPointerOverDrop = true
+
+        model.followDrag()
+
+        try await wait("the words of the drop") { self.model.spotDrop?.detail == "Drop to open it in the Store" }
+        XCTAssertTrue(model.dropsSpot([zip]))
+        host.isMouseDown = false
+    }
+
+    func testAZipWithNoSpotIsDroppedAsAFile() async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        let photos = try temporaryFolder()
+        FileManager.default.createFile(atPath: photos.appendingPathComponent("beach.png").path, contents: Data("png".utf8))
+        let zip = try temporaryFolder().appendingPathComponent("photos.zip").path
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", photos.path, zip])
+        host.draggedPaths = [zip]
+        host.isMouseDown = true
+
+        model.followDrag()
+
+        try await wait("the kinds of the drag") { self.model.runs.dragged != FileKinds() }
+        XCTAssertNil(model.draggedSpot)
+        XCTAssertFalse(model.dropsSpot([zip]))
+        host.isMouseDown = false
+    }
+
     func testDeleteMovesTheFilesAwayFromTheMainThread() async throws {
         try script("gone", toml: "title = 'Gone'", "true")
         await model.reload()
