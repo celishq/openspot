@@ -14,7 +14,7 @@ extension SpotsModel {
         grantWatch?.cancel()
         grantWatch = nil
         grant = nil
-        settingsBook.grant = nil
+        grantPress = nil
         keepGrant()
         readWaiting()
         settingsBook.refresh()
@@ -28,18 +28,54 @@ extension SpotsModel {
         _ = start(next)
     }
 
-    private func start(_ asked: AccessGrant) -> Bool {
+    public func askGrant() {
+        askStep()
+    }
+
+    func askAccess(of entry: Entry, for action: String? = nil) {
+        guard let api = runs.api else { return }
+        let (spot, browsers) = (entry.spot, config.browsers)
+        Task { [weak self] in
+            let statuses = await api.system.read(from: api.mac, browsers: browsers).statuses
+            let standing = SpotStanding(spot, statuses: statuses, last: [:], refused: [:])
+            let needs = action.flatMap { standing.lockedActions[$0] } ?? standing.missing
+            guard let self else { return }
+            guard !needs.isEmpty else {
+                openSettings(at: .spotOf(spot.id))
+                return
+            }
+            asOnePress {
+                grantPress = action == nil ? entry.id : nil
+                _ = start(AccessGrant(spot: spot.id, steps: needs), from: entry.id)
+            }
+        }
+    }
+
+    private func start(_ asked: AccessGrant, from source: String? = nil) -> Bool {
         var next = asked
-        if let id = next.spot, let spot = sheets[id]?.spot ?? entry(id)?.spot { next.whys = spot.whys(of: next.steps) }
+        if let id = next.spot, let spot = sheets[id]?.spot ?? entry(id)?.spot {
+            next.whys = spot.whys(of: next.steps)
+            next.name = spot.name
+        }
         grantWatch?.cancel()
         grant = next.step == nil ? nil : next
-        settingsBook.grant = grant
         keepGrant()
-        openSettings(at: next.spot.map(SettingsPlace.spotOf) ?? .accessOf(next.steps[0]))
         guard grant != nil else { return true }
-        askStep()
+        if let ask = runs.accessSheet {
+            if openSheetID == ask { sheets[ask]?.showOnce() } else { present(FlowSheet(spot: ask, source: source)) }
+        }
         watchGrant()
         return true
+    }
+
+    private func finish(_ done: AccessGrant) {
+        let press = grantPress
+        endGrant()
+        toast(ToastNote(words: done.name.map { "\($0) can run now" } ?? "Openspot has \(MacAccess.names(done.steps))"), of: done.spot ?? "")
+        guard let press else { return }
+        if let id = done.spot, waiting.contains(id) { waiting.remove(id) }
+        if openSheetID == runs.accessSheet { closeSheet(moving: false) }
+        self.press(press)
     }
 
     func take(_ statuses: [MacAccess: AccessStatus]) {
@@ -48,9 +84,7 @@ extension SpotsModel {
         guard next != grant else { return }
         for access in next.done.subtracting(grant?.done ?? []) { runs.raise(.named(EventName.accessChange, value: access.rawValue, showsEachSpot: true)) }
         grant = next
-        settingsBook.grant = next
-        host.focusSettings()
-        guard next.step != nil else { return endGrant() }
+        guard next.step != nil else { return finish(next) }
         keepGrant()
         askStep()
         settingsBook.refresh()

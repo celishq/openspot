@@ -20,7 +20,6 @@ public final class SettingsBook {
     public private(set) var target: String?
     public private(set) var recording: String?
     private var pending: [String: String] = [:]
-    public internal(set) var grant: AccessGrant?
     public private(set) var isOpen = false
     @ObservationIgnored weak var model: SpotsModel?
     @ObservationIgnored public internal(set) var searchRows = ItemList()
@@ -327,19 +326,6 @@ public final class SettingsBook {
 
     public func allow(access: MacAccess) async {
         await run(AccessCall.grant(access.rawValue, end: false), as: "access grant")
-    }
-
-    public func openPane(of access: MacAccess) {
-        guard let pane = access.pane else { return }
-        model?.host.open(pane)
-    }
-
-    public func endGrant() async {
-        await run(AccessCall.grant(nil, end: true), as: "access grant")
-    }
-
-    public func restart() async {
-        await run(AppCall.restart, as: "app restart")
     }
 
     public func say(_ words: String) {

@@ -32,9 +32,13 @@ extension SpotsModel {
         lockedActions[id]?.contains(action) == true
     }
 
-    func openWaiting(_ id: String) -> Bool {
-        guard waiting.contains(id) else { return false }
-        openSettings(at: .spotOf(id))
+    func openWaiting(_ entry: Entry) -> Bool {
+        if entry.item == nil, let sole = entry.spot.soleCommand, isLocked(sole, of: entry.spot.id) {
+            askAccess(of: entry, for: sole)
+            return true
+        }
+        guard waiting.contains(entry.spot.id) else { return false }
+        askAccess(of: entry)
         return true
     }
 }

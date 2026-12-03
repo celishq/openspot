@@ -82,7 +82,7 @@ calls need it.
 A spot needs an access when a call of one of its own `uses` needs it, such as `paste` Accessibility. An access that a
 call only may need is asked for at its first use, and never stops a spot. An action that declares a use of its own, such as
 a Paste that declares `paste`, needs its access alone: the spot opens, and only that action shows a lock in its `⌘K`
-menu until macOS gives the access.
+menu until macOS gives the access. A press of that action asks for the access, and runs nothing.
 
 ## Settings › Access
 
@@ -99,16 +99,19 @@ A spot is in one of two states:
 | Ready         | macOS gives Openspot each access that the spot's own uses need.                               |
 | Needs your OK | macOS doesn't give Openspot an access that the spot needs yet, or the spot made a call of a use that its `uses` doesn't name. |
 
-A spot that needs access or review shows a lock on its card. A press of the card opens Settings at the spot.
+A spot that needs your OK shows a lock on its card. A press of the card asks you for the access it lacks, in the panel.
+For a use it tried, the press opens Settings at the spot.
 
 To take an access away from one spot of yours, remove the spot. To take it from every spot, turn it off in System Settings.
 
 ## Let a spot use what it was refused
 
-A spot that lacks an access of macOS shows Allow… in Needs you. Allow… walks you through each access it lacks, one at a time, beside
-System Settings. It moves on by itself when you turn the access on. Screen Recording needs Openspot to start again, so
-its step offers Restart Openspot, and Settings opens again at the same step. `openspot access grant <id>` starts the same
-walk from Terminal.
+A spot that lacks an access of macOS asks you for it in the panel when you press its card, or Allow… in Needs you. The ask
+names the spot and each access it lacks, with the spot's reason from its
+[`[descriptions]`](docs/reference/spot-toml.md#descriptions). Open System Settings shows macOS's question or its switch,
+and the ask moves on by itself when you turn the access on. When the last one is on, the spot opens. Screen Recording
+needs Openspot to start again, so its step offers Restart Openspot, and the ask opens again at the same step. Not now
+or Esc ends it. `openspot access grant <id>` starts the same ask from Terminal.
 
 A spot that tried a use it doesn't name shows Allow… in Needs you too. That Allow… allows the use that the spot tried, and records it in
 `spots.lock`, as an update with `--yes` does. `openspot spot allow <id> <use>` does the same from Terminal.

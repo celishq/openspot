@@ -111,7 +111,7 @@ extension SpotsModel {
     }
 
     private func runShown(_ entry: Entry) {
-        if openWaiting(entry.spot.id) { return }
+        if openWaiting(entry) { return }
         if content == .slash, entry.role == .command { return launch(entry, with: slash?.text ?? "") }
         run(seen: entry)
     }
@@ -129,7 +129,7 @@ extension SpotsModel {
 
     public func press(_ id: String) {
         asOnePress {
-            guard let entry = entry(id), !openWaiting(entry.spot.id) else { return }
+            guard let entry = entry(id), !openWaiting(entry) else { return }
             use(id)
             if let sheet = sheets[id], sheet.awaitsAnswer {
                 sheet.afterAnswer { [weak self] in self?.press(id) }

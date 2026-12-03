@@ -5,6 +5,7 @@ public struct AccessGrant: Equatable, Sendable {
     public let steps: [MacAccess]
     public private(set) var done: Set<MacAccess> = []
     public internal(set) var whys: [MacAccess: String] = [:]
+    public internal(set) var name: String?
 
     public init(spot: String?, steps: [MacAccess]) {
         self.spot = spot
@@ -22,17 +23,8 @@ public struct AccessGrant: Equatable, Sendable {
         steps.first { !done.contains($0) }
     }
 
-    public func title(of name: String?) -> String {
-        guard let name else { return "Allow \(MacAccess.names(steps))" }
-        return steps.count == 1 ? "\(name) needs \(MacAccess.names(steps))" : "\(name) needs \(steps.count) accesses"
-    }
-
     public func why(of access: MacAccess) -> String {
         whys[access] ?? access.purpose
-    }
-
-    public var line: String {
-        steps.count == 1 ? "Turn it on in System Settings. This moves on by itself." : "Turn each on in System Settings. This moves on by itself."
     }
 
     var kept: [String] {
@@ -46,9 +38,18 @@ public struct AccessGrant: Equatable, Sendable {
     var block: TextBlock {
         let listed = { (steps: [MacAccess]) in steps.isEmpty ? nil : steps.map(\.rawValue).joined(separator: ",") }
         let fields: [(String, String?)] = [
-            ("item", "grant"), ("spot", spot), ("steps", listed(steps)), ("step", step?.rawValue),
+            ("item", "grant"), ("spot", spot), ("title", name), ("steps", listed(steps)), ("step", step?.rawValue),
             ("done", listed(steps.filter(done.contains))), ("place", step?.place), ("why", step.map(why)), ("restart", step?.needsRestart == true ? "true" : nil)
         ]
         return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } })
+    }
+
+    var text: String {
+        ([block] + steps.map { access in
+            TextBlock(fields: [
+                .init(key: "item", value: access.rawValue), .init(key: "title", value: access.title),
+                .init(key: "state", value: done.contains(access) ? "done" : access == step ? "now" : "next")
+            ])
+        }).map(\.text).joined(separator: "\n")
     }
 }

@@ -143,6 +143,7 @@ extension SpotsModel {
 
     public func closeSheet(moving: Bool) {
         asOnePress {
+            if openSheetID != nil, openSheetID == runs.accessSheet { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
                 sheets[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil

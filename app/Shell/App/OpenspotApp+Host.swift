@@ -84,10 +84,6 @@ extension OpenspotApp: SpotsHost {
         windows.openSettings()
     }
 
-    func focusSettings() {
-        windows.focusSettings()
-    }
-
     func takesDrop(at point: NSPoint) -> Bool {
         liesOnPanelDrop(point) || windows.floatTakesDrop(at: point)
     }

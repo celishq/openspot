@@ -257,6 +257,10 @@ public final class SpotRuns {
         sheets.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
     }
 
+    public var accessSheet: String? {
+        sheets.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
+    }
+
     public var isShowing: Bool {
         sheets.values.contains(where: \.isShowing)
     }

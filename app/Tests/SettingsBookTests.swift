@@ -539,33 +539,30 @@ final class SettingsBookTests: PanelCase {
         XCTAssertFalse(book.looks.isEmpty)
     }
 
-    func testAllowStartsTheGuidedGrantAndEndGrantEndsIt() async throws {
+    func testAllowStartsTheGuidedGrantOfTheSpot() async throws {
         try script("agenda", toml: "title = 'Agenda'\nuses = ['calendar']", "openspot calendar events")
         accesses.set(.calendars, to: .denied)
         await read()
 
         await book.allow("agenda")
 
-        XCTAssertEqual(book.grant?.spot, "agenda")
-        XCTAssertEqual(book.grant?.step, .calendars)
-        XCTAssertEqual(book.grant?.step?.place, "Privacy & Security › Calendars")
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertEqual(model.grant?.spot, "agenda")
+        XCTAssertEqual(model.grant?.step, .calendars)
+        XCTAssertEqual(model.grant?.step?.place, "Privacy & Security › Calendars")
+        model.endGrant()
     }
 
-    func testAllowOfAnAccessStartsTheSameGuidedGrantAtItsPage() async throws {
+    func testAllowOfAnAccessStartsTheSameGuidedGrantAndKeepsThePage() async throws {
         accesses.set(.screen, to: .denied)
         await read()
         book.land(.access)
 
         await book.allow(access: .screen)
 
-        XCTAssertNil(book.grant?.spot)
-        XCTAssertEqual(book.grant?.steps, [.screen])
-        XCTAssertEqual(book.grant?.title(of: nil), "Allow Screen Recording")
-        XCTAssertEqual(book.page, .accessOf(.screen))
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertNil(model.grant?.spot)
+        XCTAssertEqual(model.grant?.steps, [.screen])
+        XCTAssertEqual(book.page, .access)
+        model.endGrant()
     }
 
     func testNewMakesTheAccountAndTheFactsShowIt() async throws {
@@ -645,7 +642,6 @@ final class SettingsBookTests: PanelCase {
         XCTAssertFalse(book.access.unneeded.contains { $0.id == .screen })
         XCTAssertEqual(book.spots.waiting.map(\.id), ["cups"])
         XCTAssertTrue(book.looks.allSatisfy(\.isBuiltIn))
-        XCTAssertEqual(AccessGrant(spot: "cups", steps: [.screen]).title(of: "Cups"), "Cups needs Screen Recording")
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
     }
 }

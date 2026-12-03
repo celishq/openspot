@@ -46,10 +46,6 @@ final class DetachedWindows {
         window.show()
     }
 
-    func focusSettings() {
-        settings?.focus()
-    }
-
     func focus(_ id: String) {
         windows[id]?.focus()
     }

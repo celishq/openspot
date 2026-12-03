@@ -29,7 +29,6 @@ public protocol SpotsHost: AnyObject {
     func window(_ entry: SpotsModel.Entry)
     func focusWindow(_ id: String)
     func showSettings()
-    func focusSettings()
     var isPointerOverDrop: Bool { get }
     var isPointerOverWindow: Bool { get }
     var draggedPaths: [String] { get }
@@ -57,7 +56,6 @@ extension SpotsHost {
 
     public func showSettings() {}
 
-    public func focusSettings() {}
 
     public func toast(_ note: ToastNote, of spot: String) {}
 

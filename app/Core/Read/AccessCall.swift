@@ -4,6 +4,7 @@ enum AccessCall: NounCall {
     case list
     case ask(String)
     case grant(String?, end: Bool)
+    case askStep
 
     static let noun = CommandNoun("access", group: .mac, verbs: [
         CommandVerb(
@@ -15,10 +16,11 @@ enum AccessCall: NounCall {
             rule: CallRule(use: .read, used: "asked for access to read", inShow: .waits, flags: .needsApp)
         ) { $0.one.map(Self.ask) },
         CommandVerb(
-            "grant", "[id] [--end]", "With a spot, opens Settings at it and walks you through each macOS access that it lacks. With an access, such as screen, it walks you through that one, at its page, one at a time, beside System Settings. With none, it prints the guided grant that runs as one block: item=grant, the spot=, its steps=, the step= it waits on with the place= of its switch in System Settings, why= the spot needs it, from its [descriptions] or else a line of the access, the steps it is done= with, and restart=true when the step needs Openspot to start again. It prints nothing when none runs. --end ends it.",
+            "grant", "[id] [--ask] [--end]", "With a spot, opens the panel's ask, which walks you through each macOS access that it lacks, one at a time. With an access, such as screen, it walks you through that one. --ask asks macOS for the step it waits on, which shows macOS's own question or its switch in System Settings. With none, it prints the guided grant that runs as one block: item=grant, the spot=, its steps=, the step= it waits on with the place= of its switch in System Settings, why= the spot needs it, from its [descriptions] or else a line of the access, the steps it is done= with, and restart=true when the step needs Openspot to start again. It prints nothing when none runs. --end ends it.",
             rule: CallRule(use: .spots, used: "used the guided grant", flags: .needsApp)
         ) { words in
-            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") else { return nil }
+            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") && !fit.has("--ask") else { return nil }
+            if fit.has("--ask") { return fit.has("--end") ? nil : Self.askStep }
             return Self.grant(fit.rest.first, end: fit.has("--end"))
         }
     ])
@@ -29,7 +31,16 @@ enum AccessCall: NounCall {
         case .list: list(in: context)
         case .grant(let spot?, _): grant(spot, in: context)
         case .grant(nil, let end): grant(end: end, in: context)
+        case .askStep: askStep(in: context)
         case .ask(let app): ReadSources.work(in: context, asks: true) { sources, _ in await sources.access(of: app, browsers: config.read().browsers, asks: true) }
+        }
+    }
+
+    private func askStep(in context: CallContext) -> CommandAPI.Work {
+        guard let app = context.app else { return CommandAnswer.notRunning("access grant --ask") }
+        return CommandAnswer.work {
+            await app.askGrant()
+            return ""
         }
     }
 
@@ -37,7 +48,7 @@ enum AccessCall: NounCall {
         guard let app = context.app else { return CommandAnswer.notRunning("access grant") }
         return CommandAnswer.work {
             if end { await app.endGrant() }
-            return await app.grant()?.block.text ?? ""
+            return await app.grant()?.text ?? ""
         }
     }
 
@@ -53,16 +64,15 @@ enum AccessCall: NounCall {
                     throw SpotError.failed(1, "Openspot has no spot or access `\(id)`. Run `openspot spot list` or `openspot access list` to see each one.")
                 }
                 guard statuses[asked] != .allowed else { return "Openspot has \(asked.title).\n" }
-                guard await app.grant(nil, needs: [asked]) else { throw SpotError.failed(1, "Openspot has no Settings to walk you through. Open Settings, then run this again.") }
-                return "Settings walks you through \(asked.title).\n"
+                guard await app.grant(nil, needs: [asked]) else { throw SpotError.failed(1, "Openspot can't ask you now. Run this again once it runs.") }
+                return "Openspot asks you for \(asked.title).\n"
             }
             let last = (runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats))[id] ?? [:]
             let standing = SpotStanding(spot, statuses: statuses, last: last, refused: [:])
             let needs = MacAccess.allCases.filter((standing.missing + standing.lockedActions.values.flatMap(\.self)).contains)
             guard !needs.isEmpty else { return "\(spot.name) has each macOS access it needs.\n" }
-            guard await app.grant(id, needs: needs) else { throw SpotError.failed(1, "Openspot has no Settings to walk you through. Open Settings, then run this again.") }
-            let titles = AccessGrant(spot: id, steps: needs).steps.map(\.title)
-            return "Settings walks you through \(titles.count > 1 ? titles.dropLast().joined(separator: ", ") + " and " + titles[titles.count - 1] : titles.first ?? "").\n"
+            guard await app.grant(id, needs: needs) else { throw SpotError.failed(1, "Openspot can't ask you now. Run this again once it runs.") }
+            return "Openspot asks you for \(MacAccess.names(AccessGrant(spot: id, steps: needs).steps)).\n"
         }
     }
 

@@ -163,6 +163,10 @@ struct SpotRunningApp: RunningApp {
         await model.endGrant()
     }
 
+    func askGrant() async {
+        await model.askGrant()
+    }
+
     func openSettings(at place: SettingsPlace?) async {
         await model.openSettings(at: place)
     }

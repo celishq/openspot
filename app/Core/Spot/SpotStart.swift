@@ -1,5 +1,5 @@
 import Foundation
 
 public enum SpotStart: String, Sendable {
-    case firstLaunch = "first-launch"
+    case firstLaunch = "first-launch", access
 }

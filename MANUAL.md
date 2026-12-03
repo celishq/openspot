@@ -34,7 +34,7 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
   moves your copy to the Trash and puts the store's version back. Its data stays.
 - Edit copies a prompt that sends an agent to the spot's file. You change a spot there, not in its Settings.
 - A spot that comes with Openspot is always on, and has no Edit and no Remove. Its − in Arrange takes it off the grid.
-- A card with a lock can't run yet. A press of it opens Settings at the spot; see
+- A card with a lock can't run yet. A press of it asks you for what it needs, in the panel; see
   [Let a spot use what it needs](#let-a-spot-use-what-it-needs).
 
 ## Come back to where you were
@@ -134,8 +134,9 @@ says so, and Back up my words opens your account in Settings. Esc keeps everythi
 A spot runs with each use it declares, or not at all. Settings › Access shows each spot that can't run under Needs
 you, with one line of what it lacks.
 
-- Allow… gives a spot the macOS access it lacks. It walks you through each one beside System Settings, and moves on
-  by itself when you turn it on.
+- Allow… gives a spot the macOS access it lacks, as a press of its card does. The panel shows what the spot needs and why.
+  Open System Settings shows the switch, and the panel moves on by itself when you turn it on. When the last one is on,
+  the spot opens.
 - Allow… also allows the use that a spot tried and its `spot.toml` doesn't name, such as `network`.
   `openspot spot allow <id> <use>` does the same in Terminal.
 

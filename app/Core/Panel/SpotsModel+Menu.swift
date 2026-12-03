@@ -300,6 +300,10 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return run(action, offeredBy: owner, on: target)
         }
+        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
+            closeMenu()
+            return askAccess(of: target.entry, for: own)
+        }
         if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
             cutMenu()
         } else {

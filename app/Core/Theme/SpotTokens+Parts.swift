@@ -295,7 +295,6 @@ extension SpotTokens {
     public static let settingsChipGap: CGFloat = 6
     public static let settingsChipInset: CGFloat = 3
     public static let settingsChipPadding: CGFloat = 10
-    public static let settingsHeaderTile: CGFloat = 52
     public static let settingsHeroGap: CGFloat = 8
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsSpotIcon: CGFloat = 44
@@ -339,21 +338,7 @@ extension SpotTokens {
     public static let settingsPhraseHeight: CGFloat = 76
     public static let settingsPhrasePadding: CGFloat = 6
     public static let settingsPhraseCorner: CGFloat = 7
-    public static let settingsGrantPadding: CGFloat = 22
-    public static let settingsGrantCorner: CGFloat = 16
-    public static let settingsGrantShadow: CGFloat = 24
-    public static let settingsGrantDrop: CGFloat = 10
-    public static let settingsGrantStep: CGFloat = 22
-    public static let settingsGrantStepGap: CGFloat = 12
-    public static let settingsSwitchHeight: CGFloat = 38
-    public static let settingsSwitchPadding: CGFloat = 10
-    public static let settingsSwitchInset: CGFloat = 3
-    public static let settingsSwitchRing: CGFloat = 1.5
-    public static let settingsSwitchCorner: CGFloat = 8
-    public static let settingsSwitchFrame: CGFloat = 8
-    public static let settingsAppIcon: CGFloat = 22
     public static let settingsDot: CGFloat = 7
-    public static let settingsDetailGap: CGFloat = 2
 
     public static let builtIn = Theme.Layout()
     public static let windowFooterGap: CGFloat = builtIn.space.columnGap
