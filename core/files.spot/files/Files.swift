@@ -34,7 +34,6 @@ struct Files {
     /// Keeps the default folders on the first open, when the person has chosen none, and gives the watched folders.
     private func begin(_ call: Call) -> [String] {
         let chosen = call.values("setting.folders")
-        let mark = (data as NSString).appendingPathComponent("opened")
         guard !FileManager.default.fileExists(atPath: mark) else { return chosen }
         FileManager.default.createFile(atPath: mark, contents: Data())
         guard chosen.isEmpty else { return chosen }
@@ -44,6 +43,8 @@ struct Files {
         programs.run("openspot", ["setting", "set", "folders", kept.joined(separator: "\n")], input: nil)
         return kept
     }
+
+    private var mark: String { (data as NSString).appendingPathComponent("opened") }
 
     private func capturing(_ key: String) -> String {
         var folder = capture(key) ?? capture("location") ?? home + "/Desktop"
@@ -64,7 +65,7 @@ struct Files {
     private func offer(_ call: Call) {
         let within = call.value("setting.within").flatMap(Double.init) ?? 120
         let chosen = call.values("setting.folders")
-        let new = watched(chosen.isEmpty ? unguardedCaptures : chosen)
+        let new = watched(chosen.isEmpty && !FileManager.default.fileExists(atPath: mark) ? unguardedCaptures : chosen)
             .filter { $0.stamp.added >= now.addingTimeInterval(-within) }
             .sorted { $0.stamp.added > $1.stamp.added }
         guard !new.isEmpty else { return }

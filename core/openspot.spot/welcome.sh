@@ -88,7 +88,7 @@ keys() {
   heading 'Choose your key'
   lead 'It opens Openspot from any app.'
   printf '\nbox=body\nclass=pt-3\n'
-  printf '\nfield=key\nparent=body\nclass=h-24\ntype=hotkey\n'
+  printf '\nfield=key\nparent=body\nclass=h-32\ntype=hotkey\n'
   openspot_kv value "${shown:-$now}"
   if [ -n "${1-}" ]; then printf 'recording=true\n'; else printf 'recording=false\n'; fi
   buttons
