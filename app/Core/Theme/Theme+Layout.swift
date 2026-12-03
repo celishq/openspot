@@ -53,7 +53,7 @@ extension Theme {
         }
 
         public var wordsGap: Double {
-            space.padding - 5
+            space.padding - 7
         }
 
         public var fieldHeight: Double {
