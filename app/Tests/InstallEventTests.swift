@@ -61,22 +61,19 @@ final class InstallEventTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "quiet")
     }
 
-    func testAnInstallHandlerCannotOpenAnotherSpot() async throws {
-        let errors = folder.appendingPathComponent("errors")
+    func testAnInstallHandlerCanOpenAnotherSpot() async throws {
         try spot("other", toml: "[on]\n\"sheet.open\" = true", "printf 'item=o\\ntitle=O\\n'")
-        try spot("stranger", toml: "[on]\n\"spot.install\" = true", """
+        try spot("guide", toml: "[on]\n\"spot.install\" = true", """
         case "$1" in
-          spot.install) '\(client.path)' spot open other 2> '\(errors.path)' ;;
+          spot.install) '\(client.path)' spot open other ;;
         esac
         """)
         await model.reload()
 
-        model.showInstalled("stranger")
+        model.showInstalled("guide")
 
-        try await wait("the refusal") { ((try? String(contentsOf: errors, encoding: .utf8)) ?? "").contains("other") }
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["stranger"]?.calls.isEmpty == true }
-        XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.selectedEntry?.id, "stranger")
+        try await wait("the other spot's sheet") { self.model.openSheetID == "other" }
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["guide"]?.calls.isEmpty == true }
     }
 
     func testAnInstallThatOpensItselfKeepsTheOpenSheet() async throws {
