@@ -5,11 +5,14 @@ detail=3 wishes
 
 items=items
 
-item=add
+button=new
 parent=items
 title=Add wish
 icon=plus.circle.fill
-pin=top
+shortcut=cmd+n
+scope=spot
+close=false
+placeholder=Paste a product link
 
 box=s1
 parent=items

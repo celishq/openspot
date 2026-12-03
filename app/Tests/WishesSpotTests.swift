@@ -97,14 +97,13 @@ final class WishesSpotTests: XCTestCase {
         let blocks = try call(context, "show")
 
         XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Books", "Plants", "Other"])
-        XCTAssertEqual(blocks.compactMap { $0.value("item") == nil ? nil : $0.value("title") }, ["Add wish", "The Design of Everyday Things", "Fern", "Red scarf", "Your types", "Share list"])
+        XCTAssertEqual(blocks.compactMap { $0.value("item") == nil ? nil : $0.value("title") }, ["The Design of Everyday Things", "Fern", "Red scarf", "Your types", "Share list"])
         let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" })
         XCTAssertEqual(fern.value("detail"), "€12 · plants.example · in a pot")
         XCTAssertEqual(fern.value("url"), "https://plants.example/fern")
         let peek = try XCTUnwrap(blocks.first { $0.value("picture") != nil })
         XCTAssertEqual(peek.value("icon"), "https://shop.example/b.jpg")
         XCTAssertEqual(peek.value("class"), "size-32 rounded-inner")
-        XCTAssertEqual(blocks.first { $0.value("item") == "add" }?.value("route"), "add")
     }
 
     func testEachOfTheFirstNineWishesTakesItsNumberKey() throws {
@@ -157,13 +156,16 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
     }
 
-    func testAddWishIsAPageOfItsOwnThatAsksForTheLink() throws {
+    func testAddWishIsTheNewButtonThatOpensAPageAskingForTheLink() throws {
         let context = try context(files: ["Wishes.md": book])
 
-        let add = try call(context, "show").first { $0.value("item") == "add" }
+        let new = try XCTUnwrap(try call(context, "show").first { $0.value("button") == "new" })
+        try call(context, "new")
         let page = try call(context, "show", ["route": "add"])
 
-        XCTAssertEqual(add?.value("route"), "add")
+        XCTAssertEqual(new.value("shortcut"), "cmd+n")
+        XCTAssertEqual(new.value("scope"), "spot")
+        XCTAssertTrue(value(context, "calls.join('|')").contains("route push add"))
         XCTAssertEqual(page.compactMap { $0.value("field") }, ["link"])
     }
 
