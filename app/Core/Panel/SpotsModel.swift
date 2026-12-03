@@ -658,7 +658,7 @@ public final class SpotsModel {
 
     public func panelWillHide() {
         asOnePress {
-            if cardsPlay { seeGrid() }
+            if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seeGrid() }
             parkPanel()
             dropPeekNow()
             holdCommand(false)

@@ -38,6 +38,31 @@ final class NewCardTests: PanelCase {
         XCTAssertTrue(model.newCards.isEmpty)
     }
 
+    func testAHideWithNoNewCardKeepsTheStamp() async throws {
+        try script("old", toml: "title = 'Old'", "")
+        await model.reload()
+        let seen = defaults.object(forKey: "grid.seen") as? Date
+        host.show()
+        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+
+        host.dismiss()
+
+        XCTAssertNotNil(seen)
+        XCTAssertEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+    }
+
+    func testAHideAfterAUseMovesTheStamp() async throws {
+        try await install("fresh")
+        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+        let seen = defaults.object(forKey: "grid.seen") as? Date
+        model.setLevel("fresh", to: 0.5)
+        XCTAssertTrue(model.newCards.isEmpty)
+
+        host.dismiss()
+
+        XCTAssertNotEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+    }
+
     func testAHideWhileASheetCoveredTheGridKeepsTheMark() async throws {
         try await install("list", "printf 'item=a\\ntitle=A\\n'")
         try await wait("the open sheet") { self.model.isShown && self.model.openSheetID == "list" }
