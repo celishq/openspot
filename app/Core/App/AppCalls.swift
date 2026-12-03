@@ -56,6 +56,16 @@ struct AppCalls {
         }
     }
 
+    func forget(account: Account?, caller: Spot?) -> CommandAPI.Work {
+        guard let app, let account else { return CommandAnswer.notRunning("app forget") }
+        return CommandAnswer.work {
+            try account.admit(caller)
+            try await account.unlock(to: "forget everything", or: "Openspot forgets nothing")
+            await app.forget()
+            return ""
+        }
+    }
+
     func settings(at place: String?) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("app settings") }
         return CommandAnswer.work {
