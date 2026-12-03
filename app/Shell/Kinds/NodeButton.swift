@@ -161,11 +161,21 @@ private struct ButtonDrawing: View {
     }
 
     private func centered(isActive: Bool) -> some View {
-        keyed(words(part.label, font: SpotType.body.weight(.medium)))
+        let isSolid = isActive && !part.isConfirming
+        return confirmable(keyed(words(part.label, font: SpotType.body.weight(.medium))))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
-            .spotHover(isOnSolid: isActive, in: shape)
+            .spotFill(isSolid: isSolid, otherwise: part.isConfirming ? SpotTheme.confirm : SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotHover(isOnSolid: isSolid, in: shape)
             .contentShape(shape)
+    }
+
+    @ViewBuilder
+    private func confirmable(_ title: some View) -> some View {
+        if part.isConfirming {
+            title.foregroundStyle(SpotTheme.onConfirm)
+        } else {
+            title
+        }
     }
 }
