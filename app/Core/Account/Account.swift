@@ -146,12 +146,7 @@ struct Account: Sendable {
         return nil
     }
 
-    func unlockKept(to act: String, or outcome: String) async throws {
-        guard try store.record() != nil else { return }
-        try await unlock(to: act, or: outcome)
-    }
-
-    private func unlock(to act: String, or outcome: String) async throws {
+    func unlock(to act: String, or outcome: String) async throws {
         guard await allows(act) else { throw SpotError.failed(1, "Touch ID didn't pass, so \(outcome).") }
     }
 }

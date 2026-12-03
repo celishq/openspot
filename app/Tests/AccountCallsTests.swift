@@ -97,21 +97,18 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(forgets, 0)
     }
 
-    func testForgetAsksTouchIDOnlyWhenAnAccountIsKept() async throws {
-        let none = try await call(["app", "forget"], from: keyed)
-        _ = try store.keyMadeOnce()
+    func testForgetAsksTouchIDAlsoWhenNoAccountIsKept() async throws {
         await app.set(allows: false)
         let denied = try await call(["app", "forget"], from: keyed)
         await app.set(allows: true)
         let allowed = try await call(["app", "forget"], from: keyed)
 
-        XCTAssertEqual(none.code, 0, none.errors)
         XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot forgets nothing.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
         let asked = await app.asked
         XCTAssertEqual(asked, ["forget everything", "forget everything"])
         let forgets = await app.forgets
-        XCTAssertEqual(forgets, 2)
+        XCTAssertEqual(forgets, 1)
     }
 
     func testNewMakesTheKeyWithItsHandleAndPrintsTheAccount() async throws {

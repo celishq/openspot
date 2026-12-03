@@ -60,7 +60,7 @@ struct AppCalls {
         guard let app, let account else { return CommandAnswer.notRunning("app forget") }
         return CommandAnswer.work {
             try account.admit(caller)
-            try await account.unlockKept(to: "forget everything", or: "Openspot forgets nothing")
+            try await account.unlock(to: "forget everything", or: "Openspot forgets nothing")
             await app.forget()
             return ""
         }
