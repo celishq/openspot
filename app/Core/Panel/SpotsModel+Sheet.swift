@@ -306,16 +306,12 @@ extension SpotsModel {
         host.snap(body)
     }
 
-    public func moveItemToEdge(last: Bool) {
-        openSheet?.list.moveToEdge(last: last)
+    public func moveItem(by step: Int, toEdge: Bool = false) {
+        openSheet?.list.move(by: step, toEdge: toEdge)
     }
 
-    public func moveItem(by step: Int) {
-        openSheet?.list.move(by: step)
-    }
-
-    public func moveItemLine(by lines: Int) {
-        openSheet?.list.moveLine(by: lines)
+    public func moveItemLine(by lines: Int, toEdge: Bool = false) {
+        openSheet?.list.moveLine(by: lines, toEdge: toEdge)
     }
 
     public func runSelectedItem() {

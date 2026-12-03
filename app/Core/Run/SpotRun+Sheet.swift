@@ -54,8 +54,8 @@ extension SpotRun {
         panel = next
     }
 
-    public func movePart(by step: Int) {
-        panel?.move(by: step)
+    public func movePart(by step: Int, toEdge: Bool = false) {
+        panel?.move(by: step, toEdge: toEdge)
     }
 
     public func movePartLine(by lines: Int) -> Bool {

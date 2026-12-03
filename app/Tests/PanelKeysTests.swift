@@ -145,6 +145,30 @@ final class PanelKeysTests: PanelCase {
         try await wait("the sheet of the selected card") { self.model.openSheetID == "alpha" }
     }
 
+    func testOnTheGridCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+        let names = (1...12).map { "card\($0)" }
+        for name in names { try script(name, toml: "", "true") }
+        _ = try model.files.config.change { $0.arrangement.arrange(names) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        XCTAssertGreaterThan(model.visible.count, 8)
+        for start in [0, model.visible.count - 1] {
+            for name in ["right", "down", "left", "up"] {
+                model.selected = start
+                var far: Int
+                repeat {
+                    far = model.selected
+                    _ = model.handleSearchKey(ActionKey(name: name))
+                } while model.selected != far
+                model.selected = start
+
+                XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
+            }
+        }
+    }
+
     func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
         try await showGrid()
 
@@ -250,6 +274,18 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(actions))
         XCTAssertTrue(model.handleKey(enter))
         XCTAssertNil(model.menu)
+    }
+
+    func testCommandAndAnArrowInTheMenuJumpToItsFirstOrLastRow() async throws {
+        try await showGrid()
+        try select("weather")
+        XCTAssertTrue(model.handleKey(actions))
+        let last = try XCTUnwrap(model.menu?.shown.count) - 1
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertEqual(model.menu?.selected, last)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "up", isCommand: true)))
+        XCTAssertEqual(model.menu?.selected, 0)
     }
 
     func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {

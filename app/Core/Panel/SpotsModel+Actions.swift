@@ -58,6 +58,14 @@ extension SpotsModel {
             } else {
                 openSheet?.movePart(by: step)
             }
+        case ActionKey(name: "left", isCommand: true), ActionKey(name: "right", isCommand: true):
+            guard !part.isEditable else { return false }
+            let last = key.name == "right"
+            if case .slider(_, let low, let high) = part.control {
+                setPart(part, to: String(Int((last ? high : low).rounded())))
+            } else {
+                openSheet?.movePart(by: last ? 1 : -1, toEdge: true)
+            }
         case ActionKey(name: "return"), ActionKey(name: " "):
             guard !part.isEditable else { return false }
             useSelected(part)

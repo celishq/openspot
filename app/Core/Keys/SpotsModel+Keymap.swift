@@ -83,16 +83,16 @@ extension SpotsModel {
             return true
         }
         let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] _ in
-                menu?.move(by: step)
+            { [self] key in
+                menu?.move(by: step, toEdge: key.isCommand)
                 return true
             }
         }
         return (isChipMenu ? chipMenuRows : []) + [
             KeyRow("k", command: true, act: close),
             KeyRow("escape", act: clearOrClose),
-            KeyRow("up", act: move(-1)),
-            KeyRow("down", act: move(1)),
+            KeyRow("up", command: nil, act: move(-1)),
+            KeyRow("down", command: nil, act: move(1)),
             KeyRow("return") { [self] _ in
                 putFirst()
                 pressMenu()
@@ -303,8 +303,8 @@ extension SpotsModel {
             },
             KeyRow("down", command: nil, shift: nil) { [self] key in moveLine(by: 1, toEdge: key.isCommand) },
             KeyRow("up", command: nil, shift: nil) { [self] key in moveLine(by: -1, toEdge: key.isCommand) },
-            KeyRow("left", command: nil, shift: nil) { [self] _ in moveAlong(by: -1) },
-            KeyRow("right", command: nil, shift: nil) { [self] _ in moveAlong(by: 1) },
+            KeyRow("left", command: nil, shift: nil) { [self] key in moveAlong(by: -1, toEdge: key.isCommand) },
+            KeyRow("right", command: nil, shift: nil) { [self] key in moveAlong(by: 1, toEdge: key.isCommand) },
         ]
     }
 
@@ -336,25 +336,23 @@ extension SpotsModel {
 
     private func moveLine(by step: Int, toEdge: Bool) -> Bool {
         if openSheetID == nil {
-            moveSelection(dx: 0, dy: step)
-        } else if toEdge {
-            moveItemToEdge(last: step > 0)
+            moveSelection(dx: 0, dy: step, toEdge: toEdge)
         } else {
-            moveItemLine(by: step)
+            moveItemLine(by: step, toEdge: toEdge)
         }
         return true
     }
 
-    private func moveAlong(by step: Int) -> Bool? {
+    private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
         if openSheetID != nil {
             guard (openItems?.perLine ?? 1) > 1, searchText.isEmpty else { return false }
-            moveItem(by: step)
+            moveItem(by: step, toEdge: toEdge)
         } else if !query.isEmpty {
             return false
-        } else if selectedIsSlider {
+        } else if selectedIsSlider, !toEdge {
             adjustSelected(by: Double(5 * step))
         } else {
-            moveSelection(dx: step, dy: 0)
+            moveSelection(dx: step, dy: 0, toEdge: toEdge)
         }
         return true
     }

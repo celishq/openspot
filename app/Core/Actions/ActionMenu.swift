@@ -207,12 +207,14 @@ public struct ActionMenu: Equatable, Sendable {
         return Array(keyed.filter { !isEscape($0) }.prefix(2)) + keyed.filter(isEscape)
     }
 
-    public mutating func move(by step: Int) {
+    public mutating func move(by step: Int, toEdge: Bool = false) {
         guard step != 0 else { return }
         if let submenu {
-            self.submenu?.selected = min(max(submenu.selected + step, 0), max(submenu.rows.count - 1, 0))
+            let reach = toEdge ? submenu.rows.count : 1
+            self.submenu?.selected = min(max(submenu.selected + step * reach, 0), max(submenu.rows.count - 1, 0))
         } else {
-            selected = min(max(selected + step, 0), max(shown.count - 1, 0))
+            let reach = toEdge ? shown.count : 1
+            selected = min(max(selected + step * reach, 0), max(shown.count - 1, 0))
         }
         confirming = nil
     }

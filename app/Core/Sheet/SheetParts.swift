@@ -151,11 +151,11 @@ public struct SheetParts: Equatable, Sendable {
         return (order.first { part($0)?.isEditable == true } ?? order.first).flatMap(part)
     }
 
-    public mutating func move(by step: Int) {
+    public mutating func move(by step: Int, toEdge: Bool = false) {
         guard let current = selectedPart, let line = focusLines.first(where: { $0.contains(current.id) }),
               let index = line.firstIndex(of: current.id)
         else { return }
-        selected = line[min(max(index + step, 0), line.count - 1)]
+        selected = line[min(max(index + step * (toEdge ? line.count : 1), 0), line.count - 1)]
     }
 
     @discardableResult

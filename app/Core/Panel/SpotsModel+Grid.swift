@@ -53,10 +53,13 @@ extension SpotsModel {
         flashSymbol ?? toast?.symbol
     }
 
-    public func moveSelection(dx: Int, dy: Int) {
-        if let next = grid.neighbour(of: selected, in: placements, dx: dx, dy: dy) {
-            selected = next
+    public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
+        var target = selected
+        while let next = grid.neighbour(of: target, in: placements, dx: dx, dy: dy) {
+            target = next
+            if !toEdge { break }
         }
+        if target != selected { selected = target }
     }
 
     public var selectedIsSlider: Bool {
