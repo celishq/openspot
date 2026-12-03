@@ -118,17 +118,17 @@ final class FirstLaunchTests: XCTestCase {
     @MainActor
     func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnTheGrid() async throws {
         let store = root.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'Caffeinate'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("caffeinate"))
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
         try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("pen"))
         let (model, host) = try await firstLaunch(toml: nil)
 
         await model.beginFirstLaunch()
 
         XCTAssertEqual(host.presents, 1)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("caffeinate").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("pen").path))
         let arrangement = model.files.config.read().arrangement
-        XCTAssertEqual(arrangement.choices.map(\.id), ["caffeinate"])
-        XCTAssertNotEqual(arrangement.isOnGrid(of: "caffeinate"), false)
+        XCTAssertEqual(arrangement.choices.map(\.id), ["system"])
+        XCTAssertNotEqual(arrangement.isOnGrid(of: "system"), false)
     }
 }

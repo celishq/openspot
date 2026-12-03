@@ -16,9 +16,10 @@ extension AppPlaces {
     }
 
     public func readStartingSet() -> StartingSet {
-        let core = spots.coreChoices().map(SpotsFolder.coreID(of:)).filter(StartingSet.ids.contains)
+        let shipped = Set(spots.coreChoices().map(SpotsFolder.coreID(of:)))
+        let core = StartingSet.ids.filter(shipped.contains)
         guard let store = builtInStore, store.exists() else { return StartingSet(core: core, store: []) }
-        return StartingSet(core: core, store: StartingSet.ids.filter { !spots.isCore(id: $0) && store.fetch($0) != nil }.sorted())
+        return StartingSet(core: core, store: StartingSet.ids.filter { !spots.isCore(id: $0) && store.fetch($0) != nil })
     }
 
     @concurrent
