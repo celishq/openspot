@@ -112,7 +112,7 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.first { $0.value("items") != nil }?.value("hotkeys"), "true")
+        XCTAssertEqual(blocks.first?.value("hotkeys"), "true")
     }
 
     func testTheListByPriceRangesTheWishesAndPutsTheOnesWithNoPriceLast() throws {

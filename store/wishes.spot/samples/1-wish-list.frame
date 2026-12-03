@@ -1,9 +1,9 @@
 frame=
 recents=false
+hotkeys=true
 detail=3 wishes
 
 items=items
-hotkeys=true
 
 item=add
 parent=items
