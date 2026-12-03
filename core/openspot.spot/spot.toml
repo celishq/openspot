@@ -187,7 +187,6 @@ title = "Welcome spot"
 icon = "hand.wave"
 uses = ["app"]
 starts = "first-launch"
-views = ["welcome.swift"]
 pages = ["key", "agent"]
 
 [scripts.welcome.on]

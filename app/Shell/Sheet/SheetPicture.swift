@@ -4,6 +4,7 @@ import SwiftUI
 struct SheetPicture: View {
     let arrived: SpotPictureStore.Key
     var fits = false
+    var isShape = false
     @State private var followed: (from: SpotPictureStore.Key, changed: Double?)?
     @State private var loaded: (key: SpotPictureStore.Key, image: CGImage)?
     @State private var softened: (key: SpotPictureStore.Key, fitted: (image: CGImage, backdrop: CGImage))?
@@ -23,6 +24,13 @@ struct SheetPicture: View {
             .overlay {
                 if PictureFrames.moves(key.path), let frames = SpotPictureStore.shared.cachedFrames(key) ?? (moving?.key == key ? moving?.frames : nil) {
                     SpotMovingPicture(frames: frames, gravity: fits ? .resizeAspect : .resizeAspectFill, isPlaying: place.plays(isShown: isShown, moves: moves) && !isHeld)
+                } else if isShape {
+                    if let image = SpotPictureStore.shared.cached(key) ?? (loaded?.key == key ? loaded?.image : nil) {
+                        Rectangle().fill(.foreground)
+                            .mask { Image(decorative: image, scale: SpotTokens.pictureScale).resizable().scaledToFit() }
+                            .aspectRatio(CGFloat(image.width) / CGFloat(max(image.height, 1)), contentMode: .fit)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
                 } else if fits, let fitted = SpotPictureStore.shared.cachedFitted(key) ?? (softened?.key == key ? softened?.fitted : nil) {
                     FittedPicture(image: fitted.image, backdrop: fitted.backdrop)
                 } else if !fits, let image = SpotPictureStore.shared.cached(key) ?? (loaded?.key == key ? loaded?.image : nil) {
@@ -35,9 +43,9 @@ struct SheetPicture: View {
                 guard !isHeld else { return }
                 if PictureFrames.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
                     moving = (key, frames)
-                } else if fits, let fitted = await SpotPictureStore.shared.fitted(key) {
+                } else if fits, !isShape, let fitted = await SpotPictureStore.shared.fitted(key) {
                     softened = (key, fitted)
-                } else if !fits, let image = await SpotPictureStore.shared.image(key) {
+                } else if !fits || isShape, let image = await SpotPictureStore.shared.image(key) {
                     loaded = (key, image)
                 }
             }

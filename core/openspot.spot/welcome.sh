@@ -52,14 +52,17 @@ lead() {
   printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$1"
 }
 
-# Prints a hand-drawn note of the heading, which welcome.swift draws in the accent colour, always at one height.
+# Prints a hand-drawn note of the heading, its shape in the accent colour, always at one height.
 drawing() {
-  printf '\nwelcome=note\nparent=head\nclass=h-10\ngrow=false\ndrawing=%s/%s\n' "$here" "$1"
+  printf '\npicture=note\nparent=head\nclass=h-10 text-accent\ngrow=false\nicon=%s/%s\n' "$here" "$1"
 }
 
-# Prints one thing to try on the last page, which welcome.swift draws like a spot's card: its title, detail and icon.
+# Prints one thing to try on the last page, drawn like a spot's card: its icon in a circle, then its title and detail.
 card() {
-  printf '\nwelcome=%s\nparent=cards\nclass=h-16\ngrow=false\ntitle=%s\ndetail=%s\nicon=%s\n' "$1" "$2" "$3" "$4"
+  printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-3 h-16 px-4 bg-tile rounded-card\ngrow=false\n' "$1"
+  printf '\nbox=%s-mark\nparent=%s\nclass=size-10 items-center justify-center rounded-full bg-well\n' "$1" "$1"
+  printf '\nicon=%s-icon\nparent=%s-mark\nclass=size-5\nvalue=%s\n' "$1" "$1" "$4"
+  printf '\ntext=%s-words\nparent=%s\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
 }
 
 # Prints the box of the buttons, 24 points under what is above it.

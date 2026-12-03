@@ -129,7 +129,7 @@ final class SpotPictureStore {
         }
         guard let picture = NSImage(contentsOfFile: path), picture.size.width > 0, picture.size.height > 0 else { return nil }
         let size = picture.size
-        let fill = max(1, CGFloat(shortSide) / min(size.width, size.height))
+        let fill = max(1, min(CGFloat(shortSide) / min(size.width, size.height), CGFloat(2 * shortSide) / max(size.width, size.height)))
         var rect = CGRect(x: 0, y: 0, width: max((size.width * fill).rounded(), 1), height: max((size.height * fill).rounded(), 1))
         return picture.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
