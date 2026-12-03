@@ -28,8 +28,8 @@ final class FirstGridTests: XCTestCase {
 
         let shown = model.cards.filter(\.isOnGrid).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
-            "start wide", "openspot/store small", "openspot/new small", "system large", "apps wide", "files wide", "openspot/timeline wide",
-            "links wide", "emoji wide", "snippets wide"
+            "start wide", "openspot/new wide", "openspot/store wide", "openspot/spots wide", "apps wide", "files wide", "openspot/timeline wide",
+            "links wide", "system large"
         ])
         let kept = files.config.read().arrangement
         let onGrid = model.cards.filter(\.isOnGrid).filter { $0.id != "openspot/updates" }
@@ -38,10 +38,11 @@ final class FirstGridTests: XCTestCase {
             XCTAssertEqual(kept.isOnGrid(of: card.id), true, card.id)
             XCTAssertEqual(kept.size(of: card.id), card.size, card.id)
         }
-        XCTAssertEqual(kept.isOnGrid(of: "openspot/spots"), false)
         XCTAssertNil(kept.isOnGrid(of: "openspot/updates"))
-        XCTAssertTrue(model.entries.contains { $0.spot.id == "calculator" })
-        XCTAssertNotEqual(kept.isOnGrid(of: "calculator"), true)
+        for id in ["emoji", "snippets", "calculator"] {
+            XCTAssertTrue(model.entries.contains { $0.spot.id == id }, id)
+            XCTAssertEqual(kept.isOnGrid(of: id), false, id)
+        }
         XCTAssertTrue(model.newCards.isEmpty)
     }
 }

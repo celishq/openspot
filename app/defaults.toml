@@ -5,17 +5,19 @@ id = "start"
 size = "wide"
 
 [[spots]]
-id = "openspot/store"
-size = "small"
-grid = true
-
-[[spots]]
 id = "openspot/new"
-size = "small"
+size = "wide"
 key = "cmd+n"
 
 [[spots]]
-id = "system"
+id = "openspot/store"
+size = "wide"
+grid = true
+
+[[spots]]
+id = "openspot/spots"
+size = "wide"
+grid = true
 
 [[spots]]
 id = "apps"
@@ -32,16 +34,16 @@ key = "cmd+shift+y"
 id = "links"
 
 [[spots]]
+id = "system"
+
+[[spots]]
 id = "emoji"
 size = "wide"
+grid = false
 search = false
 
 [[spots]]
 id = "snippets"
-size = "wide"
-
-[[spots]]
-id = "openspot/spots"
 size = "wide"
 grid = false
 
@@ -84,6 +86,7 @@ grid = false
 
 [[spots]]
 id = "calculator"
+grid = false
 
 [[spots]]
 id = "openspot/playground"
