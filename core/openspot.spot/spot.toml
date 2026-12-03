@@ -195,7 +195,7 @@ pages = ["key", "agent"]
 [scripts.things]
 title = "Things"
 icon = "doc.on.doc"
-detail = "Show a file in Finder, open it, or copy its path, a link or a text"
+detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
 places = []
 uses = ["clipboard", "paste", "browser"]
 
@@ -253,6 +253,21 @@ icon = "doc.on.doc"
 offers = ["attachments"]
 takes = ["text", "color"]
 inputs.text = { type = "text", required = true, description = "The text to copy" }
+
+[scripts.things.actions.paste-text]
+title = "Paste"
+icon = "doc.on.clipboard"
+shortcut = "cmd+return"
+offers = ["attachments"]
+takes = ["text", "color"]
+inputs.text = { type = "text", required = true, description = "The text to paste into the app in front" }
+
+[scripts.things.actions.paste-link]
+title = "Paste"
+icon = "doc.on.clipboard"
+shortcut = "cmd+return"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, description = "The link to paste into the app in front" }
 
 [scripts.timeline]
 title = "Timeline"

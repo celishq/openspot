@@ -43,6 +43,15 @@ final class SettingsWordsCopyTests: PanelCase {
         XCTAssertEqual(board.text(), "")
     }
 
+    func testTheEarlierCopyComesBackAfterAMinute() {
+        board.copy("an earlier copy")
+        book.copy(words: words)
+
+        clock.advance(by: Clipboard.secretHold)
+
+        XCTAssertEqual(board.text(), "an earlier copy")
+    }
+
     func testACopyMadeAfterTheWordsStaysOnTheClipboard() {
         book.copy(words: words)
         board.copy("a link")

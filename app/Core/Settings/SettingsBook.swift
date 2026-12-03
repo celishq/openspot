@@ -29,7 +29,7 @@ public final class SettingsBook {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
     @ObservationIgnored private var building: Task<Void, Never>?
-    @ObservationIgnored var copiedWords: CopiedSecret?
+    @ObservationIgnored var copiedWords: ClipboardLoan?
 
     public init() {}
 

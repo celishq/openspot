@@ -77,15 +77,15 @@ enum AttachmentCall: NounCall {
 
     private static func addClipboard(_ board: (any MacClipboard)?, within limit: TimeInterval?, images: URL, to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
         {
-            if let limit, await !runs.isCopy(within: limit) { return CommandAnswer() }
+            if let limit, await !runs.copyWatch.isSeen(within: limit) { return CommandAnswer() }
             guard let board else { return CommandAnswer() }
             let count = board.count()
             let value: Thing?
-            if case .some(let kept) = await runs.keptValue(of: count) {
+            if case .some(let kept) = await runs.copyWatch.value(of: count) {
                 value = kept
             } else {
                 value = Clipboard(board: board).value(count: count, images: images)
-                await runs.keep(value, of: count)
+                await runs.copyWatch.keep(value, of: count)
             }
             guard let value else { return CommandAnswer() }
             _ = await runs.take(SpotEffect.attachment(value), from: caller)

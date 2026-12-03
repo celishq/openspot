@@ -325,8 +325,8 @@ export default {
   },
   paste(input) {
     if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
-    copy(input)
-    run(["clipboard", "paste"])
+    if (input["item.file"] && !input["item.text"]) return run(["clipboard", "paste", input["item.file"]])
+    run(["clipboard", "paste", "--text", run(["timeline", "get", input.item])])
   },
   forget({ item }, env) {
     run(["timeline", "forget", item])
