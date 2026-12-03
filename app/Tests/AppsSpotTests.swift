@@ -112,6 +112,34 @@ final class AppsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testRemoveWithNothingTickedMovesNothingAndWithTheAppUntickedCountsOnlyItsFiles() async throws {
+        let apps = try apps()
+        try await withPrivateHome { folder in
+            let app = try Self.fakeApp(in: folder, running: false)
+            let cache = try Self.library(folder, "Caches/dev.zed.Zed/db").deletingLastPathComponent()
+            let page = "uninstall:\(app.path)"
+            let said = folder.appendingPathComponent("osascript-args")
+
+            try await apps.perform("press", input: "input.item=\(app.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.item=\(cache.path)\n", page: page, timeout: 60)
+            do {
+                try await apps.perform("remove", page: page, timeout: 60)
+                XCTFail("A move of nothing did not fail")
+            } catch SpotError.failed(_, let failure, _) {
+                XCTAssertEqual(failure, "Nothing is ticked, so Zed and its files stay where they are. Tick what goes to the Trash, then try again.")
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: said.path))
+
+            try await apps.perform("press", input: "input.item=\(cache.path)\n", page: page, timeout: 60)
+            try await apps.perform("remove", page: page, timeout: 60)
+
+            let moved = try String(contentsOf: said, encoding: .utf8)
+            XCTAssertTrue(moved.contains(cache.path + "\n"))
+            XCTAssertFalse(moved.contains(app.path + "\n"))
+            XCTAssertEqual(self.toasts(in: folder), ["Moved 1 file of Zed to the Trash"])
+        }
+    }
+
     func testAFailedMoveToTheTrashNamesItsCause() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
