@@ -66,6 +66,22 @@ final class SoleCommandTests: XCTestCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
+    func testReturnRunsTheOneCommandThatKeepsThePanelOfASpotWithNoSheet() async throws {
+        try script("arrange", toml: "title = 'Arrange'\n[actions.edit]\ntitle = 'Arrange'\nclose = false")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "arrange"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "arrange" })
+
+        XCTAssertEqual(model.hint, "⏎ Arrange   ⌘, Settings   ⌘K Actions")
+        model.runSelected()
+
+        try await wait("the command") { host.confirms == ["Ran edit"] }
+        XCTAssertNil(model.openSheetID)
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
     func testACommandWithConfirmAndNoKeyAsksForASecondReturn() async throws {
         try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'")
         await model.reload()

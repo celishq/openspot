@@ -159,7 +159,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close else { return nil }
+        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close || !self.hasSheet else { return nil }
         return self.commands.first?.id
     }
 
