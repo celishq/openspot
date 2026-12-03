@@ -34,7 +34,7 @@ struct SpotCalls {
         }
     }
 
-    func add(_ source: String, isConfirmed: Bool) -> CommandAPI.Work {
+    func add(_ source: String, isConfirmed: Bool, clash: SpotClash?) -> CommandAPI.Work {
         CommandAnswer.work { [places, folder, app] in
             guard StoreSource.namesOneSpot(source) else {
                 let source = SpotSource(text: source, place: folder)
@@ -43,15 +43,15 @@ struct SpotCalls {
                 return answer
             }
             let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
-            guard let spot = store.spots().first.flatMap({ store.fetch($0.id) }) else { throw SpotError.failed(1, "\(source) holds no spot.") }
-            let origin = store.origin(of: spot)
-            let command = "openspot spot add \(source) --yes"
-            let answer = try await places.lock.add(
-                origin, to: places.spots.url, isConfirmed: isConfirmed, naming: origin.readFolderName(), asking: "Openspot added nothing. Run `\(command)` to add it.",
-                updating: command, needsProof: true
-            )
+            guard let id = store.spots().first?.id else { throw SpotError.failed(1, "\(source) holds no spot.") }
+            let config = places.config.read()
+            let catalog = SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))
+            guard let install = try catalog.install(id, in: places, from: store, command: "openspot spot add \(source)") else {
+                return "\(id) is one of your spots already.\n"
+            }
+            let said = try await install.run(clash, isConfirmed: isConfirmed)
             await app?.spotsChanged()
-            return answer
+            return said
         }
     }
 

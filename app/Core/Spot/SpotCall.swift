@@ -8,7 +8,7 @@ public enum SpotCall: NounCall {
     case stats(days: Int, spot: String?, format: Stats.Form, byVersion: Bool = false)
     case show(String)
     case list(core: Bool, form: PrintForm)
-    case add(String?, isConfirmed: Bool)
+    case add(String?, isConfirmed: Bool, clash: SpotClash?)
     case remove(String)
     case allow(String, use: String)
     case open(String, query: String?)
@@ -47,12 +47,14 @@ public enum SpotCall: NounCall {
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
         CommandVerb(
-            "add", "[git url | folder | file.spot | link to one spot] [--yes]",
-            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which store update keeps up to date; Openspot adds it only when someone signed it. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
+            "add", "[git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]",
+            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which store update keeps up to date; Openspot adds it only when someone signed it, off the grid, and when your spots have its id, --replace moves yours to the Trash first and --keep-both adds it under a new id. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
-            guard let fit = words.fit, fit.rest.count <= 1 else { return nil }
-            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"))
+            guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
+            let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
+            guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
+            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash)
         },
         CommandVerb(
             "allow", "<id> <use>",
@@ -116,8 +118,8 @@ public enum SpotCall: NounCall {
         case .stats(let days, let spot, let format, let byVersion): spots.stats(days: days, spot: spot, format: format, byVersion: byVersion)
         case .show(let id): spots.show(id)
         case .list(let core, let form): spots.list(core: core, form: form)
-        case .add(let source?, let isConfirmed): spots.add(source, isConfirmed: isConfirmed)
-        case .add(nil, let isConfirmed): spots.restore(isConfirmed: isConfirmed)
+        case .add(let source?, let isConfirmed, let clash): spots.add(source, isConfirmed: isConfirmed, clash: clash)
+        case .add(nil, let isConfirmed, _): spots.restore(isConfirmed: isConfirmed)
         case .remove(let id): spots.remove(id)
         case .allow(let id, let use): spots.allow(use, for: id)
         case .open(let id, let query): spots.open(id, query: query)

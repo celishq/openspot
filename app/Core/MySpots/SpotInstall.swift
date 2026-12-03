@@ -11,10 +11,11 @@ public struct SpotInstall: Equatable, Sendable {
     let core: URL?
     let lock: SpotLock
     let config: ConfigFile
+    let command: String
     let trash: @Sendable (URL) throws -> Void
 
     public static func == (one: SpotInstall, other: SpotInstall) -> Bool {
-        one.id == other.id && one.source == other.source && one.origin == other.origin && one.expecting == other.expecting && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config
+        one.id == other.id && one.source == other.source && one.origin == other.origin && one.expecting == other.expecting && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config && one.command == other.command
     }
 
     public func review(lacksTools: Bool = false) throws -> ReviewSpot {
@@ -26,7 +27,6 @@ public struct SpotInstall: Equatable, Sendable {
     }
 
     public func run(_ clash: SpotClash? = nil, isConfirmed: Bool) async throws -> String {
-        let command = "openspot store get \(id)"
         let clash = clashes() ? clash : nil
         if clashes(), clash == nil {
             throw SpotError.failed(1, "Your spots have \(id) already. Run `\(command) --replace` to move yours to the Trash, or `\(command) --keep-both` to install this one as \(SpotID(path: free()).name).")

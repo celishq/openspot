@@ -74,6 +74,21 @@ final class OneSpotLinkTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots@main:examples/clock.spot#clock.spot"])
     }
 
+    func testAddOfALinkWhoseIDYouHaveAsksToReplaceOrKeepBoth() async throws {
+        try await push("title = 'Clock'", at: first)
+        let link = "https://github.com/\(owner)/spots/tree/main/examples/clock.spot"
+        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Mine'")
+
+        let refused = try await run(["spot", "add", link])
+        let kept = try await run(["spot", "add", link, "--keep-both"])
+
+        XCTAssertNotEqual(refused.code, 0)
+        XCTAssertTrue(refused.errors.contains("`openspot spot add \(link) --replace`"), refused.errors)
+        XCTAssertEqual(kept.code, 0, kept.errors)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot").path))
+        XCTAssertEqual(places.config.read().arrangement.isOnGrid(of: "clock-2"), false)
+    }
+
     func testAPushedChangeReachesASpotAddedFromItsLink() async throws {
         try await push("title = 'Clock'", at: first)
         _ = try await run(["spot", "add", "github.com/\(owner)/spots/tree/main/examples/clock.spot"])
