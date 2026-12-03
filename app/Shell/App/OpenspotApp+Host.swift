@@ -120,7 +120,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func openStore(file: URL) {
-        Task { _ = await StoreWindow.show(model: model, file: file) }
+        Task { _ = await StoreWindow.show(model: model, source: file.path) }
     }
 
     func allows(_ reason: String) async -> Bool {

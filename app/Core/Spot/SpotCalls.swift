@@ -34,12 +34,24 @@ struct SpotCalls {
         }
     }
 
-    func add(_ source: String, isConfirmed: Bool) -> CommandAPI.Work {
+    func add(_ source: String, isConfirmed: Bool, clash: SpotClash?) -> CommandAPI.Work {
         CommandAnswer.work { [places, folder, app] in
-            let source = SpotSource(text: source, place: folder)
-            let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, naming: source.readFolderName())
+            guard StoreSource.namesOneSpot(source) else {
+                let source = SpotSource(text: source, place: folder)
+                let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, naming: source.readFolderName())
+                await app?.spotsChanged()
+                return answer
+            }
+            let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
+            guard let id = store.spots().first?.id else { throw SpotError.failed(1, "\(source) holds no spot.") }
+            let config = places.config.read()
+            let catalog = SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))
+            guard let install = try catalog.install(id, in: places, from: store, command: "openspot spot add \(source)") else {
+                return "\(id) is one of your spots already.\n"
+            }
+            let said = try await install.run(clash, isConfirmed: isConfirmed)
             await app?.spotsChanged()
-            return answer
+            return said
         }
     }
 

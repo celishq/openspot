@@ -91,10 +91,11 @@ the proof, so a spot that you copy there by hand doesn't install.
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
 readme, the trust lines, and under Signed By your chop, your name and the versions you signed, with each other signer below. Install shows the review first, and adds the file as they saw it: a file changed since is
-refused. A messenger such as Telegram may send the spot as a `.zip`: dropped on the panel, a zip that holds one spot opens the same way, and a zip of several spots is refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder or a git URL:
+refused. A messenger such as Telegram may send the spot as a `.zip`: dropped on the panel, a zip that holds one spot opens the same way, and a zip of several spots is refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder, a git URL, or a link to one spot: an https address of a `.spot` file, or a GitHub link to a `.spot` folder:
 
 ```text
 openspot spot add ~/Downloads/Ports.spot
+openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 ```
 
 When you share a new version, adding it again updates the spot. An update that adds a use waits for their yes. One
