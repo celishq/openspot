@@ -96,6 +96,52 @@ final class SleepEventsTests: SpotRunsCase {
         XCTAssertEqual(log("told"), ["mac.sleep none"])
     }
 
+    private func listeningUnreviewed(_ toml: String) throws -> () -> [String] {
+        try script(toml: toml, told)
+        let scan = try scanned()
+        runs.take(scan, unreviewed: ["script"])
+        nonisolated(unsafe) var asked: [String] = []
+        runs.onScheduleAsk = { asked.append($0) }
+        runs.listen(to: mac)
+        return { asked }
+    }
+
+    func testTheAskToAllowARunAtSleepWaitsUntilTheMacIsAwakeAgain() async throws {
+        let asked = try listeningUnreviewed("uses = ['power']\n[on]\n\"mac.sleep\" = true")
+
+        mac.heard?(.sleeping)
+
+        XCTAssertEqual(mac.allowed, 1)
+        XCTAssertEqual(asked(), [])
+        mac.heard?(.wake)
+        XCTAssertEqual(asked(), ["script"])
+        try await allEnded()
+        XCTAssertEqual(log("told"), [])
+    }
+
+    func testTheAskToAllowARunAtADarkDisplayWaitsUntilADisplayLights() async throws {
+        mac.lit = [builtIn, studio]
+        let asked = try listeningUnreviewed("[on]\n\"display.sleep\" = true")
+
+        mac.lit = []
+        mac.heard?(.displays)
+        try await wait("the look at the dark displays") { self.runs.heldAsks == ["script"] }
+        XCTAssertEqual(asked(), [])
+        mac.lit = [builtIn]
+        mac.heard?(.displays)
+
+        try await wait("the ask") { asked() == ["script"] }
+        XCTAssertEqual(log("told"), [])
+    }
+
+    func testTheAskToAllowARunAtAWakeComesAtOnce() throws {
+        let asked = try listeningUnreviewed("[on]\n\"mac.wake\" = true")
+
+        mac.heard?(.wake)
+
+        XCTAssertEqual(asked(), ["script"])
+    }
+
     func testAFullWakeRunsTheSpotThatListsIt() async throws {
         try listening("[on]\n\"mac.wake\" = true")
 

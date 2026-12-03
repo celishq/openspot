@@ -89,11 +89,20 @@ extension SpotRuns {
         for event in events {
             switch event {
             case .sleep(let isHeld): tell(EventName.macSleep, nil, holds: isHeld)
-            case .wake: tell(EventName.macWake, nil)
+            case .wake:
+                tell(EventName.macWake, nil)
+                askHeld()
             case .dark(let name): tell(EventName.displaySleep, name)
-            case .lit(let name): tell(EventName.displayWake, name)
+            case .lit(let name):
+                tell(EventName.displayWake, name)
+                askHeld()
             }
         }
+    }
+
+    private func askHeld() {
+        for id in heldAsks.sorted() where scheduleAsks.insert(id).inserted { onScheduleAsk(id) }
+        heldAsks = []
     }
 
     private func tell(_ name: String, _ value: String?, holds: Bool = false) {
@@ -101,7 +110,8 @@ extension SpotRuns {
         for sheet in sheets.values where sheet.spot.triggers.runs(name, value: value) {
             let id = sheet.spot.id
             guard !unreviewed.contains(id) || schedule.isAllowed(id) else {
-                if scheduleAsks.insert(id).inserted { onScheduleAsk(id) }
+                heldAsks.insert(id)
+                if name != EventName.macSleep, name != EventName.displaySleep { askHeld() }
                 continue
             }
             let message = ScriptEntry.event(name).message(value.map { [$0] } ?? [])

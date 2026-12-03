@@ -64,6 +64,7 @@ public final class SpotRuns {
     @ObservationIgnored let scheduleWatch: DueWatch
     @ObservationIgnored var unreviewed: Set<String> = []
     @ObservationIgnored var scheduleAsks: Set<String> = []
+    @ObservationIgnored var heldAsks: Set<String> = []
     @ObservationIgnored var sleepWatch: SleepWatch?
     @ObservationIgnored let sleepLook: DueWatch
     @ObservationIgnored let sleepLimit: DueWatch
