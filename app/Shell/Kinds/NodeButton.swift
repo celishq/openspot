@@ -114,6 +114,14 @@ private struct ButtonDrawing: View {
             .contentShape(Rectangle())
         case .strong:
             centered(isActive: true)
+        case .tone(let tone):
+            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: SpotTheme.onAccent)
+                .padding(.horizontal, SpotTokens.padding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(SpotTheme.onAccent)
+                .background(PartColor(tone: tone).colour, in: shape)
+                .spotHover(isOnSolid: true, in: shape)
+                .contentShape(shape)
         case .tile:
             NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {}
                 .modifier(NodeTile(isOn: true))
@@ -145,12 +153,12 @@ private struct ButtonDrawing: View {
     }
 
     @ViewBuilder
-    private func keyed(_ title: some View) -> some View {
+    private func keyed(_ title: some View, keyInk: SpotColor? = nil) -> some View {
         if let key = part.key {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: SpotTokens.placeGap / 2) {
                     title
-                    SpotButtonKey(label: key.label)
+                    SpotButtonKey(label: key.label, ink: keyInk)
                 }
                 .frame(maxWidth: .infinity)
                 title.frame(maxWidth: .infinity)

@@ -43,10 +43,14 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     public enum Look: Equatable, Sendable {
         case tile, chip, strong, bare
+        case tone(MetricValue.Tone)
 
         public init?(style: Style) {
             switch style.fill {
             case .accent: self = .strong
+            case .good: self = .tone(.good)
+            case .warn: self = .tone(.warn)
+            case .bad: self = .tone(.bad)
             case .tile: self = .tile
             case .transparent: self = .bare
             default:
