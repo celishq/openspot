@@ -24,7 +24,7 @@ extension SpotRun {
             pressAgain(running)
             return true
         }
-        let asks = part.confirm != nil && self[part: part.id]?.isConfirming != true
+        let asks = panel?.tree.confirm(of: part.id) != nil && self[part: part.id]?.isConfirming != true
         panel?.confirm(asks ? part.id : nil)
         guard !asks, let generation = panel?.advance() else { return false }
         editing = nil
