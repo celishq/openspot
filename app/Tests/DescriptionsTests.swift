@@ -12,7 +12,7 @@ final class DescriptionsTests: XCTestCase {
     func testASpotSaysWhyItNeedsEachUseItDeclares() throws {
         let spot = try XCTUnwrap(try load("uses = ['screen']\n\n[actions.paste]\nuses = ['paste']\n\n[descriptions]\nscreen = 'Takes the picture you send.'\npaste = 'Types it into your app.'").spot)
 
-        XCTAssertEqual(spot.descriptions, [.screen: "Takes the picture you send.", .paste: "Types it into your app."])
+        XCTAssertEqual(spot.needs.map(\.why), ["Takes the picture you send.", "Types it into your app."])
     }
 
     func testADescriptionOfAUseTheSpotDoesNotDeclareFailsTheLoad() throws {
@@ -20,5 +20,14 @@ final class DescriptionsTests: XCTestCase {
 
         XCTAssertNil(loaded.spot)
         XCTAssertTrue(loaded.refused.joined().contains("[descriptions] calendar"), loaded.refused.joined())
+    }
+
+    func testASpotKnowsEachAccessItNeedsWithItsActionAndItsReasonOnceItLoads() throws {
+        let spot = try XCTUnwrap(try load("uses = ['screen', 'clipboard']\n\n[actions.paste]\nuses = ['paste']\n\n[descriptions]\nscreen = 'Takes the picture you send.'").spot)
+
+        XCTAssertEqual(spot.needs, [
+            AccessNeed(access: .screen, action: nil, why: "Takes the picture you send."),
+            AccessNeed(access: .accessibility, action: "paste", why: nil)
+        ])
     }
 }

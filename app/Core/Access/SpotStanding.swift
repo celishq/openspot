@@ -26,8 +26,8 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
 
     init(_ spot: Spot, id: String? = nil, statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
-        needs = Self.needs(of: spot.ownUses)
-        let actionNeeds = spot.actionUses.mapValues(Self.needs(of:))
+        needs = Self.own(spot)
+        let actionNeeds = Self.byAction(spot)
         let every = spot.uses.reduce(Set<MacAccess>()) { $0.union($1.needs).union($1.mayNeed) }
         maybe = every.subtracting(needs)
         self.id = id ?? spot.id
@@ -50,15 +50,21 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     }
 
     static func lacks(_ spot: Spot, statuses: [MacAccess: AccessStatus], refused: [SpotUse: Date]) -> Bool {
-        !undeclared(by: spot, refused: refused).isEmpty || !missing(needs(of: spot.ownUses), statuses: statuses).isEmpty
+        !undeclared(by: spot, refused: refused).isEmpty || !missing(own(spot), statuses: statuses).isEmpty
     }
 
     static func locked(_ spot: Spot, statuses: [MacAccess: AccessStatus]) -> Set<String> {
-        Set(spot.actionUses.filter { !missing(needs(of: $0.value), statuses: statuses).isEmpty }.keys)
+        Set(byAction(spot).filter { !missing($0.value, statuses: statuses).isEmpty }.keys)
     }
 
-    private static func needs(of uses: Set<SpotUse>) -> Set<MacAccess> {
-        uses.reduce(Set<MacAccess>()) { $0.union($1.needs) }
+    private static func own(_ spot: Spot) -> Set<MacAccess> {
+        Set(spot.needs.filter { $0.action == nil }.map(\.access))
+    }
+
+    private static func byAction(_ spot: Spot) -> [String: Set<MacAccess>] {
+        spot.needs.reduce(into: [:]) { found, need in
+            if let action = need.action { found[action, default: []].insert(need.access) }
+        }
     }
 
     private static func missing(_ needs: Set<MacAccess>, statuses: [MacAccess: AccessStatus]) -> [MacAccess] {

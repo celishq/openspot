@@ -54,7 +54,7 @@ extension SpotsModel {
     private func start(_ asked: AccessGrant, from source: String? = nil) -> Bool {
         var next = asked
         if let id = next.spot, let spot = sheets[id]?.spot ?? entry(id)?.spot {
-            next.whys = spot.whys(of: next.steps)
+            next.whys = Dictionary(spot.needs.compactMap { need in need.why.map { (need.access, $0) } }) { first, _ in first }
             next.name = spot.name
         }
         grantWatch?.cancel()
