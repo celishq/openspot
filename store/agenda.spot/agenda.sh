@@ -189,8 +189,8 @@ rows() {
       if (!found) next
       row = line[1] "\001parent=items"
       for (i = 2; i <= n; i++) row = row "\001" line[i]
-      if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick" : "hides=untick")
-      else row = row "\001hides=tick\001hides=untick" (meeting ? "" : "\001hides=join")
+      if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick\001hides=snooze\001hides=move" : "hides=untick")
+      else row = row "\001hides=tick\001hides=untick\001hides=snooze\001hides=move" (meeting ? "" : "\001hides=join")
       printf "%s\001\001\n", row
     }' | tr '\001' '\n'
 }
@@ -199,7 +199,7 @@ rows() {
 adding() {
   made=$(openspot "$1" add --dry-run "$2" </dev/null 2>/dev/null) || return 0
   [ "$made" != status=unasked ] || return 0
-  printf 'item=add-%s\nparent=items\ntitle=%s\ndetail=%s · %s\nicon=plus.circle\nhides=join\nhides=tick\n' "$3" "$4" "$(field title "$made")" "$(field detail "$made")"
+  printf 'item=add-%s\nparent=items\ntitle=%s\ndetail=%s · %s\nicon=plus.circle\nhides=join\nhides=tick\nhides=snooze\nhides=move\n' "$3" "$4" "$(field title "$made")" "$(field detail "$made")"
   openspot_kv words "$2"
   echo
 }
@@ -210,32 +210,59 @@ add() {
   openspot toast "Added $(field title "$added")."
 }
 
+# Prints when the row of a reminder is due, its detail with no list.
+due() { field detail "$1" | sed 's/ · [^·]*$//'; }
+
+# Moves the reminder to the time of the words, and says when it is due.
+move() {
+  moved=$(openspot reminders move "$1" "$2" </dev/null) || { printf '%s\n' "$moved"; exit 1; }
+  openspot toast "Moved $(field title "$moved") to $(due "$moved")."
+}
+
+# Prints the times of the page that moves the reminder, or the one time of the typed words, each with when the move
+# makes it due. Words that name no time print nothing.
+dates() {
+  id=$1
+  if [ -n "$2" ]; then set -- "$2" "$2"; else set -- 'In an hour' 'in an hour' 'This evening' evening Tomorrow tomorrow 'This weekend' weekend 'Next week' 'next week'; fi
+  while [ $# -gt 1 ]; do
+    if made=$(openspot reminders move "$id" --dry-run "$2" </dev/null 2>/dev/null); then
+      printf 'item=to-%s\ntitle=%s\ndetail=%s\nicon=clock\nclose=false\n' "$(printf '%s' "$2" | tr ' ' -)" "$1" "$(due "$made")"
+      openspot_kv words "$2"
+      echo
+    fi
+    shift 2
+  done
+}
+
 # Asks macOS for leave with a call outside a read. When the person said no, Openspot shows the link to the fix.
 allow() {
   openspot "$@" </dev/null >/dev/null || exit 1
 }
 
 picked=$(value setting.calendars)
+route=$(value route)
 
 case "$1" in
   show | sheet.text | calendar.change | reminders.change)
+    case "$route" in move/*) dates "${route#move/}" "$(value value)"; exit 0 ;; esac
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
     day=$(day)
     card
     printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
-    printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
+    printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=snooze\nparent=items\ntitle=Snooze for an hour\nclose=false\n\nbutton=move\nparent=items\ntitle=Change date…\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
     typed=$(value value)
     if [ -n "$typed" ]; then
       adding reminders "$typed" reminder 'Add reminder'
       adding calendar "$typed" event 'Add event'
     fi
-    [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\nhides=tick\n\n'
-    [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show and tick your reminders here\nicon=checklist\nhides=join\nhides=tick\n\n'
+    [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
+    [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show and tick your reminders here\nicon=checklist\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
     rows "$typed" "$(value alt)"
     ;;
   press)
+    case "$route" in move/*) move "${route#move/}" "$(value item.words)"; openspot route back </dev/null; exit 0 ;; esac
     picked=$(value item)
     case "$picked" in
       allow-calendar) allow calendar events ;;
@@ -272,6 +299,8 @@ case "$1" in
     [ -z "$picked" ] || toggle $picked
     calendars_form
     ;;
+  snooze) move "$(value item)" 'in an hour' ;;
+  move) openspot route push "move/$(value item)" --title "$(value item.title)" </dev/null ;;
   tick | untick)
     state=$(value item.done)
     to=true
