@@ -93,11 +93,14 @@ uninstall_page() {
   printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'items=files\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
-  count=$(printf '%s\n' "$files" | while IFS= read -r path; do chosen "$path" && echo; done | wc -l | tr -d ' ')
-  printf '%s\n' "$files" | while IFS= read -r path; do
+  marked=$(printf '%s\n' "$files" | while IFS= read -r path; do
+    if chosen "$path"; then printf 'true\t%s\n' "$path"; else printf 'false\t%s\n' "$path"; fi
+  done)
+  count=$(printf '%s\n' "$marked" | grep -c '^true')
+  printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    if chosen "$path"; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
+    if [ "$ticked" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
   printf '\nbox=end\nclass=gap-part pt-4\n'
