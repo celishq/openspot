@@ -71,6 +71,8 @@ detail=41% · cache 8 of 17
 
 item=xcode-builds
 parent=list
+value=true
+open.title=Keep
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
@@ -79,6 +81,8 @@ close=false
 
 item=ios-support
 parent=list
+value=true
+open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
@@ -86,19 +90,16 @@ path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
 
 button=press
-title=Remove
+title=Keep
 scope=item
-confirm=Press again to remove it
-wait=Removing
 
-button=all
-title=Remove all junk
+button=remove
 icon=trash
 scope=spot
-shortcut=cmd+shift+backspace
-confirm=Press again to remove every cache in the list
+shortcut=cmd+return
 wait=Removing
 close=false
+title=Move 2 to Trash · 32.4 GB
 
 button=reveal
 title=Show in Finder

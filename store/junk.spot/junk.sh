@@ -259,6 +259,11 @@ card_clean() {
   words "All clean" "Measured $(ago $((now - at)))"
 }
 
+# Succeeds when the person unticked the cache of this id, so a removal keeps it.
+kept() {
+  grep -Fxq "$1" "$OPENSPOT_DATA/kept" 2>/dev/null
+}
+
 finish() {
   [ "$(value setting.trash)" = false ] && f_verb=Freed || f_verb="Moved to the Trash:"
   openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
@@ -312,11 +317,13 @@ case "$1" in
       openspot_kv title "Scanning $scanning_what"
       openspot_kv detail "$percent · cache $(($(printf '%s' "$state" | cut -f3) + 1)) of $(printf '%s' "$state" | cut -f4)"
     fi
+    [ "$(value setting.trash)" = false ] && verb=Delete || verb="Move to Trash"
     printf '%s\n' "$rows" | while IFS='	' read -r r_kb r_id r_title r_icon r_path r_n; do
       [ -n "$r_id" ] || continue
       printf '\n'
       openspot_kv item "$r_id"
       printf 'parent=list\n'
+      if kept "$r_id"; then printf 'value=false\n'; openspot_kv open.title "$verb"; else printf 'value=true\nopen.title=Keep\n'; fi
       openspot_kv title "$r_title"
       if [ "$kind" = removing ] && [ "$(printf '%s' "$state" | cut -f2)" = "$r_id" ]; then
         openspot_kv detail "Removing $(printf '%s' "$state" | cut -f3) of $(printf '%s' "$state" | cut -f4) · $(printf '%s' "$state" | cut -f5)"
@@ -328,8 +335,14 @@ case "$1" in
       printf 'close=false\n'
     done
     if [ -n "$rows" ]; then
-      printf '\nbutton=press\ntitle=Remove\nscope=item\nconfirm=Press again to remove it\nwait=Removing\n'
-      printf '\nbutton=all\ntitle=Remove all junk\nicon=trash\nscope=spot\nshortcut=cmd+shift+backspace\nconfirm=Press again to remove every cache in the list\nwait=Removing\nclose=false\n'
+      printf '\nbutton=press\ntitle=Keep\nscope=item\n'
+      chosen=$(printf '%s\n' "$rows" | while IFS='	' read -r c_kb c_id c_rest; do [ -n "$c_id" ] && ! kept "$c_id" && printf '%s\n' "$c_kb"; done)
+      if [ -n "$chosen" ]; then
+        printf '\nbutton=remove\nicon=trash\nscope=spot\nshortcut=cmd+return\nwait=Removing\nclose=false\n'
+        c_n=$(printf '%s\n' "$chosen" | grep -c .)
+        c_size=$(size "$(printf '%s\n' "$chosen" | awk '{ s += $1 } END { print s + 0 }')")
+        if [ "$verb" = Delete ]; then openspot_kv title "Delete $c_n · $c_size"; else openspot_kv title "Move $c_n to Trash · $c_size"; fi
+      fi
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
@@ -341,15 +354,15 @@ case "$1" in
   press)
     p_id=$(value item)
     [ "$p_id" = measure ] && { scan; exit 0; }
-    p_before=$(kept_kb "$p_id")
-    empty "$p_id"
-    finish $((p_before - $(kept_kb "$p_id")))
+    p_kept="$OPENSPOT_DATA/kept"
+    if kept "$p_id"; then grep -Fxv "$p_id" "$p_kept" > "$p_kept.$$"; else { cat "$p_kept" 2>/dev/null; printf '%s\n' "$p_id"; } > "$p_kept.$$"; fi
+    mv "$p_kept.$$" "$p_kept"
     ;;
-  all)
+  remove)
     a_before=$(kept_kb)
     a_least=$(value setting.smallest | awk '{ print ($2 == "GB" ? $1 * 1048576 : $1 * 1024) }')
     a_ids=$(openspot cache get scan | awk -F '\t' -v least="${a_least:-1024}" '$1 == "row" && $3 >= least { print $2 }')
-    for a_id in $a_ids; do empty "$a_id"; done
+    for a_id in $a_ids; do kept "$a_id" || empty "$a_id"; done
     finish $((a_before - $(kept_kb)))
     ;;
   reveal)
