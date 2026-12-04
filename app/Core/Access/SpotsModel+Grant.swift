@@ -13,7 +13,6 @@ extension SpotsModel {
     public func endGrant() {
         guard grant != nil else { return }
         grant = nil
-        asksInSettings = false
         grantWatch?.cancel()
         grantWatch = nil
         keepGrant()
@@ -63,11 +62,14 @@ extension SpotsModel {
 
     private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
         grantWatch?.cancel()
+        let ask = runs.accessSheet
+        var next = next
+        next.inSettings = grant?.inSettings == true
+            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && isPanelHidden
         grant = next.step == nil ? nil : next
         keepGrant()
         guard grant != nil else { return true }
-        if let ask = runs.accessSheet {
-            if grantPlace == .panel, openSheetID != ask, settingsBook.isOpen, isPanelHidden { asksInSettings = true }
+        if let ask {
             switch grantPlace {
             case .alert: host.alert(AccessAlert(next))
             case .floating: sheets[ask]?.showOnce()
@@ -151,7 +153,7 @@ extension SpotsModel {
     }
 
     private var grantPlace: GrantPlace {
-        asksInSettings ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
+        grant?.inSettings == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
     private func askStep() {

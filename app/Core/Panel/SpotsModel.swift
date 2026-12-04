@@ -136,7 +136,6 @@ public final class SpotsModel {
     }
     public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
-    @ObservationIgnored var asksInSettings = false
     @ObservationIgnored var grantWatch: Task<Void, Never>?
     @ObservationIgnored var frontApp: String?
     @ObservationIgnored var lockRead: Task<Void, Never>?
