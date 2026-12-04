@@ -485,6 +485,14 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.value(of: row), .text("date"))
     }
 
+    func testAChoiceOfAFewOptionsIsSegmentedAndALongerOneIsAMenu() {
+        let few = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d"])
+        let many = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d", "e"])
+
+        XCTAssertTrue(few.isSegmented)
+        XCTAssertFalse(many.isSegmented)
+    }
+
     func testAValueReadsAsItsKind() {
         let toggle = SettingRow(spot: "notes", name: "Notes", key: "menubar", title: "Menu bar", value: "true", kind: .toggle, section: nil, icon: "")
         let key = SettingRow(spot: "notes", name: "Notes", key: "open", title: "Open", value: "ctrl+option+k", kind: .key, section: nil, icon: "")

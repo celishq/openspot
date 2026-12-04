@@ -99,7 +99,7 @@ extension SettingsView {
                 ForEach(row.choices, id: \.self) { Text($0).tag($0) }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .spotPickerStyle(segmented: row.isSegmented)
             .fixedSize()
         case .secret:
             SecureField(book.value(of: row).word, text: draft(row, blank: true))

@@ -28,7 +28,7 @@ struct PlaygroundSheet: View {
                 Text("Dark").tag(ColorScheme.dark)
                 Text("Light").tag(ColorScheme.light)
             }
-            .pickerStyle(.segmented)
+            .spotPickerStyle(segmented: true)
             .labelsHidden()
             .fixedSize()
             .padding(SpotTokens.padding)

@@ -15,7 +15,7 @@ struct SpotArrangeHeader: View {
             Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
                 ForEach(OpenspotCore.PanelLayout.widths, id: \.self) { Text("\($0)").tag($0) }
             }
-            .pickerStyle(.segmented)
+            .spotPickerStyle(segmented: true)
             .labelsHidden()
             .fixedSize()
             if model.arranging == .full {
