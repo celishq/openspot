@@ -149,7 +149,7 @@ on that page too. Turn it off, and those actions leave every such menu while the
 
 Drag the empty space between the cards, or the search field while it is empty, to move the panel. It opens at that same place from then on. Search Reset Panel Position and press Return to put it back in the middle.
 
-Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
+Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`.
 The panel moves to the middle of the screen, and goes back to your place when Arrange ends. The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by
 name. Type in the field at the top to keep only the matches. Drag a spot onto a free slot to pin it there, drag a card
 off the grid to take it off, or drop a spot on a card to swap the two. A lifted spot takes the size of the slot it
@@ -161,11 +161,11 @@ free slot shows a +, and the hint counts your spots that are off the grid. Click
 list: type to narrow it, and Return pins the chosen spot there. A release of `⌘` ends it. The grid has 7 rows and 4, 6
 or 8 columns. Each spot stays at the cell you drop it in. A drop on a smaller hole shrinks the card to fit, and a bigger
 card pushes the others on. A spot with no room is found by search, and counts as off the grid.
-`⌘K` Add to panel on a spot that search finds puts it at the top of the grid, as `openspot grid top <id>` does, clears
+`⌘K` Add to panel on a spot that search finds puts it at the top of the grid, as `openspot panel top <id>` does, clears
 the search and selects its card.
 
 Type `/spots` to list all your spots, the ones off the grid first. `⌘K` Pin to grid on a row puts that spot in the first
-free slot, as `openspot grid pin <id>` does.
+free slot, as `openspot panel pin <id>` does.
 
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.

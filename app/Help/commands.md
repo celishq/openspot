@@ -42,7 +42,7 @@ fail in it:
   `theme open`, `update install`, `spot allow`, and `setting set` of a key that Openspot keeps for the person;
 - calls that move the flow of sheets: `route push`, `route back` and `route close`;
 - calls that open a window or the panel: `app settings`, `spot open`, `spot choose`, `spot edit`, `spot prompt`,
-  `spot share`, `spot review`, `grid edit`, `setting change`, `theme open`, `update check`, `calendar show` and
+  `spot share`, `spot review`, `panel edit`, `setting change`, `theme open`, `update check`, `calendar show` and
   `reminders show`.
 
 `calendar add --dry-run` and `reminders add --dry-run` change nothing, so they work in a read. `toast` and `select`
@@ -97,10 +97,10 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot that your spot binds, and waits for its values; see [Use another spot](../../docs/connect/other-spots.md). |
 | `openspot emit <event> [<name>=<value>...]` | Sends one of your spot's `[events]` to each spot that binds it; see [Tell other spots what happened](../../docs/connect/other-spots.md#tell-other-spots-what-happened). |
 | `openspot types [id]` | Writes the types of a `.js` spot to `openspot.d.ts`, or of a `.swift` spot to `Openspot.swift`, beside its script, for the spot of the current folder when there is no id, and prints the file. |
-| `openspot grid edit`                               | Opens Arrange, where you pin your spots to the grid and take them off.                          |
-| `openspot grid list [--json]`                      | Prints each of your spots, the ones off the grid first, with grid=true or grid=false.           |
-| `openspot grid pin <id>`                           | Puts a spot of yours that is off the grid in the first free slot.                               |
-| `openspot grid top <id>`                          | Puts a spot of yours at the top of the grid, and the other spots move along after it. The ones that no longer fit go off the grid. |
+| `openspot panel edit`                               | Opens Arrange, where you pin your spots to the grid and take them off.                          |
+| `openspot panel list [--json]`                      | Prints each of your spots, the ones off the grid first, with panel=true or panel=false.           |
+| `openspot panel pin <id>`                           | Puts a spot of yours that is off the grid in the first free slot.                               |
+| `openspot panel top <id>`                          | Puts a spot of yours at the top of the grid, and the other spots move along after it. The ones that no longer fit go off the grid. |
 | `openspot search list [--json]`                    | Prints each spot whose rows join the panel's search, in the search's order, with search=true or search=false. |
 | `openspot search order <id>...`                    | Puts the rows of these spots first in the panel's search, in this order.                        |
 | `openspot search on <id>`                          | Puts a spot and its rows back in the panel's search.                                            |

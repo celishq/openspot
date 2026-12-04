@@ -123,7 +123,7 @@ struct SpotCalls {
     }
 
     func arrange() -> CommandAPI.Work {
-        guard let app else { return CommandAnswer.notRunning("grid edit") }
+        guard let app else { return CommandAnswer.notRunning("panel edit") }
         return CommandAnswer.work {
             await app.arrange()
             return ""

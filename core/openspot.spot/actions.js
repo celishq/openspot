@@ -3,10 +3,10 @@ export default {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
   async isOffPanel({ item }, env) {
-    return JSON.parse(await env.grid.list({ json: true })).some((spot) => spot.id === item && !spot.grid);
+    return JSON.parse(await env.panel.list({ json: true })).some((spot) => spot.id === item && !spot.panel);
   },
   async add({ item }, env) {
-    await env.grid.top(item);
+    await env.panel.top(item);
     await env.spot.open(item, { select: true });
   },
   async share({ item }, env) {
@@ -19,7 +19,7 @@ export default {
     await env.spot.edit(item);
   },
   async arrange(_, env) {
-    await env.grid.edit();
+    await env.panel.edit();
   },
   async delete({ item }, env) {
     await env.spot.delete(item);

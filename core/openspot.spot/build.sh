@@ -83,7 +83,7 @@ publish() {
   made=$(get "$1" spot)
   is_draft "$made" || return 0
   sed -i '' -E "/$draft_line/d" "$folder/$made.spot/spot.toml"
-  openspot grid top "$made" > /dev/null 2>&1 || true
+  openspot panel top "$made" > /dev/null 2>&1 || true
 }
 
 # Starts the build $1 of the spot it names: it keeps the run's pid, its start and its first step $2, and shows them.
