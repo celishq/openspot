@@ -72,15 +72,18 @@ struct ReadSources: Sendable {
     func selection(of bundleID: String, asks: Bool) async throws -> [TextBlock] {
         guard bundleID != Self.finder.bundleID else { return try await finder(asks: asks) }
         guard mac.accessibility(asks: asks) == .allowed else { throw ReadRefusal(reader: "the selected text", access: .accessibility).error }
-        let selected = await mac.selectedText(of: bundleID)
-        let found = selected?.contains { !$0.isWhitespace } == true ? selected : await copied(from: bundleID)
-        guard let text = found.map(Self.cut), !text.allSatisfy(\.isWhitespace) else { return [] }
+        let selected = Self.filled(await mac.selectedText(of: bundleID))
+        guard let text = selected != nil ? selected : Self.filled(await copied(from: bundleID)) else { return [] }
         return [Self.record([("text", text), ("app", bundleID)])]
     }
 
     func front() async -> [TextBlock] {
         guard let front = await mac.front() else { return [] }
         return [Self.record([("app", front.bundleID), ("name", front.name)] + (front.path.map { [("path", $0)] } ?? []))]
+    }
+
+    private static func filled(_ text: String?) -> String? {
+        text.map(cut).flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
     }
 
     private func copied(from bundleID: String) async -> String? {
