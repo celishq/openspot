@@ -74,7 +74,7 @@ extension SpotsModel {
     ) async -> String? {
         do {
             try folder.remove(spot, discard: trash)
-            try lock.drop(SpotID(file: spot.url).description)
+            try lock.drop(SpotID(file: spot.url, manifest: Manifest(beside: spot.url)).description)
             log.remove(spot.id)
             try secrets.remove { ids.contains($0) }
             return nil

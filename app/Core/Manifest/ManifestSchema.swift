@@ -25,6 +25,7 @@ public enum ManifestSchema {
         var properties: [String: Any] = [:]
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
+        properties[Manifest.mainKey] = ["type": "string"]
         properties[Manifest.writesKey] = ["type": "array", "items": ["type": "string"]]
         properties["fetch-limit"] = ["type": "string", "pattern": "^[0-9]+MB$"]
         properties["state"] = ["enum": [SpotFile.draft]]
@@ -42,6 +43,7 @@ public enum ManifestSchema {
         var script = spot
         var scriptProperties = script["properties"] as? [String: Any] ?? [:]
         scriptProperties[scripts] = nil
+        scriptProperties[Manifest.mainKey] = nil
         script["properties"] = scriptProperties
         let names = ValueType.Kind.allCases.flatMap { [ValueType($0).name, ValueType($0, isList: true).name] }
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]

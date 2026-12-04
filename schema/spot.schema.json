@@ -385,6 +385,9 @@
     "keywords" : {
       "$ref" : "#/$defs/texts"
     },
+    "main" : {
+      "type" : "string"
+    },
     "on" : {
       "$ref" : "#/$defs/on"
     },

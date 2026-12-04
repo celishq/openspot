@@ -92,11 +92,11 @@ public struct SpotsFolder: Sendable {
     }
 
     public static func coreID(of spot: Spot) -> String {
-        SpotID(file: spot.url).name
+        spot.url.deletingLastPathComponent().deletingPathExtension().lastPathComponent
     }
 
     public func fileID(of spot: Spot) -> String {
-        isCore(spot) ? Self.coreID(of: spot) : SpotID(file: spot.url).description
+        isCore(spot) ? Self.coreID(of: spot) : SpotID(file: spot.url, manifest: Manifest(beside: spot.url)).description
     }
 
     public func isFirstLaunch(config: ConfigFile) -> Bool {

@@ -10,9 +10,11 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
         script = parts.count > 1 ? parts[1] : name
     }
 
-    public init(file: URL) {
-        name = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
-        script = file.deletingPathExtension().lastPathComponent
+    public init(file: URL, manifest: Manifest) {
+        let folder = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
+        let stem = file.deletingPathExtension().lastPathComponent
+        name = folder
+        script = manifest.mainFile.map { $0 == file.lastPathComponent ? folder : stem } ?? stem
     }
 
     public init(path: String) {
@@ -43,6 +45,9 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     public func file(in spots: URL) -> URL? {
         let folder = spots.appendingPathComponent(folderName, isDirectory: true)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
+        if script == name, let main = Manifest(folder: folder).mainFile {
+            return names.contains(main) ? folder.appendingPathComponent(main) : nil
+        }
         return names.sorted().lazy.map { folder.appendingPathComponent($0) }.first { file in
             var isFolder: ObjCBool = false
             return file.deletingPathExtension().lastPathComponent == script && !file.lastPathComponent.hasPrefix(".")

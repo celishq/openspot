@@ -20,7 +20,7 @@ final class SpotIDTests: XCTestCase {
         XCTAssertEqual(spots.map(\.id).sorted(), ["home", "weather"])
         for spot in spots {
             let id = SpotID(spot.id)
-            XCTAssertEqual(id, SpotID(file: spot.url))
+            XCTAssertEqual(id, SpotID(file: spot.url, manifest: Manifest(beside: spot.url)))
             XCTAssertEqual(id.file(in: folder)?.lastPathComponent, spot.url.lastPathComponent)
             XCTAssertEqual(id.description, spot.id)
         }
@@ -33,6 +33,21 @@ final class SpotIDTests: XCTestCase {
         XCTAssertEqual(lights.file(in: folder, extension: "js").path, folder.appendingPathComponent("home.spot/lights.js").path)
         XCTAssertEqual(SpotID("weather").file(in: folder, extension: "sh").path, folder.appendingPathComponent("weather.spot/weather.sh").path)
         XCTAssertNil(SpotID("home/gone").file(in: folder))
+    }
+
+    func testMainOfSpotTomlNamesTheScriptOfAFolderOfAnyName() throws {
+        let other = folder.appendingPathComponent("other.spot")
+        try "#!/bin/sh\necho hi\n".writeScript(to: other.appendingPathComponent("zoom.sh"))
+        try "#!/bin/sh\n".writeScript(to: other.appendingPathComponent("other.sh"))
+        try "main = 'zoom.sh'\ntitle = 'Zoom'\n".write(to: other.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+
+        let spots = try SpotsFolder(url: folder).scan().spots.filter { $0.id.hasPrefix("other") }
+
+        XCTAssertEqual(spots.map(\.id), ["other"])
+        XCTAssertEqual(spots.map(\.name), ["Zoom"])
+        XCTAssertEqual(spots.first?.url.lastPathComponent, "zoom.sh")
+        XCTAssertEqual(SpotID("other").file(in: folder)?.lastPathComponent, "zoom.sh")
+        XCTAssertEqual(SpotID(file: other.appendingPathComponent("zoom.sh"), manifest: Manifest(folder: other)), SpotID("other"))
     }
 
     func testScriptsOfOneSpotFolderAreOneUnit() {

@@ -3,12 +3,13 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
+        "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
+    static let mainKey = "main"
     private static let stayKey = "stay"
     static let writesKey = "writes"
 
@@ -65,6 +66,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
+    public let mainFile: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
@@ -126,6 +128,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
+        mainFile = main == nil ? nil : text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
@@ -152,7 +155,9 @@ public struct Manifest: Equatable, Sendable {
     }
 
     private func key(of script: String) -> String {
-        let stem = ((script as NSString).lastPathComponent as NSString).deletingPathExtension
+        let name = (script as NSString).lastPathComponent
+        let stem = (name as NSString).deletingPathExtension
+        if let mainFile { return name == mainFile ? "" : stem }
         return main == nil || stem == main ? "" : stem
     }
 
