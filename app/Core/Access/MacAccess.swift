@@ -45,6 +45,34 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .accessibility || self == .screen || self == .helper
     }
 
+    public var symbol: String {
+        switch self {
+        case .accessibility: "accessibility"
+        case .automation: "gearshape.2.fill"
+        case .screen: "rectangle.dashed.badge.record"
+        case .calendars: "calendar"
+        case .reminders: "list.bullet"
+        case .camera: "camera.fill"
+        case .microphone: "mic.fill"
+        case .input: "keyboard.fill"
+        case .helper: "cup.and.saucer.fill"
+        }
+    }
+
+    public var tint: UInt32 {
+        switch self {
+        case .accessibility: 0x1A7DF5
+        case .automation: 0x8F8F94
+        case .screen: 0xA64FF0
+        case .calendars: 0xFF3B30
+        case .reminders: 0xFF9400
+        case .camera: 0x30A36B
+        case .microphone: 0xFF2E54
+        case .input: 0x636366
+        case .helper: 0xF5B500
+        }
+    }
+
     var switchLine: String? {
         opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
     }

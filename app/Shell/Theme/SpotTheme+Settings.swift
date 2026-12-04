@@ -55,17 +55,7 @@ extension SpotTheme {
     }
 
     static func settings(_ access: MacAccess) -> Color {
-        switch access {
-        case .accessibility: Color(red: 0.10, green: 0.49, blue: 0.96)
-        case .automation: Color(red: 0.56, green: 0.56, blue: 0.58)
-        case .screen: Color(red: 0.65, green: 0.31, blue: 0.94)
-        case .calendars: Color(red: 1, green: 0.23, blue: 0.19)
-        case .reminders: Color(red: 1, green: 0.58, blue: 0)
-        case .camera: Color(red: 0.19, green: 0.64, blue: 0.42)
-        case .microphone: Color(red: 1, green: 0.18, blue: 0.33)
-        case .input: Color(red: 0.39, green: 0.39, blue: 0.40)
-        case .helper: Color(red: 0.96, green: 0.71, blue: 0)
-        }
+        Color(red: Double((access.tint >> 16) & 0xFF) / 255, green: Double((access.tint >> 8) & 0xFF) / 255, blue: Double(access.tint & 0xFF) / 255)
     }
 
     static func settings(_ status: AccessStatus) -> Color {
