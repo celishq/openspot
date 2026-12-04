@@ -29,11 +29,15 @@ struct SpotAccesses: MacAccesses {
             _ = CGRequestScreenCaptureAccess()
             await Self.open(access)
         case .calendars where isUnasked:
-            _ = try? await EKEventStore().requestFullAccessToEvents()
-            return true
+            await Self.activate()
+            let store = EKEventStore()
+            _ = try? await store.requestFullAccessToEvents()
+            return await answered(access, holding: store)
         case .reminders where isUnasked:
-            _ = try? await EKEventStore().requestFullAccessToReminders()
-            return true
+            await Self.activate()
+            let store = EKEventStore()
+            _ = try? await store.requestFullAccessToReminders()
+            return await answered(access, holding: store)
         case .camera where isUnasked:
             _ = await AVCaptureDevice.requestAccess(for: .video)
             return true
@@ -46,6 +50,18 @@ struct SpotAccesses: MacAccesses {
             await Self.open(access)
         }
         return false
+    }
+
+    private func answered(_ access: MacAccess, holding store: EKEventStore) async -> Bool {
+        let entity: EKEntityType = access == .calendars ? .event : .reminder
+        let isAnswered = withExtendedLifetime(store) { Self.status(of: entity) != .unasked }
+        if !isAnswered { await Self.open(access) }
+        return isAnswered
+    }
+
+    @MainActor
+    private static func activate() {
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @MainActor
