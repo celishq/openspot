@@ -50,6 +50,22 @@
 - Nouns own their data. Verbs are methods on the noun that owns the data.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
 
+### The parts of the panel
+
+Each part of what the key opens has one name, in words and in code.
+
+- The **panel** is what the key opens: the field, the cards under it and the hint. Its cards lie on a layout of cells
+  (`PanelLayout`, `PanelCell`), and a spot is on the panel or off it (`isOnPanel`). A word that people or spots use, such
+  as `openspot panel`, the `panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
+  its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
+- The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
+  `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
+  AppKit's word.
+- A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
+  a card, a row or a chip. The **shelf** holds the spots that are off the panel in Arrange.
+- **grid** names only a layout of equal columns: the `grid grid-cols-<n>` class, SwiftUI `Grid` and the item grid of a
+  sheet (`SpotItemGrid`).
+
 ## Docs
 
 `PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
