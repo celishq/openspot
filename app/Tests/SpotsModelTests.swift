@@ -78,7 +78,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAKeyThatTheAPISetsReadsAgainASpotWhoseRowsOnlyItsSheetReads() async throws {
         let reads = folder.appendingPathComponent("reads").path
-        try script("offer", toml: "title = 'Offer'\nplaces = ['grid', 'search']", "echo read >> '\(reads)'\nprintf 'item=a\\ntitle=A\\n'")
+        try script("offer", toml: "title = 'Offer'\nplaces = ['panel', 'search']", "echo read >> '\(reads)'\nprintf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnGrid()
         try await wait("the read of the load") { ((try? String(contentsOfFile: reads, encoding: .utf8)) ?? "") == "read\n" }
         let trigger = try XCTUnwrap(Trigger(text: "ctrl+option+l"))
@@ -1548,8 +1548,8 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testTheGridSearchFindsAGlobalSpotWithNoKeyBesideARowOfTheSameName() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=shortcuts\\ntitle=Shortcuts\\n'")
-        try script("shortcuts", toml: "title = 'Shortcuts'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=daily\\ntitle=Daily\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=shortcuts\\ntitle=Shortcuts\\n'")
+        try script("shortcuts", toml: "title = 'Shortcuts'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=daily\\ntitle=Daily\\n'")
         try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
@@ -1561,7 +1561,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testTheGridSearchFindsASpotThatOffersSearchAndItsRows() async throws {
-        try script("settings", toml: "title = 'System Settings'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
+        try script("settings", toml: "title = 'System Settings'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         try await model.reloadOnGrid()
         model.isShown = true
         model.panelWillShow()
@@ -2596,7 +2596,7 @@ final class SpotsModelTests: XCTestCase {
         let new = spots.spotFile("new")
         try "#!/bin/sh\nprintf 'item=g\\ntitle=Guide\\n'\n".writeScript(to: new, toml: "")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
-        try "[[spots]]\nid = \"new\"\ngrid = false\nkey = \"cmd+n\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
+        try "[[spots]]\nid = \"new\"\npanel = false\nkey = \"cmd+n\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
         try await model.reloadOnGrid()
         model.isShown = true
 

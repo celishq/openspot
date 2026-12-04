@@ -36,7 +36,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     private func script(_ name: String, toml: String, _ body: String) throws {
-        try TestSpot(toml: toml.contains("places") ? toml : "places = ['grid', 'window']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['panel', 'window']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
     private func key(_ spot: String) throws -> GlobalKey {
@@ -289,7 +289,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     private func windowSpot() async throws {
-        try script("store", toml: "places = ['grid', 'window']\n[actions.rename]\ninputs.name = { type = 'text', required = true }", "printf 'item=a\\ntitle=Apple\\n'")
+        try script("store", toml: "places = ['panel', 'window']\n[actions.rename]\ninputs.name = { type = 'text', required = true }", "printf 'item=a\\ntitle=Apple\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
     }
@@ -332,7 +332,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testAPickInAWindowThatAnswersWithAFormSaysItDoesNotShowYetAndOpensNoPanel() async throws {
-        try script("store", toml: "places = ['grid', 'window']", """
+        try script("store", toml: "places = ['panel', 'window']", """
         case "$1" in
           press) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           *) printf 'item=custom\\ntitle=Custom…\\n' ;;
@@ -352,7 +352,7 @@ final class SpotFloatTests: XCTestCase {
 
     func testAWindowReadsAgainWhenTheSpotsChange() async throws {
         let log = folder.appendingPathComponent("reads")
-        try script("store", toml: "places = ['grid', 'window']", "echo read >> '\(log.path)'\nprintf 'item=a\\ntitle=Apple\\n'")
+        try script("store", toml: "places = ['panel', 'window']", "echo read >> '\(log.path)'\nprintf 'item=a\\ntitle=Apple\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
         model.press("store")

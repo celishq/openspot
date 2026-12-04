@@ -618,7 +618,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
-        try script("board", toml: "title = 'Board'\nplaces = ['grid', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        try script("board", toml: "title = 'Board'\nplaces = ['panel', 'window']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let groups = book.rows.groups(of: "board")
@@ -630,7 +630,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['grid', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['panel', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))

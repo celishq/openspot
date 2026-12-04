@@ -2,7 +2,7 @@ icon = "text.quote"
 detail = "Copy text"
 size = "small"
 uses = ["clipboard"]
-places = ["grid", "search"]
+places = ["panel", "search"]
 
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }

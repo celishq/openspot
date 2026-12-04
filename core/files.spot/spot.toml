@@ -2,7 +2,7 @@ icon = "doc.text.magnifyingglass"
 detail = "Find a file, or open a recent one"
 uses = ["attachment"]
 source = ["files"]
-places = ["grid", "window"]
+places = ["panel", "window"]
 
 [settings]
 folders = { type = "[file]", title = "Folders", description = "Their new files show beside the search field." }

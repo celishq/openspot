@@ -234,7 +234,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAPanelOpenAndASheetOpenWithinFiveSecondsRunOnce() async throws {
-        try script(toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
 
         runs.panelOpened()
@@ -505,8 +505,8 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testOneSlowScriptDoesNotDelayAnother() async throws {
-        try script("slow", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
-        try script("fast", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=f\\ntitle=F\\n'")
+        try script("slow", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
+        try script("fast", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=f\\ntitle=F\\n'")
         _ = try scanned()
 
         runs.panelOpened()

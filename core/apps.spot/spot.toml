@@ -1,6 +1,6 @@
 icon = "/System/Applications/Apps.app"
 detail = "Open app"
-places = ["grid", "search"]
+places = ["panel", "search"]
 pages = ["uninstall:*"]
 
 [on]

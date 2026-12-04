@@ -110,7 +110,7 @@ public enum SettingCall: NounCall {
         case .slow: return on("changes how fast the panel moves", Self.slow)
         case nil: break
         }
-        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
+        if let place = SpotPlace(word: key), place.hasTile, [.manifest, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         switch key {

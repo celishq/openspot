@@ -39,15 +39,25 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'attachment']")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['panel', 'attachment']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         let findings = await check.findings()
 
         XCTAssertEqual(findings, [])
         XCTAssertEqual(try check.notes(), [
-            "tray: places takes \"grid\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
+            "tray: places takes \"panel\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
         ])
+    }
+
+    func testTheFormerGridPlaceStillPutsASpotOnThePanelWithNoNote() throws {
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("old"), toml: "places = ['grid', 'search']")
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "old" })
+
+        XCTAssertEqual(try check.notes(), [])
+        XCTAssertEqual(spot.places, [.grid, .search])
     }
 
     func testTheTestsOfASpotAreNotCheckedAsASpot() async throws {

@@ -148,7 +148,7 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
-        [("grid", \.isOnGrid), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("window", \.isWindow)]
+        [("panel", \.isOnGrid), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("window", \.isWindow)]
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {

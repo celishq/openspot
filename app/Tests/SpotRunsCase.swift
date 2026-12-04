@@ -42,7 +42,7 @@ class SpotRunsCase: XCTestCase {
     @discardableResult
     func script(_ name: String = "script", toml: String = "", log: String = "log", _ body: String = "") throws -> URL {
         let url = folder.spotFile(name)
-        try TestSpot(toml: toml.contains("places") ? toml : "places = ['grid', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['panel', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
         return url
     }
 

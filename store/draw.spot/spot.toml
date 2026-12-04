@@ -5,4 +5,4 @@ size = "small"
 stay = true
 uses = ["files"]
 source = ["model", "app"]
-places = ["grid", "window"]
+places = ["panel", "window"]

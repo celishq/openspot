@@ -69,7 +69,7 @@ show above the command's row. Return on such a row presses it, so a row can show
 
 ## Put your rows in the search
 
-`places = ["grid", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. With it, Ports from
+`places = ["panel", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. With it, Ports from
 [your first spot](../first-spot.md) finds `:3000` when you type `node`, with no regular expression and no `search`
 script.
 

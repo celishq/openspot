@@ -67,6 +67,15 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertTrue(config.text.contains("search = false"))
     }
 
+    func testTheFormerGridKeyIsReadAndWrittenAsPanel() {
+        let config = Config(text: "[[spots]]\nid = \"files\"\ngrid = false\n")
+
+        XCTAssertEqual(config.faults, [])
+        XCTAssertEqual(config.arrangement.choices, [SpotChoices.Choice(id: "files", isOnGrid: false)])
+        XCTAssertTrue(config.text.contains("panel = false"))
+        XCTAssertFalse(config.text.contains("grid"))
+    }
+
     func testASpotKeptOutOfSearchIsReadAndKeptThroughAWrite() throws {
         let file = ConfigFile(url: try temporaryFolder().appendingPathComponent("config.toml"))
         try "[[spots]]\nid = \"icon\"\nsearch = false\n".write(to: file.url, atomically: true, encoding: .utf8)

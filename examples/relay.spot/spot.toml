@@ -3,7 +3,7 @@ icon = "antenna.radiowaves.left.and.right"
 detail = "Send a line to another process, and see each line it sends back"
 stay = true
 uses = ["network"]
-places = ["grid", "menubar"]
+places = ["panel", "menubar"]
 
 [on]
 "app.launch" = true

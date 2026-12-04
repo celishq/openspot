@@ -16,7 +16,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testASpotWithNoOffersCanBeACardInTheMenuBarAFloatAndAWindow() async throws {
-        try script("shelf", toml: "title = 'Shelf'\nplaces = ['grid', 'menubar', 'window']", "printf 'text=a\\ntitle=A\\n'")
+        try script("shelf", toml: "title = 'Shelf'\nplaces = ['panel', 'menubar', 'window']", "printf 'text=a\\ntitle=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }
         await model.reload()
 
@@ -86,7 +86,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testAWindowOnASpotWithNoSheetIsAFault() throws {
-        try script("move", toml: "places = ['grid', 'window']\n[actions.left]\ntitle = 'Left'", "")
+        try script("move", toml: "places = ['panel', 'window']\n[actions.left]\ntitle = 'Left'", "")
 
         let scan = try SpotsFolder(url: spots).scan()
 
@@ -97,7 +97,7 @@ final class PlacesTests: PanelCase {
         for place in ["card", "menubar", "float", "window", "none"] {
             try script(place, toml: "offers = ['\(place)']", "")
         }
-        try script("found", toml: "places = ['grid', 'search']", "")
+        try script("found", toml: "places = ['panel', 'search']", "")
 
         let scan = try SpotsFolder(url: spots).scan()
 

@@ -280,6 +280,7 @@ public struct Config: Equatable, Sendable {
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
         }
+        if choice.isOnGrid == nil, case .boolean(let isOn)? = table["grid"] { choice.isOnGrid = isOn }
         if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
         if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .string(let text)? = table["key"] {

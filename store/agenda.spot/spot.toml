@@ -2,7 +2,7 @@ title = "Agenda"
 icon = "calendar"
 detail = "Today and the next two days, with your reminders"
 uses = ["calendar", "reminders"]
-places = ["grid", "menubar", "window"]
+places = ["panel", "menubar", "window"]
 
 [on]
 "panel.open" = true

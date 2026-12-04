@@ -116,9 +116,9 @@ final class GlobalKeyTests: XCTestCase {
 
     func testAFloatKeyStaysForEachSpotThatOffersAFloat() throws {
         let folder = try temporaryFolder()
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['grid', 'window']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['panel', 'window']")
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['grid', 'window']\n[on]\nevery = 60")
+        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['panel', 'window']\n[on]\nevery = 60")
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "places = ['window']")
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+up"))
         let shelf = GlobalKey(spot: "shelf", act: .float, trigger: .key(shortcut))
