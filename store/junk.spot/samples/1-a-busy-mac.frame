@@ -32,11 +32,10 @@ value=3565158
 display=3.4 GB
 color=good
 
-part=ring-Homebrew downloads
-title=mug
-value=homebrew
-display=0.0 GB
-color=1992294
+part=ring-homebrew
+title=Homebrew downloads
+value=1992294
+display=1.9 GB
 
 box=words
 parent=card
@@ -73,11 +72,10 @@ value=3565158
 display=3.4 GB
 color=good
 
-part=bar-Homebrew downloads
-title=mug
-value=homebrew
-display=0.0 GB
-color=1992294
+part=bar-homebrew
+title=Homebrew downloads
+value=1992294
+display=1.9 GB
 
 number=caches
 parent=words

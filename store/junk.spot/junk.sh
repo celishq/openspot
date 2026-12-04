@@ -133,7 +133,7 @@ empty() {
     [ -n "$e_entry" ] || continue
     e_i=$((e_i + 1))
     progress "removing	$1	$e_i	$e_total	${e_entry##*/}"
-    if [ "$(value setting.trash)" = false ]; then
+    if ! trashes; then
       rm -rf "$e_entry" </dev/null 2>/dev/null && e_how=Removed || e_how=Failed
     else
       trash "$e_entry" </dev/null >/dev/null 2>&1 && e_how=Trashed || e_how=Failed
@@ -153,9 +153,25 @@ EOF
   progress ""
 }
 
-# Prints the KB of the kept rows: of one place, or of all.
-kept_kb() {
-  openspot cache get scan | awk -F '\t' -v id="$1" '$1 == "row" && (id == "" || $2 == id) { s += $3 } END { print s + 0 }'
+# Prints the KB of all the measured rows.
+measured_kb() {
+  openspot cache get scan | awk -F '\t' '$1 == "row" { s += $3 } END { print s + 0 }'
+}
+
+# Succeeds when a removal moves to the Trash, rather than removing for good.
+trashes() {
+  [ "$(value setting.trash)" != false ]
+}
+
+# Prints the KB under which a cache does not show, from the setting Show caches from.
+least() {
+  l_kb=$(value setting.smallest | awk '{ print ($2 == "GB" ? $1 * 1048576 : $1 * 1024) }')
+  printf '%s\n' "${l_kb:-1024}"
+}
+
+# Succeeds when the person unticked the cache of this id, so a removal spares it.
+spared() {
+  grep -Fxq "$1" "$OPENSPOT_DATA/spared" 2>/dev/null
 }
 
 # Prints the card's box, which a sheet shows too when it lists no cache and has measured or is measuring.
@@ -205,13 +221,13 @@ caches() {
 measure() {
   if [ "$2" = parts ]; then
     printf 'max=%s\n' "$total"
-    printf '%s\n' "$rows" | head -n "$4" | awk 'BEGIN { split("accent warn good", c, " ") } NF { print c[NR] "\t" $0 }' | while IFS='	' read -r m_paint m_kb m_id m_title m_icon m_path m_n; do
+    printf '%s\n' "$rows" | head -n "$4" | awk 'BEGIN { split("accent warn good", c, " ") } NF { print (NR in c ? c[NR] : "-") "\t" $0 }' | while IFS='	' read -r m_paint m_kb m_id m_title m_icon m_path m_n; do
       printf '\n'
       openspot_kv part "$1-$m_id"
       openspot_kv title "$m_title"
       openspot_kv value "$m_kb"
       openspot_kv display "$(size "$m_kb")"
-      [ -z "$kind" ] && openspot_kv color "$m_paint"
+      [ -z "$kind" ] && [ "$m_paint" != - ] && openspot_kv color "$m_paint"
     done
   else
     printf 'value=%s\nmax=1\n' "$2"
@@ -259,13 +275,8 @@ card_clean() {
   words "All clean" "Measured $(ago $((now - at)))"
 }
 
-# Succeeds when the person unticked the cache of this id, so a removal keeps it.
-kept() {
-  grep -Fxq "$1" "$OPENSPOT_DATA/kept" 2>/dev/null
-}
-
 finish() {
-  [ "$(value setting.trash)" = false ] && f_verb=Freed || f_verb="Moved to the Trash:"
+  trashes && f_verb="Moved to the Trash:" || f_verb=Freed
   openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
 }
 
@@ -275,13 +286,13 @@ case "$1" in
     state=$(openspot cache get state)
     kind=$(printf '%s' "$state" | cut -f1)
     fraction=$(printf '%s' "$state" | cut -f2)
-    least=$(value setting.smallest | awk '{ print ($2 == "GB" ? $1 * 1048576 : $1 * 1024) }')
     at=$(printf '%s\n' "$kept" | awk -F '\t' '$1 == "at" { print $2 }')
-    rows=$(targets | kept="$kept" awk -F '\t' -v least="${least:-1024}" 'BEGIN {
+    rows=$(targets | kept="$kept" spared="$(cat "$OPENSPOT_DATA/spared" 2>/dev/null)" awk -F '\t' -v least="$(least)" 'BEGIN {
         OFS = "\t"; n = split(ENVIRON["kept"], k, "\n")
         for (i = 1; i <= n; i++) { split(k[i], f, "\t"); if (f[1] == "row" && f[3] >= least) { kb[f[2]] = f[3]; c[f[2]] = f[4] } }
+        n = split(ENVIRON["spared"], p, "\n"); for (i = 1; i <= n; i++) spare[p[i]] = 1
       }
-      $1 in kb { print kb[$1], $1, $2, $3, $4, c[$1] }' | sort -t '	' -k1,1nr)
+      $1 in kb { print kb[$1], $1, $2, $3, $4, c[$1], ($1 in spare ? "false" : "true") }' | sort -t '	' -k1,1nr)
     total=$(printf '%s\n' "$rows" | awk -F '\t' '{ s += $1 } END { print s + 0 }')
     percent=$(awk -v f="${fraction:-0}" 'BEGIN { printf "%d%%", f * 100 }')
     scan_entry=$(printf '%s' "$state" | cut -f6)
@@ -317,13 +328,13 @@ case "$1" in
       openspot_kv title "Scanning $scanning_what"
       openspot_kv detail "$percent · cache $(($(printf '%s' "$state" | cut -f3) + 1)) of $(printf '%s' "$state" | cut -f4)"
     fi
-    [ "$(value setting.trash)" = false ] && verb=Delete || verb="Move to Trash"
-    printf '%s\n' "$rows" | while IFS='	' read -r r_kb r_id r_title r_icon r_path r_n; do
+    trashes && verb="Move to Trash" || verb=Delete
+    printf '%s\n' "$rows" | while IFS='	' read -r r_kb r_id r_title r_icon r_path r_n r_tick; do
       [ -n "$r_id" ] || continue
       printf '\n'
       openspot_kv item "$r_id"
       printf 'parent=list\n'
-      if kept "$r_id"; then printf 'value=false\n'; openspot_kv open.title "$verb"; else printf 'value=true\nopen.title=Keep\n'; fi
+      if [ "$r_tick" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\n'; openspot_kv open.title "$verb"; fi
       openspot_kv title "$r_title"
       if [ "$kind" = removing ] && [ "$(printf '%s' "$state" | cut -f2)" = "$r_id" ]; then
         openspot_kv detail "Removing $(printf '%s' "$state" | cut -f3) of $(printf '%s' "$state" | cut -f4) · $(printf '%s' "$state" | cut -f5)"
@@ -336,13 +347,13 @@ case "$1" in
     done
     if [ -n "$rows" ]; then
       printf '\nbutton=press\ntitle=Keep\nscope=item\n'
-      chosen=$(printf '%s\n' "$rows" | while IFS='	' read -r c_kb c_id c_rest; do [ -n "$c_id" ] && ! kept "$c_id" && printf '%s\n' "$c_kb"; done)
+      read -r c_n c_kb <<EOF
+$(printf '%s\n' "$rows" | awk -F '\t' '$7 == "true" { n++; s += $1 } END { print n + 0, s + 0 }')
+EOF
       printf '\nbox=end\nclass=card:hidden gap-part pt-4\n'
-      if [ -n "$chosen" ]; then
+      if [ "$c_n" -gt 0 ]; then
         printf '\nbutton=remove\nparent=end\nclass=bg-accent\nicon=trash\nshortcut=cmd+return\nwait=Removing\nclose=false\n'
-        c_n=$(printf '%s\n' "$chosen" | grep -c .)
-        c_size=$(size "$(printf '%s\n' "$chosen" | awk '{ s += $1 } END { print s + 0 }')")
-        if [ "$verb" = Delete ]; then openspot_kv title "Delete $c_n · $c_size"; else openspot_kv title "Move $c_n to Trash · $c_size"; fi
+        if trashes; then openspot_kv title "Move $c_n to Trash · $(size "$c_kb")"; else openspot_kv title "Delete $c_n · $(size "$c_kb")"; fi
       fi
       printf '\nbutton=keep\nparent=end\ntitle=Keep all\nclose=false\n'
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
@@ -356,16 +367,15 @@ case "$1" in
   press)
     p_id=$(value item)
     [ "$p_id" = measure ] && { scan; exit 0; }
-    p_kept="$OPENSPOT_DATA/kept"
-    if kept "$p_id"; then grep -Fxv "$p_id" "$p_kept" > "$p_kept.$$"; else { cat "$p_kept" 2>/dev/null; printf '%s\n' "$p_id"; } > "$p_kept.$$"; fi
-    mv "$p_kept.$$" "$p_kept"
+    p_spared="$OPENSPOT_DATA/spared"
+    if spared "$p_id"; then grep -Fxv "$p_id" "$p_spared" > "$p_spared.$$"; else { cat "$p_spared" 2>/dev/null; printf '%s\n' "$p_id"; } > "$p_spared.$$"; fi
+    mv "$p_spared.$$" "$p_spared"
     ;;
   remove)
-    a_before=$(kept_kb)
-    a_least=$(value setting.smallest | awk '{ print ($2 == "GB" ? $1 * 1048576 : $1 * 1024) }')
-    a_ids=$(openspot cache get scan | awk -F '\t' -v least="${a_least:-1024}" '$1 == "row" && $3 >= least { print $2 }')
-    for a_id in $a_ids; do kept "$a_id" || empty "$a_id"; done
-    finish $((a_before - $(kept_kb)))
+    a_before=$(measured_kb)
+    a_ids=$(openspot cache get scan | awk -F '\t' -v least="$(least)" '$1 == "row" && $3 >= least { print $2 }')
+    for a_id in $a_ids; do spared "$a_id" || empty "$a_id"; done
+    finish $((a_before - $(measured_kb)))
     ;;
   keep)
     openspot route close </dev/null
