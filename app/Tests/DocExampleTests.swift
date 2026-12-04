@@ -22,7 +22,11 @@ final class DocExampleTests: RepoSpotsCase {
 
     private func described(_ text: String, of language: String) throws -> Manifest {
         let manifest = Manifest(text: text, folder: "example.spot")
-        return try manifest.script(manifest.mainFile ?? "example.\(language)")
+        return try manifest.script(Self.main(of: manifest, language: language))
+    }
+
+    private static func main(of manifest: Manifest, language: String) -> String {
+        manifest.mainFile ?? "example.\(language)"
     }
 
     func testEachRunnableExampleOfTheDocsRunsInAFolderOfItsOwnWithTheManifestBeforeIt() async throws {
@@ -50,8 +54,7 @@ final class DocExampleTests: RepoSpotsCase {
                         continue
                     }
                     let folder = home.appendingPathComponent("example-\(doc.path.replacingOccurrences(of: "/", with: "-"))-\(index)")
-                    let main = Manifest(text: before, folder: "example.spot").mainFile
-                    let file = main.map { folder.appendingPathComponent("example.spot/\($0)") } ?? folder.spotFile("example", extension: fence.language)
+                    let file = folder.appendingPathComponent("example.spot/\(Self.main(of: Manifest(text: before, folder: "example.spot"), language: fence.language))")
                     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try before.write(to: file.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
                     if fence.language == "js" {

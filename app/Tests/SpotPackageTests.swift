@@ -203,7 +203,7 @@ final class SpotPackageTests: XCTestCase {
         try script("one.sh", in: loose)
         try script("two.sh", in: loose)
 
-        for name in ["Weather (1).spot", "Weather 2.spot", "Weather copy.spot"] {
+        for name in ["Weather (1).spot", "Weather copy.spot", "Weather copy 2.spot"] {
             let zip = try await zipped(loose, as: name)
 
             XCTAssertEqual(try SpotPackage(contentsOf: zip).roots, ["weather.spot"], name)

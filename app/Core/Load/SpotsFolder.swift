@@ -95,10 +95,6 @@ public struct SpotsFolder: Sendable {
         spot.url.deletingLastPathComponent().deletingPathExtension().lastPathComponent
     }
 
-    public func fileID(of spot: Spot) -> String {
-        isCore(spot) ? Self.coreID(of: spot) : SpotID(file: spot.url, manifest: Manifest(beside: spot.url)).description
-    }
-
     public func isFirstLaunch(config: ConfigFile) -> Bool {
         guard !FileManager.default.fileExists(atPath: config.url.path) else { return false }
         return ((try? SpotsFolder(url: url).scan())?.spots ?? []).isEmpty

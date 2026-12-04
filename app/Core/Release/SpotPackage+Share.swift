@@ -9,9 +9,7 @@ extension SpotPackage {
         var bytes = [UInt8](repeating: 0, count: 8)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
         let id = String(ZBase32.encode(Data(bytes)).prefix(idLength))
-        let file = folder.appendingPathComponent(Manifest.fileName)
-        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        try Data("id = \"\(id)\"\n\(text)".utf8).write(to: file, options: .atomic)
+        try Manifest.add("id", id, in: folder)
         return id
     }
 
@@ -20,9 +18,7 @@ extension SpotPackage {
         guard folder.pathExtension == fileExtension, Manifest(folder: folder).mainFile == nil,
               script.deletingPathExtension().lastPathComponent == folder.deletingPathExtension().lastPathComponent
         else { return }
-        let file = folder.appendingPathComponent(Manifest.fileName)
-        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        try Data("\(Manifest.mainKey) = \"\(script.lastPathComponent)\"\n\(text)".utf8).write(to: file, options: .atomic)
+        try Manifest.add(Manifest.mainKey, script.lastPathComponent, in: folder)
     }
 
     public func sharing(only listed: [String]?) throws -> SpotPackage {

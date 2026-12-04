@@ -70,22 +70,22 @@ public struct Manifest: Equatable, Sendable {
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
-    private let main: String?
+    private let folderStem: String?
     private let fault: String?
 
     public init(text: String?, folder: String) {
         let name = (folder as NSString).lastPathComponent
-        let main = (name as NSString).pathExtension == SpotPackage.fileExtension ? (name as NSString).deletingPathExtension : nil
+        let folderStem = (name as NSString).pathExtension == SpotPackage.fileExtension ? (name as NSString).deletingPathExtension : nil
         do {
             guard (text?.utf8.count ?? 0) <= Self.limit else {
                 throw SpotError.fault("\(Self.fileName) is over \(Self.limit / 1024) KB. Keep it shorter.")
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
-            let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, main: nil, fault: nil) }
-            self.init(top, scripts: others, isWritten: text != nil, main: main, fault: nil)
+            let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
+            self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
         } catch {
-            self.init(Script(), scripts: [:], isWritten: text != nil, main: main, fault: (error as? SpotError)?.reason ?? String(describing: error))
+            self.init(Script(), scripts: [:], isWritten: text != nil, folderStem: folderStem, fault: (error as? SpotError)?.reason ?? String(describing: error))
         }
     }
 
@@ -96,11 +96,17 @@ public struct Manifest: Equatable, Sendable {
         self.init(text: data.map { String(decoding: $0, as: UTF8.self) }, folder: folder.path)
     }
 
+    static func add(_ key: String, _ value: String, in folder: URL) throws {
+        let file = folder.appendingPathComponent(fileName)
+        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try Data("\(key) = \(ConfigDocument.Value.string(value).text)\n\(text)".utf8).write(to: file, options: .atomic)
+    }
+
     public init(beside script: URL) {
         self.init(folder: script.deletingLastPathComponent())
     }
 
-    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, main: String?, fault: String?) {
+    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
         self.isWritten = isWritten
@@ -128,11 +134,11 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
-        mainFile = main == nil ? nil : text(Self.mainKey)
+        mainFile = folderStem == nil ? nil : text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
-        self.main = main
+        self.folderStem = folderStem
         self.fault = fault
     }
 
@@ -158,7 +164,7 @@ public struct Manifest: Equatable, Sendable {
         let name = (script as NSString).lastPathComponent
         let stem = (name as NSString).deletingPathExtension
         if let mainFile { return name == mainFile ? "" : stem }
-        return main == nil || stem == main ? "" : stem
+        return folderStem == nil || stem == folderStem ? "" : stem
     }
 
     private static func scripts(_ text: String) throws -> [String: Script] {

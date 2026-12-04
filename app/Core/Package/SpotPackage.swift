@@ -239,7 +239,7 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     private static func uncopied(_ name: String) -> String {
-        name.replacingOccurrences(of: #"( \(\d+\)| copy( \d+)?| \d+)$"#, with: "", options: .regularExpression)
+        name.replacingOccurrences(of: #"( \(\d+\)| copy( \d+)?)$"#, with: "", options: .regularExpression)
     }
 
     private static func blobs(in folder: URL) -> [String: Data] {
