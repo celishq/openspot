@@ -89,19 +89,20 @@ final class AppsSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
             XCTAssertEqual(list.items.map(\.title), ["Finder", "Notes", "Zed"])
             XCTAssertEqual(sheet.root?.value("detail"), "Move the app and its files to the Trash. A folder found only by the app's name waits for your tick.")
-            XCTAssertEqual(sheet.buttons.map(\.id), ["remove", "keep"])
-            XCTAssertEqual(sheet.buttons.map(\.key), [ActionKey(name: "return", isCommand: true), nil])
+            XCTAssertEqual(sheet.part("remove")?.key, ActionKey(name: "return", isCommand: true))
+            XCTAssertNil(sheet.part("keep")?.key)
             XCTAssertEqual(sheet.items.map(\.run), [app.path, support.deletingLastPathComponent().path, cache.deletingLastPathComponent().path, preferences.path])
             XCTAssertEqual(sheet.items.map(\.isOn), [true, false, true, true])
             XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Move to Trash", "Keep", "Keep"])
-            XCTAssertEqual(sheet.buttons.map(\.title), ["Move 3 to Trash", "Keep Zed"])
+            XCTAssertEqual(sheet.part("remove")?.title, "Move 3 to Trash")
+            XCTAssertEqual(sheet.part("keep")?.title, "Keep Zed")
             XCTAssertEqual(sheet.pick, .stay)
 
             try await apps.perform("press", input: "input.item=\(preferences.path)\n", page: page, timeout: 60)
             let kept = try await apps.items(page: page, timeout: 60)
             XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.isOn, false)
             XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.openTitle, "Move to Trash")
-            XCTAssertEqual(kept.buttons.map(\.title), ["Move 2 to Trash", "Keep Zed"])
+            XCTAssertEqual(kept.part("remove")?.title, "Move 2 to Trash")
             try await apps.perform("press", input: "input.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
             try await apps.perform("remove", page: page, timeout: 60)
 
@@ -126,7 +127,8 @@ final class AppsSpotTests: RepoSpotsCase {
             try await apps.perform("press", input: "input.item=\(app.path)\n", page: page, timeout: 60)
             try await apps.perform("press", input: "input.item=\(cache.path)\n", page: page, timeout: 60)
             let none = try await apps.items(page: page, timeout: 60)
-            XCTAssertEqual(none.buttons.map(\.id), ["keep"])
+            XCTAssertNil(none.part("remove"))
+            XCTAssertNotNil(none.part("keep"))
             do {
                 try await apps.perform("remove", page: page, timeout: 60)
                 XCTFail("A move of nothing did not fail")
@@ -253,11 +255,5 @@ final class AppsSpotTests: RepoSpotsCase {
                 XCTAssertEqual(message, "Notes is part of macOS, so it cannot be uninstalled.")
             }
         }
-    }
-}
-
-private extension Frame {
-    var buttons: [SpotPart] {
-        parts.filter { ["remove", "keep"].contains($0.id) }
     }
 }

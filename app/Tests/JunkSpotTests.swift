@@ -38,10 +38,10 @@ final class JunkSpotTests: RepoSpotsCase {
             XCTAssertEqual(sheet.items.map(\.run), ["npm", "homebrew"])
             XCTAssertEqual(sheet.items.map(\.isOn), [true, true])
             XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Keep"])
-            let remove = try XCTUnwrap(sheet.parts.first { $0.id == "remove" })
+            let remove = try XCTUnwrap(sheet.part("remove"))
             XCTAssertEqual(remove.title, "Delete 2 · 5 MB")
             XCTAssertEqual(remove.key, ActionKey(name: "return", isCommand: true))
-            XCTAssertEqual(sheet.parts.first { $0.id == "keep" }?.title, "Keep all")
+            XCTAssertEqual(sheet.part("keep")?.title, "Keep all")
             XCTAssertFalse(sheet.actions.contains { $0.id == "all" })
         }
     }
@@ -54,7 +54,7 @@ final class JunkSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(kept.items.map(\.isOn), [false, true])
             XCTAssertEqual(kept.items.map(\.openTitle), ["Delete", "Keep"])
-            XCTAssertEqual(kept.parts.first { $0.id == "remove" }?.title, "Delete 1 · 2 MB")
+            XCTAssertEqual(kept.part("remove")?.title, "Delete 1 · 2 MB")
 
             try await junk.perform("remove", timeout: 60)
 
@@ -72,8 +72,8 @@ final class JunkSpotTests: RepoSpotsCase {
             let sheet = try await junk.items(timeout: 60)
 
             XCTAssertEqual(sheet.items.map(\.isOn), [false, false])
-            XCTAssertFalse(sheet.parts.contains { $0.id == "remove" })
-            XCTAssertTrue(sheet.parts.contains { $0.id == "keep" })
+            XCTAssertNil(sheet.part("remove"))
+            XCTAssertNotNil(sheet.part("keep"))
         }
     }
 
