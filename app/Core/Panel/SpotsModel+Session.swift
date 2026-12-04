@@ -37,6 +37,8 @@ extension SpotsModel {
     }
 
     private func startClean() {
+        let walk = grant
+        defer { if let walk { resume(walk) } }
         commitSession()
         form = nil
         if openSheetID != nil { closeSheet(moving: false) }

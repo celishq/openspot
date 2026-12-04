@@ -48,6 +48,10 @@ extension SpotsModel {
         }
     }
 
+    func resume(_ walk: AccessGrant) {
+        _ = start(walk)
+    }
+
     private func found(_ id: String) -> Spot? {
         sheets[id]?.spot ?? entry(id)?.spot
     }

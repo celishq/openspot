@@ -327,6 +327,20 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 0)
     }
 
+    func testAWalkSurvivesThePanelStartingCleanAndTheAskShowsAgain() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        model.restoreTime = 0
+
+        model.panelWillHide()
+        clock.advance(by: 1)
+        model.panelWillShow()
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        try await wait("the ask again") { self.model.openSheetID == self.ask }
+    }
+
     func testClosingTheAskEndsTheGrant() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.press("standup")
