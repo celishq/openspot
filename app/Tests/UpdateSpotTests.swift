@@ -20,7 +20,7 @@ final class UpdateSpotTests: BuiltInCase {
         let state = try await spot.state(timeout: 60)
         _ = try await spot.perform("update", timeout: 60)
 
-        XCTAssertEqual(state, SpotState(title: "Updates", subtitle: version, isOnGrid: false))
+        XCTAssertEqual(state, SpotState(title: "Updates", subtitle: version, isOnPanel: false))
         let checks = await app.checks
         let installs = await app.installs
         XCTAssertEqual(checks, 1)
@@ -34,7 +34,7 @@ final class UpdateSpotTests: BuiltInCase {
         let state = try await spot.state(timeout: 60)
         _ = try await spot.perform("update", timeout: 60)
 
-        XCTAssertEqual(state, SpotState(title: "Restart", subtitle: "Update 0.3.0", isOnGrid: true))
+        XCTAssertEqual(state, SpotState(title: "Restart", subtitle: "Update 0.3.0", isOnPanel: true))
         let checks = await app.checks
         let installs = await app.installs
         XCTAssertEqual(checks, 0)

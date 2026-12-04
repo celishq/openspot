@@ -126,7 +126,7 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertNil(model.menu)
 
         model.hoverItem(banana)
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
         try await wait("the panel") { self.model.openSheetID == nil }
         model.pushFirst("tree", moving: true)
         try await wait("the sheet again") { self.model.openSheetID == "tree" && self.titles == ["Apple", "Banana"] }

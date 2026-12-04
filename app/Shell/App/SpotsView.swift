@@ -17,40 +17,40 @@ struct SpotsView: View {
     }
 
     static let panelSpace = "panel"
-    fileprivate static var gridBottom: CGFloat { SpotTokens.halo + SpotTokens.hintBlock }
+    fileprivate static var panelBottom: CGFloat { SpotTokens.halo + SpotTokens.hintBlock }
 
     var body: some View {
-        let card = SpotSheetCard.of(sheetID, in: model).flatMap { $0.isSeen(scrollOffset: model.cardScroll, gridHeight: gridHeight) ? $0 : nil }
+        let card = SpotSheetCard.of(sheetID, in: model).flatMap { $0.isSeen(scrollOffset: model.cardScroll, panelHeight: panelHeight) ? $0 : nil }
         let frame = card?.frame(scrollOffset: model.cardScroll)
         let motion = SheetMotion(morph: morph(of: card, at: frame), progress: sheetOpen ? 1 : 0)
         ZStack(alignment: .topLeading) {
             ScrollView(showsIndicators: false) {
-                SpotGridView(
+                SpotPanelView(
                     model: model,
                     isSheetOpen: sheetOpen,
                     openID: card?.id,
                     push: push(from: card),
                     dropTarget: $dropTarget
                 )
-                    .offset(y: gridPush)
+                    .offset(y: panelPush)
                     .padding(.horizontal, SpotTokens.halo)
-                    .padding(.top, SpotTokens.gridTop)
-                    .padding(.bottom, Self.gridBottom)
+                    .padding(.top, SpotTokens.panelTop)
+                    .padding(.bottom, Self.panelBottom)
                     .background { PanelDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isGridFixed)
+            .scrollDisabled(model.isPanelFixed)
             .scrollPosition($scroll)
-            .modifier(GridSelectionFollow(model: model, scroll: $scroll))
+            .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
-                model.gridScrolled(to: offset)
+                model.panelScrolled(to: offset)
             })
             .modifier(SpotScrollEdgeTracker(edges: Binding(get: { fade.edges }, set: { fade.edges = $0 })))
-            .modifier(GridFadeMask(fade: fade, height: cardHeight))
-            .fade(coversGrid ? 0 : 1) { SheetMorph.sheetOpacity(at: $0) }
-            .modifier(PanelSpan(grid: model.grid))
+            .modifier(PanelFadeMask(fade: fade, height: cardHeight))
+            .fade(coversPanel ? 0 : 1) { SheetMorph.sheetOpacity(at: $0) }
+            .modifier(PanelSpan(panel: model.panel))
             SpotHintLine(model: model, surfaceIsOut: surfaceIsOut, motion: motion)
                 .modifier(SpotShownFade(isShown: model.isShown))
-                .id(model.grid.columns)
+                .id(model.panel.columns)
             field(card: card, motion: motion, isGlass: true)
             SpotFlowEdges(model: model, rect: sheetRect, isOn: sheetOpen && sheetID != nil)
             if let entry = model.sheetEntry(sheetID) {
@@ -65,13 +65,13 @@ struct SpotsView: View {
                     fadeHeight: cardHeight,
                     showsField: showsSearchField && fieldIsInSheet
                 )
-                .id(model.grid.columns)
+                .id(model.panel.columns)
             }
             field(card: card, motion: motion, isGlass: false)
             if model.isMenuOpen {
                 Color.clear
                     .contentShape(Rectangle())
-                    .modifier(PanelSpan(grid: model.grid))
+                    .modifier(PanelSpan(panel: model.panel))
                     .onTapGesture { model.leaveMenu() }
             }
         }
@@ -79,7 +79,7 @@ struct SpotsView: View {
         .contentShape(Rectangle().inset(by: model.arranging == .full ? SpotTokens.halo - SpotTokens.cornerMark : 0))
         .coordinateSpace(name: Self.panelSpace)
         .allowsHitTesting(!model.transition.isMoving)
-        .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+        .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in
             SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
             SpotPeekLayer(model: model, item: item)
@@ -87,7 +87,7 @@ struct SpotsView: View {
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }
         .environment(\.spotIsShown, model.isShown)
         .environment(\.spotViewPlace, SpotViewPlace(model: model))
-        .environment(\.spotGrid, model.grid)
+        .environment(\.spotPanel, model.panel)
         .onChange(of: model.isShown) { _, isShown in
             if !isShown { dropTarget = nil }
         }
@@ -105,7 +105,7 @@ struct SpotsView: View {
             isGlass: isGlass
         )
         .modifier(FlowFieldHide(model: model, isInSheet: fieldIsInSheet))
-        .id(model.grid.columns)
+        .id(model.panel.columns)
     }
 
     private func fieldSheet(on card: SpotSheetCard?, motion: SheetMotion) -> (morph: SheetMorph, cardRadius: CGFloat)? {
@@ -121,7 +121,7 @@ struct SpotsView: View {
 
     private func push(from card: SpotSheetCard?) -> SheetPush? {
         guard sheetID != nil, !isInstall else { return nil }
-        let origin = SpotTokens.gridOrigin(scrollOffset: model.cardScroll)
+        let origin = SpotTokens.panelOrigin(scrollOffset: model.cardScroll)
         let panel = SpotTokens.panelFrame
         let window = CGRect(x: panel.minX - origin.x, y: SpotTokens.halo - origin.y, width: panel.width, height: panel.height - SpotTokens.halo)
         return SheetPush(open: card?.placement, sheet: sheetRect.offsetBy(dx: -origin.x, dy: -origin.y), window: window, foot: model.pushFoot.moved(by: -SpotTokens.halo - origin.y))
@@ -135,8 +135,8 @@ struct SpotsView: View {
         model.sheets[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
     }
 
-    private var gridPush: CGFloat {
-        coversGrid ? sheetRect.maxY - SpotFieldView.rect.maxY : 0
+    private var panelPush: CGFloat {
+        coversPanel ? sheetRect.maxY - SpotFieldView.rect.maxY : 0
     }
 
     private var surfaceIsOut: Bool {
@@ -151,24 +151,24 @@ struct SpotsView: View {
         sheetOpen && !isInstall
     }
 
-    private var gridHeight: CGFloat {
-        model.gridHeight
+    private var panelHeight: CGFloat {
+        model.panelHeight
     }
 
     private var cardHeight: CGFloat {
-        max(gridHeight, menuHeight)
+        max(panelHeight, menuHeight)
     }
 
     private var menuHeight: CGFloat {
         model.menuFrame.map { $0.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock } ?? 0
     }
 
-    private var coversGrid: Bool {
+    private var coversPanel: Bool {
         sheetOpen && isInstall
     }
 
     private var showsSearchField: Bool {
-        guard !coversGrid else { return false }
+        guard !coversPanel else { return false }
         if model.formRect != nil { return model.formHasChoices }
         guard sheetOpen else { return true }
         return model.sheets[sheetID ?? ""]?.showsField ?? true
@@ -184,7 +184,7 @@ private struct FlowFieldHide: ViewModifier {
     }
 }
 
-private struct GridFadeMask: ViewModifier {
+private struct PanelFadeMask: ViewModifier {
     let fade: SpotScrollFade
     let height: CGFloat
 
@@ -193,7 +193,7 @@ private struct GridFadeMask: ViewModifier {
     }
 }
 
-private struct GridSelectionFollow: ViewModifier {
+private struct PanelSelectionFollow: ViewModifier {
     let model: SpotsModel
     @Binding var scroll: ScrollPosition
 
@@ -204,15 +204,15 @@ private struct GridSelectionFollow: ViewModifier {
     private func show() {
         let placements = model.placements
         guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selected }) else { return }
-        let top = SpotTokens.gridTop + spot.rect.minY
+        let top = SpotTokens.panelTop + spot.rect.minY
         let window = ScrollWindow(
             top: SpotTokens.halo + SpotTokens.cell + SpotTokens.scrollFadeLength,
-            bottom: SpotTokens.panelHeight - SpotsView.gridBottom - SpotTokens.scrollFadeLength,
-            viewHeight: SpotTokens.panelHeight,
-            contentHeight: SpotTokens.gridTop + SpotPlacement.height(of: model.placements) + SpotsView.gridBottom
+            bottom: SpotTokens.windowHeight - SpotsView.panelBottom - SpotTokens.scrollFadeLength,
+            viewHeight: SpotTokens.windowHeight,
+            contentHeight: SpotTokens.panelTop + SpotPlacement.height(of: model.placements) + SpotsView.panelBottom
         )
-        let offset = window.offset(showing: top...(top + SpotTokens.height(rows: spot.size.rows)), from: model.gridScroll)
-        guard offset != model.gridScroll else { return }
+        let offset = window.offset(showing: top...(top + SpotTokens.height(rows: spot.size.rows)), from: model.panelScroll)
+        guard offset != model.panelScroll else { return }
         withAnimation(SpotMotion.move) { scroll.scrollTo(y: offset) }
     }
 }

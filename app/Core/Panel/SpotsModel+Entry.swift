@@ -25,17 +25,17 @@ extension SpotsModel {
         private let run: SpotRun?
         private let fixedSpot: Spot
         private let fixedState: SpotState
-        private let gridChoice: Bool?
+        private let panelChoice: Bool?
         private let isInSearch: Bool
         private let wordChoices: [String: String]
-        public let cells: [Int: GridCell]
+        public let cells: [Int: PanelCell]
         public let opensInWindow: Bool
 
         public init(spot: Spot, run: SpotRun?, choice: SpotChoices = SpotChoices(), defaults: SpotChoices = SpotChoices(), isCore: Bool = false, isOwn: Bool = false) {
             id = spot.id
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
-            gridChoice = choice.isOnGrid(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnGrid(of: spot.id)) ?? (isOwn ? false : nil)
+            panelChoice = choice.isOnPanel(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnPanel(of: spot.id)) ?? (isOwn ? false : nil)
             isInSearch = choice.isInSearch(of: spot.id, over: defaults)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]
@@ -52,7 +52,7 @@ extension SpotsModel {
             sizeChoice = item.card?.face.answerSize ?? .strip
             defaultSize = nil
             opensInWindow = false
-            gridChoice = nil
+            panelChoice = nil
             isInSearch = true
             wordChoices = [:]
             cells = [:]
@@ -74,8 +74,8 @@ extension SpotsModel {
             run?.spot ?? fixedSpot
         }
 
-        public func cell(in grid: GridLayout) -> GridCell? {
-            cells[grid.columns]
+        public func cell(in panel: PanelLayout) -> PanelCell? {
+            cells[panel.columns]
         }
 
         @MainActor public var size: SpotSize {
@@ -91,8 +91,8 @@ extension SpotsModel {
             isInSearch && spot.isFound
         }
 
-        @MainActor public var isOnGrid: Bool {
-            spot.places.contains(.grid) && (gridChoice ?? state.isOnGrid)
+        @MainActor public var isOnPanel: Bool {
+            spot.places.contains(.panel) && (panelChoice ?? state.isOnPanel)
         }
 
         @MainActor public var kind: SpotKind {
@@ -142,7 +142,7 @@ extension SpotsModel {
         }
 
         public static func == (lhs: Entry, rhs: Entry) -> Bool {
-            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.gridChoice == rhs.gridChoice && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role && lhs.opensInWindow == rhs.opensInWindow
+            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.panelChoice == rhs.panelChoice && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role && lhs.opensInWindow == rhs.opensInWindow
                 && lhs.run === rhs.run && lhs.fixedSpot == rhs.fixedSpot && lhs.fixedState == rhs.fixedState
         }
     }

@@ -26,7 +26,7 @@ final class SpotsModelDragTests: XCTestCase {
             try "#!/bin/sh\n".writeScript(to: file)
             try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: file.path)
         }
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.dragRest = .zero
         model.arrange()
     }
@@ -68,7 +68,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.visible.map(\.id)
     }
 
-    private var cells: [GridCell] {
+    private var cells: [PanelCell] {
         model.placements.map(\.cell)
     }
 
@@ -76,17 +76,17 @@ final class SpotsModelDragTests: XCTestCase {
         model.placements[model.visible.firstIndex { $0.id == id } ?? 0]
     }
 
-    private func move(_ id: String, to cell: GridCell) -> CGSize {
+    private func move(_ id: String, to cell: PanelCell) -> CGSize {
         let rect = place(of: id).rect
         let target = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
         return CGSize(width: target.minX - rect.minX, height: target.minY - rect.minY)
     }
 
     private var offInConfig: [String] {
-        model.files.config.read().arrangement.choices.filter { $0.isOnGrid == false }.map(\.id).sorted()
+        model.files.config.read().arrangement.choices.filter { $0.isOnPanel == false }.map(\.id).sorted()
     }
 
-    private func savedCells() async -> [String: GridCell] {
+    private func savedCells() async -> [String: PanelCell] {
         let host = FakeHost()
         let other = SpotsModel(host: host, files: files)
         await other.reload()
@@ -94,8 +94,8 @@ final class SpotsModelDragTests: XCTestCase {
         return withExtendedLifetime(host) { Dictionary(uniqueKeysWithValues: other.visible.indices.map { (other.visible[$0].id, other.placements[$0].cell) }) }
     }
 
-    private let row0 = GridCell(row: 0, column: 0)
-    private let home = [GridCell(row: 0, column: 0), GridCell(row: 0, column: 2), GridCell(row: 1, column: 0), GridCell(row: 1, column: 2)]
+    private let row0 = PanelCell(row: 0, column: 0)
+    private let home = [PanelCell(row: 0, column: 0), PanelCell(row: 0, column: 2), PanelCell(row: 1, column: 0), PanelCell(row: 1, column: 2)]
 
     func testTheCardsLieInReadingOrderWithTheSizesTheyChose() {
         XCTAssertEqual(order, ["a", "b", "c", "d"])
@@ -104,21 +104,21 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testACardDraggedToAFreeCellLiesThereAndAReleaseSavesItsCell() async {
-        let translation = move("d", to: GridCell(row: 3, column: 1))
+        let translation = move("d", to: PanelCell(row: 3, column: 1))
 
         model.dragSpot("d", by: translation)
 
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 3, column: 1))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 3, column: 1))
         XCTAssertEqual(order, ["a", "b", "c", "d"])
         let before = await savedCells()
-        XCTAssertEqual(before["d"], GridCell(row: 1, column: 2))
+        XCTAssertEqual(before["d"], PanelCell(row: 1, column: 2))
 
         model.dropSpot(by: translation)
 
         XCTAssertNil(model.drag)
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 3, column: 1))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 3, column: 1))
         let after = await savedCells()
-        XCTAssertEqual(after["d"], GridCell(row: 3, column: 1))
+        XCTAssertEqual(after["d"], PanelCell(row: 3, column: 1))
         XCTAssertEqual(after["a"], row0)
     }
 
@@ -128,19 +128,19 @@ final class SpotsModelDragTests: XCTestCase {
         model.dragSpot("d", by: translation)
         model.dropSpot(by: translation)
 
-        XCTAssertEqual(cells, [GridCell(row: 0, column: 1), GridCell(row: 1, column: 0), GridCell(row: 1, column: 2), row0])
+        XCTAssertEqual(cells, [PanelCell(row: 0, column: 1), PanelCell(row: 1, column: 0), PanelCell(row: 1, column: 2), row0])
         XCTAssertEqual(model.selected, 3)
     }
 
     func testACardDraggedOverAHoleSmallerThanItTakesTheSizeOfTheHoleWhileHeld() async throws {
         try files.config.change { config in
             config.arrangement.set(size: .square, of: "a")
-            config.arrangement.set(cell: GridCell(row: 4, column: 0), of: "a", columns: 4)
-            config.arrangement.set(cell: GridCell(row: 0, column: 2), of: "b", columns: 4)
-            config.arrangement.set(cell: GridCell(row: 1, column: 0), of: "c", columns: 4)
-            config.arrangement.set(cell: GridCell(row: 1, column: 2), of: "d", columns: 4)
+            config.arrangement.set(cell: PanelCell(row: 4, column: 0), of: "a", columns: 4)
+            config.arrangement.set(cell: PanelCell(row: 0, column: 2), of: "b", columns: 4)
+            config.arrangement.set(cell: PanelCell(row: 1, column: 0), of: "c", columns: 4)
+            config.arrangement.set(cell: PanelCell(row: 1, column: 2), of: "d", columns: 4)
         }
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         XCTAssertEqual(place(of: "a"), SpotPlacement(index: 0, row: 4, column: 0, size: .square))
 
         let translation = move("a", to: row0)
@@ -153,7 +153,7 @@ final class SpotsModelDragTests: XCTestCase {
 
     func testADroppedCardLandsUntilItsMotionEnds() {
         host.heldEnds = []
-        let translation = move("d", to: GridCell(row: 2, column: 0))
+        let translation = move("d", to: PanelCell(row: 2, column: 0))
         model.dragSpot("d", by: translation)
 
         model.dropSpot(by: translation)
@@ -168,7 +168,7 @@ final class SpotsModelDragTests: XCTestCase {
 
     func testACardPutBackByEscapeLandsUntilItsMotionEnds() {
         host.heldEnds = []
-        model.dragSpot("d", by: move("d", to: GridCell(row: 2, column: 0)))
+        model.dragSpot("d", by: move("d", to: PanelCell(row: 2, column: 0)))
 
         _ = model.handleKey(ActionKey(name: "escape"))
 
@@ -211,7 +211,7 @@ final class SpotsModelDragTests: XCTestCase {
     private func holdEditing() {
         model.endArranging()
         model.hold([.command])
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
     }
 
     func testADraggedCardStaysAPaddingInsideTheWindow() {
@@ -220,12 +220,12 @@ final class SpotsModelDragTests: XCTestCase {
         let inset = SpotTokens.padding
 
         model.dragSpot("a", by: CGSize(width: -1000, height: -1000))
-        XCTAssertEqual(model.lift.offset, CGSize(width: inset - SpotTokens.halo - rect.minX, height: inset - SpotTokens.gridTop - rect.minY))
+        XCTAssertEqual(model.lift.offset, CGSize(width: inset - SpotTokens.halo - rect.minX, height: inset - SpotTokens.panelTop - rect.minY))
 
         model.dragSpot("a", by: CGSize(width: 1000, height: 1000))
         XCTAssertEqual(model.lift.offset, CGSize(
-            width: SpotTokens.panelWidth - inset - SpotTokens.halo - rect.maxX,
-            height: SpotTokens.panelHeight - inset - SpotTokens.gridTop - rect.maxY
+            width: SpotTokens.windowWidth - inset - SpotTokens.halo - rect.maxX,
+            height: SpotTokens.windowHeight - inset - SpotTokens.panelTop - rect.maxY
         ))
     }
 
@@ -240,7 +240,7 @@ final class SpotsModelDragTests: XCTestCase {
 
         _ = model.handleKey(ActionKey(name: "down", isShift: true))
 
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 2, column: 2))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 2, column: 2))
     }
 
     func testEscapePutsTheCardsBackAndKeepsEditSpots() async {
@@ -256,35 +256,35 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertEqual(model.selected, 3)
     }
 
-    func testAReleaseOffTheGridPutsTheCardsBack() async {
+    func testAReleaseOffThePanelPutsTheCardsBack() async {
         holdEditing()
         model.dragSpot("d", by: move("d", to: row0))
 
-        model.dropSpot(by: CGSize(width: -3 * SpotTokens.gridWidth, height: 0))
+        model.dropSpot(by: CGSize(width: -3 * SpotTokens.panelWidth, height: 0))
 
         XCTAssertNil(model.drag)
         XCTAssertEqual(cells, home)
         let saved = await savedCells()
-        XCTAssertEqual(saved["d"], GridCell(row: 1, column: 2))
+        XCTAssertEqual(saved["d"], PanelCell(row: 1, column: 2))
     }
 
-    func testEditSpotsShowsNoShelfAndASpotOffTheGridStaysOff() async throws {
-        try files.config.change { $0.arrangement.set(isOnGrid: false, of: "a") }
-        try await model.reloadOnGrid()
+    func testEditSpotsShowsNoShelfAndASpotOffThePanelStaysOff() async throws {
+        try files.config.change { $0.arrangement.set(isOnPanel: false, of: "a") }
+        try await model.reloadOnPanel()
 
         XCTAssertEqual(order, ["b", "c", "d"])
     }
 
-    func testTheGridHoldsSevenRowsAndASpotWithNoRoomIsLeftForSearch() async throws {
+    func testThePanelHoldsSevenRowsAndASpotWithNoRoomIsLeftForSearch() async throws {
         model.endArranging()
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertLessThan(model.visible.count, 30)
         XCTAssertEqual(model.placements.map(\.row).max(), SpotTokens.rows - 1)
-        XCTAssertLessThan(model.grid.freeCells(around: model.placements).count, 2)
+        XCTAssertLessThan(model.panel.freeCells(around: model.placements).count, 2)
         XCTAssertEqual(model.placements.indices.map { $0 }, model.placements.map(\.index))
     }
 
@@ -309,18 +309,18 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertEqual(model.lift.offset, .zero)
     }
 
-    func testOffTheGridTheCardsGoBackToTheirPlacesBeforeTheRelease() {
+    func testOffThePanelTheCardsGoBackToTheirPlacesBeforeTheRelease() {
         model.dragSpot("d", by: move("d", to: row0))
         XCTAssertNotEqual(place(of: "a").cell, row0)
 
-        model.dragSpot("d", by: CGSize(width: 0, height: SpotTokens.panelHeight))
+        model.dragSpot("d", by: CGSize(width: 0, height: SpotTokens.windowHeight))
 
         XCTAssertEqual(place(of: "a").cell, row0)
     }
 
     func testTheCarriedCardGlidesToItsPlaceSettlingFromItsLiftAndGoesWhenItLands() {
         host.heldEnds = []
-        let translation = move("d", to: GridCell(row: 2, column: 2))
+        let translation = move("d", to: PanelCell(row: 2, column: 2))
         model.dragSpot("d", by: translation)
         XCTAssertEqual(model.carry?.entry.id, "d")
         XCTAssertEqual(model.carry?.isLanding, false)
@@ -328,7 +328,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.dropSpot(by: translation)
 
         let place = place(of: "d").rect
-        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + place.minX, y: SpotTokens.gridTop + place.minY))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + place.minX, y: SpotTokens.panelTop + place.minY))
         XCTAssertEqual(model.carry?.entry.id, "d")
         XCTAssertEqual(model.carry?.isLanding, true)
         host.heldEnds?.forEach { $0() }
@@ -342,7 +342,7 @@ final class SpotsModelDragTests: XCTestCase {
 
         _ = model.handleKey(ActionKey(name: "escape"))
 
-        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + start.minX, y: SpotTokens.gridTop + start.minY))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + start.minX, y: SpotTokens.panelTop + start.minY))
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.carry)
     }
@@ -363,7 +363,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.resizeSpot("c", by: across)
 
         XCTAssertEqual(model.placements[2].size, .strip)
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 2, column: 0))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 2, column: 0))
         XCTAssertNil(savedSize)
 
         model.dropResize()
@@ -373,7 +373,7 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertEqual(savedSize, .strip)
         XCTAssertEqual(model.selected, 2)
         let saved = await savedCells()
-        XCTAssertEqual(saved["d"], GridCell(row: 2, column: 0))
+        XCTAssertEqual(saved["d"], PanelCell(row: 2, column: 0))
     }
 
     func testTheResizePointerLiesInTheHandleOfTheCornerItPulls() {
@@ -407,7 +407,7 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertTrue(model.isArranging)
         XCTAssertNil(model.resize)
         XCTAssertEqual(model.placements[2].size, .wide)
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 1, column: 2))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 1, column: 2))
         XCTAssertNil(savedSize)
     }
 
@@ -420,32 +420,32 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertNil(savedSize)
     }
 
-    func testMoreColumnsWidenTheGridAtBothSidesAndKeepEachWidthsOwnCells() async {
-        model.moveSpot("d", to: GridCell(row: 4, column: 3))
+    func testMoreColumnsWidenThePanelAtBothSidesAndKeepEachWidthsOwnCells() async {
+        model.moveSpot("d", to: PanelCell(row: 4, column: 3))
 
         model.set(columns: 8)
-        defer { model.grid = GridLayout() }
+        defer { model.panel = PanelLayout() }
 
-        XCTAssertEqual(files.config.read().grid, GridLayout(columns: 8))
-        XCTAssertEqual(SpotTokens.gridWidth, SpotTokens.width(columns: 8))
-        XCTAssertEqual(cells, [GridCell(row: 0, column: 0), GridCell(row: 0, column: 2), GridCell(row: 0, column: 4), GridCell(row: 0, column: 6)])
-        model.moveSpot("a", to: GridCell(row: 3, column: 6))
+        XCTAssertEqual(files.config.read().panel, PanelLayout(columns: 8))
+        XCTAssertEqual(SpotTokens.panelWidth, SpotTokens.width(columns: 8))
+        XCTAssertEqual(cells, [PanelCell(row: 0, column: 0), PanelCell(row: 0, column: 2), PanelCell(row: 0, column: 4), PanelCell(row: 0, column: 6)])
+        model.moveSpot("a", to: PanelCell(row: 3, column: 6))
         model.set(columns: 4)
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 4, column: 3))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 4, column: 3))
         XCTAssertEqual(place(of: "a").cell, row0)
     }
 
-    private var pointOnGrid: PointerTarget {
-        .grid(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY))
+    private var pointOnPanel: PointerTarget {
+        .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY))
     }
 
-    func testTheGridEndsAtItsLastRowAndEditingShowsAllSevenRows() {
+    func testThePanelEndsAtItsLastRowAndEditingShowsAllSevenRows() {
         let rows = SpotPlacement.height(of: model.placements)
-        XCTAssertEqual(model.gridHeight, SpotTokens.contentHeight(gridHeight: model.grid.height))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height))
 
         model.endArranging()
 
-        XCTAssertEqual(model.gridHeight, SpotTokens.contentHeight(gridHeight: rows))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows))
     }
 
     func testAHeldCommandAloneStartsNoEditing() {
@@ -456,12 +456,12 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertFalse(model.isArranging)
     }
 
-    func testAPointerMoveOverTheGridWithCommandHeldStartsEditingAndTheReleaseEndsIt() {
+    func testAPointerMoveOverThePanelWithCommandHeldStartsEditingAndTheReleaseEndsIt() {
         model.endArranging()
         let placements = model.placements
 
         model.hold([.command])
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
 
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.placements, placements)
@@ -473,8 +473,8 @@ final class SpotsModelDragTests: XCTestCase {
         model.endArranging()
         host.heldEnds = []
         model.hold([.command])
-        model.point(at: pointOnGrid)
-        let translation = move("d", to: GridCell(row: 3, column: 0))
+        model.point(at: pointOnPanel)
+        let translation = move("d", to: PanelCell(row: 3, column: 0))
         model.dragSpot("d", by: translation)
 
         model.hold([])
@@ -484,7 +484,7 @@ final class SpotsModelDragTests: XCTestCase {
         host.heldEnds?.forEach { $0() }
 
         XCTAssertFalse(model.isArranging)
-        XCTAssertEqual(place(of: "d").cell, GridCell(row: 3, column: 0))
+        XCTAssertEqual(place(of: "d").cell, PanelCell(row: 3, column: 0))
     }
 
     func testArrangeStaysWhenCommandIsReleased() {
@@ -497,27 +497,27 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertTrue(model.isArranging)
     }
 
-    func testACommandHeldOverTheGridWhileASearchShowsStartsNoEditing() {
+    func testACommandHeldOverThePanelWhileASearchShowsStartsNoEditing() {
         model.endArranging()
         model.query = "a"
 
         model.hold([.command])
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
 
         XCTAssertFalse(model.isArranging)
     }
 
-    private func fillTheGrid() async throws {
+    private func fillThePanel() async throws {
         model.endArranging()
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.arrange()
     }
 
     func testALiveDragStillPushesWhenASpotIsLeftOut() async throws {
-        try await fillTheGrid()
+        try await fillThePanel()
         XCTAssertFalse(model.leftOut.isEmpty)
         let first = order[0]
         let last = order[order.count - 1]
@@ -533,18 +533,18 @@ final class SpotsModelDragTests: XCTestCase {
         model.dragSpot("d", by: move("d", to: row0))
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("e"))
 
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.dropSpot(by: move("d", to: row0))
 
         XCTAssertNil(model.drag)
-        XCTAssertNotEqual(files.config.read().arrangement.cells(of: "a")?[4], GridCell(row: 0, column: 1))
+        XCTAssertNotEqual(files.config.read().arrangement.cells(of: "a")?[4], PanelCell(row: 0, column: 1))
     }
 
     func testAColumnSwitchDuringADragDropsTheDrag() {
         model.dragSpot("d", by: move("d", to: row0))
 
         model.set(columns: 8)
-        defer { model.grid = GridLayout() }
+        defer { model.panel = PanelLayout() }
 
         XCTAssertNil(model.drag)
     }
@@ -552,18 +552,18 @@ final class SpotsModelDragTests: XCTestCase {
     func testAKeyWithCommandEndsTheEditOfAHeldCommandAndAnotherMoveStartsNone() {
         model.endArranging()
         model.hold([.command])
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
         XCTAssertTrue(model.isArranging)
 
         _ = model.handleKey(ActionKey(name: "s", isCommand: true))
 
         XCTAssertFalse(model.isArranging)
         XCTAssertNil(files.config.read().arrangement.size(of: "a"))
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
         XCTAssertFalse(model.isArranging)
         model.hold([])
         model.hold([.command])
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
         XCTAssertTrue(model.isArranging)
     }
 
@@ -572,7 +572,7 @@ final class SpotsModelDragTests: XCTestCase {
         model.hold([.command])
 
         model.panelWillHide()
-        model.point(at: pointOnGrid)
+        model.point(at: pointOnPanel)
 
         XCTAssertFalse(model.isArranging)
     }
@@ -589,8 +589,8 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertNil(model.resize)
     }
 
-    func testTheMinusTakesASpotOfTheSpotsFolderOffTheGridAndKeepsItOn() async {
-        model.takeOffGrid("a")
+    func testTheMinusTakesASpotOfTheSpotsFolderOffThePanelAndKeepsItOn() async {
+        model.takeOffPanel("a")
 
         XCTAssertEqual(order, ["b", "c", "d"])
         XCTAssertEqual(offInConfig, ["a"])
@@ -600,21 +600,21 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("a").path))
     }
 
-    func testTheMinusTakesACoreSpotOffTheGridAndKeepsItOn() async throws {
+    func testTheMinusTakesACoreSpotOffThePanelAndKeepsItOn() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"))
         try model.files.config.pin("timer", on: true)
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         XCTAssertTrue(order.contains("timer"))
 
-        model.takeOffGrid("timer")
+        model.takeOffPanel("timer")
 
         XCTAssertFalse(order.contains("timer"))
-        XCTAssertEqual(model.files.config.read().arrangement.isOnGrid(of: "timer"), false)
+        XCTAssertEqual(model.files.config.read().arrangement.isOnPanel(of: "timer"), false)
         XCTAssertTrue(model.entries.contains { $0.id == "timer" })
     }
 
     func testACardReleasedOverTheStoresWindowTurnsItsSpotOff() {
-        let translation = move("a", to: GridCell(row: 0, column: 1))
+        let translation = move("a", to: PanelCell(row: 0, column: 1))
         model.dragSpot("a", by: translation)
         host.isPointerOverWindow = true
 

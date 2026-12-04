@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SpotGridCard: View, @MainActor Equatable {
+struct SpotPanelCard: View, @MainActor Equatable {
     let entry: SpotsModel.Entry
     let size: SpotSize
     let index: Int

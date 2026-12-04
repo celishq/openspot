@@ -374,7 +374,7 @@ final class SpotsFolderTests: XCTestCase {
     func testASpotThatOffersSearchAndCardHasACard() throws {
         try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
 
-        XCTAssertEqual(try scan.spots.map(\.headerState.isOnGrid), [true])
+        XCTAssertEqual(try scan.spots.map(\.headerState.isOnPanel), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
@@ -450,9 +450,9 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(calc?.triggers.search?.text, "^[0-9]")
         XCTAssertEqual(calc?.triggers.search?.matches("2+2"), true)
         XCTAssertEqual(calc?.triggers.search?.matches("safari"), false)
-        XCTAssertEqual(calc?.isOnGrid, false)
+        XCTAssertEqual(calc?.isOnPanel, false)
         XCTAssertEqual(calc?.isFound, false)
-        XCTAssertEqual(dict?.isOnGrid, true)
+        XCTAssertEqual(dict?.isOnPanel, true)
         XCTAssertEqual(dict?.isFound, true)
     }
 

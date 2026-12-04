@@ -11,22 +11,22 @@ final class ArrangeHoldTests: PanelCase {
         zip(model.visible, model.placements).sorted { ($0.1.cell.row, $0.1.cell.column) < ($1.1.cell.row, $1.1.cell.column) }.map(\.0.id)
     }
 
-    private func holdOverTheGrid() {
+    private func holdOverThePanel() {
         model.hold([.command])
-        model.point(at: .grid(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
+        model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
     }
 
     private func spots(_ names: [String], off: [String]) async throws {
         for name in names + off { try script(name, toml: "title = '\(name.capitalized)'", "") }
         await model.reload()
         model.isShown = true
-        for id in off { model.takeOffGrid(id) }
+        for id in off { model.takeOffPanel(id) }
     }
 
-    func testAHeldCommandCountsTheSpotsOffTheGridInTheHint() async throws {
+    func testAHeldCommandCountsTheSpotsOffThePanelInTheHint() async throws {
         try await spots(["a"], off: ["b", "c"])
 
-        holdOverTheGrid()
+        holdOverThePanel()
 
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.hint, "2 spots are off the panel.")
@@ -35,7 +35,7 @@ final class ArrangeHoldTests: PanelCase {
     func testAHeldCommandOffersNoKeyInTheHint() async throws {
         try await spots(["a"], off: [])
 
-        holdOverTheGrid()
+        holdOverThePanel()
 
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.hint, "")
@@ -43,7 +43,7 @@ final class ArrangeHoldTests: PanelCase {
 
     func testArrangeFromAHeldCommandStaysAfterItsRelease() async throws {
         try await spots(["a"], off: ["b"])
-        holdOverTheGrid()
+        holdOverThePanel()
 
         model.arrange()
         model.hold([])
@@ -57,7 +57,7 @@ final class ArrangeHoldTests: PanelCase {
         return await work()
     }
 
-    func testGridListPutsTheSpotsOffTheGridFirstAndGridPinTakesTheFirstFreeSlot() async throws {
+    func testPanelListPutsTheSpotsOffThePanelFirstAndPanelPinTakesTheFirstFreeSlot() async throws {
         try await spots(["a", "b"], off: ["c"])
         takeCalls()
 
@@ -75,16 +75,16 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(gone.code, 1)
     }
 
-    func testGridTopPutsASpotFirstAndTheOthersMoveAlong() async throws {
+    func testPanelTopPutsASpotFirstAndTheOthersMoveAlong() async throws {
         try await spots(["a", "b", "c"], off: ["d"])
         takeCalls()
 
-        let onGrid = try await call(["panel", "top", "c"])
-        XCTAssertEqual(onGrid.output, "C is at the top of the panel.\n", onGrid.errors)
+        let onPanel = try await call(["panel", "top", "c"])
+        XCTAssertEqual(onPanel.output, "C is at the top of the panel.\n", onPanel.errors)
         XCTAssertEqual(reading, ["c", "a", "b"])
 
-        let offGrid = try await call(["panel", "top", "d"])
-        XCTAssertEqual(offGrid.code, 0, offGrid.errors)
+        let offPanel = try await call(["panel", "top", "d"])
+        XCTAssertEqual(offPanel.code, 0, offPanel.errors)
         XCTAssertEqual(reading, ["d", "c", "a", "b"])
 
         let gone = try await call(["panel", "top", "nope"])
@@ -92,7 +92,7 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(gone.errors, "You have no spot `nope` to put on top. Run `openspot panel list` to see each one.\n")
     }
 
-    func testGridTopOnAFullGridMovesTheLastSpotsOffIt() async throws {
+    func testPanelTopOnAFullPanelMovesTheLastSpotsOffIt() async throws {
         try await spots((0..<40).map { "s\($0)" }, off: ["z"])
         takeCalls()
         let full = model.visible.map(\.id)

@@ -116,7 +116,7 @@ final class ParkTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandWClosesThePanelFromTheGridWithText() async throws {
+    func testCommandWClosesThePanelFromThePanelWithText() async throws {
         model.search("ban")
 
         XCTAssertTrue(model.handleKey(close))
@@ -149,7 +149,7 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.flow.pages.map(\.spot), ["other"])
     }
 
-    func testEscInARestoredSheetGoesToTheGridAndThenEndsTheSession() async throws {
+    func testEscInARestoredSheetGoesToThePanelAndThenEndsTheSession() async throws {
         try await openParts()
         clickOutside()
         reopen()

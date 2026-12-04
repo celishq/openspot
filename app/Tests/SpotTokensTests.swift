@@ -19,7 +19,7 @@ final class SpotTokensTests: XCTestCase {
         let row = SpotTokens.fieldRect(room: 0)
         let held = SpotTokens.fieldRect(room: 40)
 
-        XCTAssertEqual(row, CGRect(x: SpotTokens.halo, y: SpotTokens.halo, width: SpotTokens.gridWidth, height: SpotTokens.cell))
+        XCTAssertEqual(row, CGRect(x: SpotTokens.halo, y: SpotTokens.halo, width: SpotTokens.panelWidth, height: SpotTokens.cell))
         XCTAssertEqual(held, CGRect(x: row.minX, y: row.minY, width: row.width, height: row.height + 40))
     }
 

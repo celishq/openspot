@@ -1,6 +1,6 @@
 import Foundation
 
-enum GridCall: NounCall {
+enum PanelSpotsCall: NounCall {
     case edit
     case list(PrintForm)
     case pin(String)
@@ -33,15 +33,15 @@ enum GridCall: NounCall {
         case .list(let form):
             guard let app = context.app else { return CommandAnswer.notRunning("panel list") }
             return CommandAnswer.work {
-                try form.text(of: await app.gridSpots().map { Listed(id: $0.id, name: $0.name, icon: $0.icon, panel: $0.isOnGrid) })
+                try form.text(of: await app.panelSpots().map { Listed(id: $0.id, name: $0.name, icon: $0.icon, panel: $0.isOnPanel) })
             }
         case .pin(let id):
             guard let app = context.app else { return CommandAnswer.notRunning("panel pin") }
             return CommandAnswer.work {
-                let name = await app.gridSpots().first { $0.id == id }?.name ?? id
+                let name = await app.panelSpots().first { $0.id == id }?.name ?? id
                 switch await app.pin(id) {
                 case .pinned: return "\(name) is on the panel.\n"
-                case .onGrid: throw SpotError.failed(1, "\(name) is on the panel already.")
+                case .onPanel: throw SpotError.failed(1, "\(name) is on the panel already.")
                 case .full: throw SpotError.failed(1, "The panel has no free slot for \(name). Take a spot off it in Arrange first.")
                 case .unknown: throw SpotError.failed(1, "You have no spot `\(id)` to pin. Run `openspot panel list` to see each one.")
                 }
@@ -50,7 +50,7 @@ enum GridCall: NounCall {
             guard let app = context.app else { return CommandAnswer.notRunning("panel top") }
             return CommandAnswer.work {
                 await app.spotsChanged()
-                let name = await app.gridSpots().first { $0.id == id }?.name ?? id
+                let name = await app.panelSpots().first { $0.id == id }?.name ?? id
                 switch await app.putOnTop(id) {
                 case .placed(let off) where off.isEmpty: return "\(name) is at the top of the panel.\n"
                 case .placed(let off): return "\(name) is at the top of the panel. Moved \(off.joined(separator: ", ")) off the panel.\n"

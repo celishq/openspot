@@ -66,7 +66,7 @@ final class DraftSpotTests: PanelCase {
     func testADraftIsNotOfferedToArrange() async throws {
         try await cocoa()
 
-        XCTAssertEqual(model.gridSpots().map(\.id), ["tea"])
+        XCTAssertEqual(model.panelSpots().map(\.id), ["tea"])
         XCTAssertEqual(model.pin("cocoa"), .unknown)
     }
 

@@ -30,6 +30,6 @@ struct SpotFloatDrop: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         target = nil
-        return model.drop(SpotGridDrop.paths, on: id, in: place)
+        return model.drop(SpotPanelDrop.paths, on: id, in: place)
     }
 }

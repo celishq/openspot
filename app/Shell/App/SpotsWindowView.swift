@@ -9,14 +9,14 @@ struct SpotsWindowView: View {
         let origin = CGPoint(x: place.left, y: place.top)
         ZStack(alignment: .topLeading) {
             if model.arranging == .full, let screen = place.screen {
-                SpotArrangeView(model: model, size: screen, panelOrigin: origin, desktop: place.desktop)
+                SpotArrangeView(model: model, size: screen, windowOrigin: origin, desktop: place.desktop)
                     .transition(.opacity)
             }
             SpotsView(model: model)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-            SpotCarriedCard(model: model, panelOrigin: origin)
+            SpotCarriedCard(model: model, windowOrigin: origin)
                 .environment(\.spotIsShown, model.isShown)
-            SpotTipView(model: model, panelOrigin: origin)
+            SpotTipView(model: model, windowOrigin: origin)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .id(SpotLoadedTheme.shared.layout)

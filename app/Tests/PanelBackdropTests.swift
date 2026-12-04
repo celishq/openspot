@@ -5,32 +5,32 @@ import XCTest
 final class PanelBackdropTests: PanelCase {
     private let edges = 2 * SpotTokens.halo + SpotTokens.hintBlock
 
-    func testTheBackdropOfAnEmptyGridHoldsTheFieldAndTheHint() async throws {
+    func testTheBackdropOfAnEmptyPanelHoldsTheFieldAndTheHint() async throws {
         await model.reload()
 
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: edges + SpotTokens.cell))
+        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: edges + SpotTokens.cell))
     }
 
-    func testTheBackdropOfTheGridEndsUnderItsLastCard() async throws {
+    func testTheBackdropOfThePanelEndsUnderItsLastCard() async throws {
         try script("list", toml: "title = 'List'", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
 
         let cards = SpotPlacement.height(of: model.placements)
         XCTAssertGreaterThan(cards, 0)
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: edges + SpotTokens.cell + SpotTokens.rowGap + cards))
+        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: edges + SpotTokens.cell + SpotTokens.rowGap + cards))
     }
 
-    func testTheBackdropOfAnOpenSheetHasTheHeightOfTheSheetAndGoesBackToTheGridWhenItCloses() async throws {
+    func testTheBackdropOfAnOpenSheetHasTheHeightOfTheSheetAndGoesBackToThePanelWhenItCloses() async throws {
         try await openList()
-        let grid = model.gridHeight
+        let panel = model.panelHeight
 
         XCTAssertEqual(model.backdrop.height, SpotTokens.sheetRect(rows: 1).height + edges)
-        XCTAssertNotEqual(model.backdrop.height, grid)
+        XCTAssertNotEqual(model.backdrop.height, panel)
 
         XCTAssertTrue(model.handleKey(escape))
         try await wait("the closed sheet") { self.model.transition.id == nil }
 
-        XCTAssertEqual(model.backdrop.height, grid)
+        XCTAssertEqual(model.backdrop.height, panel)
     }
 
     func testTheBackdropOfAnOpenSheetHoldsTheRoomOfAStepUntilTheStepEnds() async throws {
@@ -45,21 +45,21 @@ final class PanelBackdropTests: PanelCase {
 
     func testTheBackdropUnderTheMenuReachesTheEndOfTheMenu() async throws {
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "weather") }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         await model.reload()
         model.isShown = true
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        let frame = ActionMenuFrame(item: CGRect(x: 16, y: 80, width: 80, height: 80), menu: try XCTUnwrap(model.menu), bounds: ActionMenuFrame.bounds(under: SpotTokens.gridTop))
+        let frame = ActionMenuFrame(item: CGRect(x: 16, y: 80, width: 80, height: 80), menu: try XCTUnwrap(model.menu), bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop))
         model.placeMenu(frame)
         try await wait("the grow") { self.model.menuSession?.phase != .opening }
 
-        XCTAssertEqual(model.backdrop.height, max(frame.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock, model.gridHeight))
+        XCTAssertEqual(model.backdrop.height, max(frame.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock, model.panelHeight))
 
         model.closeMenu()
         try await wait("the closed menu") { self.model.menuSession == nil }
 
-        XCTAssertEqual(model.backdrop.height, model.gridHeight)
+        XCTAssertEqual(model.backdrop.height, model.panelHeight)
     }
 
     func testATypedKeyThatLeavesTheBackdropAsItIsTellsNoReaderOfIt() async throws {
@@ -79,16 +79,16 @@ final class PanelBackdropTests: PanelCase {
     func testTheBackdropAndTheSearchSpanTheChosenColumns() async throws {
         try script("list", toml: "title = 'List'", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
-        let four = SpotTokens.panelWidth
-        model.grid = GridLayout(columns: 8)
-        defer { model.grid = GridLayout() }
+        let four = SpotTokens.windowWidth
+        model.panel = PanelLayout(columns: 8)
+        defer { model.panel = PanelLayout() }
 
-        XCTAssertEqual(SpotTokens.panelWidth, four + 4 * (SpotTokens.cell + SpotTokens.columnGap))
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: model.gridHeight))
+        XCTAssertEqual(SpotTokens.windowWidth, four + 4 * (SpotTokens.cell + SpotTokens.columnGap))
+        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: model.panelHeight))
 
         model.query = "list"
 
-        XCTAssertEqual(model.backdrop.width, SpotTokens.panelWidth)
+        XCTAssertEqual(model.backdrop.width, SpotTokens.windowWidth)
         XCTAssertEqual(model.placements.first?.size, SpotSize(columns: 8, rows: 1))
     }
 }

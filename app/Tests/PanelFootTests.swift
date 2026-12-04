@@ -5,7 +5,7 @@ final class PanelFootTests: XCTestCase {
     private let morph = SheetMorph(card: CGRect(x: 165, y: 165, width: 64, height: 64), sheet: CGRect(x: 90, y: 90, width: 289, height: 430))
     private let below = SpotTokens.halo + SpotTokens.hintBlock
 
-    func testAShrinkingFootReachesTheSheetsFootByTheEndOfTheGridsFade() {
+    func testAShrinkingFootReachesTheSheetsFootByTheEndOfThePanelsFade() {
         let foot = PanelFoot(closed: 700, open: 400)
         XCTAssertEqual(foot.path(at: 0), 700)
         XCTAssertEqual(foot.path(at: MotionTokens.cardShare / 2), 550, accuracy: 0.001)
@@ -13,11 +13,11 @@ final class PanelFootTests: XCTestCase {
         XCTAssertEqual(foot.path(at: 0.9), 400)
     }
 
-    func testAGrowingFootHoldsTheGridsFoot() {
+    func testAGrowingFootHoldsThePanelsFoot() {
         XCTAssertEqual(PanelFoot(closed: 300, open: 500).path(at: 0.7), 300)
     }
 
-    func testTheFootHoldsTheGridWhileItFadesThenRidesOnTheMovingShape() {
+    func testTheFootHoldsThePanelWhileItFadesThenRidesOnTheMovingShape() {
         let foot = PanelFoot(closed: 900, open: 520 + below)
         let at = { (progress: Double) in SheetMotion(morph: self.morph, progress: progress).place(of: foot) }
 
@@ -37,7 +37,7 @@ final class PanelFootTests: XCTestCase {
         XCTAssertEqual(SheetMotion(morph: nil, progress: 1).place(of: foot), 600)
     }
 
-    func testAFootMovedIntoTheGridsSpaceKeepsItsPath() {
+    func testAFootMovedIntoThePanelsSpaceKeepsItsPath() {
         XCTAssertEqual(PanelFoot(closed: 700, open: 400).moved(by: -100), PanelFoot(closed: 600, open: 300))
     }
 }

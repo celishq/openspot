@@ -18,7 +18,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var settings: [KeptSetting] = []
     public private(set) var stores: [StoreSource] = []
     public private(set) var theme: String?
-    public private(set) var grid = GridLayout()
+    public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var registries: [String]?
     public private(set) var search = SearchChoices()
@@ -94,7 +94,7 @@ public struct Config: Equatable, Sendable {
         default: faults.append("config.toml: registries is a list of domains, such as [\"openspot.sh\"].")
         }
         switch document.values["columns"] {
-        case .integer(let count)? where GridLayout.widths.contains(count): grid = GridLayout(columns: count)
+        case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
         case nil: break
         default: faults.append("config.toml: columns is 4, 6 or 8.")
         }
@@ -112,7 +112,7 @@ public struct Config: Equatable, Sendable {
         if panelKey != other.panelKey || fixKey != other.fixKey || keys != other.keys { sections.insert(.keys) }
         if arrangement != other.arrangement { sections.insert(.spots) }
         if settings != other.settings { sections.insert(.settings) }
-        if grid != other.grid { sections.insert(.columns) }
+        if panel != other.panel { sections.insert(.columns) }
         if search != other.search { sections.insert(.search) }
         same.panelKey = panelKey
         same.fixKey = fixKey
@@ -120,7 +120,7 @@ public struct Config: Equatable, Sendable {
         same.arrangement = arrangement
         same.settings = settings
         same.theme = theme
-        same.grid = grid
+        same.panel = panel
         same.search = search
         same.kept = kept
         same.kept.tables = other.kept.tables
@@ -175,7 +175,7 @@ public struct Config: Equatable, Sendable {
     }
 
     public mutating func set(columns: Int) {
-        grid = GridLayout(columns: columns)
+        panel = PanelLayout(columns: columns)
         kept.set("columns", to: .integer(columns))
     }
 
@@ -280,8 +280,8 @@ public struct Config: Equatable, Sendable {
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
         }
-        if choice.isOnGrid == nil, case .boolean(let isOn)? = table["grid"] { choice.isOnGrid = isOn }
-        if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
+        if choice.isOnPanel == nil, case .boolean(let isOn)? = table["grid"] { choice.isOnPanel = isOn }
+        if table["enabled"] == .boolean(false), choice.isOnPanel == nil { choice.isOnPanel = false }
         if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .string(let text)? = table["key"] {
             choice.key = ActionKey(text: text)
@@ -289,9 +289,9 @@ public struct Config: Equatable, Sendable {
         }
         switch table["places"] {
         case .table(let pairs)?:
-            var cells: [Int: GridCell] = [:]
+            var cells: [Int: PanelCell] = [:]
             for (name, value) in pairs {
-                guard let columns = Int(name), case .string(let text) = value, let cell = GridCell(text: text) else {
+                guard let columns = Int(name), case .string(let text) = value, let cell = PanelCell(text: text) else {
                     faults.append("config.toml: \(id) places takes a row and a column for each width, such as places = { 4 = \"0 2\" }.")
                     continue
                 }

@@ -20,7 +20,7 @@ final class PlacesTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }
         await model.reload()
 
-        XCTAssertTrue(try entry("shelf").isOnGrid)
+        XCTAssertTrue(try entry("shelf").isOnPanel)
         XCTAssertEqual(model.menuBarMarks.map(\.id), ["shelf"])
         let settings = try XCTUnwrap(try entry("shelf").spot.rows)
         XCTAssertEqual(settings.keys.map(\.act), [.open, .float])
@@ -139,7 +139,7 @@ final class PlacesTests: PanelCase {
         try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\ntitle=A\\n'; exit 0; }\n\(logged("wipe"))")
         _ = try model.files.config.change {
             $0.assign(.tap(.option), to: "wipe", act: .command("wipe"))
-            $0.arrangement.set(isOnGrid: true, of: "wipe")
+            $0.arrangement.set(isOnPanel: true, of: "wipe")
         }
         await model.reload()
         model.isShown = true
@@ -161,7 +161,7 @@ final class PlacesTests: PanelCase {
 
     func testACardPressAndTheOpenKeyOpenTheSheetOfASpotWithNoCommand() async throws {
         try script("note", toml: "title = 'Note'", logged("note"))
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "note") }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "note") }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -200,12 +200,12 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.hangs, ["cups"])
     }
 
-    func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnTheGrid() async throws {
+    func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnThePanel() async throws {
         try script("shown", toml: "[on]\nevery = 600", "\(logged("shown"))\nprintf 'text=a\\ntitle=1\\n'")
         try script("hidden", toml: "[on]\nevery = 600", "\(logged("hidden"))\nprintf 'text=a\\ntitle=1\\n'")
         _ = try model.files.config.change {
-            $0.arrangement.set(isOnGrid: true, of: "shown")
-            $0.arrangement.set(isOnGrid: false, of: "hidden")
+            $0.arrangement.set(isOnPanel: true, of: "shown")
+            $0.arrangement.set(isOnPanel: false, of: "hidden")
         }
         await model.reload()
         XCTAssertEqual(log("shown"), [])

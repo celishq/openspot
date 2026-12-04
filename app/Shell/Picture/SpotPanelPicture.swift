@@ -28,14 +28,14 @@ enum SpotPanelPicture {
             model.selected = -1
             if scene.arranging == .quick, let first = model.placements.first {
                 model.hold([.command])
-                model.point(at: .grid(CGPoint(x: first.rect.midX, y: first.rect.midY)))
+                model.point(at: .panel(CGPoint(x: first.rect.midX, y: first.rect.midY)))
             }
             let shapes = [(SpotFieldView.rect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
-                ($0.rect.offsetBy(dx: SpotTokens.halo, dy: SpotTokens.gridTop), SurfaceEdge(card: $0.size).radius)
+                ($0.rect.offsetBy(dx: SpotTokens.halo, dy: SpotTokens.panelTop), SurfaceEdge(card: $0.size).radius)
             }
-            let grid = scene.arranging == .quick ? SpotTokens.gridTop + model.grid.height : SpotTokens.gridTop
-            let bottom = max(shapes.map(\.0.maxY).max() ?? SpotTokens.gridTop, grid) + SpotTokens.hintBlock + SpotTokens.halo
-            let size = CGSize(width: SpotTokens.panelWidth, height: min(bottom, SpotTokens.panelHeight))
+            let reach = scene.arranging == .quick ? SpotTokens.panelTop + model.panel.height : SpotTokens.panelTop
+            let bottom = max(shapes.map(\.0.maxY).max() ?? SpotTokens.panelTop, reach) + SpotTokens.hintBlock + SpotTokens.halo
+            let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, SpotTokens.windowHeight))
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let panel = ZStack(alignment: .topLeading) {
                 if !SpotPicture.isOnScreen {
@@ -55,7 +55,7 @@ enum SpotPanelPicture {
                         }
                 }
                 SpotsView(model: model)
-                    .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+                    .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()

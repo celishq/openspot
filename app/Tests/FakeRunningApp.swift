@@ -149,11 +149,11 @@ actor FakeRunningApp: RunningApp {
         offPanel = ids
     }
 
-    func gridSpots() -> [ArrangedSpot] {
-        ["weather", "clock"].map { ArrangedSpot(id: $0, name: $0, icon: "", isOnGrid: !offPanel.contains($0)) }
+    func panelSpots() -> [ArrangedSpot] {
+        ["weather", "clock"].map { ArrangedSpot(id: $0, name: $0, icon: "", isOnPanel: !offPanel.contains($0)) }
     }
 
-    func putOnTop(_ id: String) -> GridTop {
+    func putOnTop(_ id: String) -> PanelTop {
         opened.append("top \(id)")
         return .placed(off: [])
     }

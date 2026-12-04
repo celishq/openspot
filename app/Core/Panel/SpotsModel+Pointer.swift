@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PointerTarget: Sendable {
-    case grid(CGPoint?)
+    case panel(CGPoint?)
     case item(SpotItem)
     case floatItem(String, SpotItem)
     case menuRow(Int)
@@ -13,7 +13,7 @@ extension SpotsModel {
             switch target {
             case .menuRow(let row):
                 menu?.point(at: row)
-            case .grid(let point):
+            case .panel(let point):
                 let index = point.flatMap { point in placements.first { $0.rect.contains(point) }?.index }
                 let id = index.map { visible[$0].id }
                 if pointedCard != id { pointedCard = id }

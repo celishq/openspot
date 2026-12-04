@@ -86,7 +86,7 @@ final class OneSpotLinkTests: XCTestCase {
         XCTAssertTrue(refused.errors.contains("`openspot spot add \(link) --replace`"), refused.errors)
         XCTAssertEqual(kept.code, 0, kept.errors)
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot").path))
-        XCTAssertEqual(places.config.read().arrangement.isOnGrid(of: "clock-2"), false)
+        XCTAssertEqual(places.config.read().arrangement.isOnPanel(of: "clock-2"), false)
     }
 
     func testAPushedChangeReachesASpotAddedFromItsLink() async throws {

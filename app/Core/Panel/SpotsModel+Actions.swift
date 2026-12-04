@@ -176,7 +176,7 @@ extension SpotsModel {
     }
 
     func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
-        afterShowing({ showPanel() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
+        afterShowing({ showWindow() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
     func hidePanel(after: AfterPress) {

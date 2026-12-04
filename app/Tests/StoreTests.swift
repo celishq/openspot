@@ -346,7 +346,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(landed, ["paste"])
     }
 
-    func testAnInstallNamesTheSpotsItsLandingMovedOffTheGrid() async throws {
+    func testAnInstallNamesTheSpotsItsLandingMovedOffThePanel() async throws {
         movedOff = ["Clock", "Disk"]
         await store.read()
         store.choose(.source(.builtIn(examples)))

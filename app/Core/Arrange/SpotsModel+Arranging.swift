@@ -10,7 +10,7 @@ extension SpotsModel {
     public func arrange() {
         asOnePress {
             if openSheetID != nil { closeSheet(moving: false) }
-            showPanel()
+            showWindow()
             begin(.full)
         }
     }
@@ -56,16 +56,16 @@ extension SpotsModel {
         endArranging()
     }
 
-    public func takesOffGrid(_ entry: Entry) -> Bool {
+    public func takesOffPanel(_ entry: Entry) -> Bool {
         entry.item == nil && entry.spot.host == nil && entry.spot.fault == nil
     }
 
-    public func takeOffGrid(_ id: String, to slot: ShelfSlot? = nil) {
+    public func takeOffPanel(_ id: String, to slot: ShelfSlot? = nil) {
         asOnePress {
-            guard let entry = visible.first(where: { $0.id == id }), takesOffGrid(entry) else { return }
+            guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
             let next: KeptConfig
             do {
-                next = try files.config.change(from: kept) { $0.arrangement.set(isOnGrid: false, of: id) }
+                next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
             } catch {
                 if carry != nil { change(.move) { carry = nil } }
                 return toast(.failure("\(entry.spot.name) stays on the panel. \(Self.reason(error))"))
@@ -104,43 +104,43 @@ extension SpotsModel {
     func moveSelectedSpot(dx: Int, dy: Int) {
         guard placements.indices.contains(selected), let entry = selectedEntry else { return }
         let here = placements[selected]
-        moveSpot(entry.id, to: GridCell(row: here.row + dy, column: here.column + dx))
+        moveSpot(entry.id, to: PanelCell(row: here.row + dy, column: here.column + dx))
     }
 
-    public func moveSpot(_ id: String, to cell: GridCell) {
+    public func moveSpot(_ id: String, to cell: PanelCell) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
-              let layout = grid.moved(index, to: cell, size: placements[index].size, in: placements),
+              let layout = panel.moved(index, to: cell, size: placements[index].size, in: placements),
               layout != placements else { return }
         saveLayout(layout, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
-              let layout = grid.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
+              let layout = panel.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
         saveLayout(layout, selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
         asOnePress {
-            let next = GridLayout(columns: columns)
-            guard next != grid else { return }
+            let next = PanelLayout(columns: columns)
+            guard next != panel else { return }
             do {
                 try write(.columns) { $0.set(columns: columns) }
             } catch {
                 return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
             }
-            grid = next
+            panel = next
             if !visible.indices.contains(selected) { selected = 0 }
         }
     }
 
     func saveLayout(_ layout: [SpotPlacement], of spots: [Entry]? = nil, selecting id: String, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}, also: (inout SpotChoices) -> Void = { _ in }) {
-        let count = grid.columns
+        let count = panel.columns
         let spots = spots ?? visible
         let changes = layout.filter { spots.indices.contains($0.index) }.map { (spots[$0.index], $0) }
         save { next in
             for (entry, placement) in changes {
-                if entry.cell(in: grid) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
+                if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
                 if entry.size != placement.size { next.set(size: placement.size, of: entry.id) }
             }
             also(&next)

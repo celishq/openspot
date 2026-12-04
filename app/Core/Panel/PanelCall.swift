@@ -35,7 +35,7 @@ enum PanelCall: NounCall {
         CommandVerb("wait", "<key>=<value>... [--within <age>]", "Waits until panel state shows each fact, for 10 s or the age of --within, and fails with the first fact it missed.", rule: read) { words in
             Self.wait(words.rest)
         }
-    ] + GridCall.verbs)
+    ] + PanelSpotsCall.verbs)
 
     static func == (lhs: PanelCall, rhs: PanelCall) -> Bool {
         switch (lhs, rhs) {

@@ -5,7 +5,7 @@ extension SpotsModel {
     public var hint: String {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
         if arranging == .full { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
-        if isArranging { return offGridCount.map { "\($0)." } ?? "" }
+        if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
@@ -30,14 +30,14 @@ extension SpotsModel {
     }
 
     var arrangeHint: String {
-        guard let count = offGridCount else { return "All your spots are on the panel." }
+        guard let count = offPanelCount else { return "All your spots are on the panel." }
         if freeCells.isEmpty { return "The panel is full. Drop a spot on a card to swap them." }
-        return "\(count). Drag \(shelf.offGrid.count == 1 ? "it" : "one") in to pin it."
+        return "\(count). Drag \(shelf.offPanel.count == 1 ? "it" : "one") in to pin it."
     }
 
-    private var offGridCount: String? {
-        guard !shelf.offGrid.isEmpty else { return nil }
-        return shelf.offGrid.count == 1 ? "1 spot is off the panel" : "\(shelf.offGrid.count) spots are off the panel"
+    private var offPanelCount: String? {
+        guard !shelf.offPanel.isEmpty else { return nil }
+        return shelf.offPanel.count == 1 ? "1 spot is off the panel" : "\(shelf.offPanel.count) spots are off the panel"
     }
 
     public func followHint() {
@@ -66,10 +66,10 @@ extension SpotsModel {
     private func place(_ words: HintWords) {
         hintTakes += 1
         let onSheet = openSheetID != nil || spotDrop != nil
-        guard words != (onSheet ? sheetHint : gridHint) else { return }
+        guard words != (onSheet ? sheetHint : panelHint) else { return }
         let motion: PanelMotion? = isArranging || hintIsForArranging || fieldDrop != nil ? .fade : nil
         hintIsForArranging = isArranging
-        let write = { [self] in if onSheet { sheetHint = words } else { gridHint = words } }
+        let write = { [self] in if onSheet { sheetHint = words } else { panelHint = words } }
         switch (pressChange, motion) {
         case (.move, _), (.cut, nil): host.join(write)
         case (_, let motion?): change(motion, write)

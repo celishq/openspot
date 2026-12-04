@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class PanelSearchTests: PanelCase {
-    private func showGrid() async throws {
+    private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
         await model.reload()
@@ -16,7 +16,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testANewlineInTheFieldIsASpace() async throws {
-        try await showGrid()
+        try await showPanel()
 
         model.search("hello\nworld\r\nagain")
 
@@ -24,7 +24,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAKeyRanksTheSpotsOnceAndShowsThemBeforeTheSetterReturns() async throws {
-        try await showGrid()
+        try await showPanel()
         let ranks = SearchRanks()
 
         SearchRanks.$meter.withValue(ranks) { model.query = "al" }
@@ -314,13 +314,13 @@ final class PanelSearchTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
 
-        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnGrid, false)
-        XCTAssertFalse(model.gridSpots().contains { $0.id == "panes" })
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnPanel, false)
+        XCTAssertFalse(model.panelSpots().contains { $0.id == "panes" })
         model.query = "wi-fi"
         try await wait("the row") { self.shown.contains { $0.hasPrefix("panes\n") } }
     }
 
-    func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnTheGrid() async throws {
+    func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
         await model.reload()
@@ -364,7 +364,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotThatOnlyOffersActionsIsNotFound() async throws {
-        try await showGrid()
+        try await showPanel()
         try script("acts", toml: "title = 'Alpha acts'\n[actions.change]\ntitle = 'Change'\noffers = ['actions']", "true")
         await model.reload()
 
@@ -375,7 +375,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testReturnRightAfterAKeyActsOnTheSpotsOfTheNewText() async throws {
-        try await showGrid()
+        try await showPanel()
         let ranks = SearchRanks()
 
         SearchRanks.$meter.withValue(ranks) {
@@ -389,7 +389,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAKeyWithNoCommandActsOnTheSpotsOfTheNewText() async throws {
-        try await showGrid()
+        try await showPanel()
 
         model.query = "bet"
         _ = model.handleKey(ActionKey(name: "\t"))
@@ -397,14 +397,14 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(shown, ["beta"])
     }
 
-    func testClearingTheTextShowsTheGridAtOnce() async throws {
-        try await showGrid()
-        let grid = shown
+    func testClearingTheTextShowsThePanelAtOnce() async throws {
+        try await showPanel()
+        let panel = shown
 
         model.query = "al"
         model.query = ""
 
-        XCTAssertEqual(shown, grid)
+        XCTAssertEqual(shown, panel)
     }
 
     private func slowAnswer(gate: URL, rows: String) throws {
@@ -414,12 +414,12 @@ final class PanelSearchTests: PanelCase {
     func testAKeyWhoseOnlyRowsAreOnTheirWayKeepsTheLastRowsUntilTheyLand() async throws {
         let gate = folder.appendingPathComponent("gate")
         try slowAnswer(gate: gate, rows: "printf 'item=3\\ntitle=Make a spot\\n'")
-        try await showGrid()
-        let grid = shown
+        try await showPanel()
+        let panel = shown
 
         model.query = "3"
 
-        XCTAssertEqual(shown, grid)
+        XCTAssertEqual(shown, panel)
         FileManager.default.createFile(atPath: gate.path, contents: Data())
         try await wait("the late row") { self.model.visible.map(\.item?.title) == ["Make a spot"] }
     }
@@ -427,7 +427,7 @@ final class PanelSearchTests: PanelCase {
     func testALateRowLandsInOnePressSoTheHintComesWithIt() async throws {
         let gate = folder.appendingPathComponent("gate")
         try slowAnswer(gate: gate, rows: "printf 'item=3\\ntitle=Make a spot\\n'")
-        try await showGrid()
+        try await showPanel()
         model.query = "3"
         nonisolated(unsafe) var inPress: Bool?
         withObservationTracking { _ = model.visible } onChange: { [model] in
@@ -443,7 +443,7 @@ final class PanelSearchTests: PanelCase {
     func testAKeyWhoseLateAnswerIsEmptyShowsNoRowsOnceItLands() async throws {
         let gate = folder.appendingPathComponent("gate")
         try slowAnswer(gate: gate, rows: "true")
-        try await showGrid()
+        try await showPanel()
 
         model.query = "3"
         FileManager.default.createFile(atPath: gate.path, contents: Data())
@@ -452,7 +452,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASearchThatFindsNothingKeepsTheKeysOfTheFooter() async throws {
-        try await showGrid()
+        try await showPanel()
 
         model.query = "zzz"
 

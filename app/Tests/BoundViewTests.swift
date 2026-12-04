@@ -71,7 +71,7 @@ final class BoundViewTests: PanelCase {
     func testClosingThePushedViewCancelsTheRunWithExit4() async throws {
         try await runPick()
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["4"])

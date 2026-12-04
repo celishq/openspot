@@ -65,20 +65,20 @@ final class SpotInstallTests: XCTestCase {
         XCTAssertEqual(entry.revision, try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
     }
 
-    func testInstallMakesTheSpotSearchableAndLeavesItOffTheGrid() async throws {
+    func testInstallMakesTheSpotSearchableAndLeavesItOffThePanel() async throws {
         _ = try await install("clock")
 
         let arrangement = places.config.read().arrangement
-        XCTAssertEqual(arrangement.isOnGrid(of: "clock"), false)
+        XCTAssertEqual(arrangement.isOnPanel(of: "clock"), false)
         XCTAssertNotEqual(arrangement.isInSearch(of: "clock"), false)
     }
 
     func testAnInstallKeepsWhereThePersonPutTheSpotBefore() async throws {
-        _ = try places.config.change { $0.arrangement.set(isOnGrid: true, of: "clock") }
+        _ = try places.config.change { $0.arrangement.set(isOnPanel: true, of: "clock") }
 
         _ = try await install("clock")
 
-        XCTAssertEqual(places.config.read().arrangement.isOnGrid(of: "clock"), true)
+        XCTAssertEqual(places.config.read().arrangement.isOnPanel(of: "clock"), true)
     }
 
     func testASpotThatAsksForTrustIsCopiedOnlyAfterAYes() async throws {
@@ -151,7 +151,7 @@ final class SpotInstallTests: XCTestCase {
         let scan = try SpotsFolder(url: spots).scan()
         XCTAssertEqual(scan.spots.map(\.id).sorted(), ["clock", "clock-2", "clock-3"])
         XCTAssertEqual(scan.spots.first { $0.id == "clock-3" }?.name, "Clock")
-        XCTAssertEqual(places.config.read().arrangement.isOnGrid(of: "clock-3"), false)
+        XCTAssertEqual(places.config.read().arrangement.isOnPanel(of: "clock-3"), false)
         XCTAssertEqual(try places.lock.entries().map(\.paths), [["clock-3.spot"]])
     }
 

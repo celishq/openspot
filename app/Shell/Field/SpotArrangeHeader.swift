@@ -6,14 +6,14 @@ struct SpotArrangeHeader: View {
 
     var body: some View {
         let rect = SpotFieldView.rect
-        let columns = model.grid.columns
+        let columns = model.panel.columns
         HStack {
             Text(model.arranging == .full ? "Arranging spots" : "Arrange spots")
                 .font(SpotType.input)
                 .foregroundStyle(SpotTheme.ink)
             Spacer()
             Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
-                ForEach(OpenspotCore.GridLayout.widths, id: \.self) { Text("\($0)").tag($0) }
+                ForEach(OpenspotCore.PanelLayout.widths, id: \.self) { Text("\($0)").tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -29,6 +29,6 @@ struct SpotArrangeHeader: View {
         .padding(.trailing, SpotTokens.padding)
         .frame(width: rect.width, height: rect.height)
         .offset(x: rect.minX, y: rect.minY)
-        .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+        .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
     }
 }

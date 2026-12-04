@@ -4,5 +4,5 @@ public enum PanelMode: Equatable, Sendable {
     case arrange
     case form
     case sheet
-    case grid
+    case panel
 }

@@ -147,7 +147,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
             panel?.warm(then: settle)
         }
         isLaunched = true
-        if showsAtLaunch { showPanel() }
+        if showsAtLaunch { showWindow() }
         if !openedAtLaunch.isEmpty { take(openedAtLaunch) }
         model.runs.listen(to: mac)
         await model.resumeGrant()
@@ -205,7 +205,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     @objc private func pressItem() {
         if let event = NSApp.currentEvent, OpenspotItem.asksMenu(event) {
-            item?.openMenu(target: self, show: #selector(showPanel))
+            item?.openMenu(target: self, show: #selector(showWindow))
             return
         }
         if !model.openAct() { togglePanel() }
@@ -219,11 +219,11 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         if model.isShown, !model.isWarming {
             panel?.hide()
         } else {
-            showPanel()
+            showWindow()
         }
     }
 
-    @objc func showPanel() {
+    @objc func showWindow() {
         guard isLaunched else {
             showsAtLaunch = true
             return
@@ -265,7 +265,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     private func reveal() {
-        showPanel()
+        showWindow()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.dragSourceFocusDelay) { [weak self] in
             guard self?.model.holdsFocus == true else { return }
             self?.panel?.makeKeyAndOrderFront(nil)

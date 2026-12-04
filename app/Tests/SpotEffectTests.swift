@@ -126,7 +126,7 @@ final class SpotEffectTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testRouteCloseOnASpotWithNothingBehindGoesToTheGrid() async throws {
+    func testRouteCloseOnASpotWithNothingBehindGoesToThePanel() async throws {
         try await openFlow()
 
         _ = try await pressed("close")

@@ -151,7 +151,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertEqual(notes(in: folder), "show\n")
     }
 
-    func testASecondPressWhileTheGridShowsEndsAtOnceAndAStopHidesTheGrid() async throws {
+    func testASecondPressWhileThePanelShowsEndsAtOnceAndAStopHidesThePanel() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }
@@ -166,7 +166,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertEqual(calls(in: folder), "")
     }
 
-    func testOnlyAShowOfAnOpenOfThePanelWarmsTheGrid() async throws {
+    func testOnlyAShowOfAnOpenOfThePanelWarmsThePanel() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }
@@ -180,7 +180,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertEqual(notes(in: folder), "warm\n")
     }
 
-    func testTheEndOfStdinEndsTheSpotWhileTheGridShows() async throws {
+    func testTheEndOfStdinEndsTheSpotWhileThePanelShows() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }

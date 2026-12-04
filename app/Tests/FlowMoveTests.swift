@@ -89,7 +89,7 @@ final class FlowMoveTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToTheGrid() async throws {
+    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToThePanel() async throws {
         try await openFlowSpot()
         XCTAssertNil(model.flow.behind)
 
@@ -98,7 +98,7 @@ final class FlowMoveTests: PanelCase {
         try await wait("the panel") { self.model.openSheetID == nil }
     }
 
-    func testCloseFromAPageWithNothingBehindItsSpotGoesToTheGridWithNoStepBack() async throws {
+    func testCloseFromAPageWithNothingBehindItsSpotGoesToThePanelWithNoStepBack() async throws {
         try await openFlowSpot()
         try pressFlow("next")
         try await wait("the first page") { self.titles == ["Page n0"] }

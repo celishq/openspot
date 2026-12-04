@@ -87,7 +87,7 @@ final class WelcomeLaunchTests: XCTestCase {
         model.handleKey(ActionKey(name: name))
     }
 
-    func testThreeReturnsOnTheFocusedButtonsWalkThePagesToTheGridAndKeepTheKey() async throws {
+    func testThreeReturnsOnTheFocusedButtonsWalkThePagesToThePanelAndKeepTheKey() async throws {
         try await launch()
         try await toKeyPage()
         try await toLastPage()
@@ -100,7 +100,7 @@ final class WelcomeLaunchTests: XCTestCase {
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
-    func testEscOnTheWelcomeShowsTheGridAndKeepsTheKey() async throws {
+    func testEscOnTheWelcomeShowsThePanelAndKeepsTheKey() async throws {
         try await launch()
 
         XCTAssertTrue(press("escape"))

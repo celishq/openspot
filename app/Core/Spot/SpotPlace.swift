@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotPlace: String, CaseIterable, Sendable {
-    case grid = "panel"
+    case panel = "panel"
     case search
     case searchItems = "search-items"
     case attachment
@@ -24,7 +24,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public static let authored = Set(allCases.filter { $0.source == .manifest })
-    static let formerKeys = ["grid": SpotPlace.grid]
+    static let formerKeys = ["grid": SpotPlace.panel]
 
     init?(word: String) {
         guard let place = Self.formerKeys[word] ?? Self(rawValue: word) else { return nil }
@@ -34,7 +34,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var source: Source {
         switch self {
-        case .grid, .search, .menuBar, .window: .manifest
+        case .panel, .search, .menuBar, .window: .manifest
         case .searchItems: .items
         case .attachment: .uses
         case .menu: .offers
@@ -47,7 +47,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public var hasTile: Bool {
-        self != .grid
+        self != .panel
     }
 
     public var key: String {
@@ -56,7 +56,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var name: String {
         switch self {
-        case .grid: "Panel"
+        case .panel: "Panel"
         case .search: "Search"
         case .searchItems: "Items in Search"
         case .attachment: "Search Field"
@@ -69,7 +69,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .grid: "Show on the panel"
+        case .panel: "Show on the panel"
         case .search: "Show in the search"
         case .searchItems: "Show its items in the search"
         case .attachment: "Show beside the search field"
@@ -82,7 +82,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     var change: String {
         switch self {
-        case .grid: "the panel"
+        case .panel: "the panel"
         case .search, .searchItems: "the search"
         case .attachment: "the search field"
         case .menu: "context menus"
@@ -93,7 +93,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     var icon: String {
         switch self {
-        case .grid: "square.grid.2x2"
+        case .panel: "square.grid.2x2"
         case .search: "magnifyingglass"
         case .searchItems: "list.bullet"
         case .attachment: "paperclip"
@@ -109,7 +109,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchItems: "Search still finds the spot by its name."
         case .attachment: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
         case .menu: "Its actions show in the menu of a link, a text or a file that they take."
-        case .grid, .search, .menuBar, .window, .float: nil
+        case .panel, .search, .menuBar, .window, .float: nil
         }
     }
 }

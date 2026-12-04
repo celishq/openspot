@@ -13,21 +13,21 @@ final class SpotKeysTests: XCTestCase {
         try Manifest(text: toml, folder: "/spots").script("cups.sh")
     }
 
-    func testASpotWhosePlacesLeaveOutTheGridHasNoCardOnTheGridAndStaysInTheScan() throws {
+    func testASpotWhosePlacesLeaveOutThePanelHasNoCardOnThePanelAndStaysInTheScan() throws {
         let command = try spot("places = []\n[actions.left]\ntitle = 'Left side'")
 
-        XCTAssertFalse(command.headerState.isOnGrid)
+        XCTAssertFalse(command.headerState.isOnPanel)
         XCTAssertTrue(command.isFound)
     }
 
-    func testASpotWithNoPlacesStartsOnTheGrid() throws {
+    func testASpotWithNoPlacesStartsOnThePanel() throws {
         let search = try spot("places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
         let plain = try spot("")
         let clock = try spot("[on]\nevery = 60")
 
-        XCTAssertEqual([search.places.contains(.search), search.isFound, search.headerState.isOnGrid], [true, true, true])
-        XCTAssertEqual([plain.places.contains(.search), plain.isFound, plain.headerState.isOnGrid], [false, true, true])
-        XCTAssertEqual([clock.isFound, clock.headerState.isOnGrid], [true, true])
+        XCTAssertEqual([search.places.contains(.search), search.isFound, search.headerState.isOnPanel], [true, true, true])
+        XCTAssertEqual([plain.places.contains(.search), plain.isFound, plain.headerState.isOnPanel], [false, true, true])
+        XCTAssertEqual([clock.isFound, clock.headerState.isOnPanel], [true, true])
     }
 
     func testACommandThatOffersActionsJoinsTheMenuOfEveryCardAndIsNoCommand() throws {

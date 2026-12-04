@@ -10,19 +10,19 @@ public final class Shelf {
     public private(set) var layout: ShelfLayout?
     public private(set) var inSight: [ShelfCard] = []
     @ObservationIgnored public private(set) var scroll: CGFloat = 0
-    @ObservationIgnored private var room: (screen: CGSize, panelOrigin: CGPoint)?
+    @ObservationIgnored private var room: (screen: CGSize, windowOrigin: CGPoint)?
     @ObservationIgnored private var slots: [String: ShelfSlot] = [:]
     @ObservationIgnored private var resizing: (id: String, size: SpotSize)?
 
     public init() {}
 
-    func take(offGrid next: [SpotsModel.Entry]) {
-        guard next != offGrid else { return }
+    func take(offPanel next: [SpotsModel.Entry]) {
+        guard next != offPanel else { return }
         found = SearchList(next) { SearchText(title: $0.spot.name, keywords: $0.spot.keywords) }
         match()
     }
 
-    public var offGrid: [SpotsModel.Entry] {
+    public var offPanel: [SpotsModel.Entry] {
         found.all
     }
 
@@ -39,9 +39,9 @@ public final class Shelf {
         see()
     }
 
-    public func place(screen: CGSize, panelOrigin: CGPoint) {
-        if room?.screen != screen || room?.panelOrigin != panelOrigin { slots = [:] }
-        room = (screen, panelOrigin)
+    public func place(screen: CGSize, windowOrigin: CGPoint) {
+        if room?.screen != screen || room?.windowOrigin != windowOrigin { slots = [:] }
+        room = (screen, windowOrigin)
         lay()
     }
 
@@ -59,7 +59,7 @@ public final class Shelf {
 
     func lay(placing drop: (id: String, slot: ShelfSlot)? = nil) {
         guard let room else { return }
-        let panel = CGRect(x: room.panelOrigin.x + SpotTokens.halo, y: room.panelOrigin.y + SpotTokens.halo, width: SpotTokens.gridWidth, height: SpotTokens.panelHeight)
+        let panel = CGRect(x: room.windowOrigin.x + SpotTokens.halo, y: room.windowOrigin.y + SpotTokens.halo, width: SpotTokens.panelWidth, height: SpotTokens.windowHeight)
         let isFull = query.trimmingCharacters(in: .whitespaces).isEmpty
         let ids = spots.map(\.id)
         let next = ShelfLayout(
@@ -94,7 +94,7 @@ public final class Shelf {
 
     private var inPanel: CGSize? {
         guard let layout, let room else { return nil }
-        return CGSize(width: -room.panelOrigin.x, height: layout.band.lowerBound + SpotTokens.scrollFadeLength - scroll - room.panelOrigin.y)
+        return CGSize(width: -room.windowOrigin.x, height: layout.band.lowerBound + SpotTokens.scrollFadeLength - scroll - room.windowOrigin.y)
     }
 
     func resize(_ id: String, to size: SpotSize?) {

@@ -4,7 +4,7 @@ import XCTest
 final class SheetPushTests: XCTestCase {
     private let push = SheetPush(
         open: SpotPlacement(index: 5, row: 1, column: 1, size: .small),
-        sheet: CGRect(x: 0, y: -76, width: SpotTokens.gridWidth, height: 400),
+        sheet: CGRect(x: 0, y: -76, width: SpotTokens.panelWidth, height: 400),
         window: CGRect(x: -24, y: -100, width: 300, height: 600)
     )
 
@@ -12,7 +12,7 @@ final class SheetPushTests: XCTestCase {
         SpotPlacement(index: 0, row: row, column: column, size: .small)
     }
 
-    func testACardLiesAtItsCellOfTheGrid() {
+    func testACardLiesAtItsCellOfThePanel() {
         XCTAssertEqual(card(row: 1, column: 2).rect, CGRect(x: 150, y: 76, width: 64, height: 64))
     }
 
@@ -28,11 +28,11 @@ final class SheetPushTests: XCTestCase {
         XCTAssertEqual(push.offset(of: card(row: 1, column: 0)), CGSize(width: -75, height: 0))
     }
 
-    func testOnAWideGridACardBesideTheSheetsColumnsStays() {
+    func testOnAWidePanelACardBesideTheSheetsColumnsStays() {
         let step = SpotTokens.cell + SpotTokens.columnGap
         let wide = SheetPush(
             open: SpotPlacement(index: 5, row: 1, column: 5, size: .small),
-            sheet: CGRect(x: 4 * step, y: -76, width: SpotTokens.gridWidth, height: 400),
+            sheet: CGRect(x: 4 * step, y: -76, width: SpotTokens.panelWidth, height: 400),
             window: CGRect(x: -24, y: -100, width: 700, height: 600)
         )
 

@@ -70,7 +70,7 @@ public struct SpotFile: Equatable, Sendable {
         guard order == nil || manifest.triggers.search != nil else {
             throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
         }
-        let places = Set((manifest.places ?? [SpotPlace.grid.key]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
+        let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.answering(order, places: places)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
@@ -105,7 +105,7 @@ public struct SpotFile: Equatable, Sendable {
             return size
         }
         let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.grid) || !commands.isEmpty)
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,
@@ -118,7 +118,7 @@ public struct SpotFile: Equatable, Sendable {
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
-            isOnGrid: isFound && places.contains(.grid),
+            isOnPanel: isFound && places.contains(.panel),
             commands: isDraft ? [] : commands,
             offeredActions: isDraft ? [] : offeredActions,
             settings: manifest.settings,

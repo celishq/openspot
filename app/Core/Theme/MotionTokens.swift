@@ -32,7 +32,7 @@ public enum MotionTokens {
     public static let shrinkCurve = (x1: 0.2, y1: 0.1, x2: 0.2, y2: 1.0)
 
     public static let visibleTravel = 0.5
-    public static var longestTravel: Double { hypot(SpotTokens.layout.panelWidth, SpotTokens.layout.panelHeight) }
+    public static var longestTravel: Double { hypot(SpotTokens.layout.windowWidth, SpotTokens.layout.windowHeight) }
     public static var restFraction: Double { visibleTravel / longestTravel }
 
     public static var growSettle: Double { SpotTokens.layout.motion.settle * slow }

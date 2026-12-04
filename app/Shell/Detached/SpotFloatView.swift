@@ -28,7 +28,7 @@ struct SpotFloatView: View {
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotFloatDrop(id: id, place: place, model: model, target: $dropTarget))
-        .onChange(of: dropTarget) { dropWords = dropTarget.flatMap { model.dropWords(SpotGridDrop.paths, on: $0) } }
+        .onChange(of: dropTarget) { dropWords = dropTarget.flatMap { model.dropWords(SpotPanelDrop.paths, on: $0) } }
         .onChange(of: size, initial: true) { onSize(size) }
         .environment(\.spotIsShown, true)
         .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .detached(id)))
@@ -37,7 +37,7 @@ struct SpotFloatView: View {
     }
 
     private func size(_ entry: SpotsModel.Entry?, _ run: SpotRun?) -> CGSize {
-        guard let entry, let run else { return CGSize(width: SpotTokens.gridWidth, height: SpotTokens.cell) }
+        guard let entry, let run else { return CGSize(width: SpotTokens.panelWidth, height: SpotTokens.cell) }
         guard entry.kind.opensSheet else {
             return CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
         }

@@ -125,7 +125,7 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(spots.map { $0["uses"] as? [String] }, [[], ["attachment", "clipboard"]])
     }
 
-    func testEnabledNoLongerTurnsASpotAndLeavesTheGridAsItIs() async throws {
+    func testEnabledNoLongerTurnsASpotAndLeavesThePanelAsItIs() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
 
         _ = try await answer(["setting", "set", "--spot", "apps", "enabled", "false"])

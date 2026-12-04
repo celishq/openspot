@@ -95,7 +95,7 @@ final class SnoozePanelTests: AttachmentCase {
     func testShowWaitingInTheMenuOfTheCardOpensTheWaitingPageAndKeepsThePanel() async throws {
         _ = try model.files.config.change {
             $0.arrangement.arrange(["snooze"])
-            $0.arrangement.set(isOnGrid: true, of: "snooze")
+            $0.arrangement.set(isOnPanel: true, of: "snooze")
         }
         await model.reload()
         _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])

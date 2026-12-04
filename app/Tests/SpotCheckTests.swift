@@ -50,14 +50,14 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testTheFormerGridPlaceStillPutsASpotOnThePanelWithNoNote() throws {
+    func testTheFormerPanelPlaceStillPutsASpotOnThePanelWithNoNote() throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("old"), toml: "places = ['grid', 'search']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         let spot = try XCTUnwrap(try SpotsFolder(url: folder).scan().spots.first { $0.id == "old" })
 
         XCTAssertEqual(try check.notes(), [])
-        XCTAssertEqual(spot.places, [.grid, .search])
+        XCTAssertEqual(spot.places, [.panel, .search])
     }
 
     func testTheTestsOfASpotAreNotCheckedAsASpot() async throws {

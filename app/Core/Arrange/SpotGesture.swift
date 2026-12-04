@@ -31,11 +31,11 @@ public enum SpotGesture: Equatable, Sendable {
         }
     }
 
-    var placed: (grid: GridLayout, layout: [SpotPlacement])? {
+    var placed: (panel: PanelLayout, layout: [SpotPlacement])? {
         switch self {
-        case .move(let drag): (drag.grid, drag.layout)
-        case .size(let resize): (resize.grid, resize.layout)
-        case .pin(let pin): (pin.grid, pin.layout)
+        case .move(let drag): (drag.panel, drag.layout)
+        case .size(let resize): (resize.panel, resize.layout)
+        case .pin(let pin): (pin.panel, pin.layout)
         case .shelfSize: nil
         }
     }

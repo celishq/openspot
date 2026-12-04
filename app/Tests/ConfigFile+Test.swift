@@ -3,7 +3,7 @@ import XCTest
 
 extension ConfigFile {
     func pin(_ id: String, on isOn: Bool) throws {
-        try change { $0.arrangement.set(isOnGrid: isOn, of: id) }
+        try change { $0.arrangement.set(isOnPanel: isOn, of: id) }
     }
 
     func showInMenuBar(_ id: String, _ isShown: Bool) throws {
@@ -34,10 +34,10 @@ extension ConfigFile {
 
 extension SpotChoices {
     var pinned: Set<String> {
-        Set(choices.filter { $0.isOnGrid == true }.map(\.id))
+        Set(choices.filter { $0.isOnPanel == true }.map(\.id))
     }
 
     var unpinned: Set<String> {
-        Set(choices.filter { $0.isOnGrid == false }.map(\.id))
+        Set(choices.filter { $0.isOnPanel == false }.map(\.id))
     }
 }

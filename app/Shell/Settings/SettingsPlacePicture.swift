@@ -17,7 +17,7 @@ struct SettingsPlacePicture: View {
             case .menuBar: menuBar
             case .window: window
             case .float: float
-            case .grid: EmptyView()
+            case .panel: EmptyView()
             }
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)

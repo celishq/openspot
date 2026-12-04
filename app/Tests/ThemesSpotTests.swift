@@ -39,10 +39,10 @@ final class ThemesSpotTests: BuiltInCase {
         XCTAssertEqual(output.actions.map(\.title), ["Duplicate", "Rename", "Move to Trash", "Open file", "Copy prompt"])
     }
 
-    func testItStaysOffTheGridUntilThePersonAddsIt() throws {
+    func testItStaysOffThePanelUntilThePersonAddsIt() throws {
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: try themes.id), false)
+        XCTAssertEqual(defaults.arrangement.isOnPanel(of: try themes.id), false)
     }
 
     func testReturnUsesATheme() async throws {

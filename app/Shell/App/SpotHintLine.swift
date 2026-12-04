@@ -8,7 +8,7 @@ struct SpotHintLine: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            hint(model.waitLine.footWords ?? model.gridHint, isWorking: model.waitLine.footWords != nil, isShown: !surfaceIsOut)
+            hint(model.waitLine.footWords ?? model.panelHint, isWorking: model.waitLine.footWords != nil, isShown: !surfaceIsOut)
             hint(model.waitLine.footWords ?? sheetWords, isWorking: model.waitLine.footWords != nil, isShown: surfaceIsOut)
         }
         .modifier(FootOffset(foot: foot, motion: motion, inset: SpotTokens.halo + SpotTokens.hintPillHeight))
@@ -27,7 +27,7 @@ struct SpotHintLine: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: SpotTokens.panelWidth)
+        .frame(width: SpotTokens.windowWidth)
         .allowsHitTesting(isShown)
         .morph(isShown ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
     }

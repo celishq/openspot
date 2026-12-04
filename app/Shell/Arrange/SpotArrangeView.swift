@@ -6,7 +6,7 @@ struct SpotArrangeView: View {
 
     let model: SpotsModel
     let size: CGSize
-    let panelOrigin: CGPoint
+    let windowOrigin: CGPoint
     var desktop: DesktopPicture?
 
     var body: some View {

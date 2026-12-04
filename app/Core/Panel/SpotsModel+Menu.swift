@@ -61,14 +61,14 @@ extension SpotsModel {
         placeSubmenu()
     }
 
-    func followGridScroll() {
-        if menuSession != nil, menuScroll != gridScroll { menuScroll = gridScroll }
+    func followPanelScroll() {
+        if menuSession != nil, menuScroll != panelScroll { menuScroll = panelScroll }
     }
 
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
-        let origin = SpotTokens.gridOrigin(scrollOffset: menuScroll)
+        let origin = SpotTokens.panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
@@ -92,7 +92,7 @@ extension SpotsModel {
             if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
-            let origin = SpotTokens.gridOrigin()
+            let origin = SpotTokens.panelOrigin()
             guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }

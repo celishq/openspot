@@ -29,11 +29,11 @@ extension SpotsModel {
     }
 
     private func apply(_ layout: Theme.Layout) -> Bool {
-        let next = layout.with(columns: grid.columns)
+        let next = layout.with(columns: panel.columns)
         guard next != laidOut else { return false }
         laidOut = next
         SpotTokens.take(next)
-        gridScroll = 0
+        panelScroll = 0
         cardScroll = 0
         for run in runs.sheets.values { run.layOut() }
         return true

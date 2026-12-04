@@ -20,9 +20,9 @@ public protocol RunningApp: Sendable {
     func act(_ act: CardAct, on id: String) async -> Bool
     func choose(for id: String) async -> Bool
     func arrange() async
-    func gridSpots() async -> [ArrangedSpot]
-    func pin(_ id: String) async -> GridPin
-    func putOnTop(_ id: String) async -> GridTop
+    func panelSpots() async -> [ArrangedSpot]
+    func pin(_ id: String) async -> PanelPin
+    func putOnTop(_ id: String) async -> PanelTop
     func searchSources() async -> [SearchSource]
     func changeSearch(_ change: SearchChange) async -> [SearchSource]
     func openStore(_ id: String?, search: String?) async -> Bool
@@ -63,15 +63,15 @@ extension RunningApp {
         false
     }
 
-    public func gridSpots() async -> [ArrangedSpot] {
+    public func panelSpots() async -> [ArrangedSpot] {
         []
     }
 
-    public func pin(_ id: String) async -> GridPin {
+    public func pin(_ id: String) async -> PanelPin {
         .unknown
     }
 
-    public func putOnTop(_ id: String) async -> GridTop {
+    public func putOnTop(_ id: String) async -> PanelTop {
         .unknown
     }
 

@@ -31,14 +31,14 @@ final class NewSpotTests: BuiltInCase {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func testItIsAListThatTheDefaultGridShowsWideAndOpensWithCommandN() throws {
+    func testItIsAListThatTheDefaultPanelShowsWideAndOpensWithCommandN() throws {
         let spot = try newSpot()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "New spot")
         XCTAssertEqual(spot.kind, .list)
         XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertTrue(spot.isOnGrid)
+        XCTAssertTrue(spot.isOnPanel)
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "n", isCommand: true), over: defaults.arrangement), spot.id)
     }
 
@@ -197,7 +197,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(seen.contains("state = \"draft\""), seen)
     }
 
-    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfTheGridAndAQuickBuildShowsNoToast() async throws {
+    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfThePanelAndAQuickBuildShowsNoToast() async throws {
         try fake("claude", """
         printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
         chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"

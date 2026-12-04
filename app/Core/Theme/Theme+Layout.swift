@@ -8,12 +8,12 @@ extension Theme {
         public let motion: Motion
         public let backdrop: Backdrop
         public private(set) var columns = SpotTokens.columns
-        public let panelHeight: Double
+        public let windowHeight: Double
         public let hintBlock: Double
         public let sheetMaxHeight: Double
         public let sheetFieldDrop: Double
         public let sheetRowsTop: Double
-        public let gridTop: Double
+        public let panelTop: Double
 
         static let exactKinds: [(String, ThemeKind)] = [
             "cell", "column-gap", "row-gap", "padding", "glyph", "list-row", "list-row-gap", "menu-row", "menu-padding",
@@ -37,19 +37,19 @@ extension Theme {
             backdrop = Backdrop(style: choices.word("look", "backdrop") ?? .blur, reach: choices.word("look", "reach") ?? .tiles, exact: exact)
             let halo = Double(SpotTokens.halo)
             hintBlock = space.rowGap + Double(SpotTokens.hintPillHeight)
-            panelHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
-            sheetMaxHeight = panelHeight - 2 * halo - hintBlock
+            windowHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
+            sheetMaxHeight = windowHeight - 2 * halo - hintBlock
             sheetFieldDrop = space.padding + space.glyph + space.rowGap
             sheetRowsTop = sheetFieldDrop + space.listRow + space.rowGap
-            gridTop = halo + space.cell + space.rowGap
-        }
-
-        public var gridWidth: Double {
-            Double(columns) * space.cell + Double(columns - 1) * space.columnGap
+            panelTop = halo + space.cell + space.rowGap
         }
 
         public var panelWidth: Double {
-            gridWidth + 2 * Double(SpotTokens.halo)
+            Double(columns) * space.cell + Double(columns - 1) * space.columnGap
+        }
+
+        public var windowWidth: Double {
+            panelWidth + 2 * Double(SpotTokens.halo)
         }
 
         public var wordsGap: Double {
@@ -73,7 +73,7 @@ extension Theme {
         }
 
         public var partsWidth: Double {
-            gridWidth - 2 * space.padding
+            panelWidth - 2 * space.padding
         }
 
         public func with(columns: Int) -> Layout {

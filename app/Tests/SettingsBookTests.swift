@@ -599,7 +599,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(host.asked, ["sign out of your account"])
     }
 
-    func testTheGridAndTheFactsLeaveOutClashFreeKeysAndMarkClashes() async throws {
+    func testThePanelAndTheFactsLeaveOutClashFreeKeysAndMarkClashes() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         try script("mugs", toml: "title = 'Mugs'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

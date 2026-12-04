@@ -43,7 +43,7 @@ public struct Spot: Equatable, Sendable {
         growsFromField: Bool = false,
         mode: SpotMode = .once,
         dataName: String? = nil,
-        isOnGrid: Bool = true,
+        isOnPanel: Bool = true,
         commands: [Manifest.Action] = [],
         offeredActions: [OfferedAction] = [],
         settings: [Manifest.Setting] = [],
@@ -64,7 +64,7 @@ public struct Spot: Equatable, Sendable {
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnGrid: isOnGrid && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
+            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
@@ -217,7 +217,7 @@ public struct Spot: Equatable, Sendable {
             isFound: false,
             mode: self.mode,
             dataName: self.dataName,
-            isOnGrid: false,
+            isOnPanel: false,
             uses: self.uses
         )
         spot.isBuiltIn = true
@@ -270,7 +270,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var headerState: SpotState {
-        SpotState(title: self.name, subtitle: self.subtitle, isOnGrid: self.isOnGrid)
+        SpotState(title: self.name, subtitle: self.subtitle, isOnPanel: self.isOnPanel)
     }
 
     public var showsState: Bool {
@@ -378,8 +378,8 @@ public struct Spot: Equatable, Sendable {
         guard showsState else { return headerState }
         guard output.root != nil || output.errors.isEmpty else { throw SpotError.badState }
         let state = SpotState(output: output, header: headerState).leading(with: icon ?? .symbol(symbol))
-        guard self.isBuiltIn, let isOnGrid = output.root?.flag(RootKey.shown) else { return state }
-        return state.onGrid(isOnGrid)
+        guard self.isBuiltIn, let isOnPanel = output.root?.flag(RootKey.shown) else { return state }
+        return state.onPanel(isOnPanel)
     }
 
     public func frameActions(for item: SpotItem?) -> [CommandAction] {
