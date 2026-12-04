@@ -57,7 +57,7 @@ final class ArrangeHoldTests: PanelCase {
         return await work()
     }
 
-    func testPanelListPutsTheSpotsOffThePanelFirstAndPanelPinTakesTheFirstFreeSlot() async throws {
+    func testPanelListPutsTheSpotsOffThePanelFirst() async throws {
         try await spots(["a", "b"], off: ["c"])
         takeCalls()
 
@@ -65,14 +65,6 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(list.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") }, ["item=c", "item=a", "item=b"])
         XCTAssertTrue(list.output.contains("item=c\ntitle=C\nicon="), list.output)
         XCTAssertTrue(list.output.contains("detail=Off the panel"))
-
-        let pin = try await call(["panel", "pin", "c"])
-        XCTAssertEqual(pin.output, "C is on the panel.\n")
-        XCTAssertTrue(order.contains("c"))
-        let again = try await call(["panel", "pin", "c"])
-        XCTAssertEqual(again.errors, "C is on the panel already.\n")
-        let gone = try await call(["panel", "pin", "nope"])
-        XCTAssertEqual(gone.code, 1)
     }
 
     func testPanelTopPutsASpotFirstAndTheOthersMoveAlong() async throws {

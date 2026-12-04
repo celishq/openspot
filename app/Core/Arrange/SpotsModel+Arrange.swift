@@ -158,19 +158,4 @@ extension SpotsModel {
             updateVisible()
         }
     }
-
-    @discardableResult
-    public func pin(_ id: String) -> PanelPin {
-        asOnePress {
-            guard let entry = card(id: id), arranges(entry) else { return .unknown }
-            let (spots, layout) = laidPanel()
-            guard !spots.contains(where: { $0.id == id }) else { return .onPanel }
-            let choices = sizes(of: entry)
-            let slots = panel.freeCells(around: layout)
-            guard let slot = slots.lazy.compactMap({ slot in self.panel.fit(entry.size, at: slot, among: layout, choices: choices).map { (slot, $0) } }).first else { return .full }
-            let placement = SpotPlacement(index: spots.count, row: slot.0.row, column: slot.0.column, size: slot.1)
-            saveLayout(layout + [placement], of: spots + [entry], selecting: id, also: { $0.set(isOnPanel: true, of: id) })
-            return .pinned(slot.0)
-        }
-    }
 }

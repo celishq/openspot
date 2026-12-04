@@ -3,7 +3,6 @@ import Foundation
 enum PanelSpotsCall: NounCall {
     case edit
     case list(PrintForm)
-    case pin(String)
     case top(String)
 
     static let verbs = [
@@ -11,7 +10,6 @@ enum PanelSpotsCall: NounCall {
         CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each of your spots, the ones off the panel first, each with panel=true or panel=false.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
-        CommandVerb("pin", "<id>", "Puts a spot of yours that is off the panel in the first free slot of the panel.", rule: CallRule(inShow: .changes("changes the panel"))) { $0.one.map(Self.pin) },
         CommandVerb("top", "<id>", "Puts a spot of yours at the top of the panel, and the other spots move along after it, as a drop in Arrange does. The ones that no longer fit go off the panel.", rule: CallRule(inShow: .changes("changes the panel"))) { $0.one.map(Self.top) },
     ]
 
@@ -34,17 +32,6 @@ enum PanelSpotsCall: NounCall {
             guard let app = context.app else { return CommandAnswer.notRunning("panel list") }
             return CommandAnswer.work {
                 try form.text(of: await app.panelSpots().map { Listed(id: $0.id, name: $0.name, icon: $0.icon, panel: $0.isOnPanel) })
-            }
-        case .pin(let id):
-            guard let app = context.app else { return CommandAnswer.notRunning("panel pin") }
-            return CommandAnswer.work {
-                let name = await app.panelSpots().first { $0.id == id }?.name ?? id
-                switch await app.pin(id) {
-                case .pinned: return "\(name) is on the panel.\n"
-                case .onPanel: throw SpotError.failed(1, "\(name) is on the panel already.")
-                case .full: throw SpotError.failed(1, "The panel has no free slot for \(name). Take a spot off it in Arrange first.")
-                case .unknown: throw SpotError.failed(1, "You have no spot `\(id)` to pin. Run `openspot panel list` to see each one.")
-                }
             }
         case .top(let id):
             guard let app = context.app else { return CommandAnswer.notRunning("panel top") }

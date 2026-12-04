@@ -110,10 +110,6 @@ struct SpotRunningApp: RunningApp {
         await model.panelSpots()
     }
 
-    func pin(_ id: String) async -> PanelPin {
-        await model.pin(id)
-    }
-
     func putOnTop(_ id: String) async -> PanelTop {
         await model.putOnTop(id)
     }

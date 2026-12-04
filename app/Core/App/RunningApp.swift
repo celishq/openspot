@@ -21,7 +21,6 @@ public protocol RunningApp: Sendable {
     func choose(for id: String) async -> Bool
     func arrange() async
     func panelSpots() async -> [ArrangedSpot]
-    func pin(_ id: String) async -> PanelPin
     func putOnTop(_ id: String) async -> PanelTop
     func searchSources() async -> [SearchSource]
     func changeSearch(_ change: SearchChange) async -> [SearchSource]
@@ -65,10 +64,6 @@ extension RunningApp {
 
     public func panelSpots() async -> [ArrangedSpot] {
         []
-    }
-
-    public func pin(_ id: String) async -> PanelPin {
-        .unknown
     }
 
     public func putOnTop(_ id: String) async -> PanelTop {

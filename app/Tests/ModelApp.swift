@@ -31,7 +31,6 @@ struct ModelApp: RunningApp {
     func choose(for id: String) async -> Bool { false }
     func arrange() async {}
     func panelSpots() async -> [ArrangedSpot] { await model.panelSpots() }
-    func pin(_ id: String) async -> PanelPin { await model.pin(id) }
     func putOnTop(_ id: String) async -> PanelTop { await model.putOnTop(id) }
     func searchSources() async -> [SearchSource] { await model.searchSources }
     func changeSearch(_ change: SearchChange) async -> [SearchSource] {

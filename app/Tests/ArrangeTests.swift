@@ -320,7 +320,7 @@ final class ArrangeTests: PanelCase {
         let alpha = model.shelf.origin(of: "alpha")
         let zeta = model.shelf.origin(of: "zeta")
 
-        model.pin("mango")
+        model.putOnTop("mango")
 
         XCTAssertEqual(shelf, ["alpha", "zeta"])
         XCTAssertEqual(model.shelf.origin(of: "alpha"), alpha)
@@ -430,7 +430,7 @@ final class ArrangeTests: PanelCase {
         try await arrangeWithOff(["alpha", "mango", "zeta"], on: ["a"])
         let alpha = model.shelf.origin(of: "alpha")
         let mango = model.shelf.origin(of: "mango")
-        model.pin("alpha")
+        _ = model.putOnTop("alpha")
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), alpha)
 
         model.endArranging()
@@ -454,27 +454,16 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "new").map { PanelCell(row: $0.row, column: $0.column) }, PanelCell(row: 0, column: 0))
     }
 
-    func testASpotTakenOffByItsMinusComesBackByAPin() async throws {
+    func testASpotTakenOffByItsMinusComesBackOnTop() async throws {
         try await spots(["a", "b"])
         model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.pin("a"), .pinned(PanelCell(row: 0, column: 2)))
+        XCTAssertEqual(model.putOnTop("a"), .placed(off: []))
 
-        XCTAssertEqual(Set(order), ["a", "b"])
+        XCTAssertEqual(order, ["a", "b"])
         XCTAssertEqual(model.shelf.offPanel.map(\.id), [])
-        XCTAssertEqual(model.pin("a"), .onPanel)
-        XCTAssertEqual(model.pin("nope"), .unknown)
-    }
-
-    func testAPinIntoAFullPanelFindsNoSlotAndTheSpotWithNoRoomCountsAsOff() async throws {
-        let names = (1...15).map { String(format: "s%02d", $0) }
-        try await spots(names)
-        XCTAssertEqual(order.count, 14)
-        let left = try XCTUnwrap(model.shelf.offPanel.first?.id)
-
-        XCTAssertEqual(model.shelf.offPanel.count, 1)
-        XCTAssertEqual(model.pin(left), .full)
+        XCTAssertEqual(model.putOnTop("nope"), .unknown)
     }
 
     func testAFullPanelSwapsTheCardUnderTheDropUnlessItCannotLeave() {
