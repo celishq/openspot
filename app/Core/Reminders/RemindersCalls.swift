@@ -25,6 +25,10 @@ final class RemindersCalls: @unchecked Sendable {
         CommandAnswer.work { try await self.reminders(isInShow).done(id, isDone) }
     }
 
+    func move(_ id: String, to words: String, isDry: Bool, isInShow: Bool) -> CommandAPI.Work {
+        CommandAnswer.work { try await self.reminders(isInShow).move(id, to: words, isDry: isDry) }
+    }
+
     func show(_ id: String, isInShow: Bool) -> CommandAPI.Work {
         CommandAnswer.work {
             let link = try await self.reminders(isInShow).link(of: id)
