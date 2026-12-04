@@ -70,7 +70,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.access.access(.screen)?.status, .denied)
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .access)
-        XCTAssertEqual(book.spots.standing("cups")?.missing, [.screen])
+        XCTAssertEqual(book.spots.standing("cups")?.lock.own, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
         XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") })

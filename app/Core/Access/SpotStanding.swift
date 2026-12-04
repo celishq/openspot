@@ -17,9 +17,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     public let readiness: SpotReadiness
     public let uses: [UseNeeds]
     public let accesses: [MacAccess]
-    public let missing: [MacAccess]
-    public let refused: [SpotUse]
-    public let lockedActions: [String: [MacAccess]]
+    public let lock: AccessLock
     let needs: Set<MacAccess>
     let maybe: Set<MacAccess>
     let last: [SpotUse: Date]
@@ -28,6 +26,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
         needs = Set(spot.needs.filter { $0.action == nil }.map(\.access))
         let lock = AccessLock(spot, statuses: statuses, refused: refused ?? [:])
+        self.lock = lock
         let every = spot.uses.reduce(Set<MacAccess>()) { $0.union($1.needs).union($1.mayNeed) }
         maybe = every.subtracting(needs)
         self.id = id ?? spot.id
@@ -36,9 +35,6 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         accesses = MacAccess.allCases.filter(every.contains)
         let isRead = spot.needs.allSatisfy { statuses[$0.access] != nil }
         readiness = !isRead ? .unread : !lock.refused.isEmpty ? .review : !lock.own.isEmpty ? .access : refused == nil ? .unread : .ready
-        missing = lock.own
-        self.refused = lock.refused
-        lockedActions = lock.actions
         var times: [SpotUse: Date] = [:]
         for (call, date) in last {
             guard let use = CommandLineCall.looseRule(of: call.split(separator: " ").map(String.init), spot: spot.id)?.rule.use else { continue }
@@ -64,13 +60,13 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     }
 
     public var lack: String {
-        readiness == .review ? "Tried \(refused.map(\.rawValue).joined(separator: ", ")), which it doesn’t declare" : "Needs \(MacAccess.names(missing))"
+        readiness == .review ? "Tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it doesn’t declare" : "Needs \(MacAccess.names(lock.own))"
     }
 
     public var banner: (title: String, line: String)? {
         switch readiness {
         case .review: ("\(title) needs your review", lack)
-        case .access: ("\(title) can’t run yet", "It needs \(MacAccess.names(missing)) from macOS.")
+        case .access: ("\(title) can’t run yet", "It needs \(MacAccess.names(lock.own)) from macOS.")
         case .ready, .unread: nil
         }
     }

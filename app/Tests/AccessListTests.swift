@@ -69,8 +69,8 @@ final class AccessListTests: XCTestCase {
         let allowed = SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:])
 
         XCTAssertEqual(denied.readiness, .ready)
-        XCTAssertEqual(denied.lockedActions, ["paste": [.accessibility]])
-        XCTAssertEqual(allowed.lockedActions, [:])
+        XCTAssertEqual(denied.lock.actions, ["paste": [.accessibility]])
+        XCTAssertEqual(allowed.lock.actions, [:])
         XCTAssertEqual(spot.uses, [.clipboard, .paste])
         XCTAssertEqual(denied.uses.map(\.id), [.clipboard, .paste])
     }
