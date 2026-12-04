@@ -4,7 +4,14 @@ public final class ScriptProcess: @unchecked Sendable {
     public enum Mode: Sendable {
         case once(input: String?)
         case stays
+
+        var variables: [String: String] {
+            if case .stays = self { return [ScriptProcess.staysVariable: "1"] }
+            return [:]
+        }
     }
+
+    static let staysVariable = "OPENSPOT_STAYS"
 
     private static let exitPause: TimeInterval = 1
     private static let errorsPause: TimeInterval = 0.5
@@ -143,7 +150,7 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
