@@ -7,8 +7,12 @@ extension SettingsBook {
     }
 
     @discardableResult
-    public func makeAccount(handle: String?) async -> String? {
+    public func makeAccount(handle: String) async -> String? {
         await failure { try await $0.make(handle: handle) }
+    }
+
+    public func check(handle: String) async -> HandleCheck {
+        await keyAccount?.check(handle) ?? .invalid
     }
 
     public func signOut() async {
@@ -91,7 +95,7 @@ extension SettingsBook {
 
     public func reserve() async {
         let handle = account?.handle ?? ""
-        say(await failure { try await $0.reserve() } ?? "Reserved \(handle).")
+        say(await failure { try await $0.reserve() } ?? "Claimed \(handle).")
     }
 
     public func readSignedHandle() -> String? {

@@ -22,22 +22,42 @@ struct Account: Sendable {
             npub: record?.key.npub,
             handle: record?.handle,
             since: record?.since,
+            claimed: record?.isClaimed,
             backedUp: record?.isBackedUp,
             sync: record == nil || !store.canSync() ? nil : try store.isSyncing()
         )
     }
 
-    func make(handle: String?) async throws {
-        let handle = try handleText(handle)
+    func make(handle: String) async throws {
+        _ = try claimed(handle)
         guard try store.key() == nil else { return }
-        try keep(AccountKey.make(), handle: handle)
+        try await claim(AccountKey.make(), handle: handle)
     }
 
-    func keep(_ key: AccountKey, handle: String?) throws {
-        let handle = try handleText(handle)
+    func claim(_ key: AccountKey, handle typed: String) async throws {
+        let handle = try claimed(typed)
         let kept = try store.record()
         guard kept == nil || kept?.key == key else { return }
-        try store.keep((kept ?? AccountRecord(key: key, since: AccountRecord.day(of: Date()))).named(handle))
+        var record = (kept ?? AccountRecord(key: key, since: AccountRecord.day(of: Date()))).named(handle)
+        record.isClaimed = try await reserved(record)
+        try store.keep(record)
+    }
+
+    func claimAgain() async throws {
+        guard var record = try store.record(), !record.isClaimed else { return }
+        record.isClaimed = try await reserved(record)
+        guard record.isClaimed else { return }
+        try store.keep(record)
+    }
+
+    func check(_ typed: String) async -> HandleCheck {
+        guard let handle = AccountHandle(typed.lowercased(), domain: registries().first?.domain) else { return .invalid }
+        guard let registry = registry(of: handle) else { return .free(handle.text) }
+        switch await registry.entry(named: handle.name) {
+        case .entry: return .taken(handle.text)
+        case .none: return .free(handle.text)
+        case .unreachable: return .unknown(handle.text)
+        }
     }
 
     func handle(of phrase: AccountPhrase) async -> String? {
@@ -50,11 +70,37 @@ struct Account: Sendable {
     }
 
     func reserve() async throws {
-        guard let record = try store.record(), let handle = record.handle.flatMap({ AccountHandle($0) }) else { throw SpotError.failed(1, "This account has no handle yet.") }
-        guard let domain = handle.domain, let registry = registries().first(where: { $0.domain == domain }) else {
+        guard var record = try store.record(), let handle = record.handle.flatMap({ AccountHandle($0) }) else { throw SpotError.failed(1, "This account has no handle yet.") }
+        guard let registry = registry(of: handle) else {
             throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
         }
-        try await registry.reserve(record, chains: chains)
+        do {
+            try await registry.reserve(record, chains: chains)
+        } catch let none as HandleRegistry.NoAnswer {
+            throw SpotError.failed(1, "\(none.domain) gave no answer. Check the connection, then try again.")
+        }
+        guard !record.isClaimed else { return }
+        record.isClaimed = true
+        try store.keep(record)
+    }
+
+    private func reserved(_ record: AccountRecord) async throws -> Bool {
+        guard let handle = record.handle.flatMap({ AccountHandle($0) }), let registry = registry(of: handle) else { return true }
+        do {
+            try await registry.reserve(record, chains: chains)
+            return true
+        } catch is HandleRegistry.NoAnswer {
+            return false
+        }
+    }
+
+    private func registry(of handle: AccountHandle) -> HandleRegistry? {
+        handle.domain.flatMap { domain in registries().first { $0.domain == domain } }
+    }
+
+    private func claimed(_ typed: String) throws -> String {
+        guard let handle = try handleText(typed) else { throw SpotError.failed(1, AccountHandle.rule) }
+        return handle
     }
 
     func words() async throws -> [String] {

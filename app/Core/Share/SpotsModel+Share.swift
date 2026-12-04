@@ -1,6 +1,11 @@
 import Foundation
 
 extension SpotsModel {
+    public func claimHandle() async {
+        let account = account
+        await Task.detached(priority: .utility) { try? await account.claimAgain() }.value
+    }
+
     public func share(_ entry: Entry) {
         Task { await shareSigned(entry) }
     }

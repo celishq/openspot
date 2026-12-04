@@ -135,6 +135,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
+        Task { await model.claimHandle() }
         let settle = { [weak self] in
             self?.update?.start()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }

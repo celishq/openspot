@@ -9,7 +9,7 @@ extension AccountPhrase {
                 ? ["title": "Replaces the account on this Mac", "icon": "exclamationmark.triangle", "tone": "warn", "detail": AccountKey.short(account)]
                 : ["title": "Signs in as", "icon": "checkmark.circle", "tone": "good", "detail": AccountKey.short(account)]
         }
-        if let unknown = finished.first(where: { !$0.isKnown }) { return ["title": "\(unknown.text) isn't an account word", "icon": "exclamationmark.triangle", "tone": "bad"] }
+        if let unknown = finished.first(where: { !$0.isKnown }) { return ["title": "\(unknown.text) isn't a recovery word", "icon": "exclamationmark.triangle", "tone": "bad"] }
         if let completion { return ["title": "Did you mean \(completion)?", "icon": "questionmark.circle"] }
         return text.isEmpty ? [:] : ["title": counter]
     }

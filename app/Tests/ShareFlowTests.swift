@@ -273,7 +273,7 @@ final class ShareFlowTests: PanelCase {
         let key = try AccountKey(words: Self.words.split(separator: " ").map(String.init))
 
         model.setPart(try XCTUnwrap(part("phrase")), to: "abandon qqq ")
-        try await wait("the wrong word") { self.part("found")?.title == "qqq isn't an account word" }
+        try await wait("the wrong word") { self.part("found")?.title == "qqq isn't a recovery word" }
         model.setPart(try XCTUnwrap(part("phrase")), to: Self.words)
         try await wait("the key of the words") { self.part("found")?.title == "Signs in as \(AccountKey.short(key.npub))" }
         XCTAssertNil(part("found")?.detail)

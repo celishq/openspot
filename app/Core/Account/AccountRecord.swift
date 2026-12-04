@@ -3,6 +3,7 @@ import Foundation
 public struct AccountRecord: Equatable, Sendable {
     private static let wordsPrefix = "nip06 "
     private static let backedUpLine = "backed-up"
+    private static let unclaimedLine = "unclaimed"
     private static let handlePrefix = "handle "
     private static let sincePrefix = "since "
     private static let keyPrefix = "key "
@@ -11,14 +12,16 @@ public struct AccountRecord: Equatable, Sendable {
     public let key: AccountKey
     public let account: String?
     public var isBackedUp: Bool
+    public var isClaimed: Bool
     public private(set) var handle: String?
     public let since: String?
     public let history: [NostrEvent]
 
-    public init(key: AccountKey, isBackedUp: Bool = false, handle: String? = nil, since: String? = nil, history: [NostrEvent] = []) {
+    public init(key: AccountKey, isBackedUp: Bool = false, isClaimed: Bool = true, handle: String? = nil, since: String? = nil, history: [NostrEvent] = []) {
         self.key = key
         account = key.account
         self.isBackedUp = isBackedUp
+        self.isClaimed = isClaimed
         self.handle = handle.flatMap { $0.isEmpty ? nil : $0 }
         self.since = since
         self.history = history
@@ -40,7 +43,7 @@ public struct AccountRecord: Equatable, Sendable {
         }
         let history = rest.filter { $0.hasPrefix(Self.eventPrefix) }.compactMap { try? NostrEvent(line: String($0.dropFirst(Self.eventPrefix.count))) }
         self.init(
-            key: key, isBackedUp: rest.contains(Self.backedUpLine), handle: value(Self.handlePrefix),
+            key: key, isBackedUp: rest.contains(Self.backedUpLine), isClaimed: !rest.contains(Self.unclaimedLine), handle: value(Self.handlePrefix),
             since: value(Self.sincePrefix), history: history
         )
     }
@@ -60,7 +63,6 @@ public struct AccountRecord: Equatable, Sendable {
         return named
     }
 
-
     static func day(of date: Date) -> String {
         date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
     }
@@ -69,6 +71,7 @@ public struct AccountRecord: Equatable, Sendable {
         [key.words.map { Self.wordsPrefix + $0.joined(separator: " ") } ?? key.nsec]
             + (key.index > 0 ? [Self.keyPrefix + String(key.index)] : [])
             + (isBackedUp ? [Self.backedUpLine] : [])
+            + (isClaimed ? [] : [Self.unclaimedLine])
             + (handle.map { [Self.handlePrefix + $0] } ?? [])
             + (since.map { [Self.sincePrefix + $0] } ?? [])
             + history.map { Self.eventPrefix + $0.line }

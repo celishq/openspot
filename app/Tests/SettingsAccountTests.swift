@@ -47,7 +47,7 @@ final class SettingsAccountTests: PanelCase {
         await book.read()
         XCTAssertEqual(book.line(of: ""), [:])
         XCTAssertEqual(book.line(of: "abandon ab"), ["title": "Did you mean abandon?", "icon": "questionmark.circle"])
-        XCTAssertEqual(book.line(of: "abandon qqq "), ["title": "qqq isn't an account word", "icon": "exclamationmark.triangle", "tone": "bad"])
+        XCTAssertEqual(book.line(of: "abandon qqq "), ["title": "qqq isn't a recovery word", "icon": "exclamationmark.triangle", "tone": "bad"])
         XCTAssertEqual(book.line(of: "abandon "), ["title": "1 of 12"])
         XCTAssertEqual(book.line(of: phrase)["title"], "Signs in as")
 

@@ -1,8 +1,6 @@
 import Foundation
 
 public struct AccountStatus: PrintedRecord, Equatable, Sendable {
-    public static let line = "Your account signs the spots you publish, so people know that updates come from you."
-
     public static let about = [
         SettingsFact("Shows an update is yours", "checkmark.seal"),
         SettingsFact("Kept in iCloud Keychain", "icloud"),
@@ -16,6 +14,7 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     public let npub: String?
     public let handle: String?
     public let since: String?
+    public let claimed: Bool?
     public let backedUp: Bool?
     public let sync: Bool?
 
@@ -24,12 +23,12 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     }
 
     var blocks: [[(String, String?)]] {
-        [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("since", since), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
+        [[("item", "account"), ("signedIn", String(signedIn)), ("id", id), ("npub", npub), ("handle", handle), ("since", since), ("claimed", claimed.map(String.init)), ("backedUp", backedUp.map(String.init)), ("sync", sync.map(String.init))]]
     }
 }
 
 extension AccountStatus {
     public init(id: String?, npub: String, handle: String?, since: String?) {
-        self.init(signedIn: true, id: id, npub: npub, handle: handle, since: since, backedUp: nil, sync: nil)
+        self.init(signedIn: true, id: id, npub: npub, handle: handle, since: since, claimed: nil, backedUp: nil, sync: nil)
     }
 }
