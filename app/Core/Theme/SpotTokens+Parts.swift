@@ -461,4 +461,30 @@ extension SpotTokens {
     public static let partShades = [1, 0.68, 0.45, 0.28]
     public static let ringPartGap = 0.012
     public static let barPartGap: CGFloat = 2
+    public static let panelDragStart: CGFloat = 3
+    public static let panelGuideSnap: CGFloat = 16
+    public static let panelGuideRail: CGFloat = 48
+    public static let panelGuideLine: CGFloat = 1
+    public static let panelGuideRiddenLine: CGFloat = 2
+    public static let panelGuideShadow: CGFloat = 1.5
+    public static let fieldHandleDot: CGFloat = 4
+    public static let fieldHandleGap: CGFloat = 4
+    public static let fieldHandleColumns = 3
+    public static let fieldHandleRows = 2
+    public static let fieldHandleLift: CGFloat = 10
+    public static let fieldHandlePad: CGFloat = 12
+
+    public static var fieldHandleSize: CGSize {
+        CGSize(
+            width: CGFloat(fieldHandleColumns) * fieldHandleDot + CGFloat(fieldHandleColumns - 1) * fieldHandleGap,
+            height: CGFloat(fieldHandleRows) * fieldHandleDot + CGFloat(fieldHandleRows - 1) * fieldHandleGap
+        )
+    }
+
+    public static var fieldHandleRect: CGRect {
+        let field = fieldRect(room: 0)
+        let size = fieldHandleSize
+        let height = fieldHandleLift + size.height + fieldHandlePad
+        return CGRect(x: field.midX - size.width / 2 - fieldHandlePad, y: field.minY - height, width: size.width + 2 * fieldHandlePad, height: height)
+    }
 }

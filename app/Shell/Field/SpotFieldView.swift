@@ -13,6 +13,7 @@ struct SpotFieldView: View {
     var sheet: (morph: SheetMorph, cardRadius: CGFloat)?
     var isGlass = false
     @FocusState private var isFocused: Bool
+    @State private var isOverField = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -25,6 +26,7 @@ struct SpotFieldView: View {
                 searchField
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
                     .allowsHitTesting(showsField && !model.isArranging)
+                SpotFieldHandle(isOn: showsField && model.handleArea != nil, isOverField: isOverField)
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
@@ -104,7 +106,8 @@ struct SpotFieldView: View {
         }
         .font(SpotType.input)
         .foregroundStyle(SpotTheme.glassInk)
-        .gesture(WindowDragGesture(), isEnabled: !isInSheet && !model.isArranging)
+        .modifier(PanelDragGrip(isOn: !isInSheet && !model.isArranging))
+        .onHover { if $0 != isOverField { isOverField = $0 } }
         .modifier(FieldPlace(isShown: model.isShown))
     }
 

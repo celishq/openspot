@@ -19,6 +19,26 @@ final class PanelClickAreaTests: PanelCase {
         XCTAssertNotEqual(model.clickArea, grid)
     }
 
+    func testTheHandleAreaLiesAboveTheFieldOfAShownGridAndGoesWithASheetOrArrange() async throws {
+        await model.reload()
+        XCTAssertNil(model.handleArea)
+        model.isShown = true
+
+        let handle = try XCTUnwrap(model.handleArea)
+        XCTAssertEqual(handle.maxY, SpotTokens.fieldRect(room: 0).minY)
+        XCTAssertEqual(handle.midX, SpotTokens.fieldRect(room: 0).midX)
+        try await openList()
+        XCTAssertNil(model.handleArea)
+    }
+
+    func testArrangeHasNoHandleArea() async throws {
+        await model.reload()
+        model.isShown = true
+        model.arrange()
+
+        XCTAssertNil(model.handleArea)
+    }
+
     func testArrangeTakesEveryClick() async throws {
         await model.reload()
         model.arrange()

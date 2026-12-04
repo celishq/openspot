@@ -6,6 +6,6 @@ struct PanelDragArea: View {
     var body: some View {
         Color.clear
             .contentShape(Rectangle())
-            .gesture(WindowDragGesture(), isEnabled: isOn)
+            .modifier(PanelDragGrip(isOn: isOn))
     }
 }
