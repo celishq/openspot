@@ -3,6 +3,7 @@ import Foundation
 
 extension ViewTree {
     private static let letterShare: CGFloat = 0.5
+    private static let headingLetterShare: CGFloat = 0.6
 
     public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet]) -> CGFloat? {
         let shown = Set(shown(in: variants))
@@ -77,7 +78,8 @@ extension ViewTree {
         guard let face else { return SpotTokens.listRow }
         let room = width.map { node.icon?.symbol == nil ? $0 : $0 - SpotTokens.listIconSize - SpotTokens.partLineGap }
         let limit = style.truncates ? 1 : style.lineLimit
-        let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, face: face, room: room, limit: limit) } ?? 1
+        let share = style.font == .heading ? Self.headingLetterShare : Self.letterShare
+        let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, face: face, share: share, room: room, limit: limit) } ?? 1
         let leading: CGFloat = switch style.font {
         case .heading: SpotTokens.headingLeading
         case .lead: SpotTokens.leadLeading
@@ -85,13 +87,13 @@ extension ViewTree {
         }
         let title = CGFloat(titleLines) * (CGFloat(face) + leading)
         guard let detail = node.detail else { return title }
-        let detailLines = Self.lines(of: detail, face: type.detail, room: room, limit: limit)
+        let detailLines = Self.lines(of: detail, face: type.detail, share: Self.letterShare, room: room, limit: limit)
         return title + SpotTokens.textLineGap + CGFloat(detailLines) * (CGFloat(type.detail) + SpotTokens.textLeading)
     }
 
-    private static func lines(of text: String, face: Double, room: CGFloat?, limit: Int?) -> Int {
+    private static func lines(of text: String, face: Double, share: CGFloat, room: CGFloat?, limit: Int?) -> Int {
         guard let room, room > 0 else { return 1 }
-        let letter = CGFloat(face) * letterShare
+        let letter = CGFloat(face) * share
         var count = 0
         for paragraph in text.split(separator: "\n", omittingEmptySubsequences: false) {
             var used: CGFloat = 0

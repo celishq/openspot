@@ -295,6 +295,12 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(padded, plain + 2 * 3 * SpotTokens.spaceUnit)
     }
 
+    func testABoldHeadingCountsTheWiderLettersItDrawsWith() throws {
+        let height = try XCTUnwrap(Frame(text: "frame=\n\ntext=a\nclass=font-heading\ntitle=Agenda needs your OK\n").tree.height(in: SpotTokens.partsWidth))
+
+        XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
+    }
+
     func testATextCountsEachLineItsWordsWrapTo() throws {
         let short = "frame=\n\ntext=a\ntitle=A\ndetail=One line\n"
         let long = "frame=\n\ntext=a\ntitle=A\ndetail=\(Array(repeating: "words", count: 60).joined(separator: " "))\n"
