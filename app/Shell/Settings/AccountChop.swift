@@ -5,8 +5,7 @@ struct AccountChop: View {
     let account: AccountStatus?
     let author: Author?
     let name: () -> Void
-    let reserve: () -> Void
-    let copy: () -> Void
+    let claim: () -> Void
     @State private var showsKey = false
 
     var body: some View {
@@ -16,34 +15,32 @@ struct AccountChop: View {
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)
             }
-            VStack(spacing: SpotTokens.settingsTitleGap) {
-                if let account, account.signedIn {
+            if let account, account.signedIn {
+                VStack(spacing: SpotTokens.settingsTitleGap) {
                     if account.handle != nil, let author {
                         heading(author.name)
-                        if let mark = author.confirmedMark {
-                            Text(mark).font(SpotType.accountKey).foregroundStyle(.secondary)
-                        } else if let domain = account.handle.flatMap({ AccountHandle($0) })?.domain {
-                            Button("Reserve on \(domain)", action: reserve).buttonStyle(.link).font(SpotType.accountKey)
-                        }
+                        mark(account, author)
                     } else {
                         Button("Add Handle…", action: name).buttonStyle(.link).font(SpotType.accountKey)
                     }
-                    Button(action: copy) {
-                        HStack(spacing: SpotTokens.publisherPillGap) {
-                            ChopKeyText(short: account.shortNpub ?? "", ink: AnyShapeStyle(.primary), font: SpotType.accountKey)
-                            Image(systemName: "doc.on.doc").font(SpotType.title).foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Copy your whole key")
-                } else {
-                    heading("Sign In to Publish")
-                    Text("No key on this Mac yet").font(SpotType.accountKey).foregroundStyle(.secondary)
                 }
             }
         }
         .frame(width: SpotTokens.accountChopWidth)
+    }
+
+    @ViewBuilder
+    private func mark(_ account: AccountStatus, _ author: Author) -> some View {
+        if let mark = author.confirmedMark {
+            Text(mark).font(SpotType.accountKey).foregroundStyle(SpotTheme.settingsDone)
+        } else if account.claimed == false {
+            HStack(spacing: SpotTokens.settingsUseGap) {
+                Text("Not claimed yet").foregroundStyle(SpotTheme.settingsLate)
+                Button("Try Now", action: claim).buttonStyle(.link)
+            }
+            .font(SpotType.accountKey)
+            .help("Openspot claims your handle again each time it starts.")
+        }
     }
 
     private func heading(_ words: String) -> some View {

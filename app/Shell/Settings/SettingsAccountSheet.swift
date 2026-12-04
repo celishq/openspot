@@ -14,6 +14,7 @@ struct SettingsAccountSheet: View {
     @Binding var step: Step?
     @State private var shown: Step
     @State private var handle = ""
+    @State private var found: String?
     @State private var phrase = ""
     @State private var words: [String] = []
     @State private var check: [Int] = []
@@ -83,12 +84,11 @@ struct SettingsAccountSheet: View {
     }
 
     private var how: some View {
-        SettingsExplainer(title: "How your key works", line: "Openspot signs each spot you publish with your key. There is no email, password or server.", facts: AccountStatus.about) { step = nil }
+        SettingsExplainer(title: "How your account works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about) { step = nil }
     }
 
     private var handleStep: some View {
-        let isIn = account?.signedIn == true
-        return Group {
+        Group {
             title("Pick your handle", "It names you on the spots you publish, and in their links.")
             TextField("yourname", text: $handle)
                 .textFieldStyle(.roundedBorder)
@@ -98,21 +98,21 @@ struct SettingsAccountSheet: View {
             }
             buttons {
                 if isBusy { ProgressView().controlSize(.small) }
-                Button(isIn ? "Save" : "Create Key", action: create)
+                Button("Save", action: create)
                     .disabled(handle.isEmpty || isBusy)
             }
         }
         .onChange(of: handle) { failure = nil }
-        .task { if isIn, handle.isEmpty, let own = account?.handle ?? book.readSignedHandle() { handle = own } }
+        .task { if handle.isEmpty, let own = account?.handle ?? book.readSignedHandle() { handle = own } }
     }
 
     private func create() {
         guard !handle.isEmpty, !isBusy else { return }
-        let handle = handle, isIn = account?.signedIn == true
+        let handle = handle
         isBusy = true
         Task {
             defer { isBusy = false }
-            if let failure = isIn ? await book.name(account: handle) : await book.makeAccount(handle: handle) {
+            if let failure = await book.name(account: handle) {
                 self.failure = failure
             } else {
                 step = nil
@@ -123,17 +123,20 @@ struct SettingsAccountSheet: View {
     private var signIn: some View {
         let line = book.line(of: phrase)
         return Group {
-            title("Use your own key", "Type your 12 words, or an nsec. \(AccountPhrase.nsecNote) Openspot asks for Touch ID before it signs in.")
+            title("Sign In", "Type the 12 recovery words of your account.")
             TextEditor(text: $phrase)
                 .font(.body.monospaced())
                 .frame(height: SpotTokens.settingsPhraseHeight)
                 .scrollContentBackground(.hidden)
                 .padding(SpotTokens.settingsPhrasePadding)
                 .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
-            TextField("Your handle, such as yourname", text: $handle)
-                .textFieldStyle(.roundedBorder)
             if let failure {
                 fact(failure, "exclamationmark.triangle", SpotTheme.settingsClash)
+            } else if line["detail"] != nil, let found {
+                fact("Signs in as \(found)", "checkmark.circle", SpotTheme.settingsDone)
+            } else if line["detail"] != nil {
+                TextField("Your handle, such as yourname", text: $handle)
+                    .textFieldStyle(.roundedBorder)
             } else if let words = line["title"] {
                 HStack(spacing: SpotTokens.settingsUseGap) {
                     fact(words, line["icon"] ?? "info.circle", SpotTheme.settingsTone(line["tone"]))
@@ -144,20 +147,19 @@ struct SettingsAccountSheet: View {
             }
             buttons {
                 if isBusy { ProgressView().controlSize(.small) }
-                Button("Sign In") { signInNow() }
+                Button(found.map { "Sign In as \($0)" } ?? "Sign In") { signInNow() }
                     .disabled(line["detail"] == nil || isBusy)
             }
         }
         .onChange(of: phrase) { failure = nil }
         .onChange(of: handle) { failure = nil }
         .task(id: phrase) {
-            guard handle.isEmpty, let found = await book.handle(of: phrase), handle.isEmpty else { return }
-            handle = found
+            found = await book.handle(of: phrase)
         }
     }
 
     private func signInNow() {
-        let typed = phrase, handle = handle
+        let typed = phrase, handle = found ?? handle
         isBusy = true
         Task {
             defer { isBusy = false }
@@ -338,6 +340,7 @@ struct SettingsAccountSheet: View {
         words = []
         phrase = ""
         handle = ""
+        found = nil
         picks = [:]
         failure = nil
     }
