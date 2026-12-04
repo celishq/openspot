@@ -91,12 +91,8 @@ struct SettingCalls {
             if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
                 throw SpotError.failed(1, "\(spot) does not name \"\(place.key)\" in its places, so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
             }
-            if place == .search, let app {
-                _ = await app.changeSearch(.turn(spot, isOn: isOn))
-                return ""
-            }
-            if place == .searchItems, let app {
-                _ = await app.changeSearch(.items(spot, isOn: isOn))
+            if [.search, .searchItems].contains(place), let app {
+                _ = await app.changeSearch(.turn(spot, place: place, isOn: isOn))
                 return ""
             }
             let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }

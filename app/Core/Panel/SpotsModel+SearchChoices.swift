@@ -48,11 +48,9 @@ extension SpotsModel {
                 switch change {
                 case .order(let ids):
                     try write(.search) { $0.change { $0.order(ids) } }
-                case .turn(let id, let isOn):
-                    try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
+                case .turn(let id, let place, let isOn):
+                    try write(.spots) { $0.arrangement.set(place, isOn: isOn, of: id) }
                     rebuildEntries()
-                case .items(let id, let isOn):
-                    try write(.spots) { $0.arrangement.set(.searchItems, isOn: isOn, of: id) }
                 case .hide(let spot, let run):
                     let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))
                     try write(.search) { $0.change { $0.hide(row) } }
