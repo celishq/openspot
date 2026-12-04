@@ -142,29 +142,36 @@ function tileBlocks(now, moments, text, parts, list = "list", isEmpty = false) {
   return blocks
 }
 
-/** The words of a kind of value, such as Link or 2 files. */
-function kindWords(subject) {
-  if (subject.kind === "url") return "Link"
-  if (subject.kind === "text") return "Text"
-  return subject.values.length === 1 ? "File" : `${subject.values.length} files`
-}
-
 /** The icon of what is snoozed: the favicon of a link, the file itself, or the app it is from. */
 function iconOf(subject) {
-  const site = subject.kind === "url" ? /^(https?:\/\/[^/]+)/.exec(subject.values[0]) : null
+  const site = subject.kind === "url" ? /^(https:\/\/[^/]+)/.exec(subject.values[0]) : null
   if (site) return `${site[1]}/favicon.ico`
+  if (subject.kind === "url") return "link"
   if (subject.kind === "file" && subject.values.length === 1) return subject.values[0]
   return subject.path || (subject.kind === "text" ? "text.quote" : "doc.on.doc")
 }
 
-/** The header of the sheet: what Return snoozes, with its kind, its app and what waits, a note typed when nothing can
- * be snoozed, or a line that asks for one, short enough for one line. */
-function header(subject, note, waiting) {
-  const waits = waiting ? `${waiting} waiting` : ""
-  if (subject.kind) return { frame: "", title: subject.title, detail: [kindWords(subject), subject.name ? `from ${subject.name}` : "", waits].filter(Boolean).join(" · ") }
-  if (note) return { frame: "", title: note, detail: "A note to remember" }
-  const nothing = subject.name ? `Nothing to snooze in ${subject.name}` : "Nothing to snooze"
-  return { frame: "", title: "Type what to remember", detail: nothing }
+/** What the header calls what Snooze snoozes, such as “A page” or 2 files. */
+function named(subject) {
+  if (subject.kind === "file" && subject.values.length > 1) return `${subject.values.length} files`
+  return `“${subject.title}”`
+}
+
+/** What a snooze does to what it snoozes, and how it comes back. */
+function effect(subject) {
+  if (subject.kind === "url" && subject.isTab) return `Closes the tab, and opens it again in ${subject.name} at the time you pick`
+  if (subject.kind === "url") return "Opens the link again at the time you pick"
+  const from = subject.name ? `From ${subject.name}. ` : ""
+  return `${from}A toast brings ${subject.kind === "file" && subject.values.length > 1 ? "them" : "it"} back at the time you pick`
+}
+
+/** The header of the sheet: what Return snoozes and what the snooze does, a note typed when nothing can be snoozed,
+ * or a line that asks for one. */
+function header(subject, note) {
+  if (subject.kind) return { frame: "", title: `Snooze ${named(subject)}`, detail: effect(subject), icon: iconOf(subject) }
+  if (note) return { frame: "", title: `Snooze “${note}”`, detail: "A toast reminds you at the time you pick", icon: "bell.fill" }
+  const nothing = subject.name ? `Nothing to snooze in ${subject.name}.` : "Nothing to snooze."
+  return { frame: "", title: "Snooze a reminder", detail: `${nothing} Type what and when, such as call mom 2h` }
 }
 
 /** The app in front of Openspot, as its id, its name and its path, or nil. */
@@ -185,7 +192,7 @@ function front() {
   if (!app) return {}
   const from = { app: app.app, name: app.name, path: app.path }
   const tab = readOf(["browser", "tab", app.app])
-  if (tab?.url) return { ...from, kind: "url", values: [tab.url], title: tab.title || tab.url }
+  if (tab?.url) return { ...from, kind: "url", values: [tab.url], title: tab.title || tab.url, isTab: true }
   const picked = readOf(["selection", "read", app.app])
   if (picked?.file) {
     const files = [].concat(picked.file)
@@ -210,16 +217,42 @@ function base(path) {
   return path.split("/").filter(Boolean).pop() || path
 }
 
-/** Each snoozed item, from the timers of the spot: its id, its time or someday, its kind and values, its title, its
- * browser, its app and the key of its timeline entry. */
+/** The file in the spot's data folder that keeps each snoozed item. */
+const book = "snoozed.json"
+
+/** Each item that the data folder keeps: its key, its time or someday, its kind and values, its title, its browser and
+ * its app. */
+function kept() {
+  const read = openspot.call(["file", "read", book])
+  if (read.code !== 0 || !(read.stdout || "").trim()) return []
+  return JSON.parse(read.stdout)
+}
+
+/** Keeps the items as the whole of the data folder's book. */
+function keep(items) {
+  run(["file", "write", book], "Snooze could not keep what it snoozed.", JSON.stringify(items, null, 2) + "\n")
+}
+
+/** Each snoozed item with its timer: those of the data folder, then those of an older Snooze, whose timer holds the item. */
 function snoozed() {
-  return openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item).map((block) => {
-    const kind = kinds.find((kind) => block[`input.${kind}`] !== undefined) || "text"
+  const timers = openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item)
+  const byKey = new Map(timers.map((block) => [block["input.key"], block]))
+  const items = kept().map((item) => ({ ...item, id: item.key, timer: byKey.get(item.key)?.item || "", at: byKey.get(item.key)?.at || item.at }))
+  const older = timers.filter((block) => kinds.some((kind) => block[`input.${kind}`] !== undefined)).map((block) => {
+    const kind = kinds.find((kind) => block[`input.${kind}`] !== undefined)
     return {
-      id: block.item, at: block.at, kind, values: [].concat(block[`input.${kind}`] ?? ""),
+      id: block.item, timer: block.item, at: block.at, kind, values: [].concat(block[`input.${kind}`]),
       title: block["input.title"] || "", browser: block["input.browser"] || "", app: block["input.app"] || "", key: block["input.key"] || "",
     }
   })
+  return [...items, ...older]
+}
+
+/** Takes an item out of Snooze: its timer ends, and the data folder forgets it. */
+function forget(item) {
+  if (item.timer) openspot.call(["timer", "remove", item.timer])
+  const items = kept()
+  if (items.some((each) => each.key === item.key)) keep(items.filter((each) => each.key !== item.key))
 }
 
 /** The row of a snoozed item, which hands its value on with Tab. */
@@ -243,8 +276,9 @@ function sheet(now, choices, input, text = "") {
   const moments = momentsOf([...typedPhrases(text, Boolean(subject.kind)), ...tileWords], now, choices)
   const parts = typedParts(text, moments, Boolean(subject.kind))
   return [
-    header(subject, parts.note, text.trim() ? 0 : snoozed().length),
+    header(subject, parts.note),
     { items: "list", class: "grid grid-cols-3" },
+    { button: "help", title: "How Snooze Works", scope: "spot" },
     { button: "waiting", parent: "list", title: "Show Waiting", scope: "spot" },
     ...tileBlocks(now, moments, text, parts, "list", !subject.kind),
   ]
@@ -295,8 +329,27 @@ function hours(route, now, choices) {
   return blocks
 }
 
+/** How Snooze Works: one line, then a fact with an icon on each row, which a press leaves alone. */
+function helpPage() {
+  const facts = [
+    ["moon.zzz", "Pick a time. A tab closes, and files and text wait."],
+    ["bell.fill", "At that time, a link opens again in its browser, and a toast says what came back."],
+    ["tray.full", "Show Waiting lists what waits. Return brings an item back now."],
+    ["keyboard", "Type a time, such as 2h, fri 9am or next christmas."],
+    ["text.cursor", "With nothing in front, type what and when, such as call mom 2h."],
+    ["power", "It waits through a restart, and comes back when the Mac wakes."],
+  ]
+  return [
+    { frame: "", class: "gap-part" },
+    { text: "line", title: "Put something away now. It comes back at the time you pick." },
+    { items: "facts" },
+    ...facts.map(([icon, title], index) => ({ item: `fact-${index + 1}`, parent: "facts", title, icon, hides: "press" })),
+  ]
+}
+
 /** The page that a route names, or nil for the first page. */
 function page(route, now, choices) {
+  if (route === "help") return helpPage()
   if (route === "waiting") return waitingPage()
   if (route === "date") return days(now, choices)
   if (route.startsWith("date/")) return hours(route, now, choices)
@@ -313,8 +366,8 @@ function untilOf(item, now, choices) {
 }
 
 /** Runs a command, and fails with what it said when it fails. */
-function run(words, failure) {
-  const ran = openspot.call(words)
+function run(words, failure, input) {
+  const ran = openspot.call(words, input)
   if (ran.code !== 0) throw new Error((ran.stderr || "").trim() || failure)
   return ran.stdout || ""
 }
@@ -331,15 +384,21 @@ function status(item, detail) {
   openspot.call(words)
 }
 
-/** Snoozes what Snooze shows until the moment: a timer brings it back, its timeline entry says it waits, and the front
- * tab closes when it shows the link. */
+/** Snoozes what Snooze shows until the moment: the data folder keeps it, a timer brings it back, its timeline entry
+ * says it waits, and the front tab closes when it shows the link. */
 async function snooze(subject, until, env) {
-  const item = { ...subject, key: `snooze-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` }
-  const isTab = item.kind === "url" && Boolean(item.app) && readOf(["browser", "tab", item.app]) !== null
-  const words = ["timer", "add", until, "back", ...valueWords(item), `title=${item.title}`, `key=${item.key}`]
-  if (item.app) words.push(`app=${item.app}`)
-  if (isTab) words.push(`browser=${item.app}`)
-  run(words, "Snooze could not keep the time.")
+  const isTab = subject.kind === "url" && Boolean(subject.app) && readOf(["browser", "tab", subject.app]) !== null
+  const item = {
+    key: `snooze-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, at: until, kind: subject.kind, values: subject.values,
+    title: subject.title, browser: isTab ? subject.app : "", app: subject.app || "",
+  }
+  const timer = run(["timer", "add", until, "back", `key=${item.key}`], "Snooze could not keep the time.").trim()
+  try {
+    keep([...kept(), item])
+  } catch (error) {
+    openspot.call(["timer", "remove", timer])
+    throw error
+  }
   status(item, until === "someday" ? "Waiting · someday" : `Waiting until ${when(until)}`)
   if (isTab) {
     const closed = openspot.blocks(openspot.call(["browser", "close", item.app, "--url", item.values[0]]).stdout || "")[0]
@@ -388,13 +447,13 @@ export default {
   },
   async press(input, env) {
     const item = input.item
-    if (!item || item === "none" || item === "date" || item.startsWith("date/")) return
+    if (!item || item === "none" || item === "date" || item.startsWith("date/") || item.startsWith("fact-")) return
     const now = new Date()
     if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
-    const kept = waiting(item)
-    if (kept) {
-      openspot.call(["timer", "remove", kept.id])
-      return bringBack(kept, env)
+    const held = waiting(item)
+    if (held) {
+      forget(held)
+      return bringBack(held, env)
     }
     const subject = subjectOf(input)
     const note = input["item.note"]
@@ -405,30 +464,37 @@ export default {
   async waiting() {
     run(["route", "push", "waiting", "--title", "Waiting"], "Snooze could not show what waits.")
   },
+  async help() {
+    run(["route", "push", "help", "--title", "How Snooze Works"], "Snooze could not show how it works.")
+  },
   async hour(input, env) {
     await snooze(subjectOf(input), untilOf("hour", new Date(), choices(env.settings)), env)
   },
   async remove({ item }) {
-    const kept = item ? waiting(item) : null
-    if (!kept) return
-    openspot.call(["timer", "remove", kept.id])
-    status(kept, "Removed")
+    const held = item ? waiting(item) : null
+    if (!held) return
+    forget(held)
+    status(held, "Removed")
   },
   async copy({ item }, env) {
-    const kept = item ? waiting(item) : null
-    if (!kept) return
-    const copied = kept.kind === "file" ? openspot.call(["clipboard", "copy", ...kept.values]) : openspot.call(["clipboard", "copy"], kept.values[0])
+    const held = item ? waiting(item) : null
+    if (!held) return
+    const copied = held.kind === "file" ? openspot.call(["clipboard", "copy", ...held.values]) : openspot.call(["clipboard", "copy"], held.values[0])
     if (copied.code !== 0) throw new Error((copied.stderr || "").trim() || "Snooze could not copy it.")
     await env.toast("Copied.")
   },
   async wake(_, env) {
     for (const item of snoozed()) {
-      openspot.call(["timer", "remove", item.id])
+      forget(item)
       await bringBack(item, env)
     }
   },
   async back(input, env) {
-    const kind = kinds.find((kind) => input[kind] !== undefined) || "text"
-    await bringBack({ kind, values: [].concat(input[kind] ?? ""), title: input.title || "", browser: input.browser || "", app: input.app || "", key: input.key || "" }, env)
+    const kind = kinds.find((kind) => input[kind] !== undefined)
+    if (kind) return bringBack({ kind, values: [].concat(input[kind]), title: input.title || "", browser: input.browser || "", app: input.app || "", key: input.key || "" }, env)
+    const item = kept().find((each) => each.key === input.key)
+    if (!item) return
+    forget(item)
+    await bringBack(item, env)
   },
 }

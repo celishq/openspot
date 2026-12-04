@@ -1,9 +1,14 @@
 frame=
-title=The case for slow reading
-detail=Link
+title=Snooze “The case for slow reading”
+detail=Opens the link again at the time you pick
+icon=https://example.com/favicon.ico
 
 items=list
 class=grid grid-cols-3
+
+button=help
+title=How Snooze Works
+scope=spot
 
 button=waiting
 parent=list

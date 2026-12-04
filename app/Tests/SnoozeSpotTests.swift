@@ -104,6 +104,15 @@ final class SnoozeSpotTests: XCTestCase {
         let spot = try XCTUnwrap(try Repo.scan("snooze"))
 
         XCTAssertEqual(spot.mainAct, .sheet)
-        XCTAssertEqual(spot.commands.map(\.id), ["waiting"])
+        XCTAssertEqual(spot.commands.map(\.id), ["waiting", "help"])
+    }
+
+    func testHowSnoozeWorksIsOneLineAndAFactWithAnIconOnEachRowThatPressesNothing() throws {
+        let blocks = try frame("page('help', \(now), \(defaults))")
+        let facts = blocks.filter { $0.value("item") != nil }
+
+        XCTAssertEqual(blocks.first { $0.value("text") == "line" }?.value("title"), "Put something away now. It comes back at the time you pick.")
+        XCTAssertEqual(facts.count, 6)
+        XCTAssertTrue(facts.allSatisfy { $0.value("icon") != nil && $0.value("hides") == "press" })
     }
 }

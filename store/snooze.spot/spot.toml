@@ -3,7 +3,7 @@ title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
 uses = ["timer", "timeline", "read", "browser", "clipboard"]
-pages = ["date", "date/*", "waiting"]
+pages = ["date", "date/*", "waiting", "help"]
 places = ["panel", "window"]
 
 [on]
@@ -30,12 +30,17 @@ title = "Show Waiting"
 icon = "tray.full"
 close = false
 
+[actions.help]
+title = "How Snooze Works"
+icon = "questionmark.circle"
+close = false
+
 [actions.back]
-inputs.value = { type = "attachment", required = true, description = "What comes back" }
+inputs.key = { type = "text", description = "The key of what comes back in Snooze's data folder, and of its entry in Snooze's timeline" }
+inputs.value = { type = "attachment", description = "What comes back, from a timer of an older Snooze" }
 inputs.title = { type = "text", description = "What comes back, in words" }
 inputs.browser = { type = "text", description = "The bundle id of the browser of a link, or none for the default browser" }
 inputs.app = { type = "text", description = "The bundle id of the app it came from" }
-inputs.key = { type = "text", description = "The key of its entry in Snooze's timeline" }
 
 [actions.pick]
 inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }

@@ -27,6 +27,7 @@ final class SnoozePanelTests: AttachmentCase {
         host.model = model
         model.runs.api = CommandAPI(mac: Mac(reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
         reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
+        try? FileManager.default.removeItem(at: data)
     }
 
     private func answer(_ words: [String], asSnooze: Bool = true) async throws -> String {
@@ -38,6 +39,14 @@ final class SnoozePanelTests: AttachmentCase {
 
     private func timers() async throws -> String {
         try await answer(["timer", "list"])
+    }
+
+    private var data: URL {
+        ScriptProcess.dataFolder(base: ProcessInfo.processInfo.environment, dataName: "snooze")
+    }
+
+    private func kept() async throws -> String {
+        try await answer(["file", "read", "snoozed.json"])
     }
 
     private func timeline() async throws -> String {
@@ -92,6 +101,17 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
+    func testHowSnoozeWorksInTheMenuOfTheSheetShowsItsPageAndKeepsThePanel() async throws {
+        try await openSnooze()
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "How Snooze Works" }, "\(model.menu?.shown.map(\.title) ?? [])")
+
+        model.pressMenu(row: row)
+
+        try await wait("the page of how it works") { self.rows.compactMap(\.symbol).count == 6 && self.rows.first?.title.hasPrefix("Pick a time") == true }
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
     func testShowWaitingInTheMenuOfTheCardOpensTheWaitingPageAndKeepsThePanel() async throws {
         _ = try model.files.config.change {
             $0.arrangement.arrange(["snooze"])
@@ -115,8 +135,8 @@ final class SnoozePanelTests: AttachmentCase {
     func testReturnOnSnoozeShowsTheFrontTabWithItsAppAboveTheNineTiles() async throws {
         try await openSnooze()
 
-        XCTAssertEqual(header.title, "Example page")
-        XCTAssertEqual(header.detail, "Link · from Safari")
+        XCTAssertEqual(header.title, "Snooze “Example page”")
+        XCTAssertEqual(header.detail, "Closes the tab, and opens it again in Safari at the time you pick")
         XCTAssertNil(model.sheets["snooze"]?.partsRect)
         XCTAssertEqual(model.sheets["snooze"]?.sheetRect.height, SpotTokens.sheetRect(rows: 9, perLine: 3).height)
         XCTAssertEqual(rows.map(\.title), ["In an Hour", "Later", "Evening", "Tomorrow", "Weekend", "Next Week", "In a Month", "Someday", "Pick Date"])
@@ -131,9 +151,12 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertEqual(closed.count, 1)
         let list = try await timers()
         XCTAssertTrue(list.contains("at=\(tomorrowMorning)"), list)
-        XCTAssertTrue(list.contains("input.url=https://example.com/a"), list)
-        XCTAssertTrue(list.contains("input.title=Example page"), list)
-        XCTAssertTrue(list.contains("input.browser=com.apple.Safari"), list)
+        XCTAssertTrue(list.contains("input.key=snooze-"), list)
+        XCTAssertFalse(list.contains("input.url="), list)
+        let items = try await kept()
+        XCTAssertTrue(items.contains(#""https://example.com/a""#), items)
+        XCTAssertTrue(items.contains(#""title": "Example page""#), items)
+        XCTAssertTrue(items.contains(#""browser": "com.apple.Safari""#), items)
         let history = try await timeline()
         XCTAssertTrue(history.contains("url=https://example.com/a"), history)
         XCTAssertTrue(history.contains("detail=Waiting until "), history)
@@ -160,7 +183,7 @@ final class SnoozePanelTests: AttachmentCase {
 
     func testWithNothingInFrontItSaysSoAndATypedNoteIsWhatItSnoozes() async throws {
         reads.set(front: "com.apple.TextEdit", installed: ["com.apple.TextEdit"])
-        try await openSnooze { self.header.title == "Type what to remember" && self.header.detail == "Nothing to snooze in TextEdit" }
+        try await openSnooze { self.header.title == "Snooze a reminder" && self.header.detail == "Nothing to snooze in TextEdit. Type what and when, such as call mom 2h" }
 
         press("tomorrow")
         try await wait("the toast that says what to do") { self.host.confirms.contains { $0.hasPrefix("Nothing to snooze.") } }
@@ -168,12 +191,12 @@ final class SnoozePanelTests: AttachmentCase {
 
         let sheet = try XCTUnwrap(model.sheets["snooze"])
         sheet.search("call mom 2h")
-        try await wait("the note") { self.header.title == "call mom" && self.rows.count == 1 && self.rows.first?.run.contains("T") == true }
+        try await wait("the note") { self.header.title == "Snooze “call mom”" && self.rows.count == 1 && self.rows.first?.run.contains("T") == true }
         press(try XCTUnwrap(rows.first?.run))
 
         try await wait("the toast of the note") { self.host.confirms.contains("Snoozed the text.") }
-        let list = try await timers()
-        XCTAssertTrue(list.contains("input.text=call mom"), list)
+        let items = try await kept()
+        XCTAssertTrue(items.contains(#""call mom""#), items)
     }
 
     private func chip(_ words: String, row title: String) async throws {
@@ -188,14 +211,14 @@ final class SnoozePanelTests: AttachmentCase {
     func testSnoozeOnAChipOpensTheSheetOnItAndATileSnoozesIt() async throws {
         reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"]])
         try await chip("url=https://example.com/other title=Other app=com.apple.Safari", row: "Snooze…")
-        try await wait("the sheet on the chip") { self.model.openSheetID == "snooze" && self.header.title == "Other" && self.titles.contains("Tomorrow") }
+        try await wait("the sheet on the chip") { self.model.openSheetID == "snooze" && self.header.title == "Snooze “Other”" && self.titles.contains("Tomorrow") }
 
         press("tomorrow")
 
         try await wait("the toast of the link") { self.host.confirms.contains("Snoozed the link.") }
         XCTAssertTrue(closed.allSatisfy { $0.contains(#"is not "https://example.com/other""#) }, "\(closed)")
-        let list = try await timers()
-        XCTAssertTrue(list.contains("input.url=https://example.com/other"), list)
+        let items = try await kept()
+        XCTAssertTrue(items.contains(#""https://example.com/other""#), items)
     }
 
     func testSnoozeForAnHourOnAChipOfFilesKeepsOneTimerForThem() async throws {
@@ -205,8 +228,9 @@ final class SnoozePanelTests: AttachmentCase {
 
         try await wait("the toast of the files") { self.host.confirms.contains("Snoozed 2 files.") }
         let list = try await timers()
-        XCTAssertTrue(list.contains("input.file=\(path("one.pdf"))\ninput.file=\(path("two.pdf"))"), list)
         XCTAssertEqual(list.components(separatedBy: "item=").count - 1, 1, list)
+        let items = try await kept()
+        XCTAssertTrue(items.contains(path("one.pdf")) && items.contains(path("two.pdf")), items)
     }
 
     func testTheWaitingPageListsWhatWaitsAndReturnBringsALinkBackIntoItsBrowserAndItsTimeline() async throws {
@@ -225,6 +249,35 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertFalse(list.contains("item=\(id)"), list)
         let history = try await timeline()
         XCTAssertTrue(history.contains("detail=Back since "), history)
+    }
+
+    func testASnoozedTabWaitsOnTheWaitingPageAndReturnBringsItBackAndForgetsIt() async throws {
+        try await openSnooze()
+        press("tomorrow")
+        try await wait("the toast after the closed tab") { self.host.confirms.contains("Snoozed the tab.") }
+        try await openSnooze()
+        _ = try await answer(["route", "push", "waiting", "--title", "Waiting"])
+        try await wait("the waiting page") { self.rows.contains { $0.title == "Example page" && $0.subtitle?.hasPrefix("Until ") == true } }
+
+        press(try XCTUnwrap(rows.first { $0.title == "Example page" }?.run))
+
+        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains("https://example.com/a") }
+        let list = try await timers()
+        XCTAssertFalse(list.contains("item="), list)
+        let items = try await kept()
+        XCTAssertFalse(items.contains("https://example.com/a"), items)
+    }
+
+    func testAKeptItemComesBackWhenItsTimerEndsAndLeavesTheDataFolder() async throws {
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        try #"[{"key": "snooze-c", "at": "2020-01-01T00:00:00Z", "kind": "text", "values": ["Call Ann"], "title": "A note", "browser": "", "app": ""}]"#.write(to: data.appendingPathComponent("snoozed.json"), atomically: true, encoding: .utf8)
+        await model.reload()
+
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=snooze-c"])
+
+        try await wait("the toast of the way back") { self.host.confirms.contains("A note is back. Press `⌘Y` on Snooze to find it.") }
+        let items = try await kept()
+        XCTAssertFalse(items.contains("snooze-c"), items)
     }
 
     func testAnEndedTimerOfATextSaysItIsBackInTheTimeline() async throws {
