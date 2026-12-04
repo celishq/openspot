@@ -147,6 +147,7 @@ public struct ReviewSpot: Equatable, Sendable {
                 if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
                 moments.append(SpotEvent.named(event)?.words ?? "on \(event)")
             }
+            moments += script.triggers.acts.map { SpotEvent.named($0)?.words ?? "on \($0)" }
             if let every = script.triggers.every { moments.append("every \(every) seconds") }
             return moments.isEmpty ? nil : (script.name, moments)
         }

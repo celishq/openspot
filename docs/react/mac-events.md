@@ -52,7 +52,8 @@ When people open your sheet, Openspot runs `show` again only if the last run was
 `"sheet.open" = true` runs it each time the sheet opens.
 
 An event's run only shows. It can't change the Mac or open anything, so a command such as `openspot clipboard copy`
-fails in it. It can write to Openspot, such as `openspot timeline add`.
+fails in it. It can write to Openspot, such as `openspot timeline add`. Four events are the exception; see
+[Act when the Mac sleeps or a display changes](#act-when-the-mac-sleeps-or-a-display-changes).
 
 To answer only some values, give a regular expression instead of `true`:
 
@@ -60,6 +61,55 @@ To answer only some values, give a regular expression instead of `true`:
 [on]
 "power.change" = "^battery$"
 ```
+
+## Act when the Mac sleeps or a display changes
+
+Four events run your spot whether it shows or not, and their run can change the Mac, as a `schedule` run can. You'll
+build Lamp, which turns a Bluetooth lamp off before the Mac sleeps and with its display.
+
+`lamp.spot/spot.toml`:
+
+```toml
+title = "Lamp"
+icon = "lightbulb"
+uses = ["bluetooth", "power"]
+
+[on]
+"mac.sleep" = true
+"display.sleep" = "^Studio Display$"
+"display.wake" = "^Studio Display$"
+```
+
+`lamp.spot/lamp.sh`:
+
+```text
+#!/bin/sh
+lamp=867F4A51-4291-28FF-1E13-7417F6DBC2E8
+power=932C32BD-0002-47A2-835A-A8D455B859DD
+case "$1" in
+  mac.sleep | display.sleep) openspot bluetooth write "$lamp" "$power=00" ;;
+  display.wake) openspot bluetooth write "$lamp" "$power=01" ;;
+esac
+```
+
+Openspot runs `lamp.sh mac.sleep` before the Mac sleeps, and the Mac waits until the run ends, 6 seconds at most for all
+spots together. `mac.sleep` needs `power` in `uses`, since it holds the Mac awake that long. A run of `display.sleep`
+or `display.wake` gets the name of the display as `input.value`, and a regular expression picks the displays.
+
+| Event           | Comes |
+| --------------- | ----- |
+| `mac.sleep`     | Before a sleep that follows a full wake. A sleep after the Mac woke by itself, such as for Power Nap, runs nothing. |
+| `mac.wake`      | When the Mac wakes in full, not when it wakes by itself. |
+| `display.sleep` | When a display goes dark: it sleeps, its cable comes out, or `openspot display off` turns it off. |
+| `display.wake`  | When a display lights and a person is there. A display that a notification lights while the Mac sleeps runs nothing. |
+
+`mac.wake` comes only with a full wake, so a person who comes back before the Mac slept brings `display.wake` alone.
+After `mac.sleep`, each display counts as dark, so a wake brings `display.wake` and no `display.sleep` came before it.
+When a person wakes the Mac in the half minute it takes to fall asleep and then touches nothing, the Mac finishes its
+sleep with no word to any app. Openspot then runs `mac.sleep` once more, 3 seconds before, and that sleep doesn't wait.
+
+Openspot holds the first run of a spot that it has not reviewed with you, as it holds a
+[schedule](on-a-schedule.md), and a toast asks you to allow it.
 
 ## Take a dropped file
 
@@ -87,6 +137,10 @@ Openspot runs `<script> drop` once, with one `input.file=` line for each file.
 | `calendar.change`  | none                            | When an event of your calendars, from yesterday through the days your spot names, changes. |
 | `reminders.change` | none                            | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
 | `system.load`      | `cpu=<percent> memory=<percent>` | Every 5 seconds.                                       |
+| `mac.sleep`        | none                            | Before the Mac sleeps, shown or not.                   |
+| `mac.wake`         | none                            | When the Mac wakes in full, shown or not.              |
+| `display.sleep`    | its name                        | When a display goes dark, shown or not.                |
+| `display.wake`     | its name                        | When a display lights, shown or not.                   |
 
 macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel shows,
 each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at once when

@@ -316,7 +316,7 @@ final class SpotsPanel: NSPanel {
             return true
         }
         if let key, textKeeps(key) { return false }
-        if let key, model.handleKey(key) { return true }
+        if let key, model.handlePanelKey(key, isPlain: event.modifierFlags.isDisjoint(with: [.option, .control])) { return true }
         return model.takesEveryKey
     }
 

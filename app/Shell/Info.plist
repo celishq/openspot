@@ -52,6 +52,8 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>$(PRODUCT_NAME) runs your spots, and a spot can ask another app to act, such as to paste.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>$(PRODUCT_NAME) reads and changes a Bluetooth device, such as a lamp, when a spot that you use asks for it.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>$(PRODUCT_NAME) shows and adds your events when a spot that you use asks for them.</string>
 	<key>NSCameraUsageDescription</key>

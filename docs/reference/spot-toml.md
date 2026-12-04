@@ -59,7 +59,9 @@ is missing fails, and Openspot tells people once a day.
 | `paste`     | Type the clipboard into the front app.                                               |
 | `calendar`  | Read and add events.                                                                 |
 | `reminders` | Read, add and tick reminders.                                                        |
-| `power`     | Keep the Mac awake with its lid closed.                                              |
+| `power`     | Keep the Mac awake with its lid closed, and run before the Mac sleeps.               |
+| `bluetooth` | Find Bluetooth LE devices, and read and write their values, such as a lamp's.        |
+| `display`   | List the displays, and turn one off and on.                                          |
 | `timer`     | Add, list and remove its timers.                                                     |
 | `timeline`  | Add to its own timeline and read it back, and run on its events also while the panel is closed. Only the person can pause the timeline or change how long it keeps; see [Keep a timeline](../remember/timeline.md). |
 | `attachment` | Put a value in the panel's field when the panel opens or Tab picks its chip; see [Attach what people work on](../connect/attachments.md). |
@@ -191,8 +193,14 @@ days that any spot names.
 | `device.connect`   | itself  | its name                         | When a USB device connects.                               |
 | `calendar.change`  | itself  | none                             | When an event of your calendars, from yesterday through the days your spot names, changes. |
 | `reminders.change` | itself  | none                             | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
+| `mac.sleep`        | itself  | none                             | Before the Mac sleeps. The sleep waits for the run, 6 seconds at most. Needs `power` in `uses`. |
+| `mac.wake`         | itself  | none                             | When the Mac wakes in full.                               |
+| `display.sleep`    | itself  | its name                         | When a display goes dark: asleep, unplugged or turned off. |
+| `display.wake`     | itself  | its name                         | When a display lights and a person is there.              |
 
-An event reaches your spot only while it shows, except `app.launch`, `app.update` and `spot.install`.
+An event reaches your spot only while it shows, except `app.launch`, `app.update`, `spot.install` and the last four. Those four run
+your spot shown or not, and their run can change the Mac; see
+[Act when the Mac sleeps or a display changes](../react/mac-events.md#act-when-the-mac-sleeps-or-a-display-changes).
 
 ## The app's own keys
 

@@ -44,6 +44,8 @@ struct SettingsTile: View {
         case .read: "doc.text.magnifyingglass"
         case .browser: "safari.fill"
         case .timeline: "clock.arrow.circlepath"
+        case .bluetooth: "dot.radiowaves.left.and.right"
+        case .display: "display"
         case .network: "network"
         case .files: "folder.fill"
         case .account: "key.fill"
@@ -61,6 +63,7 @@ struct SettingsTile: View {
         case .camera: "camera.fill"
         case .microphone: "mic.fill"
         case .input: "keyboard.fill"
+        case .bluetooth: "dot.radiowaves.left.and.right"
         case .helper: "cup.and.saucer.fill"
         }
     }

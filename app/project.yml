@@ -84,6 +84,7 @@ targets:
         OpenspotDevState: $(OPENSPOT_DEV_STATE)
         NSAppleEventsUsageDescription: $(PRODUCT_NAME) runs your spots, and a spot can ask another app to act, such as to paste.
         NSMicrophoneUsageDescription: $(PRODUCT_NAME) records the microphone when a spot records the screen with your voice, or when you dictate.
+        NSBluetoothAlwaysUsageDescription: $(PRODUCT_NAME) reads and changes a Bluetooth device, such as a lamp, when a spot that you use asks for it.
         NSCameraUsageDescription: $(PRODUCT_NAME) records the camera when a spot records the screen with your camera.
         NSCalendarsFullAccessUsageDescription: $(PRODUCT_NAME) shows and adds your events when a spot that you use asks for them.
         NSRemindersFullAccessUsageDescription: $(PRODUCT_NAME) shows, adds and ticks your reminders when a spot that you use asks for them.

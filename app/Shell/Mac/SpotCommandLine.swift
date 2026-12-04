@@ -57,6 +57,8 @@ enum SpotCommandLine {
             SpotTranslation.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
             SpotRecording.serve()
+        case HelperCall.capability(SpotBluetooth.capability.name) as HelperCall:
+            SpotBluetooth.serve()
         case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:
             let glyphs = standardInput.split(separator: "\n").map(String.init)
             exit(SpotGlyphBook.write(GlyphBook(glyphs: glyphs, side: side, fontSize: fontSize), to: path) ? 0 : 1)

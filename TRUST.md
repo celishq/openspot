@@ -32,7 +32,9 @@ it declares.
 | `paste`     | `clipboard paste`                                                                                                                                               |
 | `calendar`  | each call of `calendar`                                                                                                                                         |
 | `reminders` | each call of `reminders`                                                                                                                                        |
-| `power`     | `power lid-closed`                                                                                                                                              |
+| `power`     | `power lid-closed`. A spot needs it to list `mac.sleep` in its `[on]`, which holds the sleep of the Mac for 6 seconds at most.                                  |
+| `bluetooth` | each call of `bluetooth`. Only a spot with it reaches the Bluetooth LE service of the Mac from its own process.                                                 |
+| `display`   | each call of `display`                                                                                                                                          |
 | `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `read` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
 | `timer`     | each call of `timer`                                                                                                                                            |
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the grid unless it has a sheet.                                             |
@@ -78,6 +80,7 @@ calls need it.
 | Microphone        |                                                          | `screen record start` with the microphone |
 | Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
 | Keep-awake helper | `power lid-closed`                                       |                                         |
+| Bluetooth         | each call of `bluetooth`                                 |                                         |
 
 A spot needs an access when a call of one of its own `uses` needs it, such as `paste` Accessibility. An access that a
 call only may need is asked for at its first use, and never stops a spot. An action that declares a use of its own, such as
@@ -159,6 +162,7 @@ Each process of a spot runs in a sandbox, which holds `network` and `files` to w
 - A spot writes only to its data folder and the temp folders unless `uses` names `files`. With `screen`, it can also
   write to the Desktop, Movies and the screenshots folder. `writes` adds the folders that its Settings list, and the
   Trash while the list holds one.
+- A spot reaches no Bluetooth LE device from its own process unless `uses` names `bluetooth`.
 - The sandbox stops nothing else. A spot still reads your files, starts programs and sends Apple events.
 
 ## Signed releases

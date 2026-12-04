@@ -103,8 +103,8 @@ extension SpotRun {
         startWaitingKey()
     }
 
-    func trigger(_ message: Message, key: String, install: InstallGrant? = nil) {
-        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), isPressed: false, install: install))
+    func trigger(_ message: Message, key: String, install: InstallGrant? = nil, ended: ((ScriptCall.End) -> Void)? = nil) {
+        if !send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false, ended: ended)), isPressed: false, install: install)) { ended?(.stopped) }
     }
 
     func startWaitingKey() {

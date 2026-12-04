@@ -38,7 +38,7 @@ final class GuideTests: XCTestCase {
         let map = try await answer(["guide"])
         let screen = try await answer(["guide", "screen"])
 
-        XCTAssertTrue(map.output.contains("\n## Commands\n\ncalendar "), map.output)
+        XCTAssertTrue(map.output.contains("\n## Commands\n\nbluetooth "), map.output)
         XCTAssertTrue(map.output.contains("\nscreen "), map.output)
         XCTAssertTrue(screen.output.hasPrefix("# openspot screen"), screen.output)
         XCTAssertTrue(screen.output.contains("(S11)"))

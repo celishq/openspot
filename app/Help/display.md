@@ -1,0 +1,37 @@
+# openspot display
+
+`draft` · `openspot help display` prints this guide.
+
+```toml
+title = "Displays"
+icon = "display.2"
+uses = ["display"]
+```
+
+```text
+#!/bin/sh
+case "$1" in
+  show) openspot display list ;;
+  press) openspot display off "$(sed -n 's/^input.item=//p')" ;;
+esac
+```
+
+`openspot display` lists the displays of the Mac and turns one off and on. A display that is off is as if its cable were
+out: its windows move to another display, and macOS no longer lists it. Each call needs `display` in `uses`.
+
+| Command                          | Does                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `openspot display list [--json]` | Prints each display: `item=` its id, `title=` its name and `state=on` or `state=off`. |
+| `openspot display off <id>`      | Turns a display off.                                                         |
+| `openspot display on <id>`       | Turns on a display that Openspot turned off.                                 |
+
+## What stays safe
+
+- The last display that is on stays on, so `off` of it fails.
+- Openspot keeps a record of each display it turned off, with its name, so `list` still shows it and `on` can bring it
+  back. The record lasts through a quit of Openspot.
+- Openspot turns each such display on again when it quits. A logout or a restart of the Mac does too.
+- When a display does not come back, take its cable out and put it in again.
+
+`off` and `on` change the Mac, so they fail in a read, such as `show`. A display that goes dark or lights raises
+[`display.sleep` and `display.wake`](../../docs/react/mac-events.md#act-when-the-mac-sleeps-or-a-display-changes).

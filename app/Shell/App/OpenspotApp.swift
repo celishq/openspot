@@ -186,6 +186,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         spotsWatch?.stop()
         commandSocket?.close()
         model.quit()
+        Displays(mac: SpotDisplays(), file: model.files.displays).restore()
         if startsAgain { Self.startAgain() }
     }
 

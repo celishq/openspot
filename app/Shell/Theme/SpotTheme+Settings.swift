@@ -66,6 +66,7 @@ extension SpotTheme {
         case .camera: Color(red: 0.19, green: 0.64, blue: 0.42)
         case .microphone: Color(red: 1, green: 0.18, blue: 0.33)
         case .input: Color(red: 0.39, green: 0.39, blue: 0.40)
+        case .bluetooth: Color(red: 0.10, green: 0.49, blue: 0.96)
         case .helper: Color(red: 0.96, green: 0.71, blue: 0)
         }
     }

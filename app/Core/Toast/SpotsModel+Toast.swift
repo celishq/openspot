@@ -22,6 +22,7 @@ extension SpotsModel {
 
     func askSchedule(of id: String) {
         let name = runs.sheets[id]?.spot.name ?? id
-        toast(ToastNote(words: "\(name) runs by itself on a schedule, so Openspot held its first run. Click to allow it.", fix: .schedule(id)), of: id)
+        let moment = runs.sheets[id]?.spot.triggers.schedule.isEmpty == false ? "on a schedule" : "when the Mac sleeps or a display changes"
+        toast(ToastNote(words: "\(name) runs by itself \(moment), so Openspot held its first run. Click to allow it.", fix: .schedule(id)), of: id)
     }
 }

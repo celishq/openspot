@@ -31,13 +31,14 @@ prints each emoji as an item.
 
 ## The commands that fail in a read
 
-A read, such as `show`, `search`, `every` or an event's handler, changes nothing and opens nothing, so these commands
-fail in it:
+A read, such as `show`, `search`, `every` or the handler of an event that shows, changes nothing and opens nothing, so
+these commands fail in it:
 
 - calls that wait for the person: `color pick`, `folder pick` and `access ask`;
 - calls that capture the screen: `screen shot`, `screen record start` and `screen record stop`;
 - calls that change the Mac or the person's data: `window move`, `clipboard copy`, `clipboard paste`,
-  `power lid-closed`, `calendar add`, `reminders add`, `reminders done`, `spot add`, `spot remove` and `spot delete`;
+  `power lid-closed`, `bluetooth write`, `display off`, `display on`, `calendar add`, `reminders add`,
+  `reminders done`, `spot add`, `spot remove` and `spot delete`;
 - calls that change Openspot or its places: `app quit`, `app restart`, `app forget`, each call of `theme` but `theme list` and
   `theme open`, `update install`, `spot allow`, and `setting set` of a key that Openspot keeps for the person;
 - calls that move the flow of sheets: `route push`, `route back` and `route close`;
