@@ -52,6 +52,35 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Drag it in to pin it."))
     }
 
+    func testAHeldCommandOverTheSearchFieldArranges() async throws {
+        try await spots(["a"], off: [])
+
+        model.hold([.command])
+        model.point(at: .field)
+
+        XCTAssertEqual(model.arranging, .quick)
+    }
+
+    func testAHeldCommandOverTheSearchFieldWithTextDoesNotArrange() async throws {
+        try await spots(["a"], off: [])
+        model.search("a")
+
+        model.hold([.command])
+        model.point(at: .field)
+
+        XCTAssertFalse(model.isArranging)
+    }
+
+    func testACommandSpoiledByAKeyDoesNotArrangeOverTheSearchField() async throws {
+        try await spots(["a"], off: [])
+
+        model.hold([.command])
+        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        model.point(at: .field)
+
+        XCTAssertFalse(model.isArranging)
+    }
+
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
         let work = try XCTUnwrap(model.runs.api?.work(for: .test(arguments), input: { "" }))
         return await work()

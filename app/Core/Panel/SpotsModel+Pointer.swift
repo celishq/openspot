@@ -2,6 +2,7 @@ import Foundation
 
 public enum PointerTarget: Sendable {
     case panel(CGPoint?)
+    case field
     case item(SpotItem)
     case floatItem(String, SpotItem)
     case menuRow(Int)
@@ -20,6 +21,8 @@ extension SpotsModel {
                 if point != nil { arrangeByKey() }
                 guard let index, !menuOwnsPointer, !isArranging else { return }
                 selected = index
+            case .field:
+                arrangeByKey()
             case .item(let item):
                 guard !menuOwnsPointer else { return }
                 openSheet?.list.select(run: item.run)

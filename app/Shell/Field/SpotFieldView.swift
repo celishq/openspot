@@ -111,6 +111,7 @@ struct SpotFieldView: View {
             let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
             if isOver != isOverGrip { isOverGrip = isOver }
         }
+        .modifier(SpotPointerMove(at: { if !isInSheet, $0.map(Self.rect.contains) == true { model.point(at: .field) } }))
         .modifier(FieldPlace(isShown: model.isShown))
     }
 
