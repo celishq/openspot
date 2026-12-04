@@ -103,9 +103,9 @@ uninstall_page() {
     if [ "$ticked" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
-  printf '\nbox=end\nclass=gap-part pt-4\n'
-  [ "$count" -eq 0 ] || printf '\nbutton=remove\nparent=end\nclass=bg-accent\ntitle=Move %s to Trash\nshortcut=cmd+return\nclose=false\n' "$count"
-  printf '\nbutton=keep\nparent=end\ntitle=Keep %s\nclose=false\n' "$(basename "$app" .app)"
+  act=
+  [ "$count" -eq 0 ] || act="Move $count to Trash"
+  openspot_foot remove "$act" keep "Keep $(basename "$app" .app)"
 }
 
 # Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
@@ -133,8 +133,7 @@ case "$1" in
   press)
     item=$(value item)
     if [ -n "$app" ]; then
-      if grep -Fxq "$item" "$kept" 2>/dev/null; then grep -Fxv "$item" "$kept" > "$kept.$$"; else { cat "$kept" 2>/dev/null; printf '%s\n' "$item"; } > "$kept.$$"; fi
-      mv "$kept.$$" "$kept"
+      openspot_toggle "$kept" "$item"
     else
       open "$item"
     fi

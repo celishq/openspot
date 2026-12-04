@@ -350,12 +350,11 @@ case "$1" in
       read -r c_n c_kb <<EOF
 $(printf '%s\n' "$rows" | awk -F '\t' '$7 == "true" { n++; s += $1 } END { print n + 0, s + 0 }')
 EOF
-      printf '\nbox=end\nclass=card:hidden gap-part pt-4\n'
+      c_title=
       if [ "$c_n" -gt 0 ]; then
-        printf '\nbutton=remove\nparent=end\nclass=bg-accent\nicon=trash\nshortcut=cmd+return\nwait=Removing\nclose=false\n'
-        if trashes; then openspot_kv title "Move $c_n to Trash · $(size "$c_kb")"; else openspot_kv title "Delete $c_n · $(size "$c_kb")"; fi
+        if trashes; then c_title="Move $c_n to Trash · $(size "$c_kb")"; else c_title="Delete $c_n · $(size "$c_kb")"; fi
       fi
-      printf '\nbutton=keep\nparent=end\ntitle=Keep all\nclose=false\n'
+      openspot_foot remove "$c_title" keep "Keep all" Removing
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
@@ -367,9 +366,7 @@ EOF
   press)
     p_id=$(value item)
     [ "$p_id" = measure ] && { scan; exit 0; }
-    p_spared="$OPENSPOT_DATA/spared"
-    if spared "$p_id"; then grep -Fxv "$p_id" "$p_spared" > "$p_spared.$$"; else { cat "$p_spared" 2>/dev/null; printf '%s\n' "$p_id"; } > "$p_spared.$$"; fi
-    mv "$p_spared.$$" "$p_spared"
+    openspot_toggle "$OPENSPOT_DATA/spared" "$p_id"
     ;;
   remove)
     a_before=$(measured_kb)

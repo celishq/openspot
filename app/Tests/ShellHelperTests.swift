@@ -519,6 +519,61 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "second")
     }
 
+    func testAToggleAddsALineThatIsMissingAndRemovesOneThatIsThere() async throws {
+        let file = folder.appendingPathComponent("state/spared")
+        let url = try script("""
+        openspot_toggle "$1" 'npm cache' || exit 1
+        openspot_toggle "$1" pip || exit 2
+        openspot_toggle "$1" 'npm cache' || exit 3
+        openspot_toggle "$1" npm || exit 4
+        printf done
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [file.path], limit: 10)
+
+        XCTAssertEqual(output, "done")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "pip\nnpm\n")
+    }
+
+    func testAFootDrawsItsActOnlyWithATitleAndItsLeaveAlways() async throws {
+        let url = try script("""
+        openspot_foot remove 'Move 2 to Trash' keep 'Keep all' Removing
+        echo then
+        openspot_foot remove '' keep 'Keep Zed'
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], limit: 10)
+
+        XCTAssertEqual(output, """
+
+        box=foot
+        class=card:hidden gap-part pt-4
+
+        button=remove
+        parent=foot
+        class=bg-accent
+        title=Move 2 to Trash
+        shortcut=cmd+return
+        wait=Removing
+        close=false
+
+        button=keep
+        parent=foot
+        title=Keep all
+        close=false
+        then
+
+        box=foot
+        class=card:hidden gap-part pt-4
+
+        button=keep
+        parent=foot
+        title=Keep Zed
+        close=false
+
+        """)
+    }
+
     func testAKeepThatCannotWriteLeavesTheOldValue() async throws {
         let locked = folder.appendingPathComponent("locked")
         try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)

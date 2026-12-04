@@ -258,6 +258,35 @@ openspot_keep() {
   return 1
 }
 
+# Adds a line to a file when the file lacks it, and takes it out when the file holds it, keeping the file whole.
+openspot_toggle() {
+  if /usr/bin/grep -Fxq -- "$2" "$1" 2>/dev/null; then
+    /usr/bin/grep -Fxv -- "$2" "$1" | openspot_keep "$1"
+  else
+    { /bin/cat "$1" 2>/dev/null; printf '%s\n' "$2"; } | openspot_keep "$1"
+  fi
+}
+
+# Prints the buttons at the foot of a sheet: an act in the accent colour on cmd+return, when its title is given, then a
+# button that leaves. A fifth argument is what the act says while it waits.
+openspot_foot() {
+  printf '\nbox=foot\nclass=card:hidden gap-part pt-4\n'
+  if [ -n "${2-}" ]; then
+    printf '\n'
+    openspot_kv button "$1"
+    printf 'parent=foot\nclass=bg-accent\n'
+    openspot_kv title "$2"
+    printf 'shortcut=cmd+return\n'
+    [ -z "${5-}" ] || openspot_kv wait "$5"
+    printf 'close=false\n'
+  fi
+  printf '\n'
+  openspot_kv button "$3"
+  printf 'parent=foot\n'
+  openspot_kv title "$4"
+  printf 'close=false\n'
+}
+
 # Pastes a text into the front app, then puts back the text that the clipboard held, also when the paste fails. A clipboard
 # that held no text is cleared, so the pasted text does not stay on it. It returns the code of the paste, and prints what
 # the paste prints. It needs `uses=clipboard`.

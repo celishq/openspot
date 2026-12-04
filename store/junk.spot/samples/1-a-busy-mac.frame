@@ -148,20 +148,19 @@ button=press
 title=Keep
 scope=item
 
-box=end
+box=foot
 class=card:hidden gap-part pt-4
 
 button=remove
-parent=end
+parent=foot
 class=bg-accent
-icon=trash
+title=Move 4 to Trash · 37.7 GB
 shortcut=cmd+return
 wait=Removing
 close=false
-title=Move 4 to Trash · 37.7 GB
 
 button=keep
-parent=end
+parent=foot
 title=Keep all
 close=false
 
