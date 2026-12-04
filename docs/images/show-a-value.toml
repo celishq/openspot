@@ -1,3 +1,4 @@
+main = "disk.sh"
 title = "Disk"
 icon = "internaldrive"
 
