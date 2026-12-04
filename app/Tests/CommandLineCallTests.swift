@@ -16,7 +16,7 @@ final class CommandLineCallTests: XCTestCase {
     }
 
     func testPanelEditOpensEditSpotsAndSpotStoreIsGone() {
-        XCTAssertEqual(CommandLineCall(arguments: ["panel", "edit"])?.value as? PanelSpotsCall, .edit)
+        XCTAssertEqual(CommandLineCall(arguments: ["panel", "edit"])?.value as? PanelCall, .edit)
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "store"])?.value as? CallFault, .unknown(["spot", "store"]))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot panel edit"))
     }
