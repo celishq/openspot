@@ -137,13 +137,13 @@ public struct Manifest: Equatable, Sendable {
     }
 
     public func describes(_ script: String) -> Bool {
-        fault != nil || scriptName(of: script) != nil
+        fault != nil || key(of: script) != nil
     }
 
     public func script(_ script: String) throws -> Manifest {
         if let fault { throw SpotError.fault("\(SpotFile.name(of: URL(fileURLWithPath: script))) cannot load: \(fault)") }
-        guard let name = scriptName(of: script) else { return Manifest(text: nil, folder: "") }
-        return name.isEmpty ? self : scripts[name] ?? Manifest(text: nil, folder: "")
+        guard let key = key(of: script) else { return Manifest(text: nil, folder: "") }
+        return key.isEmpty ? self : scripts[key] ?? Manifest(text: nil, folder: "")
     }
 
     public func script(_ script: URL) throws -> Manifest {
@@ -154,7 +154,16 @@ public struct Manifest: Equatable, Sendable {
         written.first { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) }
     }
 
-    func scriptName(of script: String) -> String? {
+    func scriptName(of file: String) -> String? {
+        guard let key = key(of: file) else { return nil }
+        return key.isEmpty ? folderStem : key
+    }
+
+    func isMainByFolderName(_ file: String) -> Bool {
+        main == nil && folderStem != nil && key(of: file) == ""
+    }
+
+    private func key(of script: String) -> String? {
         let file = (script as NSString).lastPathComponent
         let stem = (file as NSString).deletingPathExtension
         if file == main { return "" }

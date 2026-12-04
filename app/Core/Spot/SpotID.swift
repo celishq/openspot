@@ -11,11 +11,8 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     }
 
     public init(file: URL, manifest: Manifest) {
-        let folder = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
-        let stem = file.deletingPathExtension().lastPathComponent
-        name = folder
-        let named = file.deletingLastPathComponent().pathExtension == SpotPackage.fileExtension ? manifest.scriptName(of: file.lastPathComponent) : nil
-        script = named.map { $0.isEmpty ? folder : $0 } ?? stem
+        name = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
+        script = manifest.scriptName(of: file.lastPathComponent) ?? file.deletingPathExtension().lastPathComponent
     }
 
     public init(path: String) {
@@ -47,10 +44,9 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
         let folder = spots.appendingPathComponent(folderName, isDirectory: true)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
         let manifest = Manifest(folder: folder)
-        let wanted = script == name ? "" : script
         return names.sorted().lazy.map { folder.appendingPathComponent($0) }.first { file in
             var isFolder: ObjCBool = false
-            return manifest.scriptName(of: file.lastPathComponent) == wanted && !file.lastPathComponent.hasPrefix(".")
+            return manifest.scriptName(of: file.lastPathComponent) == script && !file.lastPathComponent.hasPrefix(".")
                 && FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
         }
     }

@@ -13,9 +13,7 @@ extension Manifest {
 
     public static func nameMain(of script: URL) throws {
         let folder = script.deletingLastPathComponent()
-        guard folder.pathExtension == SpotPackage.fileExtension, Manifest(folder: folder).main == nil,
-              script.deletingPathExtension().lastPathComponent == folder.deletingPathExtension().lastPathComponent
-        else { return }
+        guard Manifest(folder: folder).isMainByFolderName(script.lastPathComponent) else { return }
         try prepend(mainKey, script.lastPathComponent, in: folder)
     }
 
