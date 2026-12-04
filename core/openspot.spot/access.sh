@@ -22,8 +22,8 @@ tile() {
 }
 
 # Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is
-# needed and, for a switch in System Settings, where it is. Takes the access, its title, its state, its icon, its
-# colour, the line of its switch and why.
+# needed and, for a switch in System Settings, where it is. Takes the access, its title, its state, its icon, its colour,
+# the line of its switch and why.
 step() {
   if [ "$3" != now ]; then
     printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3 px-3.5\n' "$1"
@@ -32,17 +32,14 @@ step() {
     [ "$3" = done ] && printf '\ntext=%s-state\nparent=%s\nclass=font-detail text-good\ntitle=Allowed\n' "$1" "$1"
     return 0
   fi
-  printf '\nbox=%s\nparent=steps\nclass=gap-3 bg-tile rounded-inner p-3.5\n' "$1"
-  printf '\nbox=%s-head\nparent=%s\nclass=flex-row items-start gap-3\n' "$1" "$1"
-  tile "$1" "$1-head" "$4" "$5"
-  printf '\nbox=%s-text\nparent=%s-head\nclass=grow gap-0.5\n' "$1" "$1"
-  printf '\ntext=%s-words\nparent=%s-text\ntitle=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-why\nparent=%s-text\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$7"
-  [ -n "$6" ] || return 0
-  printf '\nbox=%s-place\nparent=%s\nclass=flex-row items-start gap-3\n' "$1" "$1"
-  printf '\nbox=%s-gear-room\nparent=%s-place\nclass=w-7 shrink-0 items-center\n' "$1" "$1"
-  printf '\nicon=%s-gear\nparent=%s-gear-room\nclass=size-4 text-secondary\nvalue=gearshape\n' "$1" "$1"
-  printf '\ntext=%s-switch\nparent=%s-place\nclass=grow font-detail\ntitle=%s\n' "$1" "$1" "$6"
+  printf '\nbox=%s\nparent=steps\nclass=flex-row items-start gap-3 bg-tile rounded-inner p-3.5\n' "$1"
+  tile "$1" "$1" "$4" "$5"
+  printf '\nbox=%s-text\nparent=%s\nclass=grow gap-2\n' "$1" "$1"
+  printf '\nbox=%s-about\nparent=%s-text\nclass=gap-0.5\n' "$1" "$1"
+  printf '\ntext=%s-words\nparent=%s-about\ntitle=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-why\nparent=%s-about\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$7"
+  [ -n "$6" ] && printf '\ntext=%s-switch\nparent=%s-text\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$6"
+  return 0
 }
 
 # Prints the ask in the words of macOS's own question: what the spot would like to do, its steps, then Allow, or
