@@ -475,5 +475,7 @@ lines, then your settings as `setting.<name>=` lines.
 | `openspot_value <key> <text>`                | Prints each value of a key in a text, such as what a command printed.         |
 | `openspot_rows <key>...`                     | Prints a line of tab-separated values for each block of stdin.                |
 | `openspot_keep <file> [text]`                | Writes the text, or stdin, to the file whole, so a stop never leaves half of it. |
+| `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
+| `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the big buttons at the foot of a sheet: the act on `⌘⏎`, when its title is given, then a button that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `clipboard` in `uses`.           |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |

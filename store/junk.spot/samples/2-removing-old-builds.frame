@@ -61,6 +61,8 @@ class=card:hidden
 
 item=xcode-builds
 parent=list
+value=true
+open.title=Keep
 title=Xcode builds
 detail=Removing 5 of 14 · Openspot-dkqzrtvbhw
 icon=hammer
@@ -69,6 +71,8 @@ close=false
 
 item=ios-support
 parent=list
+value=true
+open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
@@ -77,6 +81,8 @@ close=false
 
 item=npm
 parent=list
+value=true
+open.title=Keep
 title=npm cache
 detail=3.4 GB · ~/.npm/_cacache
 icon=shippingbox
@@ -85,6 +91,8 @@ close=false
 
 item=homebrew
 parent=list
+value=true
+open.title=Keep
 title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
@@ -92,18 +100,23 @@ path=/Users/you/Library/Caches/Homebrew
 close=false
 
 button=press
-title=Remove
+title=Keep
 scope=item
-confirm=Press again to remove it
-wait=Removing
 
-button=all
-title=Remove all junk
-icon=trash
-scope=spot
-shortcut=cmd+shift+backspace
-confirm=Press again to remove every cache in the list
+box=foot
+class=card:hidden gap-part pt-4
+
+button=remove
+parent=foot
+class=bg-accent
+title=Move 4 to Trash · 37.7 GB
+shortcut=cmd+return
 wait=Removing
+close=false
+
+button=keep
+parent=foot
+title=Keep all
 close=false
 
 button=reveal

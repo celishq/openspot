@@ -92,15 +92,20 @@ uninstall_page() {
   [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
   printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'items=files\n\n'
-  printf 'button=press\nparent=files\ntitle=Keep or move to Trash\nclose=false\n\n'
-  printf 'button=remove\nparent=files\ntitle=Move to Trash\nshortcut=cmd+return\nscope=spot\nclose=false\n\n'
-  printf '%s\n' "$files" | while IFS= read -r path; do
-    if chosen "$path"; then ticked=true; else ticked=false; fi
+  printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
+  marked=$(printf '%s\n' "$files" | while IFS= read -r path; do
+    if chosen "$path"; then printf 'true\t%s\n' "$path"; else printf 'false\t%s\n' "$path"; fi
+  done)
+  count=$(printf '%s\n' "$marked" | grep -c '^true')
+  printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    openspot_kv value "$ticked"
+    if [ "$ticked" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
+  act=
+  [ "$count" -eq 0 ] || act="Move $count to Trash"
+  openspot_foot remove "$act" keep "Keep $(basename "$app" .app)"
 }
 
 # Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
@@ -128,8 +133,7 @@ case "$1" in
   press)
     item=$(value item)
     if [ -n "$app" ]; then
-      if grep -Fxq "$item" "$kept" 2>/dev/null; then grep -Fxv "$item" "$kept" > "$kept.$$"; else { cat "$kept" 2>/dev/null; printf '%s\n' "$item"; } > "$kept.$$"; fi
-      mv "$kept.$$" "$kept"
+      openspot_toggle "$kept" "$item"
     else
       open "$item"
     fi
@@ -149,6 +153,9 @@ case "$1" in
     esac
     rm -f "$kept"
     openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
+    ;;
+  keep)
+    openspot route back
     ;;
   remove)
     [ -n "$app" ] || exit 0
