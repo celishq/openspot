@@ -19,6 +19,7 @@ public enum MotionTokens {
     public static var move: Double { SpotTokens.layout.motion.move * slow }
     public static var fadeIn: Double { SpotTokens.layout.motion.fadeIn * slow }
     public static var fadeOut: Double { SpotTokens.layout.motion.fadeOut * slow }
+    public static var coverFade: Double { move }
     public static var press: Double { SpotTokens.layout.motion.press * slow }
     public static var growBounce: Double { SpotTokens.layout.motion.growBounce }
     public static var moveBounce: Double { SpotTokens.layout.motion.moveBounce }

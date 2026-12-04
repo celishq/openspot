@@ -131,7 +131,7 @@ final class SpotsPanel: NSPanel {
         desktopRead?.cancel()
         desktopRead = Task { @MainActor [weak self] in
             guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
-            withAnimation(SpotMotion.fade(isShown: true)) { place.desktop = picture }
+            withAnimation(SpotMotion.coverFade) { place.desktop = picture }
         }
     }
 
