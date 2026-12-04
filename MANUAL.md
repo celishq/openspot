@@ -161,6 +161,8 @@ free slot shows a +, and the hint counts your spots that are off the grid. Click
 list: type to narrow it, and Return pins the chosen spot there. A release of `⌘` ends it. The grid has 7 rows and 4, 6
 or 8 columns. Each spot stays at the cell you drop it in. A drop on a smaller hole shrinks the card to fit, and a bigger
 card pushes the others on. A spot with no room is found by search, and counts as off the grid.
+`⌘K` Add to panel on a spot that search finds puts it at the top of the grid, as `openspot grid top <id>` does, clears
+the search and selects its card.
 
 Type `/spots` to list all your spots, the ones off the grid first. `⌘K` Pin to grid on a row puts that spot in the first
 free slot, as `openspot grid pin <id>` does.

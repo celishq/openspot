@@ -2,6 +2,13 @@ export default {
   async hasIcon({ item }, env) {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
+  async isOffPanel({ item }, env) {
+    return JSON.parse(await env.grid.list({ json: true })).some((spot) => spot.id === item && !spot.grid);
+  },
+  async add({ item }, env) {
+    await env.grid.top(item);
+    await env.spot.open(item, { select: true });
+  },
   async share({ item }, env) {
     await env.spot.share(item);
   },
