@@ -16,6 +16,11 @@ final class ArrangeHoldTests: PanelCase {
         model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
     }
 
+    private func holdOverTheField() {
+        model.hold([.command])
+        model.point(at: .field)
+    }
+
     private func spots(_ names: [String], off: [String]) async throws {
         for name in names + off { try script(name, toml: "title = '\(name.capitalized)'", "") }
         await model.reload()
@@ -55,8 +60,7 @@ final class ArrangeHoldTests: PanelCase {
     func testAHeldCommandOverTheSearchFieldArranges() async throws {
         try await spots(["a"], off: [])
 
-        model.hold([.command])
-        model.point(at: .field)
+        holdOverTheField()
 
         XCTAssertEqual(model.arranging, .quick)
     }
@@ -65,8 +69,7 @@ final class ArrangeHoldTests: PanelCase {
         try await spots(["a"], off: [])
         model.search("a")
 
-        model.hold([.command])
-        model.point(at: .field)
+        holdOverTheField()
 
         XCTAssertFalse(model.isArranging)
     }

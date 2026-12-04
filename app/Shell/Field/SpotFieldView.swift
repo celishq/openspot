@@ -108,21 +108,23 @@ struct SpotFieldView: View {
         .foregroundStyle(SpotTheme.glassInk)
         .modifier(WindowDragGrip(isOn: !isInSheet && !model.isArranging))
         .background(alignment: .topLeading) {
-            Color.clear
-                .frame(width: Self.rect.width, height: Self.rect.height)
-                .contentShape(Rectangle())
-                .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
-                    if !isInSheet, case .active = phase { model.point(at: .field) }
-                    let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
-                    if isOver != isOverGrip { isOverGrip = isOver }
-                }
-                .offset(x: Self.rect.minX, y: Self.rect.minY)
+            if !isGlass {
+                Color.clear
+                    .frame(width: Self.rect.width, height: Self.rect.height)
+                    .contentShape(Rectangle())
+                    .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
+                        if case .active = phase { model.point(at: .field) }
+                        let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
+                        if isOver != isOverGrip { isOverGrip = isOver }
+                    }
+                    .offset(x: Self.rect.minX, y: Self.rect.minY)
+            }
         }
         .modifier(FieldPlace(isShown: model.isShown))
     }
 
     private func dragsPanel(at point: CGPoint) -> Bool {
-        guard !isInSheet, Self.rect.contains(point) else { return false }
+        guard !isInSheet else { return false }
         guard !model.query.isEmpty else { return true }
         return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: SpotTokens.cell).contains(point)
     }
