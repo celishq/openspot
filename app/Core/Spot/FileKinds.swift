@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 public struct FileKinds: Equatable, Sendable {
@@ -17,15 +18,24 @@ public struct FileKinds: Equatable, Sendable {
                 guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) else { continue }
                 kinds[path] = isFolder.boolValue ? .folder : .file
                 let facts = try? FileManager.default.attributesOfItem(atPath: path)
-                stamps[path] = Stamp(size: isFolder.boolValue ? nil : (facts?[.size] as? NSNumber)?.int64Value, modified: facts?[.modificationDate] as? Date)
+                stamps[path] = Stamp(size: isFolder.boolValue ? nil : (facts?[.size] as? NSNumber)?.int64Value, modified: facts?[.modificationDate] as? Date, pixels: isFolder.boolValue ? nil : Self.pixels(of: path))
             }
             return FileKinds(paths, kinds: kinds, stamps: stamps)
+        }
+
+        private static func pixels(of path: String) -> CGSize? {
+            switch Thing.ContentType(ofPath: path) {
+            case .image: PictureFile(path: path).readSize()
+            case .video: MovieFile(path: path).readSize()
+            default: nil
+            }
         }
     }
 
     public struct Stamp: Equatable, Sendable {
         let size: Int64?
         let modified: Date?
+        let pixels: CGSize?
     }
 
     public let paths: [String]

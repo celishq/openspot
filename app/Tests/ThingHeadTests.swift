@@ -20,7 +20,6 @@ final class ThingHeadTests: XCTestCase {
             node("picture", of: ThingHead(Thing(files: FileKinds([path]))))?.icon
         }
 
-        XCTAssertEqual(picture("/a/talk.mov"), .image("/a/talk.mov"))
         XCTAssertEqual(picture("/a/notes.md"), .file("/a/notes.md"))
         XCTAssertEqual(picture("/a/song.mp3"), .symbol("waveform"))
         XCTAssertNil(node("picture", of: ThingHead(Thing(text: "words"))))
@@ -30,11 +29,42 @@ final class ThingHeadTests: XCTestCase {
         let shot = ThingHead(Thing(files: FileKinds(["/a/shot.PNG"])))
         let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
 
-        XCTAssertEqual(shot.picture, "/a/shot.PNG")
+        XCTAssertEqual(shot.band?.picture, "/a/shot.PNG")
         XCTAssertNil(node("picture", of: shot))
         XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
-        XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadBandRoom)
-        XCTAssertNil(notes.picture)
+        XCTAssertEqual(shot.room, notes.room + (shot.band?.height ?? 0) + SpotTokens.menuPadding)
+        XCTAssertNil(notes.band)
+    }
+
+    func testAVideoSpansTheHeadLikeAPicture() {
+        let talk = ThingHead(Thing(files: FileKinds(["/a/talk.mov"])))
+        let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
+
+        XCTAssertEqual(talk.band?.picture, "/a/talk.mov")
+        XCTAssertNil(node("picture", of: talk))
+        XCTAssertEqual(talk.room, notes.room + (talk.band?.height ?? 0) + SpotTokens.menuPadding)
+    }
+
+    func testThePictureBandTakesThePicturesRatioUpToItsHighestShare() throws {
+        let folder = try temporaryFolder()
+        func band(width: Int, height: Int) throws -> CGFloat {
+            let file = folder.appendingPathComponent("\(width)x\(height).png")
+            try Self.png(width: width, height: height).write(to: file)
+            return ThingHead(Thing(files: FileKinds.Disk().read([file.path]))).band?.height ?? 0
+        }
+        let width = SpotTokens.menuHeadBandSize.width
+
+        XCTAssertEqual(try band(width: 1200, height: 600), (width / 2).rounded())
+        XCTAssertEqual(try band(width: 600, height: 1200), (width * SpotTokens.menuHeadBandMaxShare).rounded())
+        XCTAssertEqual(ThingHead(Thing(files: FileKinds(["/a/gone.png"]))).band?.height, SpotTokens.menuHeadBandSize.height)
+    }
+
+    func testACopiedImageBandTakesTheRatioOfItsThumbnail() throws {
+        let board = FakeClipboard()
+        board.copy(image: try Self.png(width: 1200, height: 400), kind: "png")
+        let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: try temporaryFolder()))
+
+        XCTAssertEqual(ThingHead(value).band?.height, (SpotTokens.menuHeadBandSize.width / 3).rounded())
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
@@ -52,7 +82,7 @@ final class ThingHeadTests: XCTestCase {
         board.copy(image: try Self.png(width: 1200, height: 600), kind: "png")
         let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: folder))
 
-        let path = try XCTUnwrap(ThingHead(value).picture)
+        let path = try XCTUnwrap(ThingHead(value).band?.picture)
         let data = try Data(contentsOf: URL(fileURLWithPath: path))
         let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
