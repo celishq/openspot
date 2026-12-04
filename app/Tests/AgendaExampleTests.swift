@@ -373,6 +373,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             XCTAssertEqual(reminderOnly.items.map(\.run), ["add-reminder", "reminder:R1"])
             XCTAssertEqual(reminderOnly.items.first?.title, "Add reminder")
+            XCTAssertEqual(reminderOnly.items.first?.hides, ["join", "tick", "snooze", "move"])
             XCTAssertEqual(reminderOnly.items.first?.subtitle, "Call Ana · Tomorrow 09:00 · Family")
             XCTAssertEqual(both.items.map(\.run), ["add-reminder", "add-event", "reminder:R1"])
             XCTAssertEqual(both.items[1].subtitle, "Call Ana · Tomorrow 09:00–10:00 · Work")
