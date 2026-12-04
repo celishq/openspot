@@ -24,7 +24,7 @@ Each key of the top level, before the first table.
 
 | Key        | Type   | Is                                                                                         |
 | ---------- | ------ | ------------------------------------------------------------------------------------------ |
-| `main`     | text   | The file of the script that runs, such as `"ports.sh"`. Required. A spot without it runs the script named like its folder. |
+| `main`     | text   | The file of the script that runs, such as `"ports.sh"`. Required. A spot without it runs the script named like its folder, and `openspot check` says so. |
 | `title`    | text   | The name of the spot. The folder's name by default.                                        |
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |
