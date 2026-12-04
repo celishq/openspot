@@ -89,9 +89,13 @@ extension SpotsModel {
         guard let press else { return }
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
-        guard entry(press)?.kind.opensSheet == true else { return }
-        sheets[press]?.forgetAnswer()
-        self.press(press)
+        guard let entry = entry(press) else { return }
+        if entry.spot.opensToKeys {
+            openSettings(at: .spotOf(entry.spot.id))
+        } else if entry.kind.opensSheet {
+            sheets[press]?.forgetAnswer()
+            self.press(press)
+        }
     }
 
     func take(_ statuses: [MacAccess: AccessStatus]) {
@@ -177,7 +181,7 @@ extension SpotsModel {
 
     private func answered(_ step: MacAccess, statuses: [MacAccess: AccessStatus], asked: Bool) {
         take(statuses)
-        guard asked, grant == nil || grant?.step == step else { return }
+        guard asked, grant?.step == step else { return }
         switch grantPlace {
         case .alert: if let grant { host.alert(AccessAlert(grant)) }
         case .panel: showWindow()

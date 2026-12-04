@@ -283,6 +283,21 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertFalse(ran)
     }
 
+    func testWhenTheLastAccessOfAPressedKeysOnlySpotTurnsOnOnlySettingsOpensAtItsKeys() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\nuses = ['calendar']\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
+        await model.reload()
+        try await wait("the mark") { self.waiting.contains("shift") }
+        model.press("shift")
+        try await wait("the ask") { self.model.grant?.spot == "shift" }
+        let opens = host.settingsOpens
+
+        try await turn(.calendars)
+
+        try await wait("the end of the grant") { self.model.grant == nil }
+        XCTAssertEqual(host.settingsOpens, opens + 1)
+        XCTAssertTrue(model.isPanelHidden)
+    }
+
     func testWhenTheLastAccessOfAPressedListTurnsOnItsSheetOpens() async throws {
         try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
         await model.reload()
