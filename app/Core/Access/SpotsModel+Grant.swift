@@ -76,6 +76,7 @@ extension SpotsModel {
         guard let press else { return }
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
+        guard entry(press)?.kind.opensSheet == true else { return }
         self.press(press)
     }
 
@@ -102,6 +103,7 @@ extension SpotsModel {
         frontApp = id
         guard grant != nil else { return }
         if id == Self.settingsApp {
+            if !isPanelHidden { host.dismiss() }
             if grantWatch == nil { watchGrant() }
         } else if let watch = grantWatch {
             watch.cancel()

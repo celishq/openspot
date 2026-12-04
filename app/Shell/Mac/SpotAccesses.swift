@@ -25,8 +25,6 @@ struct SpotAccesses: MacAccesses {
     func ask(for access: MacAccess) async {
         let isUnasked = await status(of: access) == .unasked
         switch access {
-        case .accessibility:
-            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         case .screen:
             _ = CGRequestScreenCaptureAccess()
             await Self.open(access)

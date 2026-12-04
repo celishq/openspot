@@ -267,7 +267,7 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 1)
     }
 
-    func testWhenTheLastAccessOfAPressedCardTurnsOnItsSpotRunsAndAToastSaysSo() async throws {
+    func testWhenTheLastAccessOfAPressedCardWithNoViewTurnsOnOnlyAToastSaysSo() async throws {
         accesses.set(.screen, to: .allowed)
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.press("standup")
@@ -275,9 +275,31 @@ final class AccessGrantTests: XCTestCase {
 
         try await turn(.calendars)
 
-        try await wait("the run") { self.ran }
-        XCTAssertNil(model.grant)
+        try await wait("the end of the grant") { self.model.grant == nil }
         XCTAssertEqual(host.confirms, ["Standup can run now"])
+        XCTAssertNil(model.openSheetID)
+        XCTAssertFalse(ran)
+    }
+
+    func testWhenTheLastAccessOfAPressedListTurnsOnItsSheetOpens() async throws {
+        try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        await model.reload()
+        try await wait("a list") { self.model.entry("events")?.kind == .list && self.waiting.contains("events") }
+        model.press("events")
+        try await wait("the ask") { self.model.grant?.spot == "events" }
+
+        try await turn(.calendars)
+
+        try await wait("the sheet") { self.model.openSheetID == "events" }
+    }
+
+    func testSystemSettingsInFrontDuringAWalkHidesThePanel() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        let before = host.dismissals
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+
+        XCTAssertEqual(host.dismissals, before + 1)
     }
 
     func testALockedRowOfTheMenuOpensTheAskForItsOwnAccessAndRunsNothing() async throws {
