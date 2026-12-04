@@ -37,6 +37,18 @@ public struct Reminders {
         return ""
     }
 
+    public func move(_ id: String, to words: String, isDry: Bool) async throws -> String {
+        guard let moment = TimeWords(words, locale: clock.locale).moment(now: clock.now, zone: clock.calendar.timeZone) else {
+            throw SpotError.failed(1, "Openspot found no time in `\(words)`. Write one such as `in 1 hour` or `tomorrow 9:00`.")
+        }
+        _ = try await isAllowed()
+        guard case .reminder(let key)? = CalendarItemID(id), let reminder = store.reminder(key) else { throw CalendarItemID.missing(id) }
+        let due = moment.hasTime ? moment.date : clock.calendar.startOfDay(for: moment.date)
+        let moved = Reminder(id: reminder.id, title: reminder.title, due: due, isAllDay: !moment.hasTime, list: reminder.list, doneAt: reminder.doneAt)
+        if !isDry { guard try store.move(reminder: key, to: due, isAllDay: !moment.hasTime) else { throw CalendarItemID.missing(id) } }
+        return Self.text([moved.row(clock)])
+    }
+
     public func link(of id: String) async throws -> URL {
         _ = try await isAllowed()
         guard case .reminder(let key)? = CalendarItemID(id), let reminder = store.reminder(key),

@@ -30,6 +30,7 @@ final class AgendaExampleTests: RepoSpotsCase {
           'reminders due') cat '\(path)/reminders' ;;
           'calendar calendars') cat '\(path)/calendars' ;;
           'reminders lists') cat '\(path)/lists' ;;
+          'reminders move') id=$3; shift 3; [ "$1" = --dry-run ] && shift; [ "$*" != banana ] || exit 1; printf 'item=%s\ntitle=Call mom\ndetail=At %s · Family\n' "$id" "$*" ;;
           'reminders add') if [ "$3" = --dry-run ]; then cat '\(path)/dry-reminder'; else cat '\(path)/added-reminder'; fi ;;
           'calendar add') if [ "$3" = --dry-run ]; then cat '\(path)/dry-event' 2>/dev/null || exit 1; else cat '\(path)/added-event'; fi ;;
         esac
@@ -332,16 +333,16 @@ final class AgendaExampleTests: RepoSpotsCase {
             let items = Dictionary(uniqueKeysWithValues: output.items.map { ($0.run, $0) })
 
             XCTAssertEqual(output.items.map(\.run), ["event:A/1", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:B/2", "event:C/3"])
-            XCTAssertEqual(items["event:B/2"]?.hides, ["tick", "untick"])
-            XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "untick", "join"])
+            XCTAssertEqual(items["event:B/2"]?.hides, ["tick", "untick", "snooze", "move"])
+            XCTAssertEqual(items["event:C/3"]?.hides, ["tick", "untick", "snooze", "move", "join"])
             XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "untick"])
-            XCTAssertEqual(items["reminder:R2"]?.hides, ["join", "tick"])
+            XCTAssertEqual(items["reminder:R2"]?.hides, ["join", "tick", "snooze", "move"])
             XCTAssertEqual(items["reminder:R3"]?.hides, ["join", "untick"])
             XCTAssertEqual(items["reminder:R2"]?.symbol, "checkmark.circle.fill")
             XCTAssertEqual(items["reminder:R2"]?.title, "Take pills")
             XCTAssertEqual(output.errors, [])
-            XCTAssertEqual(output.actions.map(\.id), ["join", "tick", "untick", "calendars"])
-            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Mark as done", "Mark as not done", "Choose calendars"])
+            XCTAssertEqual(output.actions.map(\.id), ["join", "tick", "untick", "snooze", "move", "calendars"])
+            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Mark as done", "Mark as not done", "Snooze for an hour", "Change date…", "Choose calendars"])
             XCTAssertEqual(output.openTitle, "Open")
         }
     }
@@ -372,6 +373,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             XCTAssertEqual(reminderOnly.items.map(\.run), ["add-reminder", "reminder:R1"])
             XCTAssertEqual(reminderOnly.items.first?.title, "Add reminder")
+            XCTAssertEqual(reminderOnly.items.first?.hides, ["join", "tick", "snooze", "move"])
             XCTAssertEqual(reminderOnly.items.first?.subtitle, "Call Ana · Tomorrow 09:00 · Family")
             XCTAssertEqual(both.items.map(\.run), ["add-reminder", "add-event", "reminder:R1"])
             XCTAssertEqual(both.items[1].subtitle, "Call Ana · Tomorrow 09:00–10:00 · Work")
@@ -478,6 +480,43 @@ final class AgendaExampleTests: RepoSpotsCase {
             let marks = try self.calls(in: folder).filter { $0.contains("reminders done") }
             XCTAssertEqual(try self.calls(in: folder).filter { $0.contains("reminders due") }.count, 1)
             XCTAssertEqual(marks, ["act|reminders done reminder:R1 true|", "act|reminders done reminder:R3 true|", "act|reminders done reminder:R2 false|"])
+        }
+    }
+
+    func testSnoozeMovesTheReminderAnHourFromNowAndSaysWhenItComesBack() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+
+            try await agenda.perform("snooze", input: "input.item=reminder:R1\n", timeout: 30)
+
+            XCTAssertTrue(try self.calls(in: folder).contains("act|reminders move reminder:R1 in an hour|"))
+            XCTAssertTrue(try self.calls(in: folder).contains("act|toast Moved Call mom to At in an hour.|"))
+        }
+    }
+
+    func testChangeDateOpensAPageOfTimesThatPreviewTheMoveAndAPickMovesTheReminderAndGoesBack() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+
+            try await agenda.perform("move", input: "input.item=reminder:R1\ninput.item.title=Call mom\n", timeout: 30)
+            let page = try await agenda.answer("show", input: "input.route=move/reminder:R1\n", timeout: 30)
+            let typed = try await agenda.answer("sheet.text", input: "input.route=move/reminder:R1\ninput.value=fri 9:00\n", timeout: 30)
+            let unread = try await agenda.answer("sheet.text", input: "input.route=move/reminder:R1\ninput.value=banana\n", timeout: 30)
+            try await agenda.perform("press", input: "input.route=move/reminder:R1\ninput.item=to-evening\ninput.item.words=evening\n", timeout: 30)
+
+            let calls = try self.calls(in: folder)
+            XCTAssertTrue(calls.contains("act|route push move/reminder:R1 --title Call mom|"))
+            XCTAssertEqual(page.items.map(\.title), ["In an hour", "This evening", "Tomorrow", "This weekend", "Next week"])
+            XCTAssertEqual(page.items.map(\.subtitle), ["At in an hour", "At evening", "At tomorrow", "At weekend", "At next week"])
+            XCTAssertEqual(typed.items.map(\.title), ["fri 9:00"])
+            XCTAssertEqual(typed.items.first?.subtitle, "At fri 9:00")
+            XCTAssertEqual(unread.items.map(\.run), [])
+            XCTAssertTrue(calls.contains("act|reminders move reminder:R1 evening|"))
+            XCTAssertTrue(calls.contains("act|toast Moved Call mom to At evening.|"))
+            XCTAssertTrue(calls.contains("act|route back|"))
+            XCTAssertFalse(calls.contains { $0.contains("reminders show") })
         }
     }
 

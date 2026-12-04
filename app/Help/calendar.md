@@ -21,7 +21,7 @@ case "$1" in
 esac
 ```
 
-`openspot calendar` reads and adds the events of the person, and `openspot reminders` reads, adds and ticks their
+`openspot calendar` reads and adds the events of the person, and `openspot reminders` reads, adds, moves and ticks their
 reminders. Each list prints items, and the id of each item goes to each other verb as it is (E1).
 
 | Command                                                  | Does                                                                                    |
@@ -34,6 +34,7 @@ reminders. Each list prints items, and the id of each item goes to each other ve
 | `openspot reminders lists`                               | Prints each list of reminders as an item.                                                 |
 | `openspot reminders add [--dry-run] <words>...`          | Adds a reminder from the words to the default list, and prints its item.                |
 | `openspot reminders done <id> [true\|false]` | Ticks a reminder, or with `false` opens it again, and prints nothing. |
+| `openspot reminders move <id> [--dry-run] <words>...` | Moves a reminder to the time of the words, such as `in 1 hour` or `tomorrow 9:00`, and prints its item. A day with no time makes it a reminder of the whole day. |
 | `openspot reminders show <id>`                           | Opens Reminders on a reminder.                                                          |
 
 `--hide` takes the id of an item of `calendars` or `lists`, and leaves out its events or reminders. Repeat it for each one.

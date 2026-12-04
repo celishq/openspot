@@ -100,6 +100,67 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(store.marks, [])
     }
 
+    func testMoveSetsTheDueTimeThatTheWordsReadFromNow() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+
+        let text = try await reminders(store, isInShow: false).move("reminder:late", to: "in 1 hour", isDry: false)
+        let row = try XCTUnwrap(rows(text).first)
+
+        XCTAssertEqual(store.moves, [.init(id: "late", due: at(10, 40), isAllDay: false)])
+        XCTAssertEqual(row.value("item"), "reminder:late")
+        XCTAssertEqual(row.value("detail"), "10:40 · Family")
+        XCTAssertNil(row.value("tone"))
+    }
+
+    func testMoveToADayWithNoTimeMakesAReminderOfTheWholeDay() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+
+        let text = try await reminders(store, isInShow: false).move("reminder:late", to: "tomorrow", isDry: false)
+        let row = try XCTUnwrap(rows(text).first)
+
+        XCTAssertEqual(store.moves, [.init(id: "late", due: at(0, day: 11), isAllDay: true)])
+        XCTAssertEqual(row.value("detail"), "Tomorrow · Family")
+    }
+
+    func testADryMovePrintsTheMovedRowAndChangesNothing() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+
+        let text = try await reminders(store).move("reminder:late", to: "tomorrow 9:00", isDry: true)
+        let row = try XCTUnwrap(rows(text).first)
+
+        XCTAssertEqual(row.value("detail"), "Tomorrow 09:00 · Family")
+        XCTAssertEqual(store.moves, [])
+    }
+
+    func testMoveReadsEachTimeThatAgendaOffers() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+        var details: [String?] = []
+
+        for words in ["in an hour", "evening", "tomorrow", "weekend", "next week"] {
+            let text = try await reminders(store).move("reminder:late", to: words, isDry: true)
+            details.append(rows(text).first?.value("detail"))
+        }
+
+        XCTAssertEqual(details, ["10:40 · Family", "19:00 · Family", "Tomorrow · Family", "Sat 14 Nov · Family", "Mon 16 Nov · Family"])
+    }
+
+    func testMoveFailsOnWordsWithNoTimeAndOnAnIdOfNoReminder() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+
+        for (id, words, said) in [
+            ("reminder:late", "banana", "Openspot found no time in `banana`. Write one such as `in 1 hour` or `tomorrow 9:00`."),
+            ("reminder:gone", "tomorrow", "Openspot cannot find reminder:gone. Read the list again, and use the id of one of its rows.")
+        ] {
+            do {
+                _ = try await reminders(store, isInShow: false).move(id, to: words, isDry: false)
+                XCTFail("\(id) moved")
+            } catch SpotError.failed(1, let message, _) {
+                XCTAssertEqual(message, said)
+            }
+        }
+        XCTAssertEqual(store.moves, [])
+    }
+
     func testRemindersAskForTheirOwnLeaveAndARefusalLinksToItsPane() async throws {
         let unasked = FakeReminderStore(reminders: [], access: .unasked)
         let read = try await reminders(unasked).due(days: 1, hiding: [])

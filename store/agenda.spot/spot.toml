@@ -4,6 +4,7 @@ icon = "calendar"
 detail = "Today and the next two days, with your reminders"
 uses = ["calendar", "reminders"]
 places = ["panel", "menubar", "window"]
+pages = ["move/*"]
 
 [on]
 "panel.open" = true
