@@ -313,6 +313,7 @@ public struct Spot: Equatable, Sendable {
         guard self.host == nil, !self.isDraft else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
+        case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
         case .window: return self.offers(.window)

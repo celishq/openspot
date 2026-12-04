@@ -172,6 +172,24 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
     }
 
+    func testASpotWithItsItemsOutOfTheSearchIsFoundByItsNameButShowsNoItem() async throws {
+        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        await model.reload()
+        takeCalls()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "openspot"
+        try await wait("the item") { self.shown.contains("apps\napp") }
+
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search-items", "false"]), input: { "" }))
+        let answer = await work()
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        try await wait("no item") { !self.shown.contains("apps\napp") }
+        model.query = "apps"
+        try await wait("the spot by its name") { self.shown.contains("apps") }
+    }
+
     func testTheSearchRowOfASpotsSettingsTakesItsRowsOutOfAnOpenSearch() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()

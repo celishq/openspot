@@ -6,6 +6,7 @@ public struct SpotChoices: Equatable, Sendable {
         public var size: SpotSize?
         public var isOnGrid: Bool?
         public var isInSearch: Bool?
+        public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
         public var isWindow: Bool?
         public var key: ActionKey?
@@ -59,6 +60,10 @@ public struct SpotChoices: Equatable, Sendable {
 
     public func isInSearch(of id: String, over defaults: SpotChoices) -> Bool {
         (isInSearch(of: id) ?? defaults.isInSearch(of: id)) != false
+    }
+
+    public func areItemsInSearch(of id: String, over defaults: SpotChoices) -> Bool {
+        (choice(of: id)?.areItemsInSearch ?? defaults.choice(of: id)?.areItemsInSearch) != false
     }
 
     public func cells(of id: String) -> [Int: GridCell]? {
@@ -127,6 +132,7 @@ public struct SpotChoices: Equatable, Sendable {
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
         switch place {
         case .search: isInSearch(of: id, over: defaults)
+        case .searchItems: areItemsInSearch(of: id, over: defaults)
         case .menuBar: (choice(of: id)?.isInMenuBar ?? defaults.choice(of: id)?.isInMenuBar) == true
         case .window: (isWindow(of: id) ?? defaults.isWindow(of: id)) == true
         case .grid, .attachment, .menu, .float: nil
@@ -137,6 +143,7 @@ public struct SpotChoices: Equatable, Sendable {
         switch place {
         case .grid: set(isOnGrid: isOn, of: id)
         case .search: set(isInSearch: isOn, of: id)
+        case .searchItems: change(id) { $0.areItemsInSearch = isOn }
         case .menuBar: set(isInMenuBar: isOn, of: id)
         case .window: set(isWindow: isOn, of: id)
         case .attachment, .menu, .float: break
@@ -155,6 +162,7 @@ public struct SpotChoices: Equatable, Sendable {
                 ("size", (choice.size?.name).map { .string($0) }),
                 ("grid", choice.isOnGrid.map { .boolean($0) }),
                 ("search", choice.isInSearch.map { .boolean($0) }),
+                ("search-items", choice.areItemsInSearch.map { .boolean($0) }),
                 ("tray", choice.isInMenuBar.map { .boolean($0) }),
                 ("window", choice.isWindow.map { .boolean($0) }),
                 ("key", (choice.key?.text).map { .string($0) }),

@@ -61,6 +61,7 @@ enum SearchCall: NounCall {
         switch change {
         case .order: "order"
         case .turn(_, let isOn): isOn ? "on" : "off"
+        case .items: "items"
         case .hide: "hide"
         case .unhide: "unhide"
         }
@@ -97,6 +98,10 @@ enum SearchCall: NounCall {
                     let source = try named(id)
                     _ = await app.changeSearch(change)
                     return "\(source.name) is \(isOn ? "in" : "out of") the search.\n"
+                case .items(let id, let isOn):
+                    let source = try named(id)
+                    _ = await app.changeSearch(change)
+                    return "The items of \(source.name) are \(isOn ? "in" : "out of") the search.\n"
                 case .hide(let spot, let run):
                     let source = try named(spot)
                     let sources = await app.changeSearch(change)

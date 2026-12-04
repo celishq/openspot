@@ -11,6 +11,7 @@ struct SettingsPlacePicture: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
             switch place {
             case .search: search
+            case .searchItems: items
             case .attachment: field
             case .menu: menu
             case .menuBar: menuBar
@@ -58,6 +59,22 @@ struct SettingsPlacePicture: View {
                 Text(spot.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+            }
+            .padding(SpotTokens.settingsPlaceSymbol)
+            .frame(width: SpotTokens.settingsPlaceFieldWidth)
+            .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
+            .opacity(shown)
+        }
+        .scaleEffect(SpotTokens.settingsPlaceScale)
+    }
+
+    private var items: some View {
+        VStack(spacing: SpotTokens.settingsPlaceSymbol) {
+            fieldStrip { EmptyView() }
+            HStack(spacing: SpotTokens.settingsPlaceSymbol) {
+                menuLine
+                menuLine
+                menuLine
             }
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)

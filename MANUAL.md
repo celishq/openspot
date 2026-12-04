@@ -178,8 +178,9 @@ A match in a row's title shows above a match in its subtitle or keywords. Among 
 spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
 spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
 such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
-menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
-`openspot search off <id>` turns a spot off.
+menu. Its switch keeps a spot and its rows out of the search. Items in Search, in the spot's own Settings, keeps only
+its rows out, and search still finds the spot by its name, as Emojis & Symbols starts. `openspot search order <id>...`
+sets the order, and `openspot search off <id>` turns a spot off.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
 spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
@@ -287,14 +288,20 @@ what it can become under Filters, and Return types the one you pick.
 ## Rename a slash command
 
 Rename or remove a slash command, or keep a spot out of the search, in `~/.config/openspot/config.toml`. Here `/note`
-becomes `/n`, and Notes leaves the search:
+becomes `/n`, Notes leaves the search, and the emoji show in it:
 
 ```toml
 [[spots]]
 id = "notes"
 search = false
 commands = { note = "n" }
+
+[[spots]]
+id = "emoji"
+search-items = true
 ```
+
+`search-items = false` keeps only a spot's rows out of the search.
 
 `""` as the new word removes a command.
 

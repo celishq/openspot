@@ -95,6 +95,10 @@ struct SettingCalls {
                 _ = await app.changeSearch(.turn(spot, isOn: isOn))
                 return ""
             }
+            if place == .searchItems, let app {
+                _ = await app.changeSearch(.items(spot, isOn: isOn))
+                return ""
+            }
             let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }
             await app?.configChanged(.spots([spot]), to: config)
             return ""

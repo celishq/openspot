@@ -81,6 +81,21 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertEqual(file.read().arrangement.isInSearch(of: "icon"), false)
     }
 
+    func testASpotWithItsItemsKeptOutOfSearchIsReadAndKeptThroughAWrite() throws {
+        let file = ConfigFile(url: try temporaryFolder().appendingPathComponent("config.toml"))
+        try "[[spots]]\nid = \"emoji\"\nsearch-items = false\n".write(to: file.url, atomically: true, encoding: .utf8)
+
+        var arrangement = file.read().arrangement
+        XCTAssertEqual(file.read().faults, [])
+        XCTAssertTrue(arrangement.isInSearch(of: "emoji", over: SpotChoices()))
+        XCTAssertEqual(arrangement.isOn(.searchItems, of: "emoji", over: SpotChoices()), false)
+        XCTAssertEqual(arrangement.isOn(.searchItems, of: "apps", over: SpotChoices()), true)
+        arrangement.set(size: .large, of: "emoji")
+        try file.write(arrangement)
+
+        XCTAssertEqual(file.read().arrangement.isOn(.searchItems, of: "emoji", over: SpotChoices()), false)
+    }
+
     func testTheDefaultsKeepTheIconAndTheWelcomeOutOfSearch() throws {
         let defaults = Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8))
 

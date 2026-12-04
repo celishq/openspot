@@ -279,6 +279,7 @@ public struct Config: Equatable, Sendable {
         }
         if case .boolean(let isOnGrid)? = table["grid"] { choice.isOnGrid = isOnGrid }
         if case .boolean(let isOn)? = table["search"] { choice.isInSearch = isOn }
+        if case .boolean(let isOn)? = table["search-items"] { choice.areItemsInSearch = isOn }
         if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
         if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .boolean(let isInMenuBar)? = table["tray"] { choice.isInMenuBar = isInMenuBar }
