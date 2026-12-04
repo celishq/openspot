@@ -3,7 +3,6 @@ import Foundation
 
 extension ViewTree {
     private static let letterShare: CGFloat = 0.5
-    private static let headingLetterShare: CGFloat = 0.6
 
     public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet]) -> CGFloat? {
         let shown = Set(shown(in: variants))
@@ -78,8 +77,9 @@ extension ViewTree {
         guard let face else { return SpotTokens.listRow }
         let room = width.map { node.icon?.symbol == nil ? $0 : $0 - SpotTokens.listIconSize - SpotTokens.partLineGap }
         let limit = style.truncates ? 1 : style.lineLimit
-        let share = style.font == .heading ? Self.headingLetterShare : Self.letterShare
-        let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, face: face, share: share, room: room, limit: limit) } ?? 1
+        let isHeading = style.font == .heading
+        let width: (Character) -> CGFloat = { isHeading ? Self.headingShare(of: $0) : Self.letterShare }
+        let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, face: face, share: width, room: room, limit: limit) } ?? 1
         let leading: CGFloat = switch style.font {
         case .heading: SpotTokens.headingLeading
         case .lead: SpotTokens.leadLeading
@@ -87,19 +87,28 @@ extension ViewTree {
         }
         let title = CGFloat(titleLines) * (CGFloat(face) + leading)
         guard let detail = node.detail else { return title }
-        let detailLines = Self.lines(of: detail, face: type.detail, share: Self.letterShare, room: room, limit: limit)
+        let detailLines = Self.lines(of: detail, face: type.detail, share: { _ in Self.letterShare }, room: room, limit: limit)
         return title + SpotTokens.textLineGap + CGFloat(detailLines) * (CGFloat(type.detail) + SpotTokens.textLeading)
     }
 
-    private static func lines(of text: String, face: Double, share: CGFloat, room: CGFloat?, limit: Int?) -> Int {
+    private static let headingWidths: [Character: CGFloat] = [
+        "a": 55, "b": 60, "c": 54, "d": 60, "e": 55, "f": 36, "g": 59, "h": 58, "i": 24, "j": 24, "k": 54, "l": 24, "m": 86, "n": 58, "o": 57, "p": 59, "q": 59, "r": 36, "s": 51, "t": 36, "u": 58, "v": 53, "w": 79, "x": 53, "y": 54, "z": 51, "A": 69, "B": 64, "C": 71, "D": 70, "E": 57, "F": 55, "G": 73, "H": 73, "I": 26, "J": 56, "K": 65, "L": 54, "M": 86, "N": 71, "O": 75, "P": 62, "Q": 75, "R": 64, "S": 63, "T": 60, "U": 71, "V": 68, "W": 97, "X": 69, "Y": 67, "Z": 63, "0": 66, "1": 48, "2": 60, "3": 63, "4": 65, "5": 63, "6": 65, "7": 57, "8": 65, "9": 65,
+        " ": 20, ".": 24, ",": 24, "'": 27, "’": 24, "-": 44, "&": 70, "›": 41
+    ]
+
+    private static func headingShare(of letter: Character) -> CGFloat {
+        (headingWidths[letter] ?? 60) / 97
+    }
+
+    private static func lines(of text: String, face: Double, share: (Character) -> CGFloat, room: CGFloat?, limit: Int?) -> Int {
         guard let room, room > 0 else { return 1 }
-        let letter = CGFloat(face) * share
+        let letter = CGFloat(face) * share(" ")
         var count = 0
         for paragraph in text.split(separator: "\n", omittingEmptySubsequences: false) {
             var used: CGFloat = 0
             count += 1
             for word in paragraph.split(separator: " ") {
-                let width = CGFloat(word.count) * letter
+                let width = word.reduce(0) { $0 + CGFloat(face) * share($1) }
                 if used > 0, used + letter + width > room {
                     count += 1
                     used = 0
