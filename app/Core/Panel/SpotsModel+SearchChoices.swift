@@ -22,8 +22,12 @@ extension SpotsModel {
         switch source.id {
         case Self.spotNames.id: spotList
         case SettingsBook.searchSpot.id: settingsBook.searchRows
-        default: source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true ? sheets[source.id]?.list ?? ItemList() : ItemList()
+        default: showsItems(of: source) ? sheets[source.id]?.list ?? ItemList() : ItemList()
         }
+    }
+
+    private func showsItems(of source: SearchSource) -> Bool {
+        source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
     }
 
     var searchOrder: [String] {
