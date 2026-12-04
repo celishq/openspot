@@ -3,13 +3,11 @@ import Foundation
 public struct PanelDrag: Sendable {
     public struct Guides: Sendable, Equatable {
         public let area: CGRect
-        public let ridesVertical: Bool
-        public let ridesHorizontal: Bool
+        public let isRidden: Bool
 
-        public init(area: CGRect, ridesVertical: Bool, ridesHorizontal: Bool) {
+        public init(area: CGRect, isRidden: Bool) {
             self.area = area
-            self.ridesVertical = ridesVertical
-            self.ridesHorizontal = ridesHorizontal
+            self.isRidden = isRidden
         }
     }
 
@@ -31,16 +29,10 @@ public struct PanelDrag: Sendable {
             guides = nil
             return CGPoint(x: origin.x.rounded(.down), y: origin.y.rounded(.down))
         }
-        let last = guides?.area == area ? guides : nil
-        let ridesVertical = Self.rides(point.x - area.midX, wasRiding: last?.ridesVertical == true)
-        let ridesHorizontal = Self.rides(point.y - area.midY, wasRiding: last?.ridesHorizontal == true)
-        if ridesVertical { origin.x = area.midX - anchor.x }
-        if ridesHorizontal { origin.y = area.midY - anchor.y }
-        guides = Guides(area: area, ridesVertical: ridesVertical, ridesHorizontal: ridesHorizontal)
+        let wasRiding = guides?.area == area && guides?.isRidden == true
+        let isRidden = abs(point.x - area.midX) <= (wasRiding ? SpotTokens.panelGuideRail : SpotTokens.panelGuideSnap)
+        if isRidden { origin.x = area.midX - anchor.x }
+        guides = Guides(area: area, isRidden: isRidden)
         return CGPoint(x: origin.x.rounded(.down), y: origin.y.rounded(.down))
-    }
-
-    private static func rides(_ distance: CGFloat, wasRiding: Bool) -> Bool {
-        abs(distance) <= (wasRiding ? SpotTokens.panelGuideRail : SpotTokens.panelGuideSnap)
     }
 }

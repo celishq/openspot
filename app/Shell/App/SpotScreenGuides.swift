@@ -32,8 +32,7 @@ final class SpotScreenGuides: NSPanel {
             order(.below, relativeTo: panel.windowNumber)
             look.isShown = true
         }
-        if look.ridesVertical != guides.ridesVertical { look.ridesVertical = guides.ridesVertical }
-        if look.ridesHorizontal != guides.ridesHorizontal { look.ridesHorizontal = guides.ridesHorizontal }
+        if look.isRidden != guides.isRidden { look.isRidden = guides.isRidden }
     }
 
     func hide() {
@@ -48,8 +47,7 @@ final class SpotScreenGuides: NSPanel {
 
 @MainActor @Observable private final class ScreenGuidesLook {
     var isShown = false
-    var ridesVertical = false
-    var ridesHorizontal = false
+    var isRidden = false
 
     nonisolated deinit {}
 }
@@ -59,30 +57,51 @@ private struct ScreenGuidesView: View {
 
     var body: some View {
         ZStack {
-            ScreenGuideLine(isVertical: true, isRidden: look.ridesVertical)
-            ScreenGuideLine(isVertical: false, isRidden: look.ridesHorizontal)
+            ScreenGuideLine(isRidden: look.isRidden).offset(x: -SpotTokens.panelGuideReach)
+            ScreenGuideLine(isRidden: look.isRidden).offset(x: SpotTokens.panelGuideReach)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .mask(LinearGradient(stops: Self.fade, startPoint: .top, endPoint: .bottom))
         .modifier(SpotShownFade(isShown: look.isShown))
         .allowsHitTesting(false)
         .id(SpotLoadedTheme.shared.layout)
     }
 }
 
+private extension ScreenGuidesView {
+    static let fade = [
+        Gradient.Stop(color: .clear, location: 0),
+        Gradient.Stop(color: SpotTheme.mask, location: SpotTokens.panelGuideFade),
+        Gradient.Stop(color: SpotTheme.mask, location: 1 - SpotTokens.panelGuideFade),
+        Gradient.Stop(color: .clear, location: 1)
+    ]
+}
+
 private struct ScreenGuideLine: View {
-    let isVertical: Bool
     let isRidden: Bool
 
     var body: some View {
         ZStack {
-            line(SpotTheme.guide, SpotTokens.panelGuideLine)
-                .shadow(color: SpotTheme.guideEdge, radius: SpotTokens.panelGuideShadow)
-            line(SpotTheme.accent, SpotTokens.panelGuideRiddenLine)
+            dashes(SpotTheme.guide, SpotTokens.panelGuideLine)
+                .modifier(SpotShownFade(isShown: !isRidden))
+            dashes(SpotTheme.accent, SpotTokens.panelGuideRiddenLine)
                 .modifier(SpotShownFade(isShown: isRidden))
         }
+        .frame(width: SpotTokens.panelGuideRiddenLine)
     }
 
-    private func line(_ colour: some View, _ width: CGFloat) -> some View {
-        colour.frame(width: isVertical ? width : nil, height: isVertical ? nil : width)
+    private func dashes(_ colour: some ShapeStyle, _ width: CGFloat) -> some View {
+        ScreenGuideDash()
+            .stroke(colour, style: StrokeStyle(lineWidth: width, dash: [SpotTokens.panelGuideDash, SpotTokens.panelGuideDashGap]))
+            .shadow(color: SpotTheme.guideEdge, radius: SpotTokens.panelGuideShadow)
+    }
+}
+
+private struct ScreenGuideDash: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
     }
 }

@@ -13,7 +13,7 @@ struct SpotFieldView: View {
     var sheet: (morph: SheetMorph, cardRadius: CGFloat)?
     var isGlass = false
     @FocusState private var isFocused: Bool
-    @State private var isOverField = false
+    @State private var isOverGrip = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -26,7 +26,7 @@ struct SpotFieldView: View {
                 searchField
                     .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
                     .allowsHitTesting(showsField && !model.isArranging)
-                SpotFieldHandle(isOn: showsField && model.handleArea != nil, isOverField: isOverField)
+                SpotFieldHandle(isOn: showsField && model.handleArea != nil, isOverGrip: isOverGrip)
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
@@ -107,8 +107,17 @@ struct SpotFieldView: View {
         .font(SpotType.input)
         .foregroundStyle(SpotTheme.glassInk)
         .modifier(PanelDragGrip(isOn: !isInSheet && !model.isArranging))
-        .onHover { if $0 != isOverField { isOverField = $0 } }
+        .onContinuousHover { phase in
+            let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
+            if isOver != isOverGrip { isOverGrip = isOver }
+        }
         .modifier(FieldPlace(isShown: model.isShown))
+    }
+
+    private func dragsPanel(at point: CGPoint) -> Bool {
+        guard !isInSheet, Self.rect.contains(point) else { return false }
+        guard !model.query.isEmpty else { return true }
+        return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: SpotTokens.cell).contains(point)
     }
 
     static func sheetRow(top: SheetTop) -> CGRect {

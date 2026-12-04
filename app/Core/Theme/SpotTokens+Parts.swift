@@ -465,6 +465,11 @@ extension SpotTokens {
     public static let panelGuideSnap: CGFloat = 16
     public static let panelGuideRail: CGFloat = 48
     public static let panelGuideLine: CGFloat = 1
+    public static let panelGuideGap: CGFloat = 8
+    public static let panelGuideFade: CGFloat = 0.4
+    public static let panelGuideDash: CGFloat = 6
+    public static let panelGuideDashGap: CGFloat = 6
+    public static var panelGuideReach: CGFloat { gridWidth / 2 + panelGuideGap }
     public static let panelGuideRiddenLine: CGFloat = 2
     public static let panelGuideShadow: CGFloat = 1.5
     public static let fieldHandleDot: CGFloat = 4
