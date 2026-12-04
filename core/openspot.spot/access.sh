@@ -20,7 +20,7 @@ steps() {
 place() {
   [ "$3" = true ] || return 0
   printf '\nbox=%s-room\nparent=%s\nclass=%s\n' "$2" "$1" "$5"
-  printf '\nbox=%s-place\nparent=%s-room\nclass=flex-row items-center gap-2 bg-tile rounded-inner px-3 py-2\n' "$2" "$2"
+  printf '\nbox=%s-place\nparent=%s-room\nclass=flex-row items-start gap-2 bg-tile rounded-inner px-3 py-2.5\n' "$2" "$2"
   printf '\nicon=%s-gear\nparent=%s-place\nclass=size-4 shrink-0 text-secondary\nvalue=gearshape\n' "$2" "$2"
   printf '\ntext=%s-switch\nparent=%s-place\nclass=grow font-detail\ntitle=Turn on Openspot in System Settings › %s.\n' "$2" "$2" "$4"
 }
@@ -49,7 +49,7 @@ step() {
 # several, then Allow, or Quit & Reopen for a step that needs Openspot to start again, and Not Now.
 page() {
   grant=$(openspot access grant) || exit 1
-  printf 'frame=\nclass=gap-0\n'
+  printf 'frame=\nclass=gap-5\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   if [ -z "$grant" ]; then
     printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=You’re all set\n'
@@ -60,17 +60,18 @@ page() {
   if [ "$count" = 1 ]; then
     steps | while IFS='|' read -r id title state restart settings place why; do
       printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$why"
-      place head "$id" "$settings" "$place" pt-2
+      [ "$settings" = true ] && printf '\nbox=note\nclass=px-1.5\n'
+      place note "$id" "$settings" "$place" ''
     done
   else
-    printf '\nbox=steps\nclass=gap-5 px-1.5 pt-4\n'
+    printf '\nbox=steps\nclass=gap-5 px-1.5\n'
     number=0
     steps | while IFS='|' read -r id title state restart settings place why; do
       number=$((number + 1))
       step "$id" "$title" "$state" "$number" "$settings" "$place" "$why"
     done
   fi
-  printf '\nbox=end\nclass=gap-part pt-4\n'
+  printf '\nbox=end\nclass=gap-part\n'
   if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
     printf '\nbutton=restart\nparent=end\ntitle=Quit & Reopen\nclass=bg-accent\nclose=false\n'
   else
