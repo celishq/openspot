@@ -64,13 +64,17 @@ struct SpotItemsView: View {
         }
     }
 
+    @ViewBuilder
     private func pinned(_ pin: SpotItem.Pin) -> some View {
-        VStack(spacing: SpotTokens.listRowGap) {
-            ForEach(pin == .top ? list.pinnedTop : list.pinnedBottom, id: \.run) { item in
-                rowButton(item)
+        let rows = pin == .top ? list.pinnedTop : list.pinnedBottom
+        if !rows.isEmpty {
+            VStack(spacing: SpotTokens.listRowGap) {
+                ForEach(rows, id: \.run) { item in
+                    rowButton(item)
+                }
             }
+            .modifier(pointerRows { [list] in list.pinnedItem(pin, at: $0) })
         }
-        .modifier(pointerRows { [list] in list.pinnedItem(pin, at: $0) })
     }
 
     private var emptyText: String {

@@ -11,6 +11,7 @@ protocol NodeHost {
     func act(of part: SpotPart) -> ScriptCall?
     func run(_ item: SpotItem)
     func hover(_ item: SpotItem?)
+    func point(_ item: SpotItem)
     func dragOut(_ items: [SpotItem])
     func nearsEnd()
     func slot(_ id: String, _ value: String?)
@@ -40,6 +41,7 @@ extension NodeHost {
     func act(of part: SpotPart) -> ScriptCall? { nil }
     func run(_ item: SpotItem) {}
     func hover(_ item: SpotItem?) {}
+    func point(_ item: SpotItem) {}
     func dragOut(_ items: [SpotItem]) {}
     func slot(_ id: String, _ value: String?) {}
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool { tree.isSelected(node) { selectedPart } }

@@ -57,6 +57,11 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         model.hoverItem(item)
     }
 
+    func point(_ item: SpotItem) {
+        guard !isHeld else { return }
+        model.point(at: .item(item))
+    }
+
     func dragOut(_ items: [SpotItem]) {
         model.dragOut(items, of: id)
     }
