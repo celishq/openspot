@@ -54,7 +54,7 @@ enum AccessCall: NounCall {
 
     private func grant(_ id: String, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning("access grant \(id)") }
-        let (places, mac, access, runs) = (context.places, context.mac, context.api.system, context.runs)
+        let (places, mac, access) = (context.places, context.mac, context.api.system)
         return CommandAnswer.work {
             let config = places.config.read()
             let found = try places.spots.scan().scripts.first(where: { $0.id == id })
@@ -67,9 +67,7 @@ enum AccessCall: NounCall {
                 guard await app.grant(nil, needs: [asked]) else { throw SpotError.failed(1, "Openspot can't ask you now. Run this again once it runs.") }
                 return "Openspot asks you for \(asked.title).\n"
             }
-            let last = (runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats))[id] ?? [:]
-            let standing = SpotStanding(spot, statuses: statuses, last: last, refused: [:])
-            let needs = MacAccess.allCases.filter((standing.missing + standing.lockedActions.values.flatMap(\.self)).contains)
+            let needs = AccessLock(spot, statuses: statuses, refused: [:]).all
             guard !needs.isEmpty else { return "\(spot.name) has each macOS access it needs.\n" }
             guard await app.grant(id, needs: needs) else { throw SpotError.failed(1, "Openspot can't ask you now. Run this again once it runs.") }
             return "Openspot asks you for \(MacAccess.names(AccessGrant(spot: id, steps: needs).steps)).\n"

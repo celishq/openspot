@@ -133,12 +133,11 @@ public final class SpotsModel {
     public private(set) var openSheetID: String? {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
-    public internal(set) var waiting: Set<String> = []
-    @ObservationIgnored var lockedActions: [String: Set<String>] = [:]
+    public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
     @ObservationIgnored var grantPress: String?
-    @ObservationIgnored var waitingRead: Task<Void, Never>?
+    @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {
             for gone in Set(oldValue.pages).subtracting(flow.pages) { sheets[gone.spot]?.forget(route: gone.route) }
@@ -489,7 +488,7 @@ public final class SpotsModel {
         }
         loading = task
         await task.value
-        readWaiting()
+        readLocks()
     }
 
     @concurrent
@@ -642,7 +641,7 @@ public final class SpotsModel {
     public func panelWillShow() {
         asOnePress {
             isPanelHidden = false
-            readWaiting()
+            readLocks()
             settingsBook.readRows()
             finishPick()
             resumePark()

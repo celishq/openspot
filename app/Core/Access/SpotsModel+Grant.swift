@@ -16,7 +16,7 @@ extension SpotsModel {
         grant = nil
         grantPress = nil
         keepGrant()
-        readWaiting()
+        readLocks()
         settingsBook.refresh()
     }
 
@@ -32,22 +32,20 @@ extension SpotsModel {
         askStep()
     }
 
-    func askAccess(of entry: Entry, for action: String? = nil, opensSettings: Bool = true) {
-        guard let api = runs.api else { return }
-        let (spot, browsers) = (entry.spot, config.browsers)
-        Task { [weak self] in
-            let statuses = await api.system.read(from: api.mac, browsers: browsers).statuses
-            let standing = SpotStanding(spot, statuses: statuses, last: [:], refused: [:])
-            let needs = action.flatMap { standing.lockedActions[$0] } ?? standing.missing
-            guard let self else { return }
-            guard !needs.isEmpty else {
-                if opensSettings { openSettings(at: .spotOf(spot.id)) }
-                return
-            }
-            asOnePress {
-                grantPress = action == nil ? entry.id : nil
-                _ = start(AccessGrant(spot: spot.id, steps: needs), from: entry.id)
-            }
+    func askAccess(of entry: Entry, for action: String? = nil) {
+        let steps = locks[entry.spot.id]?.steps(for: action) ?? []
+        guard !steps.isEmpty else {
+            _ = openSettings(at: .spotOf(entry.spot.id))
+            return
+        }
+        grantPress = action == nil ? entry.id : nil
+        _ = start(AccessGrant(spot: entry.spot.id, steps: steps), from: entry.id)
+    }
+
+    func askAfterInstall(_ entry: Entry) {
+        readLocks { [weak self] in
+            guard let self, locks[entry.spot.id]?.own.isEmpty == false else { return }
+            asOnePress { askAccess(of: entry) }
         }
     }
 
@@ -73,7 +71,7 @@ extension SpotsModel {
         endGrant()
         toast(ToastNote(words: done.name.map { "\($0) can run now" } ?? "Openspot has \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }
-        if let id = done.spot, waiting.contains(id) { waiting.remove(id) }
+        if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         self.press(press)
     }

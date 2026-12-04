@@ -59,6 +59,10 @@ final class AccessGrantTests: XCTestCase {
 
     private let ask = "openspot/access"
 
+    private var waiting: Set<String> {
+        Set(model.locks.filter(\.value.waits).keys)
+    }
+
     private var ran: Bool {
         FileManager.default.fileExists(atPath: folder.appendingPathComponent("runs").path)
     }
@@ -154,7 +158,7 @@ final class AccessGrantTests: XCTestCase {
 
         try await wait("the end of the grant") { self.model.grant == nil }
         XCTAssertEqual(host.confirms, ["Standup can run now"])
-        try await wait("the marks go") { self.model.waiting.isEmpty }
+        try await wait("the marks go") { self.waiting.isEmpty }
         let answer = try await call(["access", "grant"])
         XCTAssertEqual(answer.output, "")
         let reads = accesses.reads.count
@@ -196,7 +200,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testACardWhoseSpotNeedsAccessIsMarkedAndItsPressOpensTheAskInsteadOfARun() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         model.press("standup")
 
@@ -205,8 +209,18 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertFalse(ran)
     }
 
+    func testThePressOfAMarkedCardReadsNoAccessOfMacOS() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        let reads = accesses.reads.count
+
+        model.press("standup")
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        XCTAssertEqual(accesses.reads.count, reads)
+    }
+
     func testThePressOfAMarkedCardOpensTheAskAndItsSettingsActionOpensSettingsAtTheSpot() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         model.press("standup")
         try await wait("the ask") { self.model.openSheetID == self.ask }
@@ -218,7 +232,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testWhenTheLastAccessOfAPressedCardTurnsOnItsSpotRunsAndAToastSaysSo() async throws {
         accesses.set(.screen, to: .allowed)
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.press("standup")
         try await wait("the ask") { self.model.grant?.spot == "standup" }
 
@@ -233,7 +247,7 @@ final class AccessGrantTests: XCTestCase {
         let shot = folder.appendingPathComponent("shot")
         try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
         await model.reload()
-        model.readWaiting()
+        model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
         model.openMenu(on: SpotsModel.Target(entry: try XCTUnwrap(model.entry("snap")), item: nil))
 
@@ -250,7 +264,7 @@ final class AccessGrantTests: XCTestCase {
         let shot = folder.appendingPathComponent("shot")
         try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
         await model.reload()
-        model.readWaiting()
+        model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
 
         model.press("snap")
@@ -277,7 +291,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testClosingTheAskEndsTheGrant() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.press("standup")
         try await wait("the ask") { self.model.openSheetID == self.ask }
 
@@ -290,8 +304,8 @@ final class AccessGrantTests: XCTestCase {
     func testAReadySpotIsNotMarkedAndItsPressRunsIt() async throws {
         accesses.set(.calendars, to: .allowed)
         accesses.set(.screen, to: .allowed)
-        model.readWaiting()
-        try await wait("no marks") { self.model.waiting.isEmpty }
+        model.readLocks()
+        try await wait("no marks") { self.waiting.isEmpty }
 
         model.press("standup")
 
@@ -300,10 +314,10 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testTheMarksOfTheGridAreTheSpotsThatSettingsSaysNeedYou() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         await model.settingsBook.read()
 
-        XCTAssertEqual(Set(model.settingsBook.spots.waiting.map(\.id)), model.waiting)
+        XCTAssertEqual(Set(model.settingsBook.spots.waiting.map(\.id)), waiting)
     }
 }

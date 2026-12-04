@@ -139,7 +139,7 @@ final class SettingsBookTests: PanelCase {
 
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         let before = accesses.reads.filter { $0 == .screen }.count
         model.openSettings()
         book.refresh(.outside)
@@ -171,7 +171,7 @@ final class SettingsBookTests: PanelCase {
     func testTheOpensReadLeavesThePageThePersonWentTo() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         model.openSettings(at: .page(.spotOf("cups")))
         try await wait("the spots show") { book.spots.standing("cups") != nil }
         book.go(.top(.look))
