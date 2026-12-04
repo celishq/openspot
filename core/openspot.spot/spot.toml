@@ -147,6 +147,7 @@ uses = ["app"]
 
 [scripts.reset-place.actions.reset]
 title = "Reset"
+close = false
 
 [scripts.spots]
 main = "spots.sh"
