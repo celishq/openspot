@@ -22,8 +22,12 @@ extension SpotsModel {
         switch source.id {
         case Self.spotNames.id: spotList
         case SettingsBook.searchSpot.id: settingsBook.searchRows
-        default: source.spot.showsRowsInSearch ? sheets[source.id]?.list ?? ItemList() : ItemList()
+        default: showsItems(of: source) ? sheets[source.id]?.list ?? ItemList() : ItemList()
         }
+    }
+
+    private func showsItems(of source: SearchSource) -> Bool {
+        source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
     }
 
     var searchOrder: [String] {
@@ -48,8 +52,8 @@ extension SpotsModel {
                 switch change {
                 case .order(let ids):
                     try write(.search) { $0.change { $0.order(ids) } }
-                case .turn(let id, let isOn):
-                    try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
+                case .turn(let id, let place, let isOn):
+                    try write(.spots) { $0.arrangement.set(place, isOn: isOn, of: id) }
                     rebuildEntries()
                 case .hide(let spot, let run):
                     let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))

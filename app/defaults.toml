@@ -40,7 +40,7 @@ id = "system"
 id = "emoji"
 size = "wide"
 grid = false
-search = false
+search-items = false
 
 [[spots]]
 id = "snippets"

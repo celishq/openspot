@@ -277,12 +277,11 @@ public struct Config: Equatable, Sendable {
             choice.size = SpotSize(name: name)
             if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
         }
-        if case .boolean(let isOnGrid)? = table["grid"] { choice.isOnGrid = isOnGrid }
-        if case .boolean(let isOn)? = table["search"] { choice.isInSearch = isOn }
+        for (key, field) in SpotChoices.switches {
+            if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
+        }
         if table["enabled"] == .boolean(false), choice.isOnGrid == nil { choice.isOnGrid = false }
         if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
-        if case .boolean(let isInMenuBar)? = table["tray"] { choice.isInMenuBar = isInMenuBar }
-        if case .boolean(let isWindow)? = table["window"] { choice.isWindow = isWindow }
         if case .string(let text)? = table["key"] {
             choice.key = ActionKey(text: text)
             if choice.key == nil { faults.append("config.toml: \(id) cannot use the key \(text).") }

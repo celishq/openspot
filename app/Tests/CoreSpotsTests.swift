@@ -76,14 +76,15 @@ final class CoreSpotsTests: XCTestCase {
         XCTAssertEqual(defaults.isOnGrid(of: "openspot/spots"), true)
     }
 
-    func testEmojisOfferTheirRowsToTheSearchAndStartOutOfIt() throws {
+    func testEmojisAreFoundByTheirNameAndTheirItemsStartOutOfTheSearch() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let emoji = try XCTUnwrap(SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots.first { $0.id == "emoji" })
 
         XCTAssertTrue(emoji.showsRowsInSearch)
         XCTAssertTrue(emoji.places.contains(.grid))
-        XCTAssertFalse(SpotChoices().isInSearch(of: "emoji", over: defaults))
+        XCTAssertTrue(SpotChoices().isInSearch(of: "emoji", over: defaults))
+        XCTAssertEqual(SpotChoices().isOn(.searchItems, of: "emoji", over: defaults), false)
     }
 
     func testACoreSpotRunsInPlaceFromItsFolderInTheApp() throws {
