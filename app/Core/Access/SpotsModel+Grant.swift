@@ -58,14 +58,14 @@ extension SpotsModel {
     }
 
     func resume(_ walk: AccessGrant) {
-        _ = start(walk)
+        _ = start(walk, isNew: false)
     }
 
     private func found(_ id: String) -> Spot? {
         sheets[id]?.spot ?? entry(id)?.spot
     }
 
-    private func start(_ next: AccessGrant, from source: String? = nil) -> Bool {
+    private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
         grantWatch?.cancel()
         grant = next.step == nil ? nil : next
         keepGrant()
@@ -77,6 +77,7 @@ extension SpotsModel {
                 asksInSettings = true
                 host.alert(AccessAlert(next))
             } else {
+                if isNew { sheets[ask]?.forgetAnswer() }
                 present(FlowSheet(spot: ask, source: source))
             }
         }
@@ -93,6 +94,7 @@ extension SpotsModel {
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard entry(press)?.kind.opensSheet == true else { return }
+        sheets[press]?.forgetAnswer()
         self.press(press)
     }
 

@@ -293,6 +293,46 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the sheet") { self.model.openSheetID == "events" }
     }
 
+    func testTheSheetOpenedAfterAGrantShowsLoadingAndNotItsFrameFromBefore() async throws {
+        let slow = folder.appendingPathComponent("slow").path
+        try "#!/bin/sh\nif [ -f '\(slow)' ]; then sleep 30; printf 'item=new\\ntitle=New\\n'; else printf 'item=old\\ntitle=Old\\n'; fi\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        accesses.set(.calendars, to: .allowed)
+        await model.reload()
+        model.press("events")
+        try await wait("the old rows") { self.model.openItems?.shown.map(\.title) == ["Old"] }
+        model.closeSheet(moving: false)
+        accesses.set(.calendars, to: .unasked)
+        await model.reload()
+        try await wait("the lock") { self.waiting.contains("events") }
+        model.press("events")
+        try await wait("the ask") { self.model.grant?.spot == "events" }
+        FileManager.default.createFile(atPath: slow, contents: nil)
+
+        try await turn(.calendars)
+
+        try await wait("the sheet") { self.model.openSheetID == "events" }
+        XCTAssertEqual(model.openItems?.shown.map(\.title), [])
+        XCTAssertEqual(model.openItems?.isLoading, true)
+        model.closeSheet(moving: false)
+    }
+
+    func testTheAskOpensWithNoFrameKeptFromTheLastWalk() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the first ask") { self.model.sheets[self.ask]?.lastAnswer != nil }
+        model.closeSheet(moving: false)
+        try await wait("the walk ends") { self.model.grant == nil }
+        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        await model.reload()
+
+        model.press("agenda")
+
+        try await wait("the ask") { self.model.grant?.spot == "agenda" }
+        XCTAssertNil(model.sheets[ask]?.lastAnswer)
+        XCTAssertNil(model.sheets[ask]?.panel)
+        model.closeSheet(moving: false)
+    }
+
     func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
         model.openSettings()
 
