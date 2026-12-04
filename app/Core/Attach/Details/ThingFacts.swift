@@ -9,7 +9,7 @@ struct ThingFacts: Equatable, Sendable {
     let spansHead: Bool
 
     init(_ value: Thing) {
-        spansHead = value.type == .image
+        spansHead = value.type == .image || value.type == .video
         switch value.payload {
         case .url(let url):
             title = value.title ?? url

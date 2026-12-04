@@ -20,7 +20,6 @@ final class ThingHeadTests: XCTestCase {
             node("picture", of: ThingHead(Thing(files: FileKinds([path]))))?.icon
         }
 
-        XCTAssertEqual(picture("/a/talk.mov"), .image("/a/talk.mov"))
         XCTAssertEqual(picture("/a/notes.md"), .file("/a/notes.md"))
         XCTAssertEqual(picture("/a/song.mp3"), .symbol("waveform"))
         XCTAssertNil(node("picture", of: ThingHead(Thing(text: "words"))))
@@ -35,6 +34,15 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
         XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadBandRoom)
         XCTAssertNil(notes.picture)
+    }
+
+    func testAVideoSpansTheHeadLikeAPicture() {
+        let talk = ThingHead(Thing(files: FileKinds(["/a/talk.mov"])))
+        let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
+
+        XCTAssertEqual(talk.picture, "/a/talk.mov")
+        XCTAssertNil(node("picture", of: talk))
+        XCTAssertEqual(talk.room, notes.room + SpotTokens.menuHeadBandRoom)
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
