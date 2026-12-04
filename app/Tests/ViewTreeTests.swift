@@ -296,12 +296,16 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testABoldHeadingCountsTheWiderLettersItDrawsWith() throws {
+        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
+        defer { HeadingWidth.take(nil) }
         let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\ntitle=Agenda needs your OK\n").tree.height(in: SpotTokens.partsWidth))
 
         XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
     }
 
     func testABoldHeadingOfNarrowLettersCountsTheLinesItDraws() throws {
+        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
+        defer { HeadingWidth.take(nil) }
         let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\ntitle=Agenda would like to access your calendars and reminders\n").tree.height(in: SpotTokens.partsWidth))
 
         XCTAssertEqual(height, 3 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
