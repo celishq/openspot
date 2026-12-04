@@ -5,48 +5,48 @@ field() {
   printf '%s\n' "$grant" | awk -v key="$1=" 'NF == 0 { exit } index($0, key) == 1 { print substr($0, length(key) + 1); exit }'
 }
 
-# Prints a line `access|title|state|restart|how|why` for each step of the grant.
+# Prints a line `access|title|state|restart|icon|color|how|why` for each step of the grant.
 steps() {
   printf '%s\n' "$grant" | awk '
-    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["restart"] "|" f["how"] "|" f["why"] }
+    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["restart"] "|" f["icon"] "|" f["color"] "|" f["how"] "|" f["why"] }
     NF == 0 { out(); item = ""; split("", f); next }
     { i = index($0, "="); k = substr($0, 1, i - 1); v = substr($0, i + 1) }
     k == "item" { item = v; next } { f[k] = v }
     END { out() }'
 }
 
-# Prints a callout with a gear that says where the switch of a step is, for a step whose access turns on only in
-# System Settings. Takes the box it goes in, the access, the line of its switch and its classes.
-place() {
-  [ -n "$3" ] || return 0
-  printf '\nbox=%s-room\nparent=%s\nclass=%s\n' "$2" "$1" "$4"
-  printf '\nbox=%s-place\nparent=%s-room\nclass=flex-row items-start gap-2 bg-tile rounded-inner px-3 py-2.5\n' "$2" "$2"
-  printf '\nicon=%s-gear\nparent=%s-place\nclass=size-4 shrink-0 text-secondary\nvalue=gearshape\n' "$2" "$2"
-  printf '\ntext=%s-switch\nparent=%s-place\nclass=grow font-detail\ntitle=%s\n' "$2" "$2" "$3"
+# Prints the tile of an access, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
+tile() {
+  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-inner bg-current items-center justify-center\ncolor=%s\n' "$1" "$2" "$4"
+  printf '\nicon=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
 }
 
-# Prints one step: a mark of where it stands and its access in one row, and for the step it waits on, why and where its switch is.
-# Takes the access, its title, its state, its number, the line of its switch and why.
+# Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is
+# needed and, for a switch in System Settings, where it is. Takes the access, its title, its state, its icon, its
+# colour, the line of its switch and why.
 step() {
-  case "$3" in
-    done) mark=checkmark.circle.fill tone=text-accent ;;
-    now) mark=$4.circle.fill tone=text-accent ;;
-    *) mark=$4.circle tone=text-secondary ;;
-  esac
-  printf '\nbox=%s\nparent=steps\nclass=gap-0\n' "$1"
-  printf '\nbox=%s-head\nparent=%s\nclass=flex-row items-center gap-3\n' "$1" "$1"
-  printf '\nicon=%s-mark\nparent=%s-head\nclass=size-6 shrink-0 %s\nvalue=%s\n' "$1" "$1" "$tone" "$mark"
-  if [ "$3" = now ]; then
-    printf '\ntext=%s-words\nparent=%s-head\nclass=grow\ntitle=%s\n' "$1" "$1" "$2"
-    printf '\ntext=%s-why\nparent=%s\nclass=pl-9 font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$6"
-    place "$1" "$1" "$5" 'pl-9 pt-2'
-  else
-    printf '\ntext=%s-words\nparent=%s-head\nclass=grow text-secondary\ntitle=%s\n' "$1" "$1" "$2"
+  if [ "$3" != now ]; then
+    printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3 px-3.5\n' "$1"
+    tile "$1" "$1" "$4" "$5"
+    printf '\ntext=%s-words\nparent=%s\nclass=grow text-secondary\ntitle=%s\n' "$1" "$1" "$2"
+    [ "$3" = done ] && printf '\ntext=%s-state\nparent=%s\nclass=font-detail text-good\ntitle=Allowed\n' "$1" "$1"
+    return 0
   fi
+  printf '\nbox=%s\nparent=steps\nclass=gap-3 bg-tile rounded-inner p-3.5\n' "$1"
+  printf '\nbox=%s-head\nparent=%s\nclass=flex-row items-start gap-3\n' "$1" "$1"
+  tile "$1" "$1-head" "$4" "$5"
+  printf '\nbox=%s-text\nparent=%s-head\nclass=grow gap-0.5\n' "$1" "$1"
+  printf '\ntext=%s-words\nparent=%s-text\ntitle=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-why\nparent=%s-text\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$7"
+  [ -n "$6" ] || return 0
+  printf '\nbox=%s-place\nparent=%s\nclass=flex-row items-start gap-3\n' "$1" "$1"
+  printf '\nbox=%s-gear-room\nparent=%s-place\nclass=w-7 shrink-0 items-center\n' "$1" "$1"
+  printf '\nicon=%s-gear\nparent=%s-gear-room\nclass=size-4 text-secondary\nvalue=gearshape\n' "$1" "$1"
+  printf '\ntext=%s-switch\nparent=%s-place\nclass=grow font-detail\ntitle=%s\n' "$1" "$1" "$6"
 }
 
-# Prints the ask in the words of macOS's own question: what the spot would like to do, why, each step when there are
-# several, then Allow, or Quit & Reopen for a step that needs Openspot to start again, and Not Now.
+# Prints the ask in the words of macOS's own question: what the spot would like to do, its steps, then Allow, or
+# Quit & Reopen for a step that needs Openspot to start again, and Not Now.
 page() {
   grant=$(openspot access grant) || exit 1
   printf 'frame=\nclass=gap-4\n'
@@ -55,22 +55,11 @@ page() {
     printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=You’re all set\n'
     return
   fi
-  count=$(steps | wc -l | tr -d ' ')
   printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=%s\n' "$(field ask)"
-  if [ "$count" = 1 ]; then
-    steps | while IFS='|' read -r id title state restart how why; do
-      printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$why"
-      [ -n "$how" ] && printf '\nbox=note\nclass=px-1.5\n'
-      place note "$id" "$how" ''
-    done
-  else
-    printf '\nbox=steps\nclass=gap-3 px-1.5\n'
-    number=0
-    steps | while IFS='|' read -r id title state restart how why; do
-      number=$((number + 1))
-      step "$id" "$title" "$state" "$number" "$how" "$why"
-    done
-  fi
+  printf '\nbox=steps\nclass=gap-3\n'
+  steps | while IFS='|' read -r id title state restart icon color how why; do
+    step "$id" "$title" "$state" "$icon" "$color" "$how" "$why"
+  done
   printf '\nbox=end\nclass=gap-part pt-1\n'
   if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
     printf '\nbutton=restart\nparent=end\ntitle=Quit & Reopen\nclass=bg-accent\nclose=false\n'
