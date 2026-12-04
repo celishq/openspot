@@ -108,10 +108,10 @@ struct SpotFieldView: View {
         .foregroundStyle(SpotTheme.glassInk)
         .modifier(WindowDragGrip(isOn: !isInSheet && !model.isArranging))
         .onContinuousHover { phase in
+            if !isInSheet, case .active(let point) = phase, Self.rect.contains(point) { model.point(at: .field) }
             let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
             if isOver != isOverGrip { isOverGrip = isOver }
         }
-        .modifier(SpotPointerMove(at: { if !isInSheet, $0.map(Self.rect.contains) == true { model.point(at: .field) } }))
         .modifier(FieldPlace(isShown: model.isShown))
     }
 
