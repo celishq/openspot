@@ -147,6 +147,10 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
+        [("grid", \.isOnGrid), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("window", \.isWindow)]
+    }
+
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {
         if places[id] == nil { choices.append(Choice(id: id)) }
         choices.indices.filter { choices[$0].id == id }.forEach { work(&choices[$0]) }
@@ -156,12 +160,8 @@ public struct SpotChoices: Equatable, Sendable {
         choices.map { choice in
             ConfigDocument.Table("spots", [
                 ("id", .string(choice.id)),
-                ("size", (choice.size?.name).map { .string($0) }),
-                ("grid", choice.isOnGrid.map { .boolean($0) }),
-                ("search", choice.isInSearch.map { .boolean($0) }),
-                ("search-items", choice.areItemsInSearch.map { .boolean($0) }),
-                ("tray", choice.isInMenuBar.map { .boolean($0) }),
-                ("window", choice.isWindow.map { .boolean($0) }),
+                ("size", (choice.size?.name).map { .string($0) })
+            ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
                 ("key", (choice.key?.text).map { .string($0) }),
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })
