@@ -223,7 +223,7 @@ esac
   source's page in Settings. Both hold for `attachment.pick` and for `show` of a `panel.open` source.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
-- A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
+- A source stays off the panel and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
   `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
   `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
@@ -241,7 +241,7 @@ url=https://example.com/a
 
 People select the row and press Tab. The sheet closes, the value shows as your spot's chip in the field, and the list
 shows each action and spot that takes it. Return hands it on with the row's title, as it does for a chip. Tab does
-nothing on a row that no spot on the grid takes.
+nothing on a row that no spot on the panel takes.
 
 ## Next
 

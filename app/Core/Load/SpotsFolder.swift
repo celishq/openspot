@@ -84,7 +84,7 @@ public struct SpotsFolder: Sendable {
     }
 
     static func unremovable(_ id: String) -> String {
-        "`\(id)` comes with Openspot, so it cannot be removed. Take it off the grid with its − in Arrange."
+        "`\(id)` comes with Openspot, so it cannot be removed. Take it off the panel with its − in Arrange."
     }
 
     static func uneditable(_ id: String) -> String {

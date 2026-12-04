@@ -186,7 +186,7 @@ final class GridExampleTests: RepoSpotsCase {
         defer { script.stop() }
 
         script.send(text: "call=1\narg=place\n\n")
-        try await wait("the grid") { self.notes(in: folder) == "show\n" }
+        try await wait("the panel") { self.notes(in: folder) == "show\n" }
         script.end()
 
         try await wait("the end of the spot") { !script.isRunning && frames.ended }

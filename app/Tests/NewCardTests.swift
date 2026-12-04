@@ -57,7 +57,7 @@ final class NewCardTests: PanelCase {
         await model.reload()
         let seen = defaults.object(forKey: "grid.seen") as? Date
         host.show()
-        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+        try await wait("the panel") { self.model.isShown && self.model.mode == .grid }
 
         host.dismiss()
 
@@ -67,7 +67,7 @@ final class NewCardTests: PanelCase {
 
     func testAHideAfterAUseMovesTheStamp() async throws {
         try await install("fresh")
-        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+        try await wait("the panel") { self.model.isShown && self.model.mode == .grid }
         let seen = defaults.object(forKey: "grid.seen") as? Date
         model.setLevel("fresh", to: 0.5)
         XCTAssertTrue(model.newCards.isEmpty)

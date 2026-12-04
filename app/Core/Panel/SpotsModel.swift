@@ -455,7 +455,7 @@ public final class SpotsModel {
         do {
             try keepStartingGrid()
         } catch {
-            toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
+            toast(.failure("Openspot could not save the panel. \(Self.reason(error))"))
         }
     }
 

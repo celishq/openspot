@@ -95,7 +95,7 @@ final class FlowMoveTests: PanelCase {
 
         try pressFlow("done")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
     }
 
     func testCloseFromAPageWithNothingBehindItsSpotGoesToTheGridWithNoStepBack() async throws {
@@ -108,7 +108,7 @@ final class FlowMoveTests: PanelCase {
 
         try pressFlow("leave")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(host.edgeChanges.first { $0.edges.from != nil })
         XCTAssertEqual(model.flow.pages, [])
     }

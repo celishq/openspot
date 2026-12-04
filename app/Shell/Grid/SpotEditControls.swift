@@ -14,7 +14,7 @@ struct SpotEditControls: ViewModifier {
         content
             .overlay(alignment: .topLeading) {
                 if takesOffGrid {
-                    SpotCornerButton(symbol: "minus", label: "Take off the grid", corner: .leading, size: size, onHover: tip(.leadingCorner, text: "Take off the grid")) {
+                    SpotCornerButton(symbol: "minus", label: "Take off the panel", corner: .leading, size: size, onHover: tip(.leadingCorner, text: "Take off the panel")) {
                         model.takeOffGrid(id)
                     }
                 }

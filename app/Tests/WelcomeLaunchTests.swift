@@ -96,7 +96,7 @@ final class WelcomeLaunchTests: XCTestCase {
         XCTAssertEqual(model.flow.pages.dropLast().map { model.title(of: $0) }, ["Welcome spot", "Choose your key"])
         XCTAssertTrue(press("return"))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
@@ -105,7 +105,7 @@ final class WelcomeLaunchTests: XCTestCase {
 
         XCTAssertTrue(press("escape"))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
@@ -150,7 +150,7 @@ final class WelcomeLaunchTests: XCTestCase {
         XCTAssertEqual(model.files.config.read().panelKey, key)
         XCTAssertTrue(press("return"))
 
-        try await wait("the grid") { self.model.openSheetID == nil && self.host.confirms.last == key.openHint }
+        try await wait("the panel") { self.model.openSheetID == nil && self.host.confirms.last == key.openHint }
     }
 
     func testTheArrowsReachRecordAndSpacePressesIt() async throws {

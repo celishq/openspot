@@ -31,7 +31,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open \(id)") { self.model.openSheetID == id && self.model.transition.phase == .open }
         clock.advance(by: seconds)
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid after \(id)") { self.model.openSheetID == nil }
+        try await wait("the panel after \(id)") { self.model.openSheetID == nil }
     }
 
     private func walk(_ key: ActionKey, to id: String?) async throws {
@@ -90,7 +90,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open other") { self.model.openSheetID == "other" }
         model.noteRun()
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
 
         try await walk(earlier, to: "other")
     }

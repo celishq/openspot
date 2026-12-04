@@ -68,7 +68,7 @@ extension SpotsModel {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnGrid: false, of: id) }
             } catch {
                 if carry != nil { change(.move) { carry = nil } }
-                return toast(.failure("\(entry.spot.name) stays on the grid. \(Self.reason(error))"))
+                return toast(.failure("\(entry.spot.name) stays on the panel. \(Self.reason(error))"))
             }
             change(.move, {
                 reload(patching: nil, to: next)

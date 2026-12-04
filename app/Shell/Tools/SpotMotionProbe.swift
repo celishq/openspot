@@ -174,7 +174,7 @@ final class SpotMotionProbe: NSObject {
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             self.save(to: "\(folder)/edit.png")
-            self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from grid") }
+            self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 self.save(to: "\(folder)/tip.png")
                 self.model.tip = nil
@@ -285,7 +285,7 @@ final class SpotMotionProbe: NSObject {
             ("search", 1.5, { self.model.search("ro") }),
             (nil, 1, { self.model.search("") }),
             ("edit", 1.5, { self.model.arrange() }),
-            ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from grid") } }),
+            ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") } }),
             (nil, 1.5, {
                 self.model.tip = nil
                 self.model.endArranging()

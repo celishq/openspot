@@ -29,7 +29,7 @@ final class ArrangeHoldTests: PanelCase {
         holdOverTheGrid()
 
         XCTAssertTrue(model.isArranging)
-        XCTAssertEqual(model.hint, "2 spots are off the grid.")
+        XCTAssertEqual(model.hint, "2 spots are off the panel.")
     }
 
     func testAHeldCommandOffersNoKeyInTheHint() async throws {
@@ -49,7 +49,7 @@ final class ArrangeHoldTests: PanelCase {
         model.hold([])
 
         XCTAssertTrue(model.arranging == .full)
-        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the grid. Drag it in to pin it."))
+        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Drag it in to pin it."))
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
@@ -64,13 +64,13 @@ final class ArrangeHoldTests: PanelCase {
         let list = try await call(["panel", "list"])
         XCTAssertEqual(list.output.components(separatedBy: "\n").filter { $0.hasPrefix("item=") }, ["item=c", "item=a", "item=b"])
         XCTAssertTrue(list.output.contains("item=c\ntitle=C\nicon="), list.output)
-        XCTAssertTrue(list.output.contains("detail=Off the grid"))
+        XCTAssertTrue(list.output.contains("detail=Off the panel"))
 
         let pin = try await call(["panel", "pin", "c"])
-        XCTAssertEqual(pin.output, "C is on the grid.\n")
+        XCTAssertEqual(pin.output, "C is on the panel.\n")
         XCTAssertTrue(order.contains("c"))
         let again = try await call(["panel", "pin", "c"])
-        XCTAssertEqual(again.errors, "C is on the grid already.\n")
+        XCTAssertEqual(again.errors, "C is on the panel already.\n")
         let gone = try await call(["panel", "pin", "nope"])
         XCTAssertEqual(gone.code, 1)
     }
@@ -80,7 +80,7 @@ final class ArrangeHoldTests: PanelCase {
         takeCalls()
 
         let onGrid = try await call(["panel", "top", "c"])
-        XCTAssertEqual(onGrid.output, "C is at the top of the grid.\n", onGrid.errors)
+        XCTAssertEqual(onGrid.output, "C is at the top of the panel.\n", onGrid.errors)
         XCTAssertEqual(reading, ["c", "a", "b"])
 
         let offGrid = try await call(["panel", "top", "d"])
@@ -103,7 +103,7 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(reading.first, "z")
         let gone = full.filter { !self.model.visible.map(\.id).contains($0) }
         XCTAssertFalse(gone.isEmpty)
-        XCTAssertTrue(topped.output.hasPrefix("Z is at the top of the grid. Moved "), topped.output)
+        XCTAssertTrue(topped.output.hasPrefix("Z is at the top of the panel. Moved "), topped.output)
         XCTAssertTrue(gone.allSatisfy { topped.output.contains($0.capitalized) }, topped.output)
     }
 }

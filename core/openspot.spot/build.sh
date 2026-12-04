@@ -78,7 +78,7 @@ has_script() {
   find "$folder/$1.spot" -maxdepth 1 -type f \( -perm -u+x -o -name '*.js' \) 2>/dev/null | grep -q .
 }
 
-# Takes the draft off the spot of the new build $1, and puts the spot at the top of the grid.
+# Takes the draft off the spot of the new build $1, and puts the spot at the top of the panel.
 publish() {
   made=$(get "$1" spot)
   is_draft "$made" || return 0

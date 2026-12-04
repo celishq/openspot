@@ -63,7 +63,7 @@ final class PanelKeysTests: PanelCase {
         try await openList()
         XCTAssertEqual(model.mode, .sheet)
         XCTAssertTrue(model.handleKey(toGrid))
-        try await wait("the grid") { self.model.mode == .grid }
+        try await wait("the panel") { self.model.mode == .grid }
     }
 
     func testTheCardsPlayOnlyWhileTheGridShowsInFront() async throws {
@@ -233,7 +233,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "info")])
         try await wait("the step to settle") { self.model.flowEdges.from == nil }
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
     }
 

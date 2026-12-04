@@ -95,7 +95,7 @@ final class ParkTests: PanelCase {
         try await openParts()
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(host.dismissals, 1)
         reopen()
@@ -156,7 +156,7 @@ final class ParkTests: PanelCase {
         try await wait("the parts again") { self.model.openSheetID == "parts" }
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.handleKey(escape))
 
@@ -202,7 +202,7 @@ final class ParkTests: PanelCase {
         clickOutside()
 
         XCTAssertTrue(model.showCard("other"))
-        try await wait("the grid") { self.model.isShown }
+        try await wait("the panel") { self.model.isShown }
 
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.selectedEntry?.id, "other")

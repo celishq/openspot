@@ -266,7 +266,7 @@ public final class Store {
             await changed()
             let off = if let id { await installed(id) } else { [String]() }
             await read()
-            let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the grid."
+            let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))

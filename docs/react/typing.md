@@ -83,7 +83,7 @@ Your answers show first. `answers = "last"` at the top of `spot.toml` puts them 
 | Key       | Table   | Is                                                                       |
 | --------- | ------- | ------------------------------------------------------------------------ |
 | `search`  | `[on]`  | A regular expression of the texts you answer.                            |
-| `places`  | the top | `["grid", "search"]` to add your rows to the search.                     |
+| `places`  | the top | `["panel", "search"]` to add your rows to the search.                     |
 | `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
 | `answers` | the top | `"last"` to show your answers under the others.                          |
 

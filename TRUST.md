@@ -35,7 +35,7 @@ it declares.
 | `power`     | `power lid-closed`                                                                                                                                              |
 | `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `read` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
 | `timer`     | each call of `timer`                                                                                                                                            |
-| `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the grid unless it has a sheet.                                             |
+| `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
 | `read`      | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network. A fetch reads up to 2 MB, or up to the `fetch-limit` of its `spot.toml`, at most 32 MB.                                    |

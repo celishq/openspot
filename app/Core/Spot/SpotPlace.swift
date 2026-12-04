@@ -56,7 +56,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var name: String {
         switch self {
-        case .grid: "Grid"
+        case .grid: "Panel"
         case .search: "Search"
         case .searchItems: "Items in Search"
         case .attachment: "Search Field"
@@ -69,7 +69,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .grid: "Show on the grid"
+        case .grid: "Show on the panel"
         case .search: "Show in the search"
         case .searchItems: "Show its items in the search"
         case .attachment: "Show beside the search field"
@@ -82,7 +82,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     var change: String {
         switch self {
-        case .grid: "the grid"
+        case .grid: "the panel"
         case .search, .searchItems: "the search"
         case .attachment: "the search field"
         case .menu: "context menus"

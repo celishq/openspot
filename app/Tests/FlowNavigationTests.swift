@@ -37,7 +37,7 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertTrue(model.handleKey(escape))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.flow.current)
     }
 
@@ -47,7 +47,7 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(toGrid))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.flow.current)
         XCTAssertNil(model.sheets["list"]?.route)
     }
@@ -61,7 +61,7 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(toGrid))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertFalse(toldOutsideAChange)
         XCTAssertEqual(model.flowEdges, FlowEdges())
     }
@@ -348,7 +348,7 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(toGrid))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.sheets["list"]?.pageStates.count, 0)
     }
 

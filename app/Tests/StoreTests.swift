@@ -353,7 +353,7 @@ final class StoreTests: XCTestCase {
 
         try await installed("paste")
 
-        XCTAssertEqual(toasts, ["Installed Paste. Moved Clock, Disk off the grid."])
+        XCTAssertEqual(toasts, ["Installed Paste. Moved Clock, Disk off the panel."])
     }
 
     func testInstallRefusesASourceFolderChangedSinceItsReview() async throws {
