@@ -53,7 +53,7 @@ final class DetachedWindows {
         alert.addButton(withTitle: ask.allow)
         alert.addButton(withTitle: "Not Now")
         let answer = { [model] (response: NSApplication.ModalResponse) in
-            if response == .alertFirstButtonReturn { model.allowGrant() } else { model.endGrant() }
+            if response == .alertFirstButtonReturn { model.nextGrantStep() } else { model.endGrant() }
         }
         guard let window = settings, window.isVisible else { return answer(alert.runModal()) }
         alert.beginSheetModal(for: window, completionHandler: answer)

@@ -111,15 +111,17 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 0)
     }
 
-    func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToAskTheNext() async throws {
+    func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToTakeTheNext() async throws {
         _ = try await call(["access", "grant", "standup"])
+        ModelApp.restarts = 0
 
         try await turn(.calendars)
 
         try await wait("the next step") { self.model.grant?.step == .screen }
-        XCTAssertEqual(accesses.asks, [])
+        XCTAssertEqual(ModelApp.restarts, 0)
         _ = try await call(["access", "grant", "--next"])
-        try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
+        try await wait("the restart for the screen") { ModelApp.restarts == 1 }
+        XCTAssertEqual(accesses.asks, [])
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
 
@@ -130,7 +132,7 @@ final class AccessGrantTests: XCTestCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
     }
 
     func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
@@ -382,7 +384,7 @@ final class AccessGrantTests: XCTestCase {
         model.openSettings()
         await model.settingsBook.allow("standup")
 
-        model.allowGrant()
+        model.nextGrantStep()
 
         try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
     }
@@ -394,7 +396,7 @@ final class AccessGrantTests: XCTestCase {
         await model.settingsBook.allow("agenda")
         let shows = host.shows
 
-        model.allowGrant()
+        model.nextGrantStep()
 
         try await wait("the alert again") { self.host.alerts.count == 2 }
         XCTAssertEqual(host.shows, shows)

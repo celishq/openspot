@@ -30,9 +30,9 @@ extension SpotsModel {
         _ = start(next)
     }
 
-    public func allowGrant() {
+    public func nextGrantStep() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart else { return nextGrantStep() }
+        guard step.needsRestart else { return askStep() }
         let app = runs.api?.app
         Task { _ = await app?.restart() }
     }
@@ -154,7 +154,7 @@ extension SpotsModel {
         asksInSettings ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
-    public func nextGrantStep() {
+    private func askStep() {
         guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
         let (mac, browsers) = (api.mac, config.browsers)
         if grantPlace == .panel, !isPanelHidden { host.dismiss() }

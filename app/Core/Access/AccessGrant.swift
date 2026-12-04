@@ -35,6 +35,10 @@ public struct AccessGrant: Equatable, Sendable {
         "\(name ?? "Openspot") would like to \(MacAccess.wish(steps))"
     }
 
+    public var allow: String {
+        step?.needsRestart == true ? "Quit & Reopen" : "Allow"
+    }
+
     public func why(of access: MacAccess) -> String {
         whys[access] ?? access.purpose
     }
@@ -48,10 +52,10 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     var text: String {
-        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("step", step?.rawValue)]
+        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
         let blocks = [head] + steps.map { access -> [(String, String?)] in [
             ("item", access.rawValue), ("title", access.title), ("icon", access.symbol), ("color", String(format: "#%06x", access.tint)), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
-            ("place", access.place), ("how", access.switchLine), ("why", why(of: access)), ("restart", access.needsRestart ? "true" : nil)
+            ("place", access.place), ("how", access.switchLine), ("why", why(of: access))
         ] }
         return blocks.map { fields in
             TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text

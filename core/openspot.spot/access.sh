@@ -5,10 +5,10 @@ field() {
   printf '%s\n' "$grant" | awk -v key="$1=" 'NF == 0 { exit } index($0, key) == 1 { print substr($0, length(key) + 1); exit }'
 }
 
-# Prints a line `access|title|state|restart|icon|color|how|why` for each step of the grant.
+# Prints a line `access|title|state|icon|color|how|why` for each step of the grant.
 steps() {
   printf '%s\n' "$grant" | awk '
-    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["restart"] "|" f["icon"] "|" f["color"] "|" f["how"] "|" f["why"] }
+    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["icon"] "|" f["color"] "|" f["how"] "|" f["why"] }
     NF == 0 { out(); item = ""; split("", f); next }
     { i = index($0, "="); k = substr($0, 1, i - 1); v = substr($0, i + 1) }
     k == "item" { item = v; next } { f[k] = v }
@@ -42,8 +42,8 @@ step() {
   return 0
 }
 
-# Prints the ask in the words of macOS's own question: what the spot would like to do, its steps, then Allow, or
-# Quit & Reopen for a step that needs Openspot to start again, and Not Now.
+# Prints the ask in the words of macOS's own question: what the spot would like to do, its steps, then the button the
+# grant names, and Not Now.
 page() {
   grant=$(openspot access grant) || exit 1
   printf 'frame=\nclass=gap-4\n'
@@ -54,22 +54,17 @@ page() {
   fi
   printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=%s\n' "$(field ask)"
   printf '\nbox=steps\nclass=gap-3\n'
-  steps | while IFS='|' read -r id title state restart icon color how why; do
+  steps | while IFS='|' read -r id title state icon color how why; do
     step "$id" "$title" "$state" "$icon" "$color" "$how" "$why"
   done
   printf '\nbox=end\nclass=gap-part pt-1\n'
-  if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
-    printf '\nbutton=restart\nparent=end\ntitle=Quit & Reopen\nclass=bg-accent\nclose=false\n'
-  else
-    printf '\nbutton=open\nparent=end\ntitle=Allow\nclass=bg-accent\nclose=false\n'
-  fi
+  printf '\nbutton=open\nparent=end\ntitle=%s\nclass=bg-accent\nclose=false\n' "$(field allow)"
   printf '\nbutton=later\nparent=end\ntitle=Not Now\nshortcut=escape\nclose=false\n'
 }
 
 case "$1" in
   show) page ;;
   open) exec openspot access grant --next ;;
-  restart) exec openspot app restart ;;
   later) exec openspot route close ;;
   *)
     echo 'Allow cannot do that.' >&2

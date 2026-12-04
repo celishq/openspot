@@ -13,6 +13,6 @@ public struct AccessAlert: Equatable, Sendable {
             ? "You’ll be asked for \(left.map(\.title).joined(separator: ", then "))."
             : step?.switchLine
         message = [step.map(grant.why(of:)), how].compactMap { $0 }.joined(separator: "\n\n")
-        allow = step?.needsRestart == true ? "Quit & Reopen" : "Allow"
+        allow = grant.allow
     }
 }

@@ -22,13 +22,21 @@ final class AccessSpotTests: BuiltInCase {
     }
 
     func testItsMainButtonSaysAllowAndItsTitleIsTheQuestion() async throws {
-        try fake("openspot", "printf 'item=grant\\nspot=agenda\\ntitle=Agenda\\nask=Agenda would like to access your calendars\\nstep=calendars\\n\\nitem=calendars\\ntitle=Calendars\\nstate=now\\nplace=Privacy\\nwhy=Reads\\n'")
+        try fake("openspot", "printf 'item=grant\\nspot=agenda\\ntitle=Agenda\\nask=Agenda would like to access your calendars\\nstep=calendars\\nallow=Allow\\n\\nitem=calendars\\ntitle=Calendars\\nstate=now\\nplace=Privacy\\nwhy=Reads\\n'")
 
         let output = try await spot("access").items(timeout: 60)
 
         XCTAssertEqual(output.parts.first { $0.id == "open" }?.title, "Allow")
         XCTAssertEqual(output.parts.first { $0.id == "later" }?.title, "Not Now")
         XCTAssertEqual(output.parts.first { $0.id == "title" }?.title, "Agenda would like to access your calendars")
+    }
+
+    func testItsMainButtonTakesTheWordsOfTheRecord() async throws {
+        try fake("openspot", "printf 'item=grant\\nspot=shot\\ntitle=Shot\\nask=Shot would like to record your screen\\nstep=screen\\nallow=Quit & Reopen\\n\\nitem=screen\\ntitle=Screen Recording\\nstate=now\\nwhy=Takes shots\\n'")
+
+        let output = try await spot("access").items(timeout: 60)
+
+        XCTAssertEqual(output.parts.first { $0.id == "open" }?.title, "Quit & Reopen")
     }
 
     func testItListensOnlyForTheEventsItHandles() throws {

@@ -2,7 +2,13 @@ import Foundation
 @testable import OpenspotCore
 
 struct ModelApp: RunningApp {
+    nonisolated(unsafe) static var restarts = 0
     let model: SpotsModel
+
+    func restart() async -> Bool {
+        Self.restarts += 1
+        return true
+    }
 
     func act(_ act: CardAct, on id: String) async -> Bool { await model.act(act, on: id) }
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async { await model.configChanged(change, to: config) }
