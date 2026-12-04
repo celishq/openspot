@@ -61,17 +61,17 @@ public struct ShelfLayout: Equatable, Sendable {
         band = max(SpotTokens.arrangeBar - fade, 0)...max(min(screen.height - SpotTokens.arrangeFoot + fade, screen.height), SpotTokens.arrangeBar)
         let top = max(panel.minY - band.lowerBound - fade, SpotTokens.rowGap)
         var rects = Array(repeating: CGRect.zero, count: sizes.count)
-        var slots = Array(repeating: ShelfSlot(side: .left, cell: GridCell(row: 0, column: 0)), count: sizes.count)
+        var slots = Array(repeating: ShelfSlot(side: .left, cell: PanelCell(row: 0, column: 0)), count: sizes.count)
         for side in ShelfSide.allCases {
             let column = columns[side.rawValue]
             let indices = members[side.rawValue]
             let end = indices.filter { $0 != first }.compactMap { index in slot(index).map { $0.cell.row + sizes[index].rows } }.max() ?? 0
             let spots = indices.map { index in
-                let cell = slot(index)?.cell ?? GridCell(row: end, column: 0)
-                return GridSpot(size: sizes[index], cell: GridCell(row: min(cell.row, end), column: cell.column))
+                let cell = slot(index)?.cell ?? PanelCell(row: end, column: 0)
+                return PanelSpot(size: sizes[index], cell: PanelCell(row: min(cell.row, end), column: cell.column))
             }
-            let grid = GridLayout(columns: column.columns, rows: end + indices.reduce(0) { $0 + sizes[$1].rows })
-            for placement in grid.place(spots, first: indices.firstIndex { $0 == first }) {
+            let panel = PanelLayout(columns: column.columns, rows: end + indices.reduce(0) { $0 + sizes[$1].rows })
+            for placement in panel.place(spots, first: indices.firstIndex { $0 == first }) {
                 let index = indices[placement.index]
                 rects[index] = placement.rect.offsetBy(dx: column.x, dy: top)
                 slots[index] = ShelfSlot(side: side, cell: placement.cell)
@@ -105,8 +105,8 @@ public struct ShelfLayout: Equatable, Sendable {
         let fitted = Self.fitted(size, columns: column.columns)
         let middle = corner.x + SpotTokens.width(columns: fitted.columns) / 2
         guard middle < panel.minX || middle > panel.maxX else { return nil }
-        let grid = GridLayout(columns: column.columns, rows: Int(height / SpotTokens.cell) + fitted.rows + 1)
-        return ShelfSlot(side: side, cell: grid.cell(near: CGPoint(x: corner.x - column.x, y: corner.y - top), for: fitted))
+        let panel = PanelLayout(columns: column.columns, rows: Int(height / SpotTokens.cell) + fitted.rows + 1)
+        return ShelfSlot(side: side, cell: panel.cell(near: CGPoint(x: corner.x - column.x, y: corner.y - top), for: fitted))
     }
 
     private static func fitted(_ size: SpotSize, columns: Int) -> SpotSize {

@@ -28,7 +28,7 @@ final class AttachmentSourceTests: AttachmentCase {
         await open()
         try await wait("the second open") { self.log("done").count == 2 }
 
-        XCTAssertEqual(model.entry("recent")?.spot.isOnGrid, true)
+        XCTAssertEqual(model.entry("recent")?.spot.isOnPanel, true)
         XCTAssertEqual(model.entry("recent")?.spot.isFound, true)
         XCTAssertEqual(log("errors"), [])
     }
@@ -75,7 +75,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
         XCTAssertEqual(chips, [])
         XCTAssertEqual(log("copy-log"), [])
-        XCTAssertEqual(model.entry("copy")?.spot.isOnGrid, false)
+        XCTAssertEqual(model.entry("copy")?.spot.isOnPanel, false)
         model.panelWillHide()
         model.panelDidHide()
 
@@ -151,14 +151,14 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(chips.first { $0.spot == "tab" }?.look, .file(FileIcon(path: "/Applications/Safari.app")))
     }
 
-    func testASourceIsOffTheGridAndOutOfTheSearch() async throws {
+    func testASourceIsOffThePanelAndOutOfTheSearch() async throws {
         try taker(takes: "'url'")
         try source(adds: nil)
 
         await open()
         model.query = "tab"
 
-        XCTAssertFalse(model.cards.filter(\.isOnGrid).contains { $0.id == "tab" })
+        XCTAssertFalse(model.cards.filter(\.isOnPanel).contains { $0.id == "tab" })
         XCTAssertFalse(model.visible.contains { $0.spot.id == "tab" })
     }
 

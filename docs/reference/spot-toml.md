@@ -34,7 +34,7 @@ Each key of the top level, before the first table.
 | `uses`     | [text] | What it needs from the Mac; see [Uses](#uses).                                             |
 | `fetch-limit` | text | The most that one `env.fetch` of the spot reads, such as `"16MB"`, up to `"32MB"`. `"2MB"` by default. |
 | `pages`    | [text] | The routes the spot may show, where `*` stands for any text, such as `["photo/*"]`.        |
-| `places`   | [text] | Where it shows: `"grid"`, a card people can put on the grid, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["grid"]`; A spot with no `"grid"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
+| `places`   | [text] | Where it shows: `"panel"`, a card people can put on the panel, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["panel"]`; A spot with no `"panel"` is not in Arrange, and search finds it by its name only when it has an action with a `title`; with `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `answers`  | text   | Where its answers show in the panel's search: `"last"`, under the others, or `"card"`, as the card of the frame's value. First by default. It needs `search` in `[on]`. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
 | `writes`   | [text] | The only folders it writes to, such as `["~/.npm/_cacache"]`; see [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
@@ -106,7 +106,7 @@ Each setting, input, output and value of an event takes one of these types.
 | `options`     | [text]   | The values of a `choice`.                            |
 
 A setting can't take a name that Openspot keeps for people: `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`,
-`grid`, `enabled`, `global`, `tray`, any
+`panel`, `tray`, any
 `key.<action>`, `window`, or a name of Openspot's own settings, such as `slow`.
 
 ## [actions.\<id\>]
@@ -184,7 +184,7 @@ days that any spot names.
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
-| `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the grid and selects its card. Openspot opens its sheet or its window only when the handler runs `openspot spot open`, with its own id or any other. A sheet or a form open in the panel stays, and then the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
+| `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the panel and selects its card. Openspot opens its sheet or its window only when the handler runs `openspot spot open`, with its own id or any other. A sheet or a form open in the panel stays, and then the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |
 | `system.load`      | itself  | `cpu=<percent> memory=<percent>` | Every 5 seconds while your spot shows.                    |
 | `power.change`     | itself  | `ac`, `battery` or `ups`         | When the power source or the battery's percent changes.   |

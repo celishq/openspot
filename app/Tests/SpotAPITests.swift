@@ -50,7 +50,7 @@ final class SpotAPITests: XCTestCase {
 
     func testTheListHoldsEachScriptWithItsCommandsSettingsAndKeys() async throws {
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nicon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\n[settings]\nfolder = 'text'\n[on]\n'sheet.open' = true")
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("cups"), toml: "title = 'Cups'\nplaces = ['grid', 'menubar']\n[on]\nevery = 60")
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("cups"), toml: "title = 'Cups'\nplaces = ['panel', 'menubar']\n[on]\nevery = 60")
         try file.write(keys: [
             GlobalKey(spot: "move", act: .command("left"), trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+left")))),
             GlobalKey(spot: "move", act: .float, trigger: .shake)
@@ -66,7 +66,7 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(move["floatKey"] as? String, "shake")
         XCTAssertEqual((move["buttons"] as? [[String: Any]])?.first?["key"] as? String, "ctrl+option+left")
         XCTAssertEqual((move["fields"] as? [[String: Any]])?.map { $0["title"] as? String }, ["Folder"])
-        XCTAssertEqual(spots.map { $0["places"] as? [String] }, [["grid", "menubar"], ["grid"]])
+        XCTAssertEqual(spots.map { $0["places"] as? [String] }, [["panel", "menubar"], ["panel"]])
         XCTAssertEqual(spots.map { $0["inMenuBar"] as? Bool }, [true, false])
     }
 
@@ -94,7 +94,7 @@ final class SpotAPITests: XCTestCase {
         let delete = try await answer(["spot", "delete", "apps"])
         let change = try await answer(["prompt", "change", "apps"])
 
-        XCTAssertEqual(remove.errors, "`apps` comes with Openspot, so it cannot be removed. Take it off the grid with its − in Arrange.\n")
+        XCTAssertEqual(remove.errors, "`apps` comes with Openspot, so it cannot be removed. Take it off the panel with its − in Arrange.\n")
         XCTAssertEqual(delete.errors, remove.errors)
         XCTAssertEqual(edit.errors, "`apps` comes with Openspot, so it cannot be edited. Run `openspot spot new <name>` to make a spot of your own.\n")
         XCTAssertEqual(prompt.errors, edit.errors)
@@ -125,7 +125,7 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(spots.map { $0["uses"] as? [String] }, [[], ["attachment", "clipboard"]])
     }
 
-    func testEnabledNoLongerTurnsASpotAndLeavesTheGridAsItIs() async throws {
+    func testEnabledNoLongerTurnsASpotAndLeavesThePanelAsItIs() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
 
         _ = try await answer(["setting", "set", "--spot", "apps", "enabled", "false"])

@@ -5,17 +5,20 @@ public struct OfferedAction: Equatable, Sendable {
     public let owner: String
     public private(set) var group: String?
     public let origins: Set<SpotOrigin>
+    public let isOffPanelOnly: Bool
     public let when: String?
 
     static let place = "actions"
 
     static let originWords: [String: SpotOrigin] = ["mine": .mine, "core": .core, "builtin": .builtIn]
+    static let offPanelWord = "off-panel"
 
-    public init(action: CommandAction, owner: String = "", group: String? = nil, origins: Set<SpotOrigin> = [], when: String? = nil) {
+    public init(action: CommandAction, owner: String = "", group: String? = nil, origins: Set<SpotOrigin> = [], isOffPanelOnly: Bool = false, when: String? = nil) {
         self.action = action
         self.owner = owner
         self.group = group
         self.origins = origins
+        self.isOffPanelOnly = isOffPanelOnly
         self.when = when
     }
 
@@ -42,8 +45,10 @@ public struct OfferedAction: Equatable, Sendable {
                 id: command.id, title: title, key: key ?? nil, scope: .spot, after: command.after,
                 confirm: command.confirm
             )
-            let origins = try parent?.origins ?? Self.origins(String((line ?? place).dropFirst(place.count)), of: name)
-            offered.append(OfferedAction(action: menuAction, owner: owner, group: name, origins: origins, when: when))
+            let words = Self.words(String((line ?? place).dropFirst(place.count)))
+            let origins = try parent?.origins ?? Self.origins(words.filter { $0 != offPanelWord }, of: name)
+            let isOffPanelOnly = parent?.isOffPanelOnly ?? words.contains(offPanelWord)
+            offered.append(OfferedAction(action: menuAction, owner: owner, group: name, origins: origins, isOffPanelOnly: isOffPanelOnly, when: when))
         }
         return offered
     }
@@ -59,10 +64,14 @@ public struct OfferedAction: Equatable, Sendable {
         return handler
     }
 
-    private static func origins(_ filter: String, of name: String) throws -> Set<SpotOrigin> {
-        try Set(filter.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { word in
+    private static func words(_ filter: String) -> [String] {
+        filter.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private static func origins(_ words: [String], of name: String) throws -> Set<SpotOrigin> {
+        try Set(words.map { word in
             guard let origin = originWords[word] else {
-                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core or builtin")
+                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin or off-panel")
             }
             return origin
         })

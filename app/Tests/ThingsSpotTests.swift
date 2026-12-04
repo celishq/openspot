@@ -54,7 +54,7 @@ final class ThingsSpotTests: BuiltInCase {
     func testThingsIsNotFoundInSearchNorArrangedButKeepsItsActions() throws {
         let things = try spot("things")
 
-        XCTAssertEqual([things.isFound, things.isOnGrid, things.places.contains(.grid)], [false, false, false])
+        XCTAssertEqual([things.isFound, things.isOnPanel, things.places.contains(.panel)], [false, false, false])
         XCTAssertEqual(things.thingActions.count, 10)
     }
 

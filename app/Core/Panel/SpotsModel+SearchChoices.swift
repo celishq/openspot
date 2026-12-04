@@ -8,7 +8,7 @@ extension SpotsModel {
         if hiding != hiddenSources { hiddenSources = hiding }
     }
 
-    static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnGrid: false)
+    static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnPanel: false)
 
     private func orderedSearchSources() -> [SearchSource] {
         let spots = [Self.spotNames] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [SettingsBook.searchSpot]

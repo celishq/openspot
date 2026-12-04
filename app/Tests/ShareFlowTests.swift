@@ -346,7 +346,7 @@ final class ShareFlowTests: PanelCase {
 
         hideAndShow()
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.shareSetup)
     }
 

@@ -5,7 +5,7 @@ extension SpotsModel {
         guard isArranging, query.isEmpty, drag == nil else { return }
         if resize?.id != id {
             guard let index = visible.firstIndex(where: { $0.id == id }) else { return resizeShelfSpot(id, by: translation, grip: grip) }
-            gesture = .size(SpotResize(id: id, index: index, placements: placements, choices: sizes(of: visible[index]), grid: grid))
+            gesture = .size(SpotResize(id: id, index: index, placements: placements, choices: sizes(of: visible[index]), panel: panel))
             resizeGrip = grip
             selected = index
         }

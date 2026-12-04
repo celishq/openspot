@@ -5,7 +5,7 @@ detail = "Convert speech to text"
 stay = true
 uses = ["clipboard", "paste", "network", "timeline"]
 source = ["dictate"]
-places = ["grid", "window"]
+places = ["panel", "window"]
 
 [actions.dictate]
 title = "Dictate"

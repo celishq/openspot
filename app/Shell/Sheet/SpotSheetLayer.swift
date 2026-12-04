@@ -156,7 +156,7 @@ private struct SheetFadeMask: ViewModifier {
     let fade: SpotScrollFade
     let height: CGFloat
     let isOpen: Bool
-    @Environment(\.spotGrid) private var grid
+    @Environment(\.spotPanel) private var panel
 
     func body(content: Content) -> some View {
         content.mask {

@@ -599,7 +599,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(host.asked, ["sign out of your account"])
     }
 
-    func testTheGridAndTheFactsLeaveOutClashFreeKeysAndMarkClashes() async throws {
+    func testThePanelAndTheFactsLeaveOutClashFreeKeysAndMarkClashes() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         try script("mugs", toml: "title = 'Mugs'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()
@@ -618,7 +618,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
-        try script("board", toml: "title = 'Board'\nplaces = ['grid', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        try script("board", toml: "title = 'Board'\nplaces = ['panel', 'window']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let groups = book.rows.groups(of: "board")
@@ -630,7 +630,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['grid', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['panel', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))

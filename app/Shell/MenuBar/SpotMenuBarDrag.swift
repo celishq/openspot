@@ -16,11 +16,11 @@ final class SpotMenuBarDrag: NSObject, NSWindowDelegate, NSDraggingDestination {
 
     func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         onEnter()
-        return SpotPackage.isFile(SpotGridDrop.paths) ? .copy : []
+        return SpotPackage.isFile(SpotPanelDrop.paths) ? .copy : []
     }
 
     func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        let paths = SpotGridDrop.paths
+        let paths = SpotPanelDrop.paths
         guard SpotPackage.isFile(paths) else { return false }
         onDrop(paths.map { URL(fileURLWithPath: $0) })
         return true

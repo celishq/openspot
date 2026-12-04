@@ -84,7 +84,7 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertFalse(menu.isEmpty)
         XCTAssertFalse(menu.contains("Save page"))
         XCTAssertFalse(shown.contains("Save page"))
-        XCTAssertTrue(pages.isOnGrid)
+        XCTAssertTrue(pages.isOnPanel)
         XCTAssertEqual(pages.spot.mainAct, .sheet)
     }
 
@@ -374,7 +374,7 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(model.menuTarget?.thing?.texts, [pull])
     }
 
-    func testAReopenShowsTheGridAndNoActionRows() async throws {
+    func testAReopenShowsThePanelAndNoActionRows() async throws {
         try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
         try await openPull()
 

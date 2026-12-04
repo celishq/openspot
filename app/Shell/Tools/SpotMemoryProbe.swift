@@ -57,7 +57,7 @@ final class SpotMemoryProbe {
         panel.orderFrontRegardless()
         try? await Task.sleep(for: Self.pause)
         read("panel open")
-        for id in model.entries.filter({ $0.isOnGrid && $0.spot.opensOnReturn }).map(\.id) {
+        for id in model.entries.filter({ $0.isOnPanel && $0.spot.opensOnReturn }).map(\.id) {
             model.press(id)
             try? await Task.sleep(for: Self.pause)
             read("\(id) open")

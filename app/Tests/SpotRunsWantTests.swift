@@ -275,6 +275,6 @@ final class SpotRunsWantTests: SpotRunsCase {
 
         XCTAssertEqual(scan.refused, [])
         XCTAssertEqual(scan.spots.map { $0.places.contains(.search) }, [true, true])
-        XCTAssertEqual(scan.spots.map(\.headerState.isOnGrid), [false, false])
+        XCTAssertEqual(scan.spots.map(\.headerState.isOnPanel), [false, false])
     }
 }

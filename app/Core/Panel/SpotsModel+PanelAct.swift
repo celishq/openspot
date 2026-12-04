@@ -5,7 +5,7 @@ extension SpotsModel {
         asOnePress {
             switch act {
             case .open:
-                showPanel()
+                showWindow()
                 return true
             case .close:
                 if isShown { host.dismiss() }

@@ -6,8 +6,8 @@ final class SpotChoicesTests: XCTestCase {
         ids.map { Spot(id: $0, name: $0, url: URL(fileURLWithPath: "/bin/true")) }
     }
 
-    private func choice(_ id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil) -> SpotChoices.Choice {
-        SpotChoices.Choice(id: id, size: size, isOnGrid: isOnGrid)
+    private func choice(_ id: String, size: SpotSize? = nil, isOnPanel: Bool? = nil) -> SpotChoices.Choice {
+        SpotChoices.Choice(id: id, size: size, isOnPanel: isOnPanel)
     }
 
     func testAChoiceOfSizeAloneMovesNothing() {
@@ -38,9 +38,9 @@ final class SpotChoicesTests: XCTestCase {
         arrangement.arrange(["b", "a"])
 
         arrangement.set(size: .square, of: "a")
-        arrangement.set(isOnGrid: false, of: "b")
+        arrangement.set(isOnPanel: false, of: "b")
 
-        XCTAssertEqual(arrangement.choices, [choice("b", isOnGrid: false), choice("a", size: .square)])
+        XCTAssertEqual(arrangement.choices, [choice("b", isOnPanel: false), choice("a", size: .square)])
     }
 
     func testTheConfigReadsTheChoices() {
@@ -53,17 +53,16 @@ final class SpotChoicesTests: XCTestCase {
 
         [[spots]]
         id = "files"
-        grid = false
-        global = false
+        panel = false
+        search = false
         """)
 
         XCTAssertEqual(config.faults, [])
         XCTAssertEqual(config.arrangement.choices, [
             choice("apps", size: .small),
-            SpotChoices.Choice(id: "files", isOnGrid: false, isInSearch: false)
+            SpotChoices.Choice(id: "files", isOnPanel: false, isInSearch: false)
         ])
         XCTAssertEqual(config.arrangement.isInSearch(of: "files"), false)
-        XCTAssertFalse(config.text.contains("global"))
         XCTAssertTrue(config.text.contains("search = false"))
     }
 
@@ -162,7 +161,7 @@ final class SpotChoicesTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-arrangement-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
-        let arrangement = SpotChoices(choices: [choice("b", size: .large, isOnGrid: false), choice("a")])
+        let arrangement = SpotChoices(choices: [choice("b", size: .large, isOnPanel: false), choice("a")])
 
         try file.set("panel-key", to: "cmd+k")
         try file.write(arrangement)

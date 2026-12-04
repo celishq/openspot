@@ -56,7 +56,7 @@ extension SpotsModel {
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         var target = selected
-        while let next = grid.neighbour(of: target, in: placements, dx: dx, dy: dy) {
+        while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
             if !toEdge { break }
         }
@@ -139,14 +139,14 @@ extension SpotsModel {
                 run(entry)
                 return
             }
-            presentSheet(of: id) { showPanel() }
+            presentSheet(of: id) { showWindow() }
         }
     }
 
 
 
 
-    private var isOnGrid: Bool {
+    private var isOnPanel: Bool {
         menu == nil && form == nil && openSheetID == nil && !isArranging
     }
 
@@ -220,7 +220,7 @@ extension SpotsModel {
             return true
         }
         closeSheet(moving: isShown)
-        showPanel()
+        showWindow()
         if let spot = spot() { selected = spot }
         return true
     }

@@ -2,11 +2,16 @@
 main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
-detail = "Share, set, edit, arrange, change the icon of or remove a spot"
+detail = "Add to the panel, share, set, edit, arrange, change the icon of or remove a spot"
 uses = ["spots"]
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
+
+[scripts.actions.actions.add]
+title = "Add to panel"
+close = false
+offers = ["actions off-panel"]
 
 [scripts.actions.actions.share]
 title = "Share"

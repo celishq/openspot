@@ -43,7 +43,7 @@ final class SpotFloatPanel: NSPanel {
 
     static func make(model: SpotsModel, id: String, under item: NSRect?) -> SpotFloatPanel {
         let panel = SpotFloatPanel(
-            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.gridWidth, height: SpotTokens.cell),
+            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.cell),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false

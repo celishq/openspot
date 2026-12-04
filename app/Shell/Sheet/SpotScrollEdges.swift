@@ -19,9 +19,9 @@ struct SpotScrollEdges: Equatable {
     }
 
     @MainActor private func levels(height: CGFloat) -> [(location: CGFloat, strength: Double)] {
-        let start = (SpotTokens.halo + SpotTokens.cell) / SpotTokens.panelHeight
-        let end = (height - SpotTokens.halo - SpotTokens.hintBlock) / SpotTokens.panelHeight
-        let length = SpotTokens.scrollFadeLength / SpotTokens.panelHeight
+        let start = (SpotTokens.halo + SpotTokens.cell) / SpotTokens.windowHeight
+        let end = (height - SpotTokens.halo - SpotTokens.hintBlock) / SpotTokens.windowHeight
+        let length = SpotTokens.scrollFadeLength / SpotTokens.windowHeight
         return [
             (start, 1 - top),
             (start + length / SpotTheme.fadeSteps, 1 - SpotTheme.fadeNear * top),

@@ -62,7 +62,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(keep.commands.map(\.id), [])
         XCTAssertNil(keep.soleCommand)
         XCTAssertEqual(keep.offeredActions, [])
-        XCTAssertTrue(keep.isOnGrid)
+        XCTAssertTrue(keep.isOnPanel)
         XCTAssertEqual(scan.refused.map(\.reason), ["Menu has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]"])
     }
 

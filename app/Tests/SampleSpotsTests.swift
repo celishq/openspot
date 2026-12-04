@@ -23,8 +23,8 @@ final class SampleSpotsTests: RepoSpotsCase {
         let starting = Set(places.readStartingSet().all)
         let core = try SpotsFolder(url: store, core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-        let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnGrid(of: $0.id) ?? $0.isOnGrid) && !$0.isBuiltIn }
-        let placements = GridLayout().place(shown.map { GridSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })
+        let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnPanel(of: $0.id) ?? $0.isOnPanel) && !$0.isBuiltIn }
+        let placements = PanelLayout().place(shown.map { PanelSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })
 
         XCTAssertEqual(placements.count, shown.count)
     }

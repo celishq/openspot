@@ -172,10 +172,10 @@ extension SpotRuns {
         if !wasOpen { sheets.values.forEach { $0.panelOpened() } }
         if !wasOpen { lookAtClipboard() }
         updateClock()
-        showPanel(toEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
+        showWindow(toEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
     }
 
-    private func showPanel(toEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
+    private func showWindow(toEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
         for sheet in sheets.values where sheet.spot.runsOnOpen(over: front, feedsAttachment: feedsAttachment) {
             if sheet.spot.isAttachmentSource {
                 sheet.show(need: .change, event: .panel)
@@ -185,7 +185,7 @@ extension SpotRuns {
                 sheet.show(need: .moment, event: .panel)
             }
         }
-        sheets.keys.filter(isOnGrid).forEach(want)
+        sheets.keys.filter(isOnPanel).forEach(want)
         sheets.values.forEach { $0.settleScript() }
     }
 

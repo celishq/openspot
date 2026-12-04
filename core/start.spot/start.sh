@@ -18,7 +18,7 @@ case "$1" in
     fact menu command 'Press ⌘K to see every action' 'It shows what the selected card can do.'
     fact hand arrow.right.to.line 'Press Tab to hand over a copy' 'Copy a link, open Openspot, then pick a spot.'
     fact make plus 'Press ⌘N to make your own spot' 'Describe it, and your agent builds it.'
-    fact done minus.circle 'Done? Take this card off the grid' 'Press ⌘K, choose Arrange, then drag it out.'
+    fact done minus.circle 'Done? Take this card off the panel' 'Press ⌘K, choose Arrange, then drag it out.'
     ;;
   *)
     echo 'Start here cannot do that.' >&2

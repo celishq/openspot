@@ -43,9 +43,9 @@ final class SpotLoadTests: PanelCase {
         XCTAssertEqual(model.entries.map(\.id), ["own", "a", "b"])
     }
 
-    func testAGridChangeOfOneCoreSpotParsesNoFile() async throws {
+    func testAPanelChangeOfOneCoreSpotParsesNoFile() async throws {
         await model.reload()
-        let next = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "a") }
+        let next = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "a") }
         let work = ScanWork()
 
         ScanWork.$meter.withValue(work) {

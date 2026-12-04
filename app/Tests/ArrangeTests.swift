@@ -15,14 +15,14 @@ final class ArrangeTests: PanelCase {
         model.visible.firstIndex { $0.id == id }.map { model.placements[$0] }
     }
 
-    private func point(of cell: GridCell) -> CGPoint {
+    private func point(of cell: PanelCell) -> CGPoint {
         let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
-        let origin = SpotTokens.gridOrigin()
+        let origin = SpotTokens.panelOrigin()
         return CGPoint(x: origin.x + rect.minX, y: origin.y + rect.minY)
     }
 
 
-    private func toward(_ cell: GridCell, of id: String = "zeta") -> CGSize {
+    private func toward(_ cell: PanelCell, of id: String = "zeta") -> CGSize {
         let start = model.shelf.origin(of: id) ?? .zero
         let target = point(of: cell)
         return CGSize(width: target.x - start.x, height: target.y - start.y)
@@ -43,16 +43,16 @@ final class ArrangeTests: PanelCase {
         model.dragRest = .zero
         for name in off { try TestSpot(toml: "title = '\(name.capitalized)'", body: "").write(to: spots.spotFile(name)) }
         try await spots(on)
-        model.shelf.place(screen: CGSize(width: 1440, height: 900), panelOrigin: CGPoint(x: 520, y: 40))
+        model.shelf.place(screen: CGSize(width: 1440, height: 900), windowOrigin: CGPoint(x: 520, y: 40))
         model.arrange()
     }
 
-    func testArrangeListsYourSpotsOffTheGridByName() async throws {
+    func testArrangeListsYourSpotsOffThePanelByName() async throws {
         try await arrangeWithOff(["zeta", "alpha", "mango"], on: ["a", "b"])
 
         XCTAssertTrue(model.arranging == .full)
         XCTAssertEqual(Set(order), ["a", "b"])
-        XCTAssertEqual(model.shelf.offGrid.map(\.id), ["alpha", "mango", "zeta"])
+        XCTAssertEqual(model.shelf.offPanel.map(\.id), ["alpha", "mango", "zeta"])
         XCTAssertEqual(shelf, ["alpha", "mango", "zeta"])
     }
 
@@ -70,8 +70,8 @@ final class ArrangeTests: PanelCase {
     func testTheShelfFindsSpotsByWordsInAnyOrderAndByInitialsAsThePanelDoes() async throws {
         model.dragRest = .zero
         try await spots(["wordcount", "soundwave"]) { ["wordcount": "Word Count", "soundwave": "Sound Wave"][$0] ?? $0 }
-        for id in ["wordcount", "soundwave"] { model.takeOffGrid(id) }
-        model.shelf.place(screen: CGSize(width: 1440, height: 900), panelOrigin: CGPoint(x: 520, y: 40))
+        for id in ["wordcount", "soundwave"] { model.takeOffPanel(id) }
+        model.shelf.place(screen: CGSize(width: 1440, height: 900), windowOrigin: CGPoint(x: 520, y: 40))
         model.arrange()
 
         model.searchShelf("count word")
@@ -125,7 +125,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.shelf.inSight, cards(model.shelf.layout?.inSight(scroll: 0)))
     }
 
-    func testArrangeOpensFromGridEditAndEscapeEndsIt() async throws {
+    func testArrangeOpensFromPanelEditAndEscapeEndsIt() async throws {
         try await spots(["a"])
 
         model.arrange()
@@ -142,7 +142,7 @@ final class ArrangeTests: PanelCase {
 
     func testASpotDraggedOntoAFreeSlotIsPinnedThereInTheSizeOfTheSlot() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
-        let slot = GridCell(row: 0, column: 3)
+        let slot = PanelCell(row: 0, column: 3)
 
         model.dragShelfSpot("zeta", by: toward(slot))
 
@@ -155,9 +155,9 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.pin)
         XCTAssertEqual(place(of: "zeta")?.cell, slot)
         XCTAssertEqual(place(of: "zeta")?.size, .small)
-        XCTAssertEqual(place(of: "a")?.cell, GridCell(row: 0, column: 0))
+        XCTAssertEqual(place(of: "a")?.cell, PanelCell(row: 0, column: 0))
         XCTAssertEqual(shelf, [])
-        XCTAssertEqual(model.files.config.read().arrangement.isOnGrid(of: "zeta"), true)
+        XCTAssertEqual(model.files.config.read().arrangement.isOnPanel(of: "zeta"), true)
     }
 
     func testASpotOverTheShelfKeepsItsOwnSizeAndADropThereLeavesItOff() async throws {
@@ -191,12 +191,12 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "zeta")?.cell, cell)
         XCTAssertNotEqual(place(of: "b")?.cell, cell)
         XCTAssertEqual(shelf, [])
-        XCTAssertNotEqual(model.files.config.read().arrangement.isOnGrid(of: "b"), false)
+        XCTAssertNotEqual(model.files.config.read().arrangement.isOnPanel(of: "b"), false)
     }
 
     func testAfterAPinAndAResizeTheNextSpotStillDragsIn() async throws {
         try await arrangeWithOff(["yak", "zeta"], on: ["a"])
-        let slot = GridCell(row: 1, column: 0)
+        let slot = PanelCell(row: 1, column: 0)
         model.dragShelfSpot("zeta", by: toward(slot))
         model.dropShelfSpot(by: toward(slot))
         try await wait("zeta lands", until: { model.landing == nil && model.carry == nil })
@@ -206,10 +206,10 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "zeta")?.size, .small)
         try await wait("the resize lands", until: { model.gesture == nil && model.landing == nil && model.carry == nil })
 
-        model.dragShelfSpot("yak", by: toward(GridCell(row: 2, column: 0), of: "yak"))
+        model.dragShelfSpot("yak", by: toward(PanelCell(row: 2, column: 0), of: "yak"))
         XCTAssertEqual(model.pin?.id, "yak")
         XCTAssertNotNil(model.pin?.target)
-        model.dropShelfSpot(by: toward(GridCell(row: 2, column: 0), of: "yak"))
+        model.dropShelfSpot(by: toward(PanelCell(row: 2, column: 0), of: "yak"))
         XCTAssertTrue(order.contains("yak"))
 
         model.dragSpot("zeta", by: CGSize(width: SpotTokens.cell * 2, height: 0))
@@ -222,7 +222,7 @@ final class ArrangeTests: PanelCase {
         let cell = try XCTUnwrap(place(of: "b")).cell
 
         model.dragShelfSpot("zeta", by: toward(cell))
-        model.dragShelfSpot("zeta", by: toward(GridCell(row: 0, column: 0)))
+        model.dragShelfSpot("zeta", by: toward(PanelCell(row: 0, column: 0)))
         model.dragShelfSpot("zeta", by: toward(cell))
 
         XCTAssertEqual(place(of: "b")?.cell, cell)
@@ -232,7 +232,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertNotEqual(place(of: "b")?.cell, cell)
     }
 
-    func testADragThatLeavesTheGridPutsThePushedCardsBack() async throws {
+    func testADragThatLeavesThePanelPutsThePushedCardsBack() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let cell = try XCTUnwrap(place(of: "b")).cell
 
@@ -243,7 +243,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "b")?.cell, cell)
     }
 
-    func testACardDraggedOffTheGridInArrangeGoesOffTheGrid() async throws {
+    func testACardDraggedOffThePanelInArrangeGoesOffThePanel() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let away = CGSize(width: -900, height: 40)
 
@@ -255,7 +255,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(shelf, ["a"])
     }
 
-    func testACardDroppedOutsideThePanelFliesIntoItsShelfSlotNotBackToTheGrid() async throws {
+    func testACardDroppedOutsideThePanelFliesIntoItsShelfSlotNotBackToThePanel() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let away = CGSize(width: -900, height: 40)
         model.dragSpot("a", by: away)
@@ -311,7 +311,7 @@ final class ArrangeTests: PanelCase {
     private func away(_ id: String, to target: CGPoint) throws -> CGSize {
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
         let rect = model.placements[index].rect
-        let origin = SpotTokens.gridOrigin()
+        let origin = SpotTokens.panelOrigin()
         return CGSize(width: target.x - origin.x - rect.minX, height: target.y - origin.y - rect.minY)
     }
 
@@ -320,7 +320,7 @@ final class ArrangeTests: PanelCase {
         let alpha = model.shelf.origin(of: "alpha")
         let zeta = model.shelf.origin(of: "zeta")
 
-        model.pin("mango")
+        model.top("mango")
 
         XCTAssertEqual(shelf, ["alpha", "zeta"])
         XCTAssertEqual(model.shelf.origin(of: "alpha"), alpha)
@@ -370,7 +370,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertNotEqual(model.shelf.origin(of: "alpha"), alpha)
     }
 
-    func testAShelfCardResizesInItsSlotAndKeepsTheSizeOnTheGrid() async throws {
+    func testAShelfCardResizesInItsSlotAndKeepsTheSizeOnThePanel() async throws {
         try await arrangeWithOff(["alpha", "zeta"], on: ["a"])
         let zeta = try XCTUnwrap(model.shelf.origin(of: "zeta"))
         let down = CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap)
@@ -401,7 +401,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.shelf.size(of: "zeta"), .wide)
     }
 
-    func testAShelfResizeTellsNoReaderOfTheGridsGesture() async throws {
+    func testAShelfResizeTellsNoReaderOfThePanelsGesture() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
         nonisolated(unsafe) var changed = false
         withObservationTracking { _ = (model.drag, model.resize, model.pin) } onChange: { changed = true }
@@ -430,7 +430,7 @@ final class ArrangeTests: PanelCase {
         try await arrangeWithOff(["alpha", "mango", "zeta"], on: ["a"])
         let alpha = model.shelf.origin(of: "alpha")
         let mango = model.shelf.origin(of: "mango")
-        model.pin("alpha")
+        _ = model.top("alpha")
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), alpha)
 
         model.endArranging()
@@ -441,60 +441,49 @@ final class ArrangeTests: PanelCase {
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), mango)
     }
 
-    func testASpotThatNobodyPutOnTheGridStaysOffUntilItIsPutOnTop() async throws {
+    func testASpotThatNobodyPutOnThePanelStaysOffUntilItIsPutOnTop() async throws {
         try TestSpot(toml: "title = 'New'", body: "").write(to: spots.spotFile("new"))
         try await spots(["a", "b"])
         XCTAssertEqual(Set(order), ["a", "b"])
 
-        model.takeOffGrid("a")
+        model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.putOnTop("new"), .placed(off: []))
+        XCTAssertEqual(model.top("new"), .placed(off: []))
         XCTAssertEqual(Set(order), ["b", "new"])
-        XCTAssertEqual(place(of: "new").map { GridCell(row: $0.row, column: $0.column) }, GridCell(row: 0, column: 0))
+        XCTAssertEqual(place(of: "new").map { PanelCell(row: $0.row, column: $0.column) }, PanelCell(row: 0, column: 0))
     }
 
-    func testASpotTakenOffByItsMinusComesBackByAPin() async throws {
+    func testASpotTakenOffByItsMinusComesBackOnTop() async throws {
         try await spots(["a", "b"])
-        model.takeOffGrid("a")
+        model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.pin("a"), .pinned(GridCell(row: 0, column: 2)))
+        XCTAssertEqual(model.top("a"), .placed(off: []))
 
-        XCTAssertEqual(Set(order), ["a", "b"])
-        XCTAssertEqual(model.shelf.offGrid.map(\.id), [])
-        XCTAssertEqual(model.pin("a"), .onGrid)
-        XCTAssertEqual(model.pin("nope"), .unknown)
+        XCTAssertEqual(order, ["a", "b"])
+        XCTAssertEqual(model.shelf.offPanel.map(\.id), [])
+        XCTAssertEqual(model.top("nope"), .unknown)
     }
 
-    func testAPinIntoAFullGridFindsNoSlotAndTheSpotWithNoRoomCountsAsOff() async throws {
-        let names = (1...15).map { String(format: "s%02d", $0) }
-        try await spots(names)
-        XCTAssertEqual(order.count, 14)
-        let left = try XCTUnwrap(model.shelf.offGrid.first?.id)
-
-        XCTAssertEqual(model.shelf.offGrid.count, 1)
-        XCTAssertEqual(model.pin(left), .full)
-    }
-
-    func testAFullGridSwapsTheCardUnderTheDropUnlessItCannotLeave() {
-        let grid = GridLayout(columns: 4, rows: 1)
+    func testAFullPanelSwapsTheCardUnderTheDropUnlessItCannotLeave() {
+        let panel = PanelLayout(columns: 4, rows: 1)
         let cards = [SpotPlacement(index: 0, row: 0, column: 0, size: .wide), SpotPlacement(index: 1, row: 0, column: 2, size: .wide)]
-        let pin = SpotPin(id: "zeta", start: .zero, size: .wide, choices: SpotSize.all, grid: grid, placements: cards, ids: [nil, "b"])
+        let pin = SpotPin(id: "zeta", start: .zero, size: .wide, choices: SpotSize.all, panel: panel, placements: cards, ids: [nil, "b"])
 
         XCTAssertNil(pin.moved(by: .zero).target)
-        XCTAssertEqual(pin.moved(by: CGSize(width: cards[1].rect.minX, height: 0)).target, .swap("b", GridCell(row: 0, column: 2), .wide))
+        XCTAssertEqual(pin.moved(by: CGSize(width: cards[1].rect.minX, height: 0)).target, .swap("b", PanelCell(row: 0, column: 2), .wide))
         XCTAssertEqual(pin.moved(by: CGSize(width: cards[1].rect.minX, height: 0)).layout, cards)
     }
 
     func testAPinThatFitsPushesTheCardsAsTheHeldDragDoes() {
-        let grid = GridLayout(columns: 4, rows: 2)
+        let panel = PanelLayout(columns: 4, rows: 2)
         let card = SpotPlacement(index: 0, row: 0, column: 0, size: .wide)
-        let pin = SpotPin(id: "zeta", start: .zero, size: .wide, choices: SpotSize.all, grid: grid, placements: [card], ids: [nil])
+        let pin = SpotPin(id: "zeta", start: .zero, size: .wide, choices: SpotSize.all, panel: panel, placements: [card], ids: [nil])
 
         let moved = pin.moved(by: .zero)
 
-        XCTAssertEqual(moved.target, .slot(GridCell(row: 0, column: 0), .wide))
+        XCTAssertEqual(moved.target, .slot(PanelCell(row: 0, column: 0), .wide))
         XCTAssertEqual(moved.layout, [SpotPlacement(index: 0, row: 0, column: 2, size: .wide)])
     }
 }

@@ -89,16 +89,16 @@ final class FlowMoveTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToTheGrid() async throws {
+    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToThePanel() async throws {
         try await openFlowSpot()
         XCTAssertNil(model.flow.behind)
 
         try pressFlow("done")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
     }
 
-    func testCloseFromAPageWithNothingBehindItsSpotGoesToTheGridWithNoStepBack() async throws {
+    func testCloseFromAPageWithNothingBehindItsSpotGoesToThePanelWithNoStepBack() async throws {
         try await openFlowSpot()
         try pressFlow("next")
         try await wait("the first page") { self.titles == ["Page n0"] }
@@ -108,7 +108,7 @@ final class FlowMoveTests: PanelCase {
 
         try pressFlow("leave")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(host.edgeChanges.first { $0.edges.from != nil })
         XCTAssertEqual(model.flow.pages, [])
     }
@@ -159,7 +159,7 @@ final class FlowMoveTests: PanelCase {
     }
 
     func testAnActionOnASearchRowThatPushesAPageOpensItsSpotAtThatPageAndTheRowStaysInTheSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\npages = ['uninstall:*']\n[on]\n\"panel.open\" = true", """
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\npages = ['uninstall:*']\n[on]\n\"panel.open\" = true", """
         os='\(client.path)'
         stdin=$(cat)
         page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.route=//p')

@@ -24,7 +24,7 @@ public struct SharedSpot: Equatable, Sendable {
     public var spot: Spot {
         Spot(
             id: Self.id, name: "Share", url: file.deletingLastPathComponent(), kind: .list, symbol: "paperplane", triggers: .sheet,
-            isFound: false, order: .max, host: .shared(self), isOnGrid: false, views: [Self.fileKind: Self.fileView, Self.stampKind: Self.stampView]
+            isFound: false, order: .max, host: .shared(self), isOnPanel: false, views: [Self.fileKind: Self.fileView, Self.stampKind: Self.stampView]
         ).builtIn()
     }
 

@@ -10,7 +10,7 @@ struct SpotFieldPrompt: View {
             Text("\(SearchPrompt.verb) ")
                 .fixedSize()
             ZStack(alignment: .leading) {
-                Text(SearchPrompt.grid)
+                Text(SearchPrompt.panel)
                     .morph(progress, opacity: SheetMorph.cardOpacity(at:))
                 Text(word)
                     .morph(progress, opacity: SheetMorph.sheetOpacity(at:))

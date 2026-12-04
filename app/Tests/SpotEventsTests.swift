@@ -104,10 +104,10 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testASpotThatOffersRowsWithNoReadingEventReadsAsTheSpotsLoadAndNotAtAPanelOpen() async throws {
-        try script("offer", toml: "places = ['grid', 'search']", log: "offer", "\(reasons)\nprintf 'item=a\\ntitle=A\\n'")
+        try script("offer", toml: "places = ['panel', 'search']", log: "offer", "\(reasons)\nprintf 'item=a\\ntitle=A\\n'")
         _ = try scanned()
         try await wait("the rows of the first load") { self.runs.sheets["offer"]?.list.all.map(\.title) == ["A"] }
-        try script("offer", toml: "places = ['grid', 'search']", log: "offer", "\(reasons)\nprintf 'item=b\\ntitle=B\\n'")
+        try script("offer", toml: "places = ['panel', 'search']", log: "offer", "\(reasons)\nprintf 'item=b\\ntitle=B\\n'")
 
         runs.panelOpened()
         runs.panelClosed()

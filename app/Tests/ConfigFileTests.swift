@@ -46,9 +46,9 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: "fix-key = \"f\"\n").faults.count, 1)
     }
 
-    func testTheGridHasFourColumnsUntilTheFileAsksForSixOrEight() {
-        XCTAssertEqual(Config(text: "").grid, GridLayout(columns: 4))
-        XCTAssertEqual(Config(text: "columns = 8\n").grid, GridLayout(columns: 8))
+    func testThePanelHasFourColumnsUntilTheFileAsksForSixOrEight() {
+        XCTAssertEqual(Config(text: "").panel, PanelLayout(columns: 4))
+        XCTAssertEqual(Config(text: "columns = 8\n").panel, PanelLayout(columns: 8))
         XCTAssertEqual(Config(text: "columns = 5\n").faults, ["config.toml: columns is 4, 6 or 8."])
         XCTAssertEqual(Config(text: "left_panel = true\n").faults, [])
     }
@@ -61,11 +61,11 @@ final class ConfigFileTests: XCTestCase {
 
     func testASpotKeepsItsCellForEachWidth() throws {
         var arrangement = SpotChoices()
-        arrangement.set(cell: GridCell(row: 2, column: 3), of: "a", columns: 4)
-        arrangement.set(cell: GridCell(row: 0, column: 7), of: "a", columns: 8)
+        arrangement.set(cell: PanelCell(row: 2, column: 3), of: "a", columns: 4)
+        arrangement.set(cell: PanelCell(row: 0, column: 7), of: "a", columns: 8)
         try file.write(arrangement)
 
-        XCTAssertEqual(file.read().arrangement.cells(of: "a"), [4: GridCell(row: 2, column: 3), 8: GridCell(row: 0, column: 7)])
+        XCTAssertEqual(file.read().arrangement.cells(of: "a"), [4: PanelCell(row: 2, column: 3), 8: PanelCell(row: 0, column: 7)])
         XCTAssertNil(file.read().arrangement.cells(of: "b"))
         XCTAssertEqual(Config(text: "[[spots]]\nid = \"a\"\nside = \"left\"\n").faults, [])
         XCTAssertEqual(Config(text: "[[spots]]\nid = \"a\"\nplaces = { 4 = \"up\" }\n").faults.count, 1)
@@ -235,7 +235,7 @@ final class ConfigFileTests: XCTestCase {
         let file = ConfigFile(url: file.url, disk: disk)
 
         try file.change { config in
-            config.arrangement.set(isOnGrid: true, of: "b")
+            config.arrangement.set(isOnPanel: true, of: "b")
             config.assign(.shake, to: "a", act: .float)
             config.set(setting: "folder", of: "a", to: "~/Code")
             config.set(theme: "Dusk")
@@ -266,13 +266,13 @@ final class ConfigFileTests: XCTestCase {
         let kept = file.readKept()
         let reads = disk.reads
 
-        let next = try file.change(from: kept) { $0.arrangement.set(isOnGrid: true, of: "a") }
+        let next = try file.change(from: kept) { $0.arrangement.set(isOnPanel: true, of: "a") }
 
         XCTAssertEqual(disk.reads, reads)
         XCTAssertEqual(next.config, Config(text: disk.text ?? ""))
 
         disk.put((disk.text ?? "") + "\n[[settings]]\nspot = \"a\"\nkey = \"k\"\nvalue = \"v\"\n")
-        let last = try file.change(from: next) { $0.arrangement.set(isOnGrid: true, of: "b") }
+        let last = try file.change(from: next) { $0.arrangement.set(isOnPanel: true, of: "b") }
 
         XCTAssertEqual(disk.reads, reads + 1)
         XCTAssertEqual(last.config.setting("k", of: "a"), "v")
@@ -317,7 +317,7 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(try file.change(from: kept) { _ in }, kept)
 
         try file.set(setting: "k", of: "a", to: "v")
-        let next = try file.change(from: kept) { $0.arrangement.set(isOnGrid: true, of: "b") }
+        let next = try file.change(from: kept) { $0.arrangement.set(isOnPanel: true, of: "b") }
 
         XCTAssertNotEqual(next, kept)
         XCTAssertEqual(file.read().setting("k", of: "a"), "v")

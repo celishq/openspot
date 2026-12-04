@@ -41,10 +41,10 @@ struct SpotFieldView: View {
     }
 
     private var place: CGRect {
-        isInSheet ? Self.sheetRow(top: model.fieldTop) : gridPlace
+        isInSheet ? Self.sheetRow(top: model.fieldTop) : panelPlace
     }
 
-    private var gridPlace: CGRect {
+    private var panelPlace: CGRect {
         SpotTokens.fieldRect(room: 0)
     }
 
@@ -112,7 +112,7 @@ struct SpotFieldView: View {
         CGRect(
             x: SpotTokens.halo + SpotTokens.padding,
             y: SpotTokens.halo + top.fieldY,
-            width: SpotTokens.gridWidth - 2 * SpotTokens.padding,
+            width: SpotTokens.panelWidth - 2 * SpotTokens.padding,
             height: SpotTokens.listRow
         )
     }
@@ -122,7 +122,7 @@ struct SpotFieldView: View {
     static var sheetGlyphLeft: CGFloat { SpotTokens.halo + 2 * SpotTokens.padding + (SpotTokens.listIconSize - SpotTokens.glyph) / 2 }
     static var sheetTextLeft: CGFloat { SpotTokens.halo + 2 * SpotTokens.padding + SpotTokens.listIconSize + SpotTokens.fieldTextGap }
     static var sheetRadius: CGFloat { SurfaceEdge.sheet.inner().radius }
-    static var fieldTextWidth: CGFloat { SpotTokens.gridWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
+    static var fieldTextWidth: CGFloat { SpotTokens.panelWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
 
     private var textWidth: CGFloat {
         isInSheet ? Self.fieldTextWidth : Self.rect.maxX - SpotTokens.padding - fieldTextLeft
@@ -164,12 +164,12 @@ struct SpotFieldView: View {
         return promptWords
             .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
             .offset(x: left, y: top)
-            .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+            .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
             .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
             .modifier(SpotShownFade(
                 isShown: model.isShown,
                 hiddenScale: MotionTokens.hiddenScale,
-                anchor: UnitPoint(x: UnitPoint.center.x, y: (SpotTokens.halo + SpotTokens.cell / 2) / SpotTokens.panelHeight)
+                anchor: UnitPoint(x: UnitPoint.center.x, y: (SpotTokens.halo + SpotTokens.cell / 2) / SpotTokens.windowHeight)
             ))
             .allowsHitTesting(false)
     }
@@ -193,9 +193,9 @@ struct SpotFieldView: View {
 
     private var crossing: ((Double) -> Double)? {
         guard let morph = sheet?.morph else { return nil }
-        let header = CGRect(x: SpotTokens.padding, y: SpotTokens.padding, width: SpotTokens.gridWidth - 2 * SpotTokens.padding, height: SpotTokens.glyph)
+        let header = CGRect(x: SpotTokens.padding, y: SpotTokens.padding, width: SpotTokens.panelWidth - 2 * SpotTokens.padding, height: SpotTokens.glyph)
         let line = SpotType.inputLine
-        let field = gridPlace
+        let field = panelPlace
         let rest = field.minY + (SpotTokens.cell - line) / 2
         let drop = model.fieldTop.fieldY - (SpotTokens.cell - SpotTokens.listRow) / 2
         return { progress in
@@ -210,7 +210,7 @@ struct SpotFieldView: View {
 
     private var glassLook: ((Double) -> Double)? {
         guard let morph = sheet?.morph else { return nil }
-        let rest = gridPlace
+        let rest = panelPlace
         let row = Self.sheetRow(top: model.fieldTop)
         return { progress in
             let t = CGFloat(progress)
@@ -234,10 +234,10 @@ struct SpotFieldView: View {
     }
 
     private var fieldRadius: CGFloat {
-        isInSheet ? Self.sheetRadius : Self.gridRadius
+        isInSheet ? Self.sheetRadius : Self.panelRadius
     }
 
-    private static var gridRadius: CGFloat {
+    private static var panelRadius: CGFloat {
         SurfaceEdge(card: .strip).radius
     }
 
@@ -248,9 +248,9 @@ private struct FieldPlace: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+            .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
             .animation(SpotMotion.fade(isShown: isShown)) {
-                $0.scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: UnitPoint.center.x, y: SpotFieldView.rect.midY / SpotTokens.panelHeight))
+                $0.scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: UnitPoint.center.x, y: SpotFieldView.rect.midY / SpotTokens.windowHeight))
             }
     }
 }
