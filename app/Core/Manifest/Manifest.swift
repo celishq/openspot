@@ -152,10 +152,6 @@ public struct Manifest: Equatable, Sendable {
         return name.isEmpty ? self : scripts[name] ?? Manifest(text: nil, folder: "")
     }
 
-    func file(ofScript name: String) -> String? {
-        name.isEmpty ? mainFile : scripts[name]?.mainFile
-    }
-
     public func script(_ script: URL) throws -> Manifest {
         try self.script(script.lastPathComponent)
     }

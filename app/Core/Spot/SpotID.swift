@@ -46,12 +46,11 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     public func file(in spots: URL) -> URL? {
         let folder = spots.appendingPathComponent(folderName, isDirectory: true)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
-        if let named = Manifest(folder: folder).file(ofScript: script == name ? "" : script) {
-            return names.contains(named) ? folder.appendingPathComponent(named) : nil
-        }
+        let manifest = Manifest(folder: folder)
+        let wanted = script == name ? "" : script
         return names.sorted().lazy.map { folder.appendingPathComponent($0) }.first { file in
             var isFolder: ObjCBool = false
-            return file.deletingPathExtension().lastPathComponent == script && !file.lastPathComponent.hasPrefix(".")
+            return manifest.scriptName(of: file.lastPathComponent) == wanted && !file.lastPathComponent.hasPrefix(".")
                 && FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
         }
     }
