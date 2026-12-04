@@ -2,6 +2,7 @@ import Foundation
 
 extension SpotsModel {
     static let grantKey = "grant"
+    public static let settingsApp = "com.apple.systempreferences"
     static let grantPause: Duration = .seconds(1)
     static let grantTolerance: Duration = .milliseconds(250)
 
@@ -59,7 +60,8 @@ extension SpotsModel {
         if let ask = runs.accessSheet {
             if openSheetID == ask { sheets[ask]?.showOnce() } else { present(FlowSheet(spot: ask, source: source)) }
         }
-        watchGrant()
+        grantWatch = nil
+        if frontApp == Self.settingsApp { watchGrant() }
         return true
     }
 
@@ -92,9 +94,33 @@ extension SpotsModel {
         }
     }
 
+    public func frontAppChanged(to id: String?) {
+        frontApp = id
+        guard grant != nil else { return }
+        if id == Self.settingsApp {
+            if grantWatch == nil { watchGrant() }
+        } else if let watch = grantWatch {
+            watch.cancel()
+            grantWatch = nil
+            readGrant()
+        }
+    }
+
+    func readGrant() {
+        guard let api = runs.api, let steps = grant?.steps else { return }
+        let browsers = config.browsers
+        Task { [weak self] in
+            let statuses = await api.system.read(steps, from: api.mac, browsers: browsers)
+            self?.take(statuses)
+        }
+    }
+
     private func askStep() {
         guard let step = grant?.step, let accesses = runs.api?.mac.accesses else { return }
-        Task.detached { await accesses.ask(for: step) }
+        Task.detached { [weak self] in
+            await accesses.ask(for: step)
+            await self?.readGrant()
+        }
     }
 
     private func watchGrant() {

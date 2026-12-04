@@ -76,6 +76,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     private func turn(_ access: MacAccess) async throws {
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
         accesses.set(access, to: .allowed)
         clock.advance(by: 1)
@@ -179,8 +180,31 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(accesses.reads.count, reads)
     }
 
+    func testTheWatchRunsOnlyWhileSystemSettingsIsInFront() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        XCTAssertNil(model.grantWatch)
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertNotNil(model.grantWatch)
+
+        model.frontAppChanged(to: "com.apple.Safari")
+        XCTAssertNil(model.grantWatch)
+    }
+
+    func testLeavingSystemSettingsReadsTheStepOnce() async throws {
+        accesses.set(.screen, to: .allowed)
+        _ = try await call(["access", "grant", "standup"])
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        accesses.set(.calendars, to: .allowed)
+
+        model.frontAppChanged(to: "com.apple.Safari")
+
+        try await wait("the end of the grant") { self.model.grant == nil }
+    }
+
     func testEndStopsTheWatch() async throws {
         _ = try await call(["access", "grant", "standup"])
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
 
         let answer = try await call(["access", "grant", "--end"])
@@ -204,6 +228,7 @@ final class AccessGrantTests: XCTestCase {
 
         XCTAssertEqual(model.grant?.step, .screen)
         try await wait("the ask") { self.model.openSheetID == self.ask }
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
         accesses.set(.screen, to: .allowed)
         clock.advance(by: 1)

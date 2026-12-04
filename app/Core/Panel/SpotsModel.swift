@@ -136,6 +136,7 @@ public final class SpotsModel {
     public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
+    @ObservationIgnored var frontApp: String?
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {
@@ -641,6 +642,7 @@ public final class SpotsModel {
         asOnePress {
             isPanelHidden = false
             readLocks()
+            readGrant()
             settingsBook.readRows()
             finishPick()
             resumePark()
