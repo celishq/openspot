@@ -107,10 +107,16 @@ struct SpotFieldView: View {
         .font(SpotType.input)
         .foregroundStyle(SpotTheme.glassInk)
         .modifier(WindowDragGrip(isOn: !isInSheet && !model.isArranging))
-        .onContinuousHover { phase in
-            if !isInSheet, case .active(let point) = phase, Self.rect.contains(point) { model.point(at: .field) }
-            let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
-            if isOver != isOverGrip { isOverGrip = isOver }
+        .background(alignment: .topLeading) {
+            Color.clear
+                .frame(width: Self.rect.width, height: Self.rect.height)
+                .contentShape(Rectangle())
+                .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
+                    if !isInSheet, case .active = phase { model.point(at: .field) }
+                    let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
+                    if isOver != isOverGrip { isOverGrip = isOver }
+                }
+                .offset(x: Self.rect.minX, y: Self.rect.minY)
         }
         .modifier(FieldPlace(isShown: model.isShown))
     }
