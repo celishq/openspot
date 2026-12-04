@@ -119,6 +119,24 @@ final class SleepEventsTests: SpotRunsCase {
         XCTAssertEqual(log("told"), [])
     }
 
+    func testTheAskComesAgainAfterEachHeldRunUntilThePersonAllowsIt() async throws {
+        let asked = try listeningUnreviewed("uses = ['power']\n[on]\n\"mac.sleep\" = true")
+        mac.heard?(.sleeping)
+        mac.heard?(.wake)
+
+        mac.heard?(.sleeping)
+        mac.heard?(.wake)
+        XCTAssertEqual(asked(), ["script", "script"])
+        mac.heard?(.wake)
+        XCTAssertEqual(asked(), ["script", "script"])
+
+        runs.allowSchedule(of: "script")
+        mac.heard?(.sleeping)
+        try await wait("the run of the sleep") { self.log("told") == ["mac.sleep none"] }
+        mac.heard?(.wake)
+        XCTAssertEqual(asked(), ["script", "script"])
+    }
+
     func testTheAskToAllowARunAtADarkDisplayWaitsUntilADisplayLights() async throws {
         mac.lit = [builtIn, studio]
         let asked = try listeningUnreviewed("[on]\n\"display.sleep\" = true")

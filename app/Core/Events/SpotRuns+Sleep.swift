@@ -101,7 +101,7 @@ extension SpotRuns {
     }
 
     private func askHeld() {
-        for id in heldAsks.sorted() where scheduleAsks.insert(id).inserted { onScheduleAsk(id) }
+        heldAsks.sorted().forEach(onScheduleAsk)
         heldAsks = []
     }
 
