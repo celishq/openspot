@@ -160,6 +160,25 @@ final class SleepEventsTests: SpotRunsCase {
         XCTAssertEqual(asked(), ["script"])
     }
 
+    func testAShownSpotDrawsAgainAfterItsRunAtAnEventAndAHiddenOneDoesNot() async throws {
+        try listening("[on]\n\"mac.wake\" = true")
+        mac.heard?(.wake)
+        try await wait("the run of the wake") { self.log("told") == ["mac.wake none"] }
+        try await allEnded()
+        XCTAssertEqual(log("told"), ["mac.wake none"])
+
+        runs.take(grid: ["script"])
+        runs.isPanelOpen = true
+        try await allEnded()
+        let shown = log("told").count
+        mac.heard?(.wake)
+
+        try await wait("the frame drawn after the run") {
+            let later = self.log("told").dropFirst(shown)
+            return later.firstIndex(of: "mac.wake none").map { later[$0...].contains("spot.change none") } ?? false
+        }
+    }
+
     func testAFullWakeRunsTheSpotThatListsIt() async throws {
         try listening("[on]\n\"mac.wake\" = true")
 
