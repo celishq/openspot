@@ -24,7 +24,8 @@ extension SpotsModel {
         return spots.filter { !placed.contains($0.id) }.map(listed) + spots.filter { placed.contains($0.id) }.map(listed)
     }
 
-    public func putOnTop(_ id: String) -> PanelTop {
+    @discardableResult
+    public func putOnTop(_ id: String, selects: Bool = false) -> PanelTop {
         asOnePress {
             guard let entry = card(id: id), arranges(entry) else { return .unknown }
             let top = PanelCell(row: 0, column: 0)
@@ -39,6 +40,7 @@ extension SpotsModel {
                 choices.set(isOnPanel: true, of: id)
                 for spot in off { choices.set(isOnPanel: false, of: spot.id) }
             })
+            if selects { _ = showCard(id) }
             return .placed(off: off.map(\.spot.name))
         }
     }
@@ -46,9 +48,8 @@ extension SpotsModel {
     @discardableResult
     public func showInstalled(_ id: String) -> PanelTop {
         asOnePress {
-            let top = putOnTop(id)
             let keepsPanel = form != nil || openSheetID != nil
-            if !keepsPanel { _ = showCard(id) }
+            let top = putOnTop(id, selects: !keepsPanel)
             runs.installed(id, keepsPanel: keepsPanel)
             return top
         }

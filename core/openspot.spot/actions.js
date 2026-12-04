@@ -6,8 +6,7 @@ export default {
     return JSON.parse(await env.panel.list({ json: true })).some((spot) => spot.id === item && !spot.panel);
   },
   async add({ item }, env) {
-    await env.panel.top(item);
-    await env.spot.open(item, { select: true });
+    await env.panel.top(item, { select: true });
   },
   async share({ item }, env) {
     await env.spot.share(item);

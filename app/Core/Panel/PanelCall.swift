@@ -8,7 +8,7 @@ enum PanelCall: NounCall {
     case wait([(key: String, value: String)], within: TimeInterval)
     case edit
     case list(PrintForm)
-    case top(String)
+    case top(String, selects: Bool)
 
     private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: .needsApp)
     private static let read = CallRule(flags: .needsApp)
@@ -42,7 +42,10 @@ enum PanelCall: NounCall {
         CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each of your spots, the ones off the panel first, each with panel=true or panel=false.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
-        CommandVerb("top", "<id>", "Puts a spot of yours at the top of the panel, and the other spots move along after it, as a drop in Arrange does. The ones that no longer fit go off the panel.", rule: CallRule(inShow: .changes("changes the panel"))) { $0.one.map(Self.top) },
+        CommandVerb("top", "<id> [--select]", "Puts a spot of yours at the top of the panel, and the other spots move along after it, as a drop in Arrange does. The ones that no longer fit go off the panel. --select also clears the search and selects its card.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.top(fit.rest[0], selects: fit.has("--select"))
+        },
     ])
 
     private struct Listed: PrintedRecord {
@@ -65,7 +68,7 @@ enum PanelCall: NounCall {
         case (.wait(let a, let x), .wait(let b, let y)): a.map { "\($0.key)=\($0.value)" } == b.map { "\($0.key)=\($0.value)" } && x == y
         case (.edit, .edit): true
         case (.list(let a), .list(let b)): a == b
-        case (.top(let a), .top(let b)): a == b
+        case (.top(let a, let x), .top(let b, let y)): a == b && x == y
         default: false
         }
     }
@@ -98,7 +101,7 @@ enum PanelCall: NounCall {
         switch self {
         case .edit: return SpotCalls(context).arrange()
         case .list(let form): return Self.listed(form, in: context)
-        case .top(let id): return Self.placed(id, in: context)
+        case .top(let id, let selects): return Self.placed(id, selects: selects, in: context)
         default: break
         }
         guard let app = context.app, let clock = context.runs?.clock else { return CommandAnswer.notRunning("panel") }
@@ -161,12 +164,12 @@ enum PanelCall: NounCall {
         }
     }
 
-    private static func placed(_ id: String, in context: CallContext) -> CommandAPI.Work {
+    private static func placed(_ id: String, selects: Bool, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning("panel top") }
         return CommandAnswer.work {
             await app.spotsChanged()
             let name = await app.panelSpots().first { $0.id == id }?.name ?? id
-            switch await app.putOnTop(id) {
+            switch await app.putOnTop(id, selects: selects) {
             case .placed(let off) where off.isEmpty: return "\(name) is at the top of the panel.\n"
             case .placed(let off): return "\(name) is at the top of the panel. Moved \(off.joined(separator: ", ")) off the panel.\n"
             case .tooLarge: throw SpotError.failed(1, "\(name) is larger than the panel.")

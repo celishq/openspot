@@ -161,8 +161,7 @@ free slot shows a +, and the hint counts your spots that are off the panel. Clic
 list: type to narrow it, and Return pins the chosen spot there. A release of `⌘` ends it. The panel has 7 rows and 4, 6
 or 8 columns. Each spot stays at the cell you drop it in. A drop on a smaller hole shrinks the card to fit, and a bigger
 card pushes the others on. A spot with no room is found by search, and counts as off the panel.
-`⌘K` Add to panel on a spot that search finds puts it at the top of the panel, as `openspot panel top <id>` does, clears
-the search and selects its card.
+`⌘K` Add to panel on a spot that search finds puts it at the top of the panel, clears the search and selects its card, as `openspot panel top <id> --select` does.
 
 Type `/spots` to list all your spots, the ones off the panel first. `⌘K` Add to panel on a row puts that spot at the top of the panel.
 

@@ -153,8 +153,8 @@ actor FakeRunningApp: RunningApp {
         ["weather", "clock"].map { ArrangedSpot(id: $0, name: $0, icon: "", isOnPanel: !offPanel.contains($0)) }
     }
 
-    func putOnTop(_ id: String) -> PanelTop {
-        opened.append("top \(id)")
+    func putOnTop(_ id: String, selects: Bool) -> PanelTop {
+        opened.append(selects ? "top \(id) select" : "top \(id)")
         return .placed(off: [])
     }
 

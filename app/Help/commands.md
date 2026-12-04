@@ -99,7 +99,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot types [id]` | Writes the types of a `.js` spot to `openspot.d.ts`, or of a `.swift` spot to `Openspot.swift`, beside its script, for the spot of the current folder when there is no id, and prints the file. |
 | `openspot panel edit`                               | Opens Arrange, where you pin your spots to the panel and take them off.                          |
 | `openspot panel list [--json]`                      | Prints each of your spots, the ones off the panel first, with panel=true or panel=false.           |
-| `openspot panel top <id>`                          | Puts a spot of yours at the top of the panel, and the other spots move along after it. The ones that no longer fit go off the panel. |
+| `openspot panel top <id> [--select]`              | Puts a spot of yours at the top of the panel, and the other spots move along after it. The ones that no longer fit go off the panel. `--select` also clears the search and selects its card. |
 | `openspot search list [--json]`                    | Prints each spot whose rows join the panel's search, in the search's order, with search=true or search=false. |
 | `openspot search order <id>...`                    | Puts the rows of these spots first in the panel's search, in this order.                        |
 | `openspot search on <id>`                          | Puts a spot and its rows back in the panel's search.                                            |

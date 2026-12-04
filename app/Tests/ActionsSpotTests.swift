@@ -43,7 +43,7 @@ final class ActionsSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual([weather, clock], [true, false])
-        XCTAssertEqual(opened, ["top weather", "reveal weather"])
+        XCTAssertEqual(opened, ["top weather select"])
     }
 
     func testChangeIconHandsEachChoiceToTheIconSpotAndResetShowsOnlyOnACardWithItsOwnIcon() async throws {
