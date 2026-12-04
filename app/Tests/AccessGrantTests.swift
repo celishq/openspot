@@ -365,6 +365,24 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the panel back") { !self.model.isPanelHidden }
     }
 
+    func testAnAnswerOfMacOSsQuestionCountsWhileMacOSStillReadsTheAccessAsNeverAsked() async throws {
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
+        accesses.set(.calendars, to: .unasked)
+        accesses.set(.reminders, to: .unasked)
+        accesses.answer(.calendars, with: .allowed, lags: true)
+        accesses.answer(.reminders, with: .allowed, lags: true)
+        await model.reload()
+        try await wait("the marks") { self.waiting.contains("plan") }
+        model.press("plan")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+
+        _ = try await call(["access", "grant", "--ask"])
+
+        try await wait("the walk ends") { self.model.grant == nil }
+        XCTAssertEqual(accesses.asks, [.calendars, .reminders])
+        try await wait("the lock goes") { !self.waiting.contains("plan") }
+    }
+
     func testARefusedQuestionOfMacOSBringsTheAskBackAtItsStep() async throws {
         accesses.set(.calendars, to: .unasked)
         accesses.answer(.calendars, with: .denied)

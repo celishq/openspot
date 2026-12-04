@@ -150,9 +150,11 @@ extension SpotsModel {
                     let found = await source.access(of: app, browsers: browsers, asks: true)
                     refused = refused || found.contains { $0.value("access") == AccessStatus.denied.rawValue }
                 }
-                if refused { asked = await mac.accesses?.ask(for: step) ?? false }
+                if refused { asked = await mac.accesses?.ask(for: step) != nil }
+            } else if let answer = await mac.accesses?.ask(for: step) {
+                api.system.take(answer, of: step)
             } else {
-                asked = await mac.accesses?.ask(for: step) ?? false
+                asked = false
             }
             guard let steps = await self?.grant?.steps else { return }
             let statuses = await api.system.read(steps, from: mac, browsers: browsers)

@@ -3,6 +3,7 @@ import Foundation
 final class KeptSystem: @unchecked Sendable {
     private let lock = NSLock()
     private var kept = SystemFacts()
+    private var answers: [MacAccess: AccessStatus] = [:]
     private var changed: (@Sendable (Set<MacAccess>) -> Void)?
 
     func onChange(_ hear: @escaping @Sendable (Set<MacAccess>) -> Void) {
@@ -29,6 +30,10 @@ final class KeptSystem: @unchecked Sendable {
         }
         if !moved.isEmpty { hear?(moved) }
         return fact
+    }
+
+    func take(_ answer: AccessStatus, of access: MacAccess) {
+        lock.withLock { answers[access] = answer }
     }
 
     func reads(_ scope: SystemFacts.Scope, in api: CommandAPI) -> [@Sendable () async -> SystemFact] {
@@ -73,11 +78,16 @@ final class KeptSystem: @unchecked Sendable {
             read[access] = switch access {
             case .automation: Self.joined(automation)
             case .accessibility: mac.reads?.accessibility(asks: false) ?? .unknown
-            default: await mac.accesses?.status(of: access) ?? .unknown
+            default: answered(await mac.accesses?.status(of: access) ?? .unknown, of: access)
             }
         }
         take(.statuses(read))
         return read
+    }
+
+    private func answered(_ status: AccessStatus, of access: MacAccess) -> AccessStatus {
+        guard status == .unasked else { return status }
+        return lock.withLock { answers[access] } ?? status
     }
 
     private static func joined(_ apps: [AccessStatus]) -> AccessStatus {

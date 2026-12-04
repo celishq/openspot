@@ -22,7 +22,7 @@ struct SpotAccesses: MacAccesses {
         }
     }
 
-    func ask(for access: MacAccess) async -> Bool {
+    func ask(for access: MacAccess) async -> AccessStatus? {
         let isUnasked = await status(of: access) == .unasked
         switch access {
         case .screen:
@@ -31,32 +31,32 @@ struct SpotAccesses: MacAccesses {
         case .calendars where isUnasked:
             await Self.activate()
             let store = EKEventStore()
-            _ = try? await store.requestFullAccessToEvents()
-            return await answered(access, holding: store)
+            let granted = try? await store.requestFullAccessToEvents()
+            return await answer(of: access, granted: granted, holding: store)
         case .reminders where isUnasked:
             await Self.activate()
             let store = EKEventStore()
-            _ = try? await store.requestFullAccessToReminders()
-            return await answered(access, holding: store)
+            let granted = try? await store.requestFullAccessToReminders()
+            return await answer(of: access, granted: granted, holding: store)
         case .camera where isUnasked:
-            _ = await AVCaptureDevice.requestAccess(for: .video)
-            return true
+            return await AVCaptureDevice.requestAccess(for: .video) ? .allowed : .denied
         case .microphone where isUnasked:
-            _ = await AVCaptureDevice.requestAccess(for: .audio)
-            return true
+            return await AVCaptureDevice.requestAccess(for: .audio) ? .allowed : .denied
         case .input where isUnasked:
             _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         default:
             await Self.open(access)
         }
-        return false
+        return nil
     }
 
-    private func answered(_ access: MacAccess, holding store: EKEventStore) async -> Bool {
+    private func answer(of access: MacAccess, granted: Bool?, holding store: EKEventStore) async -> AccessStatus? {
+        if granted == true { return .allowed }
         let entity: EKEntityType = access == .calendars ? .event : .reminder
-        let isAnswered = withExtendedLifetime(store) { Self.status(of: entity) != .unasked }
-        if !isAnswered { await Self.open(access) }
-        return isAnswered
+        let status = withExtendedLifetime(store) { Self.status(of: entity) }
+        guard status == .unasked else { return status }
+        await Self.open(access)
+        return nil
     }
 
     @MainActor
