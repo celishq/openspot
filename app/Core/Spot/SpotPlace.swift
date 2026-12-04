@@ -24,12 +24,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public static let authored = Set(allCases.filter { $0.source == .manifest })
-    static let formerKeys = ["grid": SpotPlace.panel]
-
-    init?(word: String) {
-        guard let place = Self.formerKeys[word] ?? Self(rawValue: word) else { return nil }
-        self = place
-    }
     public static let tiles = allCases.filter(\.hasTile)
 
     public var source: Source {

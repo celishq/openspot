@@ -280,9 +280,6 @@ public struct Config: Equatable, Sendable {
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
         }
-        if choice.isOnPanel == nil, case .boolean(let isOn)? = table["grid"] { choice.isOnPanel = isOn }
-        if table["enabled"] == .boolean(false), choice.isOnPanel == nil { choice.isOnPanel = false }
-        if choice.isInSearch == nil, case .boolean(let isOn)? = table["global"] { choice.isInSearch = isOn }
         if case .string(let text)? = table["key"] {
             choice.key = ActionKey(text: text)
             if choice.key == nil { faults.append("config.toml: \(id) cannot use the key \(text).") }

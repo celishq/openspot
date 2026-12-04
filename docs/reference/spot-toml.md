@@ -105,7 +105,7 @@ Each setting, input, output and value of an event takes one of these types.
 | `options`     | [text]   | The values of a `choice`.                            |
 
 A setting can't take a name that Openspot keeps for people: `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`,
-`panel`, `grid`, `enabled`, `global`, `tray`, any
+`panel`, `tray`, any
 `key.<action>`, `window`, or a name of Openspot's own settings, such as `slow`.
 
 ## [actions.\<id\>]

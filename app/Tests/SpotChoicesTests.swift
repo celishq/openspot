@@ -53,8 +53,8 @@ final class SpotChoicesTests: XCTestCase {
 
         [[spots]]
         id = "files"
-        grid = false
-        global = false
+        panel = false
+        search = false
         """)
 
         XCTAssertEqual(config.faults, [])
@@ -63,17 +63,7 @@ final class SpotChoicesTests: XCTestCase {
             SpotChoices.Choice(id: "files", isOnPanel: false, isInSearch: false)
         ])
         XCTAssertEqual(config.arrangement.isInSearch(of: "files"), false)
-        XCTAssertFalse(config.text.contains("global"))
         XCTAssertTrue(config.text.contains("search = false"))
-    }
-
-    func testTheFormerPanelKeyIsReadAndWrittenAsPanel() {
-        let config = Config(text: "[[spots]]\nid = \"files\"\ngrid = false\n")
-
-        XCTAssertEqual(config.faults, [])
-        XCTAssertEqual(config.arrangement.choices, [SpotChoices.Choice(id: "files", isOnPanel: false)])
-        XCTAssertTrue(config.text.contains("panel = false"))
-        XCTAssertFalse(config.text.contains("grid"))
     }
 
     func testASpotKeptOutOfSearchIsReadAndKeptThroughAWrite() throws {

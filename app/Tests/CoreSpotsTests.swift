@@ -149,18 +149,6 @@ final class CoreSpotsTests: XCTestCase {
         XCTAssertFalse(place.isCore(mine))
     }
 
-    func testAnOldEnabledLosesNothingAndGoesAtTheNextWrite() throws {
-        let config = Config(text: "[[spots]]\nid = \"apps\"\nenabled = true\n\n[[spots]]\nid = \"files\"\nenabled = false\n\n[[spots]]\nid = \"links\"\nenabled = false\ngrid = true\n")
-
-        XCTAssertEqual(config.faults, [])
-        XCTAssertEqual(config.arrangement.choices.map(\.id), ["apps", "files", "links"])
-        XCTAssertEqual(["apps", "files", "links"].map(config.arrangement.isOnPanel(of:)), [nil, false, true])
-        var changed = config
-        changed.arrangement.set(size: .wide, of: "apps")
-        XCTAssertFalse(changed.text.contains("enabled"))
-        XCTAssertEqual(Config(text: changed.text).arrangement.choices.map(\.id), ["apps", "files", "links"])
-    }
-
     @MainActor func testACoreSpotSitsOnThePanelOnlyOnceTheConfigNamesIt() throws {
         try write("apps.sh", in: core)
         try write("files.sh", in: core)
