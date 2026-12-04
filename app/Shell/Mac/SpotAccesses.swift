@@ -65,8 +65,12 @@ struct SpotAccesses: MacAccesses {
     }
 
     @MainActor
-    private static func open(_ access: MacAccess) {
-        if let pane = access.pane { NSWorkspace.shared.open(pane) }
+    private static func open(_ access: MacAccess) async {
+        guard let pane = access.pane else { return }
+        activate()
+        let front = NSWorkspace.OpenConfiguration()
+        front.activates = true
+        _ = try? await NSWorkspace.shared.open(pane, configuration: front)
     }
 
     private static func status(of entity: EKEntityType) -> AccessStatus {
