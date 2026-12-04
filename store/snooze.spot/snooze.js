@@ -170,8 +170,7 @@ function effect(subject) {
 function header(subject, note) {
   if (subject.kind) return { frame: "", title: `Snooze ${named(subject)}`, detail: effect(subject), icon: iconOf(subject) }
   if (note) return { frame: "", title: `Snooze “${note}”`, detail: "A toast reminds you at the time you pick", icon: "bell.fill" }
-  const nothing = subject.name ? `Nothing to snooze in ${subject.name}.` : "Nothing to snooze."
-  return { frame: "", title: "Snooze a reminder", detail: `${nothing} Type what and when, such as call mom 2h` }
+  return { frame: "", title: "Snooze a reminder", detail: "Type what and when, such as call mom 2h" }
 }
 
 /** The app in front of Openspot, as its id, its name and its path, or nil. */
@@ -269,7 +268,8 @@ function waitingPage() {
   return rows.length ? [...buttons, ...rows] : [{ item: "none", title: "Nothing waits", detail: "What you snooze waits here until its time" }]
 }
 
-/** The sheet: what Return snoozes, the tiles and what waits; for another spot, only the tiles under its title. */
+/** The sheet: what Return snoozes, the tiles and what waits, with no tiles until words are typed when nothing can be
+ * snoozed; for another spot, only the tiles under its title. */
 function sheet(now, choices, input, text = "") {
   if (input.for) return pickSheet(now, choices, "", text)
   const subject = subjectOf(input)
@@ -280,7 +280,7 @@ function sheet(now, choices, input, text = "") {
     { items: "list", class: "grid grid-cols-3" },
     { button: "help", title: "How Snooze Works", scope: "spot" },
     { button: "waiting", parent: "list", title: "Show Waiting", scope: "spot" },
-    ...tileBlocks(now, moments, text, parts, "list", !subject.kind),
+    ...(subject.kind || text.trim() ? tileBlocks(now, moments, text, parts, "list", !subject.kind) : []),
   ]
 }
 

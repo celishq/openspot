@@ -65,12 +65,12 @@ final class SnoozePanelTests: AttachmentCase {
         model.sheets["snooze"]?.list.shown ?? []
     }
 
-    private func openSnooze(until fact: @escaping () -> Bool = { true }) async throws {
+    private func openSnooze(until fact: @escaping () -> Bool = { true }, tiles: Bool = true) async throws {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
         model.press("snooze")
-        try await wait("the sheet of Snooze") { self.model.openSheetID == "snooze" && self.titles.contains("Tomorrow") && fact() }
+        try await wait("the sheet of Snooze") { self.model.openSheetID == "snooze" && self.titles.contains("Tomorrow") == tiles && fact() }
     }
 
     private var header: (title: String?, detail: String?) {
@@ -181,15 +181,14 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertEqual(at.timeIntervalSinceNow, 2 * 3600, accuracy: 120)
     }
 
-    func testWithNothingInFrontItSaysSoAndATypedNoteIsWhatItSnoozes() async throws {
+    func testWithNothingInFrontItAsksForAReminderWithNoTilesUntilWordsAreTyped() async throws {
         reads.set(front: "com.apple.TextEdit", installed: ["com.apple.TextEdit"])
-        try await openSnooze { self.header.title == "Snooze a reminder" && self.header.detail == "Nothing to snooze in TextEdit. Type what and when, such as call mom 2h" }
-
-        press("tomorrow")
-        try await wait("the toast that says what to do") { self.host.confirms.contains { $0.hasPrefix("Nothing to snooze.") } }
-        XCTAssertEqual(model.openSheetID, "snooze")
+        try await openSnooze(until: { self.header.title == "Snooze a reminder" && self.header.detail == "Type what and when, such as call mom 2h" }, tiles: false)
+        XCTAssertEqual(rows.map(\.title), [])
 
         let sheet = try XCTUnwrap(model.sheets["snooze"])
+        sheet.search("call mom")
+        try await wait("the tiles for the note") { self.header.title == "Snooze “call mom”" && self.titles.contains("Tomorrow") }
         sheet.search("call mom 2h")
         try await wait("the note") { self.header.title == "Snooze “call mom”" && self.rows.count == 1 && self.rows.first?.run.contains("T") == true }
         press(try XCTUnwrap(rows.first?.run))
