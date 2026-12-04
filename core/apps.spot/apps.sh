@@ -92,13 +92,13 @@ uninstall_page() {
   [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
   printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'items=files\n\n'
-  printf 'button=press\nparent=files\ntitle=Keep or move to Trash\nclose=false\n\n'
-  printf 'button=remove\nparent=files\ntitle=Move to Trash\nshortcut=cmd+return\nscope=spot\nclose=false\n\n'
+  printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
+  count=$(printf '%s\n' "$files" | while IFS= read -r path; do chosen "$path" && echo; done | wc -l | tr -d ' ')
+  [ "$count" -eq 0 ] || printf 'button=remove\nparent=files\ntitle=Move %s to Trash\nshortcut=cmd+return\nscope=spot\nclose=false\n\n' "$count"
   printf '%s\n' "$files" | while IFS= read -r path; do
-    if chosen "$path"; then ticked=true; else ticked=false; fi
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    openspot_kv value "$ticked"
+    if chosen "$path"; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
 }

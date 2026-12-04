@@ -1,6 +1,6 @@
 Opens an app. Type part of its name in the search, and press Enter to open it.
 
-Uninstall (`⌘⌫`) lists the app and the files it left in your Library. Untick a file to keep it, then press Move to
-Trash (`⌘⏎`). Finder moves them to the Trash, so Put Back returns them.
+Uninstall (`⌘⌫`) lists the app and the files it left in your Library, with a tick on each that goes. Return on a file
+keeps it or ticks it again, and `⌘⏎` moves the ticked ones to the Trash. Finder moves them, so Put Back returns them.
 
 It reads the apps in your Applications folders. It sends nothing over the network.
