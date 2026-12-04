@@ -1,3 +1,4 @@
+main = "settings.sh"
 title = "System Settings"
 icon = "gearshape"
 detail = "Open a setting"

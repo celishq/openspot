@@ -1,3 +1,4 @@
+main = "start.sh"
 title = "Start here"
 icon = "hand.wave"
 detail = "The basics"

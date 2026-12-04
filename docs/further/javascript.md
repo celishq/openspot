@@ -8,6 +8,7 @@ to copy it.
 `tip.spot/spot.toml`:
 
 ```toml
+main = "tip.js"
 title = "Tip"
 icon = "percent"
 uses = ["clipboard"]

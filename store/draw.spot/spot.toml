@@ -1,3 +1,4 @@
+main = "draw.swift"
 title = "Draw"
 icon = "scribble.variable"
 detail = "Sketch on a board"

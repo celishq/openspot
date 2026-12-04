@@ -7,6 +7,7 @@ You'll build Dates, a list of today's date in three forms. Press one, and it's o
 `dates.spot/spot.toml`:
 
 ```toml
+main = "dates.sh"
 title = "Dates"
 icon = "calendar"
 uses = ["clipboard"]

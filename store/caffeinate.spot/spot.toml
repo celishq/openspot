@@ -1,3 +1,4 @@
+main = "caffeinate.sh"
 icon = "cup.and.saucer.fill"
 detail = "Keep the Mac awake"
 size = "small"

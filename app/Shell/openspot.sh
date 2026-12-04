@@ -3,33 +3,56 @@
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
 # Whether the spot.toml beside the script says `stay = true` for it, read with no process: its top level for the script
-# named after its folder, and its `[scripts.<name>]` table for another script.
+# that `main` names, or named after its folder when there is no `main`, and its `[scripts.<name>]` table for another script.
 _openspot_stays=
-_openspot_name=${0##*/}
-_openspot_name=${_openspot_name%.*}
+_openspot_file=${0##*/}
+_openspot_name=${_openspot_file%.*}
 _openspot_folder=${0%/*}
 [ "$_openspot_folder" = "$0" ] && _openspot_folder=.
-_openspot_table=
-case ${_openspot_folder##*/} in
-  "$_openspot_name".spot) ;;
-  *.spot) _openspot_table=scripts.$_openspot_name ;;
-esac
-_openspot_in=
-[ -z "$_openspot_table" ] && _openspot_in=1
+_openspot_top=1
+_openspot_mine=
+_openspot_main=
+_openspot_top_stay=
+_openspot_own_stay=
 while IFS= read -r _openspot_line; do
   _openspot_line=${_openspot_line#"${_openspot_line%%[! ]*}"}
   case $_openspot_line in
     '['*)
-      _openspot_in=
-      case $_openspot_line in "[$_openspot_table]"*) [ -n "$_openspot_table" ] && _openspot_in=1 ;; esac
+      _openspot_top=
+      _openspot_mine=
+      case $_openspot_line in "[scripts.$_openspot_name]"*) _openspot_mine=1 ;; esac
+      ;;
+    main=* | main\ *)
+      if [ -n "$_openspot_top" ]; then
+        _openspot_line=${_openspot_line#main}
+        _openspot_line=${_openspot_line#"${_openspot_line%%[!= ]*}"}
+        _openspot_line=${_openspot_line#[\"\']}
+        _openspot_main=${_openspot_line%%[\"\']*}
+      fi
       ;;
     stay=* | stay\ *)
       _openspot_line=${_openspot_line#stay}
       _openspot_line=${_openspot_line#"${_openspot_line%%[!= ]*}"}
-      case $_openspot_in$_openspot_line in 1true*) _openspot_stays=1 ;; esac
+      case $_openspot_line in
+        true*)
+          [ -n "$_openspot_top" ] && _openspot_top_stay=1
+          [ -n "$_openspot_mine" ] && _openspot_own_stay=1
+          ;;
+      esac
       ;;
   esac
 done < "$_openspot_folder/spot.toml" 2>/dev/null
+_openspot_is_main=
+if [ -n "$_openspot_main" ]; then
+  [ "$_openspot_main" = "$_openspot_file" ] && _openspot_is_main=1
+else
+  case ${_openspot_folder##*/} in
+    "$_openspot_name".spot) _openspot_is_main=1 ;;
+    *.spot) ;;
+    *) _openspot_is_main=1 ;;
+  esac
+fi
+if [ -n "$_openspot_is_main" ]; then _openspot_stays=$_openspot_top_stay; else _openspot_stays=$_openspot_own_stay; fi
 
 # All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. A staying script keeps
 # its stdin for its calls, so this leaves it alone there, and `openspot_serve` fills it with the stdin of each call.

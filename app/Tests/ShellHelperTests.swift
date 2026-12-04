@@ -135,6 +135,22 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
+    func testServeStaysForTheScriptThatMainNamesInAFolderOfAnyName() async throws {
+        let spot = folder.appendingPathComponent("other.spot")
+        let stays = spot.appendingPathComponent("zoom.sh")
+        let once = spot.appendingPathComponent("other.sh")
+        let body = "#!/bin/sh\n. \"$OPENSPOT_SH\"\nmain() { printf '%s;' \"$(value a)\"; }\nopenspot_serve main\n"
+        try body.writeScript(to: stays)
+        try body.writeScript(to: once)
+        try "main = \"zoom.sh\"\nstay = true\n".write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+
+        let stayed = try await output(of: stays, shell: "/bin/sh", input: "call=1\na=1\n\n")
+        let ran = try await output(of: once, shell: "/bin/sh", input: "a=1\n")
+
+        XCTAssertTrue(stayed.contains("call=1\n"), stayed)
+        XCTAssertFalse(ran.contains("call="), ran)
+    }
+
     private static let large = "a=" + String(repeating: "x", count: 120_000)
 
     func testACallWithLargeStdinEndsWhateverItsFunctionReads() async throws {

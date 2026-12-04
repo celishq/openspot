@@ -11,6 +11,7 @@ source.
 `page-title.spot/spot.toml`:
 
 ```toml
+main = "page-title.sh"
 title = "Page Title"
 icon = "textformat"
 uses = ["clipboard"]
@@ -72,6 +73,7 @@ the values that match. Use it for an action that needs the value, such as Approv
 `review.spot/spot.toml`:
 
 ```toml
+main = "review.sh"
 title = "Review"
 icon = "checkmark.seal"
 
@@ -156,6 +158,7 @@ two ways:
 `clock-tab.spot/spot.toml`:
 
 ```toml
+main = "clock-tab.sh"
 title = "Clock Tab"
 uses = ["attachment"]
 

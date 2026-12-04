@@ -8,6 +8,7 @@ Snooze, a spot of the Openspot store.
 `remind.spot/spot.toml`:
 
 ```toml
+main = "remind.sh"
 title = "Remind me"
 icon = "bell"
 uses = ["timer"]
@@ -77,6 +78,7 @@ A spot can also send news. Focus declares an event and sends it when a session e
 `focus.spot/spot.toml`:
 
 ```toml
+main = "focus.sh"
 title = "Focus"
 icon = "timer"
 
@@ -101,6 +103,7 @@ A spot that listens binds Focus and names the event in `[on]` as `<binding>.<eve
 `streak.spot/spot.toml`:
 
 ```toml
+main = "streak.sh"
 title = "Streak"
 icon = "flame"
 

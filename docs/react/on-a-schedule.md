@@ -8,6 +8,7 @@ reminds you, even when the panel is closed.
 `standup.spot/spot.toml`:
 
 ```toml
+main = "standup.sh"
 title = "Stand-up"
 icon = "person.3"
 

@@ -1,3 +1,4 @@
+main = "snippets.sh"
 icon = "text.quote"
 detail = "Copy text"
 size = "small"

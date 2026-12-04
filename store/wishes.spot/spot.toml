@@ -1,3 +1,4 @@
+main = "wishes.js"
 title = "Wishes"
 icon = "gift"
 detail = "Things you want"

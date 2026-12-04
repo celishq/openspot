@@ -1,3 +1,4 @@
+main = "dictate.swift"
 title = "Dictate"
 icon = "mic"
 detail = "Convert speech to text"

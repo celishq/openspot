@@ -15,6 +15,16 @@ extension SpotPackage {
         return id
     }
 
+    public static func nameMain(of script: URL) throws {
+        let folder = script.deletingLastPathComponent()
+        guard folder.pathExtension == fileExtension, Manifest(folder: folder).mainFile == nil,
+              script.deletingPathExtension().lastPathComponent == folder.deletingPathExtension().lastPathComponent
+        else { return }
+        let file = folder.appendingPathComponent(Manifest.fileName)
+        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try Data("\(Manifest.mainKey) = \"\(script.lastPathComponent)\"\n\(text)".utf8).write(to: file, options: .atomic)
+    }
+
     public func sharing(only listed: [String]?) throws -> SpotPackage {
         guard let listed, let root = roots.first else { return self }
         let kept = files.filter { file in

@@ -1,3 +1,4 @@
+main = "translate.sh"
 icon = "translate"
 detail = "Between languages"
 size = "small"

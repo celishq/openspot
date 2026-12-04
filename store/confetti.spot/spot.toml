@@ -1,3 +1,4 @@
+main = "confetti.swift"
 title = "Confetti"
 icon = "party.popper"
 detail = "Celebrate on each screen"

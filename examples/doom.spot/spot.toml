@@ -1,3 +1,4 @@
+main = "doom.sh"
 title = "Doom"
 icon = "gamecontroller"
 detail = "Play the first episode of Doom"

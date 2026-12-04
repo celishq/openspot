@@ -1,3 +1,4 @@
+main = "windows.sh"
 title = "Windows"
 icon = "macwindow"
 detail = "Give each command a key"

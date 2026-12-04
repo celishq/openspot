@@ -1,3 +1,4 @@
+main = "agenda.sh"
 title = "Agenda"
 icon = "calendar"
 detail = "Today and the next two days, with your reminders"

@@ -38,6 +38,7 @@ final class SpotStarterTests: XCTestCase {
             let script = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             XCTAssertEqual(manifest.values["title"], .string("Say \"hi\""), "\(starter)")
             XCTAssertEqual(manifest.values["icon"], .string(starter.symbol), "\(starter)")
+            XCTAssertEqual(manifest.values["main"], .string("say-hi.sh"), "\(starter)")
             XCTAssertEqual(script.first, "#!/bin/sh", "\(starter)")
             XCTAssertFalse(script.dropFirst().contains { $0.hasPrefix("#") }, "\(starter)")
         }
