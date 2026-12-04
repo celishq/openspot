@@ -30,18 +30,14 @@ extension SpotsModel {
         _ = start(next)
     }
 
-    public func askGrant() {
-        askStep()
-    }
-
     public func allowGrant() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart else { return askStep() }
+        guard step.needsRestart else { return nextGrantStep() }
         let app = runs.api?.app
         Task { _ = await app?.restart() }
     }
 
-    func askAccess(of entry: Entry, for action: String? = nil) {
+    func grant(_ entry: Entry, for action: String? = nil) {
         let steps = locks[entry.spot.id]?.steps(for: action) ?? []
         guard !steps.isEmpty else {
             _ = openSettings(at: .spotOf(entry.spot.id))
@@ -50,10 +46,10 @@ extension SpotsModel {
         _ = start(AccessGrant(entry.spot, id: entry.spot.id, steps: steps, opens: action == nil ? entry.id : nil), from: entry.id)
     }
 
-    func askAfterInstall(_ entry: Entry) {
+    func grantAfterInstall(_ entry: Entry) {
         readLocks { [weak self] in
             guard let self, locks[entry.spot.id]?.own.isEmpty == false else { return }
-            asOnePress { askAccess(of: entry) }
+            asOnePress { grant(entry) }
         }
     }
 
@@ -154,7 +150,7 @@ extension SpotsModel {
         asksInSettings ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
-    private func askStep() {
+    public func nextGrantStep() {
         guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
         let (mac, browsers) = (api.mac, config.browsers)
         if grantPlace == .panel, !isPanelHidden { host.dismiss() }

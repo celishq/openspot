@@ -82,7 +82,7 @@ page() {
 
 case "$1" in
   show) page ;;
-  open) exec openspot access grant --ask ;;
+  open) exec openspot access grant --next ;;
   restart) exec openspot app restart ;;
   later) exec openspot route close ;;
   *)

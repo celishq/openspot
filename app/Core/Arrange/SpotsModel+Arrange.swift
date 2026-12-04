@@ -51,7 +51,7 @@ extension SpotsModel {
             let keepsPanel = form != nil || openSheetID != nil
             let placed = top(id, selects: !keepsPanel)
             runs.installed(id, keepsPanel: keepsPanel)
-            if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { askAfterInstall(entry) }
+            if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { grantAfterInstall(entry) }
             return placed
         }
     }

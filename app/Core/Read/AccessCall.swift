@@ -4,7 +4,7 @@ enum AccessCall: NounCall {
     case list
     case ask(String)
     case grant(String?, end: Bool)
-    case askStep
+    case next
 
     static let noun = CommandNoun("access", group: .mac, verbs: [
         CommandVerb(
@@ -16,11 +16,11 @@ enum AccessCall: NounCall {
             rule: CallRule(use: .read, used: "asked for access to read", inShow: .waits, flags: .needsApp)
         ) { $0.one.map(Self.ask) },
         CommandVerb(
-            "grant", "[id] [--ask] [--end]", "With a spot, opens the panel's ask, which walks you through each macOS access that it lacks, one at a time. With an access, such as screen, it walks you through that one. --ask asks macOS for the step it waits on, which shows macOS's own question or its switch in System Settings. With none, it prints the guided grant that runs: an item=grant block with the spot=, its title=, the ask= that says what it would like to do and the step= it waits on, then a block for each step with its title=, state= done, now or next, the place= of its switch in System Settings, how= the line that says where to turn it on, when it turns on only in System Settings, why= the spot needs it, from its [descriptions] or else a line of the access, and restart=true when it needs Openspot to start again. It prints nothing when none runs. --end ends it.",
+            "grant", "[id] [--next] [--end]", "With a spot, opens the panel's ask, which walks you through each macOS access that it lacks, one at a time. With an access, such as screen, it walks you through that one. --next asks macOS for the step it waits on, which shows macOS's own question or its switch in System Settings. With none, it prints the guided grant that runs: an item=grant block with the spot=, its title=, the ask= that says what it would like to do and the step= it waits on, then a block for each step with its title=, state= done, now or next, the place= of its switch in System Settings, how= the line that says where to turn it on, when it turns on only in System Settings, why= the spot needs it, from its [descriptions] or else a line of the access, and restart=true when it needs Openspot to start again. It prints nothing when none runs. --end ends it.",
             rule: CallRule(use: .spots, used: "used the guided grant", flags: .needsApp)
         ) { words in
-            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") && !fit.has("--ask") else { return nil }
-            if fit.has("--ask") { return fit.has("--end") ? nil : Self.askStep }
+            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") && !fit.has("--next") else { return nil }
+            if fit.has("--next") { return fit.has("--end") ? nil : Self.next }
             return Self.grant(fit.rest.first, end: fit.has("--end"))
         }
     ])
@@ -31,15 +31,15 @@ enum AccessCall: NounCall {
         case .list: list(in: context)
         case .grant(let spot?, _): grant(spot, in: context)
         case .grant(nil, let end): grant(end: end, in: context)
-        case .askStep: askStep(in: context)
+        case .next: next(in: context)
         case .ask(let app): ReadSources.work(in: context, asks: true) { sources, _ in await sources.access(of: app, browsers: config.read().browsers, asks: true) }
         }
     }
 
-    private func askStep(in context: CallContext) -> CommandAPI.Work {
-        guard let app = context.app else { return CommandAnswer.notRunning("access grant --ask") }
+    private func next(in context: CallContext) -> CommandAPI.Work {
+        guard let app = context.app else { return CommandAnswer.notRunning("access grant --next") }
         return CommandAnswer.work {
-            await app.askGrant()
+            await app.nextGrantStep()
             return ""
         }
     }

@@ -97,7 +97,7 @@ final class AccessGrantTests: XCTestCase {
     func testTheButtonOfTheAskAsksMacOSForItsStep() async throws {
         _ = try await call(["access", "grant", "standup"])
 
-        let answer = try await call(["access", "grant", "--ask"])
+        let answer = try await call(["access", "grant", "--next"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
@@ -118,7 +118,7 @@ final class AccessGrantTests: XCTestCase {
 
         try await wait("the next step") { self.model.grant?.step == .screen }
         XCTAssertEqual(accesses.asks, [])
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
         try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
@@ -406,14 +406,14 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the ask") { self.model.openSheetID == self.ask }
         let dismissals = host.dismissals
 
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
 
         try await wait("the next step") { self.model.grant?.step == .reminders && !self.model.isPanelHidden }
         XCTAssertEqual(accesses.asks, [.calendars])
         XCTAssertEqual(host.dismissals, dismissals + 1)
         XCTAssertEqual(model.openSheetID, ask)
 
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
 
         try await wait("the walk ends") { self.model.grant == nil }
         XCTAssertEqual(accesses.asks, [.calendars, .reminders])
@@ -430,9 +430,9 @@ final class AccessGrantTests: XCTestCase {
         model.press("plan")
         try await wait("the ask") { self.model.openSheetID == self.ask }
 
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
         try await wait("the next step") { self.model.grant?.step == .reminders }
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
 
         try await wait("the walk ends") { self.model.grant == nil }
         XCTAssertEqual(accesses.asks, [.calendars, .reminders])
@@ -446,7 +446,7 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the ask") { self.model.openSheetID == self.ask }
         let dismissals = host.dismissals
 
-        _ = try await call(["access", "grant", "--ask"])
+        _ = try await call(["access", "grant", "--next"])
 
         try await wait("the panel back") { self.host.dismissals == dismissals + 1 && !self.model.isPanelHidden }
         XCTAssertEqual(model.grant?.step, .calendars)

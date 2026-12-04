@@ -35,7 +35,7 @@ public protocol RunningApp: Sendable {
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool
     func grant() async -> AccessGrant?
     func endGrant() async
-    func askGrant() async
+    func nextGrantStep() async
     func restart() async -> Bool
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
@@ -89,7 +89,7 @@ extension RunningApp {
 
     public func endGrant() async {}
 
-    public func askGrant() async {}
+    public func nextGrantStep() async {}
 
     public func restart() async -> Bool {
         false

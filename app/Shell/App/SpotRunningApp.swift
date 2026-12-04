@@ -159,8 +159,8 @@ struct SpotRunningApp: RunningApp {
         await model.endGrant()
     }
 
-    func askGrant() async {
-        await model.askGrant()
+    func nextGrantStep() async {
+        await model.nextGrantStep()
     }
 
     func openSettings(at place: SettingsPlace?) async {
