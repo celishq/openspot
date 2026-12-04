@@ -6,12 +6,10 @@ public final class ScriptProcess: @unchecked Sendable {
         case stays
 
         var variables: [String: String] {
-            if case .stays = self { return [ScriptProcess.staysVariable: "1"] }
+            if case .stays = self { return [CallWords.staysVariable: "1"] }
             return [:]
         }
     }
-
-    static let staysVariable = "OPENSPOT_STAYS"
 
     private static let exitPause: TimeInterval = 1
     private static let errorsPause: TimeInterval = 0.5

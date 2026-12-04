@@ -1,25 +1,7 @@
 import Foundation
-import Security
 
 extension SpotPackage {
     static let idLength = 10
-
-    public static func spotID(in folder: URL) throws -> String {
-        if let id = Manifest(folder: folder).id { return id }
-        var bytes = [UInt8](repeating: 0, count: 8)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        let id = String(ZBase32.encode(Data(bytes)).prefix(idLength))
-        try Manifest.add("id", id, in: folder)
-        return id
-    }
-
-    public static func nameMain(of script: URL) throws {
-        let folder = script.deletingLastPathComponent()
-        guard folder.pathExtension == fileExtension, Manifest(folder: folder).mainFile == nil,
-              script.deletingPathExtension().lastPathComponent == folder.deletingPathExtension().lastPathComponent
-        else { return }
-        try Manifest.add(Manifest.mainKey, script.lastPathComponent, in: folder)
-    }
 
     public func sharing(only listed: [String]?) throws -> SpotPackage {
         guard let listed, let root = roots.first else { return self }

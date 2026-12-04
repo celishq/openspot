@@ -42,7 +42,7 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertEqual(proof.version, 2)
         XCTAssertEqual(places.proofs.read(account: proof.owner.id, spot: proof.last.spot), proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/\(SpotProof.folder)").path))
-        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cups.spot")).mainFile, "cups.sh")
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cups.spot")).main, "cups.sh")
         let asked = await app.asked
         XCTAssertEqual(asked, ["sign your spot", "sign your spot"])
     }

@@ -66,7 +66,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
-    public let mainFile: String?
+    public let main: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
@@ -94,12 +94,6 @@ public struct Manifest: Equatable, Sendable {
         defer { try? file?.close() }
         let data = file.map { (try? $0.read(upToCount: Self.limit + 1)) ?? Data() }
         self.init(text: data.map { String(decoding: $0, as: UTF8.self) }, folder: folder.path)
-    }
-
-    static func add(_ key: String, _ value: String, in folder: URL) throws {
-        let file = folder.appendingPathComponent(fileName)
-        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        try Data("\(key) = \(ConfigDocument.Value.string(value).text)\n\(text)".utf8).write(to: file, options: .atomic)
     }
 
     public init(beside script: URL) {
@@ -134,7 +128,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
-        mainFile = text(Self.mainKey)
+        main = text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
@@ -163,10 +157,10 @@ public struct Manifest: Equatable, Sendable {
     func scriptName(of script: String) -> String? {
         let file = (script as NSString).lastPathComponent
         let stem = (file as NSString).deletingPathExtension
-        if file == mainFile { return "" }
-        if let named = scripts.first(where: { $0.value.mainFile == file })?.key { return named }
-        if mainFile == nil, folderStem == nil || stem == folderStem { return "" }
-        return scripts[stem]?.mainFile == nil && scripts[stem] != nil ? stem : nil
+        if file == main { return "" }
+        if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
+        if main == nil, folderStem == nil || stem == folderStem { return "" }
+        return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }
 
     private static func scripts(_ text: String) throws -> [String: Script] {

@@ -141,7 +141,7 @@ public struct SpotCheck: Sendable {
 
     private static func mainNote(of script: Spot) -> String? {
         let folder = script.url.deletingLastPathComponent()
-        guard folder.pathExtension == SpotPackage.fileExtension, !script.id.contains("/"), Manifest(folder: folder).mainFile == nil else { return nil }
+        guard folder.pathExtension == SpotPackage.fileExtension, !script.id.contains("/"), Manifest(folder: folder).main == nil else { return nil }
         return "\(script.id): \(Manifest.fileName) names no main script, so Openspot runs the one named like its folder. Add \(Manifest.mainKey) = \"\(script.url.lastPathComponent)\" at its top."
     }
 

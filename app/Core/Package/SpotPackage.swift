@@ -227,7 +227,7 @@ public struct SpotPackage: Equatable, Sendable {
 
     private static func name(of tops: [String], in place: URL, file: URL) -> String {
         let manifest = try? String(contentsOf: place.appendingPathComponent(Manifest.fileName), encoding: .utf8)
-        if let main = Manifest(text: manifest, folder: "package.\(fileExtension)").mainFile, tops.contains(main) {
+        if let main = Manifest(text: manifest, folder: "package.\(fileExtension)").main, tops.contains(main) {
             return (main as NSString).deletingPathExtension
         }
         let others: Set<String> = ["spot", "readme", "sample"]

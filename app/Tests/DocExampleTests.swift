@@ -26,7 +26,7 @@ final class DocExampleTests: RepoSpotsCase {
     }
 
     private static func main(of manifest: Manifest, language: String) -> String {
-        manifest.mainFile ?? "example.\(language)"
+        manifest.main ?? "example.\(language)"
     }
 
     func testEachRunnableExampleOfTheDocsRunsInAFolderOfItsOwnWithTheManifestBeforeIt() async throws {
