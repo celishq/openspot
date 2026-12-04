@@ -10,8 +10,7 @@ icon = { spot = "openspot/icon" }
 [scripts.actions.actions.add]
 title = "Add to panel"
 close = false
-when = "isOffPanel"
-offers = ["actions"]
+offers = ["actions off-panel"]
 
 [scripts.actions.actions.share]
 title = "Share"

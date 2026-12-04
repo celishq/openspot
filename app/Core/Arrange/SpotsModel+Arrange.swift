@@ -55,6 +55,10 @@ extension SpotsModel {
         }
     }
 
+    func isOffPanel(_ entry: Entry) -> Bool {
+        arranges(entry) && !laidPanel().spots.contains { $0.id == entry.id }
+    }
+
     private func laidPanel() -> (spots: [Entry], placements: [SpotPlacement]) {
         let shown = cards.filter(\.isOnPanel)
         let laid = panel.place(shown.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })

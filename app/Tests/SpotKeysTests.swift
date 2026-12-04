@@ -82,7 +82,7 @@ final class SpotKeysTests: XCTestCase {
         let cases = [
             ("offers = ['actions']", "unknown key in its spot.toml: offers"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
-            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core or builtin"),
+            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin or off-panel"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
         ]
         XCTAssertThrowsError(try spot("[actions.go]\ntitle = 'Go'\noffers = ['actions']")) { error in

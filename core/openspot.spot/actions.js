@@ -2,9 +2,6 @@ export default {
   async hasIcon({ item }, env) {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
-  async isOffPanel({ item }, env) {
-    return JSON.parse(await env.panel.list({ json: true })).some((spot) => spot.id === item && !spot.panel);
-  },
   async add({ item }, env) {
     await env.panel.top(item, { select: true });
   },
