@@ -110,8 +110,8 @@ struct SpotRunningApp: RunningApp {
         await model.panelSpots()
     }
 
-    func putOnTop(_ id: String, selects: Bool) async -> PanelTop {
-        await model.putOnTop(id, selects: selects)
+    func top(_ id: String, selects: Bool) async -> PanelPlace {
+        await model.top(id, selects: selects)
     }
 
     func searchSources() async -> [SearchSource] {

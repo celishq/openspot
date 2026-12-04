@@ -25,13 +25,13 @@ extension SpotsModel {
     }
 
     @discardableResult
-    public func putOnTop(_ id: String, selects: Bool = false) -> PanelTop {
+    public func top(_ id: String, selects: Bool = false) -> PanelPlace {
         asOnePress {
             guard let entry = card(id: id), arranges(entry) else { return .unknown }
-            let top = PanelCell(row: 0, column: 0)
+            let first = PanelCell(row: 0, column: 0)
             let others = laidPanel().spots.filter { $0.id != id }
-            let size = panel.size(of: entry.size, at: top, among: [], choices: sizes(of: entry))
-            let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: top)]
+            let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
+            let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
             let laid = panel.place(spots, first: others.count)
             guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
             let placed = Set(laid.map(\.index))
@@ -46,12 +46,12 @@ extension SpotsModel {
     }
 
     @discardableResult
-    public func showInstalled(_ id: String) -> PanelTop {
+    public func showInstalled(_ id: String) -> PanelPlace {
         asOnePress {
             let keepsPanel = form != nil || openSheetID != nil
-            let top = putOnTop(id, selects: !keepsPanel)
+            let placed = top(id, selects: !keepsPanel)
             runs.installed(id, keepsPanel: keepsPanel)
-            return top
+            return placed
         }
     }
 

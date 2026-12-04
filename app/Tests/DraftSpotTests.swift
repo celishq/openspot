@@ -67,7 +67,7 @@ final class DraftSpotTests: PanelCase {
         try await cocoa()
 
         XCTAssertEqual(model.panelSpots().map(\.id), ["tea"])
-        XCTAssertEqual(model.putOnTop("cocoa"), .unknown)
+        XCTAssertEqual(model.top("cocoa"), .unknown)
     }
 
     func testADraftOffersNoActionAndIsNotListedAsYours() async throws {

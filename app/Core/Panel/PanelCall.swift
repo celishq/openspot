@@ -169,7 +169,7 @@ enum PanelCall: NounCall {
         return CommandAnswer.work {
             await app.spotsChanged()
             let name = await app.panelSpots().first { $0.id == id }?.name ?? id
-            switch await app.putOnTop(id, selects: selects) {
+            switch await app.top(id, selects: selects) {
             case .placed(let off) where off.isEmpty: return "\(name) is at the top of the panel.\n"
             case .placed(let off): return "\(name) is at the top of the panel. Moved \(off.joined(separator: ", ")) off the panel.\n"
             case .tooLarge: throw SpotError.failed(1, "\(name) is larger than the panel.")

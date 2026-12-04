@@ -143,7 +143,7 @@ actor FakeRunningApp: RunningApp {
     }
 
 
-    func putOnTop(_ id: String, selects: Bool) -> PanelTop {
+    func top(_ id: String, selects: Bool) -> PanelPlace {
         opened.append(selects ? "top \(id) select" : "top \(id)")
         return .placed(off: [])
     }

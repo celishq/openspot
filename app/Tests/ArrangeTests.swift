@@ -320,7 +320,7 @@ final class ArrangeTests: PanelCase {
         let alpha = model.shelf.origin(of: "alpha")
         let zeta = model.shelf.origin(of: "zeta")
 
-        model.putOnTop("mango")
+        model.top("mango")
 
         XCTAssertEqual(shelf, ["alpha", "zeta"])
         XCTAssertEqual(model.shelf.origin(of: "alpha"), alpha)
@@ -430,7 +430,7 @@ final class ArrangeTests: PanelCase {
         try await arrangeWithOff(["alpha", "mango", "zeta"], on: ["a"])
         let alpha = model.shelf.origin(of: "alpha")
         let mango = model.shelf.origin(of: "mango")
-        _ = model.putOnTop("alpha")
+        _ = model.top("alpha")
         XCTAssertNotEqual(model.shelf.origin(of: "mango"), alpha)
 
         model.endArranging()
@@ -449,7 +449,7 @@ final class ArrangeTests: PanelCase {
         model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.putOnTop("new"), .placed(off: []))
+        XCTAssertEqual(model.top("new"), .placed(off: []))
         XCTAssertEqual(Set(order), ["b", "new"])
         XCTAssertEqual(place(of: "new").map { PanelCell(row: $0.row, column: $0.column) }, PanelCell(row: 0, column: 0))
     }
@@ -459,11 +459,11 @@ final class ArrangeTests: PanelCase {
         model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.putOnTop("a"), .placed(off: []))
+        XCTAssertEqual(model.top("a"), .placed(off: []))
 
         XCTAssertEqual(order, ["a", "b"])
         XCTAssertEqual(model.shelf.offPanel.map(\.id), [])
-        XCTAssertEqual(model.putOnTop("nope"), .unknown)
+        XCTAssertEqual(model.top("nope"), .unknown)
     }
 
     func testAFullPanelSwapsTheCardUnderTheDropUnlessItCannotLeave() {

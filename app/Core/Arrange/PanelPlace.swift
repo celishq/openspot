@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PanelTop: Equatable, Sendable {
+public enum PanelPlace: Equatable, Sendable {
     case placed(off: [String])
     case tooLarge
     case unknown
