@@ -11,7 +11,7 @@ public struct AccessAlert: Equatable, Sendable {
         title = grant.question
         let how = left.count > 1
             ? "You’ll be asked for \(left.map(\.title).joined(separator: ", then "))."
-            : step?.opensSettings == true ? "Turn on Openspot in System Settings › \(step?.place ?? "")." : nil
+            : step?.switchLine
         message = [step.map(grant.why(of:)), how].compactMap { $0 }.joined(separator: "\n\n")
         allow = step?.needsRestart == true ? "Quit & Reopen" : "Allow"
     }

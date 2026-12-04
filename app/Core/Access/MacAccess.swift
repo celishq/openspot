@@ -45,6 +45,10 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .accessibility || self == .screen || self == .helper
     }
 
+    var switchLine: String? {
+        opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
+    }
+
     private var wish: (verb: String, object: String) {
         switch self {
         case .accessibility: ("control", "Mac")
