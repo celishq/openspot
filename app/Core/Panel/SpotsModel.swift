@@ -105,6 +105,7 @@ public final class SpotsModel {
     @ObservationIgnored var isPanelHidden = true
     @ObservationIgnored var heldLayout: Theme.Layout?
     @ObservationIgnored var laidOut = Theme.Layout()
+    @ObservationIgnored var hasLaidOut = false
     @ObservationIgnored var takenTheme = Theme()
     public internal(set) var panel = PanelLayout() {
         didSet {

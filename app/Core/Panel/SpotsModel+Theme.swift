@@ -23,7 +23,8 @@ extension SpotsModel {
 
     func lay(_ layout: Theme.Layout) {
         heldLayout = nil
-        guard apply(layout) else { return }
+        guard apply(layout) || !hasLaidOut else { return }
+        hasLaidOut = true
         takePlacements()
         host.layOut(laidOut)
     }
