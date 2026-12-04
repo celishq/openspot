@@ -132,6 +132,18 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(store.moves, [])
     }
 
+    func testMoveReadsEachTimeThatAgendaOffers() async throws {
+        let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
+        var details: [String?] = []
+
+        for words in ["in an hour", "evening", "tomorrow", "weekend", "next week"] {
+            let text = try await reminders(store).move("reminder:late", to: words, isDry: true)
+            details.append(rows(text).first?.value("detail"))
+        }
+
+        XCTAssertEqual(details, ["10:40 · Family", "19:00 · Family", "Tomorrow · Family", "Sat 14 Nov · Family", "Mon 16 Nov · Family"])
+    }
+
     func testMoveFailsOnWordsWithNoTimeAndOnAnIdOfNoReminder() async throws {
         let store = FakeReminderStore(reminders: [reminder("late", "Call mom", due: at(18, day: 9))])
 
