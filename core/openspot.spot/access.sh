@@ -51,7 +51,7 @@ page() {
     lead='macOS asks you to turn on Openspot once for each. This moves on by itself.'
   fi
   printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$lead"
-  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
+  printf '\nbox=steps\nclass=grow gap-3 px-1.5 pt-4\n'
   number=0
   steps | while IFS='|' read -r id title state restart place why; do
     number=$((number + 1))
