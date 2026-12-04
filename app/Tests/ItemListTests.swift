@@ -555,4 +555,19 @@ final class ItemListTests: XCTestCase {
         list.search("ap")
         XCTAssertTrue(list.hasFiles)
     }
+
+    func testAPointInThePinnedRowsFindsThePinnedRowUnderIt() {
+        let list = ItemList(items: [
+            SpotItem(title: "Key", run: "key", pin: .top), SpotItem(title: "Apple", run: "apple"),
+            SpotItem(title: "Types", run: "types", pin: .bottom), SpotItem(title: "Share", run: "share", pin: .bottom)
+        ])
+        let step = SpotTokens.listRow + SpotTokens.listRowGap
+
+        XCTAssertEqual(list.pinnedItem(.top, at: 1)?.run, "key")
+        XCTAssertNil(list.pinnedItem(.top, at: step + 1))
+        XCTAssertEqual(list.pinnedItem(.bottom, at: 1)?.run, "types")
+        XCTAssertEqual(list.pinnedItem(.bottom, at: step + 1)?.run, "share")
+        XCTAssertNil(list.pinnedItem(.bottom, at: step - SpotTokens.listRowGap / 2))
+        XCTAssertNil(list.pinnedItem(.bottom, at: -1))
+    }
 }

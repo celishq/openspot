@@ -65,10 +65,13 @@ struct SpotItemsView: View {
     }
 
     private func pinned(_ pin: SpotItem.Pin) -> some View {
-        ForEach(pin == .top ? list.pinnedTop : list.pinnedBottom, id: \.run) { item in
-            Button { onRun(item) } label: { rowLabel(item) }
-                .buttonStyle(.plain)
+        VStack(spacing: SpotTokens.listRowGap) {
+            ForEach(pin == .top ? list.pinnedTop : list.pinnedBottom, id: \.run) { item in
+                Button { onRun(item) } label: { rowLabel(item) }
+                    .buttonStyle(.plain)
+            }
         }
+        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.pinnedItem(pin, at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.pinnedItem(pin, at: $0.y) }) }))
     }
 
     private var emptyText: String {

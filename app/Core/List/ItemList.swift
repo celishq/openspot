@@ -307,6 +307,14 @@ public struct ItemList: Equatable, Sendable {
         return nil
     }
 
+    public func pinnedItem(_ pin: SpotItem.Pin, at y: CGFloat) -> SpotItem? {
+        let step = SpotTokens.listRow + SpotTokens.listRowGap
+        let rows = pin == .top ? pinnedTop : pinnedBottom
+        guard y >= 0 else { return nil }
+        let line = Int(y / step)
+        return y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
+    }
+
     public mutating func move(by step: Int, toEdge: Bool = false) {
         landFinding()
         let start = selected / perLine * perLine
