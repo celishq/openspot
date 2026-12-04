@@ -52,30 +52,29 @@ struct SettingsPlacePicture: View {
     }
 
     private var search: some View {
-        VStack(spacing: SpotTokens.settingsPlaceSymbol) {
-            fieldStrip { EmptyView() }
-            HStack(spacing: SpotTokens.attachmentReach) {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                Text(spot.name)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(SpotTokens.settingsPlaceSymbol)
-            .frame(width: SpotTokens.settingsPlaceFieldWidth)
-            .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
-            .opacity(shown)
+        searchResults {
+            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+            Text(spot.name)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
     private var items: some View {
+        searchResults {
+            menuLine
+            menuLine
+            menuLine
+        }
+    }
+
+    private func searchResults(@ViewBuilder _ row: () -> some View) -> some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
             fieldStrip { EmptyView() }
-            HStack(spacing: SpotTokens.settingsPlaceSymbol) {
-                menuLine
-                menuLine
-                menuLine
+            HStack(spacing: SpotTokens.attachmentReach) {
+                row()
             }
+            .frame(height: SpotTokens.settingsPlaceWindowIcon)
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)
             .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
