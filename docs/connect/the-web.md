@@ -7,6 +7,7 @@ You'll build Joke, which answers `joke` in the panel's search with a joke from t
 `joke.spot/spot.toml`:
 
 ```toml
+main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
 uses = ["network"]

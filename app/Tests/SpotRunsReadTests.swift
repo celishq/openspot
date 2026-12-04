@@ -189,7 +189,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         XCTAssertEqual(Set(runs.sheets.keys), ["cups", "tool", "once"])
         XCTAssertEqual(Set(scan.spots.map(\.id)), ["cups", "tool", "once"])
-        XCTAssertEqual(scan.spots.first { $0.id == "cups" }?.headerState.isOnGrid, false)
+        XCTAssertEqual(scan.spots.first { $0.id == "cups" }?.headerState.isOnPanel, false)
     }
 
     func testASheetReportsItsFrameAndKeepsItsRowsPartsAndValue() async throws {
@@ -234,7 +234,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAPanelOpenAndASheetOpenWithinFiveSecondsRunOnce() async throws {
-        try script(toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
 
         runs.panelOpened()
@@ -449,14 +449,14 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertEqual(log("slow").count, 1)
     }
 
-    func testATimerReadIsWantedByTheMenuBarAlwaysAndByACardOnTheGridWithThePanelOpen() async throws {
+    func testATimerReadIsWantedByTheMenuBarAlwaysAndByACardOnThePanelWithThePanelOpen() async throws {
         menuBar.insert("tray")
         try script("tray", toml: "[on]\nevery = 5", log: "tray", "printf 'frame=\\ntitle=1\\n'")
         try script("placed", toml: "[on]\nevery = 5", log: "placed", "printf 'frame=\\ntitle=1\\n'")
         try script("idle", toml: "[on]\nevery = 5", log: "idle", "printf 'frame=\\ntitle=1\\n'")
 
         _ = try scanned()
-        runs.take(grid: ["placed"])
+        runs.take(panel: ["placed"])
         try await wait("the tray read") { self.log("tray").count == 1 }
         XCTAssertEqual(log("placed"), [])
 
@@ -465,12 +465,12 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertEqual(log("idle"), [])
     }
 
-    func testAnOpenPanelReadsEachCardOnTheGridOnceAtItsEventOrWithSpotWant() async throws {
+    func testAnOpenPanelReadsEachCardOnThePanelOnceAtItsEventOrWithSpotWant() async throws {
         try script("sheeted", toml: "", log: "sheeted", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'frame=\\ntitle=1\\n'")
         try script("paneled", toml: "[on]\n\"panel.open\" = true", log: "paneled", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'frame=\\ntitle=1\\n'")
         try script("evented", toml: "[on]\n\"device.connect\" = true", log: "evented", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'frame=\\ntitle=1\\n'")
         _ = try scanned()
-        runs.take(grid: ["sheeted", "paneled", "evented"])
+        runs.take(panel: ["sheeted", "paneled", "evented"])
 
         runs.panelOpened()
 
@@ -505,8 +505,8 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testOneSlowScriptDoesNotDelayAnother() async throws {
-        try script("slow", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
-        try script("fast", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=f\\ntitle=F\\n'")
+        try script("slow", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "\(untilRelease)\nprintf 'item=s\\ntitle=S\\n'")
+        try script("fast", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=f\\ntitle=F\\n'")
         _ = try scanned()
 
         runs.panelOpened()

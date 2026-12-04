@@ -19,7 +19,7 @@ extension SpotsModel {
         commitSession()
     }
 
-    func showPanel() {
+    func showWindow() {
         if !isShown, park.isParked { park.state = .ended }
         host.show()
     }
@@ -110,7 +110,7 @@ extension SpotsModel {
         guard let place = await Task.detached(operation: { timeline.entry(id)?.session }).value, place.flow.current.map(restores) ?? true else { return false }
         asOnePress {
             stopWalking()
-            afterShowing({ showPanel() }) { [weak self] in self?.restore(place) }
+            afterShowing({ showWindow() }) { [weak self] in self?.restore(place) }
         }
         return true
     }

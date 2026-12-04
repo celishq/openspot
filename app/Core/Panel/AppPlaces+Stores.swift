@@ -40,7 +40,7 @@ extension AppPlaces {
         }
         let defaults = readDefaultConfig().arrangement
         _ = try config.change { config in
-            for id in ids { config.arrangement.set(isOnGrid: defaults.isOnGrid(of: id) ?? true, of: id) }
+            for id in ids { config.arrangement.set(isOnPanel: defaults.isOnPanel(of: id) ?? true, of: id) }
         }
     }
 }

@@ -85,7 +85,7 @@ public struct Frame: Equatable, Sendable {
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
         let list = blocks.first { $0.fields.first?.key == BlockKind.items.word }
         let repeated = list?.fields.first?.value
-        hotkeys = list?.value(BlockKind.hotkeysKey) == "true"
+        hotkeys = head?.flag(RootKey.hotkeys) == true
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }
@@ -238,7 +238,7 @@ public struct Frame: Equatable, Sendable {
     }
 
     public var keepsRecent: Bool {
-        root?.flag(RootKey.recents) != false
+        !hotkeys && root?.flag(RootKey.recents) != false
     }
 
     public var kind: SpotKind {

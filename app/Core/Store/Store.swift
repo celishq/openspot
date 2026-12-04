@@ -15,6 +15,7 @@ public final class Store {
     public private(set) var ask: StoreAsk?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
+    @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
@@ -46,11 +47,12 @@ public final class Store {
     }
 
     public func read() async {
-        let shelf = await Self.read(places, opened: opened)
+        let shelf = await Self.read(places, opened: opened, orders: orders)
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
         shelves = shelf.shelves
+        orders = shelves.filter { $0.key != .mine }.mapValues { $0.all.map(\.id) }
         if shelves[place] == nil {
             place = .mine
             page = nil
@@ -266,7 +268,7 @@ public final class Store {
             await changed()
             let off = if let id { await installed(id) } else { [String]() }
             await read()
-            let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the grid."
+            let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))
@@ -297,7 +299,7 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?) async -> StoreRead {
+    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]]) async -> StoreRead {
         let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
@@ -307,11 +309,18 @@ public final class Store {
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
-            cards[.source(source)] = source.spots().compactMap { file in
+            cards[.source(source)] = ordered(source.spots().compactMap { file in
                 file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil) }
-            }.sorted { $0.spot.comesBefore($1.spot) }
+            }, kept: orders[.source(source)])
         }
         return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)
+    }
+
+    private nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {
+        let sorted = cards.sorted { $0.spot.comesBefore($1.spot) }
+        guard let kept else { return sorted.filter { $0.mark == nil } + sorted.filter { $0.mark != nil } }
+        let rank = Dictionary(kept.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        return sorted.filter { rank[$0.id] != nil }.sorted { rank[$0.id, default: 0] < rank[$1.id, default: 0] } + sorted.filter { rank[$0.id] == nil }
     }
 
     @concurrent

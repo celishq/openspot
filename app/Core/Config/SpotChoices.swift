@@ -4,18 +4,19 @@ public struct SpotChoices: Equatable, Sendable {
     public struct Choice: Equatable, Sendable {
         public let id: String
         public var size: SpotSize?
-        public var isOnGrid: Bool?
+        public var isOnPanel: Bool?
         public var isInSearch: Bool?
+        public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
         public var isWindow: Bool?
         public var key: ActionKey?
-        public var cells: [Int: GridCell]?
+        public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
 
-        public init(id: String, size: SpotSize? = nil, isOnGrid: Bool? = nil, isInSearch: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
+        public init(id: String, size: SpotSize? = nil, isOnPanel: Bool? = nil, isInSearch: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
             self.id = id
             self.size = size
-            self.isOnGrid = isOnGrid
+            self.isOnPanel = isOnPanel
             self.isInSearch = isInSearch
             self.isInMenuBar = isInMenuBar
             self.key = key
@@ -49,8 +50,8 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.size
     }
 
-    public func isOnGrid(of id: String) -> Bool? {
-        choice(of: id)?.isOnGrid
+    public func isOnPanel(of id: String) -> Bool? {
+        choice(of: id)?.isOnPanel
     }
 
     public func isInSearch(of id: String) -> Bool? {
@@ -58,10 +59,10 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func isInSearch(of id: String, over defaults: SpotChoices) -> Bool {
-        (isInSearch(of: id) ?? defaults.isInSearch(of: id)) != false
+        isOn(.search, of: id, over: defaults) == true
     }
 
-    public func cells(of id: String) -> [Int: GridCell]? {
+    public func cells(of id: String) -> [Int: PanelCell]? {
         choice(of: id)?.cells
     }
 
@@ -100,11 +101,11 @@ public struct SpotChoices: Equatable, Sendable {
         change(id) { $0.size = size }
     }
 
-    public mutating func set(isOnGrid: Bool, of id: String) {
-        change(id) { $0.isOnGrid = isOnGrid }
+    public mutating func set(isOnPanel: Bool, of id: String) {
+        change(id) { $0.isOnPanel = isOnPanel }
     }
 
-    public mutating func set(cell: GridCell?, of id: String, columns: Int) {
+    public mutating func set(cell: PanelCell?, of id: String, columns: Int) {
         change(id) { choice in
             var cells = choice.cells ?? [:]
             cells[columns] = cell
@@ -125,22 +126,29 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
-        switch place {
-        case .search: isInSearch(of: id, over: defaults)
-        case .menuBar: (choice(of: id)?.isInMenuBar ?? defaults.choice(of: id)?.isInMenuBar) == true
-        case .window: (isWindow(of: id) ?? defaults.isWindow(of: id)) == true
-        case .grid, .attachment, .menu, .float: nil
-        }
+        guard place != .panel, let key = Self.key(of: place) else { return nil }
+        let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
+        return [.search, .searchItems].contains(place) ? chosen != false : chosen == true
     }
 
     public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
+        guard let key = Self.key(of: place) else { return }
+        change(id) { $0[keyPath: key] = isOn }
+    }
+
+    private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
         switch place {
-        case .grid: set(isOnGrid: isOn, of: id)
-        case .search: set(isInSearch: isOn, of: id)
-        case .menuBar: set(isInMenuBar: isOn, of: id)
-        case .window: set(isWindow: isOn, of: id)
-        case .attachment, .menu, .float: break
+        case .panel: \.isOnPanel
+        case .search: \.isInSearch
+        case .searchItems: \.areItemsInSearch
+        case .menuBar: \.isInMenuBar
+        case .window: \.isWindow
+        case .attachment, .menu, .float: nil
         }
+    }
+
+    static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
+        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("window", \.isWindow)]
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {
@@ -152,11 +160,8 @@ public struct SpotChoices: Equatable, Sendable {
         choices.map { choice in
             ConfigDocument.Table("spots", [
                 ("id", .string(choice.id)),
-                ("size", (choice.size?.name).map { .string($0) }),
-                ("grid", choice.isOnGrid.map { .boolean($0) }),
-                ("search", choice.isInSearch.map { .boolean($0) }),
-                ("tray", choice.isInMenuBar.map { .boolean($0) }),
-                ("window", choice.isWindow.map { .boolean($0) }),
+                ("size", (choice.size?.name).map { .string($0) })
+            ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
                 ("key", (choice.key?.text).map { .string($0) }),
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })

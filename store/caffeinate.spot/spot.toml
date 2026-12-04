@@ -1,10 +1,11 @@
+main = "caffeinate.sh"
 icon = "cup.and.saucer.fill"
 detail = "Keep the Mac awake"
 size = "small"
 stay = true
 uses = ["power"]
 pages = ["processes"]
-places = ["grid", "menubar"]
+places = ["panel", "menubar"]
 
 [on]
 "panel.open" = true

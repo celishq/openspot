@@ -569,7 +569,7 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 0)
     }
 
-    func testTheMarksOfTheGridAreTheSpotsThatSettingsSaysNeedYou() async throws {
+    func testTheMarksOfThePanelAreTheSpotsThatSettingsSaysNeedYou() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         await model.settingsBook.read()

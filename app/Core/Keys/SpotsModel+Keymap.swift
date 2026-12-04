@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     func takeMode() {
-        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .grid
+        let next: WindowMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .panel
         if next != mode { mode = next }
     }
 
@@ -12,7 +12,7 @@ extension SpotsModel {
     }
 
     public func handleSearchKey(_ key: ActionKey) -> Bool {
-        guard mode == .sheet || mode == .grid, showsSearch, openParts?.selectedPart == nil else { return false }
+        guard mode == .sheet || mode == .panel, showsSearch, openParts?.selectedPart == nil else { return false }
         return take(key, in: searchRows)
     }
 
@@ -32,13 +32,13 @@ extension SpotsModel {
         }
     }
 
-    func keyRows(of mode: PanelMode) -> [KeyRow] {
+    func keyRows(of mode: WindowMode) -> [KeyRow] {
         switch mode {
         case .recording: recordingRows
         case .menu: menuRows
         case .arrange: arrangeRows
         case .form: formRows
-        case .sheet, .grid: spotRows
+        case .sheet, .panel: spotRows
         }
     }
 

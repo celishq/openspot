@@ -8,6 +8,7 @@ something your spot does that people run by its name, with no list to open first
 `water.spot/spot.toml`:
 
 ```toml
+main = "water.sh"
 title = "Water"
 icon = "drop"
 

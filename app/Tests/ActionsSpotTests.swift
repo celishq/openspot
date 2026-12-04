@@ -5,12 +5,13 @@ final class ActionsSpotTests: BuiltInCase {
     func testEachCommandFitsTheCardsOfItsOriginAndHasNoCard() throws {
         let actions = try spot("actions")
 
-        XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove"])
-        XCTAssertEqual(actions.offeredActions.map(\.origins), [[.mine, .core], [], [.mine], [], [], [], [], [], [.mine]])
-        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "⌘⌫"])
-        XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil])
-        XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay])
-        XCTAssertNil(actions.offeredActions[8].action.confirm)
+        XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Add to panel", "Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove"])
+        XCTAssertEqual(actions.offeredActions.map(\.origins), [[], [.mine, .core], [], [.mine], [], [], [], [], [], [.mine]])
+        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["", "⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "⌘⌫"])
+        XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil])
+        XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay])
+        XCTAssertEqual(actions.offeredActions.map(\.isOffPanelOnly), [true] + Array(repeating: false, count: 9))
+        XCTAssertNil(actions.offeredActions[9].action.confirm)
         XCTAssertFalse(actions.isFound)
     }
 
@@ -31,6 +32,14 @@ final class ActionsSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["settings at spot/weather", "edit weather", "share weather", "delete weather", "grid"])
+    }
+
+    func testAddToPanelPutsTheSpotOnTopSelected() async throws {
+        let actions = try spot("actions")
+        try await actions.perform("add", input: "input.item=weather\n", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["top weather select"])
     }
 
     func testChangeIconHandsEachChoiceToTheIconSpotAndResetShowsOnlyOnACardWithItsOwnIcon() async throws {

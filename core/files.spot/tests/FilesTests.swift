@@ -19,7 +19,7 @@ final class FilesTests: XCTestCase {
         let printed = try answer("show", "input.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Shots\nsetting.within=120")
 
         XCTAssertEqual(printed, "")
-        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png", "openspot attachment add --for 20 file=/Users/you/Downloads/report.pdf"])
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 20 file=/Users/you/Downloads/report.pdf", "openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
     }
 
     func testAPanelOpenAddsMoreNewFilesThanTheChipsShowAsOneChipForTheTimeTheNewestHasLeft() throws {

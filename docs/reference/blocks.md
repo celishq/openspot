@@ -57,6 +57,7 @@ A block that starts with `frame=` or `error=` holds the frame's own keys. It com
 | `value`      | The id of the block that the card and the menu bar show, when there's more than one. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |
 | `recents`    | `false` keeps the order you print, instead of the rows pressed last first.           |
+| `hotkeys`    | `true` presses each of the first nine rows with ⌘1 to ⌘9, which show while ⌘ is held, and keeps the order you print, so a number stays on its row. A row that hides `press` takes no number. |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
 | `wait`       | In a form, what Save says while the form is sent, such as Reading the page.          |
 | `send`       | In a form, `true` sends it as soon as it opens, when no required field is empty.    |
@@ -72,7 +73,7 @@ A block's first line is its kind and its id, such as `item=4120`.
 | Kind      | Is                                     | Its own keys                                                         |
 | --------- | -------------------------------------- | -------------------------------------------------------------------- |
 | `item`    | A row of the list. A press runs `press`. | See [Items](#items).                                                |
-| `items`   | The list itself, in a frame with a layout. | `hotkeys`, `true` to press each of its first nine rows with ⌘1 to ⌘9, which show while ⌘ is held. A row that hides `press` takes no number. |
+| `items`   | The list itself, in a frame with a layout. | none |
 | `box`     | A box that lays out the blocks whose `parent` names it. | none                                                |
 | `peek`    | The [peek](../show/peek.md) of the row its `parent` names, drawn from the blocks whose `parent` names it. | none |
 | `text`    | Words.                                 | `value`, the value on a card.                                        |
@@ -124,13 +125,13 @@ icon=cylinder
 ```ini
 frame=
 class=gap-part
+hotkeys=true
 
 text=heading
 title=Ports
 
 items=list
 class=grow
-hotkeys=true
 
 item=4120
 parent=list
@@ -453,6 +454,7 @@ lines, then your settings as `setting.<name>=` lines.
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
+| `OPENSPOT_STAYS`  | `1` when Openspot keeps your script running, as `stay = true` asks. |
 | `PATH`            | The folder of the `openspot` command, then the `PATH` Openspot started with, then `/opt/homebrew/bin` and `/usr/local/bin`, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`. Your login shell's paths aren't on it. |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
@@ -473,5 +475,7 @@ lines, then your settings as `setting.<name>=` lines.
 | `openspot_value <key> <text>`                | Prints each value of a key in a text, such as what a command printed.         |
 | `openspot_rows <key>...`                     | Prints a line of tab-separated values for each block of stdin.                |
 | `openspot_keep <file> [text]`                | Writes the text, or stdin, to the file whole, so a stop never leaves half of it. |
+| `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
+| `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the big buttons at the foot of a sheet: the act on `⌘⏎`, when its title is given, then a button that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `clipboard` in `uses`.           |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |

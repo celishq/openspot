@@ -50,6 +50,22 @@
 - Nouns own their data. Verbs are methods on the noun that owns the data.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
 
+### The parts of the panel
+
+Each part of what the key opens has one name, in words and in code.
+
+- The **panel** is what the key opens: the field, the cards under it and the hint. Its cards lie on a layout of cells
+  (`PanelLayout`, `PanelCell`), and a spot is on the panel or off it (`isOnPanel`). A word that people or spots use, such
+  as `openspot panel`, the `panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
+  its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
+- The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
+  `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
+  AppKit's word.
+- A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
+  a card, a row or a chip. The **shelf** holds the spots that are off the panel in Arrange.
+- **grid** names only a layout of equal columns: the `grid grid-cols-<n>` class, SwiftUI `Grid` and the item grid of a
+  sheet (`SpotItemGrid`).
+
 ## Docs
 
 `PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
@@ -92,8 +108,8 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   on a number or a colour written for the look in `Shell/`, outside the token files, `Shell/Picture`, `Shell/Mac` and
   `Shell/Tools`.
 - Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. Each shape draws its own glass, outside a
-  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the grid hides an open card and
-  hides the panel by opacity. The grid's scroll edge is one gradient mask over the scroll view, so it cuts each card and
+  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
+  hides itself by opacity. The panel's scroll edge is one gradient mask over the scroll view, so it cuts each card and
   its marks row by row. A fade dims the content before `glassEffect` (`spotFade`) and
   keeps the glass whole until its last third (`SpotTheme.glassStrength`), so faded glass never shows a sharp page.
   `make verify` runs `scripts/check-glass.sh`, which fails on `NSVisualEffectView` or a private Core Animation name in
@@ -101,7 +117,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Each app window opens through `SpotSheetWindow.make`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. A window with a hint ends with `SpotWindowFooter`, its hint and Done; Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the toast, a float, the screen pick and an off-screen picture.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the screen pick and an off-screen picture.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its
@@ -139,7 +155,7 @@ below is one a reviewer can check in a diff.
   a body can then run between two writes that it reads together, such as `visible` and `placements`. `make verify` runs `scripts/check-presses.sh`, which fails on a `change(` inside a setter in `Core/` or in a function of the same file that the setter calls, and on a
   public `SpotsModel` method that a gesture, a button, a key or a drop closure of `Shell/` calls and that, after its guards, neither
   starts with `asOnePress` nor only calls a method that does, except the fast signals of `scripts/fast-signals.txt` (`dragSpot`,
-  `resizeSpot`, `gridScrolled` and `setLevel`), which fire on each move of a drag, a slider or a scroll and so are no press.
+  `resizeSpot`, `panelScrolled` and `setLevel`), which fire on each move of a drag, a slider or a scroll and so are no press.
 
 ### Where work lives
 
@@ -166,7 +182,7 @@ below is one a reviewer can check in a diff.
 - A child view takes plain values, not closures, so its container skips it when nothing changed.
 - A fact that only a few leaf views need is read by the leaf from the model, never written into the environment of a container.
   A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`focus(ofCard:)`).
-- Attach a preference only where it can hold a value. A grid card carries no `SpotMenuAnchor`, since the menu takes its card from
+- Attach a preference only where it can hold a value. A panel card carries no `SpotMenuAnchor`, since the menu takes its card from
   `SpotsModel.menuCard`; a sheet row that can mark the menu keeps its selected-or-not switch in a leaf (`MenuMark`).
 - A body does no pass over a list, no parse, no `stat`, no formatter or regex made anew, and no picture drawn. Do that work
   once, where the data arrives.
@@ -206,7 +222,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   corner, and the system draws it once. A glass of any other shape, such as a path built by `subtracting`, is drawn again on each
   frame of a motion.
 - An animatable modifier's output is constant while its view is hidden, since each frame that moves a glass works out its whole
-  subtree again, and `visualEffect` does not spare that. A pushed grid card composites before its fade and scale, so its glass sees no
+  subtree again, and `visualEffect` does not spare that. A pushed panel card composites before its fade and scale, so its glass sees no
   opacity change, holds still once its fade has hidden it (`SheetPush.pose`), and takes no click.
 - Change words by a crossfade of two laid-out copies, not by a reflow.
 - Do not put an AppKit view in a view that moves or resizes, except a moving piece of a spot's view (see
@@ -229,8 +245,8 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
 - The field's glass lies uncut under the sheet's glass, drawn by a second `SpotFieldView` below the sheet. It fades once the
   sheet's moving shape holds it by a margin (`SheetMorph.fieldGlassOpacity`, `SheetMorph.clearance`), so one glass shape shows and no
   glass is cut.
-- The blur's foot is the lower of the moving shape's foot and the grid's foot, which reaches the sheet's foot while the
-  grid fades. The footer sits on it, and a grid card has faded by the time it reaches the card (`PanelFoot`).
+- The blur's foot is the lower of the moving shape's foot and the panel's foot, which reaches the sheet's foot while the
+  panel fades. The footer sits on it, and a panel card has faded by the time it reaches the card (`WindowFoot`).
 - The actions menu is placed from its card's resting frame, never from the card's moving outline, and the card's focus
   grows on the menu's own grow (`isMenuGrown`).
 - A sheet that opens over the actions menu folds the menu in the update that shows the sheet, and the menu's foot is
@@ -317,7 +333,7 @@ interaction.
 make verify                # the checks in scripts/check-*.sh, then the XCTest suite, with test classes in parallel
 make test T=SpotRunsTests  # one test class, while you work on it
 make perf N=3              # times a Release sheet that opens and closes 20 times, 3 runs; ACTION picks another motion
-make memory N=3           # reads the footprint of a Release app at idle, with Settings, the Store and the Playground open and closed, then with the panel and each grid sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
+make memory N=3           # reads the footprint of a Release app at idle, with Settings, the Store and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
 make film SPOT=caffeinate  # films the open and close of a sheet 10x slower (SLOW=1 for real speed) into .temp/film
 make shots                 # saves pictures of the actions menu in the running panel into .temp/shots; ACTION=search TEXT=/translate shoots a typed search
 sh scripts/pixel-diff.sh shoot before  # saves pictures of fixed screens, dark and light, into .temp/pixels/before

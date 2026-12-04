@@ -112,7 +112,7 @@ extension SpotsModel {
     private func showStep(_ next: AccessGrant) {
         if asksInSettings { return host.alert(AccessAlert(next)) }
         if let ask = runs.accessSheet { sheets[ask]?.showOnce() }
-        if isPanelHidden, frontApp != Self.settingsApp { showPanel() }
+        if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
 
     private func keepGrant() {
@@ -177,7 +177,7 @@ extension SpotsModel {
     private func answered(_ step: MacAccess, statuses: [MacAccess: AccessStatus], asked: Bool) {
         take(statuses)
         guard asked, grant == nil || grant?.step == step, !isAskFloating else { return }
-        guard asksInSettings else { return showPanel() }
+        guard asksInSettings else { return showWindow() }
         if let grant { host.alert(AccessAlert(grant)) }
     }
 

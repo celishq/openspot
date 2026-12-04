@@ -1,9 +1,9 @@
 import XCTest
 @testable import OpenspotCore
 
-final class FirstGridTests: XCTestCase {
+final class FirstPanelTests: XCTestCase {
     @MainActor
-    func testANewMacOpensToTheStartingGridInOrder() async throws {
+    func testANewMacOpensToTheStartingPanelInOrder() async throws {
         let root = try temporaryFolder()
         let suite = "openspot-grid-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -26,21 +26,21 @@ final class FirstGridTests: XCTestCase {
 
         await model.beginFirstLaunch()
 
-        let shown = model.cards.filter(\.isOnGrid).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
+        let shown = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
             "start wide", "openspot/new wide", "openspot/store wide", "openspot/spots wide", "system large"
         ])
         let kept = files.config.read().arrangement
-        let onGrid = model.cards.filter(\.isOnGrid).filter { $0.id != "openspot/updates" }
-        XCTAssertEqual(kept.choices.prefix(onGrid.count).map(\.id), onGrid.map(\.id))
-        for card in onGrid {
-            XCTAssertEqual(kept.isOnGrid(of: card.id), true, card.id)
+        let onPanel = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }
+        XCTAssertEqual(kept.choices.prefix(onPanel.count).map(\.id), onPanel.map(\.id))
+        for card in onPanel {
+            XCTAssertEqual(kept.isOnPanel(of: card.id), true, card.id)
             XCTAssertEqual(kept.size(of: card.id), card.size, card.id)
         }
-        XCTAssertNil(kept.isOnGrid(of: "openspot/updates"))
+        XCTAssertNil(kept.isOnPanel(of: "openspot/updates"))
         for id in ["emoji", "snippets", "calculator", "apps", "files", "links", "openspot/timeline"] {
             XCTAssertTrue(model.entries.contains { $0.spot.id == id }, id)
-            XCTAssertEqual(kept.isOnGrid(of: id), false, id)
+            XCTAssertEqual(kept.isOnPanel(of: id), false, id)
         }
         XCTAssertTrue(model.newCards.isEmpty)
     }

@@ -33,7 +33,7 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
   Once you edit the spot, it takes no update: the Store says "Edited, updates paused", and `openspot store revert`
   moves your copy to the Trash and puts the store's version back. Its data stays.
 - Edit copies a prompt that sends an agent to the spot's file. You change a spot there, not in its Settings.
-- A spot that comes with Openspot is always on, and has no Edit and no Remove. Its − in Arrange takes it off the grid.
+- A spot that comes with Openspot is always on, and has no Edit and no Remove. Its − in Arrange takes it off the panel.
 - A card with a lock can't run yet. A press of it asks you for what it needs, in the panel; see
   [Let a spot use what it needs](#let-a-spot-use-what-it-needs).
 
@@ -45,11 +45,11 @@ Keep your place, in the General section of Settings, sets that time: 30 seconds,
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
-| Esc        | Goes back one level: clears the text, then the page before, then the grid. On an empty grid it closes the panel. |
+| Esc        | Goes back one level: clears the text, then the page before, then the panel. On an empty panel it closes it. |
 | `⌘W`       | Closes the panel from anywhere. The next open starts on an empty search.      |
 | `⌘[`, `⌘]` | Goes back or forward a page within what you're doing.                         |
-| `⇧⌘[`      | Brings back what you did before, one session at a time, from a page or the grid. |
-| `⇧⌘]`      | Goes to the session after, and past the newest one back to the grid.          |
+| `⇧⌘[`      | Brings back what you did before, one session at a time, from a page or the panel. |
+| `⇧⌘]`      | Goes to the session after, and past the newest one back to the panel.          |
 
 - An Esc that closes the panel, or `⌘W`, ends what you were doing, so the next open is clean.
 - A click outside, the panel's key, and an action that closes the panel, such as a paste, keep your place.
@@ -148,30 +148,30 @@ Put a spot in the menu bar, in a window or in a float from its page in Settings,
 A spot that adds actions to the menu of a link, a text or a file, as RSS adds Add RSS feed, has a Context Menu switch
 on that page too. Turn it off, and those actions leave every such menu while the spot stays on.
 
-Drag the empty space between the cards, or the search field while it is empty, to move the panel. It opens at that same place from then on. Search Reset Panel Position and press Return to put it back in the middle.
+Drag the empty space between the cards, the search field while it is empty, or the dots above the field, which show while the pointer is over a part of the field that moves the panel, to move the panel. While you drag, two dashed lines mark the sides of the panel at the middle of the screen: near the middle the panel snaps between them and stays there until the pointer moves well away, and the lines light up. It opens at that same place from then on. Search Reset Panel Position and press Return to put it back in the middle.
 
-Arrange the grid in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot grid edit`.
-The panel moves to the middle of the screen, and goes back to your place when Arrange ends. The screen dims, and your spots that are not on the grid sit in even columns on both sides of the panel, sorted by
+Arrange the panel in Arrange: press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`.
+The panel moves to the middle of the screen, and goes back to your place when Arrange ends. The screen dims, and your spots that are not on the panel sit in even columns on both sides of the panel, sorted by
 name. Type in the field at the top to keep only the matches. Drag a spot onto a free slot to pin it there, drag a card
-off the grid to take it off, or drop a spot on a card to swap the two. A lifted spot takes the size of the slot it
+off the panel to take it off, or drop a spot on a card to swap the two. A lifted spot takes the size of the slot it
 lands in. The 4 / 6 / 8 switch sets the columns, and ✓ or Esc ends Arrange. Open the Store, at the bottom, opens the
 Store.
 
-For a quick change, hold `⌘` and move the pointer over the grid: drag a card to move it, and its − takes it off. Each
-free slot shows a +, and the hint counts your spots that are off the grid. Click a + to pick one of them from a short
-list: type to narrow it, and Return pins the chosen spot there. A release of `⌘` ends it. The grid has 7 rows and 4, 6
+For a quick change, hold `⌘` and move the pointer over the panel: drag a card to move it, and its − takes it off. Each
+free slot shows a +, and the hint counts your spots that are off the panel. Click a + to pick one of them from a short
+list: type to narrow it, and Return pins the chosen spot there. A release of `⌘` ends it. The panel has 7 rows and 4, 6
 or 8 columns. Each spot stays at the cell you drop it in. A drop on a smaller hole shrinks the card to fit, and a bigger
-card pushes the others on. A spot with no room is found by search, and counts as off the grid.
+card pushes the others on. A spot with no room is found by search, and counts as off the panel.
+`⌘K` Add to panel on a spot that search finds puts it at the top of the panel, clears the search and selects its card, as `openspot panel top <id> --select` does.
 
-Type `/spots` to list all your spots, the ones off the grid first. `⌘K` Pin to grid on a row puts that spot in the first
-free slot, as `openspot grid pin <id>` does.
+Type `/spots` to list all your spots, the ones off the panel first. `⌘K` Add to panel on a row puts that spot at the top of the panel.
 
 - A float shows the spot in a small window at the pointer, which a key or a shake opens, and which stays while you work
   in other apps.
 - A window opens the sheet in a normal window, which you move, resize and close.
-- A spot of yours starts off the grid, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the grid, and so does an install from the Store, at the spot's own size.
-- The card of a spot you add marks New at its top-right corner until you use it or next close the panel with the grid in sight.
-- Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the grid.
+- A spot of yours starts off the panel, so a new spot doesn't fill the panel. New spot puts the spot it makes at the top of the panel, and so does an install from the Store, at the spot's own size.
+- The card of a spot you add marks New at its top-right corner until you use it or next close the panel with its cards in sight.
+- Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.
 
 ## Order the search
 
@@ -179,8 +179,9 @@ A match in a row's title shows above a match in its subtitle or keywords. Among 
 spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
 spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
 such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
-menu. Its switch keeps a spot and its rows out of the search. `openspot search order <id>...` sets the order, and
-`openspot search off <id>` turns a spot off.
+menu. Its switch keeps a spot and its rows out of the search. Items in Search, in the spot's own Settings, keeps only
+its rows out, and search still finds the spot by its name, as Emojis & Symbols starts. `openspot search order <id>...`
+sets the order, and `openspot search off <id>` turns a spot off.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
 spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
@@ -203,7 +204,7 @@ changes until you press Tab.
 | Return     | Runs the selected action with the card. It copies the card until you move another action first. |
 | `⌘` Return | Pastes the card into the app you were in.                                             |
 | `⌘,`       | Opens the Settings of the spot that gave the card.                                    |
-| Esc        | Closes the menu and brings back the grid. A second Esc closes the panel.              |
+| Esc        | Closes the menu and brings back the panel. A second Esc closes the panel.              |
 
 - A right click or a force click on the cards opens the same menu.
 - Typing filters the actions of the menu.
@@ -288,14 +289,20 @@ what it can become under Filters, and Return types the one you pick.
 ## Rename a slash command
 
 Rename or remove a slash command, or keep a spot out of the search, in `~/.config/openspot/config.toml`. Here `/note`
-becomes `/n`, and Notes leaves the search:
+becomes `/n`, Notes leaves the search, and the emoji show in it:
 
 ```toml
 [[spots]]
 id = "notes"
 search = false
 commands = { note = "n" }
+
+[[spots]]
+id = "emoji"
+search-items = true
 ```
+
+`search-items = false` keeps only a spot's rows out of the search.
 
 `""` as the new word removes a command.
 
@@ -398,7 +405,7 @@ press-bounce = 0
 | `backdrop-tint`, `card-shadow`                                      | `[dark]`, `[light]` | The colour of the backdrop's `tint` and `veil`, and of the shadow under the glass. |
 | `fill`, `selected`, `disc`, `chip`, `control`, `track`, `secondary` | `[dark]`, `[light]` | Strengths of the `ink` from 0 to 1, such as the fill of a card. |
 | `menu-dim`                                                          | `[dark]`, `[light]` | How much of each other card shows while the ⌘K menu is open, from 0 to 1. |
-| `cell`, `glyph`, `list-row`, `menu-row`                             | `[advanced]`        | The sizes of a grid cell, a glyph, a row and a menu row, in points. |
+| `cell`, `glyph`, `list-row`, `menu-row`                             | `[advanced]`        | The sizes of a panel cell, a glyph, a row and a menu row, in points. |
 | `column-gap`, `row-gap`, `padding`, `list-row-gap`, `menu-padding`  | `[advanced]`        | The gaps and paddings in points.                       |
 | `window-corner`, `media-corner`, `mark-corner`                      | `[advanced]`        | The corners of a window, a picture and a corner mark.  |
 | `title`, `body`, `detail`, `input`                                  | `[advanced]`        | The sizes of the text in points.                       |

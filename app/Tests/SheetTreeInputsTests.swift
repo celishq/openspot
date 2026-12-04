@@ -24,7 +24,7 @@ final class SheetTreeInputsTests: PanelCase {
 
     private func open(_ sheet: String) async throws -> URL {
         let calls = folder.appendingPathComponent("calls")
-        try script("tree", toml: "places = ['grid', 'window']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.item=//p' -e 's/^input\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
+        try script("tree", toml: "places = ['panel', 'window']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.item=//p' -e 's/^input\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -126,8 +126,8 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertNil(model.menu)
 
         model.hoverItem(banana)
-        XCTAssertTrue(model.handleKey(toGrid))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        XCTAssertTrue(model.handleKey(toPanel))
+        try await wait("the panel") { self.model.openSheetID == nil }
         model.pushFirst("tree", moving: true)
         try await wait("the sheet again") { self.model.openSheetID == "tree" && self.titles == ["Apple", "Banana"] }
         model.openMenu(at: .zero)

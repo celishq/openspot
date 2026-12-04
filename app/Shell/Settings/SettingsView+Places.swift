@@ -19,7 +19,10 @@ extension SettingsView {
         Grid(alignment: .top, horizontalSpacing: SpotTokens.pageTileGap, verticalSpacing: SpotTokens.pageTileGap) {
             ForEach(Array(stride(from: 0, to: tiles.count, by: max(across, 1))), id: \.self) { start in
                 GridRow {
-                    ForEach(tiles[start..<min(start + across, tiles.count)], id: \.0.id) { row, place in placeTile(row, place, of: standing) }
+                    ForEach(tiles[start..<min(start + across, tiles.count)], id: \.0.id) { row, place in
+                        placeTile(row, place, of: standing)
+                            .disabled(place == .searchItems && tiles.contains { $0.1 == .search && !book.value(of: $0.0).isOn })
+                    }
                 }
             }
         }

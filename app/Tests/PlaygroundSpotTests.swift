@@ -11,7 +11,7 @@ final class PlaygroundSpotTests: BuiltInCase {
         XCTAssertEqual(opened, ["playground "])
     }
 
-    func testSearchFindsItAndItLeavesTheGrid() throws {
+    func testSearchFindsItAndItLeavesThePanel() throws {
         let spot = try spot("playground")
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
@@ -19,6 +19,6 @@ final class PlaygroundSpotTests: BuiltInCase {
         XCTAssertEqual(spot.name, "Playground")
         XCTAssertEqual(spot.keywords, ["sandbox"])
         XCTAssertTrue(spot.isFound)
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), false)
+        XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), false)
     }
 }

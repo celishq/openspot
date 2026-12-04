@@ -51,6 +51,9 @@ public struct FrameCheck: Equatable, Sendable {
         for field in root?.fields ?? [] where !RootKey.isKey(field.key, isApp: isApp) && told.insert(field.key).inserted {
             faults.append("the root has an unknown key: \(field.key)")
         }
+        if let hotkeys = root?.value(RootKey.hotkeys), hotkeys != "true" {
+            faults.append("the root has hotkeys=\(hotkeys), which takes only true")
+        }
         self.output = output
         partFaults = faults
     }

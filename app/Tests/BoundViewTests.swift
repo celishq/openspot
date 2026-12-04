@@ -11,7 +11,7 @@ final class BoundViewTests: PanelCase {
         try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
         takeCalls()
-        try script("picker", toml: "title = 'Picker'\nplaces = ['grid', 'window']\n[actions.pick]\noutputs.until = 'text'", """
+        try script("picker", toml: "title = 'Picker'\nplaces = ['panel', 'window']\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
           show) printf 'text=s\\ntitle=Show\\n' ;;
           pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
@@ -71,7 +71,7 @@ final class BoundViewTests: PanelCase {
     func testClosingThePushedViewCancelsTheRunWithExit4() async throws {
         try await runPick()
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["4"])

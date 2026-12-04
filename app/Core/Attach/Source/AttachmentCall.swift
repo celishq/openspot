@@ -88,10 +88,10 @@ enum AttachmentCall: NounCall {
                 await runs.copyWatch.keep(value, of: count)
             }
             guard let value else { return CommandAnswer() }
-            _ = await runs.take(SpotEffect.attachment(value), from: caller)
             if let before = await runs.copy(before: value, of: caller.spot.id, within: limit) {
                 _ = await runs.take(SpotEffect.attachment(before, key: Self.previous), from: caller)
             }
+            _ = await runs.take(SpotEffect.attachment(value), from: caller)
             return CommandAnswer()
         }
     }

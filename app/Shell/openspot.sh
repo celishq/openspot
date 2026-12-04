@@ -2,34 +2,8 @@
 # `openspot_item`, `openspot_items`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
-# Whether the spot.toml beside the script says `stay = true` for it, read with no process: its top level for the script
-# named after its folder, and its `[scripts.<name>]` table for another script.
-_openspot_stays=
-_openspot_name=${0##*/}
-_openspot_name=${_openspot_name%.*}
-_openspot_folder=${0%/*}
-[ "$_openspot_folder" = "$0" ] && _openspot_folder=.
-_openspot_table=
-case ${_openspot_folder##*/} in
-  "$_openspot_name".spot) ;;
-  *.spot) _openspot_table=scripts.$_openspot_name ;;
-esac
-_openspot_in=
-[ -z "$_openspot_table" ] && _openspot_in=1
-while IFS= read -r _openspot_line; do
-  _openspot_line=${_openspot_line#"${_openspot_line%%[! ]*}"}
-  case $_openspot_line in
-    '['*)
-      _openspot_in=
-      case $_openspot_line in "[$_openspot_table]"*) [ -n "$_openspot_table" ] && _openspot_in=1 ;; esac
-      ;;
-    stay=* | stay\ *)
-      _openspot_line=${_openspot_line#stay}
-      _openspot_line=${_openspot_line#"${_openspot_line%%[!= ]*}"}
-      case $_openspot_in$_openspot_line in 1true*) _openspot_stays=1 ;; esac
-      ;;
-  esac
-done < "$_openspot_folder/spot.toml" 2>/dev/null
+# Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
+_openspot_stays=${OPENSPOT_STAYS-}
 
 # All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. A staying script keeps
 # its stdin for its calls, so this leaves it alone there, and `openspot_serve` fills it with the stdin of each call.
@@ -282,6 +256,35 @@ openspot_keep() {
   if [ $# -gt 1 ]; then printf %s "$2"; else /bin/cat; fi > "$_openspot_part" && /bin/mv -f "$_openspot_part" "$1" && return 0
   /bin/rm -f "$_openspot_part"
   return 1
+}
+
+# Adds a line to a file when the file lacks it, and takes it out when the file holds it, keeping the file whole.
+openspot_toggle() {
+  if /usr/bin/grep -Fxq -- "$2" "$1" 2>/dev/null; then
+    /usr/bin/grep -Fxv -- "$2" "$1" | openspot_keep "$1"
+  else
+    { /bin/cat "$1" 2>/dev/null; printf '%s\n' "$2"; } | openspot_keep "$1"
+  fi
+}
+
+# Prints the buttons at the foot of a sheet: an act in the accent colour on cmd+return, when its title is given, then a
+# button that leaves. A fifth argument is what the act says while it waits.
+openspot_foot() {
+  printf '\nbox=foot\nclass=card:hidden gap-part pt-4\n'
+  if [ -n "${2-}" ]; then
+    printf '\n'
+    openspot_kv button "$1"
+    printf 'parent=foot\nclass=bg-accent\n'
+    openspot_kv title "$2"
+    printf 'shortcut=cmd+return\n'
+    [ -z "${5-}" ] || openspot_kv wait "$5"
+    printf 'close=false\n'
+  fi
+  printf '\n'
+  openspot_kv button "$3"
+  printf 'parent=foot\n'
+  openspot_kv title "$4"
+  printf 'close=false\n'
 }
 
 # Pastes a text into the front app, then puts back the text that the clipboard held, also when the paste fails. A clipboard

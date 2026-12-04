@@ -14,7 +14,7 @@ enum RouteCall: NounCall {
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.move(.pop(all: fit.has("--root")), name: "route back")
         },
-        CommandVerb("close", "", "Takes each sheet of the spot off, back to the sheet that opened it or to the grid.", rule: rule) { words in
+        CommandVerb("close", "", "Takes each sheet of the spot off, back to the sheet that opened it or to the panel.", rule: rule) { words in
             words.none ? Self.move(.close, name: "route close") : nil
         }
     ])

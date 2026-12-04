@@ -115,7 +115,7 @@ final class FakeHost: SpotsHost {
     }
 
     func widen() {
-        widths.append(SpotTokens.panelWidth)
+        widths.append(SpotTokens.windowWidth)
     }
 
     var entryKeyIsOn = true
@@ -231,7 +231,7 @@ final class FakeHost: SpotsHost {
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
         motions.append(motion)
-        let hint = model.map { ($0.gridHint, $0.sheetHint) }
+        let hint = model.map { ($0.panelHint, $0.sheetHint) }
         let hidden = model?.isAttachmentHidden
         let query = model?.query
         let placements = model?.placements
@@ -244,7 +244,7 @@ final class FakeHost: SpotsHost {
         if let model, placements != model.placements { placementWrites.append((motion, changeDepth)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
         if let model, showsDrop != model.showsFieldDrop { fieldDropWrites.append((motion, changeDepth)) }
-        if let model, let hint, hint != (model.gridHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }
+        if let model, let hint, hint != (model.panelHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }
         if let model, model.placements.contains(where: { !model.visible.indices.contains($0.index) }) { disagreements += 1 }
         if let edges = model?.flowEdges, edges != edgeChanges.last?.edges { edgeChanges.append((motion, edges, model?.openItems?.shown.map(\.title) ?? [])) }
         if let phase = model?.transition.phase { phases.append(phase) }
@@ -257,9 +257,9 @@ final class FakeHost: SpotsHost {
     private var lastMotion: PanelMotion?
 
     func join(_ body: () -> Void) {
-        let hint = model.map { ($0.gridHint, $0.sheetHint) }
+        let hint = model.map { ($0.panelHint, $0.sheetHint) }
         body()
-        if let model, let hint, hint != (model.gridHint, model.sheetHint) { joinedHints.append(lastMotion) }
+        if let model, let hint, hint != (model.panelHint, model.sheetHint) { joinedHints.append(lastMotion) }
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {

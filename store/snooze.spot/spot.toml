@@ -1,9 +1,10 @@
+main = "snooze.js"
 title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
 uses = ["timer", "timeline", "read", "browser", "clipboard"]
 pages = ["date", "date/*", "waiting"]
-places = ["grid", "window"]
+places = ["panel", "window"]
 
 [on]
 "sheet.open" = true

@@ -37,7 +37,7 @@ public struct SpotInstall: Equatable, Sendable {
             origin, to: spots, isConfirmed: isConfirmed, replaces: clash == .replace ? [folder] : [], expecting: expecting, reviewed: reviewed, naming: folder,
             asking: asking, needsProof: !origin.isBuiltIn, discard: trash
         )
-        try leaveOffGrid(folder)
+        try leaveOffPanel(folder)
         return clash == .keepBoth ? "Installed \(name) as \(SpotID(path: folder).name).\n" : "Installed \(name).\n"
     }
 
@@ -55,10 +55,10 @@ public struct SpotInstall: Equatable, Sendable {
         return SpotID(SpotID.free(after: base) { taken(SpotID($0).folderName) }).folderName
     }
 
-    private func leaveOffGrid(_ folder: String) throws {
+    private func leaveOffPanel(_ folder: String) throws {
         let ids = ((try? SpotsFolder(url: spots).scan())?.files ?? []).flatMap(\.spots).filter { $0.url.deletingLastPathComponent().lastPathComponent == folder }.map(\.id)
         _ = try config.change { config in
-            for id in ids where config.arrangement.isOnGrid(of: id) == nil { config.arrangement.set(isOnGrid: false, of: id) }
+            for id in ids where config.arrangement.isOnPanel(of: id) == nil { config.arrangement.set(isOnPanel: false, of: id) }
         }
     }
 }

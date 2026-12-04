@@ -14,7 +14,7 @@ enum StoreCall: NounCall {
         CommandVerb("list", "[--json]", "Prints each spot of the store, and whether you have it. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the store")) { words in
             words.form.map(Self.list)
         },
-        CommandVerb("get", "<id> [--yes] [--replace] [--keep-both]", "Installs a spot of a store: copies its folder into your spots folder, where search finds it, off the grid. A spot that uses something, runs by itself or can do more prints its review and needs --yes. When your spots have its id, --replace moves yours to the Trash first, and --keep-both installs it under a new id, such as ports-2.", rule: CallRule(use: .spots, used: "installed a spot", inShow: .changes("changes your spots"))) { words in
+        CommandVerb("get", "<id> [--yes] [--replace] [--keep-both]", "Installs a spot of a store: copies its folder into your spots folder, where search finds it, off the panel. A spot that uses something, runs by itself or can do more prints its review and needs --yes. When your spots have its id, --replace moves yours to the Trash first, and --keep-both installs it under a new id, such as ports-2.", rule: CallRule(use: .spots, used: "installed a spot", inShow: .changes("changes your spots"))) { words in
             guard let fit = words.fit, fit.rest.count == 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
             return Self.get(fit.rest[0], isConfirmed: fit.has("--yes"), clash: clash)

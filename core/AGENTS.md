@@ -32,20 +32,20 @@ edits = "spots"
 | Word                    | Where       | Does                                                                                           |
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `edits`                 | `spot.toml` | `edits = "spots"`: its sheet is also the Edit sheet of each spot. |
-| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the grid when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs an access of macOS, and draws the grant that `openspot access grant` prints. |
-| `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`). An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
+| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs an access of macOS, and draws the grant that `openspot access grant` prints. |
+| `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), and `off-panel` fits only a spot that is off the panel, such as one that search finds. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |
 | `account`               | `uses`      | It may reach the account key; [The account](../TRUST.md#the-account) says how.          |
-| `shown`                 | the root    | `shown=true` puts the spot's card on the grid, and `shown=false` takes it off.                 |
+| `shown`                 | the root    | `shown=true` puts the spot's card on the panel, and `shown=false` takes it off.                 |
 | `OPENSPOT_CONFIG`       | a variable  | The folder of the config.                                                                      |
 | `OPENSPOT_SPOTS`        | a variable  | The spots folder, when it isn't `spots` in the config folder.                                  |
 | `OPENSPOT_EDIT`         | a variable  | In the Edit sheet: the id of the spot it changes.                                              |
 | `OPENSPOT_EDIT_FILE`    | a variable  | In the Edit sheet: the file of that spot.                                                      |
 | `OPENSPOT_EDIT_FAILURE` | a variable  | In the Edit sheet: the last failure of that spot.                                              |
 
-The spots of the app share one folder. `[scripts.<name>]` in its `spot.toml` describes the script `<name>`, with the
-keys and tables of the top level under it, such as `[scripts.snooze.actions.pick]`, and its id is `openspot/<name>`.
+The spots of the app share one folder. `[scripts.<name>]` in its `spot.toml` describes one of them: its `main` names its
+file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top level under it, such as `[scripts.snooze.actions.pick]`, and its id is `openspot/<name>`.
 
 ## Checks
 

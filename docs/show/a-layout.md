@@ -8,6 +8,7 @@ Forget button at the end.
 `wi-fi.spot/spot.toml`:
 
 ```toml
+main = "wi-fi.sh"
 title = "Wi-Fi"
 icon = "wifi"
 ```

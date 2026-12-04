@@ -1,8 +1,9 @@
+main = "shortcuts.sh"
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
 size = "small"
 uses = ["clipboard"]
-places = ["grid", "search", "window"]
+places = ["panel", "search", "window"]
 
 [on]
 "panel.open" = true

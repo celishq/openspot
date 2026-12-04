@@ -13,6 +13,12 @@ final class FakeReminderStore: ReminderStore {
         let isDone: Bool
     }
 
+    struct Move: Equatable {
+        let id: String
+        let due: Date
+        let isAllDay: Bool
+    }
+
     private let allReminders: [Reminder]
     private let allLists: [CalendarList]
     private let list: CalendarList?
@@ -22,6 +28,7 @@ final class FakeReminderStore: ReminderStore {
     private(set) var ranges: [Range] = []
     private(set) var marks: [Mark] = []
     private(set) var added: [Reminder] = []
+    private(set) var moves: [Move] = []
 
     init(reminders: [Reminder] = [], lists: [CalendarList] = [], defaultList: CalendarList? = nil, access: CalendarAccess = .allowed, answer: CalendarAccess = .allowed) {
         allReminders = reminders
@@ -56,6 +63,12 @@ final class FakeReminderStore: ReminderStore {
     func mark(reminder id: String, done: Bool) throws -> Bool {
         guard allReminders.contains(where: { $0.id == id }) else { return false }
         marks.append(Mark(id: id, isDone: done))
+        return true
+    }
+
+    func move(reminder id: String, to due: Date, isAllDay: Bool) throws -> Bool {
+        guard allReminders.contains(where: { $0.id == id }) else { return false }
+        moves.append(Move(id: id, due: due, isAllDay: isAllDay))
         return true
     }
 

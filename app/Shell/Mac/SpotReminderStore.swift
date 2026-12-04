@@ -31,6 +31,16 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
         return true
     }
 
+    func move(reminder id: String, to due: Date, isAllDay: Bool) throws -> Bool {
+        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
+        let parts: Set<Calendar.Component> = isAllDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute]
+        reminder.dueDateComponents = Calendar.current.dateComponents(parts, from: due)
+        for alarm in reminder.alarms ?? [] where alarm.absoluteDate != nil { reminder.removeAlarm(alarm) }
+        if !isAllDay { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
+        try store.save(reminder, commit: true)
+        return true
+    }
+
     func lists() -> [CalendarList] {
         store.calendars(for: .reminder).map(SpotEventStore.list)
     }

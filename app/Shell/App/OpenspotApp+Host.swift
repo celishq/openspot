@@ -15,7 +15,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func show() {
-        if !model.isShown || model.isWarming { showPanel() }
+        if !model.isShown || model.isWarming { showWindow() }
     }
 
     func open(_ url: URL) {
@@ -105,7 +105,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var draggedPaths: [String] {
-        SpotGridDrop.paths
+        SpotPanelDrop.paths
     }
 
     var isMouseDown: Bool {
@@ -113,7 +113,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var pastedPaths: [String] {
-        SpotGridDrop.paths(on: .general)
+        SpotPanelDrop.paths(on: .general)
     }
 
     var frontApp: FrontApp? {

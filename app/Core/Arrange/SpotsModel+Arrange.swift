@@ -2,62 +2,67 @@ import Foundation
 
 extension SpotsModel {
     public func arranges(_ entry: Entry) -> Bool {
-        takesOffGrid(entry) && entry.spot.isCard && entry.spot.places.contains(.grid)
+        takesOffPanel(entry) && entry.spot.isCard && entry.spot.places.contains(.panel)
     }
 
     public func searchShelf(_ text: String) {
         asOnePress { _ = shelf.search(text) }
     }
 
-    func takeOffGridSpots(placed: Set<String>) {
-        shelf.take(offGrid: cards
+    func takeOffPanelSpots(placed: Set<String>) {
+        shelf.take(offPanel: cards
             .filter { !placed.contains($0.id) && arranges($0) }
             .sorted { $0.spot.comesBefore($1.spot) })
     }
 
-    public func gridSpots() -> [ArrangedSpot] {
-        let placed = Set(laidGrid().spots.map(\.id))
+    public func panelSpots() -> [ArrangedSpot] {
+        let placed = Set(laidPanel().spots.map(\.id))
         let spots = cards.filter(arranges).sorted { $0.spot.comesBefore($1.spot) }
         let listed = { (entry: Entry) in
-            ArrangedSpot(id: entry.id, name: entry.spot.name, icon: entry.spot.picture, isOnGrid: placed.contains(entry.id))
+            ArrangedSpot(id: entry.id, name: entry.spot.name, icon: entry.spot.picture, isOnPanel: placed.contains(entry.id))
         }
         return spots.filter { !placed.contains($0.id) }.map(listed) + spots.filter { placed.contains($0.id) }.map(listed)
     }
 
-    public func putOnTop(_ id: String) -> GridTop {
+    @discardableResult
+    public func top(_ id: String, selects: Bool = false) -> PanelPlace {
         asOnePress {
             guard let entry = card(id: id), arranges(entry) else { return .unknown }
-            let top = GridCell(row: 0, column: 0)
-            let others = laidGrid().spots.filter { $0.id != id }
-            let size = grid.size(of: entry.size, at: top, among: [], choices: sizes(of: entry))
-            let spots = others.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) } + [GridSpot(size: size, cell: top)]
-            let laid = grid.place(spots, first: others.count)
+            let first = PanelCell(row: 0, column: 0)
+            let others = laidPanel().spots.filter { $0.id != id }
+            let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
+            let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
+            let laid = panel.place(spots, first: others.count)
             guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
             let placed = Set(laid.map(\.index))
             let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
             saveLayout(laid, of: others + [entry], selecting: id, also: { choices in
-                choices.set(isOnGrid: true, of: id)
-                for spot in off { choices.set(isOnGrid: false, of: spot.id) }
+                choices.set(isOnPanel: true, of: id)
+                for spot in off { choices.set(isOnPanel: false, of: spot.id) }
             })
+            if selects { _ = showCard(id) }
             return .placed(off: off.map(\.spot.name))
         }
     }
 
     @discardableResult
-    public func showInstalled(_ id: String) -> GridTop {
+    public func showInstalled(_ id: String) -> PanelPlace {
         asOnePress {
-            let top = putOnTop(id)
             let keepsPanel = form != nil || openSheetID != nil
-            if !keepsPanel { _ = showCard(id) }
+            let placed = top(id, selects: !keepsPanel)
             runs.installed(id, keepsPanel: keepsPanel)
             if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { askAfterInstall(entry) }
-            return top
+            return placed
         }
     }
 
-    private func laidGrid() -> (spots: [Entry], placements: [SpotPlacement]) {
-        let shown = cards.filter(\.isOnGrid)
-        let laid = grid.place(shown.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) })
+    func isOffPanel(_ entry: Entry) -> Bool {
+        arranges(entry) && !laidPanel().spots.contains { $0.id == entry.id }
+    }
+
+    private func laidPanel() -> (spots: [Entry], placements: [SpotPlacement]) {
+        let shown = cards.filter(\.isOnPanel)
+        let laid = panel.place(shown.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
         return (laid.map { shown[$0.index] }, laid.enumerated().map { $0.element.reindexed($0.offset) })
     }
 
@@ -66,16 +71,16 @@ extension SpotsModel {
         let corner = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)
         if lift.origin != corner { lift.origin = corner }
         if pin?.id != id {
-            guard let entry = shelf.offGrid.first(where: { $0.id == id }) else { return }
-            let grid = SpotTokens.gridOrigin()
+            guard let entry = shelf.offPanel.first(where: { $0.id == id }) else { return }
+            let panel = SpotTokens.panelOrigin()
             let lifted = SpotPin(
                 id: id,
-                start: CGPoint(x: origin.x - grid.x, y: origin.y - grid.y),
+                start: CGPoint(x: origin.x - panel.x, y: origin.y - panel.y),
                 size: entry.size,
                 choices: sizes(of: entry),
-                grid: self.grid,
+                panel: self.panel,
                 placements: placements,
-                ids: visible.map { self.takesOffGrid($0) ? $0.id : nil }
+                ids: visible.map { self.takesOffPanel($0) ? $0.id : nil }
             )
             tip = nil
             change(.move) {
@@ -111,7 +116,7 @@ extension SpotsModel {
             guard let pin = pin?.moved(by: translation) else { return }
             stopDragWait()
             pointerMove = nil
-            guard let target = pin.target, let entry = shelf.offGrid.first(where: { $0.id == pin.id }) else { return moveOnShelf(pin.id, by: translation) }
+            guard let target = pin.target, let entry = shelf.offPanel.first(where: { $0.id == pin.id }) else { return moveOnShelf(pin.id, by: translation) }
             var spots = visible
             var layout = pin.layout
             let placement = { (index: Int) in SpotPlacement(index: index, row: target.cell.row, column: target.cell.column, size: target.size) }
@@ -130,8 +135,8 @@ extension SpotsModel {
                 gesture = nil
                 landing = pin.id
             }, landed: { self.endLanding(of: pin.id) }, also: { choices in
-                choices.set(isOnGrid: true, of: pin.id)
-                if let leaving { choices.set(isOnGrid: false, of: leaving) }
+                choices.set(isOnPanel: true, of: pin.id)
+                if let leaving { choices.set(isOnPanel: false, of: leaving) }
             })
         }
     }
@@ -157,21 +162,6 @@ extension SpotsModel {
             gesture = nil
             carry = nil
             updateVisible()
-        }
-    }
-
-    @discardableResult
-    public func pin(_ id: String) -> GridPin {
-        asOnePress {
-            guard let entry = card(id: id), arranges(entry) else { return .unknown }
-            let (spots, layout) = laidGrid()
-            guard !spots.contains(where: { $0.id == id }) else { return .onGrid }
-            let choices = sizes(of: entry)
-            let slots = grid.freeCells(around: layout)
-            guard let slot = slots.lazy.compactMap({ slot in self.grid.fit(entry.size, at: slot, among: layout, choices: choices).map { (slot, $0) } }).first else { return .full }
-            let placement = SpotPlacement(index: spots.count, row: slot.0.row, column: slot.0.column, size: slot.1)
-            saveLayout(layout + [placement], of: spots + [entry], selecting: id, also: { $0.set(isOnGrid: true, of: id) })
-            return .pinned(slot.0)
         }
     }
 }

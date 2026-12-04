@@ -15,8 +15,8 @@ public struct SpotPlacement: Equatable, Sendable {
         self.drop = drop
     }
 
-    public var cell: GridCell {
-        GridCell(row: row, column: column)
+    public var cell: PanelCell {
+        PanelCell(row: row, column: column)
     }
 
     func dropped(by points: CGFloat) -> SpotPlacement {

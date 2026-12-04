@@ -214,13 +214,9 @@ function detail(wish, group) {
 function list(env) {
   const { wishes, types } = parse(readBook(env))
   const group = env.settings.group === "Price" ? "Price" : "Type"
-  const blocks = [{ frame: "", recents: "false", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
+  const blocks = [{ frame: "", recents: "false", hotkeys: "true", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
   blocks.push({ field: "search", type: "search", placeholder: "Search wishes" })
   blocks.push({ items: "items" })
-  blocks.push({
-    item: "add", parent: "items", title: "Add wish", icon: "plus.circle.fill", pin: "top", route: "add", "route.title": "New wish",
-    hides: ["edit", "remove"], detail: wishes.length ? undefined : "Press Return, then paste a product link",
-  })
   let section = null, sections = 0
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {
@@ -248,6 +244,7 @@ function list(env) {
     item: "share", parent: "items", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
     icon: "square.and.arrow.up", pin: "bottom", "open.title": "Copy List", hides: ["edit", "remove"],
   })
+  blocks.push({ button: "new", parent: "items", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" })
   blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" })
   blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to remove this wish", close: "false" })
   return blocks
@@ -589,6 +586,10 @@ export default {
     if (input.item === "share") return share(env)
     const link = input["item.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input.item)?.link
     if (link) await env.browser.open(link)
+  },
+
+  async new(input, env) {
+    await env.route.push("add", { title: "New wish" })
   },
 
   async edit(input, env) {

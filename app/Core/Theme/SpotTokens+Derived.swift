@@ -4,7 +4,7 @@ extension SpotTokens {
 
     public static var wordsRingSide: CGFloat { glyph * 2 }
 
-    public static var sheetWordsWidth: CGFloat { gridWidth - 2 * padding - 2 * glyph - 2 * wordsGap }
+    public static var sheetWordsWidth: CGFloat { panelWidth - 2 * padding - 2 * glyph - 2 * wordsGap }
 
     public static let rimPoint: CGFloat = 1 - 0.5.squareRoot()
 
@@ -18,10 +18,10 @@ extension SpotTokens {
 
     public static var toastWidest: CGFloat { toastMaxWidth - 2 * toastRoom }
 
-    public static var panelWidth: CGFloat { layout.panelWidth }
-    public static var panelFrame: CGRect { CGRect(x: 0, y: 0, width: panelWidth, height: panelHeight) }
+    public static var windowWidth: CGFloat { layout.windowWidth }
+    public static var windowFrame: CGRect { CGRect(x: 0, y: 0, width: windowWidth, height: windowHeight) }
 
-    public static var panelHeight: CGFloat { layout.panelHeight }
+    public static var windowHeight: CGFloat { layout.windowHeight }
 
     public static var sheetMaxHeight: CGFloat { layout.sheetMaxHeight }
 
@@ -70,7 +70,7 @@ extension SpotTokens {
 
     public static func sheetRect(rows: Int, perLine: Int = 1, setsApart: Bool = false, sections: Int = 0, top: SheetTop = .plain) -> CGRect {
         let height = top.rowsTop + listHeight(rows: rows, perLine: perLine, setsApart: setsApart, sections: sections) + padding
-        return CGRect(x: halo, y: halo, width: gridWidth, height: min(height, sheetMaxHeight))
+        return CGRect(x: halo, y: halo, width: panelWidth, height: min(height, sheetMaxHeight))
     }
 
     public static func firstScreen(perLine: Int) -> Int {
@@ -79,7 +79,7 @@ extension SpotTokens {
         return (Int(lines) + 1) * max(perLine, 1)
     }
 
-    public static var windowSize: CGSize { CGSize(width: width(columns: windowColumns) + 2 * padding, height: windowHeight) }
+    public static var windowSize: CGSize { CGSize(width: width(columns: windowColumns) + 2 * padding, height: sheetWindowHeight) }
 
     public static func floatSize(rows: Int, perLine: Int, parts: SheetParts? = nil, setsApart: Bool = false, sections: Int = 0) -> CGSize {
         let content: CGFloat
@@ -88,7 +88,7 @@ extension SpotTokens {
         } else {
             content = listHeight(rows: rows, perLine: perLine, setsApart: setsApart, sections: sections)
         }
-        return CGSize(width: gridWidth, height: min(sheetFieldDrop + content + padding, sheetMaxHeight))
+        return CGSize(width: panelWidth, height: min(sheetFieldDrop + content + padding, sheetMaxHeight))
     }
 
     public static func floatSize(list: ItemList) -> CGSize {
@@ -98,12 +98,12 @@ extension SpotTokens {
     public static func panelRect(_ panel: SheetParts) -> CGRect {
         let field = panel.top.hasField ? SpotTokens.partFieldRoom : 0
         let height = panel.top.fieldY + field + panel.height + padding
-        return CGRect(x: halo, y: halo, width: gridWidth, height: min(height, sheetMaxHeight))
+        return CGRect(x: halo, y: halo, width: panelWidth, height: min(height, sheetMaxHeight))
     }
 
     public static func formRect(_ form: ItemForm) -> CGRect {
         let height = sheetFieldDrop + formFieldsHeight(form) + formFieldGap + listRow + padding
-        return CGRect(x: halo, y: halo, width: gridWidth, height: height)
+        return CGRect(x: halo, y: halo, width: panelWidth, height: height)
     }
 
     public static func formFieldsHeight(_ form: ItemForm) -> CGFloat {
@@ -118,7 +118,7 @@ extension SpotTokens {
     public static func choiceRect(options: Int) -> CGRect {
         let rows = CGFloat(max(options, 1))
         let height = sheetRowsTop + rows * listRow + (rows - 1) * listRowGap + padding
-        return CGRect(x: halo, y: halo, width: gridWidth, height: min(height, sheetMaxHeight))
+        return CGRect(x: halo, y: halo, width: panelWidth, height: min(height, sheetMaxHeight))
     }
 
     public static var menuWidth: CGFloat { width(columns: 3) }
@@ -127,19 +127,19 @@ extension SpotTokens {
         CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + 2 * menuPadding
     }
 
-    public static func contentHeight(gridHeight: CGFloat) -> CGFloat {
-        let cards = gridHeight > 0 ? rowGap + gridHeight : 0
-        return min(2 * halo + cell + cards + hintBlock, panelHeight)
+    public static func contentHeight(panelHeight: CGFloat) -> CGFloat {
+        let cards = panelHeight > 0 ? rowGap + panelHeight : 0
+        return min(2 * halo + cell + cards + hintBlock, windowHeight)
     }
 
     static func corner(for size: SpotSize) -> CGFloat {
         layout.corner(for: size)
     }
 
-    public static var gridTop: CGFloat { layout.gridTop }
+    public static var panelTop: CGFloat { layout.panelTop }
 
-    public static func gridOrigin(scrollOffset: CGFloat = 0) -> CGPoint {
-        CGPoint(x: halo, y: gridTop - scrollOffset)
+    public static func panelOrigin(scrollOffset: CGFloat = 0) -> CGPoint {
+        CGPoint(x: halo, y: panelTop - scrollOffset)
     }
 
     public static var menuTextInset: CGFloat { padding - menuPadding + 4 }

@@ -8,6 +8,7 @@ press `⌘⌫` to move it to the Trash and keep the list open.
 `downloads.spot/spot.toml`:
 
 ```toml
+main = "downloads.sh"
 title = "Downloads"
 icon = "arrow.down.circle"
 ```
@@ -98,6 +99,7 @@ the row a `route`: the page it opens.
 `fruit.spot/spot.toml`:
 
 ```toml
+main = "fruit.sh"
 title = "Fruit"
 icon = "leaf"
 pages = ["*"]

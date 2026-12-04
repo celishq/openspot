@@ -1,3 +1,4 @@
+main = "color-picker.sh"
 icon = "eyedropper"
 detail = "Copy a color"
 size = "small"

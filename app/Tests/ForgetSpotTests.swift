@@ -12,14 +12,14 @@ final class ForgetSpotTests: BuiltInCase {
         try XCTUnwrap(output.parts.first { $0.id == id })
     }
 
-    func testItIsFoundInSearchAndLeavesTheGrid() throws {
+    func testItIsFoundInSearchAndLeavesThePanel() throws {
         let spot = try forget
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "Forget everything")
         XCTAssertEqual(spot.subtitle, "Openspot")
         XCTAssertTrue(spot.reachesAccountKey)
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), false)
+        XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), false)
         XCTAssertNotEqual(defaults.arrangement.isInSearch(of: spot.id), false)
     }
 

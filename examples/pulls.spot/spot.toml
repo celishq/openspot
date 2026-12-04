@@ -1,8 +1,9 @@
+main = "pulls.sh"
 title = "Pull requests"
 icon = "arrow.triangle.pull"
 detail = "On GitHub"
 uses = ["network", "clipboard"]
-places = ["grid", "menubar"]
+places = ["panel", "menubar"]
 
 [on]
 every = 120

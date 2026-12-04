@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SpotCarriedCard: View {
     let model: SpotsModel
-    let panelOrigin: CGPoint
+    let windowOrigin: CGPoint
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -22,16 +22,16 @@ struct SpotCarriedCard: View {
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
             }
         }
-        .modifier(CarriedPlace(lift: model.lift, panelOrigin: panelOrigin))
+        .modifier(CarriedPlace(lift: model.lift, windowOrigin: windowOrigin))
         .allowsHitTesting(false)
     }
 }
 
 private struct CarriedPlace: ViewModifier {
     let lift: SpotLift
-    let panelOrigin: CGPoint
+    let windowOrigin: CGPoint
 
     func body(content: Content) -> some View {
-        content.offset(x: panelOrigin.x + lift.origin.x, y: panelOrigin.y + lift.origin.y)
+        content.offset(x: windowOrigin.x + lift.origin.x, y: windowOrigin.y + lift.origin.y)
     }
 }

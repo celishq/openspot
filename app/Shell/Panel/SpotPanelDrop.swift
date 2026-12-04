@@ -2,7 +2,7 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-struct SpotGridDrop: DropDelegate {
+struct SpotPanelDrop: DropDelegate {
     let model: SpotsModel
     @Binding var target: String?
 

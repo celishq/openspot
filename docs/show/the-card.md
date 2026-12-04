@@ -7,6 +7,7 @@ You'll build Disk: the free space on your Mac, right on its card, so you see it 
 `disk.spot/spot.toml`:
 
 ```toml
+main = "disk.sh"
 title = "Disk"
 icon = "internaldrive"
 
@@ -106,6 +107,7 @@ text it answers.
 `hex.spot/spot.toml`:
 
 ```toml
+main = "hex.sh"
 title = "Hex"
 icon = "number"
 
@@ -128,7 +130,7 @@ esac
 Type `0xff` in the panel, and a row, 255, shows at the top.
 
 Openspot runs `hex.sh search` at each key that makes the text match, with the text as `input.text`. The rows you print
-join the search. `places = ["grid", "search"]` instead adds the rows of your spot's `show` to the search.
+join the search. `places = ["panel", "search"]` instead adds the rows of your spot's `show` to the search.
 
 ## Next
 

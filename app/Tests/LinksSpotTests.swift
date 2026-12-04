@@ -11,6 +11,16 @@ final class LinksSpotTests: RepoSpotsCase {
         XCTAssertTrue(apps.places.contains(.search))
     }
 
+    func testEachOfTheFirstNineLinksTakesItsNumberKey() async throws {
+        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        try await withPrivateHome { _ in
+            let frame = try await links.items(timeout: 60)
+
+            XCTAssertTrue(frame.hotkeys)
+            XCTAssertEqual(frame.items.map(\.title), ["Downloads", "Documents"])
+        }
+    }
+
     func testAFixableFailureLinksItsFix() throws {
         let spots = Repo.spot("windows").deletingLastPathComponent()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-fix-\(UUID().uuidString)")

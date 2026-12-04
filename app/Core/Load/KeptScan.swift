@@ -71,7 +71,7 @@ public final class KeptScan: Sendable {
     }
 
     private static func entry(of file: URL, origin: SpotLoad.Origin, manifest: Manifest, installed: Date?) -> SpotLoad.Entry {
-        let id = SpotID(file: file).description
+        let id = SpotID(file: file, manifest: manifest).description
         let added = origin == .own ? (try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) : nil
         ScanWork.meter?.parse()
         do {

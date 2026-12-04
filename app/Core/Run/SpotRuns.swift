@@ -48,7 +48,7 @@ public final class SpotRuns {
     @ObservationIgnored private let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored private var order: [String] = []
 
-    @ObservationIgnored private var grid: Set<String> = []
+    @ObservationIgnored private var panel: Set<String> = []
     @ObservationIgnored private var menuBar: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
     @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
@@ -336,19 +336,19 @@ public final class SpotRuns {
         try await mode(of: spot).answer(of: spot, handler, input: input, limit: limit, variables: variables, in: self)
     }
 
-    func isOnGrid(_ id: String) -> Bool {
-        grid.contains(id)
+    func isOnPanel(_ id: String) -> Bool {
+        panel.contains(id)
     }
 
     func wants(_ spot: Spot) -> Bool {
         if isInMenuBar(spot) || spot.mode == .stay && spot.showsAtLaunch { return true }
         guard isPanelOpen else { return false }
-        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || grid.contains(spot.id)
+        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
     }
 
-    public func take(grid next: Set<String>) {
-        guard next != grid else { return }
-        grid = next
+    public func take(panel next: Set<String>) {
+        guard next != panel else { return }
+        panel = next
         guard isPanelOpen else { return }
         sheets.values.forEach { $0.settleScript() }
         updateClock()

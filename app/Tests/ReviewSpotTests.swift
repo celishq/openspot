@@ -124,7 +124,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testADragOfASpotSaysWhatADropOpens() throws {
         let file = folder.appendingPathComponent("any name.spot")
-        try spot([("weather.spot/weather.sh", "#!/bin/sh\n", true), ("weather.spot/spot.toml", "title = 'Weather'\nicon = 'sun.max'\ndetail = 'Today'", false)]).proven().zip(to: file)
+        try spot([("weather.spot/weather.sh", "#!/bin/sh\n", true), ("weather.spot/spot.toml", "main = 'weather.sh'\ntitle = 'Weather'\nicon = 'sun.max'\ndetail = 'Today'", false)]).proven().zip(to: file)
         let target = folder.appendingPathComponent("spots")
 
         let drop = SpotDrop(paths: [file.path], folder: target)

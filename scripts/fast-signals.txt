@@ -1,5 +1,5 @@
 SpotsModel.dragShelfSpot
 SpotsModel.dragSpot
-SpotsModel.gridScrolled
+SpotsModel.panelScrolled
 SpotsModel.resizeSpot
 SpotsModel.setLevel

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GridCell: Hashable, Sendable {
+public struct PanelCell: Hashable, Sendable {
     public let row: Int
     public let column: Int
 

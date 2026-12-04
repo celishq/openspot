@@ -50,7 +50,7 @@ final class MetricContractTests: XCTestCase {
 
     func testEachSpotThatNamesTheMenuBarCanShowInIt() throws {
         try script("one.sh", "#!/bin/sh\n")
-        try script("two.sh", "#!/bin/sh\n", toml: "places = ['grid', 'menubar']\n[on]\n'panel.open' = true")
+        try script("two.sh", "#!/bin/sh\n", toml: "places = ['panel', 'menubar']\n[on]\n'panel.open' = true")
         try script("three.sh", "#!/bin/sh\n", toml: "places = ['menubar']\nstay = true")
         try script("four.sh", "#!/bin/sh\n", toml: "[on]\nevery = 5")
 

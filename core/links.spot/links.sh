@@ -158,6 +158,7 @@ item=$(value item)
 
 case "$1" in
   show)
+    printf 'frame=\nhotkeys=true\n\n'
     printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'

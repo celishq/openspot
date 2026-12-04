@@ -32,7 +32,7 @@ private struct SpotShelfCount: View {
 
     var body: some View {
         if !model.shelf.query.isEmpty {
-            Text("\(model.shelf.spots.count) of \(model.shelf.offGrid.count)")
+            Text("\(model.shelf.spots.count) of \(model.shelf.offPanel.count)")
                 .font(SpotType.detail)
                 .foregroundStyle(.secondary)
         }

@@ -81,7 +81,7 @@ extension SpotTokens {
     static let lineShare: CGFloat = 1.25
     static let glyphWidthShare: CGFloat = 0.55
 
-    public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
+    public static var detailsWidth: CGFloat { panelWidth - 2 * padding }
     public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
     public static func menuHeadWidth(in width: CGFloat) -> CGFloat {
         width - 2 * menuHeadInset
@@ -130,12 +130,12 @@ extension SpotTokens {
     }
 
     public static var attachmentFit: Int {
-        let room = gridWidth - 2 * padding - glyph - fieldTextGap + attachmentSpreadGap
+        let room = panelWidth - 2 * padding - glyph - fieldTextGap + attachmentSpreadGap
         return max(AttachmentStack.pile, min(AttachmentStack.limit, Int(room / (attachmentCard + attachmentSpreadGap))))
     }
 
     public static func fieldRect(room: CGFloat) -> CGRect {
-        CGRect(x: halo, y: halo, width: gridWidth, height: layout.fieldHeight + room)
+        CGRect(x: halo, y: halo, width: panelWidth, height: layout.fieldHeight + room)
     }
 
     public static func attachmentStack(count: Int) -> CGFloat {
@@ -446,4 +446,35 @@ extension SpotTokens {
     public static let partShades = [1, 0.68, 0.45, 0.28]
     public static let ringPartGap = 0.012
     public static let barPartGap: CGFloat = 2
+    public static let windowDragStart: CGFloat = 3
+    public static let windowGuideSnap: CGFloat = 16
+    public static let windowGuideRail: CGFloat = 48
+    public static let windowGuideLine: CGFloat = 1
+    public static let windowGuideGap: CGFloat = 8
+    public static let windowGuideFade: CGFloat = 0.4
+    public static let windowGuideDash: CGFloat = 6
+    public static let windowGuideDashGap: CGFloat = 6
+    public static var windowGuideReach: CGFloat { panelWidth / 2 + windowGuideGap }
+    public static let windowGuideRiddenLine: CGFloat = 2
+    public static let windowGuideShadow: CGFloat = 1.5
+    public static let fieldHandleDot: CGFloat = 4
+    public static let fieldHandleGap: CGFloat = 4
+    public static let fieldHandleColumns = 3
+    public static let fieldHandleRows = 2
+    public static let fieldHandleLift: CGFloat = 10
+    public static let fieldHandlePad: CGFloat = 12
+
+    public static var fieldHandleSize: CGSize {
+        CGSize(
+            width: CGFloat(fieldHandleColumns) * fieldHandleDot + CGFloat(fieldHandleColumns - 1) * fieldHandleGap,
+            height: CGFloat(fieldHandleRows) * fieldHandleDot + CGFloat(fieldHandleRows - 1) * fieldHandleGap
+        )
+    }
+
+    public static var fieldHandleRect: CGRect {
+        let field = fieldRect(room: 0)
+        let size = fieldHandleSize
+        let height = fieldHandleLift + size.height + fieldHandlePad
+        return CGRect(x: field.midX - size.width / 2 - fieldHandlePad, y: field.minY - height, width: size.width + 2 * fieldHandlePad, height: height)
+    }
 }
