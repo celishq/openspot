@@ -7,10 +7,16 @@ struct SpotArrangeHeader: View {
     var body: some View {
         let rect = SpotFieldView.rect
         let columns = model.panel.columns
+        let isFull = model.arranging == .full
         HStack {
-            Text(model.arranging == .full ? "Arranging spots" : "Arrange spots")
-                .font(SpotType.input)
-                .foregroundStyle(SpotTheme.ink)
+            ZStack(alignment: .leading) {
+                Text("Arranging spots")
+                    .spotShown(isFull)
+                Text("Arrange spots")
+                    .spotShown(!isFull)
+            }
+            .font(SpotType.input)
+            .foregroundStyle(SpotTheme.ink)
             Spacer()
             Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
                 ForEach(OpenspotCore.PanelLayout.widths, id: \.self) { Text("\($0)").tag($0) }
@@ -18,11 +24,16 @@ struct SpotArrangeHeader: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            if model.arranging == .full {
+            ZStack {
                 SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endArranging() }
-            } else {
+                    .spotShown(isFull)
+                    .allowsHitTesting(isFull)
+                    .accessibilityHidden(!isFull)
                 SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.arrange() }
                     .help("Arrange")
+                    .spotShown(!isFull)
+                    .allowsHitTesting(!isFull)
+                    .accessibilityHidden(isFull)
             }
         }
         .padding(.leading, SpotTokens.padding + SpotTokens.glyphInset)

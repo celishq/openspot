@@ -220,16 +220,16 @@ private struct Keycap: View {
                 face.strokeBorder(SpotTheme.capRim, lineWidth: Self.rim)
                 legend(face).modifier(SpotSecondaryText())
             }
-            .opacity(cap.isSlot ? MotionTokens.hiddenOpacity : 1)
+            .spotShown(!cap.isSlot)
             face.strokeBorder(.secondary.opacity(SpotTheme.track), style: StrokeStyle(lineWidth: Self.dashLine, dash: Self.dash))
-                .opacity(cap.isSlot ? 1 : MotionTokens.hiddenOpacity)
+                .spotShown(cap.isSlot)
             ZStack {
                 face.inset(by: -Self.glow).strokeBorder(SpotTheme.accent.opacity(SpotTheme.capGlow), lineWidth: Self.glow)
                 face.fill(SpotTheme.accent)
                 KeycapEdge(face: face, height: Self.litEdge).fill(SpotTheme.capEdge)
                 legend(face).foregroundStyle(SpotTheme.onAccent)
             }
-            .animation(SpotMotion.press) { $0.opacity(cap.isLit && !cap.isSlot ? 1 : MotionTokens.hiddenOpacity) }
+            .animation(SpotMotion.press) { $0.spotShown(cap.isLit && !cap.isSlot) }
         }
         .onAppear { withAnimation(SpotMotion.press) { isIn = true } }
     }

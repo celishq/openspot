@@ -15,12 +15,12 @@ struct SpotSteadyField: View {
         ZStack {
             words(prompt)
                 .foregroundStyle(SpotTheme.glassSecondary)
-                .opacity(text.isEmpty ? 1 : MotionTokens.hiddenOpacity)
+                .spotShown(text.isEmpty)
             words(text)
                 .foregroundStyle(SpotTheme.glassInk)
-                .animation(nil) { $0.opacity(isSettled || text.isEmpty ? MotionTokens.hiddenOpacity : 1) }
+                .animation(nil) { $0.spotShown(!(isSettled || text.isEmpty)) }
             SpotSearchField(prompt: prompt, text: text, onSearch: onSearch, isFocused: $isFocused)
-                .animation(nil) { $0.opacity(isSettled ? 1 : MotionTokens.hiddenOpacity) }
+                .animation(nil) { $0.spotShown(isSettled) }
         }
         .background(SpotTheme.highlight.opacity(SpotTheme.fill), in: SpotRoundShape(surface.inner()))
         .onAppear {
