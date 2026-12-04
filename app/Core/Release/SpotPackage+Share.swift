@@ -1,19 +1,7 @@
 import Foundation
-import Security
 
 extension SpotPackage {
     static let idLength = 10
-
-    public static func spotID(in folder: URL) throws -> String {
-        if let id = Manifest(folder: folder).id { return id }
-        var bytes = [UInt8](repeating: 0, count: 8)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        let id = String(ZBase32.encode(Data(bytes)).prefix(idLength))
-        let file = folder.appendingPathComponent(Manifest.fileName)
-        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        try Data("id = \"\(id)\"\n\(text)".utf8).write(to: file, options: .atomic)
-        return id
-    }
 
     public func sharing(only listed: [String]?) throws -> SpotPackage {
         guard let listed, let root = roots.first else { return self }

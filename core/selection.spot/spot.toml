@@ -1,3 +1,4 @@
+main = "selection.sh"
 title = "Selection"
 icon = "text.cursor"
 detail = "Hand what you selected to a spot"

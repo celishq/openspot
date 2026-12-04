@@ -92,11 +92,7 @@ public struct SpotsFolder: Sendable {
     }
 
     public static func coreID(of spot: Spot) -> String {
-        SpotID(file: spot.url).name
-    }
-
-    public func fileID(of spot: Spot) -> String {
-        isCore(spot) ? Self.coreID(of: spot) : SpotID(file: spot.url).description
+        spot.url.deletingLastPathComponent().deletingPathExtension().lastPathComponent
     }
 
     public func isFirstLaunch(config: ConfigFile) -> Bool {
@@ -158,7 +154,8 @@ public struct SpotsFolder: Sendable {
         let tables = scripts.map { script in
             let name = (script as NSString).deletingPathExtension
             let title = "title = \(ConfigDocument.Value.string(SpotFile.name(of: URL(fileURLWithPath: script))).text)\n"
-            return name == main ? title : "[scripts.\(name)]\n" + title
+            let named = "\(Manifest.mainKey) = \(ConfigDocument.Value.string(script).text)\n"
+            return name == main ? named + title : "[scripts.\(name)]\n" + named + title
         }
         try tables.sorted { !$0.hasPrefix("[") && $1.hasPrefix("[") }.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
     }

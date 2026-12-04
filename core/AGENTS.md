@@ -44,8 +44,8 @@ edits = "spots"
 | `OPENSPOT_EDIT_FILE`    | a variable  | In the Edit sheet: the file of that spot.                                                      |
 | `OPENSPOT_EDIT_FAILURE` | a variable  | In the Edit sheet: the last failure of that spot.                                              |
 
-The spots of the app share one folder. `[scripts.<name>]` in its `spot.toml` describes the script `<name>`, with the
-keys and tables of the top level under it, such as `[scripts.snooze.actions.pick]`, and its id is `openspot/<name>`.
+The spots of the app share one folder. `[scripts.<name>]` in its `spot.toml` describes one of them: its `main` names its
+file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top level under it, such as `[scripts.snooze.actions.pick]`, and its id is `openspot/<name>`.
 
 ## Checks
 

@@ -55,7 +55,7 @@ public struct SpotPrompt: Equatable, Sendable {
     }
 
     private func brief(of file: URL, task: String, facts: [String], request: String) -> String {
-        let id = SpotID(file: file).description
+        let id = SpotID(file: file, manifest: Manifest(beside: file)).description
         return AgentPrompt(
             app: app,
             task: task,

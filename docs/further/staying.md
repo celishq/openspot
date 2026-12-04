@@ -8,6 +8,7 @@ while the panel is open and is still there when you open it again.
 `cpu-trend.spot/spot.toml`:
 
 ```toml
+main = "cpu-trend.sh"
 title = "CPU trend"
 icon = "cpu"
 stay = true

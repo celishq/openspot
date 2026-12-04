@@ -7,6 +7,7 @@ You'll build Disk: the free space on your Mac, right on its card, so you see it 
 `disk.spot/spot.toml`:
 
 ```toml
+main = "disk.sh"
 title = "Disk"
 icon = "internaldrive"
 
@@ -106,6 +107,7 @@ text it answers.
 `hex.spot/spot.toml`:
 
 ```toml
+main = "hex.sh"
 title = "Hex"
 icon = "number"
 

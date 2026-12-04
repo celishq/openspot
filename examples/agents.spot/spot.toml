@@ -1,3 +1,4 @@
+main = "agents.swift"
 title = "Agents"
 icon = "sparkles"
 detail = "Claude Code and Codex at work"
