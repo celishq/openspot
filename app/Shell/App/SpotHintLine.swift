@@ -15,9 +15,9 @@ struct SpotHintLine: View {
         .onAppear { model.followHint() }
     }
 
-    private var foot: PanelFoot {
-        let foot = model.panelFoot
-        return surfaceIsOut && motion.progress == 0 ? PanelFoot(closed: foot.open, open: foot.open) : foot
+    private var foot: WindowFoot {
+        let foot = model.windowFoot
+        return surfaceIsOut && motion.progress == 0 ? WindowFoot(closed: foot.open, open: foot.open) : foot
     }
 
     private func hint(_ words: HintWords, isWorking: Bool, isShown: Bool) -> some View {

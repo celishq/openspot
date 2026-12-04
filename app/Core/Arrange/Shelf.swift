@@ -82,17 +82,17 @@ public final class Shelf {
     }
 
     func slot(at corner: CGPoint, size: SpotSize) -> ShelfSlot? {
-        guard let layout, let offset = inPanel else { return nil }
+        guard let layout, let offset = inWindow else { return nil }
         return layout.slot(near: CGPoint(x: corner.x - offset.width, y: corner.y - offset.height), size: size)
     }
 
     public func origin(of id: String) -> CGPoint? {
-        guard let layout, let offset = inPanel, let index = spots.firstIndex(where: { $0.id == id }), layout.rects.indices.contains(index) else { return nil }
+        guard let layout, let offset = inWindow, let index = spots.firstIndex(where: { $0.id == id }), layout.rects.indices.contains(index) else { return nil }
         let rect = layout.rects[index]
         return CGPoint(x: rect.minX + offset.width, y: rect.minY + offset.height)
     }
 
-    private var inPanel: CGSize? {
+    private var inWindow: CGSize? {
         guard let layout, let room else { return nil }
         return CGSize(width: -room.windowOrigin.x, height: layout.band.lowerBound + SpotTokens.scrollFadeLength - scroll - room.windowOrigin.y)
     }

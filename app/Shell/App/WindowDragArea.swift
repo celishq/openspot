@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct PanelDragArea: View {
+struct WindowDragArea: View {
     let isOn: Bool
 
     var body: some View {

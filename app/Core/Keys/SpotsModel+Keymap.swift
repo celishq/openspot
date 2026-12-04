@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     func takeMode() {
-        let next: PanelMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .panel
+        let next: WindowMode = recording != nil ? .recording : isMenuOpen ? .menu : isArranging ? .arrange : form != nil ? .form : openSheetID != nil ? .sheet : .panel
         if next != mode { mode = next }
     }
 
@@ -32,7 +32,7 @@ extension SpotsModel {
         }
     }
 
-    func keyRows(of mode: PanelMode) -> [KeyRow] {
+    func keyRows(of mode: WindowMode) -> [KeyRow] {
         switch mode {
         case .recording: recordingRows
         case .menu: menuRows

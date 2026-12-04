@@ -19,7 +19,7 @@ extension SpotTokens {
     public static var toastWidest: CGFloat { toastMaxWidth - 2 * toastRoom }
 
     public static var windowWidth: CGFloat { layout.windowWidth }
-    public static var panelFrame: CGRect { CGRect(x: 0, y: 0, width: windowWidth, height: windowHeight) }
+    public static var windowFrame: CGRect { CGRect(x: 0, y: 0, width: windowWidth, height: windowHeight) }
 
     public static var windowHeight: CGFloat { layout.windowHeight }
 

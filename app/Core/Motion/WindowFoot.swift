@@ -1,6 +1,6 @@
 import Foundation
 
-public struct PanelFoot: Equatable, Sendable {
+public struct WindowFoot: Equatable, Sendable {
     public var closed: CGFloat
     public var open: CGFloat
 
@@ -14,8 +14,8 @@ public struct PanelFoot: Equatable, Sendable {
         return closed + (open - closed) * CGFloat(min(progress / MotionTokens.cardShare, 1))
     }
 
-    public func moved(by offset: CGFloat) -> PanelFoot {
-        PanelFoot(closed: closed + offset, open: open + offset)
+    public func moved(by offset: CGFloat) -> WindowFoot {
+        WindowFoot(closed: closed + offset, open: open + offset)
     }
 
     func meeting(of rect: CGRect, movingDown move: CGFloat) -> Double? {

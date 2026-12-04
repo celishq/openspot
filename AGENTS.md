@@ -230,7 +230,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   sheet's moving shape holds it by a margin (`SheetMorph.fieldGlassOpacity`, `SheetMorph.clearance`), so one glass shape shows and no
   glass is cut.
 - The blur's foot is the lower of the moving shape's foot and the panel's foot, which reaches the sheet's foot while the
-  panel fades. The footer sits on it, and a panel card has faded by the time it reaches the card (`PanelFoot`).
+  panel fades. The footer sits on it, and a panel card has faded by the time it reaches the card (`WindowFoot`).
 - The actions menu is placed from its card's resting frame, never from the card's moving outline, and the card's focus
   grows on the menu's own grow (`isMenuGrown`).
 - A sheet that opens over the actions menu folds the menu in the update that shows the sheet, and the menu's foot is

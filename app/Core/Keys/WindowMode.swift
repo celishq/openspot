@@ -1,4 +1,4 @@
-public enum PanelMode: Equatable, Sendable {
+public enum WindowMode: Equatable, Sendable {
     case recording
     case menu
     case arrange

@@ -63,7 +63,7 @@ final class SheetPushTests: XCTestCase {
     }
 
     func testACardBelowHasFadedWhenItsFootMeetsTheShrinkingBlursFoot() {
-        let shrinking = SheetPush(open: push.open, sheet: push.sheet, window: push.window, foot: PanelFoot(closed: 400, open: 250))
+        let shrinking = SheetPush(open: push.open, sheet: push.sheet, window: push.window, foot: WindowFoot(closed: 400, open: 250))
         let below = card(row: 2, column: 0)
         let meeting = 184.0 / 484.0
 
@@ -72,12 +72,12 @@ final class SheetPushTests: XCTestCase {
     }
 
     func testABlurThatGrowsLeavesTheWindowToEndTheFade() {
-        let growing = SheetPush(open: push.open, sheet: push.sheet, window: push.window, foot: PanelFoot(closed: 250, open: 600))
+        let growing = SheetPush(open: push.open, sheet: push.sheet, window: push.window, foot: WindowFoot(closed: 250, open: 600))
         XCTAssertEqual(growing.fade(of: card(row: 0, column: 1), movedBy: CGSize(width: 0, height: -66)) ?? -1, 0.5, accuracy: 0.001)
     }
 
     func testWithNoCardACardThatStaysHasFadedWhenTheShrinkingBlursFootReachesIt() {
-        let field = SheetPush(open: nil, sheet: push.sheet, window: push.window, foot: PanelFoot(closed: 400, open: 200))
+        let field = SheetPush(open: nil, sheet: push.sheet, window: push.window, foot: WindowFoot(closed: 400, open: 200))
         let below = card(row: 2, column: 0)
 
         XCTAssertEqual(field.offset(of: below), .zero)

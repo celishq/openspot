@@ -2,18 +2,18 @@ import Foundation
 
 extension SpotsModel {
     public var backdrop: CGRect {
-        let foot = panelFoot
+        let foot = windowFoot
         return CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: transition.isOpen ? foot.open : foot.closed)
     }
 
-    public var panelFoot: PanelFoot {
+    public var windowFoot: WindowFoot {
         let closed = max(panelHeight, menuContentHeight)
         let open = backdropSheetRect.map { Self.foot(of: $0) + flowEdges.heldHeight(of: $0) } ?? closed
-        return PanelFoot(closed: closed, open: max(open, isMenuOpen ? menuContentHeight : 0))
+        return WindowFoot(closed: closed, open: max(open, isMenuOpen ? menuContentHeight : 0))
     }
 
-    public var pushFoot: PanelFoot {
-        PanelFoot(closed: panelHeight, open: Self.foot(of: backdropSheetRect ?? SpotTokens.sheetRect(rows: 0)))
+    public var pushFoot: WindowFoot {
+        WindowFoot(closed: panelHeight, open: Self.foot(of: backdropSheetRect ?? SpotTokens.sheetRect(rows: 0)))
     }
 
     private var backdropSheetRect: CGRect? {

@@ -237,7 +237,7 @@ public final class SpotsModel {
         guard recordsField else { return }
         keys.inputSourceChanged()
     }
-    public internal(set) var mode = PanelMode.panel {
+    public internal(set) var mode = WindowMode.panel {
         didSet { takeCardsPlay() }
     }
     public private(set) var cardsPlay = false

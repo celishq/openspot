@@ -4,9 +4,9 @@ public struct SheetPush: Equatable, Sendable {
     public let open: SpotPlacement?
     public let sheet: CGRect
     public let window: CGRect
-    public let foot: PanelFoot?
+    public let foot: WindowFoot?
 
-    public init(open: SpotPlacement?, sheet: CGRect, window: CGRect, foot: PanelFoot? = nil) {
+    public init(open: SpotPlacement?, sheet: CGRect, window: CGRect, foot: WindowFoot? = nil) {
         self.open = open
         self.sheet = sheet
         self.window = window

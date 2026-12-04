@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct PanelSpan: ViewModifier {
+struct WindowSpan: ViewModifier {
     let panel: OpenspotCore.PanelLayout
 
     func body(content: Content) -> some View {

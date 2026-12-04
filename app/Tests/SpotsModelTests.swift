@@ -1822,7 +1822,7 @@ final class SpotsModelTests: XCTestCase {
         try script("weather", toml: "title = 'Weather'", "true")
         try await model.reloadOnPanel()
 
-        XCTAssertEqual(model.panelFoot, PanelFoot(closed: model.panelHeight, open: model.panelHeight))
+        XCTAssertEqual(model.windowFoot, WindowFoot(closed: model.panelHeight, open: model.panelHeight))
     }
 
     func testAMenuThatFoldsAsASheetOpensGivesItsFootToTheSheetsStart() async throws {
@@ -1837,9 +1837,9 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open motion") { model.transition.phase == .opening }
 
         let sheet = try XCTUnwrap(model.sheets["notes"]?.sheetRect)
-        XCTAssertEqual(model.panelFoot.closed, max(model.panelHeight, menuFoot))
-        XCTAssertEqual(model.pushFoot, PanelFoot(closed: model.panelHeight, open: sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
-        XCTAssertEqual(model.panelFoot.open, sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock)
+        XCTAssertEqual(model.windowFoot.closed, max(model.panelHeight, menuFoot))
+        XCTAssertEqual(model.pushFoot, WindowFoot(closed: model.panelHeight, open: sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
+        XCTAssertEqual(model.windowFoot.open, sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock)
         while let end = host.heldEnds?.first {
             host.heldEnds?.removeFirst()
             end()

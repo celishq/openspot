@@ -19,7 +19,7 @@ extension SpotsModel {
         guard let drag else { return }
         let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
         if lift.offset != moved { lift.offset = moved }
-        let corner = inPanel(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
+        let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
@@ -84,7 +84,7 @@ extension SpotsModel {
 
     func carryHome() {
         guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
-        lift.origin = inPanel(placements[index].rect.origin)
+        lift.origin = inWindow(placements[index].rect.origin)
         carry?.isLanding = true
     }
 
@@ -109,10 +109,10 @@ extension SpotsModel {
     }
 
     private var windowInFrame: CGRect {
-        SpotTokens.panelFrame.insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
+        SpotTokens.windowFrame.insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
     }
 
-    private func inPanel(_ point: CGPoint) -> CGPoint {
+    private func inWindow(_ point: CGPoint) -> CGPoint {
         let origin = SpotTokens.panelOrigin()
         return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }

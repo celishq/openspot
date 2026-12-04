@@ -328,7 +328,7 @@ final class SpotsPanel: NSPanel {
 
     private func takeFieldDrag(_ event: NSEvent) -> Bool {
         guard let model, model.isShown, !model.isArranging, model.openSheetID == nil, model.query.isEmpty,
-              SpotTokens.fieldRect(room: 0).contains(panelPoint(of: event)),
+              SpotTokens.fieldRect(room: 0).contains(windowPoint(of: event)),
               let view = contentView?.hitTest(event.locationInWindow),
               view is NSText || view is NSTextField
         else { return false }
@@ -340,11 +340,11 @@ final class SpotsPanel: NSPanel {
         guard let model else { return false }
         switch event.type {
         case .leftMouseDragged:
-            model.dragMenu(to: panelPoint(of: event))
+            model.dragMenu(to: windowPoint(of: event))
         case .leftMouseUp:
             isForceDragging = false
             super.sendEvent(event)
-            model.releaseMenu(at: panelPoint(of: event))
+            model.releaseMenu(at: windowPoint(of: event))
             return true
         default: break
         }
@@ -359,10 +359,10 @@ final class SpotsPanel: NSPanel {
     }
 
     private func openMenu(at event: NSEvent) {
-        model?.openMenu(at: panelPoint(of: event))
+        model?.openMenu(at: windowPoint(of: event))
     }
 
-    private func panelPoint(of event: NSEvent) -> CGPoint {
+    private func windowPoint(of event: NSEvent) -> CGPoint {
         CGPoint(x: event.locationInWindow.x - place.left, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - place.top)
     }
 

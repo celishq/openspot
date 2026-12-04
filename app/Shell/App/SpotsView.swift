@@ -16,7 +16,7 @@ struct SpotsView: View {
         model.transition.isOpen
     }
 
-    static let panelSpace = "panel"
+    static let windowSpace = "panel"
     fileprivate static var panelBottom: CGFloat { SpotTokens.halo + SpotTokens.hintBlock }
 
     var body: some View {
@@ -36,7 +36,7 @@ struct SpotsView: View {
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.panelTop)
                     .padding(.bottom, Self.panelBottom)
-                    .background { PanelDragArea(isOn: !model.isArranging) }
+                    .background { WindowDragArea(isOn: !model.isArranging) }
             }
             .scrollDisabled(model.isPanelFixed)
             .scrollPosition($scroll)
@@ -47,7 +47,7 @@ struct SpotsView: View {
             .modifier(SpotScrollEdgeTracker(edges: Binding(get: { fade.edges }, set: { fade.edges = $0 })))
             .modifier(PanelFadeMask(fade: fade, height: cardHeight))
             .fade(coversPanel ? 0 : 1) { SheetMorph.sheetOpacity(at: $0) }
-            .modifier(PanelSpan(panel: model.panel))
+            .modifier(WindowSpan(panel: model.panel))
             SpotHintLine(model: model, surfaceIsOut: surfaceIsOut, motion: motion)
                 .modifier(SpotShownFade(isShown: model.isShown))
                 .id(model.panel.columns)
@@ -71,13 +71,13 @@ struct SpotsView: View {
             if model.isMenuOpen {
                 Color.clear
                     .contentShape(Rectangle())
-                    .modifier(PanelSpan(panel: model.panel))
+                    .modifier(WindowSpan(panel: model.panel))
                     .onTapGesture { model.leaveMenu() }
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
         .contentShape(Rectangle().inset(by: model.arranging == .full ? SpotTokens.halo - SpotTokens.cornerMark : 0))
-        .coordinateSpace(name: Self.panelSpace)
+        .coordinateSpace(name: Self.windowSpace)
         .allowsHitTesting(!model.transition.isMoving)
         .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in
@@ -122,7 +122,7 @@ struct SpotsView: View {
     private func push(from card: SpotSheetCard?) -> SheetPush? {
         guard sheetID != nil, !isInstall else { return nil }
         let origin = SpotTokens.panelOrigin(scrollOffset: model.cardScroll)
-        let panel = SpotTokens.panelFrame
+        let panel = SpotTokens.windowFrame
         let window = CGRect(x: panel.minX - origin.x, y: SpotTokens.halo - origin.y, width: panel.width, height: panel.height - SpotTokens.halo)
         return SheetPush(open: card?.placement, sheet: sheetRect.offsetBy(dx: -origin.x, dy: -origin.y), window: window, foot: model.pushFoot.moved(by: -SpotTokens.halo - origin.y))
     }
