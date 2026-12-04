@@ -69,7 +69,7 @@ public final class SpotsModel {
     @ObservationIgnored var holdsRows = false
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?
-    @ObservationIgnored var content = GridContent.cards
+    @ObservationIgnored var content = PanelContent.cards
     public internal(set) var attachments = AttachmentStack() {
         didSet {
             let covered = attachments.layout.spreadCount > AttachmentStack.pile
@@ -106,21 +106,21 @@ public final class SpotsModel {
     @ObservationIgnored var heldLayout: Theme.Layout?
     @ObservationIgnored var laidOut = Theme.Layout()
     @ObservationIgnored var takenTheme = Theme()
-    public internal(set) var grid = GridLayout() {
+    public internal(set) var panel = PanelLayout() {
         didSet {
-            guard grid != oldValue else { return }
+            guard panel != oldValue else { return }
             widen()
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var gridHeight = SpotTokens.contentHeight(gridHeight: 0)
+    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0)
 
     func takePlacements() {
-        let free = grid.freeCells(around: placements)
+        let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
-        let shown = content.isFixed && isArranging ? grid.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(gridHeight: max(shown, laidOutTop))
-        if height != gridHeight { gridHeight = height }
+        let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
+        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop))
+        if height != panelHeight { panelHeight = height }
         takeShade()
     }
     public var selected = 0 {
@@ -158,7 +158,7 @@ public final class SpotsModel {
     @ObservationIgnored var waitingPush = false
     public internal(set) var transition = SheetTransition() {
         didSet {
-            if transition.id != nil, transition.id != oldValue.id || (transition.phase == .closing && oldValue.phase != .closing), cardScroll != gridScroll { cardScroll = gridScroll }
+            if transition.id != nil, transition.id != oldValue.id || (transition.phase == .closing && oldValue.phase != .closing), cardScroll != panelScroll { cardScroll = panelScroll }
             holdBackdropSheet()
             if transition.phase != .closing, closingSheet != nil { closingSheet = nil }
             let shown = transition.shown
@@ -237,15 +237,15 @@ public final class SpotsModel {
         guard recordsField else { return }
         keys.inputSourceChanged()
     }
-    public internal(set) var mode = PanelMode.grid {
+    public internal(set) var mode = WindowMode.panel {
         didSet { takeCardsPlay() }
     }
     public private(set) var cardsPlay = false
-    @ObservationIgnored var gridSeen: Date?
+    @ObservationIgnored var panelSeen: Date?
     @ObservationIgnored var usedCards: Set<String> = []
 
     private func takeCardsPlay() {
-        let next = isShown && mode == .grid
+        let next = isShown && mode == .panel
         if next != cardsPlay { cardsPlay = next }
     }
     @ObservationIgnored private var problems: [String] = []
@@ -260,7 +260,7 @@ public final class SpotsModel {
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
             let onChip = menuSession?.target.chip != nil
             if onChip != isChipMenu { isChipMenu = onChip }
-            followGridScroll()
+            followPanelScroll()
             takeShade()
             guard menuSession == nil else { return }
             if menuFrame != nil { menuFrame = nil }
@@ -270,16 +270,16 @@ public final class SpotsModel {
     public private(set) var isMenuGrown = false
     public private(set) var isChipMenu = false
     public internal(set) var contextMenuOrders: [ContextMenuOrder] = []
-    public private(set) var gridShade = GridShade()
+    public private(set) var panelShade = PanelShade()
 
     private func takeShade() {
-        var next = GridShade()
-        if let menuSession, openSheetID == nil { next = GridShade(over: placements, leaving: isChipMenu ? -1 : selected, isOn: menuSession.isGrown) }
-        if next != gridShade { gridShade = next }
+        var next = PanelShade()
+        if let menuSession, openSheetID == nil { next = PanelShade(over: placements, leaving: isChipMenu ? -1 : selected, isOn: menuSession.isGrown) }
+        if next != panelShade { panelShade = next }
     }
     public internal(set) var menuFrame: ActionMenuFrame?
     public internal(set) var menuContentHeight: CGFloat = 0
-    public internal(set) var gridHint = HintWords("")
+    public internal(set) var panelHint = HintWords("")
     public internal(set) var sheetHint = HintWords("")
     @ObservationIgnored var hintIsForArranging = false
     @ObservationIgnored var followsHint = false
@@ -322,8 +322,8 @@ public final class SpotsModel {
     public let shelf = Shelf()
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
-    public internal(set) var freeCells: [GridCell] = []
-    public internal(set) var isGridFixed = true
+    public internal(set) var freeCells: [PanelCell] = []
+    public internal(set) var isPanelFixed = true
     public var tip: SpotTip?
     public internal(set) var pointedCard: String?
     var shakes: [String: Int] = [:]
@@ -343,8 +343,8 @@ public final class SpotsModel {
     public internal(set) var carry: SpotCarry?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
-    @ObservationIgnored var dragTarget: GridCell?
-    @ObservationIgnored public internal(set) var gridScroll: CGFloat = 0
+    @ObservationIgnored var dragTarget: PanelCell?
+    @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
     var menuScroll: CGFloat = 0
     public internal(set) var cardScroll: CGFloat = 0
     @ObservationIgnored var dragWait: Task<Void, Never>?
@@ -371,7 +371,7 @@ public final class SpotsModel {
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
         }
     }
-    @ObservationIgnored private(set) var gridBuilds = 0
+    @ObservationIgnored private(set) var panelBuilds = 0
     @ObservationIgnored private var fileStamps: [String: [Int]] = [:]
 
     @ObservationIgnored public unowned let host: SpotsHost
@@ -396,7 +396,7 @@ public final class SpotsModel {
             timeline: files.timeline
         )
         self.runs = runs
-        gridSeen = files.readGridSeen()
+        panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -447,24 +447,24 @@ public final class SpotsModel {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
             try await files.install(starting)
-            seeGrid()
+            seePanel()
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
         }
         await reload()
         do {
-            try keepStartingGrid()
+            try keepStartingPanel()
         } catch {
-            toast(.failure("Openspot could not save the grid. \(Self.reason(error))"))
+            toast(.failure("Openspot could not save the panel. \(Self.reason(error))"))
         }
     }
 
-    private func keepStartingGrid() throws {
+    private func keepStartingPanel() throws {
         let chosen = cards.filter { $0.item == nil && (arrangement.names($0.id) || defaultArrangement.names($0.id)) }
         _ = try files.config.change { config in
             config.arrangement.arrange(chosen.map(\.id))
             for card in chosen {
-                config.arrangement.set(isOnGrid: card.isOnGrid, of: card.id)
+                config.arrangement.set(isOnPanel: card.isOnPanel, of: card.id)
                 config.arrangement.set(size: card.size, of: card.id)
             }
         }
@@ -523,11 +523,11 @@ public final class SpotsModel {
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
         fileStamps = stamps
         holdAssignedKeys(config)
-        if grid != config.grid { grid = config.grid }
+        if panel != config.panel { panel = config.panel }
         restoreTime = config.restoreTime
         if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
-        if gridSeen == nil { seeGrid() }
+        if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         readWindows()
         if problems != self.problems, !problems.isEmpty {
@@ -557,7 +557,7 @@ public final class SpotsModel {
         form = nil
         endArranging(moving: false)
         if openSheetID != nil { closeSheet(moving: false) }
-        showPanel()
+        showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
         selected = visible.firstIndex { $0.id == id } ?? 0
         return true
@@ -620,7 +620,7 @@ public final class SpotsModel {
     }
 
     public func rebuildEntries() {
-        gridBuilds += 1
+        panelBuilds += 1
         let folder = folder
         let next = ordered().map { Entry(spot: $0, run: runs.sheets[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
         let field = next.first { $0.spot.growsFromField }?.id
@@ -657,7 +657,7 @@ public final class SpotsModel {
 
     public func panelWillHide() {
         asOnePress {
-            if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seeGrid() }
+            if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seePanel() }
             parkPanel()
             dropPeekNow()
             holdCommand(false)

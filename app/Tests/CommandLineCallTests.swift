@@ -15,10 +15,10 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertFalse(CommandLineCall.usage.contains("glyphs"))
     }
 
-    func testGridEditOpensEditSpotsAndSpotStoreIsGone() {
-        XCTAssertEqual(CommandLineCall(arguments: ["grid", "edit"])?.value as? GridCall, .edit)
+    func testPanelEditOpensEditSpotsAndSpotStoreIsGone() {
+        XCTAssertEqual(CommandLineCall(arguments: ["panel", "edit"])?.value as? PanelCall, .edit)
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "store"])?.value as? CallFault, .unknown(["spot", "store"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot grid edit"))
+        XCTAssertTrue(CommandLineCall.usage.contains("openspot panel edit"))
     }
 
     func testTimelineAddsListsForgetsAndRestores() {

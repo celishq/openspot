@@ -2,7 +2,7 @@ main = "now-playing.sh"
 title = "Now playing"
 icon = "music.note"
 detail = "The song in Music, with its controls"
-places = ["grid", "menubar"]
+places = ["panel", "menubar"]
 
 [on]
 "panel.open" = true

@@ -185,7 +185,7 @@ final class OnTableTests: XCTestCase {
         let loaded = try load("[on]\nsearch = true")
 
         XCTAssertNil(loaded.spot)
-        XCTAssertTrue(loaded.refused.joined().contains("search = true is gone. Write places = [\"grid\", \"search\"]"), loaded.refused.joined())
+        XCTAssertTrue(loaded.refused.joined().contains("search = true is gone. Write places = [\"panel\", \"search\"]"), loaded.refused.joined())
     }
 
     func testACronLineFindsItsNextTime() throws {

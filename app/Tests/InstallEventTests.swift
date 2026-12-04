@@ -97,7 +97,7 @@ final class InstallEventTests: PanelCase {
     func testAnInstallWorksTheHintOutOnce() async throws {
         try spot("notes", toml: "", "")
         try spot("mail", toml: "", "")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         model.followHint()
         await Task { @MainActor in }.value

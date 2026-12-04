@@ -81,7 +81,7 @@ extension SpotTokens {
     static let lineShare: CGFloat = 1.25
     static let glyphWidthShare: CGFloat = 0.55
 
-    public static var detailsWidth: CGFloat { gridWidth - 2 * padding }
+    public static var detailsWidth: CGFloat { panelWidth - 2 * padding }
     public static var menuHeadInset: CGFloat { menuPadding + menuTextInset }
     public static func menuHeadWidth(in width: CGFloat) -> CGFloat {
         width - 2 * menuHeadInset
@@ -130,12 +130,12 @@ extension SpotTokens {
     }
 
     public static var attachmentFit: Int {
-        let room = gridWidth - 2 * padding - glyph - fieldTextGap + attachmentSpreadGap
+        let room = panelWidth - 2 * padding - glyph - fieldTextGap + attachmentSpreadGap
         return max(AttachmentStack.pile, min(AttachmentStack.limit, Int(room / (attachmentCard + attachmentSpreadGap))))
     }
 
     public static func fieldRect(room: CGFloat) -> CGRect {
-        CGRect(x: halo, y: halo, width: gridWidth, height: layout.fieldHeight + room)
+        CGRect(x: halo, y: halo, width: panelWidth, height: layout.fieldHeight + room)
     }
 
     public static func attachmentStack(count: Int) -> CGFloat {

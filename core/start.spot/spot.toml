@@ -2,7 +2,7 @@ main = "start.sh"
 title = "Start here"
 icon = "hand.wave"
 detail = "The basics"
-places = ["grid", "search"]
+places = ["panel", "search"]
 keywords = ["help", "basics", "keys", "how"]
 
 [on]

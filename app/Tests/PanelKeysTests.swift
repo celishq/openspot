@@ -13,13 +13,13 @@ final class PanelKeysTests: PanelCase {
     private let left = ActionKey(name: "left")
     private let right = ActionKey(name: "right")
 
-    private func showGrid() async throws {
+    private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
         _ = try model.files.config.change {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
-            $0.arrangement.set(isOnGrid: true, of: "weather")
+            $0.arrangement.set(isOnPanel: true, of: "weather")
         }
         await model.reload()
         model.isShown = true
@@ -43,14 +43,14 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheModeFollowsWhatTakesTheKeys() async throws {
-        try await showGrid()
-        XCTAssertEqual(model.mode, .grid)
+        try await showPanel()
+        XCTAssertEqual(model.mode, .panel)
         try select("weather")
 
         XCTAssertTrue(model.handleKey(actions))
         XCTAssertEqual(model.mode, .menu)
         XCTAssertTrue(model.handleKey(escape))
-        XCTAssertEqual(model.mode, .grid)
+        XCTAssertEqual(model.mode, .panel)
 
         model.arrange()
         XCTAssertEqual(model.mode, .arrange)
@@ -58,16 +58,16 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.mode, .recording)
         model.stopRecording()
         model.endArranging()
-        XCTAssertEqual(model.mode, .grid)
+        XCTAssertEqual(model.mode, .panel)
 
         try await openList()
         XCTAssertEqual(model.mode, .sheet)
-        XCTAssertTrue(model.handleKey(toGrid))
-        try await wait("the grid") { self.model.mode == .grid }
+        XCTAssertTrue(model.handleKey(toPanel))
+        try await wait("the panel") { self.model.mode == .panel }
     }
 
-    func testTheCardsPlayOnlyWhileTheGridShowsInFront() async throws {
-        try await showGrid()
+    func testTheCardsPlayOnlyWhileThePanelShowsInFront() async throws {
+        try await showPanel()
         XCTAssertTrue(model.cardsPlay)
         try select("weather")
 
@@ -101,9 +101,9 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testAKeyAddedInOneRowShowsInTheHint() async throws {
-        try await showGrid()
+        try await showPanel()
         model.hold([.command])
-        model.point(at: .grid(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
+        model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
         XCTAssertEqual(model.arranging, .quick)
         let rows = model.keyRows(of: .arrange)
 
@@ -112,8 +112,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(KeyRow.hint(of: added), "⇧ Arrows Move   Esc Done   X Extra")
     }
 
-    func testOnTheGridEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
-        try await showGrid()
+    func testOnThePanelEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
+        try await showPanel()
         model.query = "al"
 
         XCTAssertTrue(model.handleKey(escape))
@@ -130,8 +130,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testOnTheGridTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
-        try await showGrid()
+    func testOnThePanelTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
+        try await showPanel()
         XCTAssertEqual(model.selected, 0)
 
         XCTAssertTrue(model.handleSearchKey(right))
@@ -145,7 +145,7 @@ final class PanelKeysTests: PanelCase {
         try await wait("the sheet of the selected card") { self.model.openSheetID == "alpha" }
     }
 
-    func testOnTheGridCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+    func testOnThePanelCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
         let names = (1...12).map { "card\($0)" }
         for name in names { try script(name, toml: "", "true") }
         _ = try model.files.config.change { $0.arrangement.arrange(names) }
@@ -170,7 +170,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
-        try await showGrid()
+        try await showPanel()
 
         XCTAssertFalse(model.handleKey(enter))
         XCTAssertFalse(model.handleKey(right))
@@ -180,8 +180,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testWhileASearchIsTypedOnTheGridTheSideArrowsStayInTheText() async throws {
-        try await showGrid()
+    func testWhileASearchIsTypedOnThePanelTheSideArrowsStayInTheText() async throws {
+        try await showPanel()
         model.query = "a"
 
         XCTAssertFalse(model.handleSearchKey(left))
@@ -233,7 +233,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "info")])
         try await wait("the step to settle") { self.model.flowEdges.from == nil }
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
     }
 
@@ -252,7 +252,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheMenuTakesEachKeyUntilItCloses() async throws {
-        try await showGrid()
+        try await showPanel()
         try select("weather")
         let chosen = model.selected
         XCTAssertTrue(model.handleKey(actions))
@@ -277,7 +277,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testCommandAndAnArrowInTheMenuJumpToItsFirstOrLastRow() async throws {
-        try await showGrid()
+        try await showPanel()
         try select("weather")
         XCTAssertTrue(model.handleKey(actions))
         let last = try XCTUnwrap(model.menu?.shown.count) - 1
@@ -289,7 +289,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {
-        try await showGrid()
+        try await showPanel()
         model.arrange()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))

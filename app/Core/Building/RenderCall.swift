@@ -26,7 +26,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on its grid, dark or light; with --arrange, Arrange over the screen with the words of --search in its field and the spot of --swap lifted over the last card; with --hold, the grid while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in its field and the spot of --swap lifted over the last card; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil

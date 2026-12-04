@@ -37,17 +37,17 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertTrue(model.handleKey(escape))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.flow.current)
     }
 
-    func testCommandEscGoesToTheGridFromAPageAndTheSpotShowsItsFirstSheetNextTime() async throws {
+    func testCommandEscGoesToThePanelFromAPageAndTheSpotShowsItsFirstSheetNextTime() async throws {
         try await openList()
         try await openPage()
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.flow.current)
         XCTAssertNil(model.sheets["list"]?.route)
     }
@@ -59,9 +59,9 @@ final class FlowNavigationTests: PanelCase {
         let host = host
         withObservationTracking { _ = model.flowEdges } onChange: { MainActor.assumeIsolated { toldOutsideAChange = host?.isChanging == false } }
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertFalse(toldOutsideAChange)
         XCTAssertEqual(model.flowEdges, FlowEdges())
     }
@@ -315,7 +315,7 @@ final class FlowNavigationTests: PanelCase {
 
     func testASheetWithNoCardGrowsFromTheFieldAndShrinksBackIntoIt() async throws {
         try script("hidden", toml: "", "printf 'item=h\\ntitle=Hidden\\n'")
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: false, of: "hidden") }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "hidden") }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -346,9 +346,9 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertTrue(model.handleKey(back))
         try await wait("the page kept") { self.model.sheets["list"]?.pageStates.map(\.route) == ["a"] }
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.sheets["list"]?.pageStates.count, 0)
     }
 

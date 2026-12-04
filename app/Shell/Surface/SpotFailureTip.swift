@@ -14,7 +14,7 @@ struct SpotFailureTip: ViewModifier {
                         .contentShape(Rectangle())
                         .onHover { isOver in
                             if isOver {
-                                model.tip = SpotTip(id: id, anchor: .below(proxy.frame(in: .named(SpotsView.panelSpace))), text: text)
+                                model.tip = SpotTip(id: id, anchor: .below(proxy.frame(in: .named(SpotsView.windowSpace))), text: text)
                             } else if model.tip?.id == id {
                                 model.tip = nil
                             }

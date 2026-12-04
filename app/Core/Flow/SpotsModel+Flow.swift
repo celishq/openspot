@@ -9,7 +9,7 @@ extension SpotsModel {
     @discardableResult
     public func open(_ page: FlowSheet) -> Bool {
         guard entry(page.spot) != nil else { return false }
-        afterShowing({ showPanel() }) { [weak self] in
+        afterShowing({ showWindow() }) { [weak self] in
             guard let self else { return }
             endFlow()
             push(page)
@@ -43,7 +43,7 @@ extension SpotsModel {
             return true
         }
         let moves = isShown
-        if !moves { showPanel() }
+        if !moves { showWindow() }
         endArranging(moving: false)
         guard let route = sheet.route else {
             pushFirst(sheet.spot, moving: moves, title: sheet.title, source: sheet.source, query: sheet.query)
@@ -139,7 +139,7 @@ extension SpotsModel {
             return true
         case .previousSession: return stepSession(by: -1) || inSheet
         case .nextSession: return stepSession(by: 1) || inSheet
-        case .grid:
+        case .panel:
             guard inSheet else { return nil }
             closeSheet(moving: isShown)
             return true

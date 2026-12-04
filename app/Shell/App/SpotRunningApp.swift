@@ -106,16 +106,12 @@ struct SpotRunningApp: RunningApp {
         await model.arrange()
     }
 
-    func gridSpots() async -> [ArrangedSpot] {
-        await model.gridSpots()
+    func panelSpots() async -> [ArrangedSpot] {
+        await model.panelSpots()
     }
 
-    func pin(_ id: String) async -> GridPin {
-        await model.pin(id)
-    }
-
-    func putOnTop(_ id: String) async -> GridTop {
-        await model.putOnTop(id)
+    func top(_ id: String, selects: Bool) async -> PanelPlace {
+        await model.top(id, selects: selects)
     }
 
     func searchSources() async -> [SearchSource] {

@@ -81,7 +81,7 @@ final class MetricSpotsTests: SpotRunsCase {
     func testTheBatteryReadsAgainWhenThePowerSourceChanges() async throws {
         runs.listen(to: mac)
         _ = try scanned()
-        runs.take(grid: ["system"])
+        runs.take(panel: ["system"])
         runs.panelOpened()
         try await wait("the first read") { self.part("battery") == "84%" && !self.runs.isShowing }
         XCTAssertEqual(log("tools.log").filter { $0 == "pmset" }, ["pmset"])
@@ -94,7 +94,7 @@ final class MetricSpotsTests: SpotRunsCase {
     func testTheDiskReadsAgainWhenADiskMounts() async throws {
         runs.listen(to: mac)
         _ = try scanned()
-        runs.take(grid: ["system"])
+        runs.take(panel: ["system"])
         runs.panelOpened()
         try await wait("the first read") { self.part("disk") == "40%" && !self.runs.isShowing }
 
@@ -171,7 +171,7 @@ final class MetricSpotsTests: SpotRunsCase {
         try "text=devices\ntitle=50%\n".write(to: data.appendingPathComponent("devices"), atomically: true, encoding: .utf8)
         runs.listen(to: mac)
         _ = try scanned()
-        runs.take(grid: ["system"])
+        runs.take(panel: ["system"])
         runs.panelOpened()
         let number = { (id: String) in self.runs.sheets["system"]?.state.face.parts.first { $0.id == id }?.number?.text }
 
@@ -182,7 +182,7 @@ final class MetricSpotsTests: SpotRunsCase {
         runs.listen(to: mac)
         mac.sample = LoadSample(busy: 10, total: 100, memory: 40)
         let scan = try scanned()
-        runs.take(grid: ["system"])
+        runs.take(panel: ["system"])
         runs.panelOpened()
         let titles = { Dictionary((self.runs.sheets["system"]?.state.face.parts ?? []).map { ($0.id, $0.number?.text ?? "") }) { first, _ in first } }
         let triggers = try XCTUnwrap(scan.spots.first { $0.id == "system" }?.triggers)

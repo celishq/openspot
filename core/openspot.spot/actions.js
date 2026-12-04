@@ -2,6 +2,9 @@ export default {
   async hasIcon({ item }, env) {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
+  async add({ item }, env) {
+    await env.panel.top(item, { select: true });
+  },
   async share({ item }, env) {
     await env.spot.share(item);
   },
@@ -12,7 +15,7 @@ export default {
     await env.spot.edit(item);
   },
   async arrange(_, env) {
-    await env.grid.edit();
+    await env.panel.edit();
   },
   async delete({ item }, env) {
     await env.spot.delete(item);

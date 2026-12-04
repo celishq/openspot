@@ -4,7 +4,7 @@ icon = "sparkles"
 detail = "Claude Code and Codex at work"
 views = ["card.swift"]
 source = ["agents"]
-places = ["grid", "menubar", "window"]
+places = ["panel", "menubar", "window"]
 
 [settings]
 claude = { type = "text", title = "Claude command" }

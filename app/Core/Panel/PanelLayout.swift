@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GridLayout: Equatable, Sendable {
+public struct PanelLayout: Equatable, Sendable {
     public static let widths = [4, 6, 8]
 
     public let columns: Int
@@ -11,10 +11,10 @@ public struct GridLayout: Equatable, Sendable {
         self.rows = rows
     }
 
-    public func place(_ spots: [GridSpot], first: Int? = nil) -> [SpotPlacement] {
+    public func place(_ spots: [PanelSpot], first: Int? = nil) -> [SpotPlacement] {
         var taken = Array(repeating: false, count: columns * rows)
         var placements: [SpotPlacement] = []
-        let reading = { (cell: GridCell) in cell.row * columns + cell.column }
+        let reading = { (cell: PanelCell) in cell.row * columns + cell.column }
         let cells = spots.map { $0.cell.flatMap { holds($0) ? $0 : nil } }
         let held = spots.indices.filter { $0 != first && cells[$0] != nil }
             .sorted { (reading(cells[$0]!), $0) < (reading(cells[$1]!), $1) }
@@ -30,10 +30,10 @@ public struct GridLayout: Equatable, Sendable {
     }
 
     public func list(_ sizes: [SpotSize]) -> [SpotPlacement] {
-        GridLayout(columns: columns, rows: sizes.reduce(0) { $0 + $1.rows }).place(sizes.map { GridSpot(size: $0, cell: nil) })
+        PanelLayout(columns: columns, rows: sizes.reduce(0) { $0 + $1.rows }).place(sizes.map { PanelSpot(size: $0, cell: nil) })
     }
 
-    public func size(of size: SpotSize, at cell: GridCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize {
+    public func size(of size: SpotSize, at cell: PanelCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize {
         let taken = occupancy(of: others)
         if fits(size, at: cell, in: taken) { return size }
         guard fits(.small, at: cell, in: taken) else { return size }
@@ -44,19 +44,19 @@ public struct GridLayout: Equatable, Sendable {
             .first { fits($0, at: cell, in: taken) } ?? size
     }
 
-    public func fit(_ size: SpotSize, at cell: GridCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize? {
+    public func fit(_ size: SpotSize, at cell: PanelCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize? {
         let fitted = self.size(of: size, at: cell, among: others, choices: choices)
         return fits(fitted, at: cell, in: occupancy(of: others)) ? fitted : nil
     }
 
-    public func freeCells(around placements: [SpotPlacement]) -> [GridCell] {
+    public func freeCells(around placements: [SpotPlacement]) -> [PanelCell] {
         let taken = occupancy(of: placements)
-        return taken.indices.filter { !taken[$0] }.map { GridCell(row: $0 / columns, column: $0 % columns) }
+        return taken.indices.filter { !taken[$0] }.map { PanelCell(row: $0 / columns, column: $0 % columns) }
     }
 
-    public func cell(near point: CGPoint, for size: SpotSize) -> GridCell {
+    public func cell(near point: CGPoint, for size: SpotSize) -> PanelCell {
         let step = (x: SpotTokens.cell + SpotTokens.columnGap, y: SpotTokens.cell + SpotTokens.rowGap)
-        return clamped(GridCell(row: Int((point.y / step.y).rounded()), column: Int((point.x / step.x).rounded())), for: size)
+        return clamped(PanelCell(row: Int((point.y / step.y).rounded()), column: Int((point.x / step.x).rounded())), for: size)
     }
 
     public func neighbour(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
@@ -85,10 +85,10 @@ public struct GridLayout: Equatable, Sendable {
             .index
     }
 
-    public func moved(_ index: Int, to cell: GridCell, size: SpotSize, in placements: [SpotPlacement]) -> [SpotPlacement]? {
-        var spots = placements.map { GridSpot(size: $0.size, cell: $0.cell) }
+    public func moved(_ index: Int, to cell: PanelCell, size: SpotSize, in placements: [SpotPlacement]) -> [SpotPlacement]? {
+        var spots = placements.map { PanelSpot(size: $0.size, cell: $0.cell) }
         guard spots.indices.contains(index) else { return nil }
-        spots[index] = GridSpot(size: size, cell: cell)
+        spots[index] = PanelSpot(size: size, cell: cell)
         let next = place(spots, first: index)
         return next.count == spots.count ? next : nil
     }
@@ -97,7 +97,7 @@ public struct GridLayout: Equatable, Sendable {
         SpotSize(columns: columns, rows: 1)
     }
 
-    public var panelWidth: CGFloat {
+    public var windowWidth: CGFloat {
         width + 2 * SpotTokens.halo
     }
 
@@ -109,24 +109,24 @@ public struct GridLayout: Equatable, Sendable {
         SpotTokens.width(columns: columns)
     }
 
-    private func holds(_ cell: GridCell) -> Bool {
+    private func holds(_ cell: PanelCell) -> Bool {
         cell.row < rows && cell.column < columns
     }
 
-    private func clamped(_ cell: GridCell, for size: SpotSize) -> GridCell {
-        GridCell(
+    private func clamped(_ cell: PanelCell, for size: SpotSize) -> PanelCell {
+        PanelCell(
             row: min(max(cell.row, 0), max(rows - size.rows, 0)),
             column: min(max(cell.column, 0), max(columns - size.columns, 0))
         )
     }
 
-    private func freeCell(for size: SpotSize, from start: Int, in taken: [Bool]) -> GridCell? {
+    private func freeCell(for size: SpotSize, from start: Int, in taken: [Bool]) -> PanelCell? {
         (start..<taken.count).lazy
-            .map { GridCell(row: $0 / columns, column: $0 % columns) }
+            .map { PanelCell(row: $0 / columns, column: $0 % columns) }
             .first { fits(size, at: $0, in: taken) }
     }
 
-    private func fits(_ size: SpotSize, at cell: GridCell, in taken: [Bool]) -> Bool {
+    private func fits(_ size: SpotSize, at cell: PanelCell, in taken: [Bool]) -> Bool {
         guard cell.row >= 0, cell.column >= 0, cell.row + size.rows <= rows, cell.column + size.columns <= columns else { return false }
         for row in cell.row..<(cell.row + size.rows) {
             for column in cell.column..<(cell.column + size.columns) where taken[row * columns + column] { return false }
@@ -134,7 +134,7 @@ public struct GridLayout: Equatable, Sendable {
         return true
     }
 
-    private func mark(_ cell: GridCell, _ size: SpotSize, in taken: inout [Bool]) {
+    private func mark(_ cell: PanelCell, _ size: SpotSize, in taken: inout [Bool]) {
         for row in cell.row..<(cell.row + size.rows) {
             for column in cell.column..<(cell.column + size.columns) { taken[row * columns + column] = true }
         }
@@ -143,7 +143,7 @@ public struct GridLayout: Equatable, Sendable {
     private func occupancy(of placements: [SpotPlacement]) -> [Bool] {
         var taken = Array(repeating: false, count: columns * rows)
         for placement in placements {
-            let cell = clamped(GridCell(row: placement.row, column: placement.column), for: placement.size)
+            let cell = clamped(PanelCell(row: placement.row, column: placement.column), for: placement.size)
             mark(cell, placement.size, in: &taken)
         }
         return taken

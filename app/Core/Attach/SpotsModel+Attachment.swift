@@ -197,7 +197,7 @@ extension SpotsModel {
             sheets[id]?.take(subject: value)
             guard isShown else {
                 leaveAttachment()
-                return presentSheet(of: id) { showPanel() }
+                return presentSheet(of: id) { showWindow() }
             }
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }

@@ -193,7 +193,7 @@ final class SpotRunStateTests: XCTestCase {
 
     private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeMode) {
         var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: triggers)
-        spot.places = [.grid, .menuBar]
+        spot.places = [.panel, .menuBar]
         runs.take(ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: []), menuBar: ["script"])
         return (runs.sheets["script"]!, links["script"]!)
     }
@@ -328,7 +328,7 @@ final class SpotRunStateTests: XCTestCase {
 
     func testASpotThatComesBackReadsAtOnce() async throws {
         var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: Manifest.Triggers(every: 60))
-        spot.places = [.grid, .menuBar]
+        spot.places = [.panel, .menuBar]
         let scan = ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: [])
         runs.take(scan, menuBar: ["script"])
         await links["script"]!.end(links["script"]!.sent[0])

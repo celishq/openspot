@@ -116,9 +116,9 @@ final class GlobalKeyTests: XCTestCase {
 
     func testAFloatKeyStaysForEachSpotThatOffersAFloat() throws {
         let folder = try temporaryFolder()
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['grid', 'window']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['panel', 'window']")
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['grid', 'window']\n[on]\nevery = 60")
+        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['panel', 'window']\n[on]\nevery = 60")
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "places = ['window']")
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+up"))
         let shelf = GlobalKey(spot: "shelf", act: .float, trigger: .key(shortcut))
@@ -130,7 +130,7 @@ final class GlobalKeyTests: XCTestCase {
         XCTAssertEqual(try SpotsFolder(url: folder).scan().offered([shelf, cups, notes, sheet, gone]), [shelf, cups, sheet])
     }
 
-    func testSavingTheGridKeepsTheKeys() throws {
+    func testSavingThePanelKeepsTheKeys() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-keys-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
@@ -138,13 +138,13 @@ final class GlobalKeyTests: XCTestCase {
         try file.set("panel-key", to: "option+space")
         try file.write(keys: [key])
         var arrangement = SpotChoices()
-        arrangement.set(isOnGrid: false, of: "apps")
+        arrangement.set(isOnPanel: false, of: "apps")
 
         try file.write(arrangement)
 
         XCTAssertEqual(file.read().keys, [key])
         XCTAssertEqual(file.read().panelKey, Shortcut(text: "option+space"))
-        XCTAssertEqual(file.read().arrangement.isOnGrid(of: "apps"), false)
+        XCTAssertEqual(file.read().arrangement.isOnPanel(of: "apps"), false)
         XCTAssertEqual(file.read().faults, [])
     }
 

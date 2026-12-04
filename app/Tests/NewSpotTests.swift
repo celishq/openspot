@@ -31,14 +31,14 @@ final class NewSpotTests: BuiltInCase {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func testItIsAListThatTheDefaultGridShowsWideAndOpensWithCommandN() throws {
+    func testItIsAListThatTheDefaultPanelShowsWideAndOpensWithCommandN() throws {
         let spot = try newSpot()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "New spot")
         XCTAssertEqual(spot.kind, .list)
         XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertTrue(spot.isOnGrid)
+        XCTAssertTrue(spot.isOnPanel)
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "n", isCommand: true), over: defaults.arrangement), spot.id)
     }
 
@@ -197,7 +197,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(seen.contains("state = \"draft\""), seen)
     }
 
-    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfTheGridAndAQuickBuildShowsNoToast() async throws {
+    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfThePanelAndAQuickBuildShowsNoToast() async throws {
         try fake("claude", """
         printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
         chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
@@ -207,7 +207,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("openspot", """
         echo "$@" >> '\(root.path)/calls'
         case "$1 $2" in
-          'grid top' | 'toast '*) exit 0 ;;
+          'panel top' | 'toast '*) exit 0 ;;
         esac
         exec '\(real.path)' "$@"
         """)
@@ -218,7 +218,7 @@ final class NewSpotTests: BuiltInCase {
         let toml = try String(contentsOf: spots.appendingPathComponent("log-run-distance.spot/spot.toml"), encoding: .utf8)
         XCTAssertFalse(toml.contains("state"), toml)
         let calls = try saved("calls")
-        XCTAssertTrue(calls.contains("grid top log-run-distance"), calls)
+        XCTAssertTrue(calls.contains("panel top log-run-distance"), calls)
         XCTAssertFalse(calls.contains("toast --id build-"), calls)
         XCTAssertTrue(calls.contains("toast --remove build-"), calls)
     }

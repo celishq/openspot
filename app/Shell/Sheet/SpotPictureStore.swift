@@ -31,7 +31,7 @@ final class SpotPictureStore {
         }
     }
 
-    private static var shortSide: Int { Int(max(SpotTokens.gridWidth, SpotTokens.sheetMaxHeight) * SpotTokens.pictureScale) }
+    private static var shortSide: Int { Int(max(SpotTokens.panelWidth, SpotTokens.sheetMaxHeight) * SpotTokens.pictureScale) }
     private static let byteLimit = 16 << 20
 
     private let bitmaps = NSCache<NSString, AnyObject>()

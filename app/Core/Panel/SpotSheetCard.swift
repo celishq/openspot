@@ -22,13 +22,13 @@ public struct SpotSheetCard {
     }
 
     public func frame(scrollOffset: CGFloat) -> CGRect {
-        let origin = SpotTokens.gridOrigin(scrollOffset: scrollOffset)
+        let origin = SpotTokens.panelOrigin(scrollOffset: scrollOffset)
         return placement.rect.offsetBy(dx: origin.x, dy: origin.y)
     }
 
-    public func isSeen(scrollOffset: CGFloat, gridHeight: CGFloat) -> Bool {
+    public func isSeen(scrollOffset: CGFloat, panelHeight: CGFloat) -> Bool {
         let middle = frame(scrollOffset: scrollOffset).midY
-        let bottom = min(gridHeight, SpotTokens.panelHeight) - SpotTokens.halo - SpotTokens.hintBlock
-        return middle >= SpotTokens.gridTop && middle <= bottom
+        let bottom = min(panelHeight, SpotTokens.windowHeight) - SpotTokens.halo - SpotTokens.hintBlock
+        return middle >= SpotTokens.panelTop && middle <= bottom
     }
 }

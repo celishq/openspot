@@ -4,7 +4,7 @@ icon = "face.smiling"
 detail = "Copy an emoji or a symbol"
 size = "small"
 uses = ["clipboard"]
-places = ["grid", "search"]
+places = ["panel", "search"]
 
 [actions.paste]
 uses = ["paste"]

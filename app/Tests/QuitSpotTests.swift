@@ -11,7 +11,7 @@ final class QuitSpotTests: BuiltInCase {
         XCTAssertEqual(quits, 1)
     }
 
-    func testItRunsAtOnceAndLeavesTheGrid() throws {
+    func testItRunsAtOnceAndLeavesThePanel() throws {
         let spot = try spot("quit")
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
@@ -19,6 +19,6 @@ final class QuitSpotTests: BuiltInCase {
         XCTAssertEqual(spot.name, "Quit")
         XCTAssertEqual(spot.subtitle, "Openspot")
         XCTAssertTrue(spot.isFound)
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), false)
+        XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), false)
     }
 }

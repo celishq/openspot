@@ -95,7 +95,7 @@ final class ParkTests: PanelCase {
         try await openParts()
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(host.dismissals, 1)
         reopen()
@@ -116,7 +116,7 @@ final class ParkTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandWClosesThePanelFromTheGridWithText() async throws {
+    func testCommandWClosesThePanelFromThePanelWithText() async throws {
         model.search("ban")
 
         XCTAssertTrue(model.handleKey(close))
@@ -149,14 +149,14 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.flow.pages.map(\.spot), ["other"])
     }
 
-    func testEscInARestoredSheetGoesToTheGridAndThenEndsTheSession() async throws {
+    func testEscInARestoredSheetGoesToThePanelAndThenEndsTheSession() async throws {
         try await openParts()
         clickOutside()
         reopen()
         try await wait("the parts again") { self.model.openSheetID == "parts" }
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.handleKey(escape))
 
@@ -202,7 +202,7 @@ final class ParkTests: PanelCase {
         clickOutside()
 
         XCTAssertTrue(model.showCard("other"))
-        try await wait("the grid") { self.model.isShown }
+        try await wait("the panel") { self.model.isShown }
 
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.selectedEntry?.id, "other")

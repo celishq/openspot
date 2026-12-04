@@ -14,7 +14,7 @@ final class PressTests: PanelCase {
         return [atEnd, model.hintTakes - start]
     }
 
-    private func showGrid(_ names: String...) async throws {
+    private func showPanel(_ names: String...) async throws {
         for name in names { try script(name, toml: "title = '\(name)'", ":") }
         await model.reload()
         model.isShown = true
@@ -91,7 +91,7 @@ final class PressTests: PanelCase {
 
     func testAKeystrokeInTheActionsMenuWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "weather") }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         await model.reload()
         model.isShown = true
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
@@ -103,7 +103,7 @@ final class PressTests: PanelCase {
     }
 
     func testAPressOfAFloatingCardWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showGrid("notes")
+        try await showPanel("notes")
 
         let takes = await takes(stale: true) { model.pressFloatCard("notes") }
 
@@ -111,7 +111,7 @@ final class PressTests: PanelCase {
     }
 
     func testALandingWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showGrid("notes")
+        try await showPanel("notes")
 
         let takes = await takes(stale: true) { model.land("notes") }
 
@@ -129,22 +129,22 @@ final class PressTests: PanelCase {
     }
 
     func testChangingTheColumnsWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showGrid("notes")
+        try await showPanel("notes")
         model.arrange()
 
         let takes = await takes(stale: true) { model.set(columns: 6) }
 
-        XCTAssertEqual(model.grid, GridLayout(columns: 6))
+        XCTAssertEqual(model.panel, PanelLayout(columns: 6))
         XCTAssertEqual(takes, [1, 1])
     }
 
-    func testTakingASpotOffTheGridWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showGrid("notes", "mail")
+    func testTakingASpotOffThePanelWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
+        try await showPanel("notes", "mail")
         model.arrange()
 
-        let takes = await takes(stale: true) { model.takeOffGrid("notes") }
+        let takes = await takes(stale: true) { model.takeOffPanel("notes") }
 
-        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.isOnGrid })
+        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.isOnPanel })
         XCTAssertEqual(takes, [1, 1])
     }
 

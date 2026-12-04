@@ -1,14 +1,14 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# /spots lists every spot of yours, the ones off the grid first; Pin to grid puts one in the first free slot.
+# /spots lists every spot of yours, the ones off the panel first; Add to panel puts one at the top of the panel.
 case "$1" in
-  edit) exec openspot grid edit ;;
+  edit) exec openspot panel edit ;;
   command|show)
-    openspot grid list
-    printf 'button=pin\ntitle=Pin to grid\nicon=pin\nclose=false\n'
+    openspot panel list
+    printf 'button=pin\ntitle=Add to panel\nicon=pin\nclose=false\n'
     ;;
-  pin) exec openspot grid pin "$(value item)" ;;
+  pin) exec openspot panel top "$(value item)" ;;
   *)
     echo 'Spots cannot do that.' >&2
     exit 1

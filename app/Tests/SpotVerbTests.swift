@@ -146,7 +146,7 @@ final class SpotVerbTests: XCTestCase {
     }
 
     private func select(_ id: String) async throws -> SpotsModel.Target {
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
@@ -271,6 +271,26 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(saved("calls"), "star weather\n")
     }
 
+    func testAnActionOfferedOffThePanelShowsOnlyOnASpotThatSearchFindsOffThePanel() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.add]\ntitle = 'Add to panel'\noffers = ['actions off-panel']")
+        let titles = { self.model.menu?.rows.map(\.title) ?? [] }
+        _ = try await select("weather")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let onPanel = titles()
+        model.closeMenu()
+        try await wait("the menu to close") { self.model.menu == nil }
+
+        model.takeOffPanel("weather")
+        model.search("Weather")
+        try await wait("the search to find weather") { self.model.visible.contains { $0.id == "weather" } }
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        XCTAssertFalse(onPanel.contains("Add to panel"), "\(onPanel)")
+        XCTAssertTrue(titles().contains("Add to panel"), "\(titles())")
+    }
+
     func testAnOfferedActionClosesThePanelUnlessItHasCloseFalse() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")
@@ -320,7 +340,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheSheetOfTheIconSpotOpensThoughItHasNoCard() async throws {
         try script("weather", toml: "title = 'Weather'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertTrue(model.push(FlowSheet(spot: "openspot/icon")))
 
@@ -329,7 +349,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testFilesAreAskedForOnlyForASpotThatTakesThem() async throws {
         try script("weather", toml: "title = 'Weather'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertTrue(model.chooseFiles(for: "openspot/icon"))
         XCTAssertFalse(model.chooseFiles(for: "weather"))
@@ -400,10 +420,10 @@ final class SpotVerbTests: XCTestCase {
         let drawn = folder.appendingPathComponent("drawn.svg").path
 
         try model.files.config.set(setting: "icon", of: "weather", to: drawn)
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         let changed = try XCTUnwrap(model.entries.first { $0.id == "weather" }?.spot)
         try model.files.config.set(setting: "icon", of: "weather", to: nil)
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         let back = try XCTUnwrap(model.entries.first { $0.id == "weather" }?.spot)
 
         XCTAssertEqual([changed.image, changed.headerSymbol], [drawn, nil])
@@ -412,7 +432,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testEachActOfTheAPIDoesWhatTheCardsRowDidAndANameOfNoCardDoesNothing() async throws {
         try script("weather", toml: "title = 'Weather'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
         XCTAssertEqual(host.settingsOpens, 1)
@@ -426,7 +446,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testAnOpenStoreDropsASpotThatIsRemovedElsewhere() async throws {
         try script("weather", toml: "title = 'Weather'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         let store = Store(places: model.files)
         model.store = store
         await store.read()
@@ -440,7 +460,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnOpenStoreShowsTheBuiltInSpotThatARemovedCopyLeavesBehind() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         let store = Store(places: model.files)
         model.store = store
         await store.read()
@@ -456,7 +476,7 @@ final class SpotVerbTests: XCTestCase {
         try script("clock", toml: "title = 'Clock'\n\n[settings]\ntoken = { type = 'secret' }")
         try model.files.secrets.keep("weather-secret", key: "token", of: "weather")
         try model.files.secrets.keep("clock-secret", key: "token", of: "clock")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
         try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
@@ -466,7 +486,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheFormOfASecretKeepsItInTheStoreNotTheConfigAndRefusesAShortOne() async throws {
         try script("weather", toml: "title = 'Weather'\n\n[settings]\ntoken = { type = 'secret' }")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
 
@@ -491,12 +511,12 @@ final class SpotVerbTests: XCTestCase {
     func testARightOrForceClickOnACardOpensItsMenuAndTheClickThatEndsItRunsNothing() async throws {
         try script("weather", toml: "title = 'Weather'")
         try script("clock", toml: "title = 'Clock'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         let card = try XCTUnwrap(model.placements.first { $0.index == index }).rect
 
-        let origin = SpotTokens.gridOrigin()
+        let origin = SpotTokens.panelOrigin()
         model.openMenu(at: CGPoint(x: origin.x + card.midX, y: origin.y + card.midY))
         model.tap("weather")
 
@@ -556,7 +576,7 @@ final class SpotVerbTests: XCTestCase {
         try await wait("the close at the end of the row's run") { model.menu == nil }
     }
 
-    func testPointingAtACardSelectsItUnlessAMenuIsOpenOrTheGridIsEdited() async throws {
+    func testPointingAtACardSelectsItUnlessAMenuIsOpenOrThePanelIsEdited() async throws {
         try script("weather", toml: "title = 'Weather'")
         try script("clock", toml: "title = 'Clock'")
         _ = try await select("weather")
@@ -567,19 +587,19 @@ final class SpotVerbTests: XCTestCase {
             return CGPoint(x: rect.midX, y: rect.midY)
         }
 
-        model.point(at: .grid(try middle("clock")))
+        model.point(at: .panel(try middle("clock")))
         XCTAssertEqual(model.selectedEntry?.id, "clock")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        model.point(at: .grid(try middle("weather")))
+        model.point(at: .panel(try middle("weather")))
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         model.closeMenu()
 
         model.arrange()
-        model.point(at: .grid(try middle("weather")))
+        model.point(at: .panel(try middle("weather")))
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         XCTAssertEqual(model.pointedCard, "weather")
-        model.point(at: .grid(nil))
+        model.point(at: .panel(nil))
         XCTAssertNil(model.pointedCard)
     }
 
@@ -588,7 +608,7 @@ final class SpotVerbTests: XCTestCase {
         _ = try await select("weather")
         let rect = try XCTUnwrap(model.placements.first).rect
 
-        model.point(at: .grid(CGPoint(x: rect.maxX + SpotTokens.columnGap / 2, y: rect.midY)))
+        model.point(at: .panel(CGPoint(x: rect.maxX + SpotTokens.columnGap / 2, y: rect.midY)))
 
         XCTAssertNil(model.pointedCard)
     }
@@ -601,14 +621,14 @@ final class SpotVerbTests: XCTestCase {
         let weather = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         let others = model.placements.map(\.index).filter { $0 != weather }
         XCTAssertGreaterThanOrEqual(others.count, 2)
-        XCTAssertEqual(model.gridShade, GridShade())
+        XCTAssertEqual(model.panelShade, PanelShade())
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
-        XCTAssertFalse(model.gridShade.isOn)
+        XCTAssertFalse(model.panelShade.isOn)
         XCTAssertEqual(model.focus(ofCard: weather), .none)
-        XCTAssertFalse(model.gridShade.dims(others[0]))
-        let origin = SpotTokens.gridOrigin(scrollOffset: 0)
+        XCTAssertFalse(model.panelShade.dims(others[0]))
+        let origin = SpotTokens.panelOrigin(scrollOffset: 0)
         let card = try XCTUnwrap(model.placements.first { $0.index == weather }).rect.offsetBy(dx: origin.x, dy: origin.y)
         let rest = card.insetBy(dx: -card.width * (MotionTokens.focusedScale - 1) / 2, dy: -card.height * (MotionTokens.focusedScale - 1) / 2)
         let placed = try XCTUnwrap(model.menuCard)
@@ -617,45 +637,45 @@ final class SpotVerbTests: XCTestCase {
         try await wait("the grown menu") { model.menuSession?.isGrown == true }
         XCTAssertEqual(model.focus(ofCard: weather), .focused)
         XCTAssertEqual(others.filter { model.focus(ofCard: $0) != .none }, [])
-        XCTAssertTrue(model.gridShade.isOn)
-        XCTAssertEqual(others.filter { model.gridShade.dims($0) }, others)
-        XCTAssertFalse(model.gridShade.dims(weather))
-        XCTAssertTrue(model.gridShade.coversField)
+        XCTAssertTrue(model.panelShade.isOn)
+        XCTAssertEqual(others.filter { model.panelShade.dims($0) }, others)
+        XCTAssertFalse(model.panelShade.dims(weather))
+        XCTAssertTrue(model.panelShade.coversField)
         XCTAssertFalse(model.dimsField)
-        XCTAssertFalse(GridShade(over: model.placements, leaving: model.visible.count, isOn: true).coversField)
+        XCTAssertFalse(PanelShade(over: model.placements, leaving: model.visible.count, isOn: true).coversField)
         nonisolated(unsafe) var moved = false
-        withObservationTracking { _ = model.gridShade } onChange: { moved = true }
+        withObservationTracking { _ = model.panelShade } onChange: { moved = true }
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
         XCTAssertFalse(moved)
 
         host.heldEnds = []
         model.closeMenu()
 
-        XCTAssertFalse(model.gridShade.isOn)
-        XCTAssertFalse(model.gridShade.dims(others[0]))
+        XCTAssertFalse(model.panelShade.isOn)
+        XCTAssertFalse(model.panelShade.dims(others[0]))
         for end in host.heldEnds ?? [] { end() }
-        XCTAssertEqual(model.gridShade, GridShade())
+        XCTAssertEqual(model.panelShade, PanelShade())
         XCTAssertEqual(model.focus(ofCard: weather), .none)
     }
 
-    func testAGridThatChangesUnderAnOpenMenuDimsItsNewCards() async throws {
+    func testAPanelThatChangesUnderAnOpenMenuDimsItsNewCards() async throws {
         try script("weather", toml: "title = 'Weather'")
         try script("clock", toml: "title = 'Clock'")
         _ = try await select("weather")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         try await wait("the grown menu") { model.menuSession?.isGrown == true }
-        let before = model.gridShade
+        let before = model.panelShade
 
         try script("alarm", toml: "title = 'Alarm'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         let weather = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
         XCTAssertEqual(model.selected, weather)
-        XCTAssertNotEqual(model.gridShade, before)
-        XCTAssertTrue(model.gridShade.isOn)
+        XCTAssertNotEqual(model.panelShade, before)
+        XCTAssertTrue(model.panelShade.isOn)
         let others = model.placements.map(\.index).filter { $0 != weather }
-        XCTAssertEqual(others.filter { model.gridShade.dims($0) }, others)
-        XCTAssertFalse(model.gridShade.dims(weather))
+        XCTAssertEqual(others.filter { model.panelShade.dims($0) }, others)
+        XCTAssertFalse(model.panelShade.dims(weather))
     }
 
     func testCopyPromptForAICopiesTheFileTheLastFailureAndTheStatsOfTheSpot() async throws {
@@ -720,7 +740,7 @@ final class SpotVerbTests: XCTestCase {
 
     func testTheReviewOfASpotOfAStoreLeavesThePanelToTheStore() async throws {
         try friends()
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         let isReviewed = await model.review(spot: "clock")
 
@@ -739,7 +759,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(installed.code, 0, installed.errors)
         let first = try await call(["spot", "run", "clock"])
         XCTAssertTrue(first.output.contains("title=new"), first.output)
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "clock"))
         try await wait("the toast of the removal") { self.host.confirms.contains("Moved Clock to the Trash.") }
@@ -752,8 +772,8 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(second.output.contains("title=kept"), second.output)
     }
 
-    func testASpotThatACallWritesIsOnTheGridWhenTheCallAnswers() async throws {
-        try await model.reloadOnGrid()
+    func testASpotThatACallWritesIsOnThePanelWhenTheCallAnswers() async throws {
+        try await model.reloadOnPanel()
 
         let answer = try await call(["spot", "new", "coffee"])
 

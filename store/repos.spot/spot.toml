@@ -2,7 +2,7 @@ main = "repos.sh"
 icon = "arrow.triangle.branch"
 detail = "Open a git repo"
 uses = ["clipboard"]
-places = ["grid", "window"]
+places = ["panel", "window"]
 
 [settings]
 folder = { type = "text" }

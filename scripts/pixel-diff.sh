@@ -50,8 +50,8 @@ SPOT
 printf "frame=\nclass=wide:flex-row wide:gap-part large:grid large:grid-cols-2 large:gap-part\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
 SPOT
   {
-    for id in rows asks cups focus; do printf '[[spots]]\nid = "%s"\nsize = "small"\ngrid = true\n\n' "$id"; done
-    printf '[[spots]]\nid = "parts"\nsize = "large"\ngrid = true\n\n[[spots]]\nid = "load"\nsize = "wide"\ngrid = true\n'
+    for id in rows asks cups focus; do printf '[[spots]]\nid = "%s"\nsize = "small"\npanel = true\n\n' "$id"; done
+    printf '[[spots]]\nid = "parts"\nsize = "large"\npanel = true\n\n[[spots]]\nid = "load"\nsize = "wide"\npanel = true\n'
   } > "$work/state/config/config.toml"
 }
 

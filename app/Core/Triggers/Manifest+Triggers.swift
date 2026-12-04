@@ -75,7 +75,7 @@ extension Manifest {
                     commands = words
                 case Self.search:
                     if case .boolean? = value {
-                        throw SpotError.fault("\(Manifest.fileName): \(section) search = true is gone. Write places = [\"grid\", \"search\"] at the top of \(Manifest.fileName) instead.")
+                        throw SpotError.fault("\(Manifest.fileName): \(section) search = true is gone. Write places = [\"panel\", \"search\"] at the top of \(Manifest.fileName) instead.")
                     }
                     guard case .string(let text)? = value else { throw fault(name, "takes a regular expression, such as search = \"^[0-9]\".") }
                     guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }

@@ -306,7 +306,7 @@ final class SpotsFolderTests: XCTestCase {
     func testReadSaysWhatKindOfSpotItIsBeforeAnyRun() throws {
         try write("a.sh", toml: "")
         try write("b.sh", toml: "[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
+        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
 
         let commands = try scan.spots
 
@@ -372,14 +372,14 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchAndCardHasACard() throws {
-        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
+        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
 
-        XCTAssertEqual(try scan.spots.map(\.headerState.isOnGrid), [true])
+        XCTAssertEqual(try scan.spots.map(\.headerState.isOnPanel), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
-        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\nevery = 30")
+        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\nevery = 30")
 
         XCTAssertEqual(try scan.refused, [])
         XCTAssertEqual(try scan.spots.map { $0.places.contains(.search) }, [true, true])
@@ -450,9 +450,9 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(calc?.triggers.search?.text, "^[0-9]")
         XCTAssertEqual(calc?.triggers.search?.matches("2+2"), true)
         XCTAssertEqual(calc?.triggers.search?.matches("safari"), false)
-        XCTAssertEqual(calc?.isOnGrid, false)
+        XCTAssertEqual(calc?.isOnPanel, false)
         XCTAssertEqual(calc?.isFound, false)
-        XCTAssertEqual(dict?.isOnGrid, true)
+        XCTAssertEqual(dict?.isOnPanel, true)
         XCTAssertEqual(dict?.isFound, true)
     }
 

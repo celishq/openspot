@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GridShade: Equatable, Sendable {
+public struct PanelShade: Equatable, Sendable {
     public internal(set) var dimmed: Set<Int> = []
     public internal(set) var isOn = false
     public internal(set) var coversField = false

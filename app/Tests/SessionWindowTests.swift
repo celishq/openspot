@@ -31,7 +31,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open \(id)") { self.model.openSheetID == id && self.model.transition.phase == .open }
         clock.advance(by: seconds)
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid after \(id)") { self.model.openSheetID == nil }
+        try await wait("the panel after \(id)") { self.model.openSheetID == nil }
     }
 
     private func walk(_ key: ActionKey, to id: String?) async throws {
@@ -39,7 +39,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the sheet \(id ?? "none")") { self.model.openSheetID == id && self.model.transition.phase != .opening }
     }
 
-    func testCommandBracketOnTheGridBringsBackTheSheetThatEscLeft() async throws {
+    func testCommandBracketOnThePanelBringsBackTheSheetThatEscLeft() async throws {
         try await visit("other")
 
         try await walk(earlier, to: "other")
@@ -52,7 +52,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandBracketWalksBackThroughTheVisitsAndForwardToTheGrid() async throws {
+    func testCommandBracketWalksBackThroughTheVisitsAndForwardToThePanel() async throws {
         try await visit("other")
         try await visit("parts")
 
@@ -90,7 +90,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open other") { self.model.openSheetID == "other" }
         model.noteRun()
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
 
         try await walk(earlier, to: "other")
     }
@@ -175,7 +175,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNotNil(model.openSheetID)
     }
 
-    func testTimeOnTheGridAfterAQuickLookDoesNotKeepIt() async throws {
+    func testTimeOnThePanelAfterAQuickLookDoesNotKeepIt() async throws {
         try await visit("other", for: 0.5)
         clock.advance(by: 3)
 
@@ -183,7 +183,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testARunOnTheGridAfterAQuickLookDoesNotKeepTheLook() async throws {
+    func testARunOnThePanelAfterAQuickLookDoesNotKeepTheLook() async throws {
         try await visit("other", for: 0.5)
         model.noteRun()
 
@@ -191,7 +191,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testTheFirstCommandBracketOnTheGridSkipsThePlaceItShows() async throws {
+    func testTheFirstCommandBracketOnThePanelSkipsThePlaceItShows() async throws {
         model.search("calc")
         model.noteRun()
 
@@ -293,7 +293,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.window.index)
     }
 
-    func testATextSessionOnTheGridIsKeptInTheTimelineAndComesBackAfterAShow() async throws {
+    func testATextSessionOnThePanelIsKeptInTheTimelineAndComesBackAfterAShow() async throws {
         model.search("2+2")
         model.noteRun()
         try await visit("other")
