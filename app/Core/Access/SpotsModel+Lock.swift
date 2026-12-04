@@ -8,7 +8,7 @@ extension SpotsModel {
         lockRead = Task { [weak self] in
             let found = await Self.locks(of: spots, api: api)
             guard let self, !Task.isCancelled else { return }
-            if found != locks { locks = found }
+            if found != locks { take(found) }
             next?()
         }
     }
@@ -23,6 +23,14 @@ extension SpotsModel {
         if let accesses = api.mac.accesses { statuses[.accessibility] = await accesses.status(of: .accessibility) }
         let locks = spots.map { ($0.id, AccessLock($0, statuses: statuses, refused: facts.refused?[$0.id] ?? [:])) }
         return Dictionary(locks.filter { !$0.1.isEmpty }) { first, _ in first }
+    }
+
+    private func take(_ found: [String: AccessLock]) {
+        guard isShown else {
+            locks = found
+            return
+        }
+        change(.fade) { locks = found }
     }
 
     public func waits(_ id: String) -> Bool {

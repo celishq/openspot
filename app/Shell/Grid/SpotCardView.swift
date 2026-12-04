@@ -217,6 +217,7 @@ private struct WaitingMark: View {
     var body: some View {
         if entry.item == nil, model.waits(entry.spot.id), model.failure(of: entry) == nil {
             SpotCornerMark(label: .symbol("lock.fill"), size: size)
+                .transition(.opacity)
                 .allowsHitTesting(false)
                 .accessibilityLabel(SpotReadiness.access.word)
         }
@@ -231,6 +232,7 @@ private struct NewMark: View {
     var body: some View {
         if model.isNew(entry), !model.waits(entry.spot.id), model.failure(of: entry) == nil {
             SpotCornerMark(label: .word("New"), size: size)
+                .transition(.opacity)
                 .allowsHitTesting(false)
                 .accessibilityLabel("New")
         }

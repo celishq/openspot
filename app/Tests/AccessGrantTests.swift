@@ -440,6 +440,29 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the watch ends") { self.clock.sleepCount == 0 }
     }
 
+    func testALockThatChangesWhileThePanelShowsFades() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.isShown = true
+        accesses.set(.calendars, to: .allowed)
+
+        model.readLocks()
+
+        try await wait("the mark leaves") { self.waiting == ["standup"] }
+        XCTAssertEqual(host.motions.last, .fade)
+    }
+
+    func testALockThatChangesWhileThePanelIsHiddenCuts() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.isShown = false
+        let motions = host.motions.count
+        accesses.set(.calendars, to: .allowed)
+
+        model.readLocks()
+
+        try await wait("the mark leaves") { self.waiting == ["standup"] }
+        XCTAssertFalse(host.motions.dropFirst(motions).contains(.fade))
+    }
+
     func testAReadySpotIsNotMarkedAndItsPressRunsIt() async throws {
         accesses.set(.calendars, to: .allowed)
         accesses.set(.screen, to: .allowed)
