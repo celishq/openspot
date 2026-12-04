@@ -230,12 +230,7 @@ public struct SpotPackage: Equatable, Sendable {
         if let main = Manifest(text: manifest, folder: "package.\(fileExtension)").main, tops.contains(main) {
             return (main as NSString).deletingPathExtension
         }
-        let others: Set<String> = ["spot", "readme", "sample"]
-        let data: Set<String> = ["md", "toml", "frame", "json", "jsonl", "txt", "png", "jpg", "jpeg", "gif", "svg", "mp4", "mov", "program", "view"]
-        let stems = Set(tops.filter { !$0.hasPrefix(".") }.map { $0 as NSString }
-            .filter { !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
-            .map { $0.deletingPathExtension })
-        return stems.count == 1 ? stems.first ?? "" : uncopied(file.deletingPathExtension().lastPathComponent).lowercased()
+        return uncopied(file.deletingPathExtension().lastPathComponent).lowercased()
     }
 
     private static func uncopied(_ name: String) -> String {

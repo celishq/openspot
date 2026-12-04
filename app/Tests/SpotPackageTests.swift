@@ -54,7 +54,9 @@ final class SpotPackageTests: XCTestCase {
     }
 
     private func sent(_ spot: SpotPackage) throws -> SpotPackage {
-        let zip = target.deletingLastPathComponent().appendingPathComponent("sent-\(UUID().uuidString).spot")
+        let place = target.deletingLastPathComponent().appendingPathComponent("sent-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let zip = place.appendingPathComponent(spot.roots.first ?? "sent.spot")
         try spot.zip(to: zip)
         return try SpotPackage(contentsOf: zip)
     }
@@ -162,13 +164,13 @@ final class SpotPackageTests: XCTestCase {
         }
     }
 
-    func testAZipHoldsOneSpotWithItsFilesAtTheTop() async throws {
+    func testAZipWithItsFilesAtTheTopAndNoMainTakesTheNameOfItsFile() async throws {
         let loose = target.appendingPathComponent("loose")
         try script("weather.sh", in: loose)
         let zip = target.appendingPathComponent("Loose.spot")
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", loose.path, zip.path])
 
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["loose.spot/weather.sh"])
     }
 
     func testAZipWithItsFilesAtTheTopTakesItsFolderNameFromMainWhateverTheFileIsCalled() async throws {
@@ -185,7 +187,7 @@ final class SpotPackageTests: XCTestCase {
         }
     }
 
-    func testAZipWithNoMainTakesItsFolderNameFromItsOneScriptAndNotFromWhatAShareBuilt() async throws {
+    func testAZipWithNoMainTakesItsFolderNameFromItsFileWithoutItsCopyMark() async throws {
         let loose = target.appendingPathComponent("loose")
         try script("zoom.swift", in: loose)
         try script("zoom.\(String(repeating: "a", count: 64)).program", in: loose)
@@ -198,7 +200,7 @@ final class SpotPackageTests: XCTestCase {
         XCTAssertEqual(try SpotPackage(contentsOf: zip).roots, ["zoom.spot"])
     }
 
-    func testAZipThatNamesNoScriptCutsTheCopyMarkOfItsFileName() async throws {
+    func testAZipWithNoMainCutsEachCopyMarkOfItsFileName() async throws {
         let loose = target.appendingPathComponent("loose")
         try script("one.sh", in: loose)
         try script("two.sh", in: loose)
