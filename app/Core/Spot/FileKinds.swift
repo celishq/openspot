@@ -35,7 +35,7 @@ public struct FileKinds: Equatable, Sendable {
     public struct Stamp: Equatable, Sendable {
         let size: Int64?
         let modified: Date?
-        var pixels: CGSize?
+        let pixels: CGSize?
     }
 
     public let paths: [String]

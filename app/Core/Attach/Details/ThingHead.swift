@@ -12,8 +12,7 @@ public struct ThingHead: Hashable, Sendable {
     public let tree: ViewTree
     public let room: CGFloat
     public let label: String
-    public let picture: String?
-    public let bandHeight: CGFloat
+    public let band: (picture: String, height: CGFloat)?
 
     init(_ value: Thing) {
         let facts = ThingFacts(value)
@@ -41,21 +40,24 @@ public struct ThingHead: Hashable, Sendable {
         if let caption, !caption.isEmpty { blocks.append(TextBlock("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
         if let picture { blocks.append(TextBlock("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
         if let symbol { blocks.append(TextBlock("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
-        let band = SpotTokens.menuHeadBandHeight(of: pixels)
-        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + (wide == nil ? 0 : band + SpotTokens.menuPadding), picture: wide, bandHeight: band)
+        let band = wide.map { ($0, SpotTokens.menuHeadBandHeight(of: pixels)) }
+        self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + Self.room(of: band), band: band)
     }
 
-    private init(label: String, blocks: [TextBlock], room: CGFloat, picture: String? = nil, bandHeight: CGFloat = SpotTokens.menuHeadBandSize.height) {
+    private init(label: String, blocks: [TextBlock], room: CGFloat, band: (picture: String, height: CGFloat)? = nil) {
         self.label = label
-        self.picture = picture
-        self.bandHeight = bandHeight
+        self.band = band
         self.blocks = blocks
         self.room = room
         tree = Self.tree(of: blocks).tree
     }
 
     public var textHeight: CGFloat {
-        SpotTokens.menuHeadContent(room: room) - (picture == nil ? 0 : bandHeight + SpotTokens.menuPadding)
+        SpotTokens.menuHeadContent(room: room) - Self.room(of: band)
+    }
+
+    private static func room(of band: (picture: String, height: CGFloat)?) -> CGFloat {
+        band.map { $0.height + SpotTokens.menuPadding } ?? 0
     }
 
     static func check(_ blocks: [TextBlock]) throws {
@@ -67,7 +69,7 @@ public struct ThingHead: Hashable, Sendable {
     }
 
     public static func == (one: ThingHead, other: ThingHead) -> Bool {
-        one.blocks == other.blocks && one.room == other.room && one.label == other.label && one.picture == other.picture
+        one.blocks == other.blocks && one.room == other.room && one.label == other.label && one.band?.picture == other.band?.picture && one.band?.height == other.band?.height
     }
 
     public func hash(into hasher: inout Hasher) {

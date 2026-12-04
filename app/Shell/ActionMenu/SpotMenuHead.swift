@@ -9,10 +9,10 @@ struct SpotMenuHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: SpotTokens.menuPadding) {
-                if let picture = details.picture {
-                    SheetPicture(arrived: SpotPictureStore.Key(path: picture, changed: nil), fits: true)
+                if let band = details.band {
+                    SheetPicture(arrived: SpotPictureStore.Key(path: band.picture, changed: nil), fits: true)
                         .environment(\.spotViewPlace, SpotViewPlace(model: place.model, place: .preview))
-                        .frame(width: width, height: details.bandHeight)
+                        .frame(width: width, height: band.height)
                         .clipShape(SpotRoundShape(radius: SpotTokens.mediaRadius))
                 }
                 NodeTree(tree: details.tree, pictureTimes: [:])
