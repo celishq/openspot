@@ -15,11 +15,14 @@ steps() {
     END { out() }'
 }
 
-# Prints the line that says where the switch of a step is, for a step whose access turns on only in System Settings.
-# Takes the box it goes in, the access, whether it opens System Settings, and its place.
+# Prints a callout with a gear that says where the switch of a step is, for a step whose access turns on only in
+# System Settings. Takes the box it goes in, the access, whether it opens System Settings, its place and its classes.
 place() {
   [ "$3" = true ] || return 0
-  printf '\ntext=%s-place\nparent=%s\nclass=%s font-detail text-secondary\ntitle=Turn on Openspot in System Settings › %s.\n' "$2" "$1" "$5" "$4"
+  printf '\nbox=%s-room\nparent=%s\nclass=%s\n' "$2" "$1" "$5"
+  printf '\nbox=%s-place\nparent=%s-room\nclass=flex-row items-center gap-2 bg-tile rounded-inner px-3 py-2\n' "$2" "$2"
+  printf '\nicon=%s-gear\nparent=%s-place\nclass=size-4 shrink-0 text-secondary\nvalue=gearshape\n' "$2" "$2"
+  printf '\ntext=%s-switch\nparent=%s-place\nclass=grow font-detail\ntitle=Turn on Openspot in System Settings › %s.\n' "$2" "$2" "$4"
 }
 
 # Prints one step: a mark of where it stands and its access in one row, and for the step it waits on, why and where its switch is.
@@ -30,13 +33,13 @@ step() {
     now) mark=$4.circle.fill tone=text-accent ;;
     *) mark=$4.circle tone=text-secondary ;;
   esac
-  printf '\nbox=%s\nparent=steps\nclass=gap-1\n' "$1"
+  printf '\nbox=%s\nparent=steps\nclass=gap-0\n' "$1"
   printf '\nbox=%s-head\nparent=%s\nclass=flex-row items-center gap-3\n' "$1" "$1"
   printf '\nicon=%s-mark\nparent=%s-head\nclass=size-6 shrink-0 %s\nvalue=%s\n' "$1" "$1" "$tone" "$mark"
   if [ "$3" = now ]; then
     printf '\ntext=%s-words\nparent=%s-head\nclass=grow\ntitle=%s\n' "$1" "$1" "$2"
     printf '\ntext=%s-why\nparent=%s\nclass=pl-9 font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$7"
-    place "$1" "$1" "$5" "$6" pl-9
+    place "$1" "$1" "$5" "$6" 'pl-9 pt-2'
   else
     printf '\ntext=%s-words\nparent=%s-head\nclass=grow text-secondary\ntitle=%s\n' "$1" "$1" "$2"
   fi
@@ -57,10 +60,10 @@ page() {
   if [ "$count" = 1 ]; then
     steps | while IFS='|' read -r id title state restart settings place why; do
       printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$why"
-      place head "$id" "$settings" "$place" pt-1
+      place head "$id" "$settings" "$place" pt-2
     done
   else
-    printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
+    printf '\nbox=steps\nclass=gap-5 px-1.5 pt-4\n'
     number=0
     steps | while IFS='|' read -r id title state restart settings place why; do
       number=$((number + 1))
