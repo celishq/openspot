@@ -49,7 +49,7 @@ step() {
 # several, then Allow, or Quit & Reopen for a step that needs Openspot to start again, and Not Now.
 page() {
   grant=$(openspot access grant) || exit 1
-  printf 'frame=\nclass=gap-5\n'
+  printf 'frame=\nclass=gap-4\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   if [ -z "$grant" ]; then
     printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=You’re all set\n'
@@ -64,14 +64,14 @@ page() {
       place note "$id" "$settings" "$place" ''
     done
   else
-    printf '\nbox=steps\nclass=gap-5 px-1.5\n'
+    printf '\nbox=steps\nclass=gap-3 px-1.5\n'
     number=0
     steps | while IFS='|' read -r id title state restart settings place why; do
       number=$((number + 1))
       step "$id" "$title" "$state" "$number" "$settings" "$place" "$why"
     done
   fi
-  printf '\nbox=end\nclass=gap-part\n'
+  printf '\nbox=end\nclass=gap-part pt-1\n'
   if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
     printf '\nbutton=restart\nparent=end\ntitle=Quit & Reopen\nclass=bg-accent\nclose=false\n'
   else
