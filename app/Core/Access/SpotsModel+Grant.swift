@@ -13,6 +13,7 @@ extension SpotsModel {
     public func endGrant() {
         guard grant != nil else { return }
         grant = nil
+        asksInSettings = false
         grantWatch?.cancel()
         grantWatch = nil
         keepGrant()
@@ -31,6 +32,13 @@ extension SpotsModel {
 
     public func askGrant() {
         askStep()
+    }
+
+    public func allowGrant() {
+        guard let step = grant?.step else { return }
+        guard step.needsRestart else { return askStep() }
+        let app = runs.api?.app
+        Task { _ = await app?.restart() }
     }
 
     func askAccess(of entry: Entry, for action: String? = nil) {
@@ -65,8 +73,9 @@ extension SpotsModel {
         if let ask = runs.accessSheet {
             if runs.floating.contains(ask) || openSheetID == ask {
                 sheets[ask]?.showOnce()
-            } else if settingsBook.isOpen, isPanelHidden {
-                openWindow(ask)
+            } else if asksInSettings || settingsBook.isOpen && isPanelHidden {
+                asksInSettings = true
+                host.alert(AccessAlert(next))
             } else {
                 present(FlowSheet(spot: ask, source: source))
             }
@@ -131,7 +140,7 @@ extension SpotsModel {
     private func askStep() {
         guard let step = grant?.step, let api = runs.api else { return }
         let (mac, browsers) = (api.mac, config.browsers)
-        if !isPanelHidden, !isAskFloating { host.dismiss() }
+        if !isPanelHidden, !isAskFloating, !asksInSettings { host.dismiss() }
         Task.detached { [weak self] in
             var asked = true
             if step == .automation, let reads = mac.reads {
@@ -158,7 +167,8 @@ extension SpotsModel {
     private func answered(_ step: MacAccess, statuses: [MacAccess: AccessStatus], asked: Bool) {
         take(statuses)
         guard asked, grant == nil || grant?.step == step, !isAskFloating else { return }
-        showPanel()
+        guard asksInSettings else { return showPanel() }
+        if let grant { host.alert(AccessAlert(grant)) }
     }
 
     private func watchGrant() {

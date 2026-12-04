@@ -46,6 +46,11 @@ final class FakeHost: SpotsHost {
     }
 
     var presents = 0
+    var alerts: [AccessAlert] = []
+
+    func alert(_ ask: AccessAlert) {
+        alerts.append(ask)
+    }
     var atPresent: (() -> Void)?
     var focusTakes = 0
 

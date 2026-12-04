@@ -108,7 +108,7 @@ To take an access away from one spot of yours, remove the spot. To take it from 
 
 ## Let a spot use what it was refused
 
-A spot that lacks an access of macOS asks you for it in the panel when you press its card, or in a window over Settings when
+A spot that lacks an access of macOS asks you for it in the panel when you press its card, or in an alert on Settings when
 you press Allow… in Needs you. The ask
 names the spot and each access it lacks, with the spot's reason from its
 [`[descriptions]`](docs/reference/spot-toml.md#descriptions). Allow access hides the panel and shows macOS's question or its switch,

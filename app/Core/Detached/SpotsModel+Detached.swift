@@ -33,10 +33,6 @@ extension SpotsModel {
         host.window(entry)
     }
 
-    public func windowFitsContent(_ id: String) -> Bool {
-        id == runs.accessSheet
-    }
-
     func readWindows() {
         for id in runs.floating where place(ofSheet: id) == .window { sheets[id]?.show(need: .change) }
     }

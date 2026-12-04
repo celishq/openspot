@@ -78,6 +78,10 @@ extension OpenspotApp: SpotsHost {
         windows.focus(id)
     }
 
+    func alert(_ ask: AccessAlert) {
+        windows.alert(ask)
+    }
+
     func showSettings() {
         if model.isShown { panel?.hide() }
         recordFront()

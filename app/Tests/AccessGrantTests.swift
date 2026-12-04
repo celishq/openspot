@@ -293,28 +293,48 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the sheet") { self.model.openSheetID == "events" }
     }
 
-    func testAllowInSettingsShowsTheAskInAWindowNotThePanel() async throws {
+    func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
         model.openSettings()
 
         await model.settingsBook.allow("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
-        XCTAssertEqual(host.windows, [ask])
+        XCTAssertEqual(host.alerts.map(\.title), ["Standup needs your OK"])
+        XCTAssertEqual(host.windows, [])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 
-    func testOnlyTheAsksWindowTakesTheSizeOfItsContent() async throws {
-        XCTAssertTrue(model.windowFitsContent(ask))
-        XCTAssertFalse(model.windowFitsContent("standup"))
+    func testTheAlertSaysWhyItsStepIsNeededAndWhereItsSwitchIs() async throws {
+        model.openSettings()
+
+        await model.settingsBook.allow("standup")
+
+        let alert = try XCTUnwrap(host.alerts.last)
+        XCTAssertEqual(alert.allow, "Allow access")
+        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nmacOS asks you for Calendars, then Screen Recording, one at a time.")
     }
 
-    func testClosingTheAskWindowEndsTheWalk() async throws {
+    func testAllowOfTheAlertAsksMacOSForItsStep() async throws {
         model.openSettings()
         await model.settingsBook.allow("standup")
 
-        model.land(ask)
+        model.allowGrant()
 
-        XCTAssertNil(model.grant)
+        try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
+    }
+
+    func testARefusedQuestionFromSettingsShowsTheAlertAgainAndNotThePanel() async throws {
+        accesses.set(.calendars, to: .unasked)
+        accesses.answer(.calendars, with: .denied)
+        model.openSettings()
+        await model.settingsBook.allow("agenda")
+        let shows = host.shows
+
+        model.allowGrant()
+
+        try await wait("the alert again") { self.host.alerts.count == 2 }
+        XCTAssertEqual(host.shows, shows)
+        XCTAssertNotEqual(model.openSheetID, ask)
     }
 
     func testAnAskWithNoSpotIsTitledByItsAccess() async throws {
