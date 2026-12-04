@@ -1,3 +1,4 @@
+main = "rss.sh"
 title = "RSS"
 icon = "dot.radiowaves.up.forward"
 detail = "Read your feeds"

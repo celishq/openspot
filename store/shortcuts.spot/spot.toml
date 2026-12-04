@@ -1,3 +1,4 @@
+main = "shortcuts.sh"
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
 size = "small"

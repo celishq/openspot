@@ -1,3 +1,4 @@
+main = "usage.sh"
 title = "Usage"
 keywords = ["Running spots", "statistics"]
 icon = "gauge.with.dots.needle.33percent"

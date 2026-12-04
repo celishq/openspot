@@ -8,6 +8,7 @@ in two files.
 `uptime.spot/spot.toml`:
 
 ```toml
+main = "uptime.swift"
 title = "Uptime"
 icon = "clock.arrow.circlepath"
 source = ["words.swift"]

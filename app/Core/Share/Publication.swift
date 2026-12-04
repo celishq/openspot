@@ -8,7 +8,8 @@ struct Publication: Sendable {
 
     static func read(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) throws -> (id: String, package: SpotPackage, base: SpotProof?) {
         let place = spot.url.deletingLastPathComponent()
-        let id = try SpotPackage.spotID(in: place)
+        try Manifest.nameMain(of: spot.url)
+        let id = try Manifest.spotID(in: place)
         let package = try SpotPackage(sharing: spot, from: folder.scan()).sharing(only: Manifest(folder: place).share)
         let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
         let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)

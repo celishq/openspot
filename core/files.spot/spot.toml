@@ -1,3 +1,4 @@
+main = "files.swift"
 icon = "doc.text.magnifyingglass"
 detail = "Find a file, or open a recent one"
 uses = ["attachment"]

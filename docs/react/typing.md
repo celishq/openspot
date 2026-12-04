@@ -8,6 +8,7 @@ and a message says 255 is 0xff.
 `hex.spot/spot.toml`:
 
 ```toml
+main = "hex.sh"
 title = "Hex"
 icon = "number"
 

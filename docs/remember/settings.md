@@ -8,6 +8,7 @@ remembers it for you.
 `clock.spot/spot.toml` declares the setting:
 
 ```toml
+main = "clock.sh"
 title = "Team clock"
 icon = "clock"
 

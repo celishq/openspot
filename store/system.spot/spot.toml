@@ -1,3 +1,4 @@
+main = "system.sh"
 title = "System"
 icon = "macbook"
 detail = "Battery, CPU, memory, disk and devices"

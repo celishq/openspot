@@ -1,3 +1,4 @@
+main = "links.sh"
 icon = "link"
 detail = "Open a link"
 uses = ["network", "clipboard"]

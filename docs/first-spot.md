@@ -17,9 +17,10 @@ A spot is a folder with two files. Make the folder in `~/.config/openspot/spots`
     ports.sh
 ```
 
-`spot.toml` gives your spot its name and icon:
+`spot.toml` names the script that runs and gives your spot its name and icon:
 
 ```toml
+main = "ports.sh"
 title = "Ports"
 icon = "network"
 ```
@@ -104,6 +105,7 @@ other programs. That's why Ports is a script. Here's a spot that shows the time 
 `clocks.spot/spot.toml`:
 
 ```toml
+main = "clocks.js"
 title = "Clocks"
 icon = "globe"
 ```

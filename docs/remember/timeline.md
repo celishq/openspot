@@ -8,6 +8,7 @@ its time in the timeline, and the sheet lists the last five.
 `moods.spot/spot.toml`:
 
 ```toml
+main = "moods.sh"
 title = "Moods"
 icon = "face.smiling"
 uses = ["timeline"]

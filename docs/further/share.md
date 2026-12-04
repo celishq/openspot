@@ -66,7 +66,7 @@ Openspot signs a release of your spot with your account, and copies `Ports.spot`
 Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
 message. The first time, the panel asks for a handle and makes your key, then shares.
 
-- Openspot keeps the release, and writes only an `id` into your `spot.toml`, on the first share. Each share of changed
+- Openspot keeps the release, and writes only an `id`, and `main` when it is missing, into your `spot.toml`, on the first share. Each share of changed
   files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
   that signed it, and asks for no account and no Touch ID.
 - The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).

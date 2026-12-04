@@ -1,3 +1,4 @@
+main = "pen.swift"
 title = "Pen"
 icon = "pencil.tip"
 detail = "Draw on screen"

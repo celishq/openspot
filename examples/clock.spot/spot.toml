@@ -1,3 +1,4 @@
+main = "clock.sh"
 title = "World clock"
 icon = "globe"
 stay = true

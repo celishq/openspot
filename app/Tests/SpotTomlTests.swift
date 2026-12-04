@@ -67,7 +67,7 @@ final class SpotTomlTests: XCTestCase {
         let scan = try SpotsFolder(url: spots, wrapsLooseFiles: true).scan()
 
         let toml = try String(contentsOf: spots.appendingPathComponent("tea-time.spot/spot.toml"), encoding: .utf8)
-        XCTAssertEqual(toml, "title = \"Tea time\"\n")
+        XCTAssertEqual(toml, "main = \"tea-time.sh\"\ntitle = \"Tea time\"\n")
         XCTAssertEqual(scan.spots.map(\.name), ["Tea time"])
     }
 

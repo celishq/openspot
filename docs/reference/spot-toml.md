@@ -12,7 +12,7 @@ and it holds 64 MB at most. A spot you share holds 25 MB at most; see
 | File             | Is                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | `spot.toml`      | This file. Required.                                                                |
-| `<name>.<ext>`   | The script, named like the folder, such as `ports.sh` or `ports.js`. Required.      |
+| `<name>.<ext>`   | The script that [`main`](#keys) names, such as `ports.sh` or `ports.js`. Required.  |
 | `readme.md`      | The page the Store shows about your spot.                                           |
 | `samples/`       | Frames of what your spot shows, with made-up data, for the Store; see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store). |
 
@@ -24,6 +24,7 @@ Each key of the top level, before the first table.
 
 | Key        | Type   | Is                                                                                         |
 | ---------- | ------ | ------------------------------------------------------------------------------------------ |
+| `main`     | text   | The file of the script that runs, such as `"ports.sh"`. Required. A spot without it runs the script named like its folder, and `openspot check` says so. |
 | `title`    | text   | The name of the spot. The folder's name by default.                                        |
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |

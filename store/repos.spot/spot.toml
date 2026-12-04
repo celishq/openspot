@@ -1,3 +1,4 @@
+main = "repos.sh"
 icon = "arrow.triangle.branch"
 detail = "Open a git repo"
 uses = ["clipboard"]

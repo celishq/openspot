@@ -83,13 +83,31 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(marks, ["mine", "timer core"])
     }
 
-    func testASourceShowsEachOfItsSpotsAndMarksTheOnesYouHave() async throws {
+    func testASourceListsTheSpotsYouLackBeforeTheOnesYouHaveAndMarksThem() async throws {
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         await store.read()
 
         store.choose(.source(.builtIn(examples)))
 
-        XCTAssertEqual(marks, ["clock installed", "paste"])
+        XCTAssertEqual(marks, ["paste", "clock installed"])
+    }
+
+    func testAnInstallKeepsTheOrderOfTheOpenStoreAndTheNextStoreSortsItAgain() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        XCTAssertEqual(marks, ["clock", "paste"])
+
+        try await installed("clock")
+        try "#!/bin/sh\n".writeScript(to: examples.appendingPathComponent("alarm.spot/alarm.sh"), toml: "title = 'Alarm'")
+        await store.read()
+
+        XCTAssertEqual(marks, ["clock installed", "paste", "alarm"])
+
+        store = Store(places: places)
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        XCTAssertEqual(marks, ["alarm", "paste", "clock installed"])
     }
 
     func testBackReturnsToTheVisitThatWasLeftAndAFreshOpenIsANewVisit() async throws {
