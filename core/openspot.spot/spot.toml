@@ -8,7 +8,6 @@ uses = ["app", "spots"]
 
 [scripts.access.on]
 "sheet.open" = true
-"access.change" = true
 
 [scripts.actions]
 title = "Card actions"

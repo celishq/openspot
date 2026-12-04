@@ -12,4 +12,8 @@ final class AccessSpotTests: BuiltInCase {
 
         XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "route close\n")
     }
+
+    func testItListensOnlyForTheEventsItHandles() throws {
+        XCTAssertEqual(try spot("access").triggers.events, ["sheet.open"])
+    }
 }
