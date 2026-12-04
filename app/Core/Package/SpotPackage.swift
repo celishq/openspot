@@ -82,7 +82,7 @@ public struct SpotPackage: Equatable, Sendable {
             }
             return
         }
-        let root = "\(Self.name(of: files, file: url)).\(Self.fileExtension)"
+        let root = "\(Self.name(of: files, in: place, file: url)).\(Self.fileExtension)"
         let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
         for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
@@ -225,13 +225,21 @@ public struct SpotPackage: Equatable, Sendable {
         return spots
     }
 
-    private static func name(of tops: [String], file: URL) -> String {
+    private static func name(of tops: [String], in place: URL, file: URL) -> String {
+        let manifest = try? String(contentsOf: place.appendingPathComponent(Manifest.fileName), encoding: .utf8)
+        if let main = Manifest(text: manifest, folder: "package.\(fileExtension)").mainFile, tops.contains(main) {
+            return (main as NSString).deletingPathExtension
+        }
         let others: Set<String> = ["spot", "readme", "sample"]
-        let data: Set<String> = ["md", "toml", "frame", "json", "txt", "png", "jpg", "jpeg", "gif", "svg", "mp4", "mov"]
+        let data: Set<String> = ["md", "toml", "frame", "json", "jsonl", "txt", "png", "jpg", "jpeg", "gif", "svg", "mp4", "mov", "program", "view"]
         let stems = Set(tops.filter { !$0.hasPrefix(".") }.map { $0 as NSString }
             .filter { !data.contains($0.pathExtension.lowercased()) && !others.contains($0.deletingPathExtension) }
             .map { $0.deletingPathExtension })
-        return stems.count == 1 ? stems.first ?? "" : file.deletingPathExtension().lastPathComponent.lowercased()
+        return stems.count == 1 ? stems.first ?? "" : uncopied(file.deletingPathExtension().lastPathComponent).lowercased()
+    }
+
+    private static func uncopied(_ name: String) -> String {
+        name.replacingOccurrences(of: #"( \(\d+\)| copy( \d+)?| \d+)$"#, with: "", options: .regularExpression)
     }
 
     private static func blobs(in folder: URL) -> [String: Data] {

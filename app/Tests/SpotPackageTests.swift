@@ -171,6 +171,45 @@ final class SpotPackageTests: XCTestCase {
         XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
     }
 
+    func testAZipWithItsFilesAtTheTopTakesItsFolderNameFromMainWhateverTheFileIsCalled() async throws {
+        let loose = target.appendingPathComponent("loose")
+        try script("zoom.sh", in: loose)
+        try script("other.sh", in: loose)
+        try plain("spot.toml", Data("main = \"zoom.sh\"\n".utf8), in: loose)
+        try plain("releases.jsonl", Data("{}\n".utf8), in: loose)
+
+        for name in ["Zoom (1).spot", "whatever.spot", "Zoom.spot"] {
+            let zip = try await zipped(loose, as: name)
+
+            XCTAssertEqual(try SpotPackage(contentsOf: zip).roots, ["zoom.spot"], name)
+        }
+    }
+
+    func testAZipWithNoMainTakesItsFolderNameFromItsOneScriptAndNotFromWhatAShareBuilt() async throws {
+        let loose = target.appendingPathComponent("loose")
+        try script("zoom.swift", in: loose)
+        try script("zoom.\(String(repeating: "a", count: 64)).program", in: loose)
+        try plain("zoom.\(String(repeating: "b", count: 64)).view", Data("view".utf8), in: loose)
+        try plain("releases.jsonl", Data("{}\n".utf8), in: loose)
+        try plain("spot.toml", Data("title = \"Zoom\"\n".utf8), in: loose)
+
+        let zip = try await zipped(loose, as: "Zoom (1).spot")
+
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).roots, ["zoom.spot"])
+    }
+
+    func testAZipThatNamesNoScriptCutsTheCopyMarkOfItsFileName() async throws {
+        let loose = target.appendingPathComponent("loose")
+        try script("one.sh", in: loose)
+        try script("two.sh", in: loose)
+
+        for name in ["Weather (1).spot", "Weather 2.spot", "Weather copy.spot"] {
+            let zip = try await zipped(loose, as: name)
+
+            XCTAssertEqual(try SpotPackage(contentsOf: zip).roots, ["weather.spot"], name)
+        }
+    }
+
     private func zipped(_ place: URL, as name: String) async throws -> URL {
         let zip = target.appendingPathComponent(name)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", place.path, zip.path])
