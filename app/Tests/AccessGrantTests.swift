@@ -111,12 +111,14 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 0)
     }
 
-    func testAStepMovesOnWhenItsAccessTurnsOnAndTheWindowTakesItsFocusBack() async throws {
+    func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToAskTheNext() async throws {
         _ = try await call(["access", "grant", "standup"])
 
         try await turn(.calendars)
 
         try await wait("the next step") { self.model.grant?.step == .screen }
+        XCTAssertEqual(accesses.asks, [])
+        _ = try await call(["access", "grant", "--ask"])
         try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
@@ -385,7 +387,7 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertTrue(answer.output.hasPrefix("item=grant\ntitle=Screen Recording\n"), answer.output)
     }
 
-    func testThePanelStepsAsideForMacOSsQuestionAndEachAnsweredStepAsksTheNext() async throws {
+    func testAnAnsweredQuestionBringsTheAskBackAtTheNextStepAndWaitsForThePress() async throws {
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
         accesses.set(.calendars, to: .unasked)
         accesses.set(.reminders, to: .unasked)
@@ -399,10 +401,15 @@ final class AccessGrantTests: XCTestCase {
 
         _ = try await call(["access", "grant", "--ask"])
 
+        try await wait("the next step") { self.model.grant?.step == .reminders && !self.model.isPanelHidden }
+        XCTAssertEqual(accesses.asks, [.calendars])
+        XCTAssertEqual(host.dismissals, dismissals + 1)
+        XCTAssertEqual(model.openSheetID, ask)
+
+        _ = try await call(["access", "grant", "--ask"])
+
         try await wait("the walk ends") { self.model.grant == nil }
         XCTAssertEqual(accesses.asks, [.calendars, .reminders])
-        XCTAssertEqual(host.dismissals, dismissals + 1)
-        try await wait("the panel back") { !self.model.isPanelHidden }
     }
 
     func testAnAnswerOfMacOSsQuestionCountsWhileMacOSStillReadsTheAccessAsNeverAsked() async throws {
@@ -416,6 +423,8 @@ final class AccessGrantTests: XCTestCase {
         model.press("plan")
         try await wait("the ask") { self.model.openSheetID == self.ask }
 
+        _ = try await call(["access", "grant", "--ask"])
+        try await wait("the next step") { self.model.grant?.step == .reminders }
         _ = try await call(["access", "grant", "--ask"])
 
         try await wait("the walk ends") { self.model.grant == nil }

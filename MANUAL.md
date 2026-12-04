@@ -135,8 +135,8 @@ A spot runs with each use it declares, or not at all. Settings › Access shows 
 you, with one line of what it lacks.
 
 - Allow… gives a spot the macOS access it lacks, as a press of its card does. An alert on Settings shows what the spot needs and why, with Allow access and Not now.
-  Allow access shows macOS's question or its switch, and the panel moves on by itself when you turn it on. When the last one is on,
-  the spot opens.
+  Allow access shows macOS's question or its switch. Once you turn it on, the panel comes back at the next access, which waits for
+  your press. When the last one is on, the spot opens.
 - Allow… also allows the use that a spot tried and its `spot.toml` doesn't name, such as `network`.
   `openspot spot allow <id> <use>` does the same in Terminal.
 

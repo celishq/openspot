@@ -46,9 +46,9 @@ page() {
   count=$(steps | wc -l | tr -d ' ')
   printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=%s needs your OK\n' "${name:-Openspot}"
   if [ "$count" = 1 ]; then
-    lead='macOS asks you to turn on Openspot once. This moves on by itself.'
+    lead='macOS asks you to turn on Openspot once.'
   else
-    lead='macOS asks you to turn on Openspot once for each. This moves on by itself.'
+    lead='macOS asks you to turn on Openspot once for each.'
   fi
   printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$lead"
   printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'

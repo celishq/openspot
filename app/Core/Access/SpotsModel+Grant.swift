@@ -105,8 +105,14 @@ extension SpotsModel {
         grant = next
         guard next.step != nil else { return finish(next) }
         keepGrant()
-        askStep()
+        showStep(next)
         settingsBook.refresh()
+    }
+
+    private func showStep(_ next: AccessGrant) {
+        if asksInSettings { return host.alert(AccessAlert(next)) }
+        if let ask = runs.accessSheet { sheets[ask]?.showOnce() }
+        if isPanelHidden, frontApp != Self.settingsApp { showPanel() }
     }
 
     private func keepGrant() {
