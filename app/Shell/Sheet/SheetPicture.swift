@@ -5,12 +5,14 @@ struct SheetPicture: View {
     let arrived: SpotPictureStore.Key
     var fits = false
     var ink: SpotColor?
+    var playsVideo: Bool?
     @State private var followed: (from: SpotPictureStore.Key, changed: Double?)?
     @State private var loaded: (key: SpotPictureStore.Key, image: CGImage)?
     @State private var shape: (key: SpotPictureStore.Key, colour: String, shape: SpotPictureStore.Shape)?
     @Environment(\.colorScheme) private var scheme
     @State private var softened: (key: SpotPictureStore.Key, fitted: (image: CGImage, backdrop: CGImage))?
     @State private var moving: (key: SpotPictureStore.Key, frames: PictureFrames)?
+    @State private var stills: (key: SpotPictureStore.Key, frames: PictureFrames)?
     @Environment(\.spotIsHeld) private var isHeld
     @Environment(\.spotIsShown) private var isShown
     @Environment(\.spotMoves) private var moves
@@ -40,6 +42,11 @@ struct SheetPicture: View {
                     SpotTheme.ink.opacity(SpotTheme.fill)
                 }
             }
+            .overlay {
+                if let playsVideo, Thing.ContentType(ofPath: key.path) == .video, let frames = SpotPictureStore.shared.cachedStills(key) ?? (stills?.key == key ? stills?.frames : nil) {
+                    SpotMovingPicture(frames: frames, gravity: fits ? .resizeAspect : .resizeAspectFill, isPlaying: playsVideo && isShown && moves && !isHeld)
+                }
+            }
             .task(id: Load(key: key, colour: ink?.hex(in: scheme))) {
                 guard !isHeld else { return }
                 if PictureFrames.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
@@ -50,6 +57,9 @@ struct SheetPicture: View {
                     softened = (key, fitted)
                 } else if !fits, let image = await SpotPictureStore.shared.image(key) {
                     loaded = (key, image)
+                }
+                if playsVideo != nil, Thing.ContentType(ofPath: key.path) == .video, let frames = await SpotPictureStore.shared.stills(key) {
+                    stills = (key, frames)
                 }
             }
             .task(id: arrived) {

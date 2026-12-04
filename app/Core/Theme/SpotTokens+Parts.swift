@@ -11,6 +11,7 @@ extension SpotTokens {
     public static let peekWidth: CGFloat = 340
     public static let peekHeight: CGFloat = 380
     public static let peekBackdropSide: CGFloat = 96
+    public static let videoStills = 8
     public static let peekBackdropBlur: CGFloat = 6
     public static let peekBackdropStrength = 0.55
     public static let colorShare: CGFloat = 0.7

@@ -35,7 +35,7 @@ private struct PeekVideo: View {
     let path: String
 
     var body: some View {
-        SpotPeekVideo(path: path, isPlaying: model.peekPlays)
+        SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil), playsVideo: model.peekPlays)
     }
 }
 
@@ -95,11 +95,8 @@ private struct PeekFace: View {
         case .file(let path):
             SpotPeekThumbnail(path: path)
         case .video(let path):
-            ZStack {
-                SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil))
-                PeekVideo(model: model, path: path)
-            }
-            .clipShape(inner)
+            PeekVideo(model: model, path: path)
+                .clipShape(inner)
         case .color(let hex):
             inner.fill(PartColor(text: hex)?.colour ?? SpotTheme.ink)
         case .text(let text):
