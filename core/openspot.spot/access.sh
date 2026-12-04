@@ -61,7 +61,7 @@ page() {
   if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
     printf '\nbutton=restart\nparent=end\ntitle=Restart Openspot\nclass=bg-accent\nclose=false\n'
   else
-    printf '\nbutton=open\nparent=end\ntitle=Open System Settings\nclass=bg-accent\nclose=false\n'
+    printf '\nbutton=open\nparent=end\ntitle=Allow access\nclass=bg-accent\nclose=false\n'
   fi
   printf '\nbutton=later\nparent=end\ntitle=Not now\nshortcut=escape\nclose=false\n'
 }

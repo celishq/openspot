@@ -13,6 +13,14 @@ final class AccessSpotTests: BuiltInCase {
         XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "route close\n")
     }
 
+    func testItsMainButtonSaysAllowAccess() async throws {
+        try fake("openspot", "printf 'item=grant\\nspot=agenda\\ntitle=Agenda\\nstep=calendars\\n\\nitem=calendars\\ntitle=Calendars\\nstate=now\\nplace=Privacy\\nwhy=Reads\\n'")
+
+        let output = try await spot("access").items(timeout: 60)
+
+        XCTAssertEqual(output.parts.first { $0.id == "open" }?.title, "Allow access")
+    }
+
     func testItListensOnlyForTheEventsItHandles() throws {
         XCTAssertEqual(try spot("access").triggers.events, ["sheet.open"])
     }
