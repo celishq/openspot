@@ -70,10 +70,7 @@ case "$1" in
   show) page ;;
   open) exec openspot access grant --ask ;;
   restart) exec openspot app restart ;;
-  later)
-    openspot access grant --end || exit 1
-    exec openspot route close
-    ;;
+  later) exec openspot route close ;;
   *)
     echo 'Allow cannot do that.' >&2
     exit 1
