@@ -18,6 +18,7 @@ final class JunkSpotTests: RepoSpotsCase {
             case "$1 $2" in
               'cache get') cat '\(f)/cache-'"$3" 2>/dev/null ;;
               'cache set') cat > '\(f)/cache-'"$3" ;;
+              'route '*) printf '%s\\n' "$*" >> '\(f)/routes' ;;
               'toast '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
             esac
             """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
@@ -37,10 +38,10 @@ final class JunkSpotTests: RepoSpotsCase {
             XCTAssertEqual(sheet.items.map(\.run), ["npm", "homebrew"])
             XCTAssertEqual(sheet.items.map(\.isOn), [true, true])
             XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Keep"])
-            let remove = try XCTUnwrap(sheet.actions.first { $0.id == "remove" })
+            let remove = try XCTUnwrap(sheet.parts.first { $0.id == "remove" })
             XCTAssertEqual(remove.title, "Delete 2 · 5 MB")
             XCTAssertEqual(remove.key, ActionKey(name: "return", isCommand: true))
-            XCTAssertEqual(remove.scope, .spot)
+            XCTAssertEqual(sheet.parts.first { $0.id == "keep" }?.title, "Keep all")
             XCTAssertFalse(sheet.actions.contains { $0.id == "all" })
         }
     }
@@ -53,7 +54,7 @@ final class JunkSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(kept.items.map(\.isOn), [false, true])
             XCTAssertEqual(kept.items.map(\.openTitle), ["Delete", "Keep"])
-            XCTAssertEqual(kept.actions.first { $0.id == "remove" }?.title, "Delete 1 · 2 MB")
+            XCTAssertEqual(kept.parts.first { $0.id == "remove" }?.title, "Delete 1 · 2 MB")
 
             try await junk.perform("remove", timeout: 60)
 
@@ -71,7 +72,19 @@ final class JunkSpotTests: RepoSpotsCase {
             let sheet = try await junk.items(timeout: 60)
 
             XCTAssertEqual(sheet.items.map(\.isOn), [false, false])
-            XCTAssertFalse(sheet.actions.contains { $0.id == "remove" })
+            XCTAssertFalse(sheet.parts.contains { $0.id == "remove" })
+            XCTAssertTrue(sheet.parts.contains { $0.id == "keep" })
+        }
+    }
+
+    func testKeepAllClosesTheSheetAndRemovesNothing() async throws {
+        try await withJunk { folder, junk in
+            try await junk.perform("rescan", timeout: 60)
+            try await junk.perform("keep", timeout: 60)
+
+            XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".npm/_cacache/blob").path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Library/Caches/Homebrew/blob").path))
         }
     }
 }

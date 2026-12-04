@@ -94,13 +94,15 @@ uninstall_page() {
   printf 'items=files\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
   count=$(printf '%s\n' "$files" | while IFS= read -r path; do chosen "$path" && echo; done | wc -l | tr -d ' ')
-  [ "$count" -eq 0 ] || printf 'button=remove\nparent=files\ntitle=Move %s to Trash\nshortcut=cmd+return\nscope=spot\nclose=false\n\n' "$count"
   printf '%s\n' "$files" | while IFS= read -r path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
     if chosen "$path"; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
+  printf '\nbox=end\nclass=gap-part pt-4\n'
+  [ "$count" -eq 0 ] || printf '\nbutton=remove\nparent=end\nclass=bg-accent\ntitle=Move %s to Trash\nshortcut=cmd+return\nclose=false\n' "$count"
+  printf '\nbutton=keep\nparent=end\ntitle=Keep %s\nclose=false\n' "$(basename "$app" .app)"
 }
 
 # Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
@@ -149,6 +151,9 @@ case "$1" in
     esac
     rm -f "$kept"
     openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
+    ;;
+  keep)
+    openspot route back
     ;;
   remove)
     [ -n "$app" ] || exit 0

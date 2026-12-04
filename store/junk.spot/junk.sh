@@ -337,12 +337,14 @@ case "$1" in
     if [ -n "$rows" ]; then
       printf '\nbutton=press\ntitle=Keep\nscope=item\n'
       chosen=$(printf '%s\n' "$rows" | while IFS='	' read -r c_kb c_id c_rest; do [ -n "$c_id" ] && ! kept "$c_id" && printf '%s\n' "$c_kb"; done)
+      printf '\nbox=end\nclass=card:hidden gap-part pt-4\n'
       if [ -n "$chosen" ]; then
-        printf '\nbutton=remove\nicon=trash\nscope=spot\nshortcut=cmd+return\nwait=Removing\nclose=false\n'
+        printf '\nbutton=remove\nparent=end\nclass=bg-accent\nicon=trash\nshortcut=cmd+return\nwait=Removing\nclose=false\n'
         c_n=$(printf '%s\n' "$chosen" | grep -c .)
         c_size=$(size "$(printf '%s\n' "$chosen" | awk '{ s += $1 } END { print s + 0 }')")
         if [ "$verb" = Delete ]; then openspot_kv title "Delete $c_n · $c_size"; else openspot_kv title "Move $c_n to Trash · $c_size"; fi
       fi
+      printf '\nbutton=keep\nparent=end\ntitle=Keep all\nclose=false\n'
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
@@ -364,6 +366,9 @@ case "$1" in
     a_ids=$(openspot cache get scan | awk -F '\t' -v least="${a_least:-1024}" '$1 == "row" && $3 >= least { print $2 }')
     for a_id in $a_ids; do kept "$a_id" || empty "$a_id"; done
     finish $((a_before - $(kept_kb)))
+    ;;
+  keep)
+    openspot route close </dev/null
     ;;
   reveal)
     open "$(value item.path)" </dev/null
