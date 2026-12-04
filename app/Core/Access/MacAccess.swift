@@ -49,7 +49,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         switch self {
         case .accessibility: "accessibility"
         case .automation: "gearshape.2.fill"
-        case .screen: "rectangle.dashed.badge.record"
+        case .screen: "record.circle"
         case .calendars: "calendar"
         case .reminders: "list.bullet"
         case .camera: "camera.fill"

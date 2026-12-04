@@ -130,7 +130,7 @@ final class AccessGrantTests: XCTestCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=rectangle.dashed.badge.record\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
     }
 
     func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
@@ -423,7 +423,7 @@ final class AccessGrantTests: XCTestCase {
 
         _ = try await call(["access", "grant", "--next"])
 
-        try await wait("the next step") { self.model.grant?.step == .reminders && !self.model.isPanelHidden }
+        try await wait("the next step") { self.model.grant?.step == .reminders && !self.model.isPanelHidden && self.model.openSheetID == self.ask }
         XCTAssertEqual(accesses.asks, [.calendars])
         XCTAssertEqual(host.dismissals, dismissals + 1)
         XCTAssertEqual(model.openSheetID, ask)
