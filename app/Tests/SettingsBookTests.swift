@@ -416,6 +416,20 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(book.recording)
     }
 
+    func testATappedModifierBecomesTheKeyOfASpotButNotOfTheApp() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.recordTap(.option))
+        try await wait("the tapped key") { (try? self.row("cups/open").value) == "option" }
+        XCTAssertNil(book.recording)
+
+        book.startRecording(try row("openspot/fix-key"))
+        XCTAssertFalse(book.recordTap(.option))
+        XCTAssertNotNil(book.recording)
+    }
+
     func testBackspaceWhileRecordingRemovesTheKeyOfASpotAndOfTheApp() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()
