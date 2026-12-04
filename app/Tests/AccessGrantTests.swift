@@ -293,6 +293,33 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the sheet") { self.model.openSheetID == "events" }
     }
 
+    func testAllowInSettingsShowsTheAskInAWindowNotThePanel() async throws {
+        model.openSettings()
+
+        await model.settingsBook.allow("standup")
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        XCTAssertEqual(host.windows, [ask])
+        XCTAssertNotEqual(model.openSheetID, ask)
+    }
+
+    func testClosingTheAskWindowEndsTheWalk() async throws {
+        model.openSettings()
+        await model.settingsBook.allow("standup")
+
+        model.land(ask)
+
+        XCTAssertNil(model.grant)
+    }
+
+    func testAnAskWithNoSpotIsTitledByItsAccess() async throws {
+        _ = try await call(["access", "grant", "screen"])
+
+        let answer = try await call(["access", "grant"])
+
+        XCTAssertTrue(answer.output.hasPrefix("item=grant\ntitle=Screen Recording\n"), answer.output)
+    }
+
     func testSystemSettingsInFrontDuringAWalkHidesThePanel() async throws {
         _ = try await call(["access", "grant", "standup"])
         let before = host.dismissals

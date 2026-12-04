@@ -12,10 +12,11 @@ extension SpotsModel {
 
     public func endGrant() {
         guard grant != nil else { return }
+        grant = nil
         grantWatch?.cancel()
         grantWatch = nil
-        grant = nil
         keepGrant()
+        if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
         settingsBook.refresh()
     }
@@ -62,7 +63,13 @@ extension SpotsModel {
         keepGrant()
         guard grant != nil else { return true }
         if let ask = runs.accessSheet {
-            if openSheetID == ask { sheets[ask]?.showOnce() } else { present(FlowSheet(spot: ask, source: source)) }
+            if runs.floating.contains(ask) || openSheetID == ask {
+                sheets[ask]?.showOnce()
+            } else if settingsBook.isOpen, isPanelHidden {
+                openWindow(ask)
+            } else {
+                present(FlowSheet(spot: ask, source: source))
+            }
         }
         grantWatch = nil
         if frontApp == Self.settingsApp { watchGrant() }
@@ -122,9 +129,20 @@ extension SpotsModel {
     }
 
     private func askStep() {
-        guard let step = grant?.step, let accesses = runs.api?.mac.accesses else { return }
+        guard let step = grant?.step, let mac = runs.api?.mac else { return }
+        let browsers = config.browsers
         Task.detached { [weak self] in
-            await accesses.ask(for: step)
+            if step == .automation, let reads = mac.reads {
+                let source = ReadSources(mac: reads)
+                var refused = false
+                for app in browsers.map(\.bundleID) + [ReadSources.finder.bundleID] {
+                    let found = await source.access(of: app, browsers: browsers, asks: true)
+                    refused = refused || found.contains { $0.value("access") == AccessStatus.denied.rawValue }
+                }
+                if refused { await mac.accesses?.ask(for: step) }
+            } else {
+                await mac.accesses?.ask(for: step)
+            }
             await self?.readGrant()
         }
     }

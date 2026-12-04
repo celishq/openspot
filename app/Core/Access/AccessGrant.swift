@@ -44,7 +44,7 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     var text: String {
-        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name), ("step", step?.rawValue)]
+        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("step", step?.rawValue)]
         let blocks = [head] + steps.map { access -> [(String, String?)] in [
             ("item", access.rawValue), ("title", access.title), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
             ("place", access.place), ("why", why(of: access)), ("restart", access.needsRestart ? "true" : nil)

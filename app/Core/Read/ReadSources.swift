@@ -2,7 +2,7 @@ import Foundation
 
 struct ReadSources: Sendable {
     static let limit = 100_000
-    private static let finder = (bundleID: "com.apple.finder", name: "Finder")
+    static let finder = (bundleID: "com.apple.finder", name: "Finder")
     private static let finderScript = """
         tell application id "com.apple.finder"
             set found to {}

@@ -42,6 +42,7 @@ extension SpotsModel {
             askedWindows.remove(id)
             runs.land(id)
             host.land(id)
+            if id == runs.accessSheet { endGrant() }
         }
     }
 
