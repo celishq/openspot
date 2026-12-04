@@ -60,7 +60,7 @@ enum SearchCall: NounCall {
     private static func verb(of change: SearchChange) -> String {
         switch change {
         case .order: "order"
-        case .turn(_, let isOn): isOn ? "on" : "off"
+        case .turn(_, _, let isOn): isOn ? "on" : "off"
         case .hide: "hide"
         case .unhide: "unhide"
         }
@@ -93,7 +93,7 @@ enum SearchCall: NounCall {
                     _ = try ids.map(named)
                     let sources = await app.changeSearch(change)
                     return "The search shows \(sources.map(\.name).joined(separator: ", ")) in this order.\n"
-                case .turn(let id, let isOn):
+                case .turn(let id, _, let isOn):
                     let source = try named(id)
                     _ = await app.changeSearch(change)
                     return "\(source.name) is \(isOn ? "in" : "out of") the search.\n"

@@ -91,7 +91,7 @@ final class SpotRowsTests: XCTestCase {
         let toml = """
         title = 'Shelf'
         icon = 'tray.full'
-        places = ['grid', 'menubar', 'window']
+        places = ['panel', 'menubar', 'window']
 
         [settings]
         folder = { type = 'text' }

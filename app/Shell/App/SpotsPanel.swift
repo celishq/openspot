@@ -19,7 +19,7 @@ final class SpotsPanel: NSPanel {
     private var keptTop: CGPoint?
     private var isPlacing = false
     private var placedOrigin = NSPoint.zero
-    private var drag: PanelDrag?
+    private var drag: WindowDrag?
     private var dragPress: NSPoint?
     private var guides: SpotScreenGuides?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
@@ -27,7 +27,7 @@ final class SpotsPanel: NSPanel {
     }
 
     var contentFrame: NSRect {
-        reachFrame ?? NSRect(x: frame.minX + place.left, y: frame.maxY - place.top - SpotTokens.panelHeight, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight)
+        reachFrame ?? NSRect(x: frame.minX + place.left, y: frame.maxY - place.top - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
     }
 
     private var clickFrame: NSRect {
@@ -137,7 +137,7 @@ final class SpotsPanel: NSPanel {
 
     func showsDrop(at point: NSPoint) -> Bool {
         guard let model, model.isShown else { return false }
-        let height = model.gridHeight
+        let height = model.panelHeight
         let panel = contentFrame
         return NSRect(x: panel.minX, y: panel.maxY - height, width: panel.width, height: height).contains(point)
     }
@@ -179,8 +179,8 @@ final class SpotsPanel: NSPanel {
     func layOut() {
         let rest = restFrame ?? reachFrame ?? frame
         reachFrame = nil
-        let width = SpotTokens.panelWidth
-        let next = NSRect(x: rest.midX - width / 2, y: rest.maxY - SpotTokens.panelHeight, width: width, height: SpotTokens.panelHeight)
+        let width = SpotTokens.windowWidth
+        let next = NSRect(x: rest.midX - width / 2, y: rest.maxY - SpotTokens.windowHeight, width: width, height: SpotTokens.windowHeight)
         if restFrame == nil {
             place.left = 0
             place.top = 0
@@ -223,7 +223,7 @@ final class SpotsPanel: NSPanel {
         place.left = rest.minX - area.minX
         place.top = area.maxY - rest.maxY
         place.screen = area.size
-        model?.shelf.place(screen: area.size, panelOrigin: CGPoint(x: place.left, y: place.top))
+        model?.shelf.place(screen: area.size, windowOrigin: CGPoint(x: place.left, y: place.top))
         resize(to: area)
     }
 
@@ -312,14 +312,14 @@ final class SpotsPanel: NSPanel {
         guard drag == nil, restFrame == nil, model?.isShown == true else { return }
         let rest = reachFrame ?? frame
         let field = SpotTokens.fieldRect(room: 0)
-        drag = PanelDrag(screens: ScreenPlace.Screen.all, frame: rest, anchor: CGPoint(x: field.midX, y: rest.height - field.midY), pointer: NSEvent.mouseLocation)
+        drag = WindowDrag(screens: ScreenPlace.Screen.all, frame: rest, anchor: CGPoint(x: field.midX, y: rest.height - field.midY), pointer: NSEvent.mouseLocation)
         if guides == nil { guides = SpotScreenGuides.make() }
     }
 
     private func takeDragMove() -> Bool {
         let pointer = NSEvent.mouseLocation
         if drag == nil, let press = dragPress {
-            guard hypot(pointer.x - press.x, pointer.y - press.y) >= SpotTokens.panelDragStart else { return true }
+            guard hypot(pointer.x - press.x, pointer.y - press.y) >= SpotTokens.windowDragStart else { return true }
             takeDrag()
         }
         guard var moved = drag else { return false }
@@ -379,7 +379,7 @@ final class SpotsPanel: NSPanel {
 
     private func takeFieldPress(_ event: NSEvent) -> Bool {
         guard let model, model.isShown, !model.isArranging, model.openSheetID == nil, model.query.isEmpty,
-              SpotTokens.fieldRect(room: 0).contains(panelPoint(of: event)),
+              SpotTokens.fieldRect(room: 0).contains(windowPoint(of: event)),
               let view = contentView?.hitTest(event.locationInWindow),
               view is NSText || view is NSTextField
         else { return false }
@@ -391,11 +391,11 @@ final class SpotsPanel: NSPanel {
         guard let model else { return false }
         switch event.type {
         case .leftMouseDragged:
-            model.dragMenu(to: panelPoint(of: event))
+            model.dragMenu(to: windowPoint(of: event))
         case .leftMouseUp:
             isForceDragging = false
             super.sendEvent(event)
-            model.releaseMenu(at: panelPoint(of: event))
+            model.releaseMenu(at: windowPoint(of: event))
             return true
         default: break
         }
@@ -410,10 +410,10 @@ final class SpotsPanel: NSPanel {
     }
 
     private func openMenu(at event: NSEvent) {
-        model?.openMenu(at: panelPoint(of: event))
+        model?.openMenu(at: windowPoint(of: event))
     }
 
-    private func panelPoint(of event: NSEvent) -> CGPoint {
+    private func windowPoint(of event: NSEvent) -> CGPoint {
         CGPoint(x: event.locationInWindow.x - place.left, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - place.top)
     }
 
@@ -468,7 +468,7 @@ final class SpotsPanel: NSPanel {
 
     private func step(of loss: FocusLoss) -> FocusLoss.Step {
         let drag = NSPasteboard(name: .drag)
-        return loss.step(isPressed: NSEvent.pressedMouseButtons != 0, dragCount: drag.changeCount, holdsFiles: !SpotGridDrop.paths(on: drag).isEmpty)
+        return loss.step(isPressed: NSEvent.pressedMouseButtons != 0, dragCount: drag.changeCount, holdsFiles: !SpotPanelDrop.paths(on: drag).isEmpty)
     }
 
     private func take(_ step: FocusLoss.Step) -> Bool {
@@ -521,7 +521,7 @@ final class SpotsPanel: NSPanel {
     static func make(model: SpotsModel) -> SpotsPanel {
         _ = plainCursors
         let panel = SpotsPanel(
-            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight),
+            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false

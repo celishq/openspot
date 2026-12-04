@@ -74,7 +74,7 @@ struct Files {
             programs.run("openspot", ["attachment", "add", "--for", left(new[0])] + new.map { "file=\($0.path)" }, input: nil)
             return
         }
-        for file in new { programs.run("openspot", ["attachment", "add", "--for", left(file), "file=\(file.path)"], input: nil) }
+        for file in new.reversed() { programs.run("openspot", ["attachment", "add", "--for", left(file), "file=\(file.path)"], input: nil) }
     }
 
     /// A notice when a search can't use Spotlight, and the 50 best files: the best fit of the search

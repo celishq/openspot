@@ -197,7 +197,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAReadStopsWhenThePanelThatWantedItCloses() async throws {
-        try script(toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the first frame") { sheet.list.shown.count == 1 }
@@ -210,7 +210,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testClosingASheetLeavesAReadThatThePanelWants() async throws {
-        try script(toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

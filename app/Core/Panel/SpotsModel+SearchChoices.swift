@@ -8,7 +8,7 @@ extension SpotsModel {
         if hiding != hiddenSources { hiddenSources = hiding }
     }
 
-    static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnGrid: false)
+    static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnPanel: false)
 
     private func orderedSearchSources() -> [SearchSource] {
         let spots = [Self.spotNames] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [SettingsBook.searchSpot]
@@ -22,8 +22,12 @@ extension SpotsModel {
         switch source.id {
         case Self.spotNames.id: spotList
         case SettingsBook.searchSpot.id: settingsBook.searchRows
-        default: source.spot.showsRowsInSearch ? sheets[source.id]?.list ?? ItemList() : ItemList()
+        default: showsItems(of: source) ? sheets[source.id]?.list ?? ItemList() : ItemList()
         }
+    }
+
+    private func showsItems(of source: SearchSource) -> Bool {
+        source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
     }
 
     var searchOrder: [String] {
@@ -48,8 +52,8 @@ extension SpotsModel {
                 switch change {
                 case .order(let ids):
                     try write(.search) { $0.change { $0.order(ids) } }
-                case .turn(let id, let isOn):
-                    try write(.spots) { $0.arrangement.set(isInSearch: isOn, of: id) }
+                case .turn(let id, let place, let isOn):
+                    try write(.spots) { $0.arrangement.set(place, isOn: isOn, of: id) }
                     rebuildEntries()
                 case .hide(let spot, let run):
                     let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))

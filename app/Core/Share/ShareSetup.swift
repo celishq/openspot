@@ -42,7 +42,7 @@ public actor ShareSetup {
     public nonisolated var spot: Spot {
         Spot(
             id: Self.id, name: "Account", url: URL(fileURLWithPath: NSTemporaryDirectory()), kind: .list, symbol: "person.crop.circle", triggers: .sheet,
-            isFound: false, order: .max, host: .shareSetup(self), isOnGrid: false, views: [Self.stepKind: Self.stepView, SharedSpot.stampKind: SharedSpot.stampView]
+            isFound: false, order: .max, host: .shareSetup(self), isOnPanel: false, views: [Self.stepKind: Self.stepView, SharedSpot.stampKind: SharedSpot.stampView]
         ).builtIn()
     }
 

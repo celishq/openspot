@@ -1,3 +1,4 @@
+main = "junk.sh"
 title = "Junk"
 icon = "trash"
 detail = "Dev caches to remove"

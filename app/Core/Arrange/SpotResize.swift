@@ -3,16 +3,16 @@ import Foundation
 public struct SpotResize: Equatable, Sendable {
     public let index: Int
     public var choice: SizeChoice
-    let grid: GridLayout
+    let panel: PanelLayout
     private let layouts: [SpotSize: [SpotPlacement]]
 
-    public init(id: String, index: Int, placements: [SpotPlacement], choices: [SpotSize], grid: GridLayout) {
+    public init(id: String, index: Int, placements: [SpotPlacement], choices: [SpotSize], panel: PanelLayout) {
         self.index = index
         let placement = placements.first { $0.index == index } ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
-        self.grid = grid
+        self.panel = panel
         var layouts = [placement.size: placements]
         for size in choices where size != placement.size {
-            guard let places = grid.moved(index, to: placement.cell, size: size, in: placements) else { continue }
+            guard let places = panel.moved(index, to: placement.cell, size: size, in: placements) else { continue }
             layouts[size] = places
         }
         self.layouts = layouts

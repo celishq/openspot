@@ -55,11 +55,11 @@ class PanelCase: XCTestCase {
     let back = ActionKey(name: "[", isCommand: true)
     let forward = ActionKey(name: "]", isCommand: true)
     let escape = ActionKey(name: "escape")
-    let toGrid = ActionKey(name: "escape", isCommand: true)
+    let toPanel = ActionKey(name: "escape", isCommand: true)
 
     func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: name) }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: name) }
     }
 
     var titles: [String] {

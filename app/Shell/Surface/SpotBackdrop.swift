@@ -9,8 +9,8 @@ struct SpotBackdrop: View {
 
     var body: some View {
         if drawsGlass, SpotTokens.backdrop.reach == .tiles, model.showsBackdrop {
-            BackdropShape(rect: model.backdrop, foot: model.panelFoot, motion: motion, rest: (model.backdrop, model.panelFoot), style: SpotTokens.backdrop.style)
-                .modifier(PanelSpan(grid: model.grid))
+            BackdropShape(rect: model.backdrop, foot: model.windowFoot, motion: motion, rest: (model.backdrop, model.windowFoot), style: SpotTokens.backdrop.style)
+                .modifier(WindowSpan(panel: model.panel))
                 .modifier(SpotShownFade(isShown: isShown))
                 .allowsHitTesting(false)
         }
@@ -19,12 +19,12 @@ struct SpotBackdrop: View {
 
 private struct BackdropShape: View, @preconcurrency Animatable {
     var rect: CGRect
-    var foot: PanelFoot
+    var foot: WindowFoot
     var motion: SheetMotion
-    let rest: (rect: CGRect, foot: PanelFoot)
+    let rest: (rect: CGRect, foot: WindowFoot)
     let style: Theme.Backdrop.Style
 
-    var animatableData: AnimatablePair<CGRect.AnimatableData, AnimatablePair<PanelFoot.AnimatableData, Double>> {
+    var animatableData: AnimatablePair<CGRect.AnimatableData, AnimatablePair<WindowFoot.AnimatableData, Double>> {
         get { AnimatablePair(rect.animatableData, AnimatablePair(foot.animatableData, motion.progress)) }
         set {
             rect.animatableData = newValue.first

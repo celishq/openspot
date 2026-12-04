@@ -51,6 +51,20 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try await wait("the end of the chip's time") { self.chips.isEmpty }
     }
 
+    func testChipsAddedForATimeKeepTheNewestFirstAcrossAReopen() async throws {
+        try taker(takes: "'url'")
+        try sourceOnce(adds: "--for 60 url=https://example.com/a; \(cli) attachment add --for 60 url=https://example.com/b")
+        await open()
+        try await wait("both chips") { self.chips.count == 2 }
+        hide()
+
+        await model.reload()
+        model.panelWillShow()
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown }
+
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/b"), .url("https://example.com/a")])
+    }
+
     func testAChipAddedForATimeGoesAtTheOpenAfterItsEnd() async throws {
         try taker(takes: "'url'")
         try sourceOnce(adds: "--for 60 url=https://example.com/a")

@@ -1,7 +1,8 @@
+main = "links.sh"
 icon = "link"
 detail = "Open a link"
 uses = ["network", "clipboard"]
-places = ["grid", "search"]
+places = ["panel", "search"]
 
 [actions.new]
 inputs.url = { type = "text", description = "example.com or ~/Downloads" }

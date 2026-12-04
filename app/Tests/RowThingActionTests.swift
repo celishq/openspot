@@ -18,7 +18,7 @@ final class RowThingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the grid with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
+        try await wait("the panel with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value, Thing(url: "https://a.com", title: "A page"))
         try await wait("the menu of the row's value") { self.actions == ["keep", "Settings"] }
 
@@ -34,7 +34,7 @@ final class RowThingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        try await wait("the panel with the row's value") { self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value, Thing(text: "two\nlines", title: "Note"))
     }
 
@@ -63,7 +63,7 @@ final class RowThingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        try await wait("the panel with the row's value") { self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value?.type, .image)
         XCTAssertEqual(model.attachments.selectedChip?.value?.app, "com.figma.Desktop")
     }
@@ -74,7 +74,7 @@ final class RowThingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the grid with the row's value") { self.model.attachments.isOn }
+        try await wait("the panel with the row's value") { self.model.attachments.isOn }
         XCTAssertEqual(model.attachments.selectedChip?.value?.type, .text)
     }
 

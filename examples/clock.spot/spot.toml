@@ -1,7 +1,8 @@
+main = "clock.sh"
 title = "World clock"
 icon = "globe"
 stay = true
-places = ["grid", "menubar"]
+places = ["panel", "menubar"]
 
 [on]
 "app.launch" = true

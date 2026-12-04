@@ -106,7 +106,7 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testWithNoSpotThatStartsItTheFirstLaunchShowsTheGrid() async throws {
+    func testWithNoSpotThatStartsItTheFirstLaunchShowsThePanel() async throws {
         let (model, host) = try await firstLaunch(toml: "title = 'Hello'")
 
         await model.beginFirstLaunch()
@@ -116,7 +116,7 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnTheGrid() async throws {
+    func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnThePanel() async throws {
         let store = root.appendingPathComponent("store")
         try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
         try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("pen"))
@@ -129,11 +129,11 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("pen").path))
         let arrangement = model.files.config.read().arrangement
         XCTAssertEqual(arrangement.choices.map(\.id), ["system"])
-        XCTAssertNotEqual(arrangement.isOnGrid(of: "system"), false)
+        XCTAssertNotEqual(arrangement.isOnPanel(of: "system"), false)
     }
 
     @MainActor
-    func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpTheGridBehindIt() async throws {
+    func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpThePanelBehindIt() async throws {
         let store = root.appendingPathComponent("store")
         try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
         let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
@@ -148,7 +148,7 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(seen?.installed, false)
         XCTAssertEqual(seen?.named, false)
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
-        XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnGrid, true)
+        XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnPanel, true)
         try await wait("the first sheet") { model.openSheetID == "openspot/hello" }
     }
 

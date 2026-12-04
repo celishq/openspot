@@ -53,7 +53,7 @@ final class SpotFaultTests: XCTestCase {
 
     private func openFault() async throws -> SheetParts {
         try script("weather", toml: "answers = 'huge'", "echo")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         model.press("weather")
         try await wait("the fault sheet") { model.openParts != nil }
@@ -63,19 +63,19 @@ final class SpotFaultTests: XCTestCase {
     func testAFileThatDoesNotLoadKeepsAWideCardThatSaysHowToFixIt() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
 
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         let card = try XCTUnwrap(entry("weather"))
         XCTAssertEqual(card.state.title, "Fix")
         XCTAssertEqual(card.state.subtitle, "Weather")
         XCTAssertEqual(card.size, .wide)
-        XCTAssertTrue(card.isOnGrid)
+        XCTAssertTrue(card.isOnPanel)
         XCTAssertEqual(host.notes, [])
     }
 
     func testAFaultCardStaysWideWhenThePersonChoseTheSmallSize() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         model.prefer(.small, for: "weather")
 
@@ -116,7 +116,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAFileThatLoadsAgainTakesBackItsCard() async throws {
         try script("weather", toml: "answers = 'huge'", "echo")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         try script("weather", toml: "", "echo")
         await model.spotsChanged()
@@ -127,7 +127,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAFailedRunMarksItsCardUntilARunSucceeds() async throws {
         try script("ping", "echo 'Openspot cannot reach the server. Try again when the Mac is online.' >&2; exit 1")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
 
         model.tap("ping")
         try await wait("the failure") { entry("ping")?.failure != nil }
@@ -140,8 +140,8 @@ final class SpotFaultTests: XCTestCase {
         try await wait("the success") { entry("ping")?.failure == nil }
     }
 
-    func testAChangeOfTheFolderFindsANewSpotAtOnceAndLeavesItOffTheGrid() async throws {
-        try await model.reloadOnGrid()
+    func testAChangeOfTheFolderFindsANewSpotAtOnceAndLeavesItOffThePanel() async throws {
+        try await model.reloadOnPanel()
 
         try script("hello", "echo")
         await model.spotsChanged()
@@ -153,7 +153,7 @@ final class SpotFaultTests: XCTestCase {
 
     func testAChangedScriptReadsAgainWhileTheOpenPanelShowsIt() async throws {
         try script("cups", toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
         try await wait("the first read") { entry("cups")?.state.title == "One cup" }

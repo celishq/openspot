@@ -92,7 +92,7 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(place.origin(of: size, keptTop: CGPoint(x: 420, y: 840), window: window, pointer: pointer), CGPoint(x: 100, y: 120))
     }
 
-    func testAKeptTopCentreHoldsForEachWidthOfTheGrid() throws {
+    func testAKeptTopCentreHoldsForEachWidthOfThePanel() throws {
         let top = CGPoint(x: 420, y: 840)
         for width in [469.0, 789.0] {
             let size = CGSize(width: width, height: 720)

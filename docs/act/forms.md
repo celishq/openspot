@@ -8,6 +8,7 @@ saved to a file.
 `notes.spot/spot.toml`:
 
 ```toml
+main = "notes.sh"
 title = "Notes"
 icon = "note.text"
 

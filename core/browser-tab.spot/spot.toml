@@ -1,3 +1,4 @@
+main = "browser-tab.sh"
 title = "Browser Tab"
 icon = "safari"
 detail = "Hand the front tab to a spot"

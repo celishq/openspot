@@ -2,8 +2,8 @@ import Foundation
 
 extension SpotsModel {
     func takeNewCards() {
-        guard let gridSeen else { return }
-        let next = Set(entries.filter { $0.item == nil && ($0.spot.installDate ?? .distantPast) > gridSeen }.map(\.id)).subtracting(usedCards)
+        guard let panelSeen else { return }
+        let next = Set(entries.filter { $0.item == nil && ($0.spot.installDate ?? .distantPast) > panelSeen }.map(\.id)).subtracting(usedCards)
         for (id, sheet) in sheets where sheet.isNew != next.contains(id) { sheet.isNew.toggle() }
     }
 
@@ -21,10 +21,10 @@ extension SpotsModel {
         sheet.isNew = false
     }
 
-    func seeGrid() {
+    func seePanel() {
         let now = runs.now()
-        gridSeen = now
-        files.keep(gridSeen: now)
+        panelSeen = now
+        files.keep(panelSeen: now)
         usedCards = []
         takeNewCards()
     }

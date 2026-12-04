@@ -165,7 +165,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.hintTakes - takes, 1)
-        XCTAssertEqual(model.gridHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, HintWords(model.hint))
         XCTAssertEqual(host.hintWrites.count, writes)
     }
 
@@ -187,15 +187,15 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(model.attachments.selected, order[1])
     }
 
-    func testEscLeavesTheAttachmentAndBringsBackTheGrid() async throws {
+    func testEscLeavesTheAttachmentAndBringsBackThePanel() async throws {
         try await openWithTab()
-        let grid = shown
+        let panel = shown
 
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(escape))
 
         XCTAssertFalse(model.attachments.isOn)
-        XCTAssertEqual(shown, grid)
+        XCTAssertEqual(shown, panel)
         XCTAssertEqual(host.dismissals, 0)
     }
 
@@ -322,7 +322,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
         let row = try XCTUnwrap(model.placements.first)
 
-        model.point(at: .grid(CGPoint(x: row.rect.midX, y: row.rect.midY - row.rect.height - SpotTokens.rowGap)))
+        model.point(at: .panel(CGPoint(x: row.rect.midX, y: row.rect.midY - row.rect.height - SpotTokens.rowGap)))
 
         XCTAssertEqual(model.selected, 0)
         XCTAssertNil(model.pointedCard)
@@ -346,9 +346,9 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.attachments.isOn)
     }
 
-    func testAReopenShowsTheGridAndNoRowsOfTheLastAttachment() async throws {
+    func testAReopenShowsThePanelAndNoRowsOfTheLastAttachment() async throws {
         try await openWithTab()
-        let grid = shown
+        let panel = shown
         XCTAssertTrue(model.handleKey(tab))
 
         model.panelWillHide()
@@ -356,7 +356,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.panelWillShow()
 
         XCTAssertFalse(model.attachments.isOn)
-        XCTAssertEqual(shown, grid)
+        XCTAssertEqual(shown, panel)
     }
 
     func testAnotherSourceThatAnswersKeepsTheSelectedRow() async throws {

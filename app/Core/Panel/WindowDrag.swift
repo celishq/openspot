@@ -1,6 +1,6 @@
 import Foundation
 
-public struct PanelDrag: Sendable {
+public struct WindowDrag: Sendable {
     public struct Guides: Sendable, Equatable {
         public let area: CGRect
         public let isRidden: Bool
@@ -30,7 +30,7 @@ public struct PanelDrag: Sendable {
             return CGPoint(x: origin.x.rounded(.down), y: origin.y.rounded(.down))
         }
         let wasRiding = guides?.area == area && guides?.isRidden == true
-        let isRidden = abs(point.x - area.midX) <= (wasRiding ? SpotTokens.panelGuideRail : SpotTokens.panelGuideSnap)
+        let isRidden = abs(point.x - area.midX) <= (wasRiding ? SpotTokens.windowGuideRail : SpotTokens.windowGuideSnap)
         if isRidden { origin.x = area.midX - anchor.x }
         guides = Guides(area: area, isRidden: isRidden)
         return CGPoint(x: origin.x.rounded(.down), y: origin.y.rounded(.down))

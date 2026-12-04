@@ -30,7 +30,7 @@ public struct AgentNote: Equatable, Sendable {
         # Openspot spots
 
         This folder holds the spots of Openspot, a launcher for the Mac. Each spot is one folder of files one level down, such as
-        `weather.spot`, and its `spot.toml` describes each script in it. The ID of a spot is its path with no extension, such as
+        `weather.spot`, and its `spot.toml` names the script that runs, such as `main = "weather.sh"`, and describes each other script in it. The ID of a spot is its path with no extension, such as
         `weather` or `home/coffee`.
 
         In this file, `openspot` stands for `"\(command)"`. Type that full path in quotes, since it can hold a space, when `openspot` is not on the PATH.

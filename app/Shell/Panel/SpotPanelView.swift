@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct SpotGridView: View {
+struct SpotPanelView: View {
     let model: SpotsModel
     let isSheetOpen: Bool
     let openID: String?
@@ -21,7 +21,7 @@ struct SpotGridView: View {
     var body: some View {
         let placements = model.placements
         let drag = model.drag
-        let frame = model.grid
+        let frame = model.panel
         let height = model.query.isEmpty ? frame.height : SpotPlacement.height(of: placements)
         let cards = placements.map { placement in
             let entry = model.visible[placement.index]
@@ -39,14 +39,14 @@ struct SpotGridView: View {
         }
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
-                GridSlots(cells: model.freeCells)
+                PanelSlots(cells: model.freeCells)
                 landing(of: drag, in: placements)
                     .frame(width: frame.width, height: height)
                 PinLanding(model: model)
             }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
-                SpotGridCard(
+                SpotPanelCard(
                     entry: entry,
                     size: card.size,
                     index: placement.index,
@@ -61,7 +61,7 @@ struct SpotGridView: View {
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffGrid: model.isArranging && !card.isLifted && model.takesOffGrid(entry),
+                    takesOffPanel: model.isArranging && !card.isLifted && model.takesOffPanel(entry),
                     sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
@@ -79,8 +79,8 @@ struct SpotGridView: View {
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)
         .contentShape(Rectangle())
-        .modifier(SpotPointerMove(at: { model.point(at: .grid($0)) }))
-        .onDrop(of: [.fileURL], delegate: SpotGridDrop(model: model, target: $dropTarget))
+        .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }))
+        .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
     }
 
     private func motion(of placement: SpotPlacement, at place: CGRect, id: String) -> SpotPushedCard {
@@ -111,7 +111,7 @@ struct SpotGridView: View {
     }
 
     private func moveGesture(of entry: SpotsModel.Entry) -> some Gesture {
-        DragGesture(coordinateSpace: .named(SpotsView.panelSpace))
+        DragGesture(coordinateSpace: .named(SpotsView.windowSpace))
             .onChanged { value in
                 var still = Transaction()
                 still.tracksVelocity = false
@@ -133,8 +133,8 @@ private struct PinLanding: View {
     }
 }
 
-private struct GridSlots: View, Equatable {
-    let cells: [GridCell]
+private struct PanelSlots: View, Equatable {
+    let cells: [PanelCell]
 
     var body: some View {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))

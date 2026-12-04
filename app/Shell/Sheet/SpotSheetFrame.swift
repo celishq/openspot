@@ -12,11 +12,11 @@ struct SpotSheetFrame: ViewModifier {
     var arrowBox: CGSize = .zero
     var step = SheetStep()
     @Environment(\.spotIsShown) private var isShown
-    @Environment(\.spotGrid) private var grid
+    @Environment(\.spotPanel) private var panel
 
     func body(content: Content) -> some View {
         let shape = SpotSurfaceShape(rect: rect, radius: radius)
-        let width = grid.panelWidth
+        let width = panel.windowWidth
         ZStack(alignment: .topLeading) {
             SpotSurface(rect: rect, radius: radius, glass: step.glass, marks: step.marks, markRoom: step.room ?? sheetRect)
             ZStack(alignment: .topLeading) {
@@ -35,20 +35,20 @@ struct SpotSheetFrame: ViewModifier {
                         .offset(x: rect.maxX - arrowBox.width, y: rect.minY)
                 }
             }
-            .frame(width: width, height: SpotTokens.panelHeight, alignment: .topLeading)
+            .frame(width: width, height: SpotTokens.windowHeight, alignment: .topLeading)
             .modifier(PageFit(rect: step.fit ?? sheetRect, natural: sheetRect, isFitting: step.fit != nil, width: width))
             .clipShape(shape)
             if let leaving = step.leaving {
                 leaving.look
-                    .frame(width: width, height: SpotTokens.panelHeight, alignment: .topLeading)
+                    .frame(width: width, height: SpotTokens.windowHeight, alignment: .topLeading)
                     .modifier(PageFit(rect: leaving.rect, natural: leaving.from, isFitting: true, width: width))
                     .clipShape(SpotSurfaceShape(rect: leaving.rect, radius: SpotTokens.cardRadius))
                     .allowsHitTesting(false)
             }
         }
-        .frame(width: width, height: SpotTokens.panelHeight, alignment: .topLeading)
+        .frame(width: width, height: SpotTokens.windowHeight, alignment: .topLeading)
         .modifier(SpotLiveSelectionRing(isSelected: isSelected, shape: shape, progress: progress))
-        .scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: rect.midX / width, y: rect.midY / SpotTokens.panelHeight))
+        .scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: rect.midX / width, y: rect.midY / SpotTokens.windowHeight))
         .animation(SpotMotion.fade(isShown: isShown), value: isShown)
     }
 }
@@ -70,7 +70,7 @@ private struct PageFit: ViewModifier, @preconcurrency Animatable {
         let width = min(rect.width / max(natural.width, 1), 1)
         let shown = min(max((width - MotionTokens.stepFadeWidth) / (1 - MotionTokens.stepFadeWidth), MotionTokens.hiddenOpacity), 1)
         content
-            .scaleEffect(scale, anchor: UnitPoint(x: natural.midX / self.width, y: natural.minY / SpotTokens.panelHeight))
+            .scaleEffect(scale, anchor: UnitPoint(x: natural.midX / self.width, y: natural.minY / SpotTokens.windowHeight))
             .offset(x: rect.midX - natural.midX, y: rect.minY - natural.minY)
             .opacity(shown)
     }

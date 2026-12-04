@@ -82,7 +82,7 @@ final class SpotMotionProbe: NSObject {
             model.arrange()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pullTile() }
         }
-        let target = model.entries.first { spot == nil ? $0.isOnGrid && $0.spot.opensOnReturn : $0.id == spot }
+        let target = model.entries.first { spot == nil ? $0.isOnPanel && $0.spot.opensOnReturn : $0.id == spot }
         guard let target, let view = panel.contentView else { return finish(with: "no spot to open\n") }
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -174,7 +174,7 @@ final class SpotMotionProbe: NSObject {
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             self.save(to: "\(folder)/edit.png")
-            self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from grid") }
+            self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 self.save(to: "\(folder)/tip.png")
                 self.model.tip = nil
@@ -285,7 +285,7 @@ final class SpotMotionProbe: NSObject {
             ("search", 1.5, { self.model.search("ro") }),
             (nil, 1, { self.model.search("") }),
             ("edit", 1.5, { self.model.arrange() }),
-            ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from grid") } }),
+            ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") } }),
             (nil, 1.5, {
                 self.model.tip = nil
                 self.model.endArranging()
@@ -382,14 +382,14 @@ final class SpotMotionProbe: NSObject {
     }
 
     private func pullTile() {
-        let cards = model.visible.indices.filter { model.visible[$0].isOnGrid && model.sizes(of: model.visible[$0]).count > 1 }
+        let cards = model.visible.indices.filter { model.visible[$0].isOnPanel && model.sizes(of: model.visible[$0]).count > 1 }
         let card = cards.min { model.visible[$0].size.columns * model.visible[$0].size.rows < model.visible[$1].size.columns * model.visible[$1].size.rows }
         guard let window = panel as? SpotsPanel, let view = panel.contentView, let card else {
             return finish(with: "no card to resize\n")
         }
         let id = model.visible[card].id
-        let grid = SpotTokens.gridOrigin()
-        let end = CGPoint(x: grid.x + model.placements[card].rect.maxX, y: grid.y + model.placements[card].rect.maxY)
+        let origin = SpotTokens.panelOrigin()
+        let end = CGPoint(x: origin.x + model.placements[card].rect.maxX, y: origin.y + model.placements[card].rect.maxY)
         panel.ignoresMouseEvents = false
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKey()
@@ -587,13 +587,13 @@ final class SpotMotionProbe: NSObject {
 
     private func beginDrag() {
         model.arrange()
-        guard let id = spot ?? model.visible.last(where: \.isOnGrid)?.id, let index = model.visible.firstIndex(where: { $0.id == id }),
+        guard let id = spot ?? model.visible.last(where: \.isOnPanel)?.id, let index = model.visible.firstIndex(where: { $0.id == id }),
               let view = panel.contentView else { return finish(with: "no card to drag\n") }
         let rect = model.placements[index].rect
         let stops = [
             CGPoint(x: rect.midX, y: rect.midY),
             CGPoint(x: SpotTokens.cell / 2, y: SpotTokens.cell / 2),
-            CGPoint(x: SpotTokens.gridWidth / 2, y: SpotPlacement.height(of: model.placements) / 2),
+            CGPoint(x: SpotTokens.panelWidth / 2, y: SpotPlacement.height(of: model.placements) / 2),
             CGPoint(x: rect.midX, y: rect.midY)
         ].map { CGSize(width: $0.x - rect.midX, height: $0.y - rect.midY) }
         if let shotsFolder { return shoot(id, stops: stops, into: shotsFolder) }
@@ -638,9 +638,9 @@ final class SpotMotionProbe: NSObject {
         let height = panel.contentView?.bounds.height ?? 0
         let inset = SpotTokens.cornerMark / 2
         let point = row == "corner" ? CGPoint(x: rect.maxX - inset, y: rect.maxY - inset) : row == "minus" ? CGPoint(x: rect.minX + inset, y: rect.minY + inset) : CGPoint(x: rect.midX, y: rect.midY)
-        let edgeMove = CGSize(width: 0, height: SpotTokens.panelHeight - SpotTokens.halo - SpotTokens.hintBlock - 10 - (SpotTokens.gridTop + rect.midY))
+        let edgeMove = CGSize(width: 0, height: SpotTokens.windowHeight - SpotTokens.halo - SpotTokens.hintBlock - 10 - (SpotTokens.panelTop + rect.midY))
         let translation = row == "corner" ? CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap) : row == "minus" ? .zero : row == "edge" ? edgeMove : move
-        let start = NSPoint(x: SpotTokens.halo + point.x, y: height - (SpotTokens.gridTop + point.y))
+        let start = NSPoint(x: SpotTokens.halo + point.x, y: height - (SpotTokens.panelTop + point.y))
         let size = { self.model.visible.firstIndex { $0.id == id }.map { self.model.placements[$0].size.name } ?? "none" }
         let sizeBefore = size()
         let before = model.visible.map(\.id)
@@ -668,7 +668,7 @@ final class SpotMotionProbe: NSObject {
                 (1...20).forEach { tick in DispatchQueue.main.asyncAfter(deadline: .now() + Double(tick) * 0.01, execute: note) }
                 return DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     let entry = self.model.visible.first { $0.id == id }
-                    self.finish(with: "lifted \(lifted)\nresizing \(resizing)\nmost scroll \(maxScroll)\nbefore \(before)\nafter \(self.model.visible.map(\.id))\nsize \(sizeBefore) to \(size())\non grid \(entry?.isOnGrid ?? false)\n" + log.joined(separator: "\n") + "\n")
+                    self.finish(with: "lifted \(lifted)\nresizing \(resizing)\nmost scroll \(maxScroll)\nbefore \(before)\nafter \(self.model.visible.map(\.id))\nsize \(sizeBefore) to \(size())\non panel \(entry?.isOnPanel ?? false)\n" + log.joined(separator: "\n") + "\n")
                 }
             }
             next()

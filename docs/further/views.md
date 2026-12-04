@@ -8,6 +8,7 @@ list of the days. Classes can't draw bars like these, so a small SwiftUI file dr
 `cups.spot/spot.toml`:
 
 ```toml
+main = "cups.sh"
 title = "Cups this week"
 icon = "chart.bar"
 views = ["week.swift"]

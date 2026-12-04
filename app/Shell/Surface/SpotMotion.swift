@@ -3,7 +3,7 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var spotIsShown = true
-    @Entry var spotGrid = OpenspotCore.GridLayout()
+    @Entry var spotPanel = OpenspotCore.PanelLayout()
     @Entry var spotFade = 1.0
     #if OPENSPOT_TOOLS
     @Entry var spotDrawsGlass = SpotMotionProbe.drawsGlass

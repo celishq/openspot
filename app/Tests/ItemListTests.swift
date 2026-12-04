@@ -369,14 +369,14 @@ final class ItemListTests: XCTestCase {
         XCTAssertFalse(list.isWaiting)
     }
 
-    private func grid(_ count: Int, perLine: Int) -> ItemList {
+    private func panel(_ count: Int, perLine: Int) -> ItemList {
         var list = ItemList(items: (0..<count).map { SpotItem(title: "\($0)", run: "\($0)") })
         list.take(perLine: perLine)
         return list
     }
 
     func testAJumpAlongALineStopsAtItsFirstAndItsLastItem() {
-        var list = grid(10, perLine: 4)
+        var list = panel(10, perLine: 4)
         list.move(by: 5)
 
         list.move(by: 1, toEdge: true)
@@ -393,7 +393,7 @@ final class ItemListTests: XCTestCase {
     }
 
     func testAJumpUpOrDownKeepsThePlaceInTheLine() {
-        var list = grid(10, perLine: 4)
+        var list = panel(10, perLine: 4)
         list.move(by: 5)
 
         list.moveLine(by: -1, toEdge: true)
@@ -409,7 +409,7 @@ final class ItemListTests: XCTestCase {
     }
 
     func testAKeyDownKeepsThePlaceInTheLine() {
-        var list = grid(10, perLine: 4)
+        var list = panel(10, perLine: 4)
         list.move(by: 1)
 
         list.moveLine(by: 1)
@@ -418,7 +418,7 @@ final class ItemListTests: XCTestCase {
     }
 
     func testAKeyDownToAShortLineTakesItsLastItem() {
-        var list = grid(10, perLine: 4)
+        var list = panel(10, perLine: 4)
         list.move(by: 7)
 
         list.moveLine(by: 1)
@@ -427,7 +427,7 @@ final class ItemListTests: XCTestCase {
     }
 
     func testAKeyStopsAtTheFirstAndTheLastLine() {
-        var list = grid(10, perLine: 4)
+        var list = panel(10, perLine: 4)
         list.move(by: 2)
         list.moveLine(by: -1)
         XCTAssertEqual(list.selected, 2)
@@ -438,7 +438,7 @@ final class ItemListTests: XCTestCase {
     }
 
     func testOneItemPerLineMovesAsAList() {
-        var list = grid(3, perLine: 1)
+        var list = panel(3, perLine: 1)
 
         list.moveLine(by: 1)
         XCTAssertEqual(list.selected, 1)

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum GridContent: Sendable {
+public enum PanelContent: Sendable {
     case cards
     case search
     case slash

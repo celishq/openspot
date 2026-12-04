@@ -1,7 +1,8 @@
+main = "shelf.sh"
 title = "Shelf"
 icon = "tray.full"
 detail = "Keeps files at hand"
-places = ["grid", "window"]
+places = ["panel", "window"]
 
 [on]
 drop = ["*"]

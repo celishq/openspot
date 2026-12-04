@@ -7,6 +7,7 @@ You'll build Power, which shows whether your Mac runs on power or on battery. Pu
 `power.spot/spot.toml`:
 
 ```toml
+main = "power.sh"
 title = "Power"
 icon = "bolt"
 

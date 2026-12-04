@@ -40,7 +40,7 @@ public struct ViewLibrary: Sendable {
                 public let listRowGap: CGFloat
                 public let glyph: CGFloat
                 public let cell: CGFloat
-                public let gridWidth: CGFloat
+                public let panelWidth: CGFloat
             }
 
             public struct Radius {
@@ -79,7 +79,7 @@ public struct ViewLibrary: Sendable {
                 )
                 space = Space(
                     padding: number("padding"), columnGap: number("columnGap"), rowGap: number("rowGap"), listRow: number("listRow"),
-                    listRowGap: number("listRowGap"), glyph: number("glyph"), cell: number("cell"), gridWidth: number("gridWidth")
+                    listRowGap: number("listRowGap"), glyph: number("glyph"), cell: number("cell"), panelWidth: number("panelWidth")
                 )
                 radius = Radius(card: number("card"), media: number("media"), inner: number("inner"))
                 self.font = Fonts(title: font("title"), body: font("body"), detail: font("detail"), input: font("input"))

@@ -8,11 +8,11 @@ final class SpotStateTests: XCTestCase {
         SpotState(output: Frame(text: text), header: header)
     }
 
-    func testAFrameOfAScriptCannotMoveItsCardOnOrOffTheGrid() throws {
-        let hidden = SpotState(title: "Name", isOnGrid: false)
+    func testAFrameOfAScriptCannotMoveItsCardOnOrOffThePanel() throws {
+        let hidden = SpotState(title: "Name", isOnPanel: false)
 
-        XCTAssertFalse(SpotState(output: Frame(text: "shown=true"), header: hidden).isOnGrid)
-        XCTAssertTrue(try state("shown=false").isOnGrid)
+        XCTAssertFalse(SpotState(output: Frame(text: "shown=true"), header: hidden).isOnPanel)
+        XCTAssertTrue(try state("shown=false").isOnPanel)
     }
 
     func testActiveInTheHeadSaysWhetherTheCardIsOnAndWinsOverTheMainSwitch() throws {
@@ -24,19 +24,19 @@ final class SpotStateTests: XCTestCase {
     }
 
     func testAFrameWithNoGridKeepsTheHeader() {
-        let hidden = SpotState(title: "Name", isOnGrid: false)
+        let hidden = SpotState(title: "Name", isOnPanel: false)
 
-        XCTAssertFalse(SpotState(output: Frame(text: "title=New"), header: hidden).isOnGrid)
-        XCTAssertFalse(SpotState(output: Frame(text: ""), header: hidden).isOnGrid)
+        XCTAssertFalse(SpotState(output: Frame(text: "title=New"), header: hidden).isOnPanel)
+        XCTAssertFalse(SpotState(output: Frame(text: ""), header: hidden).isOnPanel)
     }
 
-    func testAChangedStateStaysOffTheGrid() throws {
-        let hidden = SpotState(title: "Name", level: 1, isOnGrid: false)
+    func testAChangedStateStaysOffThePanel() throws {
+        let hidden = SpotState(title: "Name", level: 1, isOnPanel: false)
         let block = Frame(text: "switch=power\nclass=card:flex\nvalue=true")
 
-        XCTAssertFalse(hidden.taking(block).isOnGrid)
-        XCTAssertFalse(hidden.showing(title: "Work", detail: nil).isOnGrid)
-        XCTAssertFalse(hidden.withLevel(2).isOnGrid)
+        XCTAssertFalse(hidden.taking(block).isOnPanel)
+        XCTAssertFalse(hidden.showing(title: "Work", detail: nil).isOnPanel)
+        XCTAssertFalse(hidden.withLevel(2).isOnPanel)
     }
 
     func testReadsAToggleStateUnderTheWordsOfTheHeader() throws {

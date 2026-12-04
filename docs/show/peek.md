@@ -23,6 +23,7 @@ it, and none of them is a part of the sheet.
 `swatches.spot/spot.toml`:
 
 ```toml
+main = "swatches.sh"
 title = "Swatches"
 icon = "paintpalette"
 uses = ["clipboard", "paste"]

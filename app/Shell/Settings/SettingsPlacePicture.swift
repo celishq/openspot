@@ -11,12 +11,13 @@ struct SettingsPlacePicture: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
             switch place {
             case .search: search
+            case .searchItems: items
             case .attachment: field
             case .menu: menu
             case .menuBar: menuBar
             case .window: window
             case .float: float
-            case .grid: EmptyView()
+            case .panel: EmptyView()
             }
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
@@ -51,14 +52,29 @@ struct SettingsPlacePicture: View {
     }
 
     private var search: some View {
+        searchResults {
+            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+            Text(spot.name)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var items: some View {
+        searchResults {
+            menuLine
+            menuLine
+            menuLine
+        }
+    }
+
+    private func searchResults(@ViewBuilder _ row: () -> some View) -> some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
             fieldStrip { EmptyView() }
             HStack(spacing: SpotTokens.attachmentReach) {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                Text(spot.name)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+                row()
             }
+            .frame(height: SpotTokens.settingsPlaceWindowIcon)
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)
             .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }

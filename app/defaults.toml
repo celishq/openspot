@@ -12,12 +12,12 @@ key = "cmd+n"
 [[spots]]
 id = "openspot/store"
 size = "wide"
-grid = true
+panel = true
 
 [[spots]]
 id = "openspot/spots"
 size = "wide"
-grid = true
+panel = true
 
 [[spots]]
 id = "apps"
@@ -39,13 +39,13 @@ id = "system"
 [[spots]]
 id = "emoji"
 size = "wide"
-grid = false
-search = false
+panel = false
+search-items = false
 
 [[spots]]
 id = "snippets"
 size = "wide"
-grid = false
+panel = false
 
 [[spots]]
 id = "caffeinate"
@@ -70,40 +70,40 @@ id = "translate"
 
 [[spots]]
 id = "openspot/quit"
-grid = false
+panel = false
 
 [[spots]]
 id = "openspot/reset-place"
-grid = false
+panel = false
 
 [[spots]]
 id = "openspot/forget"
-grid = false
+panel = false
 
 [[spots]]
 id = "settings"
-grid = false
+panel = false
 
 [[spots]]
 id = "calculator"
-grid = false
+panel = false
 
 [[spots]]
 id = "openspot/playground"
-grid = false
+panel = false
 
 [[spots]]
 id = "openspot/themes"
-grid = false
+panel = false
 
 [[spots]]
 id = "openspot/icon"
-grid = false
+panel = false
 search = false
 
 [[spots]]
 id = "openspot/welcome"
-grid = false
+panel = false
 search = false
 
 

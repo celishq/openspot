@@ -3,12 +3,13 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
+        "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
+    static let mainKey = "main"
     private static let stayKey = "stay"
     static let writesKey = "writes"
 
@@ -65,25 +66,26 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
+    public let main: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
-    private let main: String?
+    private let folderStem: String?
     private let fault: String?
 
     public init(text: String?, folder: String) {
         let name = (folder as NSString).lastPathComponent
-        let main = (name as NSString).pathExtension == SpotPackage.fileExtension ? (name as NSString).deletingPathExtension : nil
+        let folderStem = (name as NSString).pathExtension == SpotPackage.fileExtension ? (name as NSString).deletingPathExtension : nil
         do {
             guard (text?.utf8.count ?? 0) <= Self.limit else {
                 throw SpotError.fault("\(Self.fileName) is over \(Self.limit / 1024) KB. Keep it shorter.")
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
-            let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, main: nil, fault: nil) }
-            self.init(top, scripts: others, isWritten: text != nil, main: main, fault: nil)
+            let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
+            self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
         } catch {
-            self.init(Script(), scripts: [:], isWritten: text != nil, main: main, fault: (error as? SpotError)?.reason ?? String(describing: error))
+            self.init(Script(), scripts: [:], isWritten: text != nil, folderStem: folderStem, fault: (error as? SpotError)?.reason ?? String(describing: error))
         }
     }
 
@@ -98,7 +100,7 @@ public struct Manifest: Equatable, Sendable {
         self.init(folder: script.deletingLastPathComponent())
     }
 
-    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, main: String?, fault: String?) {
+    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
         self.isWritten = isWritten
@@ -126,20 +128,21 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
+        main = text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
-        self.main = main
+        self.folderStem = folderStem
         self.fault = fault
     }
 
     public func describes(_ script: String) -> Bool {
-        fault != nil || key(of: script).isEmpty || scripts[key(of: script)] != nil
+        fault != nil || key(of: script) != nil
     }
 
     public func script(_ script: String) throws -> Manifest {
         if let fault { throw SpotError.fault("\(SpotFile.name(of: URL(fileURLWithPath: script))) cannot load: \(fault)") }
-        let key = key(of: script)
+        guard let key = key(of: script) else { return Manifest(text: nil, folder: "") }
         return key.isEmpty ? self : scripts[key] ?? Manifest(text: nil, folder: "")
     }
 
@@ -151,9 +154,22 @@ public struct Manifest: Equatable, Sendable {
         written.first { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) }
     }
 
-    private func key(of script: String) -> String {
-        let stem = ((script as NSString).lastPathComponent as NSString).deletingPathExtension
-        return main == nil || stem == main ? "" : stem
+    func scriptName(of file: String) -> String? {
+        guard let key = key(of: file) else { return nil }
+        return key.isEmpty ? folderStem : key
+    }
+
+    func isMainByFolderName(_ file: String) -> Bool {
+        main == nil && folderStem != nil && key(of: file) == ""
+    }
+
+    private func key(of script: String) -> String? {
+        let file = (script as NSString).lastPathComponent
+        let stem = (file as NSString).deletingPathExtension
+        if file == main { return "" }
+        if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
+        if main == nil, folderStem == nil || stem == folderStem { return "" }
+        return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }
 
     private static func scripts(_ text: String) throws -> [String: Script] {

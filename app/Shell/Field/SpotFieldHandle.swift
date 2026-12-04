@@ -11,14 +11,14 @@ struct SpotFieldHandle: View {
         let size = SpotTokens.fieldHandleSize
         dots
             .frame(width: size.width, height: size.height)
-            .shadow(color: SpotTheme.guideEdge, radius: SpotTokens.panelGuideShadow)
+            .shadow(color: SpotTheme.guideEdge, radius: SpotTokens.windowGuideShadow)
             .padding(.top, SpotTokens.fieldHandlePad)
             .frame(width: rect.width, height: rect.height, alignment: .top)
             .modifier(SpotShownFade(isShown: isOn && (isOver || isOverGrip)))
             .contentShape(Rectangle())
             .onHover { isOver = $0 }
             .pointerStyle(.grabIdle)
-            .modifier(PanelDragGrip(isOn: isOn))
+            .modifier(WindowDragGrip(isOn: isOn))
             .allowsHitTesting(isOn)
             .offset(x: rect.minX, y: rect.minY)
     }

@@ -12,11 +12,11 @@ final class PanelClickAreaTests: PanelCase {
 
     func testTheClickAreaOfAnOpenSheetReachesTheFootOfTheSheet() async throws {
         await model.reload()
-        let grid = try XCTUnwrap(model.clickArea)
+        let panel = try XCTUnwrap(model.clickArea)
         try await openList()
 
         XCTAssertEqual(model.clickArea?.maxY, model.backdrop.height - SpotTokens.halo)
-        XCTAssertNotEqual(model.clickArea, grid)
+        XCTAssertNotEqual(model.clickArea, panel)
     }
 
     func testTheHandleAreaLiesAboveTheFieldOfAShownGridAndGoesWithASheetOrArrange() async throws {

@@ -14,10 +14,11 @@ final class ShellHelperTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func script(_ body: String, shell: String = "/bin/sh", toml: String = "") throws -> URL {
+    private func script(_ body: String, shell: String = "/bin/sh", stays: Bool = false) throws -> URL {
         let name = UUID().uuidString
         let url = folder.appendingPathComponent(name).appendingPathComponent(name)
-        try "#!\(shell)\n. \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url, toml: toml)
+        let told = stays ? "OPENSPOT_STAYS=1\n" : ""
+        try "#!\(shell)\n\(told). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
         return url
     }
 
@@ -67,7 +68,7 @@ final class ShellHelperTests: XCTestCase {
         let fence = "(version 1)(allow default)(deny file-write* (subpath \"/private/var/tmp\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\"))"
         let once = try script("printf '[%s][%s][%s]' \"$(esc 'a\\b\nc')\" \"$(value a)\" \"$(value b)\"")
         let served = try script("main() { printf '%s|%s|' \"$1\" \"$(value secret)\"; openspot_input; /bin/cat; kept=yes; return 3; }\nopenspot_serve main \"$@\"\nprintf '|%s|%s' \"$?\" \"$kept\"")
-        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_serve main", stays: true)
         let tool = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
         let calls = "call=1\narg=a\\\\b\\nc\narg=\nsecret=hunter2\nb=1\n\ncall=2\n\ncall=3\nsecret=two\n\n"
 
@@ -88,8 +89,8 @@ final class ShellHelperTests: XCTestCase {
         let temp = folder.appendingPathComponent("temp")
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         let once = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main")
-        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main", toml: "stay = true")
-        let stopped = try script("main() { kill -TERM $$; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main", stays: true)
+        let stopped = try script("main() { kill -TERM $$; }\nopenspot_serve main", stays: true)
         var base = ProcessInfo.processInfo.environment
         base["TMPDIR"] = temp.path
 
@@ -124,8 +125,8 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
-    func testServeKeepsOneProcessForEachCallWhenTheSpotTomlSaysStayTrue() async throws {
-        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", toml: "title = 'Stays'\nstay = true")
+    func testServeKeepsOneProcessForEachCallWhenTheAppSaysItStays() async throws {
+        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\na=1\n\ncall=2\na=2\n\n")
@@ -147,7 +148,7 @@ final class ShellHelperTests: XCTestCase {
           esac
         }
         openspot_serve main
-        """, toml: "stay = true")
+        """, stays: true)
         var calls = ""
         for id in 1...20 {
             let word = ["none", "half", "all", "raw"][id % 4]
@@ -165,7 +166,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeStartsNoProcessOfItsOwnAndLeavesNoneWhenTheFunctionExits() async throws {
-        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_serve main", stays: true)
         let once = try script("trap '/usr/bin/pgrep -P $$ > /dev/null; printf none=%s \"$?\"' EXIT\nmain() { exit 0; }\nopenspot_serve main")
 
         for shell in ["/bin/sh", "/bin/dash"] {
@@ -186,7 +187,7 @@ final class ShellHelperTests: XCTestCase {
           esac
         }
         openspot_serve main
-        """, toml: "stay = true")
+        """, stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let output = try await output(of: url, shell: shell, input: "call=1\narg=child\nsecret=old\n\ncall=2\narg=next\nb=new\n\n")
@@ -353,7 +354,7 @@ final class ShellHelperTests: XCTestCase {
         let handler = ScriptEntry.show.name
         let input = "event=panel\ninput.note=x\\ny\n"
         let once = try script(Self.shownCall)
-        let stays = try script(Self.shownCall, toml: "stay = true")
+        let stays = try script(Self.shownCall, stays: true)
 
         var onceText = ""
         for try await frame in ScriptProcess(url: once, arguments: [handler], mode: .once(input: input), limit: 60).start() {
@@ -379,7 +380,7 @@ final class ShellHelperTests: XCTestCase {
         main() { printf 'got=%s|%s|%s\\n' "$1" "$(value event.value)" "$(value input.a)"; }
         openspot_serve main "$@"
         printf 'over=1\\n'
-        """, toml: "stay = true")
+        """, stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 60)
         var frames = live.start().makeAsyncIterator()
 
@@ -395,7 +396,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeKeepsAnEmptyFirstArgument() async throws {
-        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_serve main \"$@\"", toml: "stay = true")
+        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_serve main \"$@\"", stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 60)
         var frames = live.start().makeAsyncIterator()
 
@@ -445,7 +446,7 @@ final class ShellHelperTests: XCTestCase {
         while IFS= read -r line; do
           [ -z "$line" ] || printf 'got=%s\\n---\\n' "$line"
         done
-        """, toml: "stay = true")
+        """, stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 3)
         defer { live.end() }
         var frames = live.start().makeAsyncIterator()
@@ -458,19 +459,21 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(second, "got=call=1\n")
     }
 
-    func testAStayingRunHasNoVariableThatNamesItsLife() async throws {
-        let url = try script("printf 'stay=%s\\n---\\n' \"${OPENSPOT_STAY-}\"", toml: "stay = true")
+    func testAStayingRunIsToldThatItStaysAndARunOnceIsNot() async throws {
+        let url = try script("printf 'stays=%s\\n---\\n' \"${OPENSPOT_STAYS-}\"")
         let live = ScriptProcess(url: url, mode: .stays, limit: 3)
         defer { live.end() }
         var frames = live.start().makeAsyncIterator()
 
         let first = try await frames.next()
+        let once = try await ScriptProcess.output(url: url, input: "", limit: 60)
 
-        XCTAssertEqual(first, "stay=\n")
+        XCTAssertEqual(first, "stays=1\n")
+        XCTAssertEqual(once, "stays=\n")
     }
 
-    func testTheHelperReadsAllOfStdinInAScriptThatSaysStayFalse() async throws {
-        let url = try script("printf '%s' \"$(value a)\"", toml: "title = 'Once'\nmode = 'once'")
+    func testTheHelperReadsAllOfStdinInARunOnce() async throws {
+        let url = try script("printf '%s' \"$(value a)\"")
 
         let output = try await ScriptProcess.output(url: url, input: "a=one\n", limit: 60)
 

@@ -126,12 +126,12 @@ final class SpotEffectTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testRouteCloseOnASpotWithNothingBehindGoesToTheGrid() async throws {
+    func testRouteCloseOnASpotWithNothingBehindGoesToThePanel() async throws {
         try await openFlow()
 
         _ = try await pressed("close")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
     }
 
     func testASpotCannotMoveARouteOfAnotherSpot() async throws {
@@ -213,7 +213,7 @@ final class SpotEffectTests: PanelCase {
     func testThePersonsRouteMoveFailsWhenNoSheetShows() async throws {
         try await openFlow()
         model.closeSheet(moving: false)
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
 
         let back = try await call(["route", "back"])
 

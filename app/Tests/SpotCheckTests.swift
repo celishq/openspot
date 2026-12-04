@@ -26,9 +26,9 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "")
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "stay = true")
-        try "export default { show() { return 'item=a\\ntitle=A' } }\n".writeScript(to: folder.appendingPathComponent("tip.spot/tip.js"), toml: "")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")
+        try "export default { show() { return 'item=a\\ntitle=A' } }\n".writeScript(to: folder.appendingPathComponent("tip.spot/tip.js"), toml: "main = 'tip.js'")
 
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
@@ -38,15 +38,28 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'attachment']")
+    func testASpotThatNamesNoMainGetsANoteWithTheLineToAddAndNoFault() async throws {
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "title = 'Clock'")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("named"), toml: "main = 'named.sh'")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         let findings = await check.findings()
 
         XCTAssertEqual(findings, [])
         XCTAssertEqual(try check.notes(), [
-            "tray: places takes \"grid\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
+            "clock: spot.toml names no main script, so Openspot runs the one named like its folder. Add main = \"clock.sh\" at its top."
+        ])
+    }
+
+    func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "main = 'tray.sh'\nplaces = ['panel', 'attachment']")
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        let findings = await check.findings()
+
+        XCTAssertEqual(findings, [])
+        XCTAssertEqual(try check.notes(), [
+            "tray: places takes \"panel\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
         ])
     }
 

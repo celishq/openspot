@@ -214,9 +214,9 @@ final class ActionOrderTests: AttachmentCase {
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
 
         XCTAssertEqual(model.focus(ofCard: model.selected), .none)
-        XCTAssertTrue(model.isChipMenu && model.gridShade.isOn)
-        XCTAssertTrue(model.placements.allSatisfy { model.gridShade.dims($0.index) })
-        XCTAssertFalse(model.gridShade.coversField)
+        XCTAssertTrue(model.isChipMenu && model.panelShade.isOn)
+        XCTAssertTrue(model.placements.allSatisfy { model.panelShade.dims($0.index) })
+        XCTAssertFalse(model.panelShade.coversField)
     }
 
     func testTheHeadOfTheMenuKeepsOneHeightAndFitsItsPartsInIt() throws {
@@ -283,7 +283,7 @@ final class ActionOrderTests: AttachmentCase {
         try script("long", toml: "title = 'Long'\n[actions.url]\ntitle = 'Translate into every language of the world'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try await openLink()
         let menu = try XCTUnwrap(model.menu)
-        let bounds = ActionMenuFrame.bounds(under: SpotTokens.gridTop)
+        let bounds = ActionMenuFrame.bounds(under: SpotTokens.panelTop)
 
         let frame = ActionMenuFrame(item: AttachmentLayout.anchor, menu: menu, bounds: bounds)
 

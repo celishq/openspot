@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class PanelDragTests: XCTestCase {
+final class WindowDragTests: XCTestCase {
     private let main = ScreenPlace.Screen(frame: CGRect(x: 0, y: 0, width: 1496, height: 967), area: CGRect(x: 0, y: 86, width: 1496, height: 852))
     private let left = ScreenPlace.Screen(frame: CGRect(x: -2560, y: -288, width: 2560, height: 1440), area: CGRect(x: -2560, y: -288, width: 2560, height: 1410))
     private let frame = CGRect(x: 100, y: 100, width: 640, height: 720)
@@ -9,8 +9,8 @@ final class PanelDragTests: XCTestCase {
     private let pointer = CGPoint(x: 400, y: 650)
     private let centred = CGPoint(x: 428, y: -88)
 
-    private var drag: PanelDrag {
-        PanelDrag(screens: [main, left], frame: frame, anchor: anchor, pointer: pointer)
+    private var drag: WindowDrag {
+        WindowDrag(screens: [main, left], frame: frame, anchor: anchor, pointer: pointer)
     }
 
     private func pointer(for origin: CGPoint) -> CGPoint {
@@ -24,7 +24,7 @@ final class PanelDragTests: XCTestCase {
     }
 
     func testTheGuidesStandAGapOutsideTheTwoSidesOfTheGrid() {
-        XCTAssertEqual(SpotTokens.panelGuideReach, SpotTokens.gridWidth / 2 + SpotTokens.panelGuideGap)
+        XCTAssertEqual(SpotTokens.windowGuideReach, SpotTokens.panelWidth / 2 + SpotTokens.windowGuideGap)
     }
 
     func testADragShowsNoGuidesBeforeItsFirstMove() {
@@ -35,12 +35,12 @@ final class PanelDragTests: XCTestCase {
         var drag = drag
 
         XCTAssertEqual(drag.move(to: CGPoint(x: 500, y: 700)), CGPoint(x: 200, y: 150))
-        XCTAssertEqual(drag.guides, PanelDrag.Guides(area: main.area, isRidden: false))
+        XCTAssertEqual(drag.guides, WindowDrag.Guides(area: main.area, isRidden: false))
     }
 
     func testNearTheMiddleOfTheScreenThePanelSnapsBetweenItsGuides() {
         var drag = drag
-        let near = CGPoint(x: centred.x + SpotTokens.panelGuideSnap, y: 150)
+        let near = CGPoint(x: centred.x + SpotTokens.windowGuideSnap, y: 150)
 
         XCTAssertEqual(drag.move(to: pointer(for: near)), CGPoint(x: centred.x, y: 150))
         XCTAssertEqual(drag.guides?.isRidden, true)
@@ -48,7 +48,7 @@ final class PanelDragTests: XCTestCase {
 
     func testJustOutsideTheSnapDistanceThePanelStaysFree() {
         var drag = drag
-        let out = CGPoint(x: centred.x - SpotTokens.panelGuideSnap - 1, y: 150)
+        let out = CGPoint(x: centred.x - SpotTokens.windowGuideSnap - 1, y: 150)
 
         XCTAssertEqual(drag.move(to: pointer(for: out)), out)
         XCTAssertEqual(drag.guides?.isRidden, false)
@@ -57,9 +57,9 @@ final class PanelDragTests: XCTestCase {
     func testBetweenItsGuidesThePanelKeepsItsLineWhileThePointerStaysInTheRail() {
         var drag = drag
         _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        let aside = CGPoint(x: centred.x + SpotTokens.panelGuideRail, y: 30)
+        let aside = CGPoint(x: centred.x + SpotTokens.windowGuideRail, y: 30)
 
-        XCTAssertGreaterThan(SpotTokens.panelGuideRail, SpotTokens.panelGuideSnap)
+        XCTAssertGreaterThan(SpotTokens.windowGuideRail, SpotTokens.windowGuideSnap)
         XCTAssertEqual(drag.move(to: pointer(for: aside)), CGPoint(x: centred.x, y: 30))
         XCTAssertEqual(drag.guides?.isRidden, true)
     }
@@ -67,7 +67,7 @@ final class PanelDragTests: XCTestCase {
     func testPastTheRailThePanelLeavesItsGuidesAndFollowsThePointer() {
         var drag = drag
         _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        let out = CGPoint(x: centred.x + SpotTokens.panelGuideRail + 1, y: 30)
+        let out = CGPoint(x: centred.x + SpotTokens.windowGuideRail + 1, y: 30)
 
         XCTAssertEqual(drag.move(to: pointer(for: out)), out)
         XCTAssertEqual(drag.guides?.isRidden, false)
@@ -76,8 +76,8 @@ final class PanelDragTests: XCTestCase {
     func testAPanelThatLeftTheRailSnapsAgainOnlyWithinTheSnapDistance() {
         var drag = drag
         _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        _ = drag.move(to: pointer(for: CGPoint(x: centred.x + SpotTokens.panelGuideRail + 1, y: 150)))
-        let back = CGPoint(x: centred.x + SpotTokens.panelGuideRail - 1, y: 150)
+        _ = drag.move(to: pointer(for: CGPoint(x: centred.x + SpotTokens.windowGuideRail + 1, y: 150)))
+        let back = CGPoint(x: centred.x + SpotTokens.windowGuideRail - 1, y: 150)
 
         XCTAssertEqual(drag.move(to: pointer(for: back)), back)
     }
@@ -95,7 +95,7 @@ final class PanelDragTests: XCTestCase {
         let other = CGPoint(x: left.area.midX - anchor.x, y: 150)
 
         XCTAssertEqual(drag.move(to: pointer(for: CGPoint(x: other.x + 5, y: 150))), other)
-        XCTAssertEqual(drag.guides, PanelDrag.Guides(area: left.area, isRidden: true))
+        XCTAssertEqual(drag.guides, WindowDrag.Guides(area: left.area, isRidden: true))
     }
 
     func testOffEveryScreenThePanelFollowsThePointerWithNoGuides() {

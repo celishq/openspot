@@ -8,6 +8,7 @@ restart and an update of the spot, and starts again each day.
 `water.spot/spot.toml`:
 
 ```toml
+main = "water.sh"
 title = "Water"
 icon = "drop"
 ```

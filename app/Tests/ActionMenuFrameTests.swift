@@ -7,7 +7,7 @@ final class ActionMenuFrameTests: XCTestCase {
 
     private func card(column: Int, row: Int = 0, columns: Int = 1) -> CGRect {
         SpotPlacement(index: 0, row: row, column: column, size: SpotSize(columns: columns, rows: 1)).rect
-            .offsetBy(dx: SpotTokens.halo, dy: SpotTokens.gridTop)
+            .offsetBy(dx: SpotTokens.halo, dy: SpotTokens.panelTop)
     }
 
     private func place(_ item: CGRect) -> CGRect {
@@ -108,10 +108,10 @@ final class ActionMenuFrameTests: XCTestCase {
     func testTheMenuOfAFullWidthItemOverShortContentLiesUnderIt() {
         let item = card(column: 0, columns: 4)
 
-        let menu = ActionMenuFrame(item: item, height: 116, bounds: ActionMenuFrame.bounds(under: SpotTokens.gridTop)).rect
+        let menu = ActionMenuFrame(item: item, height: 116, bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop)).rect
 
         XCTAssertEqual(menu.minY, item.maxY + SpotTokens.placeGap)
-        XCTAssertLessThanOrEqual(menu.maxY, SpotTokens.panelHeight - SpotTokens.halo - SpotTokens.hintBlock)
+        XCTAssertLessThanOrEqual(menu.maxY, SpotTokens.windowHeight - SpotTokens.halo - SpotTokens.hintBlock)
     }
 
     func testTheRowUnderAPointSkipsTheFieldOnTheStillEdge() throws {

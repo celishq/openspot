@@ -33,7 +33,7 @@ extension SpotsModel {
             if slash != nil { slash = nil }
             content = .cards
             foundSpots = []
-            return takeVisible(cards.filter(\.isOnGrid))
+            return takeVisible(cards.filter(\.isOnPanel))
         }
         indexSpots()
         let command = isArranging ? nil : SlashCommand(query)
@@ -108,27 +108,27 @@ extension SpotsModel {
     private func takeVisible(_ next: [Entry]) {
         holdsRows = false
         let isFixed = content.isFixed
-        if isGridFixed != isFixed { isGridFixed = isFixed }
+        if isPanelFixed != isFixed { isPanelFixed = isFixed }
         let top: CGFloat = 0
         if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
-            if placed.grid == grid, next.filter({ shown.contains($0.id) }) == visible {
+            if placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
                 lay(placed.layout, top: top)
                 return
             }
             dropGesture()
         }
         let laid = isFixed
-            ? grid.place(next.map { GridSpot(size: $0.size, cell: $0.cell(in: grid)) })
-            : grid.list(next.map { $0.role == .answer && $0.size != .strip ? $0.size : grid.row })
+            ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
+            : panel.list(next.map { $0.role == .answer && $0.size != .strip ? $0.size : panel.row })
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
         if isFixed {
             let placed = Set(shown.map(\.id))
             let left = Set(next.map(\.id)).subtracting(placed)
             if left != leftOut { leftOut = left }
-            runs.take(grid: placed)
-            takeOffGridSpots(placed: placed)
+            runs.take(panel: placed)
+            takeOffPanelSpots(placed: placed)
         }
         lay(laid.enumerated().map { $0.element.reindexed($0.offset) }, top: top)
     }
@@ -142,7 +142,7 @@ extension SpotsModel {
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
-            return entry.isOnGrid != (visible.contains { $0.id == id } || leftOut.contains(id))
+            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
         return entry.isFound || entry.spot.joinsSearch
     }
