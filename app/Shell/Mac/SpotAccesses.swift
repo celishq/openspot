@@ -22,7 +22,7 @@ struct SpotAccesses: MacAccesses {
         }
     }
 
-    func ask(for access: MacAccess) async {
+    func ask(for access: MacAccess) async -> Bool {
         let isUnasked = await status(of: access) == .unasked
         switch access {
         case .screen:
@@ -30,17 +30,22 @@ struct SpotAccesses: MacAccesses {
             await Self.open(access)
         case .calendars where isUnasked:
             _ = try? await EKEventStore().requestFullAccessToEvents()
+            return true
         case .reminders where isUnasked:
             _ = try? await EKEventStore().requestFullAccessToReminders()
+            return true
         case .camera where isUnasked:
             _ = await AVCaptureDevice.requestAccess(for: .video)
+            return true
         case .microphone where isUnasked:
             _ = await AVCaptureDevice.requestAccess(for: .audio)
+            return true
         case .input where isUnasked:
             _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         default:
             await Self.open(access)
         }
+        return false
     }
 
     @MainActor

@@ -129,9 +129,11 @@ extension SpotsModel {
     }
 
     private func askStep() {
-        guard let step = grant?.step, let mac = runs.api?.mac else { return }
-        let browsers = config.browsers
+        guard let step = grant?.step, let api = runs.api else { return }
+        let (mac, browsers) = (api.mac, config.browsers)
+        if !isPanelHidden, !isAskFloating { host.dismiss() }
         Task.detached { [weak self] in
+            var asked = true
             if step == .automation, let reads = mac.reads {
                 let source = ReadSources(mac: reads)
                 var refused = false
@@ -139,12 +141,24 @@ extension SpotsModel {
                     let found = await source.access(of: app, browsers: browsers, asks: true)
                     refused = refused || found.contains { $0.value("access") == AccessStatus.denied.rawValue }
                 }
-                if refused { await mac.accesses?.ask(for: step) }
+                if refused { asked = await mac.accesses?.ask(for: step) ?? false }
             } else {
-                await mac.accesses?.ask(for: step)
+                asked = await mac.accesses?.ask(for: step) ?? false
             }
-            await self?.readGrant()
+            guard let steps = await self?.grant?.steps else { return }
+            let statuses = await api.system.read(steps, from: mac, browsers: browsers)
+            await self?.answered(step, statuses: statuses, asked: asked)
         }
+    }
+
+    private var isAskFloating: Bool {
+        runs.accessSheet.map(runs.floating.contains) ?? false
+    }
+
+    private func answered(_ step: MacAccess, statuses: [MacAccess: AccessStatus], asked: Bool) {
+        take(statuses)
+        guard asked, grant == nil || grant?.step == step, !isAskFloating else { return }
+        showPanel()
     }
 
     private func watchGrant() {

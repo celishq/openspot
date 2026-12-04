@@ -13,12 +13,22 @@ final class FakeAccesses: MacAccesses, @unchecked Sendable {
     }
 
     private var askValues: [MacAccess] = []
+    private var answerValues: [MacAccess: AccessStatus] = [:]
 
     var reads: [MacAccess] { lock.withLock { readValues } }
     var asks: [MacAccess] { lock.withLock { askValues } }
 
-    func ask(for access: MacAccess) async {
-        lock.withLock { askValues.append(access) }
+    func ask(for access: MacAccess) async -> Bool {
+        lock.withLock {
+            askValues.append(access)
+            guard let answer = answerValues[access] else { return false }
+            statusValues[access] = answer
+            return true
+        }
+    }
+
+    func answer(_ access: MacAccess, with status: AccessStatus) {
+        lock.withLock { answerValues[access] = status }
     }
 
     func set(_ access: MacAccess, to status: AccessStatus) {
