@@ -86,6 +86,17 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:]).readiness, .ready)
     }
 
+    func testTheBannerOfASpotThatLacksAnAccessSpeaksInTheWordsOfTheAsk() throws {
+        let script = spots.spotFile("typist")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste']")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
+
+        let banner = try XCTUnwrap(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:]).banner)
+
+        XCTAssertEqual(banner.title, "Typist needs permission")
+        XCTAssertEqual(banner.line, "It would like to control your Mac.")
+    }
+
     func testAccessListPrintsEachOfTheNineAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
         reads.set(trust: .unasked)
         accesses.set(.helper, to: .denied)

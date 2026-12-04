@@ -65,8 +65,8 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
 
     public var banner: (title: String, line: String)? {
         switch readiness {
-        case .review: ("\(title) needs your review", lack)
-        case .access: ("\(title) can’t run yet", "It needs \(MacAccess.names(lock.own)) from macOS.")
+        case .review: ("\(title) needs permission", "It tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it didn’t declare.")
+        case .access: ("\(title) needs permission", "It would like to \(MacAccess.wish(lock.own)).")
         case .ready, .unread: nil
         }
     }
