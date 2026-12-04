@@ -14,7 +14,8 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
         let folder = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
         let stem = file.deletingPathExtension().lastPathComponent
         name = folder
-        script = manifest.mainFile.map { $0 == file.lastPathComponent ? folder : stem } ?? stem
+        let named = file.deletingLastPathComponent().pathExtension == SpotPackage.fileExtension ? manifest.scriptName(of: file.lastPathComponent) : nil
+        script = named.map { $0.isEmpty ? folder : $0 } ?? stem
     }
 
     public init(path: String) {
@@ -45,8 +46,8 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     public func file(in spots: URL) -> URL? {
         let folder = spots.appendingPathComponent(folderName, isDirectory: true)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
-        if script == name, let main = Manifest(folder: folder).mainFile {
-            return names.contains(main) ? folder.appendingPathComponent(main) : nil
+        if let named = Manifest(folder: folder).file(ofScript: script == name ? "" : script) {
+            return names.contains(named) ? folder.appendingPathComponent(named) : nil
         }
         return names.sorted().lazy.map { folder.appendingPathComponent($0) }.first { file in
             var isFolder: ObjCBool = false

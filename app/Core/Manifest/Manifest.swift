@@ -134,7 +134,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
-        mainFile = folderStem == nil ? nil : text(Self.mainKey)
+        mainFile = text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
@@ -143,13 +143,17 @@ public struct Manifest: Equatable, Sendable {
     }
 
     public func describes(_ script: String) -> Bool {
-        fault != nil || key(of: script).isEmpty || scripts[key(of: script)] != nil
+        fault != nil || scriptName(of: script) != nil
     }
 
     public func script(_ script: String) throws -> Manifest {
         if let fault { throw SpotError.fault("\(SpotFile.name(of: URL(fileURLWithPath: script))) cannot load: \(fault)") }
-        let key = key(of: script)
-        return key.isEmpty ? self : scripts[key] ?? Manifest(text: nil, folder: "")
+        guard let name = scriptName(of: script) else { return Manifest(text: nil, folder: "") }
+        return name.isEmpty ? self : scripts[name] ?? Manifest(text: nil, folder: "")
+    }
+
+    func file(ofScript name: String) -> String? {
+        name.isEmpty ? mainFile : scripts[name]?.mainFile
     }
 
     public func script(_ script: URL) throws -> Manifest {
@@ -160,11 +164,13 @@ public struct Manifest: Equatable, Sendable {
         written.first { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) }
     }
 
-    private func key(of script: String) -> String {
-        let name = (script as NSString).lastPathComponent
-        let stem = (name as NSString).deletingPathExtension
-        if let mainFile { return name == mainFile ? "" : stem }
-        return folderStem == nil || stem == folderStem ? "" : stem
+    func scriptName(of script: String) -> String? {
+        let file = (script as NSString).lastPathComponent
+        let stem = (file as NSString).deletingPathExtension
+        if file == mainFile { return "" }
+        if let named = scripts.first(where: { $0.value.mainFile == file })?.key { return named }
+        if mainFile == nil, folderStem == nil || stem == folderStem { return "" }
+        return scripts[stem]?.mainFile == nil && scripts[stem] != nil ? stem : nil
     }
 
     private static func scripts(_ text: String) throws -> [String: Script] {

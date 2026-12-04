@@ -50,6 +50,19 @@ final class SpotIDTests: XCTestCase {
         XCTAssertEqual(SpotID(file: other.appendingPathComponent("zoom.sh"), manifest: Manifest(folder: other)), SpotID("other"))
     }
 
+    func testAScriptsTableNamesItsFileWithMainAndItsIDByTheTable() throws {
+        let home = folder.appendingPathComponent("home.spot")
+        try "#!/bin/sh\n".writeScript(to: home.appendingPathComponent("light-control.sh"))
+        try "#!/bin/sh\n".writeScript(to: home.appendingPathComponent("lights.sh"))
+        try "title = 'Home'\n\n[scripts.lights]\nmain = 'light-control.sh'\ntitle = 'Lights'\n".write(to: home.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        let manifest = Manifest(folder: home)
+
+        XCTAssertEqual(try manifest.script("light-control.sh").title, "Lights")
+        XCTAssertFalse(manifest.describes("lights.sh"))
+        XCTAssertEqual(SpotID(file: home.appendingPathComponent("light-control.sh"), manifest: manifest), SpotID("home/lights"))
+        XCTAssertEqual(SpotID("home/lights").file(in: folder)?.lastPathComponent, "light-control.sh")
+    }
+
     func testScriptsOfOneSpotFolderAreOneUnit() {
         XCTAssertTrue(SpotID("home/lights").isSameFolder(as: SpotID("home")))
         XCTAssertTrue(SpotID(path: "home.spot/lights.sh").isSameFolder(as: SpotID("home/fan")))

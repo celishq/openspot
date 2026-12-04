@@ -43,7 +43,6 @@ public enum ManifestSchema {
         var script = spot
         var scriptProperties = script["properties"] as? [String: Any] ?? [:]
         scriptProperties[scripts] = nil
-        scriptProperties[Manifest.mainKey] = nil
         script["properties"] = scriptProperties
         let names = ValueType.Kind.allCases.flatMap { [ValueType($0).name, ValueType($0, isList: true).name] }
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]

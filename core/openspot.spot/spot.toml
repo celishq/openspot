@@ -1,4 +1,5 @@
 [scripts.actions]
+main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
 detail = "Share, set, edit, arrange, change the icon of or remove a spot"
@@ -54,6 +55,7 @@ close = false
 offers = ["actions mine"]
 
 [scripts.forget]
+main = "forget.sh"
 title = "Forget everything"
 icon = "heart.slash"
 detail = "Openspot"
@@ -64,6 +66,7 @@ uses = ["app", "account"]
 "sheet.open" = true
 
 [scripts.icon]
+main = "icon.sh"
 title = "Icon"
 icon = "paintbrush.pointed"
 detail = "Draw the icon of a spot"
@@ -84,6 +87,7 @@ inputs.spot = { type = "text", required = true, description = "The spot whose ic
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to take back" }
 
 [scripts.new]
+main = "new.sh"
 title = "New spot"
 icon = "plus"
 detail = "Make your own"
@@ -109,6 +113,7 @@ place = { type = "text", title = "App", icon = "macwindow", description = "The a
 command = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
 
 [scripts.playground]
+main = "playground.sh"
 title = "Playground"
 icon = "hammer"
 detail = "Try a spot and see each call"
@@ -118,6 +123,7 @@ keywords = ["sandbox"]
 title = "Open Playground"
 
 [scripts.quit]
+main = "quit.sh"
 title = "Quit"
 icon = "power"
 detail = "Openspot"
@@ -127,6 +133,7 @@ uses = ["app"]
 title = "Quit"
 
 [scripts.reset-place]
+main = "reset-place.sh"
 title = "Reset Panel Position"
 icon = "arrow.down.forward.and.arrow.up.backward"
 detail = "Openspot"
@@ -137,6 +144,7 @@ uses = ["app"]
 title = "Reset"
 
 [scripts.spots]
+main = "spots.sh"
 title = "Spots"
 icon = "puzzlepiece.extension"
 detail = "Arrange your spots"
@@ -150,6 +158,7 @@ close = false
 command = ["spots"]
 
 [scripts.store]
+main = "store.sh"
 title = "Store"
 icon = "bag"
 detail = "Get spots"
@@ -170,6 +179,7 @@ takes = ["spot"]
 inputs.file = { type = "file", required = true, description = "The spot folder to review and install" }
 
 [scripts.themes]
+main = "themes.sh"
 title = "Themes"
 icon = "paintpalette"
 detail = "Change the look"
@@ -181,6 +191,7 @@ pages = ["prompt:*"]
 "sheet.open" = true
 
 [scripts.updates]
+main = "updates.sh"
 title = "Updates"
 icon = "arrow.triangle.2.circlepath"
 uses = ["app"]
@@ -193,6 +204,7 @@ uses = ["app"]
 title = "Update"
 
 [scripts.welcome]
+main = "welcome.sh"
 title = "Welcome spot"
 icon = "hand.wave"
 uses = ["app"]
@@ -203,6 +215,7 @@ pages = ["key", "agent"]
 "sheet.open" = true
 
 [scripts.things]
+main = "things.js"
 title = "Things"
 icon = "doc.on.doc"
 detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
@@ -282,6 +295,7 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "The link to paste into the app in front" }
 
 [scripts.timeline]
+main = "timeline.js"
 title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
@@ -322,6 +336,7 @@ afternoon = { type = "choice", title = "Start the afternoon at", description = "
 evening = { type = "choice", title = "Start the evening at", description = "Today's copies fold into Evening from this hour.", icon = "sunset", options = ["16:00", "17:00", "18:00", "19:00", "20:00"], default = "17:00" }
 
 [scripts.timeline-search]
+main = "timeline-search.js"
 title = "Timeline in search"
 icon = "clock.arrow.circlepath"
 detail = "The newest entries of the timeline that hold the words you type"

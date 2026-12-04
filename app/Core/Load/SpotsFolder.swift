@@ -155,7 +155,7 @@ public struct SpotsFolder: Sendable {
             let name = (script as NSString).deletingPathExtension
             let title = "title = \(ConfigDocument.Value.string(SpotFile.name(of: URL(fileURLWithPath: script))).text)\n"
             let named = "\(Manifest.mainKey) = \(ConfigDocument.Value.string(script).text)\n"
-            return name == main ? named + title : "[scripts.\(name)]\n" + title
+            return name == main ? named + title : "[scripts.\(name)]\n" + named + title
         }
         try tables.sorted { !$0.hasPrefix("[") && $1.hasPrefix("[") }.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
     }
