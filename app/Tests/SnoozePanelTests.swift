@@ -221,6 +221,24 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertTrue(items.contains(#""https://example.com/other""#), items)
     }
 
+    func testSnoozeOnAChipOfTheClipboardOpensTheSheetOnTheCopiedText() async throws {
+        let board = FakeClipboard()
+        model.runs.api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        reads.set(front: "com.apple.TextEdit", installed: ["com.apple.TextEdit"])
+        board.copy("hotkeys of cmd+1 to run spots")
+        try script("copy", toml: "title = 'copy'\nuses = ['attachment', 'clipboard']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment add clipboard; echo $? >> '\(path("done"))' ;;
+        esac
+        """)
+        await open()
+        try await wait("the value of the copy") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Snooze…" }, "\(model.menu?.shown.map(\.title) ?? [])"))
+
+        try await wait("the sheet on the copied text") { self.model.openSheetID == "snooze" && self.header.title == "Snooze “hotkeys of cmd+1 to run spots”" }
+    }
+
     func testSnoozeForAnHourOnAChipOfFilesKeepsOneTimerForThem() async throws {
         for name in ["one.pdf", "two.pdf"] { FileManager.default.createFile(atPath: path(name), contents: Data()) }
         host.frontApp = FrontApp(bundleID: "com.apple.finder")

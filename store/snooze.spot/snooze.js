@@ -209,7 +209,7 @@ function subjectOf(input) {
   const values = [].concat(input[kind])
   const app = frontApp()
   const from = app && (!input.app || input.app === app.app) ? { app: app.app, name: app.name, path: app.path } : { app: input.app || "" }
-  return { ...from, kind, values, title: kind === "file" ? values.map(base).join(", ") : input.title || values[0].split("\n")[0] }
+  return { ...from, kind, values, title: kind === "file" ? values.map(base).join(", ") : kind === "text" ? values[0].split("\n")[0] : input.title || values[0] }
 }
 
 /** The last part of a path. */
