@@ -35,7 +35,9 @@ private struct PeekVideo: View {
     let path: String
 
     var body: some View {
-        SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil), playsVideo: model.peekPlays)
+        SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil))
+            .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .preview))
+            .environment(\.spotMoves, model.peekPlays)
     }
 }
 

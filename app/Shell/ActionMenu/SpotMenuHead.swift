@@ -4,12 +4,14 @@ import SwiftUI
 struct SpotMenuHead: View {
     let details: ThingHead
     let width: CGFloat
+    @Environment(\.spotViewPlace) private var place
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: SpotTokens.menuPadding) {
                 if let picture = details.picture {
-                    SheetPicture(arrived: SpotPictureStore.Key(path: picture, changed: nil), fits: true, playsVideo: true)
+                    SheetPicture(arrived: SpotPictureStore.Key(path: picture, changed: nil), fits: true)
+                        .environment(\.spotViewPlace, SpotViewPlace(model: place.model, place: .preview))
                         .frame(width: width, height: details.bandHeight)
                         .clipShape(SpotRoundShape(radius: SpotTokens.mediaRadius))
                 }

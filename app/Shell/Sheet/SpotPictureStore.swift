@@ -39,7 +39,6 @@ final class SpotPictureStore {
     private var loads: [Key: Task<CGImage?, Never>] = [:]
     private var softLoads: [Key: Task<CGImage?, Never>] = [:]
     private var frameLoads: [Key: Task<PictureFrames?, Never>] = [:]
-    private var stillLoads: [Key: Task<PictureFrames?, Never>] = [:]
 
     private init() {
         bitmaps.totalCostLimit = Self.byteLimit
@@ -50,8 +49,12 @@ final class SpotPictureStore {
         (bitmaps.object(forKey: Self.name(of: key)) as? Bitmap)?.image
     }
 
+    nonisolated static func moves(_ path: String) -> Bool {
+        PictureFrames.moves(path) || Thing.ContentType(ofPath: path) == .video
+    }
+
     func cachedFrames(_ key: Key) -> PictureFrames? {
-        bitmaps.object(forKey: Self.name(of: key)) as? PictureFrames
+        bitmaps.object(forKey: Self.framesName(of: key)) as? PictureFrames
     }
 
     func frames(_ key: Key) async -> PictureFrames? {
@@ -59,30 +62,16 @@ final class SpotPictureStore {
         if let load = frameLoads[key] { return await load.value }
         let shortSide = Self.shortSide
         let bytes = Self.byteLimit
-        let load = Task.detached(priority: .userInitiated) { await WebPictures.shared.path(of: key.path).flatMap { PictureFile(path: $0).readFrames(shortSide: shortSide, bytes: bytes) } }
+        let side = Int((Double(bytes / 2 / SpotTokens.videoStills) / 4).squareRoot())
+        let load = Task.detached(priority: .userInitiated) { () -> PictureFrames? in
+            guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
+            guard Thing.ContentType(ofPath: path) == .video else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
+            return await Self.stills(of: path, side: side)
+        }
         frameLoads[key] = load
         let frames = await load.value
         frameLoads[key] = nil
-        if let frames { bitmaps.setObject(frames, forKey: Self.name(of: key), cost: frames.bytes) }
-        return frames
-    }
-
-    func cachedStills(_ key: Key) -> PictureFrames? {
-        bitmaps.object(forKey: Self.stillsName(of: key)) as? PictureFrames
-    }
-
-    func stills(_ key: Key) async -> PictureFrames? {
-        if let frames = cachedStills(key) { return frames }
-        if let load = stillLoads[key] { return await load.value }
-        let side = Int((Double(Self.byteLimit / 2 / SpotTokens.videoStills) / 4).squareRoot())
-        let load = Task.detached(priority: .userInitiated) { () -> PictureFrames? in
-            guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            return await Self.stills(of: path, side: side)
-        }
-        stillLoads[key] = load
-        let frames = await load.value
-        stillLoads[key] = nil
-        if let frames { bitmaps.setObject(frames, forKey: Self.stillsName(of: key), cost: frames.bytes) }
+        if let frames { bitmaps.setObject(frames, forKey: Self.framesName(of: key), cost: frames.bytes) }
         return frames
     }
 
@@ -90,10 +79,9 @@ final class SpotPictureStore {
         if let image = cached(key) { return image }
         if let load = loads[key] { return await load.value }
         let shortSide = Self.shortSide
-        let load = Task.detached(priority: .userInitiated) { () -> CGImage? in
+        let load = Thing.ContentType(ofPath: key.path) == .video ? Task { await frames(key)?.images.first } : Task.detached(priority: .userInitiated) { () -> CGImage? in
             guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            guard Thing.ContentType(ofPath: path) == .video else { return Self.picture(at: path, shortSide: shortSide) }
-            return await Self.still(of: path, shortSide: shortSide)
+            return Self.picture(at: path, shortSide: shortSide)
         }
         loads[key] = load
         let image = await load.value
@@ -150,8 +138,8 @@ final class SpotPictureStore {
         return CIContext(options: [.cacheIntermediates: false]).createCGImage(soft, from: soft.extent)
     }
 
-    private static func stillsName(of key: Key) -> NSString {
-        "stills|" + (name(of: key) as String) as NSString
+    private static func framesName(of key: Key) -> NSString {
+        "frames|" + (name(of: key) as String) as NSString
     }
 
     private static func softName(of key: Key) -> NSString {
@@ -160,13 +148,6 @@ final class SpotPictureStore {
 
     private static func name(of key: Key) -> NSString {
         "\(shortSide)|\(key.changed ?? 0)|\(key.path)" as NSString
-    }
-
-    private nonisolated static func still(of path: String, shortSide: Int) async -> CGImage? {
-        let still = AVAssetImageGenerator(asset: AVURLAsset(url: URL(fileURLWithPath: path)))
-        still.appliesPreferredTrackTransform = true
-        still.maximumSize = CGSize(width: shortSide * 2, height: shortSide * 2)
-        return try? await still.image(at: .zero).image
     }
 
     private nonisolated static func stills(of path: String, side: Int) async -> PictureFrames? {
@@ -182,7 +163,7 @@ final class SpotPictureStore {
         for index in 0..<SpotTokens.videoStills {
             if let image = try? await still.image(at: CMTimeMultiply(step, multiplier: Int32(index))).image { images.append(image) }
         }
-        guard images.count > 1, let first = images.first else { return nil }
+        guard let first = images.first else { return nil }
         return PictureFrames(images: images, delays: Array(repeating: MotionTokens.videoStill, count: images.count), size: CGSize(width: first.width, height: first.height))
     }
 
