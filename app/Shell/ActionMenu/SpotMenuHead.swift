@@ -10,7 +10,7 @@ struct SpotMenuHead: View {
             VStack(alignment: .leading, spacing: SpotTokens.menuPadding) {
                 if let picture = details.picture {
                     SheetPicture(arrived: SpotPictureStore.Key(path: picture, changed: nil), fits: true)
-                        .frame(width: width, height: SpotTokens.menuHeadBandSize.height)
+                        .frame(width: width, height: details.bandHeight)
                         .clipShape(SpotRoundShape(radius: SpotTokens.mediaRadius))
                 }
                 NodeTree(tree: details.tree, pictureTimes: [:])

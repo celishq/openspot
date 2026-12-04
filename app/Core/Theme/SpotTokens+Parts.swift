@@ -94,7 +94,11 @@ extension SpotTokens {
         let width = menuHeadWidth(in: menuWidth)
         return CGSize(width: width, height: (width * menuHeadBandShare).rounded())
     }
-    public static var menuHeadBandRoom: CGFloat { menuHeadBandSize.height + menuPadding }
+    public static let menuHeadBandMaxShare: CGFloat = 1
+    public static func menuHeadBandHeight(of pixels: CGSize?) -> CGFloat {
+        guard let pixels, pixels.width > 0 else { return menuHeadBandSize.height }
+        return (menuHeadBandSize.width * min(pixels.height / pixels.width, menuHeadBandMaxShare)).rounded()
+    }
 
     static var menuHeadCharacters: Int { characters(in: menuHeadWidth(in: menuWidth) - menuHeadPicture - fieldTextGap) }
     static var menuHeadWideCharacters: Int { characters(in: menuHeadWidth(in: menuWidth)) }

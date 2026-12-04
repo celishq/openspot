@@ -32,7 +32,7 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertEqual(shot.picture, "/a/shot.PNG")
         XCTAssertNil(node("picture", of: shot))
         XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
-        XCTAssertEqual(shot.room, notes.room + SpotTokens.menuHeadBandRoom)
+        XCTAssertEqual(shot.room, notes.room + shot.bandHeight + SpotTokens.menuPadding)
         XCTAssertNil(notes.picture)
     }
 
@@ -42,7 +42,29 @@ final class ThingHeadTests: XCTestCase {
 
         XCTAssertEqual(talk.picture, "/a/talk.mov")
         XCTAssertNil(node("picture", of: talk))
-        XCTAssertEqual(talk.room, notes.room + SpotTokens.menuHeadBandRoom)
+        XCTAssertEqual(talk.room, notes.room + talk.bandHeight + SpotTokens.menuPadding)
+    }
+
+    func testThePictureBandTakesThePicturesRatioUpToItsHighestShare() throws {
+        let folder = try temporaryFolder()
+        func band(width: Int, height: Int) throws -> CGFloat {
+            let file = folder.appendingPathComponent("\(width)x\(height).png")
+            try Self.png(width: width, height: height).write(to: file)
+            return ThingHead(Thing(files: FileKinds.Disk().read([file.path]))).bandHeight
+        }
+        let width = SpotTokens.menuHeadBandSize.width
+
+        XCTAssertEqual(try band(width: 1200, height: 600), (width / 2).rounded())
+        XCTAssertEqual(try band(width: 600, height: 1200), (width * SpotTokens.menuHeadBandMaxShare).rounded())
+        XCTAssertEqual(ThingHead(Thing(files: FileKinds(["/a/gone.png"]))).bandHeight, SpotTokens.menuHeadBandSize.height)
+    }
+
+    func testACopiedImageBandTakesTheRatioOfItsThumbnail() throws {
+        let board = FakeClipboard()
+        board.copy(image: try Self.png(width: 1200, height: 400), kind: "png")
+        let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: try temporaryFolder()))
+
+        XCTAssertEqual(ThingHead(value).bandHeight, (SpotTokens.menuHeadBandSize.width / 3).rounded())
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {

@@ -88,7 +88,8 @@ struct Clipboard {
         case .image(let kind):
             let file = images.appendingPathComponent("Copied image \(count).\(kind)")
             let thumbnail = autoreleasepool { board.image().flatMap(Self.thumbnail) }.flatMap { Self.save($0, as: images.appendingPathComponent("Copied image \(count) preview.png")) }
-            return Thing(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
+            let stamp = FileKinds.Stamp(size: nil, modified: nil, pixels: thumbnail.flatMap { PictureFile(path: $0.path).readSize() })
+            return Thing(.files(FileKinds([file.path], kinds: [file.path: .file], stamps: [file.path: stamp])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
         case .text:
             return autoreleasepool { Self.held(board.text(), count: count) }
         }

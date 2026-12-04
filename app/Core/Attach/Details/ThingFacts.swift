@@ -7,6 +7,7 @@ struct ThingFacts: Equatable, Sendable {
     let caption: String
     let picture: String?
     let spansHead: Bool
+    var pixels: CGSize?
 
     init(_ value: Thing) {
         spansHead = value.type == .image || value.type == .video
@@ -37,6 +38,7 @@ struct ThingFacts: Equatable, Sendable {
             picture = Self.picture(of: value)
             title = Self.middle(name, keeping: spansHead ? SpotTokens.menuHeadWideCharacters : SpotTokens.menuHeadCharacters)
             let stamp = files.stamp(of: path)
+            pixels = stamp?.pixels
             let size = stamp?.size.map { $0.formatted(.byteCount(style: .file)) }
             let day = stamp?.modified.flatMap { Self.day($0) }
             caption = ((value.copy == nil ? [folder, kind] : [kind]) + [size, day]).compactMap { $0 }.joined(separator: " · ")
