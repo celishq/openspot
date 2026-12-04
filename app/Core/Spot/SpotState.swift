@@ -3,6 +3,7 @@ import Foundation
 public struct SpotState: Equatable, Sendable {
     public private(set) var title: String
     public private(set) var subtitle: String?
+    public private(set) var icon: Icon?
     public private(set) var on: Bool?
     public private(set) var active: Bool?
     public private(set) var level: Double?
@@ -95,12 +96,14 @@ public struct SpotState: Equatable, Sendable {
     public struct Header: Equatable, Sendable {
         public let title: String
         public let detail: String?
+        public var icon: Icon? = nil
     }
 
-    public func showing(title: String?, detail: String?) -> SpotState {
+    public func showing(title: String?, detail: String?, icon: Icon? = nil) -> SpotState {
         var next = self
         next.title = title ?? self.title
         next.subtitle = detail ?? subtitle
+        next.icon = icon ?? self.icon
         return next
     }
 

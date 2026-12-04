@@ -55,7 +55,7 @@ extension SpotRun {
     }
 
     public var sheetState: SpotState {
-        if page.route == nil, let answerHeader { return shownState.showing(title: answerHeader.title, detail: answerHeader.detail) }
+        if page.route == nil, let answerHeader { return shownState.showing(title: answerHeader.title, detail: answerHeader.detail, icon: answerHeader.icon) }
         return page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
     }
 
