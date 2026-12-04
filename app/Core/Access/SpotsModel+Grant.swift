@@ -6,7 +6,7 @@ extension SpotsModel {
     static let grantTolerance: Duration = .milliseconds(250)
 
     public func grant(_ spot: String?, needs: [MacAccess]) -> Bool {
-        !needs.isEmpty && start(AccessGrant(spot: spot, steps: needs))
+        !needs.isEmpty && start(spot.flatMap(found).map { AccessGrant($0, id: spot ?? "", steps: needs, opens: nil) } ?? AccessGrant(spot: spot, steps: needs))
     }
 
     public func endGrant() {
@@ -14,7 +14,6 @@ extension SpotsModel {
         grantWatch?.cancel()
         grantWatch = nil
         grant = nil
-        grantPress = nil
         keepGrant()
         readLocks()
         settingsBook.refresh()
@@ -23,7 +22,7 @@ extension SpotsModel {
     public func resumeGrant() async {
         guard let kept = files.defaults.stringArray(forKey: Self.grantKey), let api = runs.api else { return }
         files.defaults.removeObject(forKey: Self.grantKey)
-        guard var next = AccessGrant(kept: kept) else { return }
+        guard var next = AccessGrant(kept: kept, spot: found) else { return }
         next.take(await api.system.read(next.steps, from: api.mac, browsers: config.browsers))
         _ = start(next)
     }
@@ -38,8 +37,7 @@ extension SpotsModel {
             _ = openSettings(at: .spotOf(entry.spot.id))
             return
         }
-        grantPress = action == nil ? entry.id : nil
-        _ = start(AccessGrant(spot: entry.spot.id, steps: steps), from: entry.id)
+        _ = start(AccessGrant(entry.spot, id: entry.spot.id, steps: steps, opens: action == nil ? entry.id : nil), from: entry.id)
     }
 
     func askAfterInstall(_ entry: Entry) {
@@ -49,12 +47,11 @@ extension SpotsModel {
         }
     }
 
-    private func start(_ asked: AccessGrant, from source: String? = nil) -> Bool {
-        var next = asked
-        if let id = next.spot, let spot = sheets[id]?.spot ?? entry(id)?.spot {
-            next.whys = Dictionary(spot.needs.compactMap { need in need.why.map { (need.access, $0) } }) { first, _ in first }
-            next.name = spot.name
-        }
+    private func found(_ id: String) -> Spot? {
+        sheets[id]?.spot ?? entry(id)?.spot
+    }
+
+    private func start(_ next: AccessGrant, from source: String? = nil) -> Bool {
         grantWatch?.cancel()
         grant = next.step == nil ? nil : next
         keepGrant()
@@ -67,7 +64,7 @@ extension SpotsModel {
     }
 
     private func finish(_ done: AccessGrant) {
-        let press = grantPress
+        let press = done.opens
         endGrant()
         toast(ToastNote(words: done.name.map { "\($0) can run now" } ?? "Openspot has \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }

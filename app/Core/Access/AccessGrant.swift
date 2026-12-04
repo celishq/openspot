@@ -4,19 +4,27 @@ public struct AccessGrant: Equatable, Sendable {
     public let spot: String?
     public let steps: [MacAccess]
     public private(set) var done: Set<MacAccess> = []
-    public internal(set) var whys: [MacAccess: String] = [:]
-    public internal(set) var name: String?
+    public private(set) var whys: [MacAccess: String] = [:]
+    public private(set) var name: String?
+    let opens: String?
 
-    public init(spot: String?, steps: [MacAccess]) {
+    public init(spot: String?, steps: [MacAccess], opens: String? = nil) {
         self.spot = spot
         self.steps = steps.filter { !$0.needsRestart } + steps.filter(\.needsRestart)
+        self.opens = opens
     }
 
-    init?(kept: [String]) {
-        guard let spot = kept.first else { return nil }
+    init(_ spot: Spot, id: String, steps: [MacAccess], opens: String?) {
+        self.init(spot: id, steps: steps, opens: opens)
+        name = spot.name
+        whys = Dictionary(spot.needs.compactMap { need in need.why.map { (need.access, $0) } }) { first, _ in first }
+    }
+
+    init?(kept: [String], spot found: (String) -> Spot?) {
+        guard let id = kept.first else { return nil }
         let steps = kept.dropFirst().compactMap(MacAccess.init(rawValue:))
         guard !steps.isEmpty else { return nil }
-        self.init(spot: spot.isEmpty ? nil : spot, steps: steps)
+        if let spot = found(id) { self.init(spot, id: id, steps: steps, opens: nil) } else { self.init(spot: id.isEmpty ? nil : id, steps: steps) }
     }
 
     public var step: MacAccess? {
