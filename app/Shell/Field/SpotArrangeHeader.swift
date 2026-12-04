@@ -11,9 +11,9 @@ struct SpotArrangeHeader: View {
         HStack {
             ZStack(alignment: .leading) {
                 Text("Arranging spots")
-                    .opacity(isFull ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isFull)
                 Text("Arrange spots")
-                    .opacity(isFull ? MotionTokens.hiddenOpacity : 1)
+                    .spotShown(!isFull)
             }
             .font(SpotType.input)
             .foregroundStyle(SpotTheme.ink)
@@ -26,12 +26,12 @@ struct SpotArrangeHeader: View {
             .fixedSize()
             ZStack {
                 SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endArranging() }
-                    .opacity(isFull ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isFull)
                     .allowsHitTesting(isFull)
                     .accessibilityHidden(!isFull)
                 SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.arrange() }
                     .help("Arrange")
-                    .opacity(isFull ? MotionTokens.hiddenOpacity : 1)
+                    .spotShown(!isFull)
                     .allowsHitTesting(!isFull)
                     .accessibilityHidden(isFull)
             }

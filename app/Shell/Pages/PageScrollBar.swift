@@ -16,7 +16,7 @@ struct PageScrollBar: View {
             }
             .frame(height: scroll.barHeight + SpotTokens.settingsBarFade)
             .offset(y: -scroll.barHeight)
-            .opacity(scroll.isScrolled ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(scroll.isScrolled)
             .allowsHitTesting(false)
     }
 }

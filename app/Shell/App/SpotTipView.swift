@@ -14,11 +14,11 @@ struct SpotTipView: View {
                 SpotTipPill(text: tip.text, wraps: true)
                     .frame(width: windowOrigin.x + mark.maxX, alignment: .trailing)
                     .offset(y: windowOrigin.y + mark.maxY + SpotTokens.tipGap)
-                    .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isShown)
             } else if let tip = model.tip, model.isArranging, model.carry == nil, model.resize == nil, let top = top(of: tip) {
                 SpotTipPill(text: tip.text)
                     .position(x: windowOrigin.x + top.x, y: windowOrigin.y + top.y + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
-                    .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isShown)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
