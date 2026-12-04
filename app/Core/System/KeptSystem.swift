@@ -3,6 +3,11 @@ import Foundation
 final class KeptSystem: @unchecked Sendable {
     private let lock = NSLock()
     private var kept = SystemFacts()
+    private var changed: (@Sendable (Set<MacAccess>) -> Void)?
+
+    func onChange(_ hear: @escaping @Sendable (Set<MacAccess>) -> Void) {
+        lock.withLock { changed = hear }
+    }
 
     var facts: SystemFacts {
         lock.withLock { kept }
@@ -14,7 +19,15 @@ final class KeptSystem: @unchecked Sendable {
 
     @discardableResult
     func take(_ fact: SystemFact) -> SystemFact {
-        lock.withLock { kept.take(fact) }
+        let (moved, hear) = lock.withLock {
+            var moved = Set<MacAccess>()
+            if case .statuses(let found) = fact {
+                moved = Set(found.filter { access, status in kept.statuses[access].map { $0 != status } ?? false }.keys)
+            }
+            kept.take(fact)
+            return (moved, changed)
+        }
+        if !moved.isEmpty { hear?(moved) }
         return fact
     }
 

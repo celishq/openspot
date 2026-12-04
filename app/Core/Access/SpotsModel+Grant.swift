@@ -77,7 +77,6 @@ extension SpotsModel {
         guard var next = grant else { return }
         next.take(statuses)
         guard next != grant else { return }
-        for access in next.done.subtracting(grant?.done ?? []) { runs.raise(.named(EventName.accessChange, value: access.rawValue, showsEachSpot: true)) }
         grant = next
         guard next.step != nil else { return finish(next) }
         keepGrant()

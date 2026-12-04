@@ -149,6 +149,18 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change calendars") == true }
     }
 
+    func testAChangeOfAnAccessSeenWithNoWalkTellsEachSpotThatListens() async throws {
+        let heard = folder.appendingPathComponent("heard")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        await model.reload()
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+
+        accesses.set(.screen, to: .allowed)
+        model.readLocks()
+
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change screen") == true }
+    }
+
     func testTheLastAccessEndsTheGrantAndTheWatch() async throws {
         accesses.set(.screen, to: .allowed)
         _ = try await call(["access", "grant", "standup"])

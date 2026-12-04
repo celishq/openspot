@@ -196,7 +196,7 @@ days that any spot names.
 | `clipboard.change` | itself  | none                             | When the clipboard changes.                               |
 | `app.front`        | itself  | its bundle ID                    | When another app comes to the front.                      |
 | `app.update`       | itself  | its version                      | When Openspot has downloaded an update.                   |
-| `access.change`    | itself  | the access, such as `screen`     | When you allow an access of macOS while Openspot asks for it. |
+| `access.change`    | itself  | the access, such as `screen`     | When an access of macOS turns on or off, once Openspot has read it before. |
 | `app.launch`       | itself  | none                             | Once when Openspot starts.                                |
 | `spot.install`     | itself  | none                             | Once when people install your spot from the Store, a `.spot` file or an `openspot://` link, after Openspot puts it on top of the grid and selects its card. Openspot opens its sheet or its window only when the handler runs `openspot spot open`, with its own id or any other. A sheet or a form open in the panel stays, and then the panel does not open on your spot. `openspot spot add`, New spot and the spots of a first launch send none. See [Set up after an install](../remember/settings.md#set-up-after-an-install). |
 | `screen.wake`      | itself  | none                             | When the screen wakes.                                    |

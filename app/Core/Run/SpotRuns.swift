@@ -83,7 +83,17 @@ public final class SpotRuns {
     @ObservationIgnored var loaded: [String: (stamp: [Int]?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: [Int]] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
-    @ObservationIgnored public var api: CommandAPI?
+    @ObservationIgnored public var api: CommandAPI? {
+        didSet {
+            api?.system.onChange { [weak self] accesses in
+                Task { @MainActor in
+                    for access in MacAccess.allCases where accesses.contains(access) {
+                        self?.raise(.named(EventName.accessChange, value: access.rawValue, showsEachSpot: true))
+                    }
+                }
+            }
+        }
+    }
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
     @ObservationIgnored var frameWaits = 0
