@@ -88,17 +88,23 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     static func make(model: SpotsModel, entry: SpotsModel.Entry) -> SpotSheetWindow {
+        let fitted = model.windowFitsContent(entry.id) ? model.sheets[entry.id].map(Self.size(of:)) : nil
         let window = make(
-            remembers: true,
+            remembers: fitted == nil,
             title: entry.spot.name,
             name: "spot-window-\(entry.id)",
-            size: SpotTokens.windowSize,
+            size: fitted ?? SpotTokens.windowSize,
             minSize: SpotTokens.windowMinSize,
             content: SpotFloatView(model: model, id: entry.id, fills: true) { _ in }
         )
+        window.declared = fitted
         window.model = model
         window.id = entry.id
         return window
+    }
+
+    private static func size(of run: SpotRun) -> CGSize {
+        SpotTokens.floatSize(rows: run.shape.rows, perLine: run.shape.perLine, parts: run.panel, setsApart: run.shape.setsApart, sections: run.shape.sections)
     }
 
     static func make(settings model: SpotsModel, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {

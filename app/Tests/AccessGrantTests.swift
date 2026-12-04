@@ -303,6 +303,11 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 
+    func testOnlyTheAsksWindowTakesTheSizeOfItsContent() async throws {
+        XCTAssertTrue(model.windowFitsContent(ask))
+        XCTAssertFalse(model.windowFitsContent("standup"))
+    }
+
     func testClosingTheAskWindowEndsTheWalk() async throws {
         model.openSettings()
         await model.settingsBook.allow("standup")
