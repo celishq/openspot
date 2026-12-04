@@ -59,11 +59,7 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func isInSearch(of id: String, over defaults: SpotChoices) -> Bool {
-        (isInSearch(of: id) ?? defaults.isInSearch(of: id)) != false
-    }
-
-    public func areItemsInSearch(of id: String, over defaults: SpotChoices) -> Bool {
-        (choice(of: id)?.areItemsInSearch ?? defaults.choice(of: id)?.areItemsInSearch) != false
+        isOn(.search, of: id, over: defaults) == true
     }
 
     public func cells(of id: String) -> [Int: GridCell]? {
@@ -130,23 +126,24 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
-        switch place {
-        case .search: isInSearch(of: id, over: defaults)
-        case .searchItems: areItemsInSearch(of: id, over: defaults)
-        case .menuBar: (choice(of: id)?.isInMenuBar ?? defaults.choice(of: id)?.isInMenuBar) == true
-        case .window: (isWindow(of: id) ?? defaults.isWindow(of: id)) == true
-        case .grid, .attachment, .menu, .float: nil
-        }
+        guard place != .grid, let key = Self.key(of: place) else { return nil }
+        let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
+        return [.search, .searchItems].contains(place) ? chosen != false : chosen == true
     }
 
     public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
+        guard let key = Self.key(of: place) else { return }
+        change(id) { $0[keyPath: key] = isOn }
+    }
+
+    private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
         switch place {
-        case .grid: set(isOnGrid: isOn, of: id)
-        case .search: set(isInSearch: isOn, of: id)
-        case .searchItems: change(id) { $0.areItemsInSearch = isOn }
-        case .menuBar: set(isInMenuBar: isOn, of: id)
-        case .window: set(isWindow: isOn, of: id)
-        case .attachment, .menu, .float: break
+        case .grid: \.isOnGrid
+        case .search: \.isInSearch
+        case .searchItems: \.areItemsInSearch
+        case .menuBar: \.isInMenuBar
+        case .window: \.isWindow
+        case .attachment, .menu, .float: nil
         }
     }
 
