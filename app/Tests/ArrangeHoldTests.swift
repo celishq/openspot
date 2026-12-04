@@ -16,6 +16,11 @@ final class ArrangeHoldTests: PanelCase {
         model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
     }
 
+    private func holdOverTheField() {
+        model.hold([.command])
+        model.point(at: .field)
+    }
+
     private func spots(_ names: [String], off: [String]) async throws {
         for name in names + off { try script(name, toml: "title = '\(name.capitalized)'", "") }
         await model.reload()
@@ -50,6 +55,33 @@ final class ArrangeHoldTests: PanelCase {
 
         XCTAssertTrue(model.arranging == .full)
         XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Drag it in to pin it."))
+    }
+
+    func testAHeldCommandOverTheSearchFieldArranges() async throws {
+        try await spots(["a"], off: [])
+
+        holdOverTheField()
+
+        XCTAssertEqual(model.arranging, .quick)
+    }
+
+    func testAHeldCommandOverTheSearchFieldWithTextDoesNotArrange() async throws {
+        try await spots(["a"], off: [])
+        model.search("a")
+
+        holdOverTheField()
+
+        XCTAssertFalse(model.isArranging)
+    }
+
+    func testACommandSpoiledByAKeyDoesNotArrangeOverTheSearchField() async throws {
+        try await spots(["a"], off: [])
+
+        model.hold([.command])
+        _ = model.handleKey(ActionKey(name: "k", isCommand: true))
+        model.point(at: .field)
+
+        XCTAssertFalse(model.isArranging)
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
