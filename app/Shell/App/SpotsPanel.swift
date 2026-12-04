@@ -202,6 +202,7 @@ final class SpotsPanel: NSPanel {
             reachFrame = nil
             cover()
         } else if let rest = restFrame {
+            let home = place.home
             restFrame = nil
             place.left = 0
             place.top = 0
@@ -210,12 +211,8 @@ final class SpotsPanel: NSPanel {
             desktopRead?.cancel()
             desktopRead = nil
             place.desktop = nil
-            resize(to: NSRect(origin: home(of: rest), size: rest.size))
+            resize(to: rest.offsetBy(dx: home.width, dy: -home.height))
         }
-    }
-
-    private func home(of rest: NSRect) -> CGPoint {
-        ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: NSEvent.mouseLocation) ?? rest.origin
     }
 
     private func cover() {
@@ -227,8 +224,8 @@ final class SpotsPanel: NSPanel {
         place.left = rest.minX - area.minX
         place.top = area.maxY - rest.maxY
         place.screen = area.size
-        let home = home(of: rest)
-        place.home = CGSize(width: home.x - rest.minX, height: rest.maxY - home.y - rest.height)
+        let home = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: NSEvent.mouseLocation) ?? rest.origin
+        place.home = CGSize(width: home.x - rest.minX, height: rest.minY - home.y)
         model?.shelf.place(screen: area.size, windowOrigin: CGPoint(x: place.left, y: place.top))
         resize(to: area)
     }
