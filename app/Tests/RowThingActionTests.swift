@@ -104,7 +104,7 @@ final class RowThingActionTests: AttachmentCase {
 
         let titles = try menuOnTheRow()
 
-        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+        XCTAssertEqual(titles, ["Open", "Peek", "keep", "Settings"])
         XCTAssertFalse(titles.contains("words"))
     }
 
@@ -115,7 +115,7 @@ final class RowThingActionTests: AttachmentCase {
 
         let titles = try menuOnTheRow()
 
-        XCTAssertEqual(titles, ["Open", "Peek", "keep"])
+        XCTAssertEqual(titles, ["Open", "Peek", "keep", "Settings"])
     }
 
     func testOptionMarksOnlyAnActionThatTakesTheRowsValueAlwaysFirst() async throws {
@@ -128,8 +128,8 @@ final class RowThingActionTests: AttachmentCase {
         model.menu?.move(by: 2)
         let taken = try XCTUnwrap(model.menu).shown.map { try XCTUnwrap(model.menu).title(of: $0) }
 
-        XCTAssertEqual(own, ["Open", "Peek", "keep"])
-        XCTAssertEqual(taken, ["Open", "Peek", "keep · Always first"])
+        XCTAssertEqual(own, ["Open", "Peek", "keep", "Settings"])
+        XCTAssertEqual(taken, ["Open", "Peek", "keep · Always first", "Settings"])
     }
 
     func testAnActionOfTheMenuOnARowHandsItTheRowsValue() async throws {

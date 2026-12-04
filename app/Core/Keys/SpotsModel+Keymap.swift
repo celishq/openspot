@@ -217,7 +217,7 @@ extension SpotsModel {
     }
 
     var settingsRow: KeyRow {
-        let shows = spot(openedBy: Self.settingsKey) == nil && target.map { openSheetID == nil && $0.item == nil && hasSettings($0.entry) } ?? false
+        let shows = spot(openedBy: Self.settingsKey) == nil && target.map { (openSheetID != nil || $0.item == nil) && hasSettings($0.entry) } ?? false
         return KeyRow(",", command: true, words: shows ? "Settings" : nil) { [self] key in
             openSheet(on: key) ? true : nil
         }
