@@ -5,7 +5,7 @@ struct Clipboard {
     static let heldLength = 1_000_000
     static let secretHold: TimeInterval = 60
     static let pasteHold: TimeInterval = 0.5
-    static let copyChecks = 20
+    static let copyChecks = 50
     static let copyPause: TimeInterval = 0.01
     static let changed = "The clipboard changed since the panel opened. Copy it again, then hand it on."
 
