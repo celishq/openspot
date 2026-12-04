@@ -67,11 +67,10 @@ struct SpotItemsView: View {
     private func pinned(_ pin: SpotItem.Pin) -> some View {
         VStack(spacing: SpotTokens.listRowGap) {
             ForEach(pin == .top ? list.pinnedTop : list.pinnedBottom, id: \.run) { item in
-                Button { onRun(item) } label: { rowLabel(item) }
-                    .buttonStyle(.plain)
+                rowButton(item)
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.pinnedItem(pin, at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.pinnedItem(pin, at: $0.y) }) }))
+        .modifier(pointerRows { [list] in list.pinnedItem(pin, at: $0) })
     }
 
     private var emptyText: String {
@@ -133,17 +132,21 @@ struct SpotItemsView: View {
                         .padding(.horizontal, SpotTokens.padding)
                         .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
                 }
-                Button {
-                    onRun(item)
-                } label: {
-                    rowLabel(item)
-                }
-                .buttonStyle(.plain)
-                .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
-                .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
+                rowButton(item)
+                    .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
+                    .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))
+        .modifier(pointerRows { [list] in list.lineItem(at: $0) })
+    }
+
+    private func pointerRows(_ row: @escaping (CGFloat) -> SpotItem?) -> SpotPointerMove {
+        SpotPointerMove(at: { [onPoint] in if let item = $0.flatMap({ row($0.y) }) { onPoint(item) } }, hover: { [onHover] in onHover($0.flatMap { row($0.y) }) })
+    }
+
+    private func rowButton(_ item: SpotItem) -> some View {
+        Button { onRun(item) } label: { rowLabel(item) }
+            .buttonStyle(.plain)
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {

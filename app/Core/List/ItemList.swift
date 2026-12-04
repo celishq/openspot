@@ -290,15 +290,11 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func lineItem(at y: CGFloat) -> SpotItem? {
-        let step = SpotTokens.listRow + SpotTokens.listRowGap
         guard y >= 0 else { return nil }
-        let rows = scrolling
-        if sectionStarts.isEmpty {
-            let line = Int(y / step)
-            return y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
-        }
+        if sectionStarts.isEmpty { return Self.row(at: y, in: scrolling) }
+        let step = SpotTokens.listRow + SpotTokens.listRowGap
         var top: CGFloat = 0
-        for item in rows {
+        for item in scrolling {
             if sectionStarts[item.run] != nil { top += SpotTokens.listSection + SpotTokens.listRowGap }
             if y < top { return nil }
             if y < top + SpotTokens.listRow { return item }
@@ -308,8 +304,11 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func pinnedItem(_ pin: SpotItem.Pin, at y: CGFloat) -> SpotItem? {
+        Self.row(at: y, in: pin == .top ? pinnedTop : pinnedBottom)
+    }
+
+    private static func row(at y: CGFloat, in rows: ArraySlice<SpotItem>) -> SpotItem? {
         let step = SpotTokens.listRow + SpotTokens.listRowGap
-        let rows = pin == .top ? pinnedTop : pinnedBottom
         guard y >= 0 else { return nil }
         let line = Int(y / step)
         return y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
