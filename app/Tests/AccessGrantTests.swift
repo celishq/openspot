@@ -130,7 +130,7 @@ final class AccessGrantTests: XCTestCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nstep=screen\n\nitem=calendars\ntitle=Calendars\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\n\nitem=calendars\ntitle=Calendars\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nsettings=true\nwhy=\(MacAccess.screen.purpose)\nrestart=true\n")
     }
 
     func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
@@ -172,7 +172,7 @@ final class AccessGrantTests: XCTestCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        XCTAssertEqual(host.confirms, ["Standup can run now"])
+        XCTAssertEqual(host.confirms, ["Standup is ready"])
         try await wait("the marks go") { self.waiting.isEmpty }
         let answer = try await call(["access", "grant"])
         XCTAssertEqual(answer.output, "")
@@ -278,7 +278,7 @@ final class AccessGrantTests: XCTestCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        XCTAssertEqual(host.confirms, ["Standup can run now"])
+        XCTAssertEqual(host.confirms, ["Standup is ready"])
         XCTAssertNil(model.openSheetID)
         XCTAssertFalse(ran)
     }
@@ -335,13 +335,20 @@ final class AccessGrantTests: XCTestCase {
         model.closeSheet(moving: false)
     }
 
+    func testTheGrantAsksInTheWordsOfMacOSsOwnQuestion() {
+        XCTAssertEqual(MacAccess.wish([.calendars, .reminders]), "access your calendars and reminders")
+        XCTAssertEqual(MacAccess.wish([.calendars, .screen]), "access your calendars and record your screen")
+        XCTAssertEqual(MacAccess.wish([.accessibility]), "control your Mac")
+        XCTAssertEqual(MacAccess.wish([.camera, .microphone, .screen]), "use your camera and microphone, and record your screen")
+    }
+
     func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
         model.openSettings()
 
         await model.settingsBook.allow("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
-        XCTAssertEqual(host.alerts.map(\.title), ["Standup needs your OK"])
+        XCTAssertEqual(host.alerts.map(\.title), ["Standup would like to access your calendars and record your screen"])
         XCTAssertEqual(host.windows, [])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
@@ -352,8 +359,8 @@ final class AccessGrantTests: XCTestCase {
         await model.settingsBook.allow("standup")
 
         let alert = try XCTUnwrap(host.alerts.last)
-        XCTAssertEqual(alert.allow, "Allow access")
-        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nmacOS asks you for Calendars, then Screen Recording, one at a time.")
+        XCTAssertEqual(alert.allow, "Allow")
+        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nYou’ll be asked for Calendars, then Screen Recording.")
     }
 
     func testAllowOfTheAlertAsksMacOSForItsStep() async throws {
@@ -484,7 +491,7 @@ final class AccessGrantTests: XCTestCase {
         try await turn(.screen)
 
         try await wait("the end") { self.model.grant == nil }
-        XCTAssertEqual(host.confirms, ["Snap can run now"])
+        XCTAssertEqual(host.confirms, ["Snap is ready"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
     }
 

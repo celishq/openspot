@@ -158,14 +158,14 @@ final class ReviewSpotTests: XCTestCase {
     func testItNamesEachSwitchOfMacOSThatItsUsesNeed() throws {
         let review = try review("title = 'Standup'\nuses = ['calendar', 'clipboard']\n\n[actions.shot]\nuses = ['screen']")
 
-        XCTAssertEqual(review.lines.first { $0.title == "Asks macOS for" }?.words, ["Screen Recording and Calendars"])
-        XCTAssertTrue(try shown(review).contains("Asks macOS for\nScreen Recording and Calendars\n"))
+        XCTAssertEqual(review.lines.first { $0.title == "Permissions" }?.words, ["Screen Recording and Calendars"])
+        XCTAssertTrue(try shown(review).contains("Permissions\nScreen Recording and Calendars\n"))
     }
 
     func testASpotWhoseUsesNeedNoSwitchNamesNone() throws {
         let review = try review("title = 'Copy'\nuses = ['clipboard']")
 
-        XCTAssertNil(review.lines.first { $0.title == "Asks macOS for" })
+        XCTAssertNil(review.lines.first { $0.title == "Permissions" })
     }
 
     func testItSaysWhatRunsByItself() throws {

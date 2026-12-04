@@ -51,7 +51,7 @@ final class DetachedWindows {
         alert.messageText = ask.title
         alert.informativeText = ask.message
         alert.addButton(withTitle: ask.allow)
-        alert.addButton(withTitle: "Not now")
+        alert.addButton(withTitle: "Not Now")
         let answer = { [model] (response: NSApplication.ModalResponse) in
             if response == .alertFirstButtonReturn { model.allowGrant() } else { model.endGrant() }
         }

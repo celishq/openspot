@@ -212,7 +212,7 @@ final class AccessListTests: XCTestCase {
     func testAboutAccessSaysEachFactWithASymbolAndEachStateInAWordAndALine() {
         XCTAssertEqual(MacAccess.about.map(\.symbol), ["plus.app", "checklist", "hand.raised", "power", "gearshape"])
         XCTAssertFalse(MacAccess.about.contains { $0.text.isEmpty })
-        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs your OK", "Needs your OK"])
+        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs permission", "Needs permission"])
         XCTAssertFalse(SpotReadiness.explained.contains { $0.line.isEmpty })
     }
 

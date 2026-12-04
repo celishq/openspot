@@ -44,7 +44,7 @@ it declares.
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it: New spot. |
 
 - A call that needs a use the manifest doesn't name fails. Openspot tells you once a day for each spot and use, and the
-  spot shows as Needs your OK in Settings until you allow the use; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
+  spot shows as Needs permission in Settings until you allow the use; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
   `openspot check spots` can't report such a call, because only a run shows it. `openspot spot stats` lists each one.
 - Openspot knows which spot makes each call of `openspot` by the link it gives each process of the spot on file
   descriptor 11, not from the variables of the process. Each process that the spot starts inherits it, so leave fd 11
@@ -99,9 +99,9 @@ A spot is in one of two states:
 | State         | Means                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Ready         | macOS gives Openspot each access that the spot's own uses need.                               |
-| Needs your OK | macOS doesn't give Openspot an access that the spot needs yet, or the spot made a call of a use that its `uses` doesn't name. |
+| Needs permission | macOS doesn't give Openspot an access that the spot needs yet, or the spot made a call of a use that its `uses` doesn't name. |
 
-A spot that needs your OK shows a lock on its card. A press of the card asks you for the access it lacks, in the panel.
+A spot that needs your permission shows a lock on its card. A press of the card asks you for the access it lacks, in the panel.
 For a use it tried, the press opens Settings at the spot.
 
 To take an access away from one spot of yours, remove the spot. To take it from every spot, turn it off in System Settings.
@@ -111,10 +111,10 @@ To take an access away from one spot of yours, remove the spot. To take it from 
 A spot that lacks an access of macOS asks you for it in the panel when you press its card, or in an alert on Settings when
 you press Allow… in Needs you. The ask
 names the spot and each access it lacks, with the spot's reason from its
-[`[descriptions]`](docs/reference/spot-toml.md#descriptions). Allow access hides the panel and shows macOS's question or its switch,
+[`[descriptions]`](docs/reference/spot-toml.md#descriptions). Allow hides the panel and shows macOS's question or its switch,
 and the panel comes back at the next access once you turn one on or answer macOS's question. Each next access waits for your
-press of Allow access. When the last one is on, a spot with a view opens. Screen Recording
-needs Openspot to start again, so its step offers Restart Openspot, and the ask opens again at the same step. Not now
+press of Allow. When the last one is on, a spot with a view opens. Screen Recording
+needs Openspot to start again, so its step offers Quit & Reopen, and the ask opens again at the same step. Not Now
 or Esc ends it. `openspot access grant <id>` starts the same ask from Terminal.
 
 A spot that tried a use it doesn't name shows Allow… in Needs you too. That Allow… allows the use that the spot tried, and records it in
@@ -126,7 +126,7 @@ A spot that tried a use it doesn't name shows Allow… in Needs you too. That Al
 
 ## The review before an add
 
-Before an add, the review shows the title, the `uses`, the accesses of macOS that they need under **Asks macOS for**,
+Before an add, the review shows the title, the `uses`, the accesses of macOS that they need under **Permissions**,
 each spot that it binds under **Binds**, and a line **Can also**
 with what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or `pbpaste`, the
 microphone or camera, another program it starts, another app it drives with `osascript`, and files in your home folder.
@@ -146,9 +146,9 @@ one that does shows None declared. It warns, and never blocks the add. A bound s
   folder. In the app, a spot's page shows the review, so its Install copies at once. When the spot changed since the
   page showed it, or its id clashes with one of yours, the review opens again first. A drop or Install on a card opens
   the review, and only its Install copies. `openspot store get` prints the title, the
-  uses, Asks macOS for, Binds, Can also, Runs by itself and each file. When the review names any of them but the files, it copies
+  uses, Permissions, Binds, Can also, Runs by itself and each file. When the review names any of them but the files, it copies
   nothing until `--yes`.
-- After an install in the app, a spot that lacks an access that Asks macOS for named opens its ask in the panel.
+- After an install in the app, a spot that lacks an access that Permissions named opens its ask in the panel.
 - A spot that `store get` installed updates from its own store. While its files are as they came, a newer version
   applies when the Store or `openspot store list` reads the stores, or by `openspot store update`. A spot you edited
   takes no update: `store list` marks it `edited`, and `openspot store revert` moves your copy to the Trash and puts the

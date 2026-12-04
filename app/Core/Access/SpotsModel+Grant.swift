@@ -89,7 +89,7 @@ extension SpotsModel {
     private func finish(_ done: AccessGrant) {
         let press = done.opens
         endGrant()
-        toast(ToastNote(words: done.name.map { "\($0) can run now" } ?? "Openspot has \(MacAccess.names(done.steps))"), of: done.spot ?? "")
+        toast(ToastNote(words: done.name.map { "\($0) is ready" } ?? "Openspot can use \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }

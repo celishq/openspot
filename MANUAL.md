@@ -134,8 +134,8 @@ says so, and Back up my words opens your account in Settings. Esc keeps everythi
 A spot runs with each use it declares, or not at all. Settings › Access shows each spot that can't run under Needs
 you, with one line of what it lacks.
 
-- Allow… gives a spot the macOS access it lacks, as a press of its card does. An alert on Settings shows what the spot needs and why, with Allow access and Not now.
-  Allow access shows macOS's question or its switch. Once you turn it on, the panel comes back at the next access, which waits for
+- Allow… gives a spot the macOS access it lacks, as a press of its card does. An alert on Settings shows what the spot needs and why, with Allow and Not Now.
+  Allow shows macOS's question or its switch. Once you turn it on, the panel comes back at the next access, which waits for
   your press. When the last one is on, the spot opens.
 - Allow… also allows the use that a spot tried and its `spot.toml` doesn't name, such as `network`.
   `openspot spot allow <id> <use>` does the same in Terminal.
