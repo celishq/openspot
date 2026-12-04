@@ -71,12 +71,12 @@ extension SpotsModel {
         keepGrant()
         guard grant != nil else { return true }
         if let ask = runs.accessSheet {
-            if runs.floating.contains(ask) || openSheetID == ask {
-                sheets[ask]?.showOnce()
-            } else if asksInSettings || settingsBook.isOpen && isPanelHidden {
-                asksInSettings = true
-                host.alert(AccessAlert(next))
-            } else {
+            if grantPlace == .panel, openSheetID != ask, settingsBook.isOpen, isPanelHidden { asksInSettings = true }
+            switch grantPlace {
+            case .alert: host.alert(AccessAlert(next))
+            case .floating: sheets[ask]?.showOnce()
+            case .panel where openSheetID == ask: sheets[ask]?.showOnce()
+            case .panel:
                 if isNew { sheets[ask]?.forgetAnswer() }
                 present(FlowSheet(spot: ask, source: source))
             }
@@ -110,7 +110,7 @@ extension SpotsModel {
     }
 
     private func showStep(_ next: AccessGrant) {
-        if asksInSettings { return host.alert(AccessAlert(next)) }
+        if grantPlace == .alert { return host.alert(AccessAlert(next)) }
         if let ask = runs.accessSheet { sheets[ask]?.showOnce() }
         if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
@@ -137,18 +137,27 @@ extension SpotsModel {
     }
 
     func readGrant() {
-        guard let api = runs.api, let steps = grant?.steps else { return }
-        let browsers = config.browsers
+        guard let read = grantRead else { return }
         Task { [weak self] in
-            let statuses = await api.system.read(steps, from: api.mac, browsers: browsers)
+            let statuses = await read()
             self?.take(statuses)
         }
     }
 
+    private var grantRead: (@Sendable () async -> [MacAccess: AccessStatus])? {
+        guard let api = runs.api, let steps = grant?.steps else { return nil }
+        let browsers = config.browsers
+        return { await api.system.read(steps, from: api.mac, browsers: browsers) }
+    }
+
+    private var grantPlace: GrantPlace {
+        asksInSettings ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
+    }
+
     private func askStep() {
-        guard let step = grant?.step, let api = runs.api else { return }
+        guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
         let (mac, browsers) = (api.mac, config.browsers)
-        if !isPanelHidden, !isAskFloating, !asksInSettings { host.dismiss() }
+        if grantPlace == .panel, !isPanelHidden { host.dismiss() }
         Task.detached { [weak self] in
             var asked = true
             if step == .automation, let reads = mac.reads {
@@ -164,30 +173,29 @@ extension SpotsModel {
             } else {
                 asked = false
             }
-            guard let steps = await self?.grant?.steps else { return }
-            let statuses = await api.system.read(steps, from: mac, browsers: browsers)
+            guard await self?.grant != nil else { return }
+            let statuses = await read()
             await self?.answered(step, statuses: statuses, asked: asked)
         }
     }
 
-    private var isAskFloating: Bool {
-        runs.accessSheet.map(runs.floating.contains) ?? false
-    }
-
     private func answered(_ step: MacAccess, statuses: [MacAccess: AccessStatus], asked: Bool) {
         take(statuses)
-        guard asked, grant == nil || grant?.step == step, !isAskFloating else { return }
-        guard asksInSettings else { return showWindow() }
-        if let grant { host.alert(AccessAlert(grant)) }
+        guard asked, grant == nil || grant?.step == step else { return }
+        switch grantPlace {
+        case .alert: if let grant { host.alert(AccessAlert(grant)) }
+        case .panel: showWindow()
+        case .floating: break
+        }
     }
 
     private func watchGrant() {
-        guard let api = runs.api, let steps = grant?.steps else { return }
-        let (clock, browsers) = (runs.clock, config.browsers)
+        guard let read = grantRead else { return }
+        let clock = runs.clock
         grantWatch = Task.detached { [weak self] in
             while !Task.isCancelled {
                 do { try await clock.sleep(Self.grantPause, Self.grantTolerance) } catch { return }
-                let statuses = await api.system.read(steps, from: api.mac, browsers: browsers)
+                let statuses = await read()
                 guard !Task.isCancelled else { return }
                 await self?.take(statuses)
             }
