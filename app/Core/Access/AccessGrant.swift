@@ -43,21 +43,14 @@ public struct AccessGrant: Equatable, Sendable {
         done.formUnion(steps.filter { statuses[$0] == .allowed })
     }
 
-    var block: TextBlock {
-        let listed = { (steps: [MacAccess]) in steps.isEmpty ? nil : steps.map(\.rawValue).joined(separator: ",") }
-        let fields: [(String, String?)] = [
-            ("item", "grant"), ("spot", spot), ("title", name), ("steps", listed(steps)), ("step", step?.rawValue),
-            ("done", listed(steps.filter(done.contains))), ("place", step?.place), ("why", step.map(why)), ("restart", step?.needsRestart == true ? "true" : nil)
-        ]
-        return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } })
-    }
-
     var text: String {
-        ([block] + steps.map { access in
-            TextBlock(fields: [
-                .init(key: "item", value: access.rawValue), .init(key: "title", value: access.title),
-                .init(key: "state", value: done.contains(access) ? "done" : access == step ? "now" : "next")
-            ])
-        }).map(\.text).joined(separator: "\n")
+        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name), ("step", step?.rawValue)]
+        let blocks = [head] + steps.map { access -> [(String, String?)] in [
+            ("item", access.rawValue), ("title", access.title), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
+            ("place", access.place), ("why", why(of: access)), ("restart", access.needsRestart ? "true" : nil)
+        ] }
+        return blocks.map { fields in
+            TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text
+        }.joined(separator: "\n")
     }
 }

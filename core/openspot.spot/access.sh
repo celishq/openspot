@@ -5,15 +5,18 @@ field() {
   printf '%s\n' "$grant" | awk -v key="$1=" 'NF == 0 { exit } index($0, key) == 1 { print substr($0, length(key) + 1); exit }'
 }
 
-# Prints a line `access|title|state` for each step of the grant.
+# Prints a line `access|title|state|restart|place|why` for each step of the grant.
 steps() {
-  printf '%s\n' "$grant" | awk -F= '
-    NF == 0 { if (item != "" && item != "grant") print item "|" title "|" state; item = ""; next }
-    $1 == "item" { item = $2 } $1 == "title" { title = substr($0, 7) } $1 == "state" { state = $2 }
-    END { if (item != "" && item != "grant") print item "|" title "|" state }'
+  printf '%s\n' "$grant" | awk '
+    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["restart"] "|" f["place"] "|" f["why"] }
+    NF == 0 { out(); item = ""; split("", f); next }
+    { i = index($0, "="); k = substr($0, 1, i - 1); v = substr($0, i + 1) }
+    k == "item" { item = v; next } { f[k] = v }
+    END { out() }'
 }
 
 # Prints one step: a mark of where it stands, its access, and for the step it waits on, why and where its switch is.
+# Takes the access, its title, its state, its number, its place and why.
 step() {
   case "$3" in
     done) mark=checkmark.circle.fill tone=text-accent ;;
@@ -23,8 +26,8 @@ step() {
   printf '\nbox=%s\nparent=steps\nclass=flex-row items-start gap-3\n' "$1"
   printf '\nicon=%s-mark\nparent=%s\nclass=size-6 shrink-0 %s\nvalue=%s\n' "$1" "$1" "$tone" "$mark"
   if [ "$3" = now ]; then
-    printf '\ntext=%s-words\nparent=%s\nclass=grow\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$(field why)"
-    printf '\ntext=%s-place\nparent=steps\nclass=pl-9 font-detail text-secondary\ntitle=System Settings › %s\n' "$1" "$(field place)"
+    printf '\ntext=%s-words\nparent=%s\nclass=grow\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$6"
+    printf '\ntext=%s-place\nparent=steps\nclass=pl-9 font-detail text-secondary\ntitle=System Settings › %s\n' "$1" "$5"
   else
     printf '\ntext=%s-words\nparent=%s\nclass=grow text-secondary\ntitle=%s\n' "$1" "$1" "$2"
   fi
@@ -50,12 +53,12 @@ page() {
   printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$lead"
   printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
   number=0
-  steps | while IFS='|' read -r id title state; do
+  steps | while IFS='|' read -r id title state restart place why; do
     number=$((number + 1))
-    step "$id" "$title" "$state" "$number"
+    step "$id" "$title" "$state" "$number" "$place" "$why"
   done
   printf '\nbox=end\nclass=gap-part pt-4\n'
-  if [ "$(field restart)" = true ]; then
+  if steps | grep -q '^[^|]*|[^|]*|now|true|'; then
     printf '\nbutton=restart\nparent=end\ntitle=Restart Openspot\nclass=bg-accent\nclose=false\n'
   else
     printf '\nbutton=open\nparent=end\ntitle=Open System Settings\nclass=bg-accent\nclose=false\n'
