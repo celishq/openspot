@@ -202,13 +202,13 @@ function list(text, count, after, settings) {
   const words = suggestions(text)
   const box = (id, title) => {
     if (blocks.length === 1) {
-      blocks[0] += "\ntitle=Timeline"
+      blocks[0] += "\ntitle=Timeline\nhotkeys=true"
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
       blocks.push("button=pin\ntitle=Pin\nscope=item\nclose=false")
       blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
-      blocks.push("items=list\nhotkeys=true")
+      blocks.push("items=list")
     }
     if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
     boxes.add(id)
