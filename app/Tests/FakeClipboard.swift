@@ -13,6 +13,8 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     private var lentValue: [String] = []
     private var staysHereValue = false
     private var frontValue: FrontApp?
+    private var selectionValue: String?
+    private var copiesValue = 0
 
     init(text: String = "") {
         textValue = text
@@ -83,6 +85,18 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
         }
     }
     func paste() throws { lock.withLock { pasteValue += 1 } }
+    func copySelection() throws {
+        let selection = lock.withLock {
+            copiesValue += 1
+            return selectionValue
+        }
+        if let selection { copy(selection) }
+    }
+    var selection: String? {
+        get { lock.withLock { selectionValue } }
+        set { lock.withLock { selectionValue = newValue } }
+    }
+    var copies: Int { lock.withLock { copiesValue } }
     func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
         lock.withLock {
             let kept = [["text": Data(textValue.utf8), "types": Data(typesValue.sorted().joined(separator: "\n").utf8)]] + filesValue.map { ["file": Data($0.absoluteString.utf8)] }

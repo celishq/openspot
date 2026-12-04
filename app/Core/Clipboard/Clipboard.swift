@@ -5,6 +5,8 @@ struct Clipboard {
     static let heldLength = 1_000_000
     static let secretHold: TimeInterval = 60
     static let pasteHold: TimeInterval = 0.5
+    static let copyChecks = 20
+    static let copyPause: TimeInterval = 0.01
     static let changed = "The clipboard changed since the panel opened. Copy it again, then hand it on."
 
     static var thumbnailPixels: Int { Int((SpotTokens.menuHeadBandSize.width * SpotTokens.pictureScale).rounded(.up)) }
@@ -28,6 +30,24 @@ struct Clipboard {
             throw error
         }
         await end(loan, as: seen, runs: runs)
+    }
+
+    func selection(runs: SpotRuns) async -> String? {
+        let seen = await runs.copyWatch.lend()
+        guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
+        var copied = loan.count
+        var text: String?
+        if (try? board.copySelection()) != nil {
+            var checks = 0
+            while board.count() == loan.count, checks < Self.copyChecks {
+                checks += 1
+                try? await runs.clock.sleep(.seconds(Self.copyPause), nil)
+            }
+            copied = board.count()
+            if copied != loan.count { text = board.text() }
+        }
+        await end(ClipboardLoan(kept: loan.kept, count: copied), as: seen, runs: runs)
+        return text
     }
 
     private func end(_ loan: ClipboardLoan, as seen: SeenCopy?, runs: SpotRuns) async {
