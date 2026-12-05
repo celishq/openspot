@@ -59,13 +59,14 @@ for example in "$work"/examples/*.example; do
   mkdir -p "$spot"
   manifest="$work/examples/$name.toml"
   cp "$manifest" "$spot/spot.toml"
+  main=$(sed -n -E 's/^main = "(.*)"$/\1/p' "$manifest")
   if [ -n "$draw" ]; then
     cp "$example" "$work/$name.source"
-    printf '#!/bin/sh\nEXAMPLE="%s"\n%s\n' "$work/$name.source" "$draw" > "$spot/$name.sh"
-    chmod +x "$spot/$name.sh"
+    printf '#!/bin/sh\nEXAMPLE="%s"\n%s\n' "$work/$name.source" "$draw" > "$spot/$main"
+    chmod +x "$spot/$main"
   else
-    cp "$example" "$spot/$name.$kind"
-    [ "$kind" = js ] || chmod +x "$spot/$name.$kind"
+    cp "$example" "$spot/$main"
+    [ "$kind" = js ] || chmod +x "$spot/$main"
   fi
   number=0
   for file in $(sed -n -E 's/^(view|views|source) = //p' "$manifest" | tr -d '[]",'); do
