@@ -112,6 +112,11 @@ final class CommandLineCallTests: XCTestCase {
             .store("a.png", scene: StoreScene(spot: "clock", sample: "2-late", isSheet: true))
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--sheet", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--modal", "a.png"])?.value as? RenderCall,
+            .store("a.png", scene: StoreScene(spot: "clock", isModal: true))
+        )
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--modal", "a.png"])?.value as? RenderCall)
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--sample", "2-late", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--light", "a.png"])?.value as? RenderCall, .store("a.png", scene: StoreScene(spot: "clock", isLight: true))

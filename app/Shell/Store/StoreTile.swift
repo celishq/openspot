@@ -31,7 +31,7 @@ struct StoreTile: View {
                 Spacer(minLength: 0)
                 Group {
                     if card.mark == nil {
-                        Button("Install") { Task { await store.install(card.id) } }
+                        Button("Install") { Task { await store.open(card.id, isModal: true) } }
                     } else {
                         Label("Installed", systemImage: "checkmark")
                             .font(SpotType.detail)

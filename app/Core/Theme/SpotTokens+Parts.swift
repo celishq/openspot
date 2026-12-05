@@ -380,6 +380,7 @@ extension SpotTokens {
     public static let settingsTypeRowRadius: CGFloat = 6
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
+    public static let storeModalSize = CGSize(width: settingsFormWidth + 2 * pageMargin, height: 560)
     public static let storeStageHeight: CGFloat = 180
     public static let storePreviewIcon: CGFloat = 56
     public static let storeActionWidth: CGFloat = 84

@@ -18,16 +18,6 @@ struct StoreAskView: View {
                 Button("Replace") { Task { await store.confirm(.replace) } }
                     .keyboardShortcut(.defaultAction)
             }
-        case .install(let review):
-            StoreSheet(title: "Install \(review.name)?", line: ([review.from] + [review.updated].compactMap { $0 }).joined(separator: " · ")) {
-                StoreTrustView(lines: review.lines)
-            } buttons: {
-                Spacer(minLength: 0)
-                Button("Cancel") { store.dismissAsk() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Install") { Task { await store.confirm(review.clash) } }
-                    .keyboardShortcut(.defaultAction)
-            }
         case .update(let change):
             StoreSheet(title: "Update \(change.name)?", line: change.powers.isEmpty ? "This version asks for nothing new." : "This version asks for more than the one you have:") {
                 powers(change)
