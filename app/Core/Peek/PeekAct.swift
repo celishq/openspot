@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PeekAct: Equatable, Sendable {
+public indirect enum PeekAct: Equatable, Sendable {
     case handler(String)
     case commands([ActionLine])
 
