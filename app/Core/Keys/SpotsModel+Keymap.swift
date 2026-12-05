@@ -111,13 +111,12 @@ extension SpotsModel {
     }
 
     private var arrangeRows: [KeyRow] {
-        let arrows = [("left", -1, 0), ("up", 0, -1), ("right", 1, 0), ("down", 0, 1)]
-        let moves = arrows.enumerated().map { [self] index, arrow in
-            let glyph = index == 0 ? "⇧ Arrows" : nil
-            return KeyRow(arrow.0, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.1, dy: arrow.2) })
+        let moves = Arrow.allCases.map { [self] arrow in
+            let glyph = arrow == .left ? "⇧ Arrows" : nil
+            return KeyRow(arrow.rawValue, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.dx, dy: arrow.dy) })
         }
-        let steps = arrows.filter { [self] in $0.1 == 0 || shelf.query.isEmpty }.map { [self] arrow in
-            KeyRow(arrow.0, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.1, dy: arrow.2, toEdge: key.isCommand) })
+        let steps = Arrow.allCases.filter { [self] in !$0.isSide || shelf.query.isEmpty }.map { [self] arrow in
+            KeyRow(arrow.rawValue, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.dx, dy: arrow.dy, toEdge: key.isCommand) })
         }
         let rows: [KeyRow] = [
             .any { [self] key in
@@ -270,11 +269,11 @@ extension SpotsModel {
         [
             confirmRow,
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
-            KeyRow("down", command: nil, shift: nil) { [self] key in moveLine(by: 1, toEdge: key.isCommand) },
-            KeyRow("up", command: nil, shift: nil) { [self] key in moveLine(by: -1, toEdge: key.isCommand) },
-            KeyRow("left", command: nil, shift: nil) { [self] key in moveAlong(by: -1, toEdge: key.isCommand) },
-            KeyRow("right", command: nil, shift: nil) { [self] key in moveAlong(by: 1, toEdge: key.isCommand) },
-        ]
+        ] + Arrow.allCases.map { [self] arrow in
+            KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
+                arrow.isSide ? self.moveAlong(by: arrow.dx, toEdge: key.isCommand) : self.moveLine(by: arrow.dy, toEdge: key.isCommand)
+            }
+        }
     }
 
     private func runAction(with key: ActionKey, on target: Target) -> Bool? {
