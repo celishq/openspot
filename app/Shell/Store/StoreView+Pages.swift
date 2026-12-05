@@ -188,7 +188,7 @@ extension StoreView {
 
     private func pageLine(_ page: StorePage) -> String {
         let state = page.button == .edited ? "Edited, updates paused" : page.updated
-        let signer = page.runs.last.map { "Signed by \($0.author.name)" } ?? "Unsigned"
+        let signer = page.signer.map { "Signed by \($0)" } ?? "Unsigned"
         return ([page.from, signer] + [state].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

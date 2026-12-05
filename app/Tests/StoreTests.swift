@@ -555,6 +555,10 @@ final class StoreTests: XCTestCase {
         let cards = Dictionary(uniqueKeysWithValues: store.cards.map { ($0.id, $0.author) })
         XCTAssertEqual(cards["cups"], Author(account: account.id, handle: "kolom", chop: .plain).name)
         XCTAssertEqual(cards["timer"], .some(nil))
+        await store.open("cups")
+        XCTAssertEqual(store.page?.signer, cards["cups"])
+        await store.open("timer")
+        XCTAssertEqual(store.page?.signer, .some(nil))
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {

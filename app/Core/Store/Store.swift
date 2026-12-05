@@ -324,7 +324,7 @@ public final class Store {
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
-            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: SpotProof(installedIn: $0.spot.url.deletingLastPathComponent()).map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name })
+            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: places.readSigner(of: $0.spot))
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
