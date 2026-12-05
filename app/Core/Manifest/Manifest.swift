@@ -187,7 +187,7 @@ public struct Manifest: Equatable, Sendable {
 
     func scriptName(of file: String) -> String? {
         guard let key = key(of: file) else { return nil }
-        return key.isEmpty ? folderStem : key
+        return key.isEmpty ? id ?? folderStem : key
     }
 
     var namesNoMain: Bool {

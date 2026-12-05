@@ -186,7 +186,7 @@ final class RunChannelTests: SpotRunsCase {
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
-        try script("writer", toml: "uses = { files = '' }", "echo a > '\(outside.path)/'\"$1\"")
+        try script("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\"")
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default { async show(input, env) { openspot.call(['spot', 'run', 'writer', 'inline']); return 'text=t\\ntitle=done\\n' } }\n"

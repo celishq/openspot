@@ -94,7 +94,7 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     func testAPersonsSpotRunRunsInItsUsesAndASpotsRunIsLeftToItsOwnSandbox() async throws {
-        try spot("writer", toml: "uses = { files = '' }", "echo a > '\(outside.path)/'\"$1\" && echo wrote")
+        try spot("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\" && echo wrote")
         try spot("reader", toml: "uses = { spots = '' }", "echo")
         let runs = await SpotRuns()
         listen(runs: runs)

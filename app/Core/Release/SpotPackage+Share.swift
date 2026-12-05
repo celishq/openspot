@@ -1,8 +1,6 @@
 import Foundation
 
 extension SpotPackage {
-    static let idLength = 10
-
     public func sharing(only listed: [String]?) throws -> SpotPackage {
         guard let listed, let root = roots.first else { return self }
         let kept = files.filter { file in

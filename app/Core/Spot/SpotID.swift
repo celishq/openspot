@@ -11,7 +11,7 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     }
 
     public init(file: URL, manifest: Manifest) {
-        name = file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
+        name = manifest.id ?? file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
         script = manifest.scriptName(of: file.lastPathComponent) ?? file.deletingPathExtension().lastPathComponent
     }
 

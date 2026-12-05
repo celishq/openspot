@@ -29,3 +29,13 @@
   `files`. A deleted board keeps its own file name in the Trash in place of `<title>-<time>`.
 - Wishes keeps its list in any folder people pick, so it has `files = ["~"]`.
 - `AppPlaces.test` takes a trash, so DrawSpotTests trashes into its own home and never into the person's Trash.
+
+## The id key
+
+- A spot's id is `id` of its spot.toml, else its folder's name. Config, the data folder and bindings already key by
+  the spot's id, so they follow `id` with no move; a folder renamed after `id` is written keeps them.
+- A share writes `id = "<the folder's name>"` in place of a random id, so the first share changes no id and loses no
+  config. A spot stays its account and its id together, so two accounts may share a name.
+- A second own folder with the same id is refused: "<folder>.spot has the id <id> of another spot. Give it an id of its
+  own in its spot.toml."
+- Keep-both rewrites the copy's top-level `id` line to its new folder's name, so the copy loads beside the first.

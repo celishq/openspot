@@ -48,7 +48,14 @@ public struct SpotLoad: Sendable {
         if let failure { throw SpotError.fault(failure) }
         var result = ScanResult(files: hosted.isEmpty ? [] : [SpotFile(id: "openspot", spots: hosted)], refused: loose)
         let ownIDs = ownIDs
+        var folders: [String: URL] = [:]
         for entry in entries where entry.origin == .own {
+            let folder = entry.file.deletingLastPathComponent()
+            if let first = folders[entry.id], first != folder {
+                result.refused.append(ScanResult.Refusal(file: folder.deletingPathExtension().lastPathComponent, reason: "\(folder.lastPathComponent) has the id \(SpotID(entry.id).name) of another spot. Give it an id of its own in its \(Manifest.fileName)."))
+                continue
+            }
+            folders[entry.id] = folder
             entry.add(to: &result)
         }
         for entry in entries where entry.origin == .core && !ownIDs.contains(entry.id) {

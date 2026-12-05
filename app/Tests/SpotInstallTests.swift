@@ -155,6 +155,19 @@ final class SpotInstallTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.paths), [["clock-3.spot"]])
     }
 
+    func testKeepBothGivesTheCopyTheIdOfItsFolder() async throws {
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "id = 'clock'\ntitle = 'Clock'")
+        try source.appendingPathComponent("clock.spot").signSpot()
+        try mine()
+
+        _ = try await install("clock", .keepBoth)
+
+        let scan = try SpotsFolder(url: spots).scan()
+        XCTAssertEqual(scan.refused, [])
+        XCTAssertEqual(scan.spots.map(\.id).sorted(), ["clock", "clock-2"])
+        XCTAssertEqual(scan.spots.first { $0.id == "clock-2" }?.name, "Clock")
+    }
+
     func testAnInstallFromTheSourceOfAKeptBothCopyLeavesTheCopy() async throws {
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
