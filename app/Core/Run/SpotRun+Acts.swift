@@ -161,7 +161,7 @@ extension SpotRun {
             let message = ScriptEntry.press.message([item.run], then: item.carried)
             return item.act?.word.map { Message($0, inputs: message.inputs) } ?? message
         }
-        var message = Self.setting(item.run, to: item.isOn ? "false" : "true")
+        var message = Self.setting(item.switchID ?? item.run, to: item.isOn ? "false" : "true")
         message.inputs += item.carried
         return message
     }

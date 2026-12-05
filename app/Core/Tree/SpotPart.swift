@@ -76,6 +76,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let after: AfterPress
     public let isTick: Bool
     public let isMultiline: Bool
+    public let isSelectable: Bool
     let act: PeekAct?
     public private(set) var isConfirming = false
 
@@ -96,7 +97,8 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         detail = block.value("detail")
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
-        after = AfterPress(close: block.flag("close"), else: kind.presses ? .close : .stay)
+        isSelectable = BlockKind.isSelectable(block)
+        after = AfterPress(close: block.flag("close"), else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
@@ -186,7 +188,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         switch control {
         case .toggle, .shortcut, .menu, .slider: true
         case .text(_, _, let isReadOnly): !isReadOnly
-        default: press != .none
+        default: press != .none || isSelectable
         }
     }
 

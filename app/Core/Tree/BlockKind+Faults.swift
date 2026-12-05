@@ -4,7 +4,7 @@ extension BlockKind {
     static let commonKeys: Set<String> = [
         "title", "detail", "icon", "min", "max", "color", "value", "display",
         "placeholder", "readonly", "required", "type", "close", "confirm", "scope",
-        "shortcut", "unit", "recording", "parent", "class", "variant"
+        "shortcut", "unit", "recording", "parent", "class", "variant", selectableKey
     ]
     private static let childKeys: [String: Set<String>] = ["option": ["option", "parent", "title", "value", "icon", "color"], "number": ["number", "parent", "title", "value", "display", "color"]]
 
@@ -14,8 +14,9 @@ extension BlockKind {
 
     static func faults(in block: TextBlock, kind: BlockKind) -> [String] {
         let name = block.fields.first?.value ?? ""
-        let known = commonKeys.union(kind.keys)
-        var faults = kind.isOpen ? [] : block.fields.dropFirst().map(\.key).filter { !known.contains($0) }.map { "the part \(name) has an unknown key: \($0)" }
+        let isSelectable = isSelectable(block)
+        let known = commonKeys.union(kind.keys).union(isSelectable ? pressKeys : [])
+        var faults = kind.isOpen ? [] : block.fields.dropFirst().map(\.key).filter { !known.contains($0) && !(isSelectable && $0.hasPrefix(SpotItem.dataPrefix)) }.map { "the part \(name) has an unknown key: \($0)" }
         for child in block.children {
             guard let first = child.fields.first else { continue }
             let known = childKeys[first.key] ?? []
@@ -40,10 +41,6 @@ extension BlockKind {
         case let scope?: faults.append("the button \(id) has an unknown scope: \(scope). Use item or spot")
         }
         return faults
-    }
-
-    static func rowFault(of id: String) -> String {
-        "the text \(id) sits in a list, where each row is an item. Print it as item=\(id)"
     }
 
     static func placedItemFault(of id: String) -> String {
