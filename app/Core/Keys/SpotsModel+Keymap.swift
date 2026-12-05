@@ -43,27 +43,23 @@ extension SpotsModel {
     }
 
     private var recordingRows: [KeyRow] {
-        let cancel = KeyRow("escape", command: nil, shift: nil, words: "Cancel") { [self] _ in
+        let cancel = KeyRow("escape", command: nil, shift: nil, words: "Cancel", does: { [self] _ in
             let field = recordsField ? recording : nil
             let wasAsked = openParts?.parts.contains { $0.id == recording && $0.asksToRecord } == true
             let left = flow.current
             stopRecording()
             if wasAsked, flow.behind != nil, popPage() {
                 if let left { sheets[left.spot]?.forget(route: left.route) }
-                return true
+            } else if let field {
+                focusAfterRecording(field)
             }
-            if let field { focusAfterRecording(field) }
-            return true
-        }
+        })
         return [cancel]
     }
 
     private var chipMenuRows: [KeyRow] {
         [
-            KeyRow("tab", shift: nil) { [self] key in
-                turnAttachment(by: key.isShift ? -1 : 1)
-                return true
-            },
+            KeyRow("tab", shift: nil, does: { [self] key in turnAttachment(by: key.isShift ? -1 : 1) }),
             KeyRow(",", command: true) { [self] _ in
                 guard let source = attachments.selectedChip?.spot else { return nil }
                 leaveMenu()
@@ -82,22 +78,18 @@ extension SpotsModel {
             searchMenu("")
             return true
         }
-        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] key in
-                menu?.move(by: step, toEdge: key.isCommand)
-                return true
-            }
+        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Void in
+            { [self] key in menu?.move(by: step, toEdge: key.isCommand) }
         }
         return (isChipMenu ? chipMenuRows : []) + [
             KeyRow("k", command: true, act: close),
             KeyRow("escape", act: clearOrClose),
-            KeyRow("up", command: nil, act: move(-1)),
-            KeyRow("down", command: nil, act: move(1)),
-            KeyRow("return") { [self] _ in
+            KeyRow("up", command: nil, does: move(-1)),
+            KeyRow("down", command: nil, does: move(1)),
+            KeyRow("return", does: { [self] _ in
                 putFirst()
                 pressMenu()
-                return true
-            },
+            }),
             KeyRow("right") { [self] _ in
                 guard menu?.selectedRow?.children.isEmpty == false else { return nil }
                 _ = menu?.enterSelected()
@@ -119,22 +111,13 @@ extension SpotsModel {
     }
 
     private var arrangeRows: [KeyRow] {
-        let always = { (work: @escaping @MainActor () -> Void) -> @MainActor (ActionKey) -> Bool? in
-            { _ in
-                work()
-                return true
-            }
-        }
         let arrows = [("left", -1, 0), ("up", 0, -1), ("right", 1, 0), ("down", 0, 1)]
         let moves = arrows.enumerated().map { [self] index, arrow in
             let glyph = index == 0 ? "⇧ Arrows" : nil
-            return KeyRow(arrow.0, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, act: always { self.moveSelectedSpot(dx: arrow.1, dy: arrow.2) })
+            return KeyRow(arrow.0, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.1, dy: arrow.2) })
         }
         let steps = arrows.filter { [self] in $0.1 == 0 || shelf.query.isEmpty }.map { [self] arrow in
-            KeyRow(arrow.0, command: nil, shift: false) { key in
-                self.moveSelection(dx: arrow.1, dy: arrow.2, toEdge: key.isCommand)
-                return true
-            }
+            KeyRow(arrow.0, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.1, dy: arrow.2, toEdge: key.isCommand) })
         }
         let rows: [KeyRow] = [
             .any { [self] key in
@@ -148,7 +131,7 @@ extension SpotsModel {
             },
             .any { [self] key in openSheet(on: key) ? true : nil },
         ] + moves + [
-            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
+            KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }),
         ] + steps
         return arranging == .full ? rows : rows + [.any { _ in true }]
     }
@@ -170,10 +153,7 @@ extension SpotsModel {
                 if next.press(act) { submitForm() } else if next != self.form?.draft { self.form?.draft = next }
                 return true
             },
-            KeyRow("return", command: true, words: act == .save || draft.choices != nil ? nil : FormAct.save.words) { [self] _ in
-                submitForm()
-                return true
-            },
+            KeyRow("return", command: true, words: act == .save || draft.choices != nil ? nil : FormAct.save.words, does: { [self] _ in submitForm() }),
             KeyRow("a", command: true, shift: true, words: draft.isMultiple ? (draft.picksAll ? "Deselect all" : "Select all") : nil) { [self] _ in
                 guard draft.isMultiple else { return nil }
                 if let all = form.draft.togglingAll() { send(form, all) }
@@ -198,21 +178,17 @@ extension SpotsModel {
     }
 
     var escapeRow: KeyRow {
-        KeyRow("escape", words: escapeWords) { [self] _ in
+        KeyRow("escape", words: escapeWords, does: { [self] _ in
             if let target, let action = target.entry.spot.frameActions(for: target.item).first(where: { $0.key == ActionKey(name: "escape") }) {
                 run(action, on: target)
             } else if !stepBack() {
                 endSession()
             }
-            return true
-        }
+        })
     }
 
     var closeRow: KeyRow {
-        KeyRow("w", command: true) { [self] _ in
-            endSession()
-            return true
-        }
+        KeyRow("w", command: true, does: { [self] _ in endSession() })
     }
 
     var settingsRow: KeyRow {
@@ -248,10 +224,7 @@ extension SpotsModel {
                     openMenu(on: target)
                     return menu != nil
                 },
-                KeyRow("escape") { [self] _ in
-                    if !stepBack() { endSession() }
-                    return true
-                },
+                KeyRow("escape", does: { [self] _ in if !stepBack() { endSession() } }),
                 closeRow,
                 KeyRow("up", act: scroll(-1)),
                 KeyRow("down", act: scroll(1)),
@@ -296,10 +269,7 @@ extension SpotsModel {
     private var searchRows: [KeyRow] {
         [
             confirmRow,
-            KeyRow("return", shift: nil) { [self] _ in
-                runSelected()
-                return true
-            },
+            KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
             KeyRow("down", command: nil, shift: nil) { [self] key in moveLine(by: 1, toEdge: key.isCommand) },
             KeyRow("up", command: nil, shift: nil) { [self] key in moveLine(by: -1, toEdge: key.isCommand) },
             KeyRow("left", command: nil, shift: nil) { [self] key in moveAlong(by: -1, toEdge: key.isCommand) },
