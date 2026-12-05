@@ -92,7 +92,6 @@ final class OnTableTests: XCTestCase {
 
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {
         let cases = [
-            ("\"power.chnage\" = true", "power.chnage"),
             ("search = \"([\"", "search"),
             ("\"app.front\" = \"([\"", "app.front"),
             ("schedule = [\"61 * * * *\"]", "schedule"),
@@ -105,8 +104,7 @@ final class OnTableTests: XCTestCase {
             ("\"sheet.open\" = \"^x\"", "sheet.open"),
             ("\"screen.wake\" = \"^x\"", "screen.wake"),
             ("every = 1.5", "every"),
-            ("\"picker.picked\" = 1", "picker.picked"),
-            ("later = true", "later")
+            ("\"picker.picked\" = 1", "picker.picked")
         ]
         for (line, key) in cases {
             let reason = try refusal("[on]\n\(line)")
@@ -159,10 +157,9 @@ final class OnTableTests: XCTestCase {
         XCTAssertTrue(reason.contains("[actions.command]"), reason)
     }
 
-    func testOnCannotSitBesideAnOldTrigger() throws {
-        let reason = try refusal("drop = \"png\"\n\n[on]\nevery = 60")
-
-        XCTAssertTrue(reason.contains("drop"), reason)
+    func testAnUnknownEventAndAnOldTriggerAreUnknownKeysThatTheLoadSkips() throws {
+        XCTAssertEqual(try load("[on]\n\"power.chnage\" = true\nlater = true").spot?.unknownKeys, ["[on] power.chnage", "[on] later"])
+        XCTAssertEqual(try load("drop = \"png\"\n\n[on]\nevery = 60").spot?.unknownKeys, ["drop"])
     }
 
     func testAnswersSitsBesideTheSearchOfOn() throws {

@@ -42,6 +42,17 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"), [])
     }
 
+    func testANameThatOpenspotKeepsRefusesTheSpot() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.openspot]"), "T has [actions.openspot], and Openspot keeps the word openspot. Give the action another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.data]"), "T has [actions.data], and Openspot keeps the word data. Give the action another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[events.openspot]"), "T has [events.openspot], and Openspot keeps the word openspot. Give the event another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[bindings]\nopenspot = { spot = 'x' }"), "T has [bindings] openspot, and Openspot keeps the word openspot. Give the binding another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\npress = 'text'"), "T has [settings] press, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nopen = 'text'"), "T has [settings] open, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nfiles = 'text'"), "T has [settings] files, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertNil(fault(of: "title = 'T'\n[actions.open]\n[settings]\nopener = 'text'"))
+    }
+
     func testASpotOfANewerMajorProtocolIsRefusedWithUpdateOpenspot() throws {
         XCTAssertEqual(try unknownKeys(of: "protocol = 1"), [])
         XCTAssertEqual(try unknownKeys(of: "protocol = 1.4"), [])

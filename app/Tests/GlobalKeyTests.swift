@@ -86,7 +86,7 @@ final class GlobalKeyTests: XCTestCase {
         let config = Config(text: "[[keys]]\nspot = \"notes\"\nopen = true\nkey = \"ctrl+option+n\"\n\n[[keys]]\nspot = \"mail\"\nopen = \"yes\"\nkey = \"ctrl+option+m\"\n")
         let notes = GlobalKey(spot: "notes", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+n"))))
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("hidden"), toml: "offers = ['card']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("hidden"), toml: "stay = 'yes'")
 
         XCTAssertEqual(config.keys, [notes])
         XCTAssertEqual(config.faults, ["config.toml: the key of mail takes open = true, or no open line."])

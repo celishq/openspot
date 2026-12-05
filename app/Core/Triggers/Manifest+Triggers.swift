@@ -230,6 +230,11 @@ extension Manifest {
             if let action = manifest.actions.first(where: { names.contains($0.id) }) {
                 throw SpotError.fault("\(name) has \(action.section), which takes the name of a handler that its [on] calls. Give the action another ID")
             }
+            let taken = manifest.actions.map { ($0.section, $0.id, "action") } + manifest.events.map { ("[\(Event.table).\($0.name)]", $0.name, "event") }
+                + manifest.bindings.map { ("[\(Binding.table)] \($0.name)", $0.name, "binding") }
+            if let (section, word, kind) = taken.first(where: { ReservedWord.isReserved($0.1) }) {
+                throw SpotError.fault("\(name) has \(section), and Openspot keeps the word \(word). Give the \(kind) another name.")
+            }
         }
 
         func unheard(by name: String, through spots: [Binding], declared: [String: [String]]) -> String? {
