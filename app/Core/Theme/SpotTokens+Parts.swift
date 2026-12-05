@@ -248,7 +248,8 @@ extension SpotTokens {
     public static let dragFan: CGFloat = 6
     public static let menuDragStart: CGFloat = 6
 
-    public static let settingsWindowSize = CGSize(width: 880, height: 620)
+    public static let settingsWindowSize = CGSize(width: 740, height: 540)
+    public static let pagesWindowSize = CGSize(width: 880, height: 620)
     public static let playgroundWindowSize = CGSize(width: 1120, height: 760)
     public static let playgroundEditorMin: CGFloat = 320
     public static let playgroundStageMin: CGFloat = 380
@@ -257,9 +258,9 @@ extension SpotTokens {
     public static let playgroundGutterGap: CGFloat = 8
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
     public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
-    public static let settingsSidebarMin: CGFloat = 200
-    public static let settingsSidebarIdeal: CGFloat = 240
-    public static let settingsSidebarMax: CGFloat = 320
+    public static let settingsSidebarMin: CGFloat = 180
+    public static let settingsSidebarIdeal: CGFloat = 220
+    public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440
     public static let settingsPagePadding: CGFloat = 24
     public static var settingsTitleReveal: CGFloat { settingsPagePadding + settingsCompactPadding + settingsCompactTile }
@@ -273,12 +274,13 @@ extension SpotTokens {
     public static let settingsAccountPadding: CGFloat = 8
     public static let settingsAccountInset: CGFloat = 10
     public static let settingsFormWidth: CGFloat = 640
-    public static let pageMargin: CGFloat = 24
+    public static let pageMargin: CGFloat = 20
+    public static let pageFormInset: CGFloat = 20
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
     public static let settingsRowTile: CGFloat = 22
     public static let settingsPlaceWidth: CGFloat = 136
-    public static let settingsPlaceMinWidth: CGFloat = 124
+    public static let settingsPlaceMinWidth: CGFloat = 104
     public static let settingsPlaceHeight: CGFloat = 72
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
