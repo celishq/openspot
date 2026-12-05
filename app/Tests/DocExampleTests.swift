@@ -56,7 +56,7 @@ final class DocExampleTests: RepoSpotsCase {
                     let folder = home.appendingPathComponent("example-\(doc.path.replacingOccurrences(of: "/", with: "-"))-\(index)")
                     let file = folder.appendingPathComponent("example.spot/\(Self.main(of: Manifest(text: before, folder: "example.spot"), language: fence.language))")
                     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try before.write(to: file.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+                    try before.writeManifest(for: file)
                     if fence.language == "js" {
                         try fence.text.write(to: file, atomically: true, encoding: .utf8)
                     } else {

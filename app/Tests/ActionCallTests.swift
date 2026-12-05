@@ -60,7 +60,7 @@ final class ActionCallTests: SpotRunsCase {
               broken() { return "error=The disk is full\\n" },
             }
             """.write(to: url, atomically: true, encoding: .utf8)
-            try Self.toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            try Self.toml.writeManifest(for: url)
         }
         return try sheet("\(mode)")
     }

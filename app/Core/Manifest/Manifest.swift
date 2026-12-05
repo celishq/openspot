@@ -174,8 +174,8 @@ public struct Manifest: Equatable, Sendable {
         return key.isEmpty ? folderStem : key
     }
 
-    func isMainByFolderName(_ file: String) -> Bool {
-        main == nil && folderStem != nil && key(of: file) == ""
+    var namesNoMain: Bool {
+        fault == nil && main == nil && !hasScripts
     }
 
     private func key(of script: String) -> String? {
@@ -183,7 +183,6 @@ public struct Manifest: Equatable, Sendable {
         let stem = (file as NSString).deletingPathExtension
         if file == main { return "" }
         if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
-        if main == nil, folderStem == nil || stem == folderStem { return "" }
         return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }
 

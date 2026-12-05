@@ -163,7 +163,6 @@ public struct GitHubStore: Hashable, Sendable {
             taken.insert(name)
             let target = kept.appendingPathComponent(SpotID(path: name).folderName, isDirectory: true)
             try FileManager.default.moveItem(at: spot, to: target)
-            try SpotSource.rename(target, from: stem)
         }
         return taken.count
     }

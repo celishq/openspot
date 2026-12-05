@@ -13,7 +13,7 @@ final class SpotDigestTests: XCTestCase {
     }
 
     private func spot(_ text: String = "#!/bin/sh\necho Timer\n", extra: [SpotPackage.File] = []) throws -> SpotPackage {
-        try SpotPackage(files: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: true, contents: Data(text.utf8))] + extra)
+        try SpotPackage(naming: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: true, contents: Data(text.utf8))] + extra)
     }
 
     func testEqualFilesGiveAnEqualDigestAndHash() throws {
@@ -27,7 +27,7 @@ final class SpotDigestTests: XCTestCase {
     }
 
     func testAModeChangeIsAChange() throws {
-        let plain = try SpotPackage(files: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: false, contents: Data("#!/bin/sh\necho Timer\n".utf8))])
+        let plain = try SpotPackage(naming: [SpotPackage.File(path: "tools.spot/timer.sh", isExecutable: false, contents: Data("#!/bin/sh\necho Timer\n".utf8))])
 
         XCTAssertNotEqual(plain.digest(of: "tools.spot"), try spot().digest(of: "tools.spot"))
     }

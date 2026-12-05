@@ -254,6 +254,7 @@ final class SpotsModelTests: XCTestCase {
         let late = spots.spotFile("late")
         try FileManager.default.createDirectory(at: late.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "#!/bin/sh\necho late\n".write(to: late, atomically: false, encoding: .utf8)
+        try "".writeManifest(for: late)
         try await model.reloadOnPanel()
         XCTAssertFalse(model.entries.contains { $0.id == "late" })
 

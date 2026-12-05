@@ -16,7 +16,7 @@ final class SpotCacheTests: SpotRunsCase {
         let url = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try toml.writeManifest(for: url)
         return try sheet()
     }
 
@@ -140,7 +140,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testTheOnTableTakesAnAgeForEachCache() throws {
-        let manifest = { (on: String) in try Manifest(text: "[on]\n\(on)", folder: "/spots/script.spot").script("script.js") }
+        let manifest = { (on: String) in try Manifest(text: "[on]\n\(on)".naming(main: "script.js"), folder: "/spots/script.spot").script("script.js") }
 
         XCTAssertEqual(try manifest("\"cache.rates\" = '1d'\n\"cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
         XCTAssertThrowsError(try manifest("\"cache.rates\" = 'soon'\n"))

@@ -19,10 +19,10 @@ demo() {
   rm -rf "$folder"
   mkdir -p "$folder"
   if [ -n "$5" ]; then
-    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"attachment.pick" = "%s"\n' "$2" "$3" "$5" > "$folder/spot.toml"
+    printf 'main = "%s.sh"\ntitle = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"attachment.pick" = "%s"\n' "$1" "$2" "$3" "$5" > "$folder/spot.toml"
     printf '#!/bin/sh\ncase "$1" in\n  attachment.pick) openspot attachment add %s ;;\nesac\n' "$4" > "$folder/$1.sh"
   else
-    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' "$2" "$3" > "$folder/spot.toml"
+    printf 'main = "%s.sh"\ntitle = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' "$1" "$2" "$3" > "$folder/spot.toml"
     printf '#!/bin/sh\ncase "$1" in\n  show) openspot attachment add %s ;;\nesac\n' "$4" > "$folder/$1.sh"
   fi
   chmod +x "$folder/$1.sh"
@@ -39,13 +39,13 @@ demo demo-voice "Demo Voice" "waveform" "file=$files/Voice.aiff app=com.apple.fi
 folder="$state/spots/demo-face.spot"
 rm -rf "$folder"
 mkdir -p "$folder"
-printf 'title = "Demo Face"\nicon = "chart.bar"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' > "$folder/spot.toml"
+printf 'main = "demo-face.sh"\ntitle = "Demo Face"\nicon = "chart.bar"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' > "$folder/spot.toml"
 printf '#!/bin/sh\ncase "$1" in\n  show) printf "url=https://example.com/sales\\\\ntitle=Sales\\\\n\\\\nframe=\\\\nclass=flex-row gap-part\\\\n\\\\nnumber=week\\\\ntitle=This week\\\\nvalue=42\\\\nunit=k\\\\n\\\\nseries=days\\\\nvalue=3,5,4,8,6,9,7\\\\ngrow=true\\\\n" | openspot attachment add ;;\nesac\n' > "$folder/demo-face.sh"
 chmod +x "$folder/demo-face.sh"
 folder="$state/spots/show-me.spot"
 rm -rf "$folder"
 mkdir -p "$folder"
-printf 'title = "Show Me"\nicon = "eye"\ndetail = "Shows what it was handed"\n\n[actions.link]\ntitle = "Show the link"\noffers = ["attachments"]\ninputs.url = { type = "url", required = true }\n\n[actions.words]\ntitle = "Show the text"\noffers = ["attachments"]\ninputs.text = { type = "text", required = true }\n\n[on]\ndrop = ["*"]\n' > "$folder/spot.toml"
+printf 'main = "show-me.sh"\ntitle = "Show Me"\nicon = "eye"\ndetail = "Shows what it was handed"\n\n[actions.link]\ntitle = "Show the link"\noffers = ["attachments"]\ninputs.url = { type = "url", required = true }\n\n[actions.words]\ntitle = "Show the text"\noffers = ["attachments"]\ninputs.text = { type = "text", required = true }\n\n[on]\ndrop = ["*"]\n' > "$folder/spot.toml"
 printf '#!/bin/sh\ncase "$1" in\n  show) printf "text=x\\\\ntitle=Show Me\\\\n" ;;\n  drop|link|words) openspot toast "$(grep "^input\\." | head -1 | cut -c 7-)" ;;\nesac\n' > "$folder/show-me.sh"
 chmod +x "$folder/show-me.sh"
 echo "Attachment demo is in $state/spots. Open the Debug panel and press Tab. make dev-state removes it."

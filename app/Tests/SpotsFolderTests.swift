@@ -18,7 +18,7 @@ final class SpotsFolderTests: XCTestCase {
     private func write(_ path: String, toml: String = "", body: String = "", loose: Bool = false) throws -> URL {
         let url = folder.appendingPathComponent(loose || path.split(separator: "/").contains { $0.hasSuffix(".spot") } ? path : path.inSpotFolder)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml)
+        if loose { try "#!/bin/sh\n\(body)\n".writeScript(to: url) } else { try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml) }
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: url.path)
         return url
     }
@@ -338,13 +338,14 @@ final class SpotsFolderTests: XCTestCase {
             let file = folder.spotFile(name, extension: "js")
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try "export default { async show() { return '' } }\n".write(to: file, atomically: true, encoding: .utf8)
-            try toml?.write(to: file.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            try toml?.writeManifest(for: file)
         }
 
         let scan = try scan
         XCTAssertEqual(scan.spots.map(\.id), ["sum"])
         XCTAssertEqual(scan.spots.map(\.mode), [.inline])
         XCTAssertEqual(scan.refused, [
+            ScanResult.Refusal(file: "plain", reason: "spot.toml names no main. Add main = \"plain.js\" at its top, the program that runs."),
             ScanResult.Refusal(file: "stays", reason: "Stays is a .js file, which runs inline, so it takes no stay = true"),
         ])
     }

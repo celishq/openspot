@@ -73,7 +73,7 @@ final class SpotPublishTests: XCTestCase {
 
     func testASpotAddOfAGitRepositoryNeedsAProof() async throws {
         let repo = try GitRepo(at: root.appendingPathComponent("sources/coffee"))
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'"], isSigned: false)
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'"], isSigned: false)
 
         let answer = try await call(["spot", "add", repo.url.path, "--yes"])
 

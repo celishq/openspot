@@ -140,14 +140,8 @@ public struct SpotCheck: Sendable {
 
     public func notes() throws -> [String] {
         try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
-            [Self.mainNote(of: script)].compactMap { $0 } + script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
-    }
-
-    private static func mainNote(of script: Spot) -> String? {
-        let folder = script.url.deletingLastPathComponent()
-        guard !script.id.contains("/"), Manifest(folder: folder).isMainByFolderName(script.url.lastPathComponent) else { return nil }
-        return "\(script.id): \(Manifest.fileName) names no main script, so Openspot runs the one named like its folder. Add \(Manifest.mainKey) = \"\(script.url.lastPathComponent)\" at its top."
     }
 
     private static func wayNote(of script: Spot) -> String? {

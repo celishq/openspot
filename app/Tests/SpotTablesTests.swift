@@ -16,7 +16,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func fault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe")
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe")
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -29,7 +29,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     private func unknownKeys(of toml: String) throws -> [String] {
-        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
+        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
     }
 
     func testAKeyThatOpenspotDoesNotKnowLoadsWithoutIt() throws {
@@ -74,7 +74,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func appFault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe", isApp: true)
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -89,7 +89,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testASpotThatGivesAnActionAShortcutLoadsWithoutIt() throws {
-        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'", folder: "/none").script("probe.sh"), id: "probe").spots.first
+        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'".naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first
 
         XCTAssertEqual(spot?.unknownKeys, ["[actions.go] shortcut"])
         XCTAssertNil(spot?.actions.first?.shortcut)
@@ -100,7 +100,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
-        XCTAssertEqual(fault(of: "title = 'T'\non sheet.open"), "Probe cannot load: spot.toml, line 2: expected a key and a value")
+        XCTAssertEqual(fault(of: "title = 'T'\non sheet.open"), "Probe cannot load: spot.toml, line 3: expected a key and a value")
     }
 
     func testASettingThatAsksForAHotkeyIsAFault() {

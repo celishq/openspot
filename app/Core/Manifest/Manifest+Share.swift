@@ -11,12 +11,6 @@ extension Manifest {
         return id
     }
 
-    public static func nameMain(of script: URL) throws {
-        let folder = script.deletingLastPathComponent()
-        guard Manifest(folder: folder).isMainByFolderName(script.lastPathComponent) else { return }
-        try prepend(mainKey, script.lastPathComponent, in: folder)
-    }
-
     static func prepend(_ key: String, _ value: String, in folder: URL) throws {
         let file = folder.appendingPathComponent(fileName)
         let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""

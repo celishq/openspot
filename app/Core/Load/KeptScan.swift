@@ -25,7 +25,7 @@ public final class KeptScan: Sendable {
         let own = try? Self.sorted(in: folder.url)
         for file in own ?? [] {
             stamp[file.path] = Self.state(of: file.path)
-            guard SpotsFolder.isScript(file) else { continue }
+            guard SpotsFolder.isLoose(file) else { continue }
             loose.append(ScanResult.Refusal(file: file.lastPathComponent, reason: SpotsFolder.looseReason(file, in: folder.url)))
         }
         let ownFolders = Self.spotFolders(in: own ?? [])
@@ -63,6 +63,11 @@ public final class KeptScan: Sendable {
             visited.insert(key)
             if let kept = kept.withLock({ $0[key] }), kept.states == states { return kept.entries }
             let manifest = Manifest(folder: folder)
+            if manifest.namesNoMain {
+                let entries = manifest.state == SpotFile.draft ? [] : [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: Self.noMain(in: folder, files: files), added: nil, installed: nil)]
+                kept.withLock { $0[key] = Kept(states: states, entries: entries) }
+                return entries
+            }
             let installed = origin == .own ? (try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate) : nil
             let entries = files.filter { $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
             kept.withLock { $0[key] = Kept(states: states, entries: entries) }
@@ -81,6 +86,13 @@ public final class KeptScan: Sendable {
             let reason = (error as? SpotError)?.reason ?? String(describing: error)
             return SpotLoad.Entry(id: id, file: file, origin: origin, spots: nil, refusal: reason, added: added, installed: installed)
         }
+    }
+
+    private static func noMain(in folder: URL, files: [URL]) -> String {
+        let stem = folder.deletingPathExtension().lastPathComponent
+        let programs = files.filter { $0.lastPathComponent != Manifest.fileName && (FileManager.default.isExecutableFile(atPath: $0.path) || $0.pathExtension == SpotFile.inlineExtension) }
+        let program = (programs.first { $0.deletingPathExtension().lastPathComponent == stem } ?? programs.first)?.lastPathComponent ?? "<program>"
+        return "\(Manifest.fileName) names no \(Manifest.mainKey). Add \(Manifest.mainKey) = \"\(program)\" at its top, the program that runs."
     }
 
     private static func spotFolders(in entries: [URL]) -> [URL] {

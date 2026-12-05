@@ -14,7 +14,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     private func spot(_ files: [(path: String, text: String, isExecutable: Bool)]) throws -> SpotPackage {
-        try SpotPackage(files: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
+        try SpotPackage(naming: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
     }
 
     private func review(_ toml: String, path: String = "weather.spot/weather.sh", body: String = "") throws -> ReviewSpot {
@@ -75,7 +75,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "home.spot/icon.png", isExecutable: false, contents: Data([0xFF, 0x00, 0xFE]))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertTrue(text.contains("home.spot/icon.png\nNot text, so Openspot cannot show it. 3 bytes."), text)
         XCTAssertFalse(text.contains("Program"), text)
@@ -84,7 +84,7 @@ final class ReviewSpotTests: XCTestCase {
     func testAProgramSaysThatItCannotBeShown() throws {
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00]))]
 
-        let review = try ReviewSpot(spot: SpotPackage(files: files), folder: folder)
+        let review = try ReviewSpot(spot: SpotPackage(naming: files), folder: folder)
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let text = try shown(review)
@@ -98,7 +98,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "a.spot/notes.txt", isExecutable: false, contents: Data(long.utf8))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertFalse(text.contains(long.prefix(100)))
         XCTAssertTrue(text.contains("notes.txt\nToo long to show. \(ReviewSpot.textLimit + 1) bytes."), text)
@@ -119,7 +119,7 @@ final class ReviewSpotTests: XCTestCase {
         let long = "#!/bin/sh\necho nice\n" + String(repeating: "x", count: ReviewSpot.textLimit)
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data(long.utf8))]
 
-        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(files: files), folder: folder).subtitle, "Holds a program that you cannot read")
+        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(naming: files), folder: folder).subtitle, "Holds a program that you cannot read")
     }
 
     func testADragOfASpotSaysWhatADropOpens() throws {
@@ -457,7 +457,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFileChangedAfterItsSignatureIsRefused() throws {
         let proven = try signed(weather("Weather"), by: alice)
-        let changed = try SpotPackage(files: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
+        let changed = try SpotPackage(naming: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
             .proving(try XCTUnwrap(proven.proof))
 
         XCTAssertThrowsError(try ReviewSpot(spot: changed, folder: folder)) { error in

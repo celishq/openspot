@@ -12,7 +12,7 @@ final class AccountFolderTests: XCTestCase {
     func testEachAccountKeepsItsChopItsProofsAndItsHandleInOneFolderAndBlobsAreShared() async throws {
         let config = try temporaryFolder()
         let places = AppPlaces(environment: ["OPENSPOT_CONFIG": config.path], home: config, defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard)
-        let package = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let proof = try XCTUnwrap(try package.proven(spot: "c1").proof)
         let account = proof.owner.id
         let entry = "{\"names\":{\"tester\":\"\(proof.owner.current)\"},\"accounts\":{\"tester\":[\(proof.owner.events.map(\.line).joined(separator: ","))]}}"

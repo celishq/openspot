@@ -1,3 +1,4 @@
+main = "agents.sh"
 title = "Agents"
 icon = "sparkles"
 views = ["card.swift"]

@@ -24,7 +24,7 @@ final class SpotFetchTests: SpotRunsCase {
         }
 
         """.write(to: url, atomically: true, encoding: .utf8)
-        try "\(uses)[on]\nsearch = '^[a-z]'\n".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "\(uses)[on]\nsearch = '^[a-z]'\n".writeManifest(for: url)
         return try sheet()
     }
 
@@ -105,7 +105,7 @@ final class SpotFetchTests: SpotRunsCase {
         let url = folder.spotFile("huge", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default {}\n".write(to: url, atomically: true, encoding: .utf8)
-        try "uses = ['network']\nfetch-limit = '64MB'\n".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "uses = ['network']\nfetch-limit = '64MB'\n".writeManifest(for: url)
 
         XCTAssertThrowsError(try SpotFile(file: url, id: "huge")) { error in
             guard case SpotError.fault(let line) = error else { return XCTFail("\(error)") }

@@ -42,7 +42,7 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testActionsAndSettingsReadEachType() throws {
-        let manifest = try Manifest(text: Self.toml, folder: "/spots/snooze.spot").script("snooze.sh")
+        let manifest = try Manifest(text: Self.toml.naming(main: "snooze.sh"), folder: "/spots/snooze.spot").script("snooze.sh")
 
         let snooze = try XCTUnwrap(manifest.actions.first)
         XCTAssertEqual(manifest.actions.map(\.id), ["snooze", "wake", "go"])
@@ -65,7 +65,7 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testAnActionRefusesAnInputItDoesNotDeclareAsAnEventRefusesAValue() throws {
-        let manifest = try Manifest(text: "[actions.take]\ninputs.code = 'number'\n\n[events.picked]\nnote = 'text'", folder: "/spots/picker.spot").script("picker.sh")
+        let manifest = try Manifest(text: "[actions.take]\ninputs.code = 'number'\n\n[events.picked]\nnote = 'text'".naming(main: "picker.sh"), folder: "/spots/picker.spot").script("picker.sh")
         let given = [TextBlock.Field(key: "colour", value: "red")]
 
         let reasons = [try XCTUnwrap(manifest.actions.first).check, try XCTUnwrap(manifest.events.first).check].map { check in
@@ -80,7 +80,7 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testATypedSettingTakesAnIcon() throws {
-        let manifest = try Manifest(text: "[settings]\nmorning = { type = \"choice\", icon = \"sunrise\", options = [\"8:00\"] }", folder: "/spots/snooze.spot").script("snooze.sh")
+        let manifest = try Manifest(text: "[settings]\nmorning = { type = \"choice\", icon = \"sunrise\", options = [\"8:00\"] }".naming(main: "snooze.sh"), folder: "/spots/snooze.spot").script("snooze.sh")
 
         XCTAssertEqual(manifest.settings.first?.icon, "sunrise")
     }
@@ -129,7 +129,7 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testAValueThatDoesNotMatchThePatternOfItsInputFailsTheCheck() throws {
-        let manifest = try Manifest(text: "[actions.approve]\ninputs.url = { type = \"url\", pattern = \"^https://github\\\\.com/\" }", folder: "/spots/review.spot").script("review.sh")
+        let manifest = try Manifest(text: "[actions.approve]\ninputs.url = { type = \"url\", pattern = \"^https://github\\\\.com/\" }".naming(main: "review.sh"), folder: "/spots/review.spot").script("review.sh")
         let check = try XCTUnwrap(manifest.actions.first).check
 
         XCTAssertEqual(try check.checked([.init(key: "url", value: "https://github.com/a")]).map(\.value), ["https://github.com/a"])

@@ -6,7 +6,7 @@ mkdir -p .temp
 folder=.temp/openspot/spots/toast-demo.spot
 rm -rf "$folder"
 mkdir -p "$folder"
-printf 'title = "Toast Demo"\nicon = "bell"\n\n[actions.upload]\ntitle = "Show an upload"\n\n[actions.done]\n' > "$folder/spot.toml"
+printf 'main = "toast-demo.sh"\ntitle = "Toast Demo"\nicon = "bell"\n\n[actions.upload]\ntitle = "Show an upload"\n\n[actions.done]\n' > "$folder/spot.toml"
 cat > "$folder/toast-demo.sh" <<'SPOT'
 #!/bin/sh
 case "$1" in

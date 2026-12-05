@@ -154,7 +154,7 @@ final class BindingEdgesTests: SpotRunsCase {
         let url = folder.spotFile("inliner", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try "[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }".writeManifest(for: url)
         _ = try scanned()
         let sheets = try ["stayer", "inliner"].map { try XCTUnwrap(runs.sheets[$0]) }
         runs.panelOpened()
@@ -257,7 +257,7 @@ final class BindingEdgesTests: SpotRunsCase {
         let program = folder.appendingPathComponent("asker.spot/asker")
         try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", source.path, "-o", program.path], limit: 300, base: TestEnvironment.values)
-        try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".writeManifest(for: program)
         _ = try scanned()
 
         let said = try await XCTUnwrap(runs.sheets["asker"]).call("go", inputs: [.init(key: "when", value: "now")])

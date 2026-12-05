@@ -38,17 +38,16 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testASpotThatNamesNoMainGetsANoteWithTheLineToAddAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "title = 'Clock'")
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("named"), toml: "main = 'named.sh'")
-        let check = SpotCheck(folder: SpotsFolder(url: folder))
+    func testASpotThatNamesNoMainIsAFault() async throws {
+        let clock = folder.spotFile("clock")
+        try FileManager.default.createDirectory(at: clock.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "title = 'Clock'\n".write(to: clock.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\necho item=a\n".write(to: clock, atomically: true, encoding: .utf8)
+        chmod(clock.path, 0o755)
 
-        let findings = await check.findings()
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
-        XCTAssertEqual(findings, [])
-        XCTAssertEqual(try check.notes(), [
-            "clock: spot.toml names no main script, so Openspot runs the one named like its folder. Add main = \"clock.sh\" at its top."
-        ])
+        XCTAssertEqual(findings.map(\.fault), ["spot.toml names no main. Add main = \"clock.sh\" at its top, the program that runs."])
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {

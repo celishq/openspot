@@ -168,7 +168,7 @@ final class SpotInstallTests: XCTestCase {
         } catch {}
         _ = try await install("clock", isConfirmed: true)
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock-2.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock.sh").path))
         XCTAssertEqual(try places.lock.entries().map(\.paths).sorted { $0[0] < $1[0] }, [["clock-2.spot"], ["clock.spot"]])
     }
 
@@ -186,7 +186,7 @@ final class SpotInstallTests: XCTestCase {
 
         XCTAssertNotEqual(asked.code, 0, "a spot add with a use passed with no yes")
         XCTAssertEqual(added.code, 0, added.errors)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock-2.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock.sh").path))
         XCTAssertEqual(Set(try places.lock.entries().map(\.folders)), [["clock-2.spot"], ["clock.spot"]])
     }
 

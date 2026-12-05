@@ -154,7 +154,7 @@ final class SwiftProgramTests: XCTestCase {
     }
 
     func testASharedSwiftScriptTravelsWithItsProgram() async throws {
-        let spot = try SpotPackage(files: [
+        let spot = try SpotPackage(naming: [
             .init(path: "home.spot/hello.swift", isExecutable: true, contents: source),
             .init(path: "home.spot/shared.swift", isExecutable: false, contents: source),
             .init(path: "home.spot/other.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))
@@ -171,7 +171,7 @@ final class SwiftProgramTests: XCTestCase {
     }
 
     func testAProgramThatAlreadyTravelsIsNotBuiltAgain() async throws {
-        let spot = try SpotPackage(files: [
+        let spot = try SpotPackage(naming: [
             .init(path: "hello.spot/hello.swift", isExecutable: true, contents: source),
             .init(path: "hello.spot/\(carried)", isExecutable: true, contents: Data("old".utf8))
         ])
@@ -208,7 +208,7 @@ final class SwiftProgramTests: XCTestCase {
     }
 
     private func sharedHello() async throws -> SpotPackage {
-        let spot = try SpotPackage(files: [
+        let spot = try SpotPackage(naming: [
             .init(path: "hello.spot/hello.swift", isExecutable: true, contents: Data("#!/bin/sh\necho text=source\n".utf8)),
             .init(path: "hello.spot/spot.toml", isExecutable: false, contents: Data("title = 'Hello'\n".utf8))
         ])
@@ -238,7 +238,7 @@ final class SwiftProgramTests: XCTestCase {
     func testABuiltProgramChangedAfterItsReleaseFailsTheCheck() async throws {
         let built = program(of: "#!/bin/sh\necho text=source\n")
         let shared = try await sharedHello()
-        let changed = try SpotPackage(files: shared.files.map { file in
+        let changed = try SpotPackage(naming: shared.files.map { file in
             file.path.hasSuffix(built) ? .init(path: file.path, isExecutable: true, contents: Data("#!/bin/sh\necho text=other\n".utf8)) : file
         }).proving(XCTUnwrap(shared.proof))
 
@@ -463,7 +463,7 @@ final class SwiftProgramTests: XCTestCase {
     }
 
     func testTheReviewSaysThatASourceMayNotMatchItsProgram() throws {
-        let spot = try SpotPackage(files: [
+        let spot = try SpotPackage(naming: [
             .init(path: "hello.spot/hello.swift", isExecutable: true, contents: source),
             .init(path: "hello.spot/\(carried)", isExecutable: true, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00]))
         ])
@@ -727,8 +727,8 @@ final class SwiftProgramTests: XCTestCase {
         ]
         let swift = try tools(compiler: "echo \"$*\" >> '\(folder.path)/builds'")
 
-        let compiled = try await SpotPackage(files: files).compiled(by: swift)
-        let changed = try SpotPackage(files: compiled.files.map { $0.path.hasSuffix("Mark.swift") ? .init(path: $0.path, isExecutable: false, contents: Data("func mark() -> String { \"?\" }\n".utf8)) : $0 })
+        let compiled = try await SpotPackage(naming: files).compiled(by: swift)
+        let changed = try SpotPackage(naming: compiled.files.map { $0.path.hasSuffix("Mark.swift") ? .init(path: $0.path, isExecutable: false, contents: Data("func mark() -> String { \"?\" }\n".utf8)) : $0 })
 
         XCTAssertEqual(compiled.files.last?.path, "hello.spot/" + program(of: main, with: severalFiles))
         XCTAssertFalse(compiled.needsCompile)

@@ -56,7 +56,7 @@ final class StoreTests: XCTestCase {
         let folder = examples.appendingPathComponent("\(id).spot")
         try body.write(to: folder.appendingPathComponent("\(id).sh"), atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.appendingPathComponent("\(id).sh").path)
-        try toml.write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
         try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
     }
@@ -334,7 +334,7 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("clock")
-        try "title = 'Clock'\nuses = ['network']".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+        try "main = 'clock.sh'\ntitle = 'Clock'\nuses = ['network']".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
 
         await store.installPage()
 
@@ -421,7 +421,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(review.clash, .keepBoth)
         await store.confirm()
 
-        XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
+        XCTAssertTrue(exists("clock-2.spot/clock.sh"))
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/clock.sh"), encoding: .utf8).contains("mine"))
         XCTAssertEqual(toasts, ["Installed Clock as clock-2."])
         XCTAssertEqual(landed, ["clock-2"])
@@ -429,7 +429,7 @@ final class StoreTests: XCTestCase {
 
     private func spotFile(_ id: String, _ body: String, toml: String) throws -> URL {
         let file = root.appendingPathComponent("\(id.capitalized).spot")
-        try SpotPackage(files: [
+        try SpotPackage(naming: [
             .init(path: "\(id).spot/\(id).sh", isExecutable: true, contents: Data(body.utf8)),
             .init(path: "\(id).spot/spot.toml", isExecutable: false, contents: Data(toml.utf8))
         ]).proven().zip(to: file)
@@ -542,7 +542,7 @@ final class StoreTests: XCTestCase {
         let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
@@ -565,13 +565,13 @@ final class StoreTests: XCTestCase {
         let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
         try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
         let plain = root.appendingPathComponent("Mugs.spot")
-        try SpotPackage(files: [
+        try SpotPackage(naming: [
             .init(path: "mugs.spot/mugs.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "mugs.spot/spot.toml", isExecutable: false, contents: Data("title = 'Mugs'".utf8))
         ]).zip(to: plain)
@@ -597,7 +597,7 @@ final class StoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
         try Data("symbol = \"\(symbol)\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
         let travel = try XCTUnwrap(ChopFiles.read(chop))
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
@@ -690,7 +690,7 @@ final class StoreTests: XCTestCase {
         await store.confirm(.keepBoth)
         await store.confirm()
 
-        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups-2.spot/cups-2.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups-2.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8).contains("mine"))
         XCTAssertEqual(toasts, ["Installed Cups as cups-2."])
     }
