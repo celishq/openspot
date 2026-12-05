@@ -15,4 +15,4 @@ command = ["remind"]
 search = '(^|\s)/remind(\s|$)'
 
 [settings]
-calendars = { type = "text", icon = "calendar" }
+calendars = { type = "form", icon = "calendar" }

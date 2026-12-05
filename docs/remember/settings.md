@@ -54,6 +54,10 @@ openspot setting set zone Europe/London
 
 `openspot folder pick` is one way to ask, for a folder. A [form](../act/forms.md) is another.
 
+A setting whose value only your own form picks, such as a list of ids, takes the type `form`. Its row in Settings shows
+Choose…, which opens your spot and runs your script with the setting's name, as `openspot setting change` does. Its value
+is a text.
+
 ## Set up after an install
 
 A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
@@ -103,7 +107,7 @@ Only your own spot gets the value. Any other spot, and any terminal, gets `•�
 
 | Key           | Is                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------ |
-| `type`        | `text`, `number`, `bool`, `date`, `duration`, `url`, `file`, `secret` or `choice`. Required. |
+| `type`        | `text`, `number`, `bool`, `date`, `duration`, `url`, `file`, `secret`, `choice` or `form`. Required. |
 | `title`       | The name of its row in Settings. The setting's name with a capital first letter by default. |
 | `default`     | The value until someone picks one.                                                         |
 | `options`     | The values a `choice` offers.                                                              |

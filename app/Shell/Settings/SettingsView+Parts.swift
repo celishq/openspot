@@ -103,6 +103,8 @@ extension SettingsView {
             .labelsHidden()
             .pickerStyle(.menu)
             .fixedSize()
+        case .form:
+            Button("Choose…") { model.chooseSetting(row.key, of: row.spot) }
         case .secret:
             SecureField(book.value(of: row).word, text: draft(row, blank: true))
                 .textFieldStyle(.roundedBorder)

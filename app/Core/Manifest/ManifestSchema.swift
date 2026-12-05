@@ -31,7 +31,7 @@ public enum ManifestSchema {
         properties["state"] = ["enum": [SpotFile.draft]]
         properties["size"] = ["enum": SpotSize.all.map(\.name)]
         properties[Manifest.Triggers.table] = reference("on")
-        properties[Manifest.Setting.table] = table(["anyOf": [reference("type"), reference("setting")]])
+        properties[Manifest.Setting.table] = table(["anyOf": [reference("settingType"), reference("setting")]])
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
@@ -63,7 +63,8 @@ public enum ManifestSchema {
         return [
             "texts": ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"]]]],
             "type": ["enum": names],
-            "setting": object(settingKeys, from: fields),
+            "settingType": ["enum": names + [Manifest.Parameter.formType]],
+            "setting": object(settingKeys, from: fields.merging(["type": reference("settingType")]) { $1 }),
             "parameter": parameter,
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),

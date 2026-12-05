@@ -359,6 +359,14 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("cups/size").kind, .text)
     }
 
+    func testASettingOfTypeFormIsARowThatTheSpotsOwnFormChanges() async throws {
+        try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'form', title = 'Books' }", "")
+        await read()
+
+        XCTAssertEqual(try row("diary/books").kind, .form)
+        XCTAssertEqual(book.rows.groups(of: "diary").first?.rows.map(\.key), ["books"])
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()

@@ -4,6 +4,7 @@ extension Manifest {
     public struct Parameter: Equatable, Sendable {
         static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
         static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon"]
+        static let formType = "form"
 
         public let name: String
         public let type: ValueType
@@ -15,6 +16,7 @@ extension Manifest {
         public let options: [String]
         public let pattern: AnswerPattern?
         public let writes: Bool
+        public let isForm: Bool
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
             let fault = { (reason: String) in SpotError.fault("\(Manifest.fileName): \(place) \(reason)") }
@@ -36,8 +38,9 @@ extension Manifest {
             }
             guard let typeName = try text("type") else { throw fault("needs a type, such as type = \"text\".") }
             let isSetting = keys == Self.settingKeys
-            guard let type = ValueType(name: typeName), !isSetting || (type.kind != .attachment && type.kind != .path) else {
-                throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames : ValueType.names), or a list such as [text].")
+            let isForm = isSetting && typeName == Self.formType
+            guard let type = isForm ? ValueType(.text) : ValueType(name: typeName), !isSetting || (type.kind != .attachment && type.kind != .path) else {
+                throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames + ", \(Self.formType)" : ValueType.names), or a list such as [text].")
             }
             var isRequired = false
             switch fields["required"] {
@@ -76,6 +79,7 @@ extension Manifest {
             self.defaultValue = defaultValue
             self.pattern = pattern
             writes = false
+            self.isForm = isForm
             self.title = try text("title")
             self.icon = try text("icon")
             self.detail = try text("description")
@@ -93,6 +97,7 @@ extension Manifest {
             self.options = options
             pattern = nil
             writes = false
+            isForm = false
         }
 
         init(writes folders: [String]) {
@@ -106,6 +111,7 @@ extension Manifest {
             options = []
             pattern = nil
             writes = true
+            isForm = false
         }
 
         func fault(in values: [String]) -> String? {
