@@ -116,7 +116,7 @@ final class MetricSpotsTests: SpotRunsCase {
 
         for frame in frames {
             XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-5 "), frame)
-            XCTAssertTrue(frame.contains("box=top-cpu\nparent=list\ntitle=CPU\n\nnumber=cpu-1\n"), frame)
+            XCTAssertTrue(frame.contains("text=top-cpu-head\nparent=list\nclass=font-section\nvalue=CPU\n\nbox=top-cpu\nparent=list\n\nnumber=cpu-1\n"), frame)
             XCTAssertTrue(frame.contains("number=swap\nparent=top-memory\ntitle=Swap\n"), frame)
             XCTAssertFalse(frame.contains("text=mac\n"), frame)
         }

@@ -21,8 +21,12 @@ class=small:hidden card:grow gap-inner justify-center
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=All clean
-detail=Measured 2 h ago
+value=All clean
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=Measured 2 h ago
 
 button=rescan
 title=Measure again

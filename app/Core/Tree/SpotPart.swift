@@ -105,7 +105,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         let color = block.value("color").flatMap(PartColor.init(text:))
         tone = MetricValue.Tone(color: color)
         self.color = kind.takesColor ? color : nil
-        let words = block.value("title")
+        let words = block.value("title") ?? (kind == .text ? block.value("value") : nil)
         self.words = words
         let round = kind.presses && (words == nil || style.hidesWords) && style.corner == .full ? icon : nil
         self.icon = round == nil ? icon : nil

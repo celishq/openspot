@@ -30,6 +30,6 @@ sleep 0.6
 sleep 0.6
 "$openspot" spot run toast-demo upload >/dev/null
 sleep 0.6
-printf 'frame=\nclass=flex-row items-center gap-2\ntitle=Backup at 72%%\n\nnumber=done\nvalue=72\nmax=100\nunit=%%\nvariant=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n' |
+printf 'frame=\nclass=flex-row items-center gap-2\ntitle=Backup at 72%%\n\nnumber=done\nvalue=72\nmax=100\nunit=%%\nvariant=ring\n\nbox=words\n\ntext=title\nparent=words\nvalue=Backup\n\ntext=detail\nparent=words\nclass=font-detail text-secondary\nvalue=72%% of 40 GB\n' |
   "$openspot" notify --id backup
 echo "Notifications went to the Debug app, the last drawn from blocks. Hover over them to hold them, and click Uploaded to run its action. Quit it with $openspot app quit."

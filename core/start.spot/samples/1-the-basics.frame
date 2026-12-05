@@ -7,7 +7,7 @@ class=gap-1.5 px-1.5 pt-2
 text=title
 parent=head
 class=font-heading
-title=A few keys work on every spot
+value=A few keys work on every spot
 
 box=facts
 class=gap-4 px-1.5 pt-4
@@ -21,11 +21,18 @@ parent=find
 class=size-6 shrink-0 text-accent
 value=magnifyingglass
 
-text=find-words
+box=find-words
 parent=find
 class=grow
-title=Type to find anything
-detail=Such as an app, a file or a setting.
+
+text=find-title
+parent=find-words
+value=Type to find anything
+
+text=find-detail
+parent=find-words
+class=font-detail text-secondary
+value=Such as an app, a file or a setting.
 
 box=use
 parent=facts
@@ -36,11 +43,18 @@ parent=use
 class=size-6 shrink-0 text-accent
 value=return
 
-text=use-words
+box=use-words
 parent=use
 class=grow
-title=Press Return to use a card
-detail=Each spot does its main thing.
+
+text=use-title
+parent=use-words
+value=Press Return to use a card
+
+text=use-detail
+parent=use-words
+class=font-detail text-secondary
+value=Each spot does its main thing.
 
 box=menu
 parent=facts
@@ -51,11 +65,18 @@ parent=menu
 class=size-6 shrink-0 text-accent
 value=command
 
-text=menu-words
+box=menu-words
 parent=menu
 class=grow
-title=Press ⌘K to see every action
-detail=It shows what the selected card can do.
+
+text=menu-title
+parent=menu-words
+value=Press ⌘K to see every action
+
+text=menu-detail
+parent=menu-words
+class=font-detail text-secondary
+value=It shows what the selected card can do.
 
 box=hand
 parent=facts
@@ -66,11 +87,18 @@ parent=hand
 class=size-6 shrink-0 text-accent
 value=arrow.right.to.line
 
-text=hand-words
+box=hand-words
 parent=hand
 class=grow
-title=Press Tab to hand over a copy
-detail=Copy a link, open Openspot, then pick a spot.
+
+text=hand-title
+parent=hand-words
+value=Press Tab to hand over a copy
+
+text=hand-detail
+parent=hand-words
+class=font-detail text-secondary
+value=Copy a link, open Openspot, then pick a spot.
 
 box=make
 parent=facts
@@ -81,11 +109,18 @@ parent=make
 class=size-6 shrink-0 text-accent
 value=plus
 
-text=make-words
+box=make-words
 parent=make
 class=grow
-title=Press ⌘N to make your own spot
-detail=Describe it, and your agent builds it.
+
+text=make-title
+parent=make-words
+value=Press ⌘N to make your own spot
+
+text=make-detail
+parent=make-words
+class=font-detail text-secondary
+value=Describe it, and your agent builds it.
 
 box=done
 parent=facts
@@ -96,8 +131,15 @@ parent=done
 class=size-6 shrink-0 text-accent
 value=minus.circle
 
-text=done-words
+box=done-words
 parent=done
 class=grow
-title=Done? Take this card off the grid
-detail=Press ⌘K, choose Arrange, then drag it out.
+
+text=done-title
+parent=done-words
+value=Done? Take this card off the panel
+
+text=done-detail
+parent=done-words
+class=font-detail text-secondary
+value=Press ⌘K, choose Arrange, then drag it out.

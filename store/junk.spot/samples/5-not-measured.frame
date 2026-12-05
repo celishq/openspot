@@ -19,8 +19,12 @@ class=small:hidden card:grow gap-inner justify-center
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=Not measured
-detail=Open to measure
+value=Not measured
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=Open to measure
 
 box=list
 role=list

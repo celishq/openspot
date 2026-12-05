@@ -102,6 +102,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let text = BlockKind(
         name: "text",
+        keys: ["value", "color", selectableKey],
         holdsValue: true,
         isReading: true,
         takesColor: true
@@ -109,7 +110,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let item = BlockKind(
         name: "item",
-        keys: Set(ItemKey.allCases.map(\.rawValue)),
+        keys: itemKeys,
         holdsValue: true,
         isReading: true,
         takesColor: true
@@ -118,6 +119,7 @@ public struct BlockKind: Sendable, Equatable {
     public static let number = BlockKind(
         name: "number",
         picks: { $0.value(variantKey) != NumberLook.series },
+        keys: numberKeys,
         holdsValue: true,
         isReading: true,
         takesColor: true,
@@ -140,18 +142,19 @@ public struct BlockKind: Sendable, Equatable {
         name: "series",
         word: "number",
         picks: { $0.value(variantKey) == NumberLook.series },
-        keys: ["add", "keep"],
+        keys: numberKeys,
         holdsValue: true,
         isReading: true,
         control: { .number(NumberReading(block: $0)) }
     )
 
-    public static let picture = BlockKind(name: "picture", control: { Icon(text: $0.value("value"))?.image.map(SpotPart.Control.image) ?? .none })
+    public static let picture = BlockKind(name: "picture", keys: ["value", selectableKey], control: { Icon(text: $0.value("value"))?.image.map(SpotPart.Control.image) ?? .none })
 
     public static let toggle = BlockKind(
         name: "switch",
         word: "field",
         picks: { $0.value(typeKey) == "bool" },
+        keys: fieldKeys,
         holdsValue: true,
         takesTick: true,
         control: { .toggle($0.flag("value") ?? false) },
@@ -162,6 +165,7 @@ public struct BlockKind: Sendable, Equatable {
         name: "slider",
         word: "field",
         picks: { $0.value(variantKey) == "slider" },
+        keys: fieldKeys,
         holdsValue: true,
         control: { block in
             let range = range(of: block)
@@ -185,6 +189,7 @@ public struct BlockKind: Sendable, Equatable {
         name: "hotkey",
         word: "field",
         picks: { $0.value(typeKey) == "shortcut" },
+        keys: fieldKeys.union([shakeKey]),
         control: { .shortcut($0.value("value") ?? "") },
         faults: { block in
             guard let shortcut = block.value("value"), Shortcut(text: shortcut) == nil else { return [] }
@@ -194,6 +199,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let field = BlockKind(
         name: "field",
+        keys: fieldKeys,
         control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
         field: { block, name, label in
             let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
@@ -205,6 +211,7 @@ public struct BlockKind: Sendable, Equatable {
         name: "choice",
         word: "field",
         picks: { ["choice", "[choice]"].contains($0.value(typeKey)) },
+        keys: fieldKeys,
         control: { block in
             switch block.value(variantKey) {
             case "swatches": .swatches(SpotPart.options(of: block), value: block.value("value"))
@@ -221,15 +228,15 @@ public struct BlockKind: Sendable, Equatable {
         }
     )
 
-    public static let button = BlockKind(name: "button", keys: [PeekAct.key, "wait"], presses: true)
+    public static let button = BlockKind(name: "button", keys: ["title", "icon", PeekAct.key, "wait", "close", "shortcut", "scope", "confirm", "placeholder"], presses: true)
 
-    public static let items = BlockKind(name: "items", word: "box", picks: { $0.value(roleKey) == "list" }, keys: [roleKey, recentsKey, hotkeysKey])
+    public static let items = BlockKind(name: "items", word: "box", picks: { $0.value(roleKey) == "list" }, keys: boxKeys)
 
-    public static let option = BlockKind(name: "option")
+    public static let option = BlockKind(name: "option", keys: ["title", "value", "icon", "color"])
 
-    public static let box = BlockKind(name: "box")
+    public static let box = BlockKind(name: "box", keys: boxKeys)
 
-    public static let peek = BlockKind(name: "peek", word: "box", picks: { $0.value(roleKey) == "peek" }, keys: [roleKey])
+    public static let peek = BlockKind(name: "peek", word: "box", picks: { $0.value(roleKey) == "peek" }, keys: boxKeys)
 
     private static func range(of block: TextBlock) -> (low: Double, high: Double) {
         (block.number("min") ?? 0, block.number("max") ?? 100)

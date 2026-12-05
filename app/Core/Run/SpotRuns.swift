@@ -355,6 +355,7 @@ public final class SpotRuns {
         let id = spot?.id
         let shown = id.flatMap { sheets[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
         let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
+        if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
         sheets[id]?.hear(lines)
         await opening.waitForMotion(of: id)

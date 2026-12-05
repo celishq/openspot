@@ -7,13 +7,12 @@ final class SheetPartsTests: XCTestCase {
     class=gap-inner
 
     text=lights
-    title=Lights
+    value=Lights
     class=font-section
 
     field=left
     type=bool
     title=Left
-    detail=Connecting…
     value=false
 
     field=brightness
@@ -21,7 +20,6 @@ final class SheetPartsTests: XCTestCase {
     variant=slider
     value=80
     max=100
-    icon=sun.max
 
     field=color
     type=choice
@@ -37,8 +35,7 @@ final class SheetPartsTests: XCTestCase {
     color=#00ff00
 
     text=battery
-    title=Battery
-    detail=68%
+    value=Battery 68%
 
     button=reload
     title=Reload
@@ -138,7 +135,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAnUnknownToneIsAFault() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=late\ndetail=Late\ncolor=bad\n\ntext=now\ntitle=Standup\ncolor=on\n\nnumber=disk\nvalue=90\nmax=100\ncolor=bad\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=late\nvalue=Late\ncolor=bad\n\ntext=now\nvalue=Standup\ncolor=on\n\nnumber=disk\nvalue=90\nmax=100\ncolor=bad\n")
 
         XCTAssertEqual(outputCheck.partFaults, ["the part now needs a color as #rrggbb or accent, good, warn or bad: on"])
     }
@@ -293,7 +290,7 @@ final class SheetPartsTests: XCTestCase {
 
         XCTAssertEqual(sheet.parts.first?.key, ActionKey(name: "escape"))
         XCTAssertEqual(sheet.hint, "Esc Cancel   ⌘⏎ Move to Trash")
-        XCTAssertEqual(FrameCheck(text: "text=a\nshortcut=cmd+escape\n".placed).partFaults, ["the part a has an unknown key combination: cmd+escape"])
+        XCTAssertEqual(FrameCheck(text: "button=a\ntitle=A\nshortcut=cmd+escape\n".placed).partFaults, ["the button a has shortcut=cmd+escape, which a button cannot take. Use cmd or shift with a letter, a digit, return, backspace or a comma, or escape"])
     }
 
     func testAButtonThatCannotBeAnActionIsAFaultThatSaysWhy() {
@@ -303,7 +300,7 @@ final class SheetPartsTests: XCTestCase {
 
         XCTAssertEqual(action.actions, [])
         XCTAssertEqual(action.errors, [])
-        XCTAssertEqual(actionCheck.sheetFaults, [key, "the button c needs a title"])
+        XCTAssertEqual(actionCheck.sheetFaults, [key, "the button c needs a title", "the part r has an unknown key: shortcut"])
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nbutton=b\ntitle=B\nshortcut=ctrl+k\n").partFaults, [key])
     }
 
@@ -317,8 +314,8 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAnEveryLineIsAnUnknownKindThatASheetSkips() throws {
-        XCTAssertEqual(FrameCheck(text: "on=clock.5\n\ntext=a\ntitle=A\n".placed).sheetFaults, ["cannot read the block that starts: on=clock.5"])
-        XCTAssertEqual(try panel("on=clock.5\n\ntext=a\ntitle=A\n").parts.map(\.id), ["a"])
+        XCTAssertEqual(FrameCheck(text: "on=clock.5\n\ntext=a\nvalue=A\n".placed).sheetFaults, ["cannot read the block that starts: on=clock.5"])
+        XCTAssertEqual(try panel("on=clock.5\n\ntext=a\nvalue=A\n").parts.map(\.id), ["a"])
     }
 
     func testTheHintSaysThatAPressStopsARunningPart() throws {
@@ -332,14 +329,14 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: lights.placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "text=a\ncolour=red\n".placed).partFaults, ["the part a has an unknown key: colour"])
         XCTAssertEqual(FrameCheck(text: "field=a\ntype=choice\noption=en:English\n".placed).partFaults, ["the part a has an unknown key: option"])
-        XCTAssertEqual(FrameCheck(text: "field=a\ntype=choice\nvariant=swatches\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
-        XCTAssertEqual(FrameCheck(text: "text=a\nshortcut=nope+a\n".placed).partFaults, ["the part a has an unknown key combination: nope+a"])
-        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=bad\n".placed).partFaults, [])
-        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
+        XCTAssertEqual(FrameCheck(text: "field=a\ntype=choice\nvariant=swatches\n\noption=x\nparent=a\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
+        XCTAssertEqual(FrameCheck(text: "text=a\nshortcut=nope+a\n".placed).partFaults, ["the part a has an unknown key: shortcut"])
+        XCTAssertEqual(FrameCheck(text: "text=a\nvalue=9%\ncolor=bad\n".placed).partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "text=a\nvalue=9%\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
     }
 
     func testAPartOrAnActionCalledShowIsAFault() {
-        XCTAssertEqual(FrameCheck(text: "text=show\ntitle=A\n".placed).partFaults, ["a part cannot be called show"])
+        XCTAssertEqual(FrameCheck(text: "text=show\nvalue=A\n".placed).partFaults, ["a part cannot be called show"])
         XCTAssertEqual(FrameCheck(text: "button=show\ntitle=A\n".placed).partFaults, ["an action cannot be called show"])
     }
 

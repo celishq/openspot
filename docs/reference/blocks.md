@@ -231,6 +231,7 @@ A `number` is one value, or the sum of the numbers whose `parent` names it.
 | Key          | Is                                                                    |
 | ------------ | --------------------------------------------------------------------- |
 | `title`      | What the number counts.                                               |
+| `detail`     | A line under a bar, or under the value inside a big ring, such as `2:10 left`. |
 | `value`      | The value. A series takes one `value=` for each point, and `-` for a gap. |
 | `max`        | The top of its range: a full ring or bar.                             |
 | `unit`       | The unit, as in `84%`.                                                |
@@ -310,6 +311,7 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 | `shortcut`   | Its key, such as `cmd+r`.                                             |
 | `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block, or of the spot. |
 | `confirm`    | Words that ask for a second press.                                    |
+| `placeholder` | Words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
 
 A button is a row of the ⌘K menu when it has a `scope`, sits inside the list or a peek, or is in a frame with no
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the

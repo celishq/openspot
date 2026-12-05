@@ -18,7 +18,7 @@ public struct FrameCheck: Equatable, Sendable {
         var faults: [String] = []
         for block in blocks {
             if let holder = BlockKind.holder(of: block) {
-                faults += BlockKind.faults(in: block, kind: holder)
+                faults += BlockKind.faults(in: block, kind: holder, kinds: kinds, isApp: isApp)
                 continue
             }
             guard let kind = BlockKind.of(block, in: kinds), let id = block.value(kind.word) else { continue }
@@ -27,6 +27,7 @@ public struct FrameCheck: Equatable, Sendable {
                 continue
             }
             if listed.contains(block) {
+                faults += BlockKind.unknownKeyFaults(in: block, kinds: kinds, isApp: isApp)
                 if taken.contains(id) { faults.append("an item cannot be called \(id)") }
                 if kind == .hotkey { faults += kind.faults(block) }
                 if let file = block.value(ItemKey.file), !file.hasPrefix("/") {
@@ -35,9 +36,10 @@ public struct FrameCheck: Equatable, Sendable {
                 continue
             }
             guard kind.presses, !placed.contains(id) else {
-                faults += BlockKind.faults(in: block, kind: kind)
+                faults += BlockKind.faults(in: block, kind: kind, kinds: kinds, isApp: isApp)
                 continue
             }
+            faults += BlockKind.unknownKeyFaults(in: block, kinds: kinds, isApp: isApp)
             if taken.contains(id), id != ScriptEntry.press.name { faults.append("an action cannot be called \(id)") }
             if id != ScriptEntry.press.name, CommandAction(id: id, block: block) == nil { faults += BlockKind.actionFaults(in: block) }
         }

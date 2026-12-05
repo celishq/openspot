@@ -19,8 +19,11 @@ class=h-20 bg-accent rounded-full
 icon=pause.fill
 
 text=song
-title=Night drive
-detail=2:14 / 3:40
+value=Night drive
+
+text=time
+class=font-detail text-secondary
+value=2:14 / 3:40
 
 field=position
 type=number

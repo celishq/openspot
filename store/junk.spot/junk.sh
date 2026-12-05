@@ -193,14 +193,14 @@ words() {
   printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-inner justify-center\n'
   if [ -n "${3-}" ]; then
     printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
-    openspot_kv title "$3"
-    openspot_kv detail "$2"
+    openspot_kv value "$3"
     printf '\ntext=head\nparent=words\nclass=wide:hidden strip:hidden font-title font-semibold truncate\n'
   else
     printf '\ntext=head\nparent=words\nclass=font-title font-semibold truncate\n'
   fi
-  openspot_kv title "$1"
-  openspot_kv detail "$2"
+  openspot_kv value "$1"
+  printf '\ntext=detail\nparent=words\nclass=font-detail text-secondary truncate\n'
+  openspot_kv value "$2"
 }
 
 # Prints the bar under the words, of the caches as parts or of one fraction in one colour.

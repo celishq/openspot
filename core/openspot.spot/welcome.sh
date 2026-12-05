@@ -45,11 +45,11 @@ label() {
 # large type, then the words under it.
 heading() {
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=%s\n' "$1"
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=%s\n' "$1"
 }
 
 lead() {
-  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\ntitle=%s\n' "$1"
+  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\nvalue=%s\n' "$1"
 }
 
 # Prints a hand-drawn note of the heading, its shape in the accent colour, always at one height.
@@ -63,7 +63,9 @@ card() {
   printf '\nbox=%s-mark\nparent=%s\nclass=relative size-9 rounded-full bg-track\n' "$1" "$1"
   printf '\npicture=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-primary font-semibold\nvalue=%s\n' "$1" "$1" "$4"
   printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nvalue=%s/%s\n' "$1" "$1" "$here" "$5"
-  printf '\ntext=%s-words\nparent=%s\nclass=font-title\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
+  printf '\nbox=%s-words\nparent=%s\n' "$1" "$1"
+  printf '\ntext=%s-title\nparent=%s-words\nclass=font-title\nvalue=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-detail\nparent=%s-words\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$3"
 }
 
 # Prints the box of the buttons, 16 points under what is above it.

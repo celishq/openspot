@@ -157,9 +157,9 @@ sheet() {
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
   printf 'item=process\ntitle=While a process runs…\naction=route push processes\n\n'
-  printf 'field=display\ntype=bool\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
+  printf 'item=display-row\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nclose=false\n\nfield=display\nparent=display-row\ntype=bool\nvalue=%s\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
-  printf '\nfield=lid\ntype=bool\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
+  printf '\nitem=lid-row\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nclose=false\n\nfield=lid\nparent=lid-row\ntype=bool\nvalue=%s\n' "${lid:-false}"
 }
 
 # Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
@@ -167,12 +167,13 @@ sheet() {
 # row that keeps the Mac awake for that time.
 narrowed() {
   awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
-    !/^item=/ && !/^field=[^\n]*\ntype=bool\n/ { print; next }
+    /^field=[^\n]*\nparent=/ { split($0, line, "\n"); if (shown[substr(line[2], 8)]) print; next }
+    !/^item=/ { print; next }
     {
       words = ""
       n = split($0, line, "\n")
       for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
-      if (index(words, text)) { print; kept++ }
+      if (index(words, text)) { print; kept++; shown[substr(line[1], 6)] = 1 }
     }
     END {
       if (times == "" || kept) exit

@@ -2,9 +2,12 @@ frame=
 class=grid grid-cols-3 gap-inner
 
 text=last
-class=col-span-3 row-span-2 menubar:flex
-title=Build 412 passed in 3m 08s
-detail=From a peer
+class=col-span-3 menubar:flex
+value=Build 412 passed in 3m 08s
+
+text=from
+class=col-span-3 font-detail text-secondary
+value=From a peer
 
 field=peer
 class=col-span-3

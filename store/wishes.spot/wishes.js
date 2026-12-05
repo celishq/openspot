@@ -221,7 +221,7 @@ function list(env) {
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {
       section = name
-      blocks.push({ box: `s${++sections}`, parent: "items", title: name })
+      blocks.push({ text: `s${++sections}-head`, parent: "items", class: "font-section", value: name }, { box: `s${sections}`, parent: "items" })
     }
     const type = wish.type || "Other"
     const picture = /^https:\/\//.test(wish.picture) ? wish.picture : icons[type] || "gift"

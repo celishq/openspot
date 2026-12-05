@@ -76,7 +76,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             relay.send(Message(ScriptEntry.show.name), id: 1)
             var sheet = try await self.next(&frames, of: relay)
             while FrameRoot(text: sheet ?? "").isMark { sheet = try await self.next(&frames, of: relay) }
-            XCTAssertTrue(sheet?.contains("title=No message yet") == true, sheet ?? "")
+            XCTAssertTrue(sheet?.contains("value=No message yet") == true, sheet ?? "")
 
             var call = 2
             var seen: [String] = []
@@ -91,7 +91,7 @@ final class SampleSpotsTests: RepoSpotsCase {
 
             XCTAssertTrue(self.toasts(in: folder).contains("Sent"), "\(self.toasts(in: folder))")
             XCTAssertTrue(self.toasts(in: folder).contains("hello"), "\(self.toasts(in: folder))")
-            XCTAssertTrue(seen.contains { $0.contains("text=last\nclass=col-span-3 row-span-2 menubar:flex\ntitle=hello\ndetail=From a peer") }, "\(seen)")
+            XCTAssertTrue(seen.contains { $0.contains("text=last\nclass=col-span-3 menubar:flex\nvalue=hello\n\ntext=from\nclass=col-span-3 font-detail text-secondary\nvalue=From a peer") }, "\(seen)")
         }
     }
 

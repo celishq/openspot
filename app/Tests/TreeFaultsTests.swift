@@ -3,7 +3,7 @@ import XCTest
 
 final class TreeFaultsTests: XCTestCase {
     func testABoxWithAnUnknownKeyIsReported() {
-        let text = "frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\nglow=1\n\ntext=name\nparent=head\ntitle=Home\n"
+        let text = "frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\nglow=1\n\ntext=name\nparent=head\nvalue=Home\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part head has an unknown key: glow"])
     }
@@ -18,7 +18,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATextShorterThanItsWordsIsReported() {
-        let text = "frame=\nclass=gap-inner\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nclass=h-4\n"
+        let text = "frame=\nclass=gap-inner\n\ntext=name\nvalue=Home\nclass=h-4 font-heading\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the text name is 16pt tall, so its words are cut. Give it more room"])
     }
@@ -48,7 +48,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATreeThatScrollsIsNeverTooTall() {
-        let texts = (1...20).map { "text=t\($0)\ntitle=Line \($0)\n" }.joined(separator: "\n")
+        let texts = (1...20).map { "text=t\($0)\nvalue=Line \($0)\n" }.joined(separator: "\n")
         let text = "frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\nvalue=Hi\n\n" + texts
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, [])
@@ -64,7 +64,7 @@ final class TreeFaultsTests: XCTestCase {
 
 
     func testABoxInAGroupAndABlockInAnItemAreReported() {
-        let text = "frame=\n\nbox=list\nrole=list\n\nbox=group\nparent=list\ntitle=Group\n\nbox=inner\nparent=group\n\nitem=a\nparent=group\ntitle=A\n\ntext=b\nparent=a\ntitle=B\n"
+        let text = "frame=\n\nbox=list\nrole=list\n\nbox=group\nparent=list\n\nbox=inner\nparent=group\n\nitem=a\nparent=group\ntitle=A\n\ntext=b\nparent=a\nvalue=B\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, [
             "the box inner sits inside the group group, so it and the blocks inside it do not show. A group is one level deep",
@@ -73,13 +73,13 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATextInsideItemsIsReportedAsAnItem() {
-        let text = "frame=\nclass=gap-inner\n\ntext=head\ntitle=Photos\n\nbox=list\nrole=list\n\ntext=beach\nparent=list\ntitle=Beach\n\nitem=sea\nparent=list\ntitle=Sea\naction=route push sea\n\nbutton=press\nparent=sea\ntitle=Show\n"
+        let text = "frame=\nclass=gap-inner\n\ntext=head\nvalue=Photos\n\nbox=list\nrole=list\n\ntext=beach\nparent=list\nvalue=Beach\n\nitem=sea\nparent=list\ntitle=Sea\naction=route push sea\n\nbutton=press\nparent=sea\ntitle=Show\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the text beach sits in a list, where each row is an item. Print it as item=beach"])
     }
 
     func testATextInAFrameWithNoLayoutIsReportedAsAnItem() {
-        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\n\nitem=b\ntitle=B\n").partFaults, [
+        XCTAssertEqual(FrameCheck(text: "text=a\nvalue=A\n\nitem=b\ntitle=B\n").partFaults, [
             "the text a sits in a list, where each row is an item. Print it as item=a"
         ])
     }
