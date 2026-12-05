@@ -147,6 +147,29 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(try saved(state), "ready")
     }
 
+    func testABuildInRexRunsTheAgentInANewRexWindowInTheSpotsFolder() async throws {
+        let home = root.appendingPathComponent("home")
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("Applications/Rex.app"), withIntermediateDirectories: true)
+        try fake("rex", "echo \"$@\" > '\(root.path)/rex'\n[ \"$1\" = run ] && eval \"cmd=\\${$#}\" && sh \"$cmd\" > /dev/null 2>&1\nexit 0")
+        try fake("claude", """
+        grep -rh . "$OPENSPOT_DATA/builds"/*/step > '\(root.path)/step'
+        printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
+        chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
+        """)
+        try forgetWays()
+
+        let places = options(of: "place", in: try await newSpot().answer("describe", timeout: 60).parts)
+        XCTAssertEqual(places.first { $0.id == "term-rex" }?.title, "Rex", "\(places)")
+
+        let output = try await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-rex\n", timeout: 60)
+
+        XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
+        XCTAssertEqual(try saved("step"), "Working in Rex\n")
+        let args = try saved("rex")
+        XCTAssertTrue(args.hasPrefix("run --cwd \(spots.path) -- "), args)
+        XCTAssertTrue(args.hasSuffix(".command\n"), args)
+    }
+
     func testBuildInAnAppHidesThePanelAndBuildInOpenspotKeepsIt() async throws {
         let app = try fakeApp("Claude", id: "com.anthropic.claudefordesktop")
         try fake("mdfind", "echo '\(app.path)'")
