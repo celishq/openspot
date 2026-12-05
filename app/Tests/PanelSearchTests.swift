@@ -207,8 +207,8 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotSwitchedOutOfTheSearchGivesNoAnswer() async throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
+        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
         await model.reload()
         model.changeSearch(.turn("make", isOn: false))
         model.isShown = true
@@ -221,7 +221,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotThatOnlyAnswersHasASwitchInTheSearchButItsRowsStayOut() async throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'\n\"openspot.panel.open\" = true", #"[ "$1" = search ] && printf 'item=ans\ntitle=Answer\n' || printf 'item=row\ntitle=Openspot row\n'"#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true\n\"openspot.panel.open\" = true", #"[ "$1" = search ] && printf 'item=ans\ntitle=Answer\n' || printf 'item=row\ntitle=Openspot row\n'"#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -269,7 +269,7 @@ final class PanelSearchTests: PanelCase {
     func testTheMenuOfARowOfTheSearchHidesItAndItsToastUndoesTheHide() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
-        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -408,7 +408,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     private func slowAnswer(gate: URL, rows: String) throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = '\\S'", "[ \"$1\" = search ] || exit 0\nwhile [ ! -f '\(gate.path)' ]; do sleep 0.01; done\n\(rows)")
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", "[ \"$1\" = search ] || exit 0\nwhile [ ! -f '\(gate.path)' ]; do sleep 0.01; done\n\(rows)")
     }
 
     func testAKeyWhoseOnlyRowsAreOnTheirWayKeepsTheLastRowsUntilTheyLand() async throws {

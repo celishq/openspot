@@ -420,36 +420,34 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testRefusesAHeaderWithAFault() throws {
-        try write("b.sh", toml: "answers = 'huge'")
+        try write("b.sh", toml: "state = 'huge'")
 
         XCTAssertEqual(try scan.files, [])
         XCTAssertEqual(try scan.refused, [
-            ScanResult.Refusal(file: "b", reason: "B has an unknown answers: huge. Use answers = \"last\" or answers = \"card\"")
+            ScanResult.Refusal(file: "b", reason: "B has an unknown state: huge. Use state = \"draft\" while it is built, or remove it.")
         ])
     }
 
-    func testRefusesAnAnswersPatternThatIsNoneAndTakesOneThatStays() throws {
-        try write("m.sh", toml: "[on]\nsearch = '[0-9'")
-        try write("n.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'")
-        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'\n\"openspot.app.launch\" = true")
+    func testRefusesASearchThatIsARegexAndTakesOneThatStays() throws {
+        try write("m.sh", toml: "[on]\nsearch = '^[0-9]'")
+        try write("n.sh", toml: "stay = true\n\n[on]\nsearch = true")
+        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = true\n\"openspot.app.launch\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.id), ["n", "o"])
         XCTAssertEqual(try scan.refused, [
-            ScanResult.Refusal(file: "m", reason: "M cannot load: spot.toml: [on] search is not a regular expression: [0-9."),
+            ScanResult.Refusal(file: "m", reason: "M cannot load: spot.toml: [on] search takes true, and your spot decides which queries it answers."),
         ])
     }
 
     func testASpotThatOnlyAnswersTheSearchHasNoCardAndIsNotFound() throws {
-        try write("calc.sh", toml: "[on]\nsearch = '^[0-9]'")
-        try write("dict.sh", toml: "[on]\n\"openspot.sheet.open\" = true\nsearch = '^define '")
+        try write("calc.sh", toml: "[on]\nsearch = true")
+        try write("dict.sh", toml: "[on]\n\"openspot.sheet.open\" = true\nsearch = true")
 
         let commands = try scan.spots
         let calc = commands.first { $0.id == "calc" }
         let dict = commands.first { $0.id == "dict" }
 
-        XCTAssertEqual(calc?.triggers.search?.text, "^[0-9]")
-        XCTAssertEqual(calc?.triggers.search?.matches("2+2"), true)
-        XCTAssertEqual(calc?.triggers.search?.matches("safari"), false)
+        XCTAssertEqual(calc?.triggers.search, true)
         XCTAssertEqual(calc?.isOnPanel, false)
         XCTAssertEqual(calc?.isFound, false)
         XCTAssertEqual(dict?.isOnPanel, true)

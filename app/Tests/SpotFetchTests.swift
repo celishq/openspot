@@ -24,7 +24,7 @@ final class SpotFetchTests: SpotRunsCase {
         }
 
         """.write(to: url, atomically: true, encoding: .utf8)
-        try "\(uses)[on]\nsearch = '^[a-z]'\n".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "\(uses)[on]\nsearch = true\n".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
         return try sheet()
     }
 

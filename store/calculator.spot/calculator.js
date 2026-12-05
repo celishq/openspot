@@ -741,6 +741,9 @@ const noRates = {
 
 /** The card of an answer: the sum as it was read, faint, over the big answer with its unit faint, which fills the rest
  * of the card. The sum names the day of old rates. A pick copies the plain value. */
+/** The start of a query that the calculator may answer: a number, a sign, a currency, or a word of a date or a sum. */
+const answerable = /^\s*([-+(.$€£¥₴₿₹₩₺₪π0-9]|(the|today|tomorrow|yesterday|now|time|next|last|in|days|weeks|months|years|hours|minutes|sqrt|sin|cos|tan|ln|log|abs|round|pi|noon|midnight)\b)/i
+
 function card(solved) {
   return [
     { frame: "", value: "answer" },
@@ -754,7 +757,7 @@ export default {
   /** The card of the answer of a sum, a conversion or a date, in the turn of the key. A currency reads the rates that
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
   search({ "openspot.query": text }, env) {
-    if (!text) return ""
+    if (!text || !answerable.test(text)) return ""
     const solved = solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
     if (!solved) return ""
     if (solved.status) return [noRates[solved.status]]

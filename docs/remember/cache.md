@@ -7,7 +7,7 @@ Getting a quote, and the line takes its place as soon as it comes.
 
 `quote.spot/spot.toml`:
 
-```text
+```toml
 main = "quote.js"
 title = "Quote"
 icon = "quote.bubble"
@@ -19,7 +19,7 @@ search = true
 
 `quote.spot/quote.js`:
 
-```text
+```js
 export default {
   search(input, env) {
     if (input["openspot.query"] !== "quote") return

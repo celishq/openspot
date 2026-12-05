@@ -423,7 +423,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAStayingScriptAnswersThePanelSearchWithOnlyTheNewestOfFiveFastTexts() async throws {
-        try script(toml: "stay = true\n[on]\nsearch = '^[0-9]'", answering)
+        try script(toml: "stay = true\n[on]\nsearch = true", answering)
         let sheet = try sheet()
         runs.panelOpened()
         var shown: [[String]] = []
@@ -439,7 +439,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnAnswerOfAStayingScriptThatEndsIsNoLongerAwaited() async throws {
-        try script(toml: "stay = true\n[on]\nsearch = '^[0-9]'", "while IFS= read -r line; do [ \"$line\" = input.openspot.query=12 ] && exit 1; done")
+        try script(toml: "stay = true\n[on]\nsearch = true", "while IFS= read -r line; do [ \"$line\" = input.openspot.query=12 ] && exit 1; done")
         let sheet = try sheet()
         runs.panelOpened()
 
@@ -450,7 +450,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testThePictureOfAStayingScriptIsNoAnswerOfTheSearch() async throws {
-        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true\nsearch = '^[0-9]'\n\"openspot.panel.open\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true\nsearch = true\n\"openspot.panel.open\" = true", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; input.openspot.query=12) printf 'item=clock\\ntitle=Clock\\n---\\n' ;; esac
           [ -n "$line" ] || printf 'end=%s\\n---\\n' "$call"
@@ -476,7 +476,7 @@ final class SpotRunsStayTests: SpotRunsCase {
           esac
         }
         openspot_serve main "$@"
-        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = '^[0-9]'")
+        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = true")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

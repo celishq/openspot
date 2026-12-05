@@ -82,7 +82,7 @@ final class BindingEdgesTests: SpotRunsCase {
     func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
         shortLimit()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); printf 'out=\\nv=1\\n'; }")
-        try script("asker", toml: "stay = true\n[on]\nsearch = '.'\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
+        try script("asker", toml: "stay = true\n[on]\nsearch = true\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
@@ -141,7 +141,7 @@ final class BindingEdgesTests: SpotRunsCase {
     func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && printf 'out=\\nv=late\\n'")
-        try script("stayer", toml: "stay = true\n[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
+        try script("stayer", toml: "stay = true\n[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
@@ -154,7 +154,7 @@ final class BindingEdgesTests: SpotRunsCase {
         let url = folder.spotFile("inliner", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try "[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
         _ = try scanned()
         let sheets = try ["stayer", "inliner"].map { try XCTUnwrap(runs.sheets[$0]) }
         runs.panelOpened()

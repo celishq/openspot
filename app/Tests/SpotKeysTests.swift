@@ -161,13 +161,12 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(try spot("view = 'cups.swift'").unknownKeys, ["view"])
     }
 
-    func testAnAnswersPatternIsTheWholeEvent() throws {
-        let manifest = try manifest(#"[on]\#nsearch = '^\s*([0-9,.]|(?i:today|now)\b)'"#)
+    func testASearchIsOnWithTrue() throws {
+        let manifest = try manifest("[on]\nsearch = true")
 
         let spot = try XCTUnwrap(try SpotFile(script: URL(fileURLWithPath: "/spots/calc.sh"), manifest: manifest, id: "calc").spots.first)
 
-        XCTAssertEqual(spot.triggers.search?.text, #"^\s*([0-9,.]|(?i:today|now)\b)"#)
-        XCTAssertEqual(["1,5", "Today", "notes"].map { spot.triggers.search?.matches($0) }, [true, true, false])
+        XCTAssertTrue(spot.triggers.search)
     }
 
     func testAPictureOnTheWebKeepsItsURL() throws {

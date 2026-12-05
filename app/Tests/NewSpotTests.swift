@@ -444,9 +444,8 @@ final class NewSpotTests: BuiltInCase {
     func testEverySearchEndsWithARowThatMakesASpotOfTheTypedWords() async throws {
         let make = try newSpot()
 
-        let rows = try await make.answer("search", input: "input.openspot.query= time in kyiv \n", timeout: 60).answers(asCard: false)
+        let rows = try await make.answer("search", input: "input.openspot.query= time in kyiv \n", timeout: 60).answers
 
-        XCTAssertEqual(try XCTUnwrap(make.triggers.search).isLast, true)
         XCTAssertEqual(rows.map(\.run), ["time in kyiv"])
         XCTAssertEqual(rows.map(\.title), ["Make a spot"])
         XCTAssertEqual(rows.map(\.subtitle), ["time in kyiv"])

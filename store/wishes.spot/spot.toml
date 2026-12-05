@@ -9,7 +9,7 @@ pages = ["add", "edit/*", "types"]
 
 [on]
 "openspot.panel.open" = true
-search = "^https?://"
+search = true
 
 [settings]
 folder = { type = "file", title = "Keep in", icon = "folder", description = "The folder of Wishes.md, the list you can open and edit. The folder of Wishes by default." }

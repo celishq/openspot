@@ -110,14 +110,13 @@ main = "new.sh"
 title = "New spot"
 icon = "plus"
 detail = "Make your own"
-answers = "last"
 uses = ["clipboard", "spots", "agent"]
 edits = "spots"
 pages = ["build/*", "builds"]
 
 [scripts.new.on]
 "openspot.sheet.open" = true
-search = "\\S"
+search = true
 "new.build" = true
 
 [scripts.new.bindings]
@@ -183,11 +182,10 @@ title = "Store"
 icon = "bag"
 detail = "Get spots"
 keywords = ["store", "get spots"]
-answers = "last"
 uses = ["spots"]
 
 [scripts.store.on]
-search = "\\S"
+search = true
 
 [scripts.store.actions.open]
 title = "Open Store"
@@ -360,11 +358,10 @@ main = "timeline-search.js"
 title = "Timeline in search"
 icon = "clock.arrow.circlepath"
 detail = "The newest entries of the timeline that hold the words you type"
-answers = "last"
 uses = ["spots", "timeline", "read", "clipboard"]
 
 [scripts.timeline-search.on]
-search = "\\S"
+search = true
 
 [scripts.forget.actions.forget]
 

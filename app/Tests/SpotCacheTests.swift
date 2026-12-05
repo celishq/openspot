@@ -21,7 +21,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     private func filling(_ age: String = "1d") throws -> SpotRun {
-        try inline(toml: "[on]\nsearch = '^[0-9]'\n\"openspot.cache.rates\" = '\(age)'", """
+        try inline(toml: "[on]\nsearch = true\n\"openspot.cache.rates\" = '\(age)'", """
         export default {
           search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
@@ -38,7 +38,7 @@ final class SpotCacheTests: SpotRunsCase {
 
     func testAKeptValueAnswersInTheTurnOfTheKeyWithItsAge() async throws {
         try cache.keep("kept", as: "rates", of: "script", at: Date().addingTimeInterval(-90))
-        let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        let sheet = try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
@@ -80,7 +80,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testASetOfTheSameValueAsksTheSpotNothingAgain() async throws {
-        let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        let sheet = try inline(toml: "[on]\nsearch = true", """
         let searches = 0
         export default {
           search({ "openspot.query": text }, env) {
