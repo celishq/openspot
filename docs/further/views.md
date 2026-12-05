@@ -60,8 +60,8 @@ Open the spot, and three bars and a pulsing cup show over the rows Monday, Tuesd
 `week=chart` where the bars go, as it would print `number=` or `text=`. The view takes `parent` and `class` like any
 block, and fills the room its classes give it.
 
-Openspot looks up your spot's own kinds first, and only in your spot's frames. So a kind that Openspot adds later never
-changes your view. `openspot check` warns when a view takes the name of a built-in kind.
+A view's name has no dot, and each kind that Openspot adds later has one, such as `chart.line`. So a new kind never
+takes your view's name.
 
 The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` is how the view
 reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides
@@ -76,7 +76,7 @@ Only Swift draws a view, since the view runs inside Openspot. So a crash in it q
 | Member                                                 | Is                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `spot["key"]`, `spot.all("key")`                       | The last value of a key of the view's block, and each value.          |
-| `spot.send(value)`                                     | Runs your script with the block's id, such as `cups.sh chart`, and `value` as the input `value`. |
+| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.os.value`. `[actions]` declares it. |
 | `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
 | `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
 | `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |

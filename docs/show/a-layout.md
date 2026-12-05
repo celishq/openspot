@@ -11,6 +11,8 @@ Forget button at the end.
 main = "wi-fi.sh"
 title = "Wi-Fi"
 icon = "wifi"
+
+[actions.forget]
 ```
 
 `wi-fi.spot/wi-fi.sh`:
@@ -24,7 +26,8 @@ printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 ```
 
 The sheet shows one row: the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the
-end. Press Forget, and Openspot runs `wi-fi.sh forget`.
+end. Press Forget, and Openspot runs `wi-fi.sh forget`, the action that `[actions.forget]` declares. A button runs
+only a declared action.
 
 ## How it works
 

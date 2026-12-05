@@ -20,8 +20,8 @@ search = true
 
 ```text
 export default {
-  async search({ query }, env) {
-    if (query !== "joke") return
+  async search(input, env) {
+    if (input["os.query"] !== "joke") return
     const answer = await env.fetch("https://official-joke-api.appspot.com/random_joke")
     if (!answer.ok) return { item: "joke", title: "No joke today" }
     const joke = await answer.json()
@@ -37,7 +37,7 @@ Type `joke`. The row shows a joke once the web answers.
 `env.fetch(url, { method, headers, body })` takes the address and the options of the `fetch` of a browser, and gives
 `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`. It takes `http` and `https` addresses.
 
-An answer holds 32 MB at most, for every spot and comes within 30 seconds. Else the promise rejects with an error whose `cause` says
+By default, an answer holds 32 MB at most and comes within 30 seconds. Else the promise rejects with an error whose `cause` says
 why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as your own row, such as No exchange rates
 when the Mac is offline.
 

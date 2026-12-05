@@ -3,7 +3,8 @@
 Openspot's commands are its own actions. Your spot calls one with `openspot <noun> <verb>`, and it works the same in
 a terminal. A command that needs a [use](spot-toml.md#uses) runs only for a spot that lists the use. These are the
 commands a spot uses most; [the openspot commands](../../app/Help/commands.md) lists every one, and
-`openspot help <noun>` prints the verbs of one noun.
+`openspot help <noun>` prints the verbs of one noun. The commands grow by adding, and never change a word; see
+[Versions](../../PROTOCOL.md#versions).
 
 ```text
                     uses                                [bindings]
@@ -24,8 +25,8 @@ A spot reaches only what it declared: Openspot's commands through its uses, and 
 | `3`       | It needs Openspot, and Openspot didn't answer.                              |
 | `4`       | People closed what it showed, such as the view of `openspot run`.          |
 
-A command that changes the Mac, waits for people or opens a window fails in a read, such as `show`; see
-[Handlers](spot-toml.md#handlers) and [the commands that fail in a read](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
+A command that changes the Mac, waits for people or opens a window fails in a read; see
+[Words Openspot calls](spot-toml.md#words-openspot-calls) and [the commands that fail in a read](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ## Build and try a spot
 
@@ -57,15 +58,15 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot setting set <key> [value]`                | Keeps a setting, or removes it with no value.                            |
 | `openspot file open <path>... [--reveal]`         | Opens each file in its app, or with `--reveal` shows them selected in Finder. A relative path is in the spot's data folder, or, typed in a terminal, in its folder. |
 | `openspot file read <path>`                        | Prints the text of a file. A relative path, such as `Wishes.md`, is in the spot's data folder, and `~/` is the home folder. |
-| `openspot file write <path>`                       | Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes; any other folder must be there already. Outside the data folder and temp folders, it needs `files` in `uses`. From JavaScript, `openspot.call(["file", "write", path], text)` gives it the text. |
-| `openspot file remove <path> [--force]`            | Moves a file to the Trash, or with `--force` deletes it for good. A relative path is in the spot's data folder. Outside the data folder and temp folders, it needs `files` in `uses`. It removes no folder. |
+| `openspot file write <path>`                       | Writes stdin as the whole file. A relative path is in the spot's data folder, which it makes; any other folder must be there already. Outside the data folder and temp folders, it needs the folder in [`files`](spot-toml.md#keys). From JavaScript, `openspot.call(["file", "write", path], text)` gives it the text. |
+| `openspot file remove <path> [--force]`            | Moves a file to the Trash, or with `--force` deletes it for good. A relative path is in the spot's data folder. Outside the data folder and temp folders, it needs the folder in `files`. It removes no folder. |
 | `openspot folder pick`                              | Prints the folder people pick, or nothing after Cancel.                  |
 | `openspot timer add <time> <action> [<name>=<value>...]` | Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id. It needs `timer` in `uses`. |
 | `openspot timer list`                               | Prints an item for each timer of your spot.                              |
 | `openspot timer remove <id>`                        | Removes a timer.                                                         |
 | `openspot timeline add [<key>=<value>...]`          | Adds an entry to your spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, `detail=`, `app=`, `icon=`, `key=`, `at=` and `tag=` once for each tag. With none, it takes the same lines on stdin. It needs `timeline` in `uses`, and works in a show. |
 | `openspot timeline get <id>` | Prints the whole value of the entry: its text, its link, or the path of each file on a line. |
-| `openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest\|oldest] [--after <id>] [--limit <n>] [--fold <age>] [--parts <hours>]` | Prints an item for each entry of your spot's timeline, newest first, or in the time order of `--order`. Each item holds the entry's `kind` and its [`type`](blocks.md#items). `--spot` and `--all` read other timelines and need `read`. `--about <id>` stands for the word `spot:<id>`. A session carries the tag `session`, and lists only under `is:session`, `tag:session` or `spot:openspot`. `--fold`, when the words only pick a spot or a kind, prints the entries of the age, then the older ones in a group for each part of today, such as `2026-11-26-morning`, each day before it this week, and each week before that: a block `group=<span>` with its `size`, `at`, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and its three most common `icon=` lines, followed by its newest 8 entries. `--parts 5,12,17` sets the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`. |
+| `openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest\|oldest] [--after <id>] [--limit <n>] [--fold <age>] [--parts <hours>]` | Prints an item for each entry of your spot's timeline, newest first, or in the time order of `--order`. Each item holds the entry's `kind`. `--spot` and `--all` read other timelines and need `read`. `--about <id>` stands for the word `spot:<id>`. A session carries the tag `session`, and lists only under `is:session`, `tag:session` or `spot:openspot`. `--fold`, when the words only pick a spot or a kind, prints the entries of the age, then the older ones in a group for each part of today, such as `2026-11-26-morning`, each day before it this week, and each week before that: a block `group=<span>` with its `size`, `at`, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and its three most common `icon=` lines, followed by its newest 8 entries. `--parts 5,12,17` sets the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`. |
 | `openspot timeline forget <id>`                     | Takes an entry out of the timeline.                                      |
 | `openspot session open <id>`                        | Opens again the session of a timeline entry, as it was: its pages, the page it showed and its text. It asks the spot again and runs no action. |
 | `openspot session back [<steps>]`, `forward [<steps>]` | Goes to the session before or after, as `⇧⌘[` and `⇧⌘]` do, and past the newest one to the panel. |
@@ -87,6 +88,9 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot clipboard read [--within <age>]` | Prints the text on the clipboard. With `--within`, it prints it only when Openspot first saw that copy within the age: seconds, or a number with `s`, `m`, `h` or `d`, such as `2m`. |
 | `openspot clipboard read --blocks [--within <age>]` | Prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with an image saved to a file, and `app=` and `icon=` of the app in front when Openspot saw the copy. It prints nothing for a password, a one-time code or a text over 25 MB. |
 | `openspot date read [--morning h:mm] <words>...`    | Prints the date the words name, such as `25 dec`, `2h`, `251226`, `next christmas` or `the weekend`, as `item`, `time` and `at`, the moment in ISO 8601, at the morning for a day with no time, or nothing when they are more than a date. |
+
+The `panel type`, `panel key` and `panel press` commands are for tests. They are not part of the protocol, and may
+change.
 
 In each command, an app is its bundle ID, such as `com.apple.Safari`. Each list a command prints is blocks, as your script prints them, or JSON with `--json` where the command takes it.
 
@@ -126,8 +130,8 @@ notes = { spot = "notes" }
 "notes.saved" = true
 ```
 
-The listener runs with the word `notes.saved` and `input.path`. A reaction may act. It opens a sheet or a form only when
-a person's act started its chain, such as a press in the sender; see [Handlers](spot-toml.md#handlers). In JavaScript, `env.picker.pick()` runs the action and `env.emit("saved", { path })` sends the event.
+The listener runs with the word `notes.saved` and `input.path`. A reaction may act; see
+[Words Openspot calls](spot-toml.md#words-openspot-calls). In JavaScript, `env.picker.pick()` runs the action and `env.emit("saved", { path })` sends the event.
 
 ## A notification
 
@@ -140,13 +144,13 @@ One key, `--level`, says how much a notification needs people. Openspot decides 
 | `needs-you`      | People must act.           | A notification that stays, a mark on the card, and a count in the menu bar. | Held, and first in line when the panel opens. |
 | `now`            | It can't wait.             | A notification that stays.                         | Shows, even in Focus. It needs the use `interrupt`. |
 
-Focus means macOS Focus, a screen share or full screen. A spot sends 6 `info` notifications an hour; after them, the
+Focus means macOS Focus, a screen share or full screen. A spot sends 6 `info` notifications an hour by default; after them, the
 rest go to `quiet`, and one line says how many Openspot held, such as "Held 4 from Mail". People can set the highest
 level your spot may use, in its Settings. A notification about a card people can see doesn't show. `level` on the head
 of a frame is the same key for a state that lasts, and it clears when the next frame drops it.
 
-Up to twenty notifications wait in line. The newest shows, and the next steps in when it leaves. An `info` notification
-leaves 5 seconds after it shows. While the pointer is on it, it stays, and its time starts again when the pointer
+By default, up to twenty notifications wait in line, and an `info` notification leaves 5 seconds after it shows. The
+newest shows, and the next steps in when it leaves. While the pointer is on it, it stays, and its time starts again when the pointer
 leaves. A click on a notification closes it.
 
 A notification is words, or a frame on stdin, with the same lines as `show` prints:

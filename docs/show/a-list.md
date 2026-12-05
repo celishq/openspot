@@ -11,11 +11,14 @@ press `⌘⌫` to move it to the Trash and keep the list open.
 main = "downloads.sh"
 title = "Downloads"
 icon = "arrow.down.circle"
+
+[actions.reveal]
+[actions.trash]
 ```
 
 `downloads.spot/downloads.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   show)
@@ -28,13 +31,13 @@ case "$1" in
     printf 'button=trash\ntitle=Move to Trash\nicon=trash\nshortcut=cmd+backspace\nclose=false\n'
     ;;
   press)
-    open "$(sed -n 's/^input.item.data.path=//p')"
+    open "$(sed -n 's/^input.os.item.data.path=//p')"
     ;;
   reveal)
-    open -R "$(sed -n 's/^input.item.data.path=//p')"
+    open -R "$(sed -n 's/^input.os.item.data.path=//p')"
     ;;
   trash)
-    mv "$(sed -n 's/^input.item.data.path=//p')" "$HOME/.Trash/"
+    mv "$(sed -n 's/^input.os.item.data.path=//p')" "$HOME/.Trash/"
     ;;
 esac
 ```
@@ -57,19 +60,21 @@ data.path=/Users/you/Downloads/Report.pdf
 row:
 
 ```ini
-input.item=Report.pdf
-input.item.data.path=/Users/you/Downloads/Report.pdf
+input.os.item=Report.pdf
+input.os.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-That way the script doesn't have to look the file up again. Add as many `data.` keys as you need.
+That way the script doesn't have to look the file up again. Add as many `data.` keys as you need. Nothing else of the
+row comes back: its title is only for display.
 
 A file name is data, and data can hold a new line that would break the block. [Lines](../reference/blocks.md#lines)
 shows how to print any value safely.
 
 ### Buttons on a row
 
-A `button` block is something you do to the selected row. Its id is the word Openspot runs: press `⌘O` and Openspot
-runs `downloads.sh reveal`, with the same lines on stdin as a press.
+A `button` block is something you do to the selected row. Its id is the action Openspot runs: press `⌘O` and Openspot
+runs `downloads.sh reveal`, with the same lines on stdin as a press. A button runs only an action that `[actions]`
+declares, and an action with no inputs is one line, such as `[actions.reveal]`. `press` needs no line.
 
 Each button shows in the row's `⌘K` menu, with its `title` and its `shortcut`. Return is always `press`.
 
@@ -84,13 +89,13 @@ gone from the list.
 
 | Key      | Is                                                              |
 | -------- | --------------------------------------------------------------- |
-| `item`   | The row's id, which comes back as `input.item`.                 |
+| `item`   | The row's id, which comes back as `input.os.item`.              |
 | `title`  | The first line, the id if you leave it out.                     |
 | `detail` | The line under the title.                                       |
 | `icon`   | An SF Symbol or an emoji.                                       |
-| `tone`   | A dot on the icon: `good`, `warn` or `bad`.                     |
+| `color`  | A dot on the icon: `good`, `warn` or `bad`.                     |
 | `close`  | `false` keeps the panel open after a press.                     |
-| `data.<key>` | The row's own, which comes back as `input.item.data.<key>`. |
+| `data.<key>` | The row's own, which comes back as `input.os.item.data.<key>`. |
 
 ## Open another list
 
@@ -109,7 +114,7 @@ icon = "leaf"
 
 ```text
 #!/bin/sh
-route=$(sed -n 's/^input.route=//p')
+route=$(sed -n 's/^input.os.route=//p')
 case "$route" in
   '') printf 'item=apple\ntitle=Apple\naction=route push apple\n\nitem=pear\ntitle=Pear\naction=route push pear\n' ;;
   apple) printf 'item=color\ntitle=Color\ndetail=Red\n' ;;
@@ -119,7 +124,7 @@ esac
 
 Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back.
 
-Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.route`. The first list has no route. Any
+Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.os.route`. The first list has no route. Any
 route opens.
 
 ## Next

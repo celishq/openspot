@@ -2,8 +2,8 @@
 
 **Openspot is a runtime, and a spot is a building block that runs in it.**
 
-A spot is a folder with `spot.toml` and a program. Openspot runs the program with a word, such as `show` or `press`,
-and the program prints what to show.
+A spot is a folder with `spot.toml` and a program. Openspot runs the program with a
+word, such as [`show` or `press`](docs/reference/spot-toml.md#reserved-words), and the program prints what to show.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
@@ -200,21 +200,29 @@ and `window`. With no `places`, it is `["card"]`.
 
 This is protocol `1`. A spot may say so with `protocol = 1` in `spot.toml`, and a spot without the key is protocol 1.
 
-A minor version, such as 1.1, only adds. It may add a host word with a dot, a command, a use, a kind of block, a class
-or a key. A word never changes what it means, and a word that is cut is never used again. A change that breaks a spot
+A minor version, such as 1.1, only adds. It may add a word Openspot calls, a command, a use, a kind of block, a class or
+a key. A word never changes what it means, and a word that is cut is never used again. A change that breaks a spot
 would be protocol 2.
 
 Three rules let the protocol hold still:
 
-1. Each new word of Openspot has a dot, such as `sheet.more`. The words of 1.0 without one, such as `show`, `press` and
-   `search`, keep their names. A spot's own ids never have a dot.
-2. A spot's own keys on a row live under `data.`. `data.path=` comes back as `input.item.data.path`. Openspot never names
-   a key `data.*`.
+1. Each new word of Openspot has a dot, under one of its [reserved prefixes](docs/reference/spot-toml.md#reserved-words),
+   such as `sheet.more`, and so does each new kind of block, such as `chart.line`. The words of 1.0 without one, such as
+   `show`, `press` and `search`, keep their names. A spot's own ids and views never have a dot.
+2. Each name has one owner. A spot's own keys on a row live under `data.`: `data.path=` comes back as
+   `input.os.item.data.path`. Each input that Openspot adds lives under `input.os.`. Openspot never names a key `data.*`,
+   and a spot never names an input `os`.
 3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
 
-Protocol 1.0 freezes the call (the word in argv, the lines on stdin and the process link), the lines of a frame, the exit
-codes, the nine kinds of block and their keys, the types, actions and events, the read and act modes, and these three
-rules.
+Protocol 1.0 freezes only what the reference specifies: the wire (the word in argv, the lines on stdin, the process link
+and the exit codes), the [lines of a frame](docs/reference/blocks.md#lines), the nine kinds of block and their keys, the
+[types](docs/reference/spot-toml.md#types), `spot.toml`, the [words Openspot calls](docs/reference/spot-toml.md#words-openspot-calls),
+these three rules, and the [stay framing](docs/reference/blocks.md#stay-framing). The commands and the Swift API of a view
+grow by adding and never change a word, but they are not frozen whole. The commands for tests, `panel press`,
+`panel key` and `panel type`, are not part of the protocol and may change.
+
+Numbers are defaults, not protocol: the time limits, the pause in typing, each size limit, the limit of notifications and
+the size of a peek. Each may change in any version.
 
 An older Openspot meets words of a newer minor version, and a newer one meets mistakes. Each word it doesn't know is
 handled so:

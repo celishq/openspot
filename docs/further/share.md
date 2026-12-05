@@ -66,14 +66,14 @@ Openspot signs a release of your spot with your account, and copies `Ports.spot`
 Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
 message. The first time, the panel asks for a handle and makes your key, then shares.
 
-- Openspot keeps the release, and writes only an `id`, and `main` when it is missing, into your `spot.toml`, on the first share. Each share of changed
+- Openspot keeps the release, and writes only an `id` into your `spot.toml`, on the first share. Each share of changed
   files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
   that signed it, and asks for no account and no Touch ID.
 - The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
 - With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
   `tests` folder. A [compiled spot](swift.md) sends its built program with its sources, and its views built, so your
   friend runs it without the developer tools. A fork of it runs the same `build`.
-- A shared spot holds 25 MB at most. A bigger one fails to share and says so.
+- By default, a shared spot holds 25 MB at most. A bigger one fails to share and says so.
 - Your files go as they are, so check them for secrets first.
 
 To offer your spot in the Store instead, publish it into a folder of spots that your friend adds with Add Store…, or into
@@ -91,7 +91,7 @@ the proof, so a spot that you copy there by hand doesn't install.
 
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
 readme, the trust lines, and under Signed By your chop, your name and the versions you signed, with each other signer below. Install shows the review first, and adds the file as they saw it: a file changed since is
-refused. A messenger such as Telegram may send the spot as a `.zip`: dropped on the panel, a zip that holds one spot opens the same way, and a zip of several spots is refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder, a git URL, or a link to one spot: an https address of a `.spot` file, or a GitHub link to a `.spot` folder:
+refused. It installs into a folder named after the spot's id, such as `ports.spot`. A messenger such as Telegram may send the spot as a `.zip`: dropped on the panel, a zip that holds one spot opens the same way, and a zip of several spots is refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder, a git URL, or a link to one spot: an https address of a `.spot` file, or a GitHub link to a `.spot` folder:
 
 ```text
 openspot spot add ~/Downloads/Ports.spot

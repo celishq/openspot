@@ -79,12 +79,12 @@ value=Home
 required=true
 
 field=pinned
-type=switch
+type=bool
 title=Keep at the top
 value=false
 
 field=color
-type=menu
+type=choice
 title=Color
 value=blue
 
@@ -97,8 +97,10 @@ parent=color
 title=Green
 ```
 
+`[actions.rename]` declares the three inputs, and each field's `type` is the type of its input.
+
 The form opens with the values filled in. When you press Return, Openspot calls `rename`, with each value as
-`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.item`. When `rename` also
+`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.os.item`. When `rename` also
 printed the form, check whether `input.name` is there to tell the two runs apart.
 
 If a value is wrong, print `error=` and a message. The form stays open and shows it. When the person closes the form
@@ -106,18 +108,21 @@ instead, the action ends with exit 4, and its caller gets nothing.
 
 The form takes the place of the list. To open it as a page of its own, which slides in, give the row
 `action=route push rename` (see [Open another list](../show/a-list.md#open-another-list)) and print the form when
-`input.route` is `rename`. Return still calls the action the form names, and Esc goes back to the list.
+`input.os.route` is `rename`. Return still calls the action the form names, and Esc goes back to the list.
 
-A field's `type` names the form it takes. With none, it is a line of text.
+A field's `type` is one of the [types](../reference/spot-toml.md#types). With none, it is `text`. Its look is a class.
 
-| `type`      | The field is                                               |
-| ----------- | ---------------------------------------------------------- |
-| `multiline` | Text of more than one line.                                |
-| `slider`    | A number between its `min` and `max`.                      |
-| `switch`    | On or off, `true` or `false`.                              |
-| `menu`      | A menu of its `option` children.                           |
-| `list`, `swatches`, `multiple` | Its `option` children as a list, as colours, or as a list where people pick more than one. |
-| `search`, `hotkey`, `file` | A search, a key people press, or a file people pick. |
+| `type`     | The field is                                       | Classes that change its look              |
+| ---------- | -------------------------------------------------- | ----------------------------------------- |
+| `text`     | A line of text.                                    | `multiline` for more lines, `search`.     |
+| `number`   | A number.                                          | `slider`, between its `min` and `max`.    |
+| `bool`     | A switch, `true` or `false`.                       |                                           |
+| `choice`   | A menu of its `option` children.                   | `list`, `swatches` to show them as colours. |
+| `[choice]` | Its `option` children, where people pick several.  | `list`, `swatches`.                       |
+| `shortcut` | A key people press, such as a hotkey.              |                                           |
+| `file`     | A file people pick.                                |                                           |
+
+A `url`, a `date`, a `duration` and a `secret` take a value of that type.
 
 `placeholder` holds the words a field shows while it's empty. `required=true` keeps Return from sending while the field
 is empty. [`field`](../reference/blocks.md#field) in the reference has every key.

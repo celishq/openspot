@@ -46,7 +46,7 @@ Openspot asks for a `choice` itself, with a menu of its `options`, and for a `se
 switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another. Any other list, such as `[url]`, is a list of values, with a field that adds one and a button that removes the selected one. Your spot gets one line for each value of a list. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
 
 `openspot setting change <name>` runs your script with the word `setting.change` and the setting's name as
-`input.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
+`input.os.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
 answer:
 
 ```text
@@ -58,7 +58,7 @@ openspot setting set zone Europe/London
 ## Set up after an install
 
 A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
-[`spot.install`](../reference/spot-toml.md#events) names. Openspot selects its card and opens nothing more. An install
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) names. Openspot selects its card and opens nothing more. An install
 is a person's act, so this reaction may open a sheet or a form. A reaction to the Mac, a timer or a schedule never
 does; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
@@ -73,9 +73,9 @@ title = "Team clock"
 "spot.install" = true
 ```
 
-```sh
+```text
 #!/bin/sh
-route=$(sed -n 's/^input.route=//p')
+route=$(sed -n 's/^input.os.route=//p')
 case "$1" in
   spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
   show)
@@ -113,19 +113,22 @@ Only your own spot gets the value. Any other spot, and any terminal, gets `•�
 | `description` | What the setting is for.                                                                   |
 | `icon`        | The icon of its row.                                                                       |
 
+A setting's name can't be one of the [reserved words](../reference/spot-toml.md#reserved-words).
+
 ## Write only to some folders
 
-A spot writes only to its data folder, unless `uses` names `files`, which lets it write anywhere. A spot that cleans or
-moves files needs only the folders it works in. Name them in `writes`, at the top of `spot.toml`:
+A spot writes only to its data folder. A spot that cleans or moves files names the only other folders it writes to in
+`files`, at the top of `spot.toml`:
 
 ```toml
 title = "Junk"
-writes = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
+files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-Your spot then writes to these folders and the Trash, and nowhere else outside its data folder. Its Settings show the
-folders under Folders it writes to, where people add a folder or remove one; only people change it. Your spot gets each
-folder on stdin, one `setting.writes=` line each. A spot with `writes` takes neither `files` in `uses` nor `stay = true`.
+Your spot then writes to these folders and the Trash, and nowhere else outside its data folder. `files = ["~"]` lets it
+write anywhere. Its Settings show the folders under Folders it writes to, where people add a folder or remove one; only
+people change it. Your spot gets each folder on stdin, one `setting.files=` line each. A spot with
+`files` doesn't take `stay = true`.
 
 ## Next
 

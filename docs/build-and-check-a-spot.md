@@ -42,13 +42,13 @@ The spots that come with Openspot are a good place to look.
 
 ```text
 openspot spot run weather show
-openspot spot run weather press item=kyiv
+openspot spot run weather press os.item=kyiv
 ```
 
 Each run calls your spot as the panel does, and prints what it printed. A compiled spot needs `spot build` after each
 edit first; see [Build it while you develop](further/swift.md#build-it-while-you-develop). Try each word your spot answers, with the
 inputs the panel would give it. A spot with `[actions]` or `[on]` takes the name of a handler, then each input as
-`<name>=<value>`.
+`<name>=<value>`. An input that Openspot adds takes `os.` before its name, such as `os.item=kyiv`.
 
 An action with `dry-run = true` can run as a read, which prints what it would do and changes nothing:
 
@@ -117,7 +117,7 @@ openspot check spots --json ~/.config/openspot/spots
 ```
 
 It loads and runs each spot of the folder once. It prints `[]` when it finds nothing wrong, or a fault for each mistake,
-such as a key that Openspot doesn't know. Fix each one, and check again until it prints `[]`.
+such as a key that Openspot doesn't know, or a button whose action `[actions]` doesn't declare. Fix each one, and check again until it prints `[]`.
 
 ## Hand it over
 

@@ -69,7 +69,8 @@ The same action runs from each of these places, with the same inputs and the sam
 
 - The panel runs an action with a `title` from its search, from your spot's `⌘K` menu, and from a key people record.
 - A button runs the action of its id, so `button=drink` in a frame runs Drink a glass. A row runs the action of its
-  `action=`, such as `action=drink`.
+  `action=`, such as `action=drink`. A button, a field, a row and a view run only an action that `[actions]` declares;
+  `press` needs no line. An action with no inputs and no title is one line, such as `[actions.trash]`.
 - An agent, or you in the terminal, runs it with `openspot spot run`.
 - Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`.
   [Talk to other spots](../connect/other-spots.md) shows how.
@@ -100,8 +101,8 @@ which files it takes. Each action of a spot can have one; when several take a dr
 | a wrong input                 | `2`  | A failure, before the script runs.                |
 | the person closes what it showed | `4` | Nothing. That's not a failure.                 |
 
-An action may ask the person before it answers, with a [form](forms.md) or a view. A run has 60 seconds, and a run
-that waits on the person has no limit.
+An action may ask the person before it answers, with a [form](forms.md) or a view. By default a run has 60
+seconds, and a run that waits on the person has no limit.
 
 ## Dry-run
 
@@ -119,7 +120,7 @@ dry-run = true
 log="$OPENSPOT_DATA/glasses"
 case "$1" in
   reset)
-    if [ "$(sed -n 's/^input.dry-run=//p')" = true ]; then
+    if [ "$(sed -n 's/^input.os.dry-run=//p')" = true ]; then
       printf 'frame=\n\ntext=plan\nvalue=Removes %s glasses\n' "$(wc -l < "$log" | tr -d ' ')"
     else
       rm -f "$log"
@@ -128,7 +129,7 @@ case "$1" in
 esac
 ```
 
-Return on Reset water first runs `water.sh reset` with `input.dry-run=true`. That run is a read: it prints what the
+Return on Reset water first runs `water.sh reset` with `input.os.dry-run=true`. That run is a read: it prints what the
 action would do and changes nothing. The person sees Removes 3 glasses, and Return runs it for real.
 
 An agent asks for the same preview:
@@ -159,9 +160,9 @@ Search finds it too. Press `⌘,` on it there, and Settings opens at Water, with
 | `inputs.<name>`  | A value it takes: a type, or a table with `type`, `default` and `required`. |
 | `outputs.<name>` | A value it gives back, printed as `out.<name>=`.            |
 
-An input or an output takes one of the [types](../reference/spot-toml.md#types): `text`, `number`, `url`, `date`,
-`duration`, `bool`, `choice`, `file`, `secret`, `attachment`, or a list such as `[file]`. An action can't be named for
-a word Openspot runs, such as `show`, `press` or `drag`.
+An input or an output takes one of the [types](../reference/spot-toml.md#types), such as `text`, `number` or a list
+such as `[file]`. An action's id can't be one
+of the [reserved words](../reference/spot-toml.md#reserved-words).
 
 ## Next
 

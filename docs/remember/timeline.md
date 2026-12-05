@@ -16,7 +16,7 @@ uses = ["timeline"]
 
 `moods.spot/moods.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   show)
@@ -24,7 +24,7 @@ case "$1" in
     openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
     ;;
   press)
-    mood=$(sed -n 's/^input.item=//p')
+    mood=$(sed -n 's/^input.os.item=//p')
     case "$mood" in past-*) exit 0 ;; esac
     openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
     ;;
@@ -42,7 +42,7 @@ shows. With no words, it takes the same lines on stdin, and adds nothing when th
 
 A [peek](../show/peek.md) on stdin after the value, a `box` with `role=peek` and the blocks under it, is kept with the entry, so
 `⌘P` shows it in the Timeline after your spot is gone. Openspot keeps a copy of each picture in it and drops each button
-with no `action=`, which would need your spot. A peek of more than 8 KB fails, and the entry is kept without it. `timeline list`
+with no `action=`, which would need your spot. By default, a peek of more than 8 KB fails, and the entry is kept without it. `timeline list`
 prints the kept peek right after its entry.
 
 `key=` names the entry. An add with the key of an entry the spot kept moves that entry to the top with the new value.
@@ -71,7 +71,7 @@ key=2026-11-26-good
 ```
 
 `--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` keeps the sessions, as `tag:session` does, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26-morning` or `on:2026-W48` the entries of a day, a part of a day or a week, each read as the start of its value while no space follows the last word, and left out while it can't be right yet, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
-five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
+five. By default, a text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
 `text.file=`.
 
 Openspot writes each session you keep under the spot `openspot`, which `--all --search is:session` prints. A session carries
@@ -83,19 +83,20 @@ carries `session.spot` and `session.route`, the page it showed, `session.steps`,
 ## What lasts
 
 Openspot keeps each entry for as long as Keep for in the Settings of Timeline says, 30 days by default, then drops it
-with its day. A file of up to 25 MB on the disk of
+with its day. By default, a file of up to 25 MB on the disk of
 your home folder is kept as a copy, so the entry keeps it after people delete the file. `file=` of such an entry names
 the copy. A larger file, a folder, or a file on another disk, keeps only its path.
 
-The timeline also stays within 2 GB in all. Past that, its oldest entries go first.
+The timeline also stays within 2 GB in all by default. Past that, its oldest entries go first.
 
 `openspot timeline forget <id>` takes an entry out. `openspot timeline restore <id>` brings it back within 10 minutes,
 and after that it's gone.
 
 ## Keep what happens while the panel is closed
 
-A spot with `timeline` in its `uses` gets the events of its `[on]` at all times, not only while it shows. The
-Clipboard spot that comes with Openspot keeps each copy this way:
+A spot with `timeline` in its `uses` gets every event of its `[on]`, as
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says. The Clipboard spot that comes with
+Openspot keeps each copy this way:
 
 ```text
 clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;

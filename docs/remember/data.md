@@ -63,8 +63,9 @@ the data alone. Removing the spot keeps the data too.
 
 Don't keep data in the spot's own folder, since an update can replace it.
 
-Your spot can write only to its data folder and the temp folders. Add `files` to `uses` in `spot.toml` to write
-anywhere else. People see that use when they add your spot.
+Your spot can write only to its data folder and the temp folders. Name each other folder it writes to in `files` in
+`spot.toml`, as [Write only to some folders](settings.md#write-only-to-some-folders) shows. People see the folders when
+they add your spot.
 
 ## Next
 

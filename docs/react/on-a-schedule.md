@@ -39,23 +39,22 @@ it. At 9:25 on a weekday, a notification says Stand-up in 5 minutes, and it stay
 
 ## How it works
 
-`every = 60` runs `standup.sh every` each 60 seconds, but only while the spot shows: its card in the open panel, its
-sheet, its float or the menu bar. When nothing shows it, nothing runs.
+`every = 60` runs `standup.sh every` each 60 seconds. It prints what to show, as `show` does. Here that's the `detail`
+of the `frame=` block, the line under the card's title. [A value on the card](../show/the-card.md) says more.
 
-`every` is a read, as `show` is: it prints what to show and changes nothing. Here that's the `detail` of the `frame=` block, the line under the
-card's title. [A value on the card](../show/the-card.md) says more.
+`schedule` runs `standup.sh schedule` at each time it names. It may change the Mac, and Openspot keeps it in the
+timeline. [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of `every` and
+`schedule`, and when each comes.
 
-`schedule` runs `standup.sh schedule` at each time it names, whether the spot shows or not. It is an act: it may
-change the Mac, and Openspot keeps it in the timeline. Each line is cron: minute,
-hour, day, month and weekday. `"25 9 * * 1-5"` is 9:25 from Monday to Friday. A spot can have several lines, and the
-run gets the line that came due on stdin:
+Each line of `schedule` is cron: minute, hour, day, month and weekday. `"25 9 * * 1-5"` is 9:25 from Monday to Friday.
+A spot can have several lines, and the run gets the line that came due on stdin:
 
 ```ini
-input.cron=25 9 * * 1-5
-input.late=0
+input.os.cron=25 9 * * 1-5
+input.os.late=0
 ```
 
-`late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
+`os.late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
 
 `--level needs-you` says that the person must act, so the notification stays. A notification is `info` by default, and
 [A notification](../reference/commands.md#a-notification) has its other options.
@@ -78,8 +77,8 @@ openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes
 
 | Key        | Runs                    | When                                       |
 | ---------- | ----------------------- | ------------------------------------------ |
-| `every`    | `<script> every`        | Each so many seconds, while the spot shows. |
-| `schedule` | `<script> schedule`     | At each cron line, shown or not.           |
+| `every`    | `<script> every`        | Each so many seconds.                      |
+| `schedule` | `<script> schedule`     | At each cron line.                         |
 
 ## Next
 

@@ -24,7 +24,7 @@ case "$1" in
     done
     ;;
   press)
-    date=$(sed -n 's/^input.item=//p')
+    date=$(sed -n 's/^input.os.item=//p')
     printf %s "$date" | openspot clipboard copy
     openspot notify --level quiet "Copied $date"
     ;;
@@ -42,7 +42,8 @@ in a terminal, so you can try each call by hand.
 each use your commands need. A command whose use is missing fails, and people see a message about it once a day.
 
 `show` is a read: it prints what to show and changes nothing. Commands that change the Mac, such as `clipboard copy`,
-work in an act: `press`, your actions, a `schedule` and a reaction to an event. They fail in a read. `notify` works
+work only in an act, such as `press`, and fail in a read.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word. `notify` works
 anywhere.
 
 ## Tell the person
@@ -57,7 +58,7 @@ Openspot decides when the person sees it:
 | `needs-you`     | The person must act.       | A notification that stays, a mark on the card and a count in the menu bar. During Focus, first in line when the panel opens. |
 | `now`           | It can't wait.             | A notification that stays, even during Focus. Needs the use `interrupt`. |
 
-Focus means macOS Focus, a screen share or full screen. A spot gets 6 `info` notifications an hour. After that they go to `quiet`, and one line says "Held 4 from Mail". The
+Focus means macOS Focus, a screen share or full screen. By default, a spot gets 6 `info` notifications an hour. After that they go to `quiet`, and one line says "Held 4 from Mail". The
 person can set the highest level your spot may use, in its Settings. A notification about a card the person can see
 doesn't show.
 
@@ -84,8 +85,9 @@ printf 'frame=\n\nnumber=backup\ntitle=Backup\nvalue=72\nmax=100\ntype=ring\n' |
 | `openspot reminders`                        | Reads, adds and ticks reminders.                          | `reminders` |
 | `openspot power lid-closed`                 | Keeps the Mac awake with its lid closed.                  | `power`     |
 
-Two uses have no command. Without `network`, your spot can't reach the network. Without `files`, it can write only to
-its [data folder](../remember/data.md) and the temp folders. [The sandbox](../../TRUST.md#the-sandbox) says what else
+One use has no command: without `network`, your spot can't reach the network. Your spot writes only to its
+[data folder](../remember/data.md), the temp folders and the folders that its
+[`files`](../remember/settings.md#write-only-to-some-folders) key names. [The sandbox](../../TRUST.md#the-sandbox) says what else
 it holds.
 
 Some commands also need an access that macOS gives Openspot, such as Accessibility for `clipboard paste`. Your spot

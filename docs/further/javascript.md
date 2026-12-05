@@ -21,7 +21,8 @@ search = true
 
 ```text
 export default {
-  search({ query }) {
+  search(input) {
+    const query = input["os.query"]
     if (!/^tip [0-9.]+$/.test(query)) return
     const bill = Number(query.slice(4))
     return [15, 20, 25].map((share) => {
@@ -29,8 +30,8 @@ export default {
       return { item: total, title: total, detail: `${bill} with a ${share}% tip` }
     })
   },
-  press({ item }) {
-    openspot.call(["clipboard", "copy"], item)
+  press(input) {
+    openspot.call(["clipboard", "copy"], input["os.item"])
   },
 }
 ```
@@ -45,10 +46,11 @@ Openspot runs a `.js` spot inside the app, so it answers at once, and asks it at
 `tip.sh search` and `tip.sh press` would. `search` is a read, so it changes nothing. `press` is an act, so it may
 change the Mac, such as the clipboard.
 
-Each function gets two things. The first is the inputs, by name: `query` here, `item` in `press`. `search` returns
-nothing for a text that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or
-a list in your `spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as
-`data.path=`, comes as `input["item.data.path"]`.
+Each function gets two things. The first is the inputs, by name. An input your spot declares comes by its name, and an
+input Openspot adds has `os.` before it: `input["os.query"]` here, `input["os.item"]` in `press`. `search` returns
+nothing for a text that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or a list in your
+`spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as `data.path=`, comes
+as `input["os.item.data.path"]`.
 
 The second, `env`, calls Openspot's actions, which are its commands. `env.notify("Copied")` runs the `notify` command,
 and `env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
@@ -91,7 +93,7 @@ A verb of two words is in camelCase, such as `env.screen.recordStop()` for `open
 ## What it can't do
 
 A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
-command, and it reaches the network only with `env.fetch`. `show` gets 10 seconds of running code, and every other handler 60 seconds. Time spent in an `await` doesn't count.
+command, and it reaches the network only with `env.fetch`. By default, `show` gets 10 seconds of running code, and every other handler 60 seconds. Time spent in an `await` doesn't count.
 
 ## Let your editor check it
 

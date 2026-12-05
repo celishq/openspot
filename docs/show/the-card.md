@@ -37,7 +37,8 @@ The card shows Disk, with the free space under it.
 ## How it works
 
 `[on]` tells Openspot when to run your script without being asked. It runs `disk.sh show` each time the panel opens,
-and `disk.sh every` every 300 seconds while the card shows. Both print the same thing here.
+and `disk.sh every` every 300 seconds. Both print the same thing here.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says when each word comes, and
 [Run every minute or on a schedule](../react/on-a-schedule.md) has the rest.
 
 The script prints a first block that starts with `frame=`. It isn't a row. It holds what the card shows:
@@ -50,7 +51,7 @@ detail=256Gi free
 The card always shows your spot's icon and title. `detail` in the `frame=` block replaces the line under it. A `title`
 there would replace the title too.
 
-A press on the card does what Return does. If the card shows a field of `type=switch`, a press on it flips it.
+A press on the card does what Return does. If the card shows a field of `type=bool`, a press on it flips it.
 
 ## Show a number
 
@@ -84,7 +85,7 @@ put before a class, as `card:` is:
 
 | Size     | Is                                  |
 | -------- | ----------------------------------- |
-| `small`  | One cell, the size most cards have. |
+| `small`  | One cell, the default.              |
 | `wide`   | Two cells side by side.             |
 | `square` | Two cells by two.                   |
 | `strip`  | Four cells in a row.                |
@@ -98,7 +99,7 @@ card.
 Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `menubar:` class, the menu bar shows your spot's icon.
 
 Give a block `menubar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
-the last 8 bars of a number of `type=series`, or the title of a row after a dot of its `tone`.
+the last 8 bars of a number of `type=series`, or the title of a row after a dot of its `color`.
 
 ## The panel's own search
 
@@ -121,7 +122,7 @@ search = true
 #!/bin/sh
 case "$1" in
   search)
-    query=$(sed -n 's/^input.query=//p')
+    query=$(sed -n 's/^input.os.query=//p')
     case "$query" in
       0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
     esac
@@ -131,7 +132,7 @@ esac
 
 Type `0xff` in the panel, and a row, 255, shows at the top.
 
-Openspot runs `hex.sh search` with the text as `input.query`, and your spot decides whether it is for it. The rows you
+Openspot runs `hex.sh search` with the text as `input.os.query`, and your spot decides whether it is for it. The rows you
 print join the search. `places = ["card", "search"]` instead adds the rows of your spot's `show` to the search.
 [Answer as people type](../react/typing.md) has the rest.
 

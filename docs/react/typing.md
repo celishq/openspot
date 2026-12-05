@@ -23,13 +23,13 @@ command = ["hex"]
 #!/bin/sh
 case "$1" in
   search)
-    query=$(sed -n 's/^input.query=//p')
+    query=$(sed -n 's/^input.os.query=//p')
     case "$query" in
       0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
     esac
     ;;
   command)
-    text=$(sed -n 's/^input.text=//p')
+    text=$(sed -n 's/^input.os.text=//p')
     case "$text" in
       '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
       *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
@@ -45,12 +45,12 @@ Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, wi
 `search = true` says that your spot answers what people type. Openspot runs `hex.sh search` and sends the text on stdin:
 
 ```ini
-input.query=0xff
+input.os.query=0xff
 ```
 
 Your spot decides whether the text is for it. Hex prints a row for a text that starts with `0x`, and exits with nothing
-for any other. The rows your script prints join the search's own. A search run is a read: it prints rows and changes
-nothing.
+for any other. The rows your script prints join the search's own. A search run is a read; see
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls).
 
 Whether your spot's answers show is the person's switch, in your spot's Settings.
 
@@ -65,7 +65,7 @@ How often Openspot asks depends on what your spot is:
 | ----------------------------- | ---------------------------------------------------------------------------------- |
 | a JavaScript file             | At each key, inside the app.                                                       |
 | a program with `stay = true`  | At each key, over the link to the running program.                                 |
-| any other program             | Once typing pauses, about 100 ms, with only the latest text. It ends the run before. |
+| any other program             | Once typing pauses, about 100 ms by default, with only the latest text. It ends the run before. |
 
 ```text
 keys:     0   x   f   f
@@ -81,11 +81,12 @@ read that at each key instead of a slow source.
 `hex.sh command` with the word and the rest of the line:
 
 ```ini
-input.name=hex
-input.text=255
+input.os.name=hex
+input.os.text=255
 ```
 
-A command run is an act, so it may change the Mac. `text` can be empty, so check it. People can rename the word in their config, and `name` is still `hex`.
+A command run is an act, so it may change the Mac. `os.text` can be empty, so check it. People can rename the word in
+their config, and `os.name` is still `hex`.
 
 If the run's first block is `form=`, Openspot asks with a [form](../act/forms.md#ask-from-a-row). If it is `frame=`,
 your sheet opens and shows it. If it is `error=`, the run failed. If it prints nothing, the panel closes when the run ends.

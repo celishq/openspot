@@ -25,7 +25,7 @@ stay = true
 points=
 main() {
   if [ "$1" = system.load ]; then
-    points="${points}value=$(value cpu)\n"
+    points="${points}value=$(value os.cpu)\n"
   fi
   printf 'frame=\nclass=gap-part\n\nnumber=cpu\ntype=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
   printf "$points"
@@ -51,8 +51,8 @@ spot that remembers something, such as these points, keeps it in memory instead 
 openspot spot run cpu-trend show
 ```
 
-`system.load` comes every 5 seconds with two inputs, such as `input.cpu=12` and `input.memory=40`. The script keeps
-`cpu` as one more `value=` line of the series.
+`system.load` comes every 5 seconds with two inputs, such as `input.os.cpu=12` and `input.os.memory=40`. The script
+keeps `os.cpu` as one more `value=` line of the series.
 
 ## When it runs
 
@@ -70,12 +70,12 @@ with the word, then the inputs, and a blank line.
 ```ini
 call=7
 arg=system.load
-input.cpu=12
-input.memory=40
+input.os.cpu=12
+input.os.memory=40
 ```
 
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to stop
-that one.
+that one. [Stay framing](../reference/blocks.md#stay-framing) has each line and how `end=` differs from a frame's `---`.
 
 A frame it prints outside a call, such as its new list after `end=7`, shows at once while the panel stays. After a press
 that closes the panel, it shows only once the panel has closed, so the panel closes on the list it had. A list printed

@@ -42,6 +42,7 @@ uses = ["timer"]
 [bindings]
 picker = { spot = "snooze" }
 
+[actions.later]
 [actions.start]
 
 [actions.finish]
@@ -70,7 +71,8 @@ esac
 Choose Next session later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
 notification says Time to focus.
 
-`[bindings]` gives another spot a name in your spot, here `picker`. A spot's id is the name of its folder, such as
+`[bindings]` gives another spot a name in your spot, here `picker`. The name can't be one of the
+[reserved words](../reference/spot-toml.md#reserved-words), such as `panel`, the start of Openspot's own words. A spot's id is the name of its folder, such as
 `snooze`, and the spots of the app have ids such as `openspot/timeline`. Openspot's own commands, such as
 `openspot timer add`, are its actions too, and your spot reaches them through `uses`.
 
@@ -99,7 +101,7 @@ openspot spot actions snooze
 ```
 
 An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
-view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Snooze tells a time
+view, such as a press, its typed text or one of its pages, has `input.os.for` with your spot's id. So Snooze tells a time
 for Focus from a press on its own card.
 
 In JavaScript, `env.picker.pick()` runs the same action, and `env.emit()` sends an event.
@@ -137,7 +139,8 @@ esac
 
 Type `finish` in the panel, and press Return on Finish Focus. A notification says Nice: 25 minutes of focus.
 
-Openspot runs `streak.sh focus.finished` with `input.minutes=25`, whether or not the panel shows. The run is a
+Openspot runs `streak.sh focus.finished` with `input.minutes=25`, since Focus declares `minutes`.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says when such an event comes. The run is a
 reaction: it may act. A press on Finish Focus started its chain, so it may also open a sheet, as
 [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do) says.
 

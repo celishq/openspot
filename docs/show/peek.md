@@ -27,6 +27,8 @@ main = "swatches.sh"
 title = "Swatches"
 icon = "paintpalette"
 uses = ["clipboard", "paste"]
+
+[actions.rename]
 ```
 
 `swatches.spot/swatches.sh`:
@@ -44,7 +46,7 @@ case "$1" in
     printf 'button=rename\nparent=red-peek\ntitle=Rename\n'
     ;;
   rename)
-    openspot notify "Renamed $(sed -n 's/^input.item=//p')."
+    openspot notify "Renamed $(sed -n 's/^input.os.item=//p')."
     ;;
 esac
 ```
@@ -61,12 +63,13 @@ the line into words by the quotes and backslashes of a shell, and starts no shel
 - The lines run one after another. `clipboard paste` reaches the app that was in front before the panel, never Openspot.
 - The first line that fails stops the rest and shows its failure.
 - Each line runs under the uses of your spot, such as `clipboard` and `paste`, and your spot itself doesn't run.
-- A button with no `action=` runs your spot with its id and the row, as a button of the sheet does: Rename runs
-  `swatches.sh rename`. `action=run <binding>.<action>` runs an action of a spot you bind.
+- A button with no `action=` runs the action of its id with the row, as a button of the sheet does: Rename runs
+  `swatches.sh rename` with `input.os.item=red`. `[actions.rename]` declares it, since a press runs only a declared
+  action. `action=run <binding>.<action>` runs an action of a spot you bind.
 
 ## How it works
 
-- The peek is 340 points wide and up to 380 tall. Content that passes it is cut off.
+- By default, the peek is 340 points wide and up to 380 tall. Content that passes it is cut off.
 - It takes `text`, `number`, `picture` and `box` blocks. A class with the `peek:` prefix applies only
   there. A peek that holds none of them shows what Openspot draws.
 - A peek whose `parent` names no row is a fault of the frame.

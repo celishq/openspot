@@ -21,8 +21,8 @@ search = true
 
 ```text
 export default {
-  search({ query }, env) {
-    if (query !== "quote") return
+  search(input, env) {
+    if (input["os.query"] !== "quote") return
     const line = env.cache.get("line")
     return { item: "quote", title: line ? line.value : "Getting a quote" }
   },
@@ -52,7 +52,7 @@ which takes the value on stdin.
 
 ## What lasts
 
-A cache sits in Openspot's caches folder and holds 16 MB for each spot. It lasts through a restart, but it is a copy:
+A cache sits in Openspot's caches folder and holds 16 MB for each spot by default. It lasts through a restart, but it is a copy:
 Openspot may drop the copy it keeps in memory when the Mac runs low, and macOS may clear the folder. Keep what must
 last in [your data folder](data.md).
 

@@ -51,7 +51,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `animate-layout`                                          | none         | On the frame: when a new frame adds or drops blocks, they fade in and out, and the rest slide to their new places. |
 | `sr-only`                                                 | the same     | Words that don't show, but VoiceOver reads.            |
 | `text-ink`, `text-secondary`                              | none         | The colour of words, and of a second line.             |
-| `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | The accent, and the colour of each tone.               |
+| `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | The accent, and the colours `good`, `warn` and `bad`.  |
 
 ## Fills, edges and corners
 
@@ -60,8 +60,8 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
 | `bg-well`                                                 | none         | A well, the darker fill of a part that holds a thing.  |
 | `bg-track`                                                | none         | A track, the fill of an empty bar and of a symbol's circle on a card. |
-| `bg-accent`                                               | none         | The fill of the main button. Words and symbols on it, and on a fill of a tone, are white unless a `text-` class names their colour. |
-| `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of each tone.                                   |
+| `bg-accent`                                               | none         | The fill of the main button. Words and symbols on it, and on a fill of `good`, `warn` or `bad`, are white unless a `text-` class names their colour. |
+| `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
 | `bg-transparent`                                          | the same     | No fill.                                               |
 | `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's [`color`](blocks.md#keys-of-every-block), or of its words with none, or `<p>` percent of it, from 0 to 100 in steps of 5. |
 | `backdrop-blur`                                           | the same     | A blur of what's behind.                               |
@@ -74,6 +74,10 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `rounded-full`, `rounded-none`                            | the same     | A round end, and a square corner.                      |
 
 `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`.
+
+## Fields
+
+`multiline`, `slider`, `search`, `list` and `swatches` give a [field](blocks.md#fields) its look.
 
 ## Variants
 
