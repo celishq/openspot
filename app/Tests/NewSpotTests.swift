@@ -667,18 +667,25 @@ final class NewSpotTests: BuiltInCase {
     }
 
     func testTheGuideAndThePartsTakeTheSameKeys() {
-        let blocks = guideText.components(separatedBy: "## Kinds of block").dropFirst().first?.components(separatedBy: "\n## Items").first ?? ""
+        let page = guideText.components(separatedBy: "\n# Blocks\n").dropFirst().first?.components(separatedBy: "\n# ").first ?? ""
+        let sections = page.components(separatedBy: "\n## ").dropFirst()
+        let shared = sections.first { $0.hasPrefix("Each kind owns its keys") } ?? ""
         for key in BlockKind.sharedKeys {
-            XCTAssertTrue(blocks.contains("`\(key)"), key)
+            XCTAssertTrue(shared.contains("| `\(key)`"), key)
         }
-        for line in blocks.split(separator: "\n") where line.hasPrefix("| `") {
-            let cells = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
-            let kind = cells[0].trimmingCharacters(in: CharacterSet(charactersIn: "`"))
-            guard cells.count > 2, let known = BlockKind.all.first(where: { $0.word == kind })?.keys.union(BlockKind.sharedKeys) else { continue }
-            for item in cells[2].components(separatedBy: "; ") {
-                guard let word = item.split(separator: "`", omittingEmptySubsequences: false).dropFirst().first else { continue }
-                XCTAssertTrue(known.contains(String(word.split(separator: "=").first ?? word)), "\(kind): \(word)")
-            }
+        let kinds = shared.split(separator: "\n").filter { $0.hasPrefix("| [`") }
+        XCTAssertEqual(kinds.count, 8)
+        for row in kinds {
+            let kind = String(row.split(separator: "`")[1])
+            let anchor = String(row.split(separator: "#")[1].prefix { $0 != ")" }.split(separator: "/").last ?? "")
+            let section = sections.first { $0.lowercased().hasPrefix(anchor) } ?? ""
+            let table = section.components(separatedBy: "\n\n").first { $0.hasPrefix("| Key") } ?? ""
+            let documented = Set(table.split(separator: "\n").dropFirst(2).flatMap { line in
+                (line.split(separator: "|").first ?? "").split(separator: "`", omittingEmptySubsequences: false).enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) }
+            }.filter { !$0.contains("<") })
+            let known = (BlockKind.all + BlockKind.lists).filter { $0.word == kind }.reduce(Set<String>()) { $0.union($1.keys) }
+            XCTAssertFalse(documented.isEmpty, kind)
+            XCTAssertEqual(documented, known, kind)
         }
     }
 

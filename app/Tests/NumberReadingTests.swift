@@ -46,7 +46,7 @@ final class NumberReadingTests: XCTestCase {
 
     func testANumberRowSendsNoKeyOfTheBlockAsItsOwn() {
         let plain = Frame(text: "number=a\nvalue=1\nmax=5\nunit=%\ndisplay=1 of 5\n").items.first
-        let own = Frame(text: "number=a\nvalue=1\nmax=5\ndata.meeting=42\n").items.first
+        let own = Frame(text: "number=a\nvalue=1\nmax=5\nselectable=true\ndata.meeting=42\n").items.first
 
         XCTAssertEqual(plain?.fields, [])
         XCTAssertEqual(own?.fields.first { $0.key == "data.meeting" }?.value, "42")
