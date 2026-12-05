@@ -72,5 +72,5 @@ title=Pick Date
 detail=Choose…
 icon=calendar.badge.clock
 class=bg-tile
-route=date
+action=route push date
 parent=list

@@ -156,7 +156,7 @@ sheet() {
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
-  printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
+  printf 'item=process\ntitle=While a process runs…\naction=route push processes\n\n'
   printf 'field=display\ntype=bool\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
   printf '\nfield=lid\ntype=bool\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"

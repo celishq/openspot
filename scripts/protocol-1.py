@@ -208,6 +208,40 @@ def pictures(text, suffix, path):
 pictures.wants_path = True
 
 
+def quoted(value, suffix):
+    if value and not re.search(r"[\s'\"\\]", value):
+        return value
+    mark = "'" if suffix in {".swift", ".frame"} else '"'
+    return mark + value + mark
+
+
+def routes(text, suffix, path):
+    sep = r"(\\{1,2}n|\n[ \t]*)"
+    value = r"((?:[^\n\"'`\\]|\\\([^)]*\))*)"
+    found = re.compile(r"(?:(?<=\\n)|(?<![\w.-]))route=" + value + r"((?:" + sep + r"route\.(?:title|replace|query)=" + value + r")*)")
+    part = re.compile(sep + r"route\.(title|replace|query)=" + value)
+
+    def move(m):
+        if m.group(1).startswith("$("):
+            return m.group(0)
+        if suffix in SHELL_KINDS and re.match(r"[ \t]*$", text[text.rfind("\n", 0, m.start()) + 1:m.start()]) and not text[max(0, m.start() - 2):m.start()] == "\\n":
+            return m.group(0)
+        words = ["route", "push", m.group(1)]
+        for p in part.finditer(m.group(2)):
+            key, said = p.group(2), p.group(3)
+            if key == "replace":
+                words += ["--replace"] if said == "true" else []
+            else:
+                words += ["--" + key, quoted(said, suffix)]
+        return "action=" + " ".join(words)
+    text = found.sub(move, text)
+    text = re.sub(r"(?:(?<=\\n)|(?<![\w.-]))session=(?=[^\s$])", "action=session open ", text)
+    return text
+
+
+routes.wants_path = True
+
+
 def kind(new, *extra):
     return lambda value: [(new, value)] + list(extra)
 
@@ -218,6 +252,7 @@ def typed(table):
 
 RULES = {
     "classes": words(CLASSES),
+    "routes": routes,
     "tone": keys({"tone": "color"}),
     "options": options,
     "pictures": pictures,

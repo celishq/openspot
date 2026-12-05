@@ -238,7 +238,7 @@ function list(env) {
     }
   }
   if (ownTypes(types).length) {
-    blocks.push({ item: "types", parent: "items", title: "Your types", detail: "The types you added, to delete", icon: "tag", pin: "bottom", route: "types", hides: ["edit", "remove"] })
+    blocks.push({ item: "types", parent: "items", title: "Your types", detail: "The types you added, to delete", icon: "tag", pin: "bottom", action: "route push types", hides: ["edit", "remove"] })
   }
   blocks.push({
     item: "share", parent: "items", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,

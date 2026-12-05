@@ -48,7 +48,7 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 
 | Command | Does |
 | ------- | ---- |
-| `openspot route push <route> [--title <words>] [--replace]` | Shows a page of your spot over the sheet.                        |
+| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Shows a page of your spot over the sheet. `--query` types the text in the field of the new page. |
 | `openspot route back [--root]`                      | Goes back one page, or to the first.                                     |
 | `openspot route close`                              | Takes each sheet of your spot off.                                       |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |

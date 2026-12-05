@@ -196,7 +196,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testAnItemRowTakesARoute() {
-        let output = Frame(text: "item=day\ntitle=Monday\nroute=monday\nroute.title=On Monday\n")
+        let output = Frame(text: "item=day\ntitle=Monday\naction=route push monday --title 'On Monday'\n")
 
         XCTAssertEqual(output.items.first?.move, .push(spot: nil, route: "monday", title: "On Monday", replace: false))
     }

@@ -13,7 +13,7 @@ final class RouteFormTests: PanelCase {
         route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         case "$1 $route" in
           'show custom') printf 'form=wait\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
-          'show ') printf 'item=custom\\ntitle=Custom\\nroute=custom\\n' ;;
+          'show ') printf 'item=custom\\ntitle=Custom\\naction=route push custom\\n' ;;
           wait*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
         esac
         """)

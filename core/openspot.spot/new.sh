@@ -461,7 +461,7 @@ builds_page() {
       stopped) icon=stop.circle words=Stopped tone= ;;
       *) icon=checkmark.circle words=Ready tone=good ;;
     esac
-    printf '\nitem=%s\nicon=%s\nroute=build/%s\n' "$id" "$icon" "$id"
+    printf '\nitem=%s\nicon=%s\naction=route push build/%s\n' "$id" "$icon" "$id"
     openspot_kv title "$(title_of "$id")"
     openspot_kv detail "$words"
     [ -z "$tone" ] || printf 'color=%s\n' "$tone"

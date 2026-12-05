@@ -102,7 +102,7 @@ function source(spot) {
 
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
 function session(entry, parent, when) {
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `action=session open ${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -179,7 +179,7 @@ function summary(group, parent, now) {
   const id = `group-${group.group}`
   const title = groupTitle(group, now)
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
-  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, `action=route push span --title ${JSON.stringify(title)} --query ${JSON.stringify(`on:${group.group} `)}`, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
@@ -274,7 +274,7 @@ function suggestions(text) {
   return values(key)
     .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
     .slice(0, shownWords)
-    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `action=panel type ${JSON.stringify(`${before}${key}:${value} `)} --clear`, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
 }
 
 /** The hours at which the morning, the afternoon and the evening start, from Settings, as `--parts` takes them. */

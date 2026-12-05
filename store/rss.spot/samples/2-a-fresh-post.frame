@@ -5,8 +5,7 @@ item=add
 title=Add feed
 icon=plus.circle.fill
 pin=top
-route=new
-route.title=New feed
+action=route push new --title "New feed"
 
 item=i1
 title=Moon photos from the night sky club

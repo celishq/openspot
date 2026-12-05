@@ -42,7 +42,7 @@ form() {
 }
 
 add_row() {
-  printf 'item=add\ntitle=Add feed\nicon=plus.circle.fill\npin=top\nroute=new\nroute.title=New feed\n'
+  printf 'item=add\ntitle=Add feed\nicon=plus.circle.fill\npin=top\naction=route push new --title "New feed"\n'
   [ -z "$1" ] || printf 'detail=%s\n' "$1"
   echo
 }

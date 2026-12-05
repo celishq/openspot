@@ -42,8 +42,8 @@ final class SnoozeSpotTests: XCTestCase {
     private let now = "new Date(2026, 10, 18, 14, 20)"
 
     func testPickDateOffersTwelveDaysFromTheFirstWithATimeToCome() throws {
-        let late = try frame("days(new Date(2026, 10, 20, 22, 30), \(defaults))").compactMap { $0.value("route") }
-        let early = try frame("days(new Date(2026, 10, 20, 10, 0), \(defaults))").compactMap { $0.value("route") }
+        let late = try frame("days(new Date(2026, 10, 20, 22, 30), \(defaults))").compactMap { $0.value("action").flatMap(ActionLine.init(text:))?.words[2] }
+        let early = try frame("days(new Date(2026, 10, 20, 10, 0), \(defaults))").compactMap { $0.value("action").flatMap(ActionLine.init(text:))?.words[2] }
 
         XCTAssertEqual(late.count, 12)
         XCTAssertEqual(late.first, "date/2026-11-21")

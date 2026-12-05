@@ -73,7 +73,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATextInsideItemsIsReportedAsAnItem() {
-        let text = "frame=\nclass=gap-inner\n\ntext=head\ntitle=Photos\n\nbox=list\nrole=list\n\ntext=beach\nparent=list\ntitle=Beach\n\nitem=sea\nparent=list\ntitle=Sea\nroute=sea\nopen.title=Show\n"
+        let text = "frame=\nclass=gap-inner\n\ntext=head\ntitle=Photos\n\nbox=list\nrole=list\n\ntext=beach\nparent=list\ntitle=Beach\n\nitem=sea\nparent=list\ntitle=Sea\naction=route push sea\nopen.title=Show\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the text beach sits in a list, where each row is an item. Print it as item=beach"])
     }

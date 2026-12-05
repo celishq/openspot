@@ -112,7 +112,7 @@ final class BoundViewTests: PanelCase {
         case "$1:$route" in
           show:date) printf 'text=monday\\ntitle=Monday\\n' ;;
           show:*) printf 'text=s\\ntitle=Show\\n' ;;
-          pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\nroute=date\\n' ;;
+          pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\naction=route push date\\n' ;;
           press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)

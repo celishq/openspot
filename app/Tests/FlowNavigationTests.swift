@@ -104,7 +104,7 @@ final class FlowNavigationTests: PanelCase {
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
         try script("info", toml: "", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nroute=a\\n'; fi
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\naction=route push a\\n'; fi
         """)
         await model.reload()
         model.isShown = true
@@ -371,8 +371,8 @@ final class FlowNavigationTests: PanelCase {
         echo "$1" >> '\(calls.path)'
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         case "$page" in
-          '') printf 'item=a\\ntitle=A\\nroute=photo/1\\nroute.title=Photo\\n' ;;
-          photo/1) printf 'item=b\\ntitle=B\\nroute=photo/2\\nroute.replace=true\\n' ;;
+          '') printf 'item=a\\ntitle=A\\naction=route push photo/1 --title Photo\\n' ;;
+          photo/1) printf 'item=b\\ntitle=B\\naction=route push photo/2 --replace\\n' ;;
           *) printf 'item=x\\ntitle=Detail %s\\n' "$page" ;;
         esac
         """)
@@ -397,7 +397,7 @@ final class FlowNavigationTests: PanelCase {
         try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         case "$1" in
           press) echo press >> '\(folder.appendingPathComponent("presses").path)' ;;
-          *) text=$(sed -n 's/^input\\.openspot\\.value=//p'); printf 'item=a\\ntitle=A %s\\nquery=spot:clipboard \\n' "$text" ;;
+          *) text=$(sed -n 's/^input\\.openspot\\.value=//p'); printf 'item=a\\ntitle=A %s\\naction=panel type "spot:clipboard " --clear\\n' "$text" ;;
         esac
         """)
         await model.reload()
@@ -419,7 +419,7 @@ final class FlowNavigationTests: PanelCase {
         page=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         text=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.value=//p')
         case "$page" in
-          '') printf 'item=a\\ntitle=A\\nroute=span\\nroute.query=on:2026-11-26 \\n' ;;
+          '') printf 'item=a\\ntitle=A\\naction=route push span --query "on:2026-11-26 "\\n' ;;
           *) printf 'item=x\\ntitle=Span %s\\n' "$text" ;;
         esac
         """)

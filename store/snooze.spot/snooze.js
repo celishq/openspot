@@ -136,7 +136,7 @@ function tileBlocks(now, moments, text, parts, list = "list", isEmpty = false) {
     const moment = said ? moments[said] : null
     if (said && !moment) continue
     const block = { item: id, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
-    if (id === "date") block.route = "date"
+    if (id === "date") block.action = "route push date"
     tile(block)
   }
   return blocks
@@ -279,7 +279,7 @@ function days(now, choices) {
     const day = at(now, offset, [0, 0])
     const route = `date/${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
     const weekday = day.toLocaleDateString("en-US", { weekday: "long" })
-    blocks.push({ item: route, parent: "days", title: weekday, detail: dayWords(day, now), icon: "calendar", class: "bg-tile", route, "route.title": `${weekday}, ${day.toLocaleDateString("en-US", { month: "long", day: "numeric" })}` })
+    blocks.push({ item: route, parent: "days", title: weekday, detail: dayWords(day, now), icon: "calendar", class: "bg-tile", action: `route push ${route} --title ${JSON.stringify(`${weekday}, ${day.toLocaleDateString("en-US", { month: "long", day: "numeric" })}`)}` })
   }
   return blocks
 }

@@ -8,15 +8,19 @@ public enum FlowMove: Equatable, Sendable {
     case query(String)
 
     init?(item block: TextBlock) {
-        if let id = block.value(ItemKey.session) {
+        guard let lines = PeekAct(block: block)?.lines, lines.count == 1, let words = lines.first?.words, words.count > 1,
+              let noun = CommandNoun.all.first(where: { $0.name == words[0] }), let verb = noun.verb(of: Array(words.dropFirst())),
+              let call = verb.parse(CallWords(rest: Array(words.dropFirst(1 + verb.words.count)), spot: nil, reason: nil, form: verb.shape)) else { return nil }
+        switch call {
+        case RouteCall.move(let move, _) as RouteCall:
+            guard case .push = move else { return nil }
+            self = move
+        case SessionCall.open(let id) as SessionCall:
             self = .session(id)
-            return
-        }
-        if let text = block.value(ItemKey.query) {
+        case PanelCall.type(let text, _, true) as PanelCall:
             self = .query(text)
-            return
+        default:
+            return nil
         }
-        guard let route = block.value(ItemKey.route) else { return nil }
-        self = .push(spot: nil, route: route, title: block.value(ItemKey.routeTitle), replace: block.flag(ItemKey.routeReplace) == true, query: block.value(ItemKey.routeQuery))
     }
 }
