@@ -7,8 +7,14 @@ extension SettingsBook {
     }
 
     @discardableResult
-    public func makeAccount(handle: String) async -> String? {
-        await failure { try await $0.make(handle: handle) }
+    public func makeAccount(handle: String, key: AccountKey? = nil) async -> String? {
+        await failure { account in
+            if let key { try await account.claim(key, handle: handle) } else { try await account.make(handle: handle) }
+        }
+    }
+
+    public func readHandleDomain() -> String? {
+        model?.files.readRegistries().first?.domain
     }
 
     public func check(handle: String) async -> HandleCheck {

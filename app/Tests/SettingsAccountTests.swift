@@ -77,4 +77,15 @@ final class SettingsAccountTests: PanelCase {
             XCTAssertFalse(said.contains("abandon"), said)
         }
     }
+
+    func testTheAccountSaysTheMonthItWasMadeAndADraftKeyBecomesTheAccount() async throws {
+        let key = try AccountKey.make()
+
+        let failure = await book.makeAccount(handle: "tony", key: key)
+
+        XCTAssertNil(failure)
+        XCTAssertEqual(try store.key(), key)
+        XCTAssertEqual(AccountStatus(id: nil, npub: "", handle: nil, since: "2026-12-05").sinceLine, "Since December 2026")
+        XCTAssertNil(AccountStatus(id: nil, npub: "", handle: nil, since: nil).sinceLine)
+    }
 }

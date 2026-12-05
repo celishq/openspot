@@ -18,6 +18,14 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     public let backedUp: Bool?
     public let sync: Bool?
 
+    public var sinceLine: String? {
+        let parts = since?.split(separator: "-") ?? []
+        guard parts.count == 3, let month = Int(parts[1]), (1...12).contains(month) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en")
+        return "Since \(calendar.standaloneMonthSymbols[month - 1]) \(parts[0])"
+    }
+
     public var shortNpub: String? {
         npub.map(AccountKey.short)
     }

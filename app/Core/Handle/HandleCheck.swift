@@ -15,10 +15,10 @@ public enum HandleCheck: Equatable, Sendable {
 
     public var line: String {
         switch self {
-        case .invalid: "3 to 20 of a–z, 0–9, - and _."
-        case .free(let handle): "\(handle) is free."
-        case .taken(let handle): "\(handle) is taken. Pick another handle."
-        case .unknown(let handle): "Openspot can't check \(handle) now. It claims it once it can."
+        case .invalid: "3 to 20 of a–z, 0–9, - and _"
+        case .free: "Available"
+        case .taken: "Taken. Pick another handle."
+        case .unknown: "Can't check now. Openspot claims it once it can."
         }
     }
 
