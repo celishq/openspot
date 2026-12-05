@@ -1,5 +1,5 @@
 # The shell helper of Openspot. `. "$OPENSPOT_SH"` gives `esc`, `value`, `openspot_value`, `openspot_input`, `openspot_kv`,
-# `openspot_item`, `openspot_items`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
+# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
 # Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
@@ -204,13 +204,52 @@ openspot_kv() {
 }
 
 # Prints one item, an `item` block, after a blank line: its id and title, and its detail and icon when they are given, each
-# written for you (protocol: Lines). More lines of the item can follow with `openspot_kv`.
+# written for you (protocol: Lines). Each argument after them is one more `key=value` line, and `press=<title>` adds a
+# `button=press` of the item with that title. More lines of an item with no press can follow with `openspot_kv`.
 openspot_item() {
+  _openspot_row=$1
   printf '\n'
   openspot_kv item "$1"
   openspot_kv title "${2-}"
   [ -z "${3-}" ] || openspot_kv detail "$3"
   [ -z "${4-}" ] || openspot_kv icon "$4"
+  if [ $# -gt 4 ]; then shift 4; else set --; fi
+  _openspot_press=
+  for _openspot_line; do
+    case $_openspot_line in
+      press=*) _openspot_press=${_openspot_line#press=} ;;
+      *?=*) openspot_kv "${_openspot_line%%=*}" "${_openspot_line#*=}" ;;
+    esac
+  done
+  [ -z "$_openspot_press" ] || { printf '\nbutton=press\n'; openspot_kv parent "$_openspot_row"; openspot_kv title "$_openspot_press"; }
+}
+
+# Prints words over a line of detail, after a blank line: a `text` of the id given, and a `text` of `<id>-detail` in the
+# detail's font and colour, both in the parent when one is given. A fifth argument is the class of the words.
+openspot_words() {
+  printf '\n'
+  openspot_kv text "$1"
+  [ -z "${4-}" ] || openspot_kv parent "$4"
+  [ -z "${5-}" ] || openspot_kv class "$5"
+  openspot_kv value "${2-}"
+  printf '\n'
+  openspot_kv text "$1-detail"
+  [ -z "${4-}" ] || openspot_kv parent "$4"
+  printf 'class=font-detail text-secondary\n'
+  openspot_kv value "${3-}"
+}
+
+# Prints a group of a list, after a blank line: its heading, a `text` of `<id>-head`, then its `box`, both in the parent
+# when one is given.
+openspot_group() {
+  printf '\n'
+  openspot_kv text "$1-head"
+  [ -z "${3-}" ] || openspot_kv parent "$3"
+  printf 'class=font-section\n'
+  openspot_kv value "${2-}"
+  printf '\n'
+  openspot_kv box "$1"
+  [ -z "${3-}" ] || openspot_kv parent "$3"
 }
 
 # Prints a line for each block of stdin, such as what an `openspot` command printed: the first value of each key given,
@@ -232,9 +271,10 @@ openspot_rows() {
   '
 }
 
-# Prints an item for each line of stdin, an `item` block or one of the kind given, such as `switch`. A line holds its id, title, detail
-# and icon split by tabs, and after them any more `key=value` fields of the block. Each backslash is written for you, and an
-# empty field prints no line (protocol: Lines).
+# Prints an item for each line of stdin, an `item` block or one of the kind given, such as `number`. A line holds its id, title, detail
+# and icon split by tabs, and after them any more `key=value` fields of the block. A `press=<title>` field adds a
+# `button=press` of the row with that title, after all the rows. Each backslash is written for you, and an empty field
+# prints no line (protocol: Lines).
 openspot_items() {
   LC_ALL=C /usr/bin/sed 's/\\/\\\\/g' | LC_ALL=C /usr/bin/awk -F '\t' -v kind="${1:-item}" '
     NF {
@@ -242,9 +282,15 @@ openspot_items() {
       if ($2 != "") printf "title=%s\n", $2
       if ($3 != "") printf "detail=%s\n", $3
       if ($4 != "") printf "icon=%s\n", $4
-      for (i = 5; i <= NF; i++) if ($i != "") print $i
+      for (i = 5; i <= NF; i++) {
+        if (substr($i, 1, 6) == "press=") { row[++presses] = $1; press[presses] = substr($i, 7) }
+        else if ($i != "") print $i
+      }
     }
-    END { if (NR) print "" }'
+    END {
+      if (NR) print ""
+      for (i = 1; i <= presses; i++) printf "%sbutton=press\nparent=%s\ntitle=%s\n", (i > 1 ? "\n" : ""), row[i], press[i]
+    }'
 }
 
 # Keeps a text in a file as a whole: the second argument, or all of stdin with no second argument. It writes a new file

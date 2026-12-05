@@ -1,12 +1,12 @@
 #!/bin/sh
+. "$OPENSPOT_SH"
 
 # Prints one fact of the basics: its symbol, then its words.
 fact() {
   printf '\nbox=%s\nparent=facts\nclass=flex-row items-center gap-3\n' "$1"
   printf '\npicture=%s-icon\nparent=%s\nclass=size-6 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
   printf '\nbox=%s-words\nparent=%s\nclass=grow\n' "$1" "$1"
-  printf '\ntext=%s-title\nparent=%s-words\nvalue=%s\n' "$1" "$1" "$3"
-  printf '\ntext=%s-detail\nparent=%s-words\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$4"
+  openspot_words "$1-title" "$3" "$4" "$1-words"
 }
 
 case "$1" in

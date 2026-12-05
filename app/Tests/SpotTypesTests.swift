@@ -66,6 +66,7 @@ final class SpotTypesTests: SpotRunsCase {
           },
           async wake({ url }) { return `text=${url}\\nvalue=${url}\\n` },
           async command({ "openspot.name": name, "openspot.text": text }, env) { return `text=${name}\\nvalue=${text} ${env.settings.step + 1}\\n` },
+          async show(input, env) { return [...env.words("w", "Words", "Detail", { parent: "list" }), ...env.group("g", "Group"), ...env.item({ item: "a", title: "A" }, "Open")] },
         })
         """, to: spot)
         let wrong = folder.appendingPathComponent("wrong.js")

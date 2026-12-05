@@ -8,6 +8,11 @@ function buttons(improve, unused) {
   if (!unused) printf "\nbutton=delete\ntitle=Move to Trash\nconfirm=Press again to move it to the Trash\nscope=spot\nclose=false\n"
 }
 
+# Prints words over a line of detail, as `openspot_words` does.
+function pair(id, words, detail) {
+  printf "text=%s\nvalue=%s\n\ntext=%s-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", id, words, id, detail
+}
+
 END {
   for (r = 1; r <= n && ids[r] != want; r++) {}
   if (r > n) { buttons(0, 0); exit }
@@ -31,15 +36,15 @@ END {
   printf "number=memory\nparent=stats\nvalue=%s\ndisplay=%s\ntitle=Peak memory\n\n", v["memory"] + 0, (v["memory"] == "" ? "–" : bytes(v["memory"]))
   if (change != "") {
     split(change, part, "\t")
-    printf "text=change\nvalue=Failed since %s\n\ntext=change-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", part[1], part[2]
-    printf "text=changecpu\nvalue=CPU a call since\n\ntext=changecpu-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", part[3]
+    pair("change", "Failed since " part[1], part[2])
+    pair("changecpu", "CPU a call since", part[3])
   }
-  if (by != "") printf "text=by\nvalue=Started by\n\ntext=by-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", by
-  if (ran != "") printf "text=ran\nvalue=Starts\n\ntext=ran-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", ran
-  printf "text=hidden\nvalue=While hidden\n\ntext=hidden-detail\nclass=font-detail text-secondary\nvalue=%s CPU a day · %d wakeups\n\n", seconds(v["hidden.cpu"] / d), v["hidden.wakeups"] / d
+  if (by != "") pair("by", "Started by", by)
+  if (ran != "") pair("ran", "Starts", ran)
+  pair("hidden", "While hidden", sprintf("%s CPU a day · %d wakeups", seconds(v["hidden.cpu"] / d), v["hidden.wakeups"] / d))
   if (v["failures"] > 0) printf "text=failures\nvalue=Failures\n\ntext=failures-detail\nclass=font-detail\nvalue=%s of %s calls · %s\ncolor=bad\n\n", v["failures"], v["runs"], kinds
-  else printf "text=failures\nvalue=Failures\n\ntext=failures-detail\nclass=font-detail text-secondary\nvalue=None of %s calls\n\n", v["runs"] + 0
-  printf "text=reads\nvalue=Reads\n\ntext=reads-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", (reads == "" ? "None" : reads)
-  printf "text=uses\nvalue=Uses\n\ntext=uses-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", (calls == "" ? "None" : calls)
+  else pair("failures", "Failures", "None of " (v["runs"] + 0) " calls")
+  pair("reads", "Reads", reads == "" ? "None" : reads)
+  pair("uses", "Uses", calls == "" ? "None" : calls)
   buttons(improves(), state() == "unused")
 }

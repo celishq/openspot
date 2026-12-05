@@ -26,7 +26,8 @@ case "$1" in
   show | every)
     state=$(music "player state as text")
     if [ -z "$state" ] || [ "$state" = stopped ]; then
-      printf 'frame=\nclass=gap-inner\n\ntext=song\nclass=menubar:flex\nvalue=Nothing playing\n\ntext=hint\nclass=font-detail text-secondary\nvalue=Open Music to play a song\n'
+      printf 'frame=\nclass=gap-inner\n'
+      openspot_words song 'Nothing playing' 'Open Music to play a song' '' menubar:flex
       exit 0
     fi
     name=$(music "name of current track")

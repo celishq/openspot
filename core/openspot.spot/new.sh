@@ -376,10 +376,7 @@ working() {
   printf '\nbox=run-%s\nparent=%s\nclass=flex-row items-center gap-2 py-1\n' "$1" "$2"
   printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
   printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
-  printf '\ntext=run-%s-title\nparent=run-%s-words\n' "$1" "$1"
-  openspot_kv value "$(title_of "$1")"
-  printf '\ntext=run-%s-step\nparent=run-%s-words\nclass=font-detail text-secondary\n' "$1" "$1"
-  openspot_kv value "$(step_line "$1")"
+  openspot_words "run-$1-title" "$(title_of "$1")" "$(step_line "$1")" "run-$1-words"
   printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$1" "$1"
   [ -z "$3" ] || printf 'shortcut=%s\n' "$3"
 }

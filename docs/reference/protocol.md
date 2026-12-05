@@ -169,8 +169,10 @@ stdin asks the program to stop that call. When Openspot closes stdin, end the pr
 | `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as a form's fields come. |
 | `esc <text>`                                 | Prints words as one value, with `\n` and `\\`.                                 |
 | `openspot_kv <key> <value>`                  | Prints one line, with its value escaped.                                      |
-| `openspot_item <id> <title> [detail] [icon]` | Prints a blank line, then one `item` block.                                   |
-| `openspot_items [kind]`                      | Prints a block for each line of stdin: id, title, detail and icon, split by tabs. |
+| `openspot_item <id> <title> [detail] [icon] [key=value]...` | Prints a blank line, then one `item` block; `press=<title>` adds its `button=press`. |
+| `openspot_items [kind]`                      | Prints a block for each line of stdin: id, title, detail, icon and `key=value` fields, split by tabs; `press=<title>` as in `openspot_item`. |
+| `openspot_words <id> <words> <detail> [parent] [class]` | Prints a `text` of the words, then a `text` of `<id>-detail` in the detail's font and colour. |
+| `openspot_group <id> <title> [parent]`       | Prints a group of a list: its heading, `<id>-head` in `font-section`, then its `box`. |
 | `openspot_value <key> <text>`                | Prints each value of a key in a text, such as what a command printed.         |
 | `openspot_rows <key>...`                     | Prints a line of tab-separated values for each block of stdin.                |
 | `openspot_keep <file> [text]`                | Writes the text, or stdin, to the file whole, so a stop never leaves half of it. |

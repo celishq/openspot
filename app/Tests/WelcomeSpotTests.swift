@@ -167,7 +167,7 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(cards.map(\.style.height), [.steps(16), .steps(16)])
         XCTAssertEqual(cards.map(\.children), [["card-1-mark", "card-1-words"], ["card-2-mark", "card-2-words"]])
         XCTAssertEqual(try ["card-1-title", "card-2-title"].map { try node($0, in: output).title }, ["Create your own spot", "Change it with your agent"])
-        XCTAssertEqual(try ["card-1-detail", "card-2-detail"].map { try node($0, in: output).title }, ["Open New spot and describe it.", "Select it and press ⌘E."])
+        XCTAssertEqual(try ["card-1-title-detail", "card-2-title-detail"].map { try node($0, in: output).title }, ["Open New spot and describe it.", "Select it and press ⌘E."])
         XCTAssertEqual(try ["card-1-icon", "card-2-icon"].map { try node($0, in: output).icon?.symbol }, ["plus", "pencil"])
         let notes = try ["card-1-note", "card-2-note"].map { try node($0, in: output) }
         XCTAssertEqual(notes.map(\.kind), [.picture, .picture])

@@ -221,16 +221,15 @@ function list(env) {
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {
       section = name
-      blocks.push({ text: `s${++sections}-head`, parent: "items", class: "font-section", value: name }, { box: `s${sections}`, parent: "items" })
+      blocks.push(...env.group(`s${++sections}`, name, "items"))
     }
     const type = wish.type || "Other"
     const picture = /^https:\/\//.test(wish.picture) ? wish.picture : icons[type] || "gift"
     const words = detail(wish, group)
-    blocks.push({
+    blocks.push(...env.item({
       item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
       keywords: [shop(wish.link), type],
-    })
-    if (wish.link) blocks.push({ button: "press", parent: wish.id, title: "Open in Browser" })
+    }, wish.link && "Open in Browser"))
     if (/^https:\/\//.test(wish.picture)) {
       blocks.push({ box: `p${wish.id}`, role: "peek", parent: wish.id, class: "flex-col gap-inner" })
       blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" })
