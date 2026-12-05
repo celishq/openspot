@@ -1,6 +1,5 @@
 import AppKit
 import AVFoundation
-import CoreImage
 import ImageIO
 import OpenspotCore
 
@@ -132,10 +131,7 @@ final class SpotPictureStore {
     }
 
     private nonisolated static func softened(_ image: CGImage) -> CGImage? {
-        let scale = SpotTokens.peekBackdropSide / CGFloat(max(image.width, image.height, 1))
-        let small = CIImage(cgImage: image).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        let soft = small.clampedToExtent().applyingGaussianBlur(sigma: SpotTokens.peekBackdropBlur).cropped(to: small.extent)
-        return CIContext(options: [.cacheIntermediates: false]).createCGImage(soft, from: soft.extent)
+        image.softened(toSide: SpotTokens.peekBackdropSide, sigma: SpotTokens.peekBackdropBlur)
     }
 
     private static func framesName(of key: Key) -> NSString {

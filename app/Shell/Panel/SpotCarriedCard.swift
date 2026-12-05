@@ -18,7 +18,8 @@ struct SpotCarriedCard: View {
                     model: model,
                     onTap: {}
                 )
-                .modifier(SpotLiftedCard(isLifted: !carry.isLanding, isSolid: true, size: carry.size))
+                .environment(\.spotDrawsGlass, !carry.isOverShelf)
+                .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
             }
         }

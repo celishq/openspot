@@ -11,6 +11,7 @@ extension SpotsModel {
             tip = nil
             change(.move) {
                 gesture = .move(lifted)
+                if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
                 selected = start
             }
@@ -18,7 +19,6 @@ extension SpotsModel {
         pointerMove = translation
         guard let drag else { return }
         let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
-        if lift.offset != moved { lift.offset = moved }
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
@@ -85,21 +85,20 @@ extension SpotsModel {
     func carryHome() {
         guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
         lift.origin = inWindow(placements[index].rect.origin)
-        carry?.isLanding = true
+        carry?.isOverShelf = false
     }
 
     func carryToShelf() {
         guard let id = carry?.entry.id, let origin = shelf.origin(of: id) else { return }
         lift.origin = origin
         if let size = shelf.size(of: id), carry?.size != size { carry?.size = size }
-        carry?.isLanding = true
+        carry?.isOverShelf = true
         landing = id
     }
 
     func endLanding(of id: String) {
         if landing == id { landing = nil }
-        if drag == nil, carry?.entry.id == id { carry = nil }
-        if drag == nil, lift.offset != .zero { lift.offset = .zero }
+        if gesture == nil, carry?.entry.id == id { carry = nil }
         endQuickArranging()
     }
 
@@ -139,7 +138,6 @@ extension SpotsModel {
         if gesture != nil { gesture = nil }
         if carry != nil { carry = nil }
         if landing != nil { landing = nil }
-        if lift.offset != .zero { lift.offset = .zero }
     }
 
     func stopDragWait() {

@@ -340,7 +340,10 @@ public final class SpotsModel {
     var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
-    public internal(set) var carry: SpotCarry?
+    public internal(set) var carry: SpotCarry? {
+        didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
+    }
+    public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: PanelCell?
