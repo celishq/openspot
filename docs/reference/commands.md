@@ -104,6 +104,7 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 | `openspot browser open <url> [--app <app>]`, `browser close <app> [--url <url>]` | Opens a page, or closes a browser's front tab while it shows the page. Needs `browser`. |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a [chip](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
 | `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as a chip. Needs `attachment` and `clipboard`. |
+| `openspot clipboard copy [file] [--text <words>]`  | Copies the file as Finder does, the words of `--text`, or stdin. Needs `clipboard`. |
 | `openspot clipboard read [--within <age>]`          | Prints the text on the clipboard.                                        |
 | `openspot clipboard read --blocks [--within <age>]` | Prints the copy as `timeline add` takes it: `text=`, `url=` or `file=` once for each file, with `app=` and `icon=`. |
 | `openspot date read [--morning h:mm] <words>...`    | Prints the date the words name, such as `25 dec`, `2h`, `251226` or `the weekend`, as `item`, `time` and `at` in ISO 8601, at the morning for a day with no time, or nothing when the words are more than a date. |

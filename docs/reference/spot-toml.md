@@ -89,7 +89,7 @@ day. `openspot check spots` fails on an unknown use, and the app refuses a spot 
 | Use          | Lets your spot                                                                   |
 | ------------ | -------------------------------------------------------------------------------- |
 | `app`        | Quit or update Openspot, or change its theme, its keys or the menu bar.          |
-| `spots`      | Add, remove, change or run other spots, and read their logs and settings.        |
+| `spots`      | Add, remove, change or run other spots, read their logs, and read or change their settings.        |
 | `screen`     | Take a screenshot or a recording.                                                |
 | `windows`    | Read and move the windows of other apps.                                         |
 | `color`      | Pick a colour on the screen.                                                     |
@@ -216,8 +216,8 @@ One table for each event your spot sends with `openspot emit`. Each key is one v
 
 ## [on]
 
-When Openspot runs your spot by itself. Each key is off by default, and runs the word of the same name in
-[Words Openspot calls](#words-openspot-calls).
+When Openspot runs your spot by itself. Each key is off by default. It runs the word of the same name in
+[Words Openspot calls](#words-openspot-calls), or `show` where that table says so.
 
 - `"openspot.<event>" = true` hears an event of Openspot. A regex in place of `true`, such as
   `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
@@ -265,7 +265,7 @@ Mac, and the Timeline keeps it. An event that runs `show` is a read, and one wit
 | `openspot.app.front` | act: another app comes to the front. |
 | `openspot.app.update` | act: openspot has downloaded an update. |
 | `openspot.app.launch` | act: once when Openspot starts. |
-| `openspot.access.change` | act: a macOS access turns on or off, once Openspot has read it. |
+| `openspot.access.change` | act: a macOS access turns on or off, once Openspot has read it before. |
 | `openspot.spot.install` | act: once after an install; see [After an install](#after-an-install). |
 | `openspot.screen.wake` | act: the screen wakes. |
 | `openspot.system.load` | act: every 5 seconds by default. |

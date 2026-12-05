@@ -80,7 +80,7 @@ message: the form stays open and shows it. When the person closes the form, the 
 
 The form takes the place of the list. To open it as a page, give the row `action=route push rename`
 ([Open another list](../show/a-list.md#open-another-list)) and print the form when `input.openspot.route` is `rename`;
-Esc then goes back to the list. A sent form can answer with another form, such as New type after an Add type… option;
+Return still calls the action the form names, and Esc goes back to the list. A sent form can answer with another form, such as New type after an Add type… option;
 keep what people typed in the first, such as in `$OPENSPOT_DATA`, to fill it again after.
 
 ## Keys and waits

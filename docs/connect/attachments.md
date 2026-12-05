@@ -42,7 +42,7 @@ Over Safari, press Tab and pick Copy title.
 
 An action shows under the chip when it has a `title` and one required input of the chip's kind: `url` for a link,
 `text` for words, `[file]` for files, or [`attachment`](#take-any-kind) for any. Its other inputs are optional.
-[`takes`](../reference/spot-toml.md#actionsid) narrows it, such as `takes = ["image"]`.
+[`takes`](../reference/spot-toml.md#actionsid) narrows it, such as `takes = ["image"]`. Its row shows the action's title, with your spot's title under it.
 
 A pick runs the action with the value and the chip's title, such as `input.url=` and `input.openspot.title=`. Openspot
 closes the panel first, so a paste or a key goes to the app in front. The action also shows in the `⌘K` menu of the
@@ -144,7 +144,7 @@ For `openspot.attachment.pick`, and for `show` of an `openspot.panel.open` sourc
 ### Where a source shows
 
 A source stays off the panel and out of the search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` gives it
-a sheet, as Files has. People hide its chip in its Settings, or with `openspot setting set --spot <id> attachment false`.
+a sheet, as Files has. People hide its chip in its Settings, or with `openspot setting set --spot <id> attachment false`, and `true` shows it again.
 A hidden source runs nothing at the open, and its spot stays on.
 
 ## Hand on a row

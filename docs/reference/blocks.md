@@ -55,7 +55,7 @@ shows on the card or in the menu bar, the first block leads.
 | ------------ | ------------------------------------------------------------------------------------ |
 | `title`      | The title of the card, and of the sheet while it shows this answer.                  |
 | `detail`     | The line under that title.                                                           |
-| `icon`       | The icon of the card and the sheet, breathing while the action that prints it runs.  |
+| `icon`       | An icon of the card and the sheet in place of the spot's, while the action that prints it runs. It breathes. |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `active`     | `true` while your spot's thing is on, such as a timer.                               |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
@@ -147,7 +147,8 @@ An `item` is a row. A press runs `press`, or its `action`.
 - One word runs that action of your spot, which [`[actions]`](spot-toml.md#actionsid) declares.
 - More words run one `openspot` command without `openspot`, such as `action=route push detail/a --title Report`. It
   is split into words by the quotes and backslashes of a shell, with no shell, so a pipe or a `$()` is only words. It
-  runs under your spot's uses, and your spot doesn't run. `clipboard paste` reaches the app in front before the panel.
+  runs under your spot's uses, and your spot doesn't run. `action=run <binding>.<action>` runs an action of a spot you
+  bind. `clipboard paste` reaches the app in front before the panel.
 - The lines run in order, and the first that fails stops the rest and shows its failure.
 - With no `action=`, a selected button runs the action of its id, and any other selected block runs `press`, which
   needs no declaration.
@@ -251,7 +252,7 @@ color=good
 ## Pictures
 
 A `picture` is an image that fills its room. With a colour class, such as `text-accent`, it fits at the left of its room,
-an SVG paints each `currentColor` in that colour, and any other image shows its shape in that colour.
+an SVG paints each `currentColor` in that colour and keeps its other colours, and any other image shows its shape in that colour.
 
 | Key          | Is                                                                    |
 | ------------ | --------------------------------------------------------------------- |
@@ -286,7 +287,7 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 | `shortcut`   | Its key, such as `cmd+r`.                                             |
 | `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block or of the spot. |
 | `confirm`    | Words that ask for a second press.                                    |
-| `placeholder` | Makes it a command that takes typed text, such as `45`, and shows while people type it. |
+| `placeholder` | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
 
 A button is a row of the ⌘K menu when it has a `scope`, sits in the list or a peek, or is in a frame with no layout.
 Elsewhere it draws where the layout puts it.
@@ -331,8 +332,9 @@ A `field` draws a parameter, live. With no `action=`, a change runs the action o
 | `action`      | What a change runs, as on an [item](#items).                         |
 | `selectable`  | `true` lets people [select](#selected-blocks) it.                    |
 
-A field draws a value of its type, such as a switch for `bool`, hidden words for `secret` and a key to record for
-`shortcut`. A `choice` is a menu of its options, one chosen, that spins while it has none. A `[choice]` shows its
+A field draws a value of its type: one line for `text`, a number, an address for `url`, a day or a time for `date`, a
+number of seconds for `duration`, a switch for `bool`, a file people choose for `file`, hidden words for `secret` and a
+key to record for `shortcut`. A `choice` is a menu of its options, one chosen, that spins while it has none. A `[choice]` shows its
 options as rows, any number chosen.
 
 | `variant`   | Look                                                      |
