@@ -335,14 +335,14 @@ final class SpotsModelDragTests: XCTestCase {
         let translation = move("d", to: PanelCell(row: 2, column: 2))
         model.dragSpot("d", by: translation)
         XCTAssertEqual(model.carry?.entry.id, "d")
-        XCTAssertEqual(model.carry?.isLanding, false)
+        XCTAssertNil(model.landing)
 
         model.dropSpot(by: translation)
 
         let place = place(of: "d").rect
         XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + place.minX, y: SpotTokens.panelTop + place.minY))
         XCTAssertEqual(model.carry?.entry.id, "d")
-        XCTAssertEqual(model.carry?.isLanding, true)
+        XCTAssertEqual(model.landing, "d")
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.carry)
     }

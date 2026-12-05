@@ -85,7 +85,6 @@ extension SpotsModel {
     func carryHome() {
         guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
         lift.origin = inWindow(placements[index].rect.origin)
-        carry?.isLanding = true
         carry?.isOverShelf = false
     }
 
@@ -93,7 +92,6 @@ extension SpotsModel {
         guard let id = carry?.entry.id, let origin = shelf.origin(of: id) else { return }
         lift.origin = origin
         if let size = shelf.size(of: id), carry?.size != size { carry?.size = size }
-        carry?.isLanding = true
         carry?.isOverShelf = true
         landing = id
     }

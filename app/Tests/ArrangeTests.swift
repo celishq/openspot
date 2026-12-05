@@ -323,7 +323,6 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(order, ["b"])
         XCTAssertEqual(model.landing, "a")
-        XCTAssertEqual(model.carry?.isLanding, true)
         XCTAssertEqual(model.lift.origin, model.shelf.origin(of: "a"))
 
         host.heldEnds?.forEach { $0() }
@@ -364,7 +363,6 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertNil(model.pin)
         XCTAssertEqual(model.landing, "zeta")
-        XCTAssertEqual(model.carry?.isLanding, true)
         XCTAssertEqual(model.lift.origin, alpha)
 
         host.heldEnds?.forEach { $0() }
