@@ -168,12 +168,12 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ntone=good\n"), .value)
         XCTAssertEqual(try kind("item=m\ntitle=Up\ntone=good\n"), .status)
         XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\ntype=ring\n"), .gauge)
-        XCTAssertEqual(try kind("series=m\nvalue=1,2\n"), .trend)
+        XCTAssertEqual(try kind("series=m\nvalue=1\nvalue=2\n"), .trend)
         XCTAssertEqual(try kind("item=Build\n\nitem=Test\n"), .rows)
     }
 
     func testASeriesReadsItsBarsFromItsValue() throws {
-        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=m\nmax=10\nvalue=1,2\n")))
+        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=m\nmax=10\nvalue=1\nvalue=2\n")))
 
         XCTAssertEqual(value.kind, .trend)
         XCTAssertEqual(value.number?.points, [1, 2])
@@ -247,9 +247,9 @@ final class FrameTests: XCTestCase {
     }
 
     func testARowReadsEachKeyword() {
-        let output = Frame(text: "item=😀\ntitle=grinning face\nkeywords=happy, big smile,,\n")
+        let output = Frame(text: "item=😀\ntitle=grinning face\nkeywords=happy, glad\nkeywords=big smile\nkeywords=\n")
 
-        XCTAssertEqual(output.items.first?.keywords, ["happy", "big smile"])
+        XCTAssertEqual(output.items.first?.keywords, ["happy, glad", "big smile"])
     }
 
     func testCardAndPadLinesDrawNothing() throws {

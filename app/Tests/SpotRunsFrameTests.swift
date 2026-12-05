@@ -184,7 +184,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-part\\n\\nseries=cpu\\nvalue=1,2,3\\nkeep=4\\n---\\nseries=cpu\\nadd=4\\n---\\nseries=cpu\\nadd=5,6\\n---\\nend=%s\\n---\\n' "$call" ;;
+            arg=show) printf 'frame=\\nclass=gap-part\\n\\nseries=cpu\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nseries=cpu\\nadd=4\\n---\\nseries=cpu\\nadd=5\\nadd=6\\n---\\nend=%s\\n---\\n' "$call" ;;
           esac
         done
         """)

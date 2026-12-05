@@ -31,20 +31,16 @@ kept() {
 # Prints the use of all cores. The load that Openspot measures every 5 seconds gives it, and a read with no load
 # measures it now.
 cpu() {
-  case $load in
-    cpu=*) now=${load#cpu=} now=${now%% *} ;;
-    *) now=$(ps -A -o %cpu= | LC_ALL=C awk -v cores="$(/usr/sbin/sysctl -n hw.ncpu)" '{ sum += $1 } END { print int(sum / cores) }') ;;
-  esac
+  now=$(value openspot.cpu)
+  [ -n "$now" ] || now=$(ps -A -o %cpu= | LC_ALL=C awk -v cores="$(/usr/sbin/sysctl -n hw.ncpu)" '{ sum += $1 } END { print int(sum / cores) }')
   printf 'number=cpu\ntitle=CPU\nmax=100\nunit=%%\nvalue=%s\n' "$now"
 }
 
 # Prints the memory in use, as a percent, with a tone when little is left. The load gives it, and a read
 # with no load measures it now.
 memory() {
-  case $load in
-    *memory=*) used=${load##*memory=} used=${used%% *} ;;
-    *) used=$((100 - $(/usr/sbin/sysctl -n kern.memorystatus_level))) ;;
-  esac
+  used=$(value openspot.memory)
+  [ -n "$used" ] || used=$((100 - $(/usr/sbin/sysctl -n kern.memorystatus_level)))
   if [ "$used" -ge 95 ]; then detail="Almost full" tone=bad
   elif [ "$used" -ge 85 ]; then detail="Little left" tone=warn
   else detail= tone=
@@ -103,7 +99,6 @@ process_rows() {
 # Monitor, and every other read draws the card and the sheet.
 main() {
   event=$1
-  load=$(value openspot.value)
   case $event in
     show | openspot.system.load | openspot.power.change | openspot.device.connect | openspot.disk.mount) ;;
     press)

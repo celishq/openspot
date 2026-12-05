@@ -63,7 +63,7 @@ struct ThingAction: Equatable, Sendable {
     }
 
     func fits(_ value: Thing) -> Bool {
-        guard types.contains(where: value.type.counts(as:)), input.type.kind != .path || value.isWhole else { return false }
+        guard types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
@@ -80,7 +80,7 @@ struct ThingAction: Equatable, Sendable {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
-        case .file, .path: [.file]
+        case .file: [.file]
         default: Thing.ContentType.allCases
         }
     }
@@ -90,7 +90,7 @@ struct ThingAction: Equatable, Sendable {
         return switch kind {
         case .url: type == ValueType(.url)
         case .text: type == ValueType(.text)
-        case .file: type.kind == .file || type.kind == .path
+        case .file: type.kind == .file
         }
     }
 }

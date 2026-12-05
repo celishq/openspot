@@ -3,6 +3,8 @@ import XCTest
 
 @MainActor
 final class SpotEventsTests: SpotRunsCase {
+    private static let load = TestSpot.event + #"; val=$(printf '%s\n' "$in" | sed -nE 's/^input\.openspot\.(cpu|memory)=/\1=/p' | paste -sd' ' -)"#
+
     private final class FakeMac: MacEvents, @unchecked Sendable {
         var heard: (@MainActor (AppSignal) -> Void)?
         var count = 0
@@ -382,8 +384,8 @@ final class SpotEventsTests: SpotRunsCase {
     func testOneSampleOfTheLoadServesEachWantedReaderAndNoneIsTakenWithNoReader() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(TestSpot.event)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
-        try script("two", toml: "[on]\n\"openspot.system.load\" = 'cpu=[0-9]+'", log: "two", "\(TestSpot.event)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
+        try script("two", toml: "[on]\n\"openspot.system.load\" = true", log: "two", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
         _ = try scanned()
         runs.listen(to: mac)
         fake.advance(by: 60)
@@ -414,7 +416,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testAReaderThatComesBackWithin10SecondsGetsTheLoadAtOnceAndOneLaterWaitsForTwoSamples() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(TestSpot.event)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\nprintf 'text=t\\ntitle=T\\n'")
         runs.listen(to: mac)
         menuBar = ["one"]
         _ = try scanned()

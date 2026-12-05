@@ -83,10 +83,6 @@ public struct TextBlock: Equatable, Sendable {
         fields.filter { $0.key == key && !$0.value.isEmpty }.map(\.value)
     }
 
-    public func list(_ key: String) -> [String] {
-        (value(key) ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
-
     public func number(_ key: String) -> Double? {
         value(key).flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil }
     }
@@ -101,10 +97,6 @@ public struct TextBlock: Equatable, Sendable {
 
     public func values<Key: RawRepresentable>(_ key: Key) -> [String] where Key.RawValue == String {
         values(key.rawValue)
-    }
-
-    public func list<Key: RawRepresentable>(_ key: Key) -> [String] where Key.RawValue == String {
-        list(key.rawValue)
     }
 
     public func number<Key: RawRepresentable>(_ key: Key) -> Double? where Key.RawValue == String {

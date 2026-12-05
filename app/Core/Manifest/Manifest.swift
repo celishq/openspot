@@ -113,7 +113,7 @@ public struct Manifest: Equatable, Sendable {
         title = text("title")
         icon = text("icon")
         detail = text("detail")
-        keywords = list("keywords").flatMap { $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty }
+        keywords = list("keywords").filter { !$0.isEmpty }
         query = text("query")
         size = text("size")
         edits = text("edits")

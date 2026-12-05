@@ -26,7 +26,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testASeriesHoldsItsPointsOnOneLineAndShowsItsLast() throws {
-        let cpu = try XCTUnwrap(try part("series=cpu\nmax=100\nunit=%\nvalue=12,18,25\n").number)
+        let cpu = try XCTUnwrap(try part("series=cpu\nmax=100\nunit=%\nvalue=12\nvalue=18\nvalue=25\n").number)
 
         XCTAssertEqual(cpu.points, [12, 18, 25])
         XCTAssertTrue(cpu.isSeries)
@@ -37,7 +37,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testADashInASeriesIsAGap() throws {
-        XCTAssertEqual(try part("series=cpu\nvalue=2, -, 4\n").number?.scaledPoints, [0.5, nil, 1])
+        XCTAssertEqual(try part("series=cpu\nvalue=2\nvalue=-\nvalue=4\n").number?.scaledPoints, [0.5, nil, 1])
     }
 
     func testAGraphIsNoKind() {
@@ -59,7 +59,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testANumberOfSeveralValuesSharesItsRingByTheirSumAndShowsTheSum() throws {
-        let block = try part("number=junk\nvalue=6,3,1\nunit=GB\ntype=ring\ncolor=accent,warn,#8e8e93\n")
+        let block = try part("number=junk\nvalue=6\nvalue=3\nvalue=1\nunit=GB\ntype=ring\ncolor=accent\ncolor=warn\ncolor=#8e8e93\n")
         let caches = try XCTUnwrap(block.number)
 
         XCTAssertEqual(caches.parts.map(\.share), [0.6, 0.3, 0.1])
@@ -91,7 +91,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testEachPartStartsWhereTheLastEndsAndAPartWithNoColourIsAShadeOfTheAccent() throws {
-        let caches = try XCTUnwrap(try part("number=junk\ntype=ring\nvalue=5,3,2\ncolor=warn\n").number)
+        let caches = try XCTUnwrap(try part("number=junk\ntype=ring\nvalue=5\nvalue=3\nvalue=2\ncolor=warn\n").number)
         let battery = try XCTUnwrap(try part("number=battery\ntype=ring\nvalue=84\nmax=100\n").number)
 
         XCTAssertEqual(caches.parts.map(\.from), [0, 0.5, 0.8])
@@ -102,12 +102,12 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testAnEmptyDisplayShowsNoWords() throws {
-        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\ndisplay=\n").number?.text, "")
+        XCTAssertEqual(try part("number=disk\nvalue=20\nvalue=30\nmax=100\ntype=bar\ndisplay=\n").number?.text, "")
     }
 
     func testSeveralValuesUnderAMaxFillOnlyTheirShareAndStopAtTheEnd() throws {
-        XCTAssertEqual(try part("number=disk\nvalue=20,30\nmax=100\ntype=bar\n").number?.parts.map(\.share), [0.2, 0.3])
-        XCTAssertEqual(try part("number=disk\nvalue=80,30\nmax=100\ntype=bar\n").number?.parts.map(\.share).map { ($0 * 100).rounded() }, [80, 20])
+        XCTAssertEqual(try part("number=disk\nvalue=20\nvalue=30\nmax=100\ntype=bar\n").number?.parts.map(\.share), [0.2, 0.3])
+        XCTAssertEqual(try part("number=disk\nvalue=80\nvalue=30\nmax=100\ntype=bar\n").number?.parts.map(\.share).map { ($0 * 100).rounded() }, [80, 20])
     }
 
     func testOneValueKeepsOneShareAndColour() throws {
@@ -122,9 +122,9 @@ final class NumberReadingTests: XCTestCase {
     func testAColourIsANameOfTheThemeOrAHexAndAnyOtherIsAFault() throws {
         func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
 
-        XCTAssertEqual(try faults("number=n\nvalue=1,2\ntype=ring\ncolor=accent,#ff9f0a\n"), [])
+        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\ntype=ring\ncolor=accent\ncolor=#ff9f0a\n"), [])
         XCTAssertEqual(try faults("text=t\ncolor=good\n"), [])
-        XCTAssertEqual(try faults("number=n\nvalue=1,2\ntype=ring\ncolor=accent,pink\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: pink"])
+        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\ntype=ring\ncolor=accent\ncolor=pink\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: pink"])
     }
 
     func testARingOrABarWithNoMaxAndAnUnknownTypeAreFaults() throws {
@@ -133,14 +133,16 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(try faults("number=n\nvalue=1\ntype=ring\n"), ["the number n has type=ring, which needs a max"])
         XCTAssertEqual(try faults("number=n\nvalue=1\nmax=2\ntype=bar\n"), [])
         XCTAssertEqual(try faults("number=n\nvalue=1\ntype=pie\n"), ["the part n has an unknown type: pie. Use ring, bar or list"])
-        XCTAssertEqual(try faults("series=s\nvalue=1,2\ntype=ring\n"), ["the part s has an unknown type: ring"])
+        XCTAssertEqual(try faults("series=s\nvalue=1\nvalue=2\ntype=ring\n"), ["the part s has an unknown type: ring"])
     }
 
-    func testASecondValueOfANumberAndASecondValueLineOfASeriesAreFaults() throws {
+    func testAListRepeatsItsKeyAndACommaInsideAValueStaysOneValue() throws {
         func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
 
-        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\n"), ["the number n has more than one value. Print points over time as a series, with value=1,2,3"])
-        XCTAssertEqual(try faults("series=s\nvalue=1\nvalue=2\n"), ["the series s has more than one value line. Print its points on one line, as value=1,2,3"])
+        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\n"), [])
+        XCTAssertEqual(try faults("series=s\nvalue=1\nvalue=2\n"), [])
+        XCTAssertEqual(try part("series=s\nvalue=1,2\n").number?.points, [nil])
+        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\ncolor=accent,warn\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: accent,warn"])
     }
 
     func testAChartAndALookAreUnknownKeys() throws {
@@ -153,12 +155,12 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testAddAppendsPointsAfterTheValueAndKeepDropsTheOldest() throws {
-        XCTAssertEqual(try part("series=s\nvalue=1,2\nadd=3,4\nkeep=3\n").number?.points, [2, 3, 4])
+        XCTAssertEqual(try part("series=s\nvalue=1\nvalue=2\nadd=3\nadd=4\nkeep=3\n").number?.points, [2, 3, 4])
         XCTAssertEqual(try part("series=s\nadd=5\n").number?.points, [5])
     }
 
     func testASeriesKeepsSixtyPointsByDefaultAndSixHundredAtMost() throws {
-        let many = (1...700).map(String.init).joined(separator: ",")
+        let many = (1...700).map(String.init).joined(separator: "\nvalue=")
 
         XCTAssertEqual(try part("series=s\nvalue=\(many)\n").number?.points.count, 60)
         XCTAssertEqual(try part("series=s\nvalue=\(many)\nkeep=1000\n").number?.points.count, 600)
@@ -166,9 +168,9 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testALaterBlockAddsPointsAndAValueReplacesThemFirst() throws {
-        let added = try part("series=s\nvalue=1,2\n\nseries=s\nadd=3\n\nseries=s\nadd=4,5\nkeep=4\n")
-        let replaced = try part("series=s\nvalue=1,2\nadd=3\n\nseries=s\nvalue=9\nadd=10\n")
-        let kept = try part("series=s\nvalue=1,2\nadd=3\n\nseries=s\ntitle=T\n")
+        let added = try part("series=s\nvalue=1\nvalue=2\n\nseries=s\nadd=3\n\nseries=s\nadd=4\nadd=5\nkeep=4\n")
+        let replaced = try part("series=s\nvalue=1\nvalue=2\nadd=3\n\nseries=s\nvalue=9\nadd=10\n")
+        let kept = try part("series=s\nvalue=1\nvalue=2\nadd=3\n\nseries=s\ntitle=T\n")
 
         XCTAssertEqual(added.number?.points, [2, 3, 4, 5])
         XCTAssertEqual(replaced.number?.points, [9, 10])
@@ -200,7 +202,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testASeriesIsATrendInTheMenuBar() throws {
-        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=cpu\nmax=100\nunit=%\nvalue=12,25\n")))
+        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=cpu\nmax=100\nunit=%\nvalue=12\nvalue=25\n")))
 
         XCTAssertEqual(value.kind, .trend)
         XCTAssertEqual(value.title, "25%")

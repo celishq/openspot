@@ -106,13 +106,10 @@ public struct BlockKind: Sendable, Equatable {
         faults: { block in
             let id = block.value("number") ?? ""
             var faults = BlockKind.keyFaults(in: block)
-            if block.values("value").count > 1 {
-                faults.append("the number \(id) has more than one value. Print points over time as a series, with value=1,2,3")
-            }
             if let type = block.value("type") {
                 if NumberLook(type: type) == nil {
                     faults.append("the part \(id) has an unknown type: \(type). Use ring, bar or list")
-                } else if block.number("max") == nil, type != "list", TextBlock.points(in: block.value("value")).count < 2, block.children.count < 2 {
+                } else if block.number("max") == nil, type != "list", block.values("value").count < 2, block.children.count < 2 {
                     faults.append("the number \(id) has type=\(type), which needs a max")
                 }
             }
@@ -129,9 +126,6 @@ public struct BlockKind: Sendable, Equatable {
         faults: { block in
             let id = block.value("series") ?? ""
             var faults = BlockKind.keyFaults(in: block)
-            if block.values("value").count > 1 {
-                faults.append("the series \(id) has more than one value line. Print its points on one line, as value=1,2,3")
-            }
             if let type = block.value("type") { faults.append("the part \(id) has an unknown type: \(type)") }
             return faults
         }

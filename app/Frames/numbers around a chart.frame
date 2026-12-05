@@ -17,7 +17,12 @@ class=col-span-2 relative h-32
 series=history
 parent=chart
 class=absolute inset-0
-value=2,4,3,6,8,5
+value=2
+value=4
+value=3
+value=6
+value=8
+value=5
 
 button=refresh
 parent=chart

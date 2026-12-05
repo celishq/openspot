@@ -228,7 +228,7 @@ function list(env) {
     const words = detail(wish, group)
     blocks.push({
       item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined,
-      keywords: `${shop(wish.link)},${type}`, "open.title": wish.link ? "Open in Browser" : undefined,
+      keywords: [shop(wish.link), type], "open.title": wish.link ? "Open in Browser" : undefined,
     })
     if (/^https:\/\//.test(wish.picture)) {
       blocks.push({ peek: `p${wish.id}`, parent: wish.id, class: "flex-col gap-part" })

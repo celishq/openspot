@@ -21,11 +21,17 @@ public struct ScriptEntry: Equatable, Sendable {
     public let name: String
     let inputs: [Manifest.Parameter]
 
+    static let systemLoad = ScriptEntry(name: EventName.systemLoad, inputs: [.init(name: "openspot.cpu", type: ValueType(.number)), .init(name: "openspot.memory", type: ValueType(.number))])
+
     static func event(_ name: String) -> ScriptEntry {
-        name == sheetText.name ? sheetText : name == sheetMore.name ? sheetMore : ScriptEntry(name: name, inputs: [value])
+        name == sheetText.name ? sheetText : name == sheetMore.name ? sheetMore : name == systemLoad.name ? systemLoad : ScriptEntry(name: name, inputs: [value])
     }
 
     func message(_ values: [String]..., after given: [TextBlock.Field] = [], then carried: [TextBlock.Field] = []) -> Message {
+        message(each: values, after: given, then: carried)
+    }
+
+    func message(each values: [[String]], after given: [TextBlock.Field] = [], then carried: [TextBlock.Field] = []) -> Message {
         let own = zip(inputs, values).flatMap { input, values in values.map { TextBlock.Field(key: input.name, value: $0) } }
         return Message(name, inputs: given + own + carried)
     }

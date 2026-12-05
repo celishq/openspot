@@ -244,21 +244,21 @@ title = "Copy"
 icon = "doc.on.doc"
 shortcut = "cmd+c"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file to copy" }
+inputs.file = { type = "file", required = true, description = "The file to copy" }
 
 [scripts.things.actions.reveal]
 title = "Show in Finder"
 icon = "folder"
 shortcut = "cmd+r"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file to show in Finder" }
+inputs.file = { type = "file", required = true, description = "The file to show in Finder" }
 
 [scripts.things.actions.path]
 title = "Copy Path"
 icon = "doc.on.doc"
 shortcut = "cmd+shift+c"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file whose path to copy" }
+inputs.file = { type = "file", required = true, description = "The file whose path to copy" }
 
 [scripts.things.actions.open]
 title = "Open"

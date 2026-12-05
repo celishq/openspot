@@ -13,7 +13,7 @@ public struct NumberReading: Equatable, Sendable {
     init(block: TextBlock) {
         let isSeries = block.fields.first?.key == BlockKind.series.word
         let pieces = block.children.filter { $0.fields.first?.key == BlockKind.part.word }
-        let lines = isSeries ? block.seriesPoints : pieces.isEmpty ? TextBlock.points(in: block.values("value").first) : pieces.map { $0.value("value") ?? "" }
+        let lines = isSeries ? block.seriesPoints : pieces.isEmpty ? block.values("value") : pieces.map { $0.value("value") ?? "" }
         let numbers = lines.map { Double($0).flatMap { $0.isFinite ? $0 : nil } }
         let unit = block.value("unit").flatMap { $0.isEmpty ? nil : $0 }
         let max = block.number("max")
@@ -26,7 +26,7 @@ public struct NumberReading: Equatable, Sendable {
         self.max = max
         bare = shown
         self.isSeries = isSeries
-        let colors = PartColor.list(block.value("color"))
+        let colors = block.values("color").map(PartColor.init(text:))
         let values = numbers.map { $0 ?? 0 }
         let whole = max ?? (isSplit ? values.reduce(0, +) : 0)
         var used = 0.0

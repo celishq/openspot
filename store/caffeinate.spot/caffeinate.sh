@@ -305,7 +305,7 @@ function place(p,  where, flat) {
   return flat == "" || flat == where ? where : where " · " branch[p]
 }
 function words(text) {
-  gsub(/[ \/,]+-*/, ",", text)
+  gsub(/[ \/,]+-*/, "\nkeywords=", text)
   sub(/^-*/, "", text)
   return text
 }

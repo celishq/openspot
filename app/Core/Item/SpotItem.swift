@@ -129,7 +129,7 @@ public struct SpotItem: Equatable, Sendable {
             picture: Icon(text: block.value(ItemKey.icon)),
             place: block.value(ItemKey.place),
             hides: hides.isEmpty ? nil : hides,
-            keywords: block.list(ItemKey.keywords),
+            keywords: block.values(ItemKey.keywords).filter { !$0.isEmpty },
             shortcut: records ? block.value(ItemKey.value) ?? Trigger.unset : nil,
             records: records,
             takesShake: records && block.flag(ItemKey.shake) == true,

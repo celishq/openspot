@@ -398,8 +398,6 @@
         "[url]",
         "file",
         "[file]",
-        "path",
-        "[path]",
         "secret",
         "[secret]",
         "choice",

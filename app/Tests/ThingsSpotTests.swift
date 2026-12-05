@@ -39,7 +39,7 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(clipboard.text(), "kept")
     }
 
-    func testAFileAndALinkGetTheirActionsButACopiedPictureGetsNoShowInFinder() throws {
+    func testAFileALinkAndACopiedPictureGetTheirActions() throws {
         let things = try spot("things")
         let names = { (value: Thing) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
         let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
@@ -47,7 +47,7 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(names(Thing(files: FileKinds(["/a/Invoice.pdf"]))), ["file", "reveal", "path", "open", "paste"])
         XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url", "paste-link"])
         XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy", "paste-text"])
-        XCTAssertEqual(names(copied), ["open", "paste"])
+        XCTAssertEqual(names(copied), ["file", "reveal", "path", "open", "paste"])
         XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘C", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "⌘C", "⌘⏎", "⌘⏎"])
     }
 
