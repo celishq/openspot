@@ -29,6 +29,13 @@ final class StayMode: ScriptMode {
             guard !isDropped, case .act = call.request.purpose else { return false }
             return true
         }
+
+        func waitOnPerson() {
+            timer?.cancel()
+            timer = nil
+            deadline = nil
+            left = nil
+        }
     }
 
     private static let failureLimit = 3
@@ -354,6 +361,7 @@ final class StayMode: ScriptMode {
             runs.add(text, to: &record.call.frames)
         }
         if let start { printing = start }
+        if let start, let record = records[start], record.isAct, record.call.request.isByPerson { record.waitOnPerson() }
         defer { if let printing, ends.contains(printing) { self.printing = nil } }
         if let (id, form) = records.first(where: \.value.isForm), !lines.fields.isEmpty || ends.contains(id) {
             let others = Set(ends).subtracting([id]).filter { records[$0]?.ask == nil }.sorted()

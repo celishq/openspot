@@ -11,7 +11,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     private func answering() throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }) {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
@@ -81,7 +81,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
           },
         }
         """
-        for name in names { try inline(name, toml: "[on]\nsearch = '^[0-9]'", body) }
+        for name in names { try inline(name, toml: "[on]\nsearch = true", body) }
         _ = try scanned()
         return names.compactMap { runs.sheets[$0] }
     }
@@ -155,7 +155,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
     func testOpenspotCallAsksTheAPIInTheApp() async throws {
         runs.api = CommandAPI(mac: Mac(), places: .test(), runs: runs)
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }) {
             const answer = openspot.call(["version"])
@@ -173,7 +173,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testAPickRunsItsOpenFunctionWithTheRow() async throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }) { return `item=${text}\\ntitle=${text}\\n` },
           press({ "openspot.item": item }) { return `item=picked\\ntitle=Picked ${item}\\n` },
@@ -210,12 +210,12 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testACallAfterAnEditOfTheFileRunsTheNewCodeOnceTheScanSeesIt() async throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", "export default { search() { return 'item=a\\ntitle=Old' } }")
+        try inline(toml: "[on]\nsearch = true", "export default { search() { return 'item=a\\ntitle=Old' } }")
         let sheet = try sheet()
         sheet.answer("1")
         try await wait("the old answer") { sheet.answers.map(\.title) == ["Old"] }
 
-        try inline(toml: "[on]\nsearch = '^[0-9]'", "export default { search() { return 'item=a\\ntitle=New' } }")
+        try inline(toml: "[on]\nsearch = true", "export default { search() { return 'item=a\\ntitle=New' } }")
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: path("script.spot/script.js"))
         _ = try scanned()
         sheet.answer("2")

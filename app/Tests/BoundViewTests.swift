@@ -53,6 +53,33 @@ final class BoundViewTests: PanelCase {
         try await wait("the pushed view gone") { self.model.openSheetID != "picker" }
     }
 
+    func testAViewThatAsksEndsTheRunWithItsSendAndTheNextRunAnswersOut() async throws {
+        try script("dial", toml: "title = 'Dial'\nviews = ['dial.swift']\n[actions.pick]\noutputs.until = 'text'\n[actions.time]\noutputs.until = 'text'", """
+        case "$1" in
+          show) printf 'text=s\\ntitle=Show\\n' ;;
+          pick) printf 'frame=\\n\\ndial=time\\nvalue=morning\\n' ;;
+          time) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.value=//p')" ;;
+        esac
+        """)
+        try "import SwiftUI\n".write(to: spots.spotFile("dial").deletingLastPathComponent().appendingPathComponent("dial.swift"), atomically: true, encoding: .utf8)
+        try script("asker", toml: "title = 'Asker'\n[bindings]\ndial = { spot = 'dial' }", """
+        case "$1" in
+          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          *) '\(client.path)' run dial.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+        esac
+        """)
+        await model.reload()
+        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try await wait("the pushed view") { self.model.transition.phase == .open && self.model.openSheet?.panel?.tree.node("time")?.part != nil }
+
+        model.setPart(try XCTUnwrap(model.openSheet?.panel?.tree.node("time")?.part), to: "evening")
+
+        try await wait("the end of the run") { self.log("done").count == 1 }
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(log("out"), ["evening"])
+        try await wait("the pushed view gone") { self.model.openSheetID != "dial" }
+    }
+
     func testARunFromAnOpenSheetIsAStepOfItsFlowAndBackEndsItWithExit4() async throws {
         model.isShown = true
         model.panelWillShow()

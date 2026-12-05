@@ -279,7 +279,9 @@ case "$1" in
     esac
     ;;
   search)
-    words=$(value openspot.query | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
+    query=$(value openspot.query)
+    case " $query " in *[[:space:]]/remind[[:space:]]*) ;; *) exit 0 ;; esac
+    words=$(printf '%s\n' "$query" | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
     [ -n "$words" ] || exit 0
     made=$(openspot reminders add --dry-run "$words" </dev/null 2>/dev/null) || exit 0
     if [ "$made" = status=unasked ]; then

@@ -6,7 +6,7 @@ You'll build Power, which shows whether your Mac runs on power or on battery. Pu
 
 `power.spot/spot.toml`:
 
-```text
+```toml
 main = "power.sh"
 title = "Power"
 icon = "bolt"
@@ -18,7 +18,7 @@ icon = "bolt"
 
 `power.spot/power.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show) pmset -g batt | grep -q "'AC Power'" && power=ac || power=battery ;;

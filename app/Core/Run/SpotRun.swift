@@ -79,6 +79,7 @@ public final class SpotRun {
 
     static let answerAge: TimeInterval = 5
     static let textPause: Duration = .milliseconds(300)
+    static let answerPause: Duration = .milliseconds(100)
     static let sliderPause: Duration = .milliseconds(100)
     static let buildPause: Duration = .milliseconds(500)
     static let pressPause: TimeInterval = 1

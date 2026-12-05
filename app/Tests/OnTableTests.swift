@@ -19,7 +19,7 @@ final class OnTableTests: XCTestCase {
         let loaded = try load("""
         [on]
         command = ["snooze", "later"]
-        search = "^https?://"
+        search = true
         schedule = ["0 9 * * 1-5", "*/15 * * * *"]
         every = 60
         "picker.picked" = true
@@ -31,7 +31,7 @@ final class OnTableTests: XCTestCase {
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
         let triggers = spot.triggers
         XCTAssertEqual(triggers.commands, ["snooze", "later"])
-        XCTAssertEqual(spot.triggers.search?.text, "^https?://")
+        XCTAssertTrue(spot.triggers.search)
         XCTAssertEqual(triggers.schedule.map(\.text), ["0 9 * * 1-5", "*/15 * * * *"])
         XCTAssertEqual(spot.triggers.every, 60)
         XCTAssertEqual(triggers.bindings.map(\.key), ["picker.picked"])
@@ -81,10 +81,10 @@ final class OnTableTests: XCTestCase {
     }
 
     func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
-        let on = try XCTUnwrap(try load("[on]\n\"openspot.calendar.change\" = { days = 30 }\nsearch = \"^a\"").spot).triggers
+        let on = try XCTUnwrap(try load("[on]\n\"openspot.calendar.change\" = { days = 30 }\nsearch = true").spot).triggers
 
-        XCTAssertEqual(on.answering("last", places: [.search]).days, [EventName.calendarChange: 30])
-        XCTAssertEqual(on.answering("last", places: [.search]).lists, true)
+        XCTAssertEqual(on.listing([.search]).days, [EventName.calendarChange: 30])
+        XCTAssertEqual(on.listing([.search]).lists, true)
         XCTAssertEqual(on.showing.days, [EventName.calendarChange: 30])
     }
 
@@ -159,12 +159,12 @@ final class OnTableTests: XCTestCase {
         XCTAssertEqual(try load("drop = \"png\"\n\n[on]\nevery = 60").spot?.unknownKeys, ["drop"])
     }
 
-    func testAnswersSitsBesideTheSearchOfOn() throws {
-        let loaded = try load("answers = \"card\"\n\n[on]\nsearch = \"^[0-9]\"")
+    func testAnswersIsAnUnknownKeyBesideTheSearchOfOn() throws {
+        let loaded = try load("answers = \"card\"\n\n[on]\nsearch = true")
 
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
-        XCTAssertEqual(spot.triggers.search?.text, "^[0-9]")
-        XCTAssertEqual(spot.triggers.search?.isCard, true)
+        XCTAssertEqual(spot.triggers.search, true)
+        XCTAssertEqual(spot.unknownKeys, ["answers"])
     }
 
     func testThePlaceSearchListsTheItemsOfTheSpotInThePanelSearch() throws {
@@ -172,14 +172,14 @@ final class OnTableTests: XCTestCase {
 
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
         XCTAssertEqual(spot.places, [.search])
-        XCTAssertNil(spot.triggers.search)
+        XCTAssertFalse(spot.triggers.search)
     }
 
-    func testSearchTrueIsAFaultThatNamesPlaces() throws {
-        let loaded = try load("[on]\nsearch = true")
+    func testASearchOfARegexIsAFaultThatAsksForTrue() throws {
+        let loaded = try load("[on]\nsearch = \"^[0-9]\"")
 
         XCTAssertNil(loaded.spot)
-        XCTAssertTrue(loaded.refused.joined().contains("search = true is gone. Write places = [\"panel\", \"search\"]"), loaded.refused.joined())
+        XCTAssertTrue(loaded.refused.joined().contains("search takes true"), loaded.refused.joined())
     }
 
     func testACronLineFindsItsNextTime() throws {

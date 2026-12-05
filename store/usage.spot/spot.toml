@@ -11,3 +11,5 @@ places = ["panel", "window"]
 
 [on]
 "openspot.sheet.open" = true
+
+[actions.chart]

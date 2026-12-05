@@ -43,6 +43,23 @@ final class SpotRunsStayTests: SpotRunsCase {
     done
     """
 
+    private static let begins = """
+    while IFS= read -r line; do
+      printf '%%s\\n' "$line" >> '%@'
+      case "$line" in
+        call=*) id=${line#call=}; name= ;;
+        arg=*) [ -n "$name" ] || name=${line#arg=} ;;
+        '')
+          case "$name" in
+            go) printf 'call=%%s\\n---\\n' "$id" ;;
+            wait | '') ;;
+            *) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\nend=%%s\\n---\\n' "$id" ;;
+          esac
+          name= ;;
+      esac
+    done
+    """
+
     private static let holds = """
     trap 'touch "%@"' EXIT
     while IFS= read -r line; do
@@ -147,6 +164,23 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         try await wait("the stop of the limit") { self.blocks(ids: true).last == "stop=2" }
         try await wait("the end") { sheet.calls.isEmpty }
+    }
+
+    func testAnActThatAPersonStartedAndThatBeganItsAnswerHoldsItOpenWithNoRunLimit() async throws {
+        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 1, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        try script(toml: "stay = true", String(format: Self.begins, path("blocks")))
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the action") { sheet.spot.frameActions.count == 1 }
+
+        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first), item: nil)
+        try await wait("the press") { self.blocks(ids: true).contains { $0.hasPrefix("call=2\n") } }
+        sheet.trigger(Message("wait"), key: "timer")
+
+        try await wait("the stop of the run that no person started") { self.blocks(ids: true).contains("stop=3") }
+        XCTAssertFalse(blocks(ids: true).contains("stop=2"))
+        XCTAssertEqual(sheet.calls.map(\.key), ["call:go"])
     }
 
     func testASecondPressSendsAStopWithTheIdOfTheCall() async throws {
@@ -423,7 +457,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAStayingScriptAnswersThePanelSearchWithOnlyTheNewestOfFiveFastTexts() async throws {
-        try script(toml: "stay = true\n[on]\nsearch = '^[0-9]'", answering)
+        try script(toml: "stay = true\n[on]\nsearch = true", answering)
         let sheet = try sheet()
         runs.panelOpened()
         var shown: [[String]] = []
@@ -439,7 +473,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnAnswerOfAStayingScriptThatEndsIsNoLongerAwaited() async throws {
-        try script(toml: "stay = true\n[on]\nsearch = '^[0-9]'", "while IFS= read -r line; do [ \"$line\" = input.openspot.query=12 ] && exit 1; done")
+        try script(toml: "stay = true\n[on]\nsearch = true", "while IFS= read -r line; do [ \"$line\" = input.openspot.query=12 ] && exit 1; done")
         let sheet = try sheet()
         runs.panelOpened()
 
@@ -450,7 +484,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testThePictureOfAStayingScriptIsNoAnswerOfTheSearch() async throws {
-        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true\nsearch = '^[0-9]'\n\"openspot.panel.open\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true\nsearch = true\n\"openspot.panel.open\" = true", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; input.openspot.query=12) printf 'item=clock\\ntitle=Clock\\n---\\n' ;; esac
           [ -n "$line" ] || printf 'end=%s\\n---\\n' "$call"
@@ -476,7 +510,7 @@ final class SpotRunsStayTests: SpotRunsCase {
           esac
         }
         openspot_serve main "$@"
-        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = '^[0-9]'")
+        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = true")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

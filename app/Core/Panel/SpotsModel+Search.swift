@@ -63,7 +63,7 @@ extension SpotsModel {
     }
 
     private func answering(_ text: String, among isAsked: (Entry) -> Bool) -> [Entry] {
-        entries.filter { isAsked($0) && $0.spot.triggers.search.map { runs.answerMatches.matches($0, text) } == true }
+        entries.filter { isAsked($0) && $0.spot.triggers.search }
     }
 
     private func answers(of answering: [Entry]) -> [Entry] {
@@ -81,8 +81,8 @@ extension SpotsModel {
         commands = CommandIndex(cards)
     }
 
-    private static func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {
-        answers.filter { $0.spot.triggers.search?.isLast != true } + found + answers.filter { $0.spot.triggers.search?.isLast == true }
+    private func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {
+        answers.filter { !answersBelow.contains($0.spot.id) } + found + answers.filter { answersBelow.contains($0.spot.id) }
     }
 
     private func takeFound(_ ask: SearchAsk) {
@@ -94,15 +94,15 @@ extension SpotsModel {
             ask.sources[match.list].spot.map { Entry(spot: $0, item: match.item) } ?? spots[match.item.run]
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
-        let answers = ask.answers.filter { $0.spot.triggers.search?.isLast != true || !named.contains($0.spot.id) }
-        let next = Self.placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
+        let answers = ask.answers.filter { !answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
+        let next = placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             holdsRows = true
             return
         }
         takeVisible(next)
         Set(foundSpots.compactMap { $0.item == nil ? nil : $0.spot.id }).forEach(runs.want)
-        if !isArranging { missedSearch.landed(query, found: visible.contains { $0.spot.triggers.search?.isLast != true }) }
+        if !isArranging { missedSearch.landed(query, found: visible.contains { !answersBelow.contains($0.spot.id) }) }
     }
 
     private func takeVisible(_ next: [Entry]) {

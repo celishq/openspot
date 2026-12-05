@@ -12,7 +12,7 @@ pages = ["move/*"]
 "openspot.calendar.change" = { days = 3 }
 "openspot.reminders.change" = { days = 3 }
 command = ["remind"]
-search = '(^|\s)/remind(\s|$)'
+search = true
 
 [settings]
 calendars = { type = "text", icon = "calendar" }

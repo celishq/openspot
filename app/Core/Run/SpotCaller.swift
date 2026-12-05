@@ -39,6 +39,22 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     @MainActor
+    var mayOpen: Bool {
+        guard let request = call?.request else { return false }
+        return request.isByPerson || request.install == .open
+    }
+
+    @MainActor
+    var isByPerson: Bool {
+        call?.request.isByPerson ?? false
+    }
+
+    @MainActor
+    var chain: [String] {
+        call?.request.chain ?? []
+    }
+
+    @MainActor
     func markPage() {
         call?.marks.insert(.page)
     }

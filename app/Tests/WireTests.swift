@@ -139,7 +139,7 @@ final class WireTests: SpotRunsCase {
     }
 
     func testTheSearchesSendTheirTextAndEachFormOfIt() async throws {
-        let sheet = try spot("search = \".\"\n\"openspot.sheet.text\" = true")
+        let sheet = try spot("search = true\n\"openspot.sheet.text\" = true")
 
         let main = try await sent("search", by: sheet) { runs.raise(.query("ыфа")) }
         try await opened(sheet)

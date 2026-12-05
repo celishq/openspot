@@ -72,15 +72,8 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
         let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
-        let order = manifest.answers
-        guard order == nil || order == "last" || order == "card" else {
-            throw SpotError.fault("\(name) has an unknown answers: \(order ?? ""). Use answers = \"last\" or answers = \"card\"")
-        }
-        guard order == nil || manifest.triggers.search != nil else {
-            throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
-        }
         let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
-        let triggers = manifest.triggers.answering(order, places: places).taking(actions)
+        let triggers = manifest.triggers.listing(places).taking(actions)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }

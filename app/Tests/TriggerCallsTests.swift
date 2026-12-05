@@ -111,7 +111,7 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testThePanelSearchCallsSearchWithItsText() async throws {
-        let sheet = try spot("search = \"^https\"")
+        let sheet = try spot("search = true")
 
         runs.raise(.query("https://a.com"))
 
@@ -120,7 +120,7 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testASearchGetsEachFormOfItsTextAsAlt() async throws {
-        _ = try spot("search = \".\"")
+        _ = try spot("search = true")
 
         runs.raise(.query("ыфа"))
 

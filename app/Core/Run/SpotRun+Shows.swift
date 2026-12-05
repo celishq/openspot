@@ -100,12 +100,19 @@ extension SpotRun {
     func askAnswer() {
         let text = answerQuery
         if let older = running(Self.answerKey) { stop(older) }
+        pauses[Self.answerKey]?.cancel()
+        pauses[Self.answerKey] = nil
         guard !text.isEmpty else {
             answeredQuery = ""
             answerWaiters = []
             takeAnswers([])
             return
         }
+        guard spot.mode == .inline || script.keepsState else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
+        sendAnswer(text)
+    }
+
+    private func sendAnswer(_ text: String) {
         let event = ShowEvent.typed(text, inSheet: false)
         send(Call(
             message: event.message(search: runs.search(of: text)),

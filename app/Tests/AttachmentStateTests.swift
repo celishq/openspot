@@ -299,7 +299,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testASlashThatNamesNoCommandSearchesAndHandsNothingToAnAnswer() async throws {
-        try script("echo", toml: "title = 'Echo'\n[actions.take]\ntitle = 'Take'\ninputs.url = { type = 'url', required = true }\n\n[on]\nsearch = '.'", """
+        try script("echo", toml: "title = 'Echo'\n[actions.take]\ntitle = 'Take'\ninputs.url = { type = 'url', required = true }\n\n[on]\nsearch = true", """
         case "$1" in
           take) echo take >> '\(path("echo-log"))' ;;
           *) printf 'item=x\\ntitle=Echo\\n' ;;
@@ -329,7 +329,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testASearchOfTheMenuKeepsTheActionsOfTheValue() async throws {
-        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = '.'", "printf 'item=x\\ntitle=Echo\\n'")
+        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
         try await openWithTab(takers: ["keep", "save"])
         XCTAssertTrue(model.handleKey(tab))
 

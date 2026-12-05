@@ -103,7 +103,7 @@ Your spot can answer in the panel's search field, before anyone opens it. Give `
 
 `hex.spot/spot.toml`:
 
-```text
+```toml
 main = "hex.sh"
 title = "Hex"
 icon = "number"
@@ -114,7 +114,7 @@ search = true
 
 `hex.spot/hex.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   search)

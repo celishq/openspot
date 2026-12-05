@@ -46,6 +46,32 @@ final class BoundEventsTests: SpotRunsCase {
         XCTAssertEqual(log("heard"), ["picker.picked input.until=2026-11-23 input.note=soon "])
     }
 
+    func testAReactionRunsABoundActionAndOpensASheetOnlyWhenAPersonStartedItsChain() async throws {
+        let app = FakeRunningApp()
+        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: app, runs: runs)
+        try picker("emit picked until=2026-11-23")
+        try script("marker", toml: "[actions.mark]", log: "marker-log", "[ \"$1\" = mark ] && echo marked >> '\(path("marked"))'; true")
+        try script("snooze", toml: "[bindings]\npicker = { spot = 'picker' }\nmarker = { spot = 'marker' }\n[on]\n\"picker.picked\" = true", log: "snooze-log", """
+        '\(client.path)' run marker.mark > /dev/null; '\(client.path)' spot open snooze 2> /dev/null; echo $? >> '\(path("opens"))'
+        """)
+
+        try await press()
+        try await wait("the reaction of a press") { self.log("opens").count == 1 }
+
+        XCTAssertEqual(log("marked"), ["marked"])
+        XCTAssertEqual(log("opens"), ["0"])
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["open snooze"])
+
+        try XCTUnwrap(runs.sheets["picker"]).trigger(Message("go"), key: "timer")
+        try await wait("the reaction of a timer") { self.log("opens").count == 2 }
+
+        XCTAssertEqual(log("marked"), ["marked", "marked"])
+        XCTAssertEqual(log("opens"), ["0", "1"])
+        let reopened = await app.opened
+        XCTAssertEqual(reopened, ["open snooze"])
+    }
+
     func testAnEmitOfAnUndeclaredEventOrAWrongValueExits2AndCallsNoSpot() async throws {
         for (words, line) in [
             ("emit chosen until=2026-11-23", "Picker has no event chosen. Declare it in [events.chosen] of its spot.toml."),

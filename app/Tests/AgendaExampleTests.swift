@@ -444,11 +444,12 @@ final class AgendaExampleTests: RepoSpotsCase {
     func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() async throws {
         let agenda = try spot(named: "Agenda")
         XCTAssertEqual(agenda.triggers.commands, ["remind"])
-        var matches = AnswerMatches()
-        let pattern = try XCTUnwrap(agenda.triggers.search)
-        XCTAssertEqual(["Call Ana tomorrow 9am /remind", "/remind Call Ana", "Call /reminders", "Call Ana"].map { matches.matches(pattern, $0) }, [true, true, false, false])
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
+            for query in ["Call /reminders", "Call Ana"] {
+                let none = try await agenda.answer("search", input: "input.openspot.query=\(query)\n", timeout: 30)
+                XCTAssertEqual(none.items.map(\.run), [], query)
+            }
 
             let preview = try await agenda.answer("search", input: "input.openspot.query=Call Ana tomorrow /remind 9am\n", timeout: 30)
 

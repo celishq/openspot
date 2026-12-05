@@ -91,11 +91,13 @@ extension SpotRuns {
         pushed.end(id, .cancelled)
     }
 
-    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot) {
+    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: SpotCaller?) {
+        let isByPerson = caller?.isByPerson ?? false
+        let chain = (caller?.chain ?? []) + [spot.id]
         for sheet in sheets.values {
             for binding in sheet.spot.bindings where binding.spot == spot.id {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
-                if sheet.spot.triggers.bindings.contains(heard) { sheet.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)") }
+                if sheet.spot.triggers.bindings.contains(heard) { sheet.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }
         }
     }

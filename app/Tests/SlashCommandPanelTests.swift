@@ -177,7 +177,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     func testWhileACommandIsTypedItsSpotPreviewsTheTextInPlaceOfItsRowAndReturnRunsThePreview() async throws {
-        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = '/say'\n\"openspot.panel.open\" = true", """
+        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = true\n\"openspot.panel.open\" = true", """
         stdin=$(cat)
         case "$1" in
           command) \(TestSpot.toast) Said ;;

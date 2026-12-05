@@ -98,10 +98,7 @@
           "type" : "array"
         },
         "search" : {
-          "type" : [
-            "boolean",
-            "string"
-          ]
+          "type" : "boolean"
         }
       },
       "type" : "object"
@@ -155,9 +152,6 @@
             "$ref" : "#/$defs/action"
           },
           "type" : "object"
-        },
-        "answers" : {
-          "$ref" : "#/$defs/texts"
         },
         "bindings" : {
           "additionalProperties" : {
@@ -409,9 +403,6 @@
         "$ref" : "#/$defs/action"
       },
       "type" : "object"
-    },
-    "answers" : {
-      "$ref" : "#/$defs/texts"
     },
     "bindings" : {
       "additionalProperties" : {

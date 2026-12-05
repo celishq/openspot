@@ -192,13 +192,15 @@ public struct SpotCheck: Sendable {
 
     static func wordFaults(of text: String, in script: Spot) -> [String] {
         let declared = Set(script.actions.map(\.id)).union([ScriptEntry.press.name])
+        let sending = Set(script.views.filter { (try? String(contentsOfFile: $0.value, encoding: .utf8))?.contains("spot.send(") == true }.keys)
         let blocks = TextBlock.blocks(in: text)
         let isForm = Frame(text: text).isForm
         return blocks.compactMap { block in
             guard let head = block.fields.first else { return nil }
             let changes = BlockKind.of(block, in: BlockKind.all) == .field && !isForm && block.value(BlockKind.variantKey) != "search" && block.flag("readonly") != true
             let presses = head.key == BlockKind.button.word || changes
-            guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses ? head.value : nil), !declared.contains(word) else { return nil }
+            let sends = sending.contains(head.key)
+            guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses || sends ? head.value : nil), !declared.contains(word) else { return nil }
             return "the \(head.key) \(head.value) runs \(word), which \(script.id) does not declare. Add [actions.\(word)] to its \(Manifest.fileName)"
         }
     }

@@ -85,7 +85,7 @@ final class SpotTypesTests: SpotRunsCase {
 
     func testTheDeclarationsGiveShowTheEventThatAskedForIt() async throws {
         guard let tsc else { throw XCTSkip("tsc is not installed on this Mac.") }
-        try write("[on]\n\"openspot.panel.open\" = true\nsearch = \".\"", to: folder.appendingPathComponent("warm.spot/spot.toml"))
+        try write("[on]\n\"openspot.panel.open\" = true\nsearch = true", to: folder.appendingPathComponent("warm.spot/spot.toml"))
         let spot = folder.appendingPathComponent("warm.spot/warm.js")
         try write("export default {}", to: spot)
 

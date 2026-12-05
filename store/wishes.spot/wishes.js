@@ -608,6 +608,7 @@ export default {
 
   search(input) {
     const link = clean(input["openspot.query"])
+    if (!/^https?:\/\//.test(link)) return []
     return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", "open.title": "Add Wish", wait: "Reading the page", detail: link, url: link, "data.url": link }]
   },
 

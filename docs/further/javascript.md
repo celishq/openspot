@@ -7,7 +7,7 @@ to copy it.
 
 `tip.spot/spot.toml`:
 
-```text
+```toml
 main = "tip.js"
 title = "Tip"
 icon = "percent"
@@ -21,7 +21,7 @@ search = true
 
 `tip.spot/tip.js`:
 
-```text
+```js
 export default {
   search(input) {
     const query = input["openspot.query"]

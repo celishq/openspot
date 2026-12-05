@@ -156,7 +156,7 @@ final class SettingListTests: XCTestCase {
     }
 
     func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
-        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = '.'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
+        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = true", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
 
         let before = try await rows(["--spot", "calc"])
         let off = try await answer(["setting", "set", "--spot", "calc", "search", "false"])

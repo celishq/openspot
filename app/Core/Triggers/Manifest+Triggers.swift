@@ -16,7 +16,7 @@ extension Manifest {
         private static let ages: [Character: TimeInterval] = ["s": 1, "m": 60, "h": 3_600, "d": 86_400]
 
         public let commands: [String]
-        public private(set) var search: AnswerPattern?
+        public let search: Bool
         public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
@@ -33,7 +33,7 @@ extension Manifest {
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
-            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
+            events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
         ) {
             self.commands = commands
@@ -53,7 +53,7 @@ extension Manifest {
         init(section: String, table: ConfigDocument.Table) throws {
             let fault = { (key: String, reason: String) in SpotError.fault("\(Manifest.fileName): \(section) \(key) \(reason)") }
             var commands: [String] = []
-            var search: AnswerPattern?
+            var search = false
             var schedule: [CronLine] = []
             var every: Int?
             var pick: AttachmentPick?
@@ -74,12 +74,8 @@ extension Manifest {
                     }
                     commands = words
                 case Self.search:
-                    if case .boolean? = value {
-                        throw SpotError.fault("\(Manifest.fileName): \(section) search = true is gone. Write places = [\"panel\", \"search\"] at the top of \(Manifest.fileName) instead.")
-                    }
-                    guard case .string(let text)? = value else { throw fault(name, "takes a regular expression, such as search = \"^[0-9]\".") }
-                    guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
-                    search = pattern
+                    guard case .boolean(let isOn)? = value else { throw fault(name, "takes true, and your spot decides which queries it answers.") }
+                    search = isOn
                 case Self.schedule:
                     guard case .strings(let lines)? = value else { throw fault(name, "takes a list of cron lines, such as schedule = [\"0 9 * * 1-5\"].") }
                     for line in lines {
@@ -148,7 +144,7 @@ extension Manifest {
         var handlers: [ScriptEntry] {
             var handlers = Self.named + events.filter { !ShowEvent.options.contains($0) }.map(ScriptEntry.event)
             if !commands.isEmpty { handlers.append(.command) }
-            if search != nil { handlers.append(.search) }
+            if search { handlers.append(.search) }
             if !schedule.isEmpty { handlers.append(.schedule) }
             if every != nil { handlers.append(.every) }
             if pick != nil { handlers.append(.event(Self.pick)) }
@@ -199,7 +195,7 @@ extension Manifest {
         }
 
         var answersOnly: Bool {
-            search != nil && events.isEmpty && every == nil
+            search && events.isEmpty && every == nil
         }
 
         func taking(_ actions: [Action]) -> Triggers {
@@ -209,9 +205,8 @@ extension Manifest {
             return copy
         }
 
-        func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
+        func listing(_ places: Set<SpotPlace>) -> Triggers {
             var copy = self
-            copy.search = order == "last" ? search?.last() : order == "card" ? search?.card() : search
             copy.lists = places.contains(.search)
             return copy
         }

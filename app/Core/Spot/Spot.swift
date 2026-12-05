@@ -67,7 +67,7 @@ public struct Spot: Equatable, Sendable {
         let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
-            hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
+            hasSheet: triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
             dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
@@ -288,7 +288,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var answersSearch: Bool {
-        self.triggers.search != nil
+        self.triggers.search
     }
 
     public var joinsSearch: Bool {
@@ -352,6 +352,10 @@ public struct Spot: Equatable, Sendable {
 
     public func takes(_ value: Thing) -> Bool {
         self.triggers.drop.takes(value)
+    }
+
+    func dropActions(_ value: Thing) -> [Manifest.Action] {
+        self.actions.filter { $0.files?.takes(value) == true }
     }
 
     var thingActions: [ThingAction] {

@@ -80,8 +80,8 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func drop(_ value: Thing) -> Bool {
-        guard case .files(let files) = value.payload, let action = spot.actions.first(where: { $0.files?.takes(value) == true }),
+    public func drop(_ value: Thing, as name: String? = nil) -> Bool {
+        guard case .files(let files) = value.payload, let action = spot.dropActions(value).first(where: { name == nil || $0.id == name }),
               let input = action.inputs.first(where: { $0.type.kind == .file && $0.type.isList }) else { return false }
         waitingFiles.append(Message(action.id, inputs: files.paths.map { .init(key: input.name, value: $0) }))
         startWaitingFiles()
@@ -109,8 +109,8 @@ extension SpotRun {
         startWaitingKey()
     }
 
-    func trigger(_ message: Message, key: String, install: InstallGrant? = nil) {
-        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), isPressed: false, install: install))
+    func trigger(_ message: Message, key: String, install: InstallGrant? = nil, isPressed: Bool = false, chain: [String] = []) {
+        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), chain: chain, isPressed: isPressed, install: install))
     }
 
     func startWaitingKey() {

@@ -176,6 +176,6 @@ final class ViewVariantTests: XCTestCase {
         XCTAssertEqual(large.face.answerSize, .large)
         XCTAssertEqual(strip.face.answerSize, .strip)
         XCTAssertNil(sheet.face.answerSize)
-        XCTAssertEqual(large.answers(asCard: true).map(\.run), ["42"])
+        XCTAssertEqual(large.answers.map(\.run), ["42"])
     }
 }

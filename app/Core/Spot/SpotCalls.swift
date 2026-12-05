@@ -91,6 +91,7 @@ struct SpotCalls {
         guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
         return CommandAnswer.work { [runs, spotCaller] in
             if let spotCaller, await spotCaller.install == .keep { return "" }
+            if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
             if await runs?.sheets[id]?.spot.isDraft == true {
                 throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
             }
@@ -102,7 +103,8 @@ struct SpotCalls {
 
     func choose(for id: String) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("spot choose \(id)") }
-        return CommandAnswer.work {
+        return CommandAnswer.work { [spotCaller] in
+            if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
             guard await app.choose(for: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)` that takes files. Add drop to its spot.toml.") }
             return ""
         }
@@ -115,6 +117,10 @@ struct SpotCalls {
             guard await app.act(act, on: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
             return ""
         }
+    }
+
+    private static func unopened(by caller: SpotCaller) -> SpotError {
+        SpotError.failed(1, "\(caller.spot.name) opens a sheet only in a run that a person started. Send a notification instead.")
     }
 
     private static func refuseCore(_ id: String, _ act: CardAct, in places: AppPlaces) throws {
