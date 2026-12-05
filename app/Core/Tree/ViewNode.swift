@@ -18,7 +18,6 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public let source: String?
     public let values: [String: [String]]
     public let isSearch: Bool
-    private let lines: Int
 
     public var style: Style {
         kept.style
@@ -44,6 +43,10 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     private var isBareRound: Bool {
         guard case .round = part?.press else { return false }
         return style.fill == .transparent
+    }
+
+    private var lines: Int {
+        kind == .hotkey ? 2 : 1
     }
 
     public var naturalSize: CGSize {
@@ -73,7 +76,6 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         value = block.value("value")
         icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
-        lines = partKind == .hotkey ? 2 : 1
         isSearch = kind == .field && block.value(BlockKind.variantKey) == Frame.searchType
         values = source == nil ? [:] : Dictionary(grouping: block.fields, by: \.key).mapValues { $0.map(\.value) }
     }

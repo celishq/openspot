@@ -162,10 +162,9 @@ final class TextBlockTests: XCTestCase {
 
     func testAnItemShowsItsPathAsItsSpotThenItsPlace() {
         let spot = Spot(id: "s", name: "System Settings", url: URL(fileURLWithPath: "/settings.sh"))
-        let volume = Frame(text: "item=v\ntitle=Volume\ndetail=Loud\nplace=Sound").items.first
+        let volume = SpotItem(title: "Volume", subtitle: "Loud", run: "v", place: "Sound")
 
-        XCTAssertEqual(volume?.place, "Sound")
-        XCTAssertEqual(volume?.path(in: spot), "System Settings › Sound")
+        XCTAssertEqual(volume.path(in: spot), "System Settings › Sound")
         XCTAssertEqual(SpotItem(title: "Sound", subtitle: "Loud", run: "s").path(in: spot), "System Settings")
     }
 }

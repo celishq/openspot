@@ -34,8 +34,8 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
             let section = try XCTUnwrap(rows.first { $0.title == "Громкость" })
             XCTAssertEqual(section.subtitle, "System Settings › Звук")
             XCTAssertEqual(section.keywords, ["громко", "тихо"])
-            XCTAssertEqual(section.place, "Звук")
-            XCTAssertNil(pane.place)
+            XCTAssertEqual(section.fields.first { $0.key == "data.place" }?.value, "Звук")
+            XCTAssertNil(pane.fields.first { $0.key == "data.place" })
             XCTAssertEqual(section.iconFile, pane.iconFile)
         }
     }

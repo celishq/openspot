@@ -119,7 +119,7 @@ final class MetricContractTests: XCTestCase {
 
         let faults = await SpotCheck(folder: SpotsFolder(url: folder)).faults()
 
-        XCTAssertEqual(faults, ["tools: an action cannot be called show", "tools: an item cannot be called show"])
+        XCTAssertEqual(faults, ["tools: an action cannot be called show", "tools: an item cannot be called show", "tools: the button show runs show, which tools does not declare. Add [actions.show] to its spot.toml"])
     }
 
     func testTheCheckDoesNotRunAScriptWithCommandsAndNoEvents() async throws {

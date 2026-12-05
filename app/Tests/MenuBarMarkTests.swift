@@ -27,7 +27,7 @@ final class MenuBarMarkTests: XCTestCase {
 
     func testATrendKeepsItsNewestBarsScaledFromZero() {
         let points = (1...10).map(Double.init)
-        let line = "value=" + points.map { String(Int($0)) }.joined(separator: ",")
+        let line = points.map { "value=\(Int($0))" }.joined(separator: "\n")
 
         XCTAssertEqual(mark(MetricValue(title: "10", number: .series(line)))?.content, .bars(Array(points.suffix(MenuBarMark.barCount)).map { $0 / 10 }, title: "10"))
     }

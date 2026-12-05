@@ -350,16 +350,16 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAPartOrAnActionNamedForAHandlerIsAFaultButAPressActionChangesThePick() {
-        for id in ["press", "drop", "search", "every"] {
-            XCTAssertEqual(FrameCheck(text: "text=\(id)\ntitle=A\n".placed).partFaults, ["a part cannot be called \(id)"])
+        for id in ["press", "schedule", "search", "every"] {
+            XCTAssertEqual(FrameCheck(text: "text=\(id)\nvalue=A\n".placed).partFaults, ["a part cannot be called \(id)"])
         }
-        XCTAssertEqual(FrameCheck(text: "button=drop\ntitle=A\n".placed).partFaults, ["an action cannot be called drop"])
+        XCTAssertEqual(FrameCheck(text: "button=schedule\ntitle=A\n".placed).partFaults, ["an action cannot be called schedule"])
         XCTAssertEqual(FrameCheck(text: "button=press\ntitle=Show\n".placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "button=open\ntitle=Show\n".placed).partFaults, [])
     }
 
     func testRunIsAnIdThatAScriptCanGiveAPartOrAnAction() {
-        XCTAssertEqual(FrameCheck(text: "text=run\ntitle=A\n".placed).partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "text=run\nvalue=A\n".placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "button=run\ntitle=A\n".placed).partFaults, [])
     }
 

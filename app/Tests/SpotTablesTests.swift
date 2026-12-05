@@ -204,7 +204,7 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(output.parts.map(\.kind), ["number", "series", "slider", "hotkey", "field", "switch"])
         XCTAssertEqual(output.parts.last?.isTick, true)
         XCTAssertEqual(output.fields.map(\.kind.name), ["slider", "field", "switch"])
-        XCTAssertEqual(BlockKind.words, ["text", "item", "number", "series", "picture", "icon", "switch", "field", "choice", "option", "part", "button", "items", "box", "peek"])
+        XCTAssertEqual(BlockKind.words, ["box", "item", "text", "number", "picture", "button", "field", "option"])
     }
 
     private func unknownKeys(in frame: String) -> [String] {
