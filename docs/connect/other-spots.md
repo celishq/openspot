@@ -72,7 +72,7 @@ Choose Next session later in the `⌘K` menu. The tiles of Snooze show over your
 notification says Time to focus.
 
 `[bindings]` gives another spot a name in your spot, here `picker`. The name can't be one of the
-[reserved words](../reference/spot-toml.md#reserved-words), such as `panel`, the start of Openspot's own words. A spot's id is the name of its folder, such as
+[reserved words](../reference/spot-toml.md#reserved-words), such as `panel`, the start of Openspot's own words. A spot's id is the [`id`](../reference/spot-toml.md#keys) of its `spot.toml`, or the name of its folder without one, such as
 `snooze`, and the spots of the app have ids such as `openspot/timeline`. Openspot's own commands, such as
 `openspot timer add`, are its actions too, and your spot reaches them through `uses`.
 

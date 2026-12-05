@@ -4,6 +4,7 @@
 
 A spot is a folder with `spot.toml` and a program. Openspot runs the program with a
 word, such as [`show` or `press`](docs/reference/spot-toml.md#reserved-words), and the program prints what to show.
+[The protocol](docs/reference/protocol.md) is that exchange, line by line.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
@@ -104,38 +105,38 @@ class only there; see [Variants](docs/reference/classes.md#variants). The map sh
   |                                                                                          |
   |     +---------------------- the panel -----------------------+    +------------------+   |
   |     |  [ the field: what people type ] [chip]                |    | notification     |   |
-  |     |                                     +- details         |    +------------------+   |
+  |     |                                     +- attachments     |    +------------------+   |
   |     |  search   rows that answer the field                   |                           |
-  |     |                                                        |    +------------------+   |
-  |     |  +---------+ +---------+ +---------+                   |    | float            |   |
-  |     |  | card    | | card    | | card    |                   |    +------------------+   |
+  |     |                                                        |                           |
   |     |  +---------+ +---------+ +---------+                   |                           |
-  |     |                                                        |    +------------------+   |
-  |     +--------------------------------------------------------+    | window           |   |
-  |                                                                   +------------------+   |
+  |     |  | card    | | card    | | card    |                   |                           |
+  |     |  +---------+ +---------+ +---------+                   |                           |
+  |     +--------------------------------------------------------+                           |
+  |                                                                                          |
   |     +------------------ sheet -------------------+ +--- peek ---+                        |
-  |     |  the page a card or the field opens,       | | the row,   |                        |
-  |     |  in the panel's place                      | | whole      |                        |
-  |     |  > a row                                   | |            |                        |
-  |     |                                            | |            |                        |
+  |     |  the page a card or the field opens,       | | a quick    |                        |
+  |     |  in the panel's place                      | | preview of |                        |
+  |     |  > a row                                   | | what is    |                        |
+  |     |                                            | | selected   |                        |
   |     +--------------------------------------------+ +------------+                        |
   +------------------------------------------------------------------------------------------+
 ```
 
-| Place          | Is                                          | Opens it                              | Prefix          | In `places` |
-| -------------- | ------------------------------------------- | ------------------------------------- | --------------- | ----------- |
-| `card`         | The spot on the panel.                      | The panel's key.                      | `card:`         | yes, the default |
-| `sheet`        | The page a card or the field opens.         | A press on its card, or the field.    | `sheet:`        | no          |
-| `search`       | Rows in the panel's search.                 | What people type in the field.        | none            | yes         |
-| `menubar`      | The spot in the menu bar.                   | The person turns it on.               | `menubar:`      | yes         |
-| `window`       | The sheet in a window of its own.           | The person turns it on.               | `window:`       | yes         |
-| `float`        | The sheet in a small window at the pointer. | A key or a shake.                     | `float:`        | no          |
-| `notification` | A notification.                             | The `notify` command.                 | `notification:` | no          |
-| `peek`         | The whole of a row, beside the sheet.       | `⌘P` on a row.                        | `peek:`         | no          |
-| `details`      | The details of a chip in the field.         | Tab, which picks the chip.            | `details:`      | no          |
+| Place          | Is                                                  | Opens it                            | Prefix          | In `places` |
+| -------------- | --------------------------------------------------- | ----------------------------------- | --------------- | ----------- |
+| `card`         | The spot on the panel.                              | The panel's key.                    | `card:`         | yes, the default |
+| `sheet`        | The page a card or the field opens.                 | A press on its card, or the field.  | `sheet:`        | no          |
+| `search`       | Rows in the panel's search.                         | What people type in the field.      | none            | yes         |
+| `menubar`      | The spot in the menu bar.                           | The person turns it on.             | `menubar:`      | yes         |
+| `notification` | A notification.                                     | The `notify` command.               | `notification:` | no          |
+| `peek`         | A quick preview of a selected row, card or chip.    | `⌘P` on what is selected.           | `peek:`         | no          |
+| `attachments`  | What a chip in the field holds, under the field.    | Tab, which picks the chip.          | `attachments:`  | no          |
 
-The [`places`](docs/reference/spot-toml.md#keys) key lists the places a person can turn on: `card`, `search`, `menubar`
-and `window`. With no `places`, it is `["card"]`.
+The [`places`](docs/reference/spot-toml.md#keys) key lists the places a person can turn on: `card`, `search` and
+`menubar`. With no `places`, it is `["card"]`.
+
+A window and a float are not places. Each shows a sheet, and the person picks how in the spot's Settings: in the panel,
+in a window of its own, or in a small window at the pointer.
 
 ## The six primitives
 
@@ -191,7 +192,8 @@ and `window`. With no `places`, it is `["card"]`.
 ## Reference
 
 - [spot.toml](docs/reference/spot-toml.md)
-- [What your script prints](docs/reference/blocks.md)
+- [The protocol](docs/reference/protocol.md)
+- [Blocks](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
 - [The openspot command](docs/reference/commands.md)
 - [The .spot file](docs/reference/spot-file.md)
@@ -214,10 +216,11 @@ Three rules let the protocol hold still:
    and a spot never names an input `openspot`.
 3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
 
-Protocol 1.0 freezes only what the reference specifies: the wire (the word in argv, the lines on stdin, the process link
-and the exit codes), the [lines of a frame](docs/reference/blocks.md#lines), the nine kinds of block and their keys, the
+Protocol 1.0 freezes only what the reference specifies: [the protocol](docs/reference/protocol.md) (the word in argv,
+the lines on stdin, the process link and the exit codes), the [lines of a frame](docs/reference/protocol.md#lines), the
+[nine kinds of block and their keys](docs/reference/blocks.md), the
 [types](docs/reference/spot-toml.md#types), `spot.toml`, the [words Openspot calls](docs/reference/spot-toml.md#words-openspot-calls),
-these three rules, and the [stay framing](docs/reference/blocks.md#stay-framing). The commands and the Swift API of a view
+these three rules, and the [stay framing](docs/reference/protocol.md#stay-framing). The commands and the Swift API of a view
 grow by adding and never change a word, but they are not frozen whole. The commands for tests, `panel press`,
 `panel key` and `panel type`, are not part of the protocol and may change.
 

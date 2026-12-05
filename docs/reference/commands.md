@@ -4,7 +4,7 @@ Openspot's commands are its own actions. Your spot calls one with `openspot <nou
 a terminal. A command that needs a [use](spot-toml.md#uses) runs only for a spot that lists the use. These are the
 commands a spot uses most; [the openspot commands](../../app/Help/commands.md) lists every one, and
 `openspot help <noun>` prints the verbs of one noun. The commands grow by adding, and never change a word; see
-[Versions](../../PROTOCOL.md#versions).
+[Versions](../../SPOTS.md#versions).
 
 ```text
                     uses                                [bindings]
@@ -49,7 +49,7 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Sends a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](#a-notification) has the rest. It works in `show`. |
 | `notify --remove <id>`                              | Takes your notification with the id away.                                |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
-| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
+| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw [what the chip holds](../connect/attachments.md#give-a-value) under the field. It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
 | `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, a text or an image, and nothing for a password or a one-time code. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. When your spot's timeline holds the copy before it, from within the same age, that copy shows as a second chip. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `uses`. |
 | `openspot route push <route> [--title <words>] [--replace]` | Shows a page of your spot over the sheet.                        |
 | `openspot route back [--root]`                      | Goes back one page, or to the first.                                     |
@@ -66,7 +66,7 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot timer remove <id>`                        | Removes a timer.                                                         |
 | `openspot timeline add [<key>=<value>...]`          | Adds an entry to your spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, `detail=`, `app=`, `icon=`, `key=`, `at=` and `tag=` once for each tag. With none, it takes the same lines on stdin. It needs `timeline` in `uses`, and works in a show. |
 | `openspot timeline get <id>` | Prints the whole value of the entry: its text, its link, or the path of each file on a line. |
-| `openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest\|oldest] [--after <id>] [--limit <n>] [--fold <age>] [--parts <hours>]` | Prints an item for each entry of your spot's timeline, newest first, or in the time order of `--order`. Each item holds the entry's `kind`. `--spot` and `--all` read other timelines and need `read`. `--about <id>` stands for the word `spot:<id>`. A session carries the tag `session`, and lists only under `is:session`, `tag:session` or `spot:openspot`. `--fold`, when the words only pick a spot or a kind, prints the entries of the age, then the older ones in a group for each part of today, such as `2026-11-26-morning`, each day before it this week, and each week before that: a block `group=<span>` with its `size`, `at`, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and its three most common `icon=` lines, followed by its newest 8 entries. `--parts 5,12,17` sets the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`. |
+| `openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest\|oldest] [--after <id>] [--limit <n>] [--fold <age>] [--parts <hours>]` | Prints an item for each entry of your spot's timeline, newest first, or in the time order of `--order`. Each item holds the entry's `kind`. `--spot` and `--all` read other timelines and need `context`. `--about <id>` stands for the word `spot:<id>`. A session carries the tag `session`, and lists only under `is:session`, `tag:session` or `spot:openspot`. `--fold`, when the words only pick a spot or a kind, prints the entries of the age, then the older ones in a group for each part of today, such as `2026-11-26-morning`, each day before it this week, and each week before that: a block `group=<span>` with its `size`, `at`, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and its three most common `icon=` lines, followed by its newest 8 entries. `--parts 5,12,17` sets the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`. |
 | `openspot timeline forget <id>`                     | Takes an entry out of the timeline.                                      |
 | `openspot session open <id>`                        | Opens again the session of a timeline entry, as it was: its pages, the page it showed and its text. It asks the spot again and runs no action. |
 | `openspot session back [<steps>]`, `forward [<steps>]` | Goes to the session before or after, as `⇧⌘[` and `⇧⌘]` do, and past the newest one to the panel. |
@@ -83,7 +83,7 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot cache age <name>`                         | Prints the seconds since your spot kept `<name>`, or nothing.            |
 | `openspot cache set <name>`                         | Keeps stdin as `<name>`, and asks your spot again for the panel's search. |
 | `openspot spot open <id>`                           | Opens the panel on a spot, or its window. |
-| `openspot front app`, `openspot browser tab <app>`, `openspot browser tabs <app>` or `openspot selection read <app>` | Prints what people work on, or nothing. It needs `read` in `uses`, and fails in `show` when Openspot may not read it yet. |
+| `openspot front app`, `openspot browser tab <app>`, `openspot browser tabs <app>` or `openspot selection read <app>` | Prints what people work on, or nothing. It needs `context` in `uses`, and fails in `show` when Openspot may not read it yet. |
 | `openspot browser open <url> [--app <app>]`, `openspot browser close <app> [--url <url>]` | Opens a page, or closes the front tab of a browser while it shows the page. It needs `browser` in `uses`. |
 | `openspot clipboard read [--within <age>]` | Prints the text on the clipboard. With `--within`, it prints it only when Openspot first saw that copy within the age: seconds, or a number with `s`, `m`, `h` or `d`, such as `2m`. |
 | `openspot clipboard read --blocks [--within <age>]` | Prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with an image saved to a file, and `app=` and `icon=` of the app in front when Openspot saw the copy. It prints nothing for a password, a one-time code or a text over 25 MB. |
@@ -181,8 +181,7 @@ unit=%
 variant=ring
 
 text=words
-title=Backup
-detail=72% of 40 GB
+value=72% of 40 GB
 ```
 
 In JavaScript, `env.notify()` takes words or blocks: `env.notify("Uploading 3 files.", { id: "upload", action:

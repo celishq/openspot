@@ -71,8 +71,8 @@ key=2026-11-26-good
 ```
 
 `--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` keeps the sessions, as `tag:session` does, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26-morning` or `on:2026-W48` the entries of a day, a part of a day or a week, each read as the start of its value while no space follows the last word, and left out while it can't be right yet, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
-five. By default, a text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
-`text.file=`.
+five. By default, a text of more than 16 KB prints its first 16 KB in `text=`, and `openspot timeline get <id>` prints
+the whole text.
 
 Openspot writes each session you keep under the spot `openspot`, which `--all --search is:session` prints. A session carries
 `tag=session`, and lists, as a failure does, only when a word asks for it or names the spot `openspot`. It carries
@@ -105,7 +105,7 @@ clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev
 ## Read another timeline
 
 A spot reads only its own timeline. `--spot clipboard` reads the timeline of the spot `clipboard`, and `--all` reads
-every timeline. Both need `read` in `uses`, since a timeline holds what people did.
+every timeline. Both need `context` in `uses`, since a timeline holds what people did.
 
 When a spot that read a timeline has its sheet open, an add to that timeline by another spot runs its `show` again, so
 the new entry shows.

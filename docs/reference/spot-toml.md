@@ -18,8 +18,8 @@ so a spot written for a later version of protocol 1 still runs.
 ## The folder
 
 A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. Its id is the [`id`](#keys) key, or the folder's name without `.spot` when
-it has none. The folder holds 64 MB at most by default. A spot you share holds 25 MB at most by default; see
-[Share your spot](../further/share.md).
+it has none. The folder holds 64 MB at most by default. A share sends every file of the folder but the hidden ones and `tests/`, and holds 25 MB at most by default;
+see [Share your spot](../further/share.md).
 
 | File             | Is                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------- |
@@ -44,15 +44,13 @@ Each key of the top level, before the first table.
 | `detail`   | text   | The line under the title.                                                                  |
 | `size`     | text   | The size its card starts at: `"small"`, `"wide"`, `"square"`, `"strip"` or `"large"`. With no `size`, it is `"small"`. People can change it in Arrange. |
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
-| `query`    | text   | The text the field of its sheet holds when the sheet opens, such as `spot:clipboard `. An opener's own text, such as `--query` of `openspot spot open`, comes first. |
 | `uses`     | [text] | The commands of Openspot it may call; see [Uses](#uses).                                   |
-| `places`   | [text] | The [places](../../PROTOCOL.md#places) people can turn on: `"card"`, a card on the panel, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["card"]`. A spot with no `"card"` is not in Arrange, and search finds it by its name only when it has an action with a `title`. With `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
+| `places`   | [text] | The [places](../../SPOTS.md#places) people can turn on: `"card"`, a card on the panel, which starts there, `"search"`, its rows in the panel's search, and `"menubar"`, the menu bar, which starts off until people turn it on. With no `places`, it is `["card"]`. A spot with no `"card"` is not in Arrange, and search finds it by its name only when it has an action with a `title`. With `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings, and pick there whether its sheet shows in the panel, in a window or in a float. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
 | `files`    | [text] | The only folders it writes to outside its data folder, such as `["~/.npm/_cacache"]`, or `["~"]` for anywhere. People change the list in its Settings, and the spot gets each folder as a `setting.files=` line. See [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block. `["week.swift"]` makes the kind `week`. A view's name has no dot. Openspot builds each, since it draws inside the app. |
 | `id`       | text   | The id of the spot, which people never see. Openspot writes it on the spot's first share. With no `id`, the id is the folder's name. A spot keeps its id when its folder is renamed; see [The .spot file](spot-file.md). |
-| `share`    | [text] | The files and folders that a share sends, such as `["ports.sh", "readme.md"]`. `spot.toml` always goes. With no `share`, every file goes but the hidden ones and `tests`. |
 
 A name your spot gives, such as the id of an action, a binding or an event, holds no dot and is none of the
 [reserved words](#reserved-words). Each word with a dot is Openspot's, such as `sheet.more`.
@@ -102,7 +100,7 @@ on a use it doesn't know, and the app refuses a spot that lists one.
 | `timer`     | Add, list and remove its timers.                                                     |
 | `timeline`  | Add to its own timeline and read it back, and run on its events also while the panel is closed. Only the person can pause the timeline or change how long it keeps; see [Keep a timeline](../remember/timeline.md). |
 | `attachment` | Put a value in the panel's field when the panel opens or Tab picks its chip; see [Attach what people work on](../connect/attachments.md). |
-| `read`      | Read what people work on: the front tab, the files selected in Finder and the selected text. |
+| `context`   | Read what people work on: the front tab, the files selected in Finder and the selected text. |
 | `browser`   | Open a page in a browser, and close the front tab of a browser.                      |
 | `network`   | Reach the network, such as with `env.fetch`, which reads 32 MB at most by default.   |
 
@@ -261,7 +259,7 @@ days that any spot names.
 Openspot runs your script with a word, such as `ports.sh press`. Each word runs in one of two modes. A read prints a
 frame and changes nothing, and a command that changes the Mac fails in it. An act may change the Mac, and the Timeline
 keeps it. The mode follows the word: an event that runs `show` is a read, and a reaction that runs its own handler is an
-act. [What each word gets](blocks.md#what-each-word-gets) lists the inputs of each.
+act. [What each word gets](protocol.md#what-each-word-gets) lists the inputs of each.
 
 | Word                 | Mode | Comes                                                                   |
 | -------------------- | ---- | ----------------------------------------------------------------------- |

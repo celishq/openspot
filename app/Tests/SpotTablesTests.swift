@@ -270,7 +270,7 @@ final class SpotTablesTests: XCTestCase {
         for example in PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example) {
             XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.title)
         }
-        for doc in try [RepoDoc("PROTOCOL.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
+        for doc in try [RepoDoc("SPOTS.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
             for fence in doc.fences where fence.language == "ini" {
                 for frame in fence.text.components(separatedBy: "\n\(SheetFrames.mark)") {
                     XCTAssertEqual(unknownKeys(in: frame), [], "\(doc.path): \(frame.prefix(60))")

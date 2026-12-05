@@ -648,11 +648,11 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(guideText.hasPrefix("# How Openspot works"))
         XCTAssertTrue(guideText.contains("\n# Your first spot\n"))
         XCTAssertTrue(guideText.contains("\n# The openspot command\n"))
-        XCTAssertFalse(guideText.contains("PROTOCOL.md") || guideText.contains("](docs/"))
+        XCTAssertFalse(guideText.contains("SPOTS.md") || guideText.contains("](docs/"))
     }
 
     func testEachTopicOfTheGuideIsAPageOfTheMapOnce() throws {
-        let docs = try [RepoDoc("PROTOCOL.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")]
+        let docs = try [RepoDoc("SPOTS.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")]
         let topics = Guide(text: guideText, pages: [:]).topics
 
         XCTAssertEqual(topics.map(\.title), try docs.map { try XCTUnwrap($0.headings.first) })

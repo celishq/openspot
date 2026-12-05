@@ -131,5 +131,5 @@ Instead of printing lines, `show` returns one object for each row. The keys are 
 
 ## Next
 
-[How Openspot works](../PROTOCOL.md) shows the whole model: the actions and events that spots trade. Then pick what
+[How Openspot works](../SPOTS.md) shows the whole model: the actions and events that spots trade. Then pick what
 you want your spot to do from its map.

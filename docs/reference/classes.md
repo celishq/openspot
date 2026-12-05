@@ -63,7 +63,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `bg-accent`                                               | none         | The fill of the main button. Words and symbols on it, and on a fill of `good`, `warn` or `bad`, are white unless a `text-` class names their colour. |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
 | `bg-transparent`                                          | the same     | No fill.                                               |
-| `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's [`color`](blocks.md#keys-of-every-block), or of its words with none, or `<p>` percent of it, from 0 to 100 in steps of 5. |
+| `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's [`color`](blocks.md#each-kind-owns-its-keys), or of its words with none, or `<p>` percent of it, from 0 to 100 in steps of 5. |
 | `backdrop-blur`                                           | the same     | A blur of what's behind.                               |
 | `opacity-<p>`                                             | the same     | An opacity, `<p>` a percent from 0 to 100 in steps of 5. |
 | `border`                                                  | the same     | A line around the block.                               |
@@ -85,11 +85,11 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 
 | Prefix                                           | Tailwind            | Applies                                          |
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |
-| `card:`, `sheet:`, `menubar:`, `window:`, `float:`, `notification:`, `peek:`, `details:` | none | In that [place](../../PROTOCOL.md#places): a card, your sheet, the menu bar, a window, a float, a [notification](commands.md#a-notification), the [peek of a row](../show/peek.md) or the [details of a chip](../connect/attachments.md#give-a-value). |
+| `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | none | In that [place](../../SPOTS.md#places): a card, your sheet, the menu bar, a [notification](commands.md#a-notification), a [peek](../show/peek.md) or what a [chip](../connect/attachments.md#give-a-value) holds under the field. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | none                | On a card of that size.                          |
 | `hover:`                                         | the same            | While the pointer is over it.                    |
 | `pressed:`                                       | `active:`           | While it's pressed.                              |
-| `selected:`                                      | `aria-selected:`    | While its row is selected.                       |
+| `selected:`                                      | `aria-selected:`    | While it, or the block it sits in, is selected.  |
 | `focus:`                                         | the same            | While it has the keys.                           |
 | `dark:`, `light:`                                | `dark:`, none       | In the dark or the light look of the Mac.        |
 

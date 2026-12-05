@@ -33,8 +33,8 @@ part by its address, a page or a page/section, and the row of a key, a block, a 
 openspot spot new "Weather" --from list
 ```
 
-It writes a spot folder in your spots folder, such as `weather.spot`, and prints the file to change. Its ID is the
-path of the folder with no extension, here `weather`. The kind is `button`, `list`, `number` or `form`: pick the one
+It writes a spot folder in your spots folder, such as `weather.spot`, and prints the file to change. Its id is the
+name of the folder with no extension, here `weather`. The kind is `button`, `list`, `number` or `form`: pick the one
 closest to what your spot shows, then change it. Before you write much, read a spot that already does something close.
 The spots that come with Openspot are a good place to look.
 

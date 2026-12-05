@@ -73,10 +73,10 @@ class=card:flex menubar:flex
 The card shows a ring, 58% full. Without `variant`, it shows the number as words, `58%`.
 
 `class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card": a prefix is the name of a
-[place](../../PROTOCOL.md#places). [Lay out a sheet](a-layout.md)
+[place](../../SPOTS.md#places). [Lay out a sheet](a-layout.md)
 has the rest.
 
-When the card shows more than one value, `lead=<id>` in the `frame=` block names the one it leads with.
+When the card shows more than one block, it leads with the first block of the frame.
 
 ## Card sizes
 

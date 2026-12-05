@@ -70,8 +70,7 @@ message. The first time, the panel asks for a handle and makes your key, then sh
   files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
   that signed it, and asks for no account and no Touch ID.
 - The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
-- With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
-  `tests` folder. A share always holds the source of the program and of each view. A [compiled spot](swift.md) sends its
+- The file holds every file of the folder but the hidden ones and the `tests` folder. A share always holds the source of the program and of each view. A [compiled spot](swift.md) sends its
   built program too, a universal binary for Apple and Intel, and its views built, so your friend runs it without the
   developer tools. A share of a program built for one CPU type fails. A fork of it runs the same `build`.
 - By default, a shared spot holds 25 MB at most. A bigger one fails to share and says so.

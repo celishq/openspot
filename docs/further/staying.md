@@ -75,7 +75,7 @@ input.openspot.memory=40
 ```
 
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to stop
-that one. [Stay framing](../reference/blocks.md#stay-framing) has each line and how `end=` differs from a frame's `---`.
+that one. [Stay framing](../reference/protocol.md#stay-framing) has each line and how `end=` differs from a frame's `---`.
 
 A frame it prints outside a call, such as its new list after `end=7`, shows at once while the panel stays. After a press
 that closes the panel, it shows only once the panel has closed, so the panel closes on the list it had. A list printed
@@ -84,4 +84,4 @@ inside the call of such a press is its answer, and keeps the panel open on it.
 ## Next
 
 - [Build a compiled spot](swift.md)
-- [What your script prints](../reference/blocks.md)
+- [The protocol](../reference/protocol.md)

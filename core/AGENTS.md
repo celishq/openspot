@@ -1,7 +1,7 @@
 # spots, store and examples — conventions
 
 These rules hold for the core spots in `core/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
-[PROTOCOL.md](../PROTOCOL.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
+[SPOTS.md](../SPOTS.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
 
 ## Rules
 

@@ -6,7 +6,7 @@ work=$PWD/.temp/docs-images
 echo "This shows each picture in the middle of the main screen and takes the keyboard focus for about a second per picture. A key typed then is lost."
 rm -rf "$work"
 mkdir -p "$work/spots" "$work/config" "$work/core" "$work/examples" docs/images
-pages=$(grep -o '](docs/[^)#]*\.md)' PROTOCOL.md | sed -e 's/^](//' -e 's/)$//' | awk '!seen[$0]++')
+pages=$(grep -o '](docs/[^)#]*\.md)' SPOTS.md | sed -e 's/^](//' -e 's/)$//' | awk '!seen[$0]++')
 awk -v out="$work/examples" '
   function emit(name, draw, card) {
     printf "%s", last > (out "/" name ".example"); close(out "/" name ".example")

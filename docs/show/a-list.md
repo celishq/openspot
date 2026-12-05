@@ -67,7 +67,7 @@ input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 That way the script doesn't have to look the file up again. Add as many `data.` keys as you need. Nothing else of the
 row comes back: its title is only for display.
 
-A file name is data, and data can hold a new line that would break the block. [Lines](../reference/blocks.md#lines)
+A file name is data, and data can hold a new line that would break the block. [Lines](../reference/protocol.md#lines)
 shows how to print any value safely.
 
 ### Buttons on a row

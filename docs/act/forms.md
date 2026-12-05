@@ -125,7 +125,7 @@ A field's `type` is one of the [types](../reference/spot-toml.md#types). With no
 A `url`, a `date`, a `duration` and a `secret` take a value of that type.
 
 `placeholder` holds the words a field shows while it's empty. `required=true` keeps Return from sending while the field
-is empty. [`field`](../reference/blocks.md#field) in the reference has every key.
+is empty. [Fields](../reference/blocks.md#fields) in the reference has every key.
 
 ## Keys in a form
 

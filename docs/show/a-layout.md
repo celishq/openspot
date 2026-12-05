@@ -21,7 +21,8 @@ icon = "wifi"
 #!/bin/sh
 printf 'frame=\nclass=gap-part\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
 printf 'picture=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
-printf 'text=name\nparent=head\ntitle=Home\ndetail=82 Mb/s\nclass=grow\n\n'
+printf 'box=words\nparent=head\nclass=grow\n\n'
+printf 'text=name\nparent=words\nvalue=Home\n\ntext=speed\nparent=words\nvalue=82 Mb/s\nclass=text-secondary\n\n'
 printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 ```
 
@@ -45,11 +46,18 @@ parent=head
 value=wifi
 class=text-accent
 
-text=name
+box=words
 parent=head
-title=Home
-detail=82 Mb/s
 class=grow
+
+text=name
+parent=words
+value=Home
+
+text=speed
+parent=words
+value=82 Mb/s
+class=text-secondary
 
 button=forget
 parent=head
@@ -60,10 +68,11 @@ class=rounded-full
 Each block's first line says what it is: a `box`, a `picture`, some `text` or a `button`. The word after the `=` is its
 id.
 
-`box=head` holds every block whose `parent` is `head`. They keep the order you print them in.
+`box=head` holds every block whose `parent` is `head`. They keep the order you print them in. `box=words` inside it
+holds the two lines of words, a column, since a box is a column by default.
 
 `class` says how a block looks, with the class names of Tailwind CSS. `flex-row` lays the box out in a row,
-`items-center` centres its blocks, and `gap-2` puts 8 points between them. `grow` lets the words take the free width,
+`items-center` centres its blocks, and `gap-2` puts 8 points between them. `grow` lets the box of words take the free width,
 which pushes the chip to the end. `rounded-full` makes the button a chip.
 
 Sizes and colours come from the person's theme, so your sheet looks right in any of them. `text-accent` is the theme's
@@ -99,15 +108,15 @@ Now the chip takes the accent colour when the Mac is in dark mode, and it doesn'
 
 | Before a class                                   | Applies                                   |
 | ------------------------------------------------ | ----------------------------------------- |
-| `card:`, `sheet:`, `menubar:`, `window:`, `float:`, `notification:`, `peek:`, `details:` | In that [place](../../PROTOCOL.md#places), such as on the card or in the menu bar. |
+| `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | In that [place](../../SPOTS.md#places), such as on the card or in the menu bar. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | On a card of that size.                   |
 | `dark:`, `light:`                                | In that appearance of the Mac.            |
 | `hover:`, `pressed:`, `selected:`                | While the pointer is over it, it's pressed, or its row is selected. |
 
 ## A list beside other blocks
 
-A `box` with `role=list` is the list itself. Rows whose `parent` is the list are its rows, and you can still search and
-press them:
+A `box` with `role=list` is the list itself. Blocks whose `parent` is the list are its children, and you can still
+search and press its rows:
 
 ```ini
 box=networks
@@ -121,8 +130,9 @@ detail=54 Mb/s
 
 Add these lines after the row above, and a list of one network, Office, shows under it.
 
-A frame holds one list at most. With `class=grid grid-cols-4`, the list shows its rows as tiles, and
-[Kinds of block](../reference/blocks.md#kinds-of-block) has the rest.
+A frame holds one list at most. With `class=grid grid-cols-4`, the list shows its children as tiles, and
+[Boxes](../reference/blocks.md#boxes) has the rest. The arrows move among the children that people can select: each
+row, and each other block with `selectable=true`; see [Selected blocks](../reference/blocks.md#selected-blocks).
 
 A `button` whose `parent` is the list is something you do to the selected row. It shows only in the row's `⌘K` menu, as
 on [a list](a-list.md), and not on the sheet.

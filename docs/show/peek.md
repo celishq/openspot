@@ -1,7 +1,8 @@
 # Peek at a row
 
-You'll build Swatches, a list of colours. Each row only names its colour, and `⌘P` shows the whole of it beside the
-sheet, as Quick Look does in Finder. `⌘P` again or Esc hides it.
+A peek is a quick preview of what is selected: a row, a card or a chip. You'll build Swatches, a list of colours. Each
+row only names its colour, and `⌘P` shows the whole of it beside the sheet, as Quick Look does in Finder. `⌘P` again
+or Esc hides it.
 
 ## Let Openspot draw it
 
@@ -18,7 +19,8 @@ The row's `title` and `detail` show under it.
 ## Print the peek with the row
 
 A `box` with `role=peek`, whose `parent` is a row's id, holds the peek of that row. The blocks whose `parent` is the
-peek draw in it, and none of them is a part of the sheet.
+peek draw in it, and none of them is a part of the sheet. Any block that people can select takes a peek the same way:
+a row, and each other block with `selectable=true`; see [Selected blocks](../reference/blocks.md#selected-blocks).
 
 `swatches.spot/spot.toml`:
 
@@ -40,7 +42,7 @@ case "$1" in
     printf 'item=red\ntitle=Red\ntext=#ff3b30\n\n'
     printf 'box=red-peek\nrole=peek\nparent=red\nclass=flex-col gap-part\n\n'
     printf 'picture=red-square\nparent=red-peek\nvalue=#ff3b30\n\n'
-    printf 'text=red-hex\nparent=red-peek\ntitle=#FF3B30\nclass=font-title\n\n'
+    printf 'text=red-hex\nparent=red-peek\nvalue=#FF3B30\nclass=font-title\n\n'
     printf 'button=red-rgb\nparent=red-peek\ntitle=Copy RGB\naction=clipboard copy --text "rgb(255 59 48)"\n\n'
     printf 'button=red-paste\nparent=red-peek\ntitle=Paste HEX\naction=clipboard copy --text "#FF3B30"\naction=clipboard paste\n\n'
     printf 'button=rename\nparent=red-peek\ntitle=Rename\n'
@@ -74,7 +76,7 @@ the line into words by the quotes and backslashes of a shell, and starts no shel
 - By default, the peek is 340 points wide and up to 380 tall. Content that passes it is cut off.
 - It takes `text`, `number`, `picture` and `box` blocks. A class with the `peek:` prefix applies only
   there. A peek that holds none of them shows what Openspot draws.
-- A peek whose `parent` names no row is a fault of the frame.
+- A peek whose `parent` names no block that people can select is a fault of the frame.
 - [Timeline](../remember/timeline.md#make-the-spot) keeps the peek that a spot gives with an entry.
 
 ## Next

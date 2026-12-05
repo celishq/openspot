@@ -140,9 +140,9 @@ With `close = false`, the panel stays open, and Return opens your sheet on the c
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
 action would, with `input.openspot.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
 The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
-list, Return calls the action the form names with its values and the chip's value, and Esc closes the sheet. With
-`send=true` in the form's first block, it sends itself at once, and Save shows the form's `wait`, such as
-`wait=Reading the page`, until that action answers, with the next form or with nothing.
+list, Return calls the action the form names with its values and the chip's value, and Esc closes the sheet. While
+that action runs, Save shows the form's `wait`, such as `wait=Reading the page`, until it answers, with the next form or
+with nothing. When your spot already has every value, it calls the action itself, with no form.
 
 ```toml
 [actions.snooze]
@@ -185,7 +185,7 @@ case "$1" in
 esac
 ```
 
-- `openspot attachment add` takes `file=` once for each file, `url=` or `text=`, with `title=`, the words of its details,
+- `openspot attachment add` takes `file=` once for each file, `url=` or `text=`, with `title=`, the words under the field,
   `app=`, the bundle ID of the app whose icon the chip shows, and `icon=`, which takes what `icon` in `spot.toml`
   takes. With none of these, it takes them on stdin, as `openspot browser tab` prints them, and adds nothing when stdin
   holds no value.
@@ -195,19 +195,19 @@ esac
 - A chip lasts until the panel closes. `--for <time>`, such as `--for 90` or `--for 2m`, keeps it that long instead, also
   across opens of the panel, and it leaves when its time ends, even while the panel shows. Files gives each new file the
   time it has left of its 2 minutes.
-- After the value, on stdin, more blocks draw its details under the field in place of its title, where a class with
-  the [`details:`](../reference/classes.md#variants) prefix applies. They take `text`, `number` and `picture` blocks and a
+- After the value, on stdin, more blocks draw what the chip holds under the field in place of its title, where a class
+  with the [`attachments:`](../reference/classes.md#variants) prefix applies. They take `text`, `number` and `picture` blocks and a
   first block of the frame's own keys, such as `class`, in the room of two lines. A block of any other kind fails with
   exit code 2:
 
   ```text
-  printf 'url=%s\ntitle=%s\n\ntext=host\ntitle=%s\ndetail=%s\n' "$url" "$title" "$title" "$host" | openspot attachment add
+  printf 'url=%s\ntitle=%s\n\ntext=host\nvalue=%s\n' "$url" "$title" "$host" | openspot attachment add
   ```
 
 - The chip shows the value's `icon=`, else the spot's own picture when its `icon` is a file or a picture, else the icon
   of the app in front when the value is of that app, else the spot's symbol.
 - `openspot browser tab` and `openspot selection read` read what people work on inside Openspot. A source needs
-  `read` in its `uses`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
+  `context` in its `uses`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
   which `attachment.pick` gets as `input.openspot.value`:
 
   ```text
