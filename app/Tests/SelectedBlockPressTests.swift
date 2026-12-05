@@ -54,6 +54,16 @@ final class SelectedBlockPressTests: PanelCase {
         try await wait("the press of the text") { self.pressed() == ["song"] }
     }
 
+    func testThePointerSelectsAPlacedSelectableBlock() async throws {
+        try await open("frame=\\nclass=gap-inner\\n\\nbutton=next\\ntitle=Next\\n\\ntext=song\\nvalue=Night drive\\nselectable=true\\n")
+        try await wait("the parts") { self.model.openParts?.selectedPart != nil }
+        let song = try XCTUnwrap(model.openParts?.parts.first { $0.id == "song" })
+
+        model.focusPart(song)
+
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "song")
+    }
+
     func testReturnAndAClickOnAnItemWithASwitchFlipItsSwitch() async throws {
         try await open("item=keep\\ntitle=Keep the display on\\npin=bottom\\n\\nfield=display\\nparent=keep\\ntype=bool\\nvalue=true\\n")
         let row = try XCTUnwrap(model.openItems?.selectedItem)

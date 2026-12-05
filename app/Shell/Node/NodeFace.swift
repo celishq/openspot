@@ -20,6 +20,7 @@ struct NodeFace: View {
                 .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
                 .modifier(NodeHover(isFollowed: tree.tracksHover(node), isHovered: $isHovered))
                 .modifier(NodePress(isFollowed: !isOnCard && tree.follows([.pressed], at: node), isPressed: $isPressed))
+                .modifier(NodeSelectable(node: node, isOnCard: isOnCard))
                 .layoutValue(key: NodeSlot.self, value: style)
         }
     }
