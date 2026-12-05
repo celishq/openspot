@@ -466,6 +466,56 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(forms.contains(where: \.isEmpty))
     }
 
+    func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        await store.open("clock")
+        let samples = try XCTUnwrap(store.page?.samples)
+
+        XCTAssertEqual(store.shown, SampleChoice(sample: 0, form: .card(samples.size)))
+        XCTAssertEqual(samples.forms(of: 0), SpotSize.all.map(SampleForm.card))
+        XCTAssertEqual(samples.forms(of: 1), [.sheet])
+    }
+
+    func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("clock")
+
+        store.show(form: .card(.large))
+        store.step(samples: 1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: 1, form: .sheet))
+        store.step(samples: 1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: 0, form: .card(.small)))
+        store.step(samples: -1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: 1, form: .sheet))
+        store.show(sample: 0)
+        store.show(form: .card(.wide))
+        XCTAssertEqual(store.shown, SampleChoice(sample: 0, form: .card(.wide)))
+    }
+
+    func testTheShownSampleHoldsWhenThePageReadsAgainAndStartsOverOnAnotherPage() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("clock")
+
+        store.show(sample: 1)
+        await store.read()
+        XCTAssertEqual(store.shown, SampleChoice(sample: 1, form: .sheet))
+
+        await store.open("paste")
+        let paste = try XCTUnwrap(store.page?.samples)
+        XCTAssertEqual(store.shown, SampleChoice(sample: 0, form: .card(paste.size)))
+        XCTAssertEqual(paste.forms(of: 0), [.card(paste.size)])
+    }
+
     private func sample(_ text: String, to path: String) throws {
         let url = examples.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
