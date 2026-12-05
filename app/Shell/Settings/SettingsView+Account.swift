@@ -1,82 +1,86 @@
-import AppKit
 import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
+    @ViewBuilder
     var accountPage: some View {
-        let account = book.account
-        let isIn = account?.signedIn == true
-        return Group {
-            title(.hero, AccountChop(account: isIn ? account : nil, author: book.author, name: { step = .handle }, reserve: { Task { await book.reserve() } }) { copy(account?.npub ?? "") }, "", "") {}
-            group(nil) {
-                HStack {
-                    Text(AccountStatus.line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: SpotTokens.settingsValueGap)
-                    Button("How It Works…") { step = .how }
-                }
-            }
-            if let account, isIn {
-                group("Backup") {
-                    if let sync = account.sync {
-                        HStack {
-                            titled("Keep in iCloud Keychain", "Your other Macs sign in with it.")
-                            Spacer(minLength: SpotTokens.settingsValueGap)
-                            Toggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                                .controlSize(.small)
-                        }
-                    }
-                    HStack {
-                        titled("Recovery words", "12 words bring your key back on any Mac.")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        saved(account)
-                        Button("Show My Words…") { step = .words }
-                    }
-                    HStack {
-                        titled("Replace key", "When your key may have leaked. Your words make the next one, and your account stays.")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("Replace Key…") { step = .replace }
-                    }
-                }
-                Section {
-                    HStack {
-                        titled("Sign out", "Removes your key from this Mac.")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("Sign Out…") { step = .leave }
-                    }
-                }
-            } else {
-                group("Sign In") {
-                    HStack {
-                        titled("New key", "Openspot makes a key for you, with 12 words that bring it back.")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("Create a New Key…") { step = .handle }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    HStack {
-                        titled("Your own key", "Sign in with your 12 words or an nsec.")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("Use My Own Key…") { step = .signIn }
-                    }
-                }
+        if let account = book.account, account.signedIn {
+            signedIn(account)
+        } else {
+            bare {
+                AccountHandleForm(book: book, signIn: { step = .signIn }, how: { step = .how })
             }
         }
     }
 
     @ViewBuilder
-    private func saved(_ account: AccountStatus) -> some View {
-        if account.backedUp == true {
-            Text("Saved").foregroundStyle(SpotTheme.settingsDone)
-        } else if account.sync == true {
-            Text("In iCloud Keychain").foregroundStyle(.secondary)
-        } else {
-            Text("Not saved yet").foregroundStyle(SpotTheme.settingsLate)
+    private func signedIn(_ account: AccountStatus) -> some View {
+        bare {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain) {
+                Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
+                    .foregroundStyle(account.handle == nil ? .secondary : .primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(SpotType.leastValueScale)
+            } lines: {
+                mark(account)
+                if let since = account.sinceLine { Text(since) }
+            } actions: {
+                menu(account)
+            }
+            .padding(.horizontal, -SpotTokens.pageTileBleed)
+            .padding(.bottom, SpotTokens.settingsHeadingGap)
+        }
+        group("Backup") {
+            if let sync = account.sync {
+                setting("Keep in iCloud Keychain", "Your other Macs sign in with it.") {
+                    Toggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .controlSize(.small)
+                }
+            }
+            if account.sync == true || account.backedUp == true {
+                setting("Recovery words", "They bring your account back if iCloud can't.") {
+                    Button("Show…") { step = .words }
+                }
+            } else {
+                setting("Save your recovery words", "This Mac is the only place your account lives.") {
+                    Button("Save Words…") { step = .words }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
         }
     }
 
-    private func copy(_ npub: String) {
-        try? SpotClipboard().copy(text: npub)
-        book.say("Copied your key")
+    private func menu(_ account: AccountStatus) -> some View {
+        Menu {
+            Button("Copy Public Key") { book.copyPublicKey() }
+            Button("Key Details…") { step = .key }
+            Button(account.handle == nil ? "Add Handle…" : "Change Handle…") { step = .handle }
+            Button("Replace Key…") { step = .replace }
+            Divider()
+            Button("Sign Out…", role: .destructive) { step = .leave }
+        } label: {
+            Image(systemName: "ellipsis.circle").font(SpotType.settingsTitle)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Your key, your handle and Sign Out")
+    }
+
+    @ViewBuilder
+    private func mark(_ account: AccountStatus) -> some View {
+        if let mark = book.author?.confirmedMark {
+            Text(mark).foregroundStyle(SpotTheme.settingsDone)
+        } else if account.claimed == false {
+            HStack(spacing: SpotTokens.settingsUseGap) {
+                Text("Not claimed yet").foregroundStyle(SpotTheme.settingsLate)
+                Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(SpotTheme.accent)
+            }
+            .help("Openspot claims your handle again each time it starts.")
+        } else if let domain = account.handle.flatMap({ AccountHandle($0)?.domain }) {
+            Text(domain)
+        }
     }
 }

@@ -43,10 +43,11 @@ final class ShareFlowTests: PanelCase {
 
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertNil(try store.key())
-        XCTAssertEqual(part("heading")?.title, "Create your account")
-        XCTAssertEqual(part("sign")?.title, "Your key and its stamp")
-        XCTAssertEqual(part("sign")?.detail, "It signs each spot you share. Back it up in Settings › Account.")
+        XCTAssertEqual(part("heading")?.title, "Publish as yourself")
+        XCTAssertEqual(part("sign")?.title, "Your stamp")
+        XCTAssertEqual(part("sign")?.detail, "It shows that the spot comes from you.")
         XCTAssertEqual(part("claim")?.title, "Your handle")
+        XCTAssertEqual(part("own")?.title, "I Already Have an Account")
         XCTAssertEqual(part("stamp")?.detail?.count, 6)
         XCTAssertEqual(part("create")?.title, "Create Account and Share")
         XCTAssertTrue(host.toasts.isEmpty)
@@ -249,7 +250,7 @@ final class ShareFlowTests: PanelCase {
         try await openSetup()
         model.focusPart(try XCTUnwrap(part("handle")))
         model.pressPart(try XCTUnwrap(part("own")))
-        try await wait("the own key page") { self.part("heading")?.title == "Use your own key" }
+        try await wait("the sign-in page") { self.part("heading")?.title == "Sign in" }
     }
 
     func testIAlreadyHaveAKeyOpensItsPageInThePanelAndCreateANewKeyGoesBack() async throws {
@@ -260,11 +261,13 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(part("phrase")?.isMultiline, true)
         XCTAssertEqual(model.openParts?.selectedPart?.id, "phrase")
         XCTAssertEqual(part("own-handle")?.value, "")
+        XCTAssertEqual(part("heading")?.title, "Sign in")
         XCTAssertEqual(part("sign-in")?.title, "Sign In and Share")
+        XCTAssertEqual(part("new")?.title, "Create a New Account")
         XCTAssertNil(part("create"))
 
         model.pressPart(try XCTUnwrap(part("new")))
-        try await wait("the create page") { self.part("heading")?.title == "Create your account" }
+        try await wait("the create page") { self.part("heading")?.title == "Publish as yourself" }
         XCTAssertNotNil(part("create"))
     }
 
@@ -273,7 +276,7 @@ final class ShareFlowTests: PanelCase {
         let key = try AccountKey(words: Self.words.split(separator: " ").map(String.init))
 
         model.setPart(try XCTUnwrap(part("phrase")), to: "abandon qqq ")
-        try await wait("the wrong word") { self.part("found")?.title == "qqq isn't an account word" }
+        try await wait("the wrong word") { self.part("found")?.title == "qqq isn't a recovery word" }
         model.setPart(try XCTUnwrap(part("phrase")), to: Self.words)
         try await wait("the key of the words") { self.part("found")?.title == "Signs in as \(AccountKey.short(key.npub))" }
         XCTAssertNil(part("found")?.detail)
@@ -316,7 +319,7 @@ final class ShareFlowTests: PanelCase {
         model.share(try XCTUnwrap(helloEntry))
         try await wait("the setup page") { self.model.openSheetID == ShareSetup.id && self.part("own") != nil }
         model.pressPart(try XCTUnwrap(part("own")))
-        try await wait("the own key page") { self.part("heading")?.title == "Use your own key" }
+        try await wait("the sign-in page") { self.part("heading")?.title == "Sign in" }
 
         model.setPart(try XCTUnwrap(part("phrase")), to: Self.words)
 
@@ -336,7 +339,7 @@ final class ShareFlowTests: PanelCase {
 
         hideAndShow()
 
-        try await wait("the own key page with no words") { self.part("heading")?.title == "Use your own key" && self.part("phrase")?.value == "" }
+        try await wait("the own key page with no words") { self.part("heading")?.title == "Sign in" && self.part("phrase")?.value == "" }
         XCTAssertEqual(model.openSheetID, ShareSetup.id)
         XCTAssertNil(part("found"))
     }

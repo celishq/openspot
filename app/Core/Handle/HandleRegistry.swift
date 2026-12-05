@@ -7,6 +7,10 @@ public struct HandleRegistry: Sendable {
         case unreachable
     }
 
+    public struct NoAnswer: Error, Sendable {
+        public let domain: String
+    }
+
     public static let standard = "openspot.sh"
     public static let wait: TimeInterval = 10
     static let kind = 0
@@ -48,7 +52,7 @@ public struct HandleRegistry: Sendable {
         case .answered(403, _, _, _): throw SpotError.fault("\(domain) keeps \(name) back. Pick another handle.")
         case .answered(404, _, _, _), .answered(405, _, _, _): throw SpotError.fault("\(domain) takes no reservations. Reserve your handle on its own site.")
         case .answered(let status, _, _, _): throw SpotError.fault("\(domain) did not reserve your handle. It answered \(status). Try again later.")
-        case .failed: throw SpotError.fault("\(domain) gave no answer. Check the connection, then press Reserve again.")
+        case .failed: throw NoAnswer(domain: domain)
         }
     }
 

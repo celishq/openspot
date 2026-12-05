@@ -99,6 +99,22 @@ extension PageView {
             })
     }
 
+    func bare<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Section {} header: {
+            content()
+                .textCase(nil)
+                .foregroundStyle(.primary)
+        }
+    }
+
+    func setting<Control: View>(_ title: String, _ line: String, @ViewBuilder _ control: () -> Control) -> some View {
+        HStack {
+            titled(title, line)
+            Spacer(minLength: SpotTokens.settingsValueGap)
+            control()
+        }
+    }
+
     func group<Rows: View>(_ title: String?, @ViewBuilder _ rows: () -> Rows) -> some View {
         Section {
             rows()

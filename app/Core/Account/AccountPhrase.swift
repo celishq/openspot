@@ -7,8 +7,7 @@ public struct AccountPhrase: Sendable {
     }
 
     public static let wordCount = 12
-    public static let nsecNote = "An nsec signs in, but only the 12 words can share."
-    private static let nsecLength = 63
+    private static let nsecNote = "Type the 12 recovery words of your account. An nsec can't sign in."
 
     public let text: String
 
@@ -40,23 +39,20 @@ public struct AccountPhrase: Sendable {
     }
 
     public var problem: String? {
-        if isNsec {
-            guard trimmed.count >= Self.nsecLength else { return nil }
-            return (try? key()) == nil ? "This is not an nsec." : nil
-        }
+        if isNsec { return Self.nsecNote }
         let words = typed
         guard words.count >= Self.wordCount else { return nil }
         guard words.count == Self.wordCount else { return "An account has \(Self.wordCount) words, and this has \(words.count)." }
-        if let unknown = words.first(where: { !AccountWords.all.contains($0.text) }) { return "\(unknown.text) isn't one of the account words." }
+        if let unknown = words.first(where: { !AccountWords.all.contains($0.text) }) { return "\(unknown.text) isn't a recovery word." }
         return (try? key()) == nil ? "These words don't match an account. Check each word and their order." : nil
     }
 
     public var canSignIn: Bool {
-        (isNsec ? trimmed.count >= Self.nsecLength : typed.count == Self.wordCount) && problem == nil
+        !isNsec && typed.count == Self.wordCount && problem == nil
     }
 
     public func key() throws -> AccountKey {
-        isNsec ? try AccountKey(nsec: trimmed) : try AccountKey(words: typed.map(\.text))
+        try AccountKey(words: typed.map(\.text))
     }
 
     public static func suggestions(for letters: String) -> [String] {

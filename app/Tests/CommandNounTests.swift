@@ -100,7 +100,7 @@ final class CommandNounTests: XCTestCase {
     func testEachVerbThatReachesTheKeyRefusesACallerThatHoldsNoKey() async throws {
         for noun in CommandNoun.all {
             for verb in noun.verbs where verb.rule.flags.contains(.reachesKey) {
-                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : verb.form == "<id>" ? ["x"] : [])
+                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : ["<id>", "<handle>"].contains(verb.form) ? ["x"] : [])
                 for caller in [nil, spot(uses: [.account])] {
                     let answer = try await ask(arguments, from: caller)
                     XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", arguments.joined(separator: " "))

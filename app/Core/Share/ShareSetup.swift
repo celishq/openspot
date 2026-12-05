@@ -8,7 +8,7 @@ public actor ShareSetup {
 
     public let entry: String
     private let account: Account
-    private let key: AccountKey
+    private let draft: AccountDraft
     private let id: String
     private let chop: Chop
     private let resume: @Sendable (AccountKey?) async -> Void
@@ -19,10 +19,10 @@ public actor ShareSetup {
     private var phrase = ""
     private var ownHandle = ""
 
-    init(entry: String, account: Account, key: AccountKey, chop: Chop = .plain, handle: String, resume: @escaping @Sendable (AccountKey?) async -> Void, signedHandle: @escaping @Sendable (AccountKey) async -> String?) {
+    init(entry: String, account: Account, draft: AccountDraft, key: AccountKey, chop: Chop = .plain, handle: String, resume: @escaping @Sendable (AccountKey?) async -> Void, signedHandle: @escaping @Sendable (AccountKey) async -> String?) {
         self.entry = entry
         self.account = account
-        self.key = key
+        self.draft = draft
         id = key.account ?? ""
         self.chop = chop
         self.handle = handle
@@ -52,23 +52,18 @@ public actor ShareSetup {
         case "show", "claim", "sign", "stamp", "key", "found":
             break
         case "handle":
-            handle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
+            handle = await draft.type(fields?.value("input.value") ?? "")
             problem = nil
         case "own-handle":
             ownHandle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
             problem = nil
         case "create":
-            handle = AccountHandle.suggestion(from: fields?.value("input.handle") ?? handle)
-            guard AccountHandle(handle) != nil else {
-                problem = AccountHandle.rule
-                break
-            }
-            do {
-                try account.keep(key, handle: handle)
+            if let typed = fields?.value("input.handle") { handle = await draft.type(typed) }
+            if await draft.create() {
                 problem = nil
                 await resume(nil)
-            } catch let error as SpotError {
-                problem = error.reason
+            } else {
+                problem = await draft.failure
             }
         case "own", "new":
             let isOwn = arguments.first == "own"
@@ -81,10 +76,6 @@ public actor ShareSetup {
         case "sign-in":
             phrase = fields?.value("input.phrase") ?? phrase
             ownHandle = AccountHandle.suggestion(from: fields?.value("input.own-handle") ?? ownHandle)
-            guard (try? AccountPhrase(phrase).key())?.words != nil || !AccountPhrase(phrase).canSignIn else {
-                problem = AccountPhrase.nsecNote
-                break
-            }
             do {
                 let signedIn = try await account.signIn(AccountPhrase(phrase), handle: ownHandle.isEmpty ? nil : ownHandle, to: "sign in and sign your spot")
                 problem = nil
@@ -120,41 +111,41 @@ public actor ShareSetup {
     }
 
     private var frame: String {
-        let blocks = head("Create your account", "No email and no password. Your key is your account.") + [
+        let blocks = head("Publish as yourself", "Your handle names you on every spot you share. No email, no password.") + [
             TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
-            Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Your name on your spots.", lines: 1),
+            Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot claims it when you share.", lines: 1),
             TextBlock("field", "handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", handle)]),
             TextBlock("box", "sign-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
-            Self.step("sign", in: "sign-step", icon: "key", "Your key and its stamp", "It signs each spot you share. Back it up in Settings › Account.", lines: 2),
+            Self.step("sign", in: "sign-step", icon: "checkmark.seal", "Your stamp", "It shows that the spot comes from you.", lines: 1),
             TextBlock(SharedSpot.stampKind, "stamp", [
                 ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true")
             ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp)
         ] + problemBlocks + [
             TextBlock("box", "end", [("class", "gap-part pt-6")]),
             TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
-            TextBlock("button", "own", [("parent", "end"), ("title", "I Already Have a Key"), ("close", "false")])
+            TextBlock("button", "own", [("parent", "end"), ("title", "I Already Have an Account"), ("close", "false")])
         ]
         return blocks.map(\.text).joined(separator: "\n")
     }
 
     private var ownFrame: String {
-        let line = AccountPhrase(phrase).line(isSignedIn: false)
-        let found: [TextBlock] = line["title"].map { title in
-            let words = [title, line["detail"]].compactMap { $0 }.joined(separator: " ")
-            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + ["icon", "tone"].compactMap { key in line[key].map { (key, $0) } })]
+        let found: [TextBlock] = AccountPhrase(phrase).remark(isSignedIn: false).map { remark in
+            let words = [remark.text, remark.detail].compactMap { $0 }.joined(separator: " ")
+            let tone = remark.tone == .quiet ? [] : [("tone", remark.tone.rawValue)]
+            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + (remark.symbol.map { [("icon", $0)] } ?? []) + tone)]
         } ?? []
-        let blocks = head("Use your own key", "Your 12 words, or an nsec. The key stays on this Mac.") + [
+        let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [
             TextBlock("box", "key-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
-            Self.step("key", in: "key-step", icon: "key", "Your key", "It signs each spot you share.", lines: 1),
-            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("grow", "false"), ("type", "multiline"), ("placeholder", "12 words, or nsec1…"), ("value", phrase)])
+            Self.step("key", in: "key-step", icon: "list.number", "Your recovery words", "They stay on this Mac.", lines: 1),
+            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("grow", "false"), ("type", "multiline"), ("placeholder", "word1 word2 word3 …"), ("value", phrase)])
         ] + found + [
             TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
-            Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Your name on your spots.", lines: 1),
+            Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot fills it in when it knows your account.", lines: 1),
             TextBlock("field", "own-handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", ownHandle)])
         ] + problemBlocks + [
             TextBlock("box", "end", [("class", "gap-part pt-6")]),
             TextBlock("button", "sign-in", [("parent", "end"), ("title", "Sign In and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
-            TextBlock("button", "new", [("parent", "end"), ("title", "Create a New Key"), ("close", "false")])
+            TextBlock("button", "new", [("parent", "end"), ("title", "Create a New Account"), ("close", "false")])
         ]
         return blocks.map(\.text).joined(separator: "\n")
     }

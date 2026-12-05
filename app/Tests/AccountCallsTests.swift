@@ -59,7 +59,7 @@ final class AccountCallsTests: XCTestCase {
 
         let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
-        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nbackedUp=false\n")
+        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nclaimed=true\nbackedUp=false\n")
     }
 
     func testNoVerbPrintsOrTakesAWord() async throws {
@@ -206,9 +206,9 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testAKeyIsMadeOnce() async throws {
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
         let key = try store.key()
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
 
         XCTAssertNotNil(key)
         XCTAssertEqual(try store.key(), key)
