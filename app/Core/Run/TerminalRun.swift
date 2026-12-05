@@ -55,11 +55,9 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        let swift = SwiftProgram()
-        let program = swift.runnable(for: spot, builds: false)
         let caller = callers?.issue(for: spot, reason: isInShow ? ShowEvent.sheet.name : nil)
         let process = ScriptProcess(
-            spot: spot, program: program, swift: swift, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
+            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)

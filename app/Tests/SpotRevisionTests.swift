@@ -50,7 +50,6 @@ final class SpotRevisionTests: XCTestCase {
 
         try write("x", to: ".DS_Store")
         try write("x", to: "tests/run.sh")
-        try write("x", to: "clock.0123.program")
 
         XCTAssertEqual(try SpotRevision(of: clock).hash, before)
         try write("more", to: "readme.md")

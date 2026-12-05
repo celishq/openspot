@@ -47,3 +47,17 @@
   32 MB at most for every spot. A share sends every file but hidden ones and `tests/`.
 - The spot vector of `SpotProofVectorTests` keeps its `share = [...]` line: its bytes are signed, and no manifest reads
   them.
+
+## Programs
+
+- Openspot builds no program: `SwiftProgram`, its cache under `Library/Caches/<bundle>/swift`, its prune and the
+  "Building…" state of a sheet go. Forget no longer lists the old cache, which the Mac clears as any cache.
+- A Swift spot is `main.swift` plus `sources/`, so its `build` names its files by a glob. Draw keeps `model/` and `app/`.
+- Its `build` runs `swiftc -O -target <cpu>-apple-macos26.0` for arm64 and x86_64 and joins them with `lipo`, so the
+  line needs nothing but the Command Line Tools.
+- `SpotBuild` (Core) is due when the program is missing or a file of the folder, hidden files and `tests/` aside, is
+  newer than it. A failed build reads "The build of <id> failed: <its last stderr line>", and `openspot check` names it
+  as a fault of the spot.
+- `scripts/spot-build.sh` holds the same rule for the app's build and `make store`/`make examples`: the app's build runs
+  it before it copies `core/` and `store/`, also in Debug, and a Release build signs each program with `-o runtime`.
+- A review asks for the Command Line Tools only for views that a spot has not built.

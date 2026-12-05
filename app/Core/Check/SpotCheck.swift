@@ -4,20 +4,18 @@ public struct SpotCheck: Sendable {
     public let folder: SpotsFolder
     public let timeout: TimeInterval
     public let views: ViewLibrary
-    let programs: SwiftProgram
     let callers: SpotCallers?
     let environment: [String: String]
 
-    public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), programs: SwiftProgram = SwiftProgram(), environment: [String: String] = ProcessInfo.processInfo.environment) {
-        self.init(folder: folder, timeout: timeout, views: views, programs: programs, callers: nil, environment: environment)
+    public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), environment: [String: String] = ProcessInfo.processInfo.environment) {
+        self.init(folder: folder, timeout: timeout, views: views, callers: nil, environment: environment)
     }
 
-    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), programs: SwiftProgram = SwiftProgram(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
         self.folder = folder
         self.timeout = timeout
         self.views = views
-        self.programs = programs
         self.callers = callers
     }
 
@@ -46,23 +44,22 @@ public struct SpotCheck: Sendable {
     }
 
     public func findings() async -> [Finding] {
+        var built: [Finding] = []
+        for build in folder.readBuilds() where build.isDue() {
+            do {
+                try await build.run()
+            } catch {
+                built.append(Finding(spot: build.id, file: build.folder.path, fault: Self.reason(error)))
+            }
+        }
         let scan: ScanResult
         do {
             scan = try folder.scan()
         } catch {
             return [Finding(spot: nil, file: folder.url.path, fault: "Cannot read \(folder.url.path).")]
         }
-        var findings = scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
-        let compiled = scan.scripts.filter { !$0.sources.isEmpty }
+        var findings = built + scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
         let viewed = scan.scripts.flatMap { script in script.views.values.sorted().map { (spot: script.id, view: $0) } }
-        async let programFaults = Self.each(compiled) { [programs] script -> String? in
-            do {
-                _ = try await programs.built(script.url, with: script.sources)
-                return nil
-            } catch {
-                return Self.reason(error)
-            }
-        }
         async let viewFaults = Self.each(viewed) { [views] pair -> String? in
             do {
                 _ = try await views.library(of: URL(fileURLWithPath: pair.view))
@@ -71,16 +68,10 @@ public struct SpotCheck: Sendable {
                 return Self.reason(error)
             }
         }
-        let (builds, libraries) = await (programFaults, viewFaults)
+        let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
-        var unbuilt = Set<String>()
-        for (script, fault) in zip(compiled, builds) {
-            guard let fault = fault ?? nil else { continue }
-            unbuilt.insert(script.id)
-            findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
-        }
-        let runs = await SpotRuns(environment: environment, swift: programs, callers: callers ?? SpotCallers())
-        for script in scan.scripts where script.hasSheet && !unbuilt.contains(script.id) {
+        let runs = await SpotRuns(environment: environment, callers: callers ?? SpotCallers())
+        for script in scan.scripts where script.hasSheet {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }
             do {

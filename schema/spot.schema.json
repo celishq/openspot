@@ -177,6 +177,9 @@
           },
           "type" : "object"
         },
+        "build" : {
+          "type" : "string"
+        },
         "detail" : {
           "$ref" : "#/$defs/texts"
         },
@@ -241,9 +244,6 @@
             "strip",
             "large"
           ]
-        },
-        "source" : {
-          "$ref" : "#/$defs/texts"
         },
         "starts" : {
           "$ref" : "#/$defs/texts"
@@ -417,6 +417,9 @@
       },
       "type" : "object"
     },
+    "build" : {
+      "type" : "string"
+    },
     "detail" : {
       "$ref" : "#/$defs/texts"
     },
@@ -487,9 +490,6 @@
         "strip",
         "large"
       ]
-    },
-    "source" : {
-      "$ref" : "#/$defs/texts"
     },
     "starts" : {
       "$ref" : "#/$defs/texts"

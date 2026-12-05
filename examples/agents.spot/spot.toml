@@ -1,9 +1,9 @@
-main = "agents.swift"
+main = "agents"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output agents; rm -f .arm64 .x86_64"
 title = "Agents"
 icon = "sparkles"
 detail = "Claude Code and Codex at work"
 views = ["card.swift"]
-source = ["agents"]
 places = ["panel", "menubar", "window"]
 
 [settings]

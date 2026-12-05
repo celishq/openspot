@@ -22,7 +22,6 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]
     public let viewDates: [String: Date]
-    public internal(set) var sources: [String]
     public internal(set) var uses: Set<SpotUse>
     public internal(set) var ownUses: Set<SpotUse>
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]

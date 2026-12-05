@@ -7,3 +7,11 @@ xcuserdata/
 TEMP.md
 app/Openspot.xcodeproj/xcshareddata/xcschemes/
 app/Local.xcconfig
+/core/files.spot/files
+/store/confetti.spot/confetti
+/store/dictate.spot/dictate
+/store/grid.spot/grid
+/store/pen.spot/pen
+/examples/agents.spot/agents
+/examples/shot.spot/shot
+/store/draw.spot/draw

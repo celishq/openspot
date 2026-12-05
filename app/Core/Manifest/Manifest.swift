@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "source", "uses", "places", "answers", "stay", "state", "id", "files"
+        "protocol", "main", "build", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "answers", "stay", "state", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
     static let usesKey = "uses"
@@ -70,12 +70,12 @@ public struct Manifest: Equatable, Sendable {
     public let edits: String?
     public let starts: String?
     public let views: [String]
-    public let source: [String]
     public let uses: [String]
     public let places: [String]?
     public let answers: String?
     public let state: String?
     public let id: String?
+    public let build: String?
     public let settings: [Setting]
     public let actions: [Action]
     public let bindings: [Binding]
@@ -130,12 +130,12 @@ public struct Manifest: Equatable, Sendable {
         edits = text("edits")
         starts = text("starts")
         views = list("views")
-        source = list("source")
         uses = list(Self.usesKey)
         places = script.written.contains("places") ? list("places") : nil
         answers = text("answers")
         state = text("state")
         id = text("id")
+        build = text("build")
         settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
         bindings = script.bindings

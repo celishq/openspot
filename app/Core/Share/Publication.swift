@@ -3,7 +3,6 @@ import Foundation
 struct Publication: Sendable {
     let places: AppPlaces
     let account: Account
-    var program = SwiftProgram()
     var views = ViewLibrary.standard()
 
     static func read(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) throws -> (id: String, package: SpotPackage, base: SpotProof?) {
@@ -29,7 +28,7 @@ struct Publication: Sendable {
         }
         let proofs = places.proofs
         let read = try Self.read(spot, in: folder, owner: owner.account, proofs: proofs)
-        let package = read.package.needsCompile ? try await read.package.compiled(by: program, views: views) : read.package
+        let package = read.package.needsCompile ? try await read.package.compiled(views: views) : read.package
         let proof: SpotProof
         if let base = read.base, (try? base.check(package.releaseFiles)) != nil {
             proof = base

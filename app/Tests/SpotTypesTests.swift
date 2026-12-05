@@ -116,7 +116,7 @@ final class SpotTypesTests: SpotRunsCase {
           },
         })
         """, to: script)
-        try write(("source = ['Openspot.swift']\n" + toml).naming(main: "swift.swift"), to: folder.appendingPathComponent("swift.spot/spot.toml"))
+        try write((toml).naming(main: "swift.swift"), to: folder.appendingPathComponent("swift.spot/spot.toml"))
         let every = """
         struct Every: Handlers {
             func go(_ input: GoInput, _ env: Env) async throws -> Answer<NoOutputs> {
@@ -162,7 +162,7 @@ final class SpotTypesTests: SpotRunsCase {
         takeCalls()
         let typed = folder.appendingPathComponent("typed")
         let toml = "[actions.go]\n[actions.wake]\ninputs.url = 'url'"
-        try write(("uses = { timer = '' }\nsource = ['Openspot.swift']\n" + toml).naming(main: "waker.swift"), to: typed.appendingPathComponent("waker.spot/spot.toml"))
+        try write(("uses = { timer = '' }\n" + toml).naming(main: "waker.swift"), to: typed.appendingPathComponent("waker.spot/spot.toml"))
         let main = """
         struct Waker: Handlers {
             func go(_ input: GoInput, _ env: Env) async throws -> Answer<NoOutputs> {

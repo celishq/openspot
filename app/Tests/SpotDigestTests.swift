@@ -33,10 +33,9 @@ final class SpotDigestTests: XCTestCase {
     }
 
     func testTheWrittenFilesLeaveOutWhatAPublishBuilds() throws {
-        let program = SpotPackage.File(path: "tools.spot/timer.program", isExecutable: true, contents: Data([0, 1]))
         let library = SpotPackage.File(path: "tools.spot/glass.view", isExecutable: false, contents: Data([2]))
 
-        XCTAssertEqual(try spot(extra: [program, library]).digest(of: "tools.spot").written, try spot().digest(of: "tools.spot"))
+        XCTAssertEqual(try spot(extra: [library]).digest(of: "tools.spot").written, try spot().digest(of: "tools.spot"))
     }
 
     func testAWriteReplacesTheOldSpotFolderWhole() throws {

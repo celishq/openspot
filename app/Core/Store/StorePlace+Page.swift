@@ -2,7 +2,7 @@ import Foundation
 
 extension StorePlace {
     @concurrent
-    func readPage(_ id: String, in places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> StorePage? {
+    func readPage(_ id: String, in places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> StorePage? {
         let config = places.config.read()
         let folder = places.spots
         let own = SpotCatalog(places: places, config: config, stores: []).items.first { $0.id == id && $0.isAdded }
@@ -24,7 +24,7 @@ extension StorePlace {
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
                   let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
             let spotFolder = spot.url.deletingLastPathComponent()
-            let lacksTools = source.isBuiltIn ? false : !(await swift.hasTools())
+            let lacksTools = source.isBuiltIn ? false : !(await tools.hasTools())
             let review = try? ReviewSpot(
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
                 lacksTools: lacksTools, chains: places.knownChains

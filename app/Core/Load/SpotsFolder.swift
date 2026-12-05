@@ -71,7 +71,7 @@ public struct SpotsFolder: Sendable {
         let roots = [url.path, url.resolvingSymlinksInPath().path].map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
         guard let root = roots.first(where: { path == $0 || path.hasPrefix($0 + "/") }) else { return false }
         let parts = path.dropFirst(root.count).split(separator: "/")
-        let isSource = parts.count > 2 && (parts[0] as NSString).pathExtension == SpotPackage.fileExtension && (path as NSString).pathExtension == SwiftProgram.sourceExtension
+        let isSource = parts.count > 2 && (parts[0] as NSString).pathExtension == SpotPackage.fileExtension && (path as NSString).pathExtension == ViewLibrary.sourceExtension
         return (parts.count <= 2 || isSource) && !parts.contains { $0.hasPrefix(".") }
     }
 

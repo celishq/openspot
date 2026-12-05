@@ -10,8 +10,9 @@
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket and its run's link.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots and the store into a
-    `.view`, and each Swift spot into a `.program`, beside its source, so that it runs on a Mac with no developer tools. It does not ship.
-    Debug compiles each at its first use.
+    `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
+    its first use. The build runs the `build` of each spot of `core/`, `store/` and `examples/` that is due
+    (`scripts/spot-build.sh`), and a Release build signs each program.
   - `Tests/` — XCTest, through `@testable import OpenspotCore`.
 - The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. Release keeps
   `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names.

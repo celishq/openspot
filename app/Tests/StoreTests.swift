@@ -765,13 +765,13 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.place, .mine)
     }
 
-    func testASwiftSpotOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
+    func testASpotWithViewsOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
         let friends = root.appendingPathComponent("friends", isDirectory: true)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("dial.spot/dial.sh"), toml: "title = 'Dial'\nviews = ['dial.swift']")
         try "import SwiftUI\n".write(to: friends.appendingPathComponent("dial.spot/dial.swift"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("ports.spot/ports.sh"), toml: "title = 'Ports'")
         _ = try places.config.change { $0.add(store: StoreSource(url: friends)) }
-        let store = Store(places: places, swift: SwiftProgram(tools: root.appendingPathComponent("no-tools", isDirectory: true)))
+        let store = Store(places: places, tools: root.appendingPathComponent("no-tools", isDirectory: true))
         await store.read()
         store.choose(.source(StoreSource(url: friends)))
 
@@ -780,7 +780,7 @@ final class StoreTests: XCTestCase {
         await store.open("ports")
         let ports = store.page?.trust.first { $0.title == "Needs" }
 
-        XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
+        XCTAssertEqual(dial, ["The Command Line Tools, to build its views. Run `xcode-select --install`."])
         XCTAssertNil(ports)
         await store.install("dial")
         guard case .install(let review)? = store.ask else { return XCTFail("the install of dial asked no review") }

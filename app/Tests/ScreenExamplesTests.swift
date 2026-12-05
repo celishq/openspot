@@ -131,7 +131,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
 
         XCTAssertEqual(shot.mode, .stay)
         XCTAssertFalse(shot.triggers.shows)
-        XCTAssertEqual(shot.sources, ["shot"])
+        XCTAssertEqual(shot.url.lastPathComponent, "shot")
         XCTAssertEqual(shot.uses, [.screen, .clipboard])
     }
 

@@ -84,8 +84,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func program(of spot: Spot) async throws -> String {
-        let built = try await SwiftProgram().built(spot.url, with: spot.sources)
-        return built.resolvingSymlinksInPath().path
+        spot.url.resolvingSymlinksInPath().path
     }
 
     private func processes(of program: String) -> [pid_t] {

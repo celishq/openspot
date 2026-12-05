@@ -260,6 +260,17 @@ struct SpotCalls {
         }
     }
 
+    func build(_ id: String) -> CommandAPI.Work {
+        CommandAnswer.work { [places] in
+            guard let build = places.spots.readBuilds().first(where: { $0.id == id }) else {
+                throw SpotError.failed(1, "Openspot has no spot \(id) with a build. Name the command that makes its program in build of its spot.toml.")
+            }
+            guard build.isDue() else { return "\(build.name) is built already.\n" }
+            try await build.run()
+            return "Built \(build.name).\n"
+        }
+    }
+
     func log(_ id: String) -> CommandAPI.Work {
         CommandAnswer.work { [places] in
             let text = places.log.text(of: id)

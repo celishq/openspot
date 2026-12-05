@@ -40,9 +40,8 @@ public struct SpotLoad: Sendable {
     let loose: [ScanResult.Refusal]
     let failure: String?
     public let stamp: [String: [Int]]
-    let sources: [String: [String]]
 
-    public static let empty = SpotLoad(entries: [], loose: [], failure: nil, stamp: [:], sources: [:])
+    public static let empty = SpotLoad(entries: [], loose: [], failure: nil, stamp: [:])
 
     public func result(hosted: [Spot] = []) throws -> ScanResult {
         if let failure { throw SpotError.fault(failure) }
@@ -89,7 +88,7 @@ public struct SpotLoad: Sendable {
     public func stamp(of spot: Spot) -> [Int]? {
         guard let own = stamp[spot.url.path] else { return nil }
         let toml = spot.url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName).path
-        return ([toml] + (sources[spot.url.path] ?? [])).reduce(own) { $0 + (stamp[$1] ?? []) }
+        return own + (stamp[toml] ?? [])
     }
 
     public func faultSpots(of scan: ScanResult, prompt: SpotPrompt) -> [Spot] {

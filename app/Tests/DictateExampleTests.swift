@@ -5,20 +5,16 @@ import XCTest
 final class DictateExampleTests: RepoSpotsCase {
     private static let model = "ggml-large-v3-turbo.bin"
     private static let program = Task { () throws -> URL in
-        let spot = Repo.spot("dictate")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let main = folder.appendingPathComponent("main.swift")
-        try FileManager.default.copyItem(at: spot.appendingPathComponent("dictate.swift"), to: main)
-        let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent("dictate").path).filter { $0.hasSuffix(".swift") }
-        let program = folder.appendingPathComponent("dictate")
-        let paths = [main.path] + sources.map { spot.appendingPathComponent("dictate/\($0)").path }
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", "-module-name", "Spot"] + paths + ["-o", program.path], limit: 600, base: TestEnvironment.values)
-        return program
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)/dictate.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.spot("dictate"), to: folder)
+        guard let build = SpotBuild(folder: folder) else { throw SpotError.fault("Dictate names no build.") }
+        try await build.run()
+        return build.program
     }
 
     private var spotFile: URL {
-        store.appendingPathComponent("dictate.spot/dictate.swift")
+        store.appendingPathComponent("dictate.spot/dictate")
     }
 
     private func tools(in folder: URL) throws -> URL {
@@ -82,10 +78,10 @@ final class DictateExampleTests: RepoSpotsCase {
         let files = try FileManager.default.contentsOfDirectory(atPath: store.appendingPathComponent("dictate.spot").path)
 
         XCTAssertEqual(spot.mode, .stay)
-        XCTAssertEqual(spot.sources, ["dictate"])
+        XCTAssertEqual(spot.url.lastPathComponent, "dictate")
         XCTAssertEqual(spot.soleCommand, "dictate")
         XCTAssertEqual(spot.triggers.events, [EventName.sheetOpen])
-        XCTAssertEqual(files.sorted(), ["dictate", "dictate.swift", "readme.md", "samples", "spot.toml"])
+        XCTAssertEqual(files.sorted(), ["dictate", "main.swift", "readme.md", "samples", "sources", "spot.toml"])
     }
 
     func testTheSheetListsPastTextsNewestFirstAndCopiesOrDeletesOne() async throws {

@@ -46,7 +46,6 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(data.folders.map(\.path), [
             config.path,
             home.appendingPathComponent("Library/Caches/openspot").path,
-            SwiftProgram.folder(of: config, in: home.appendingPathComponent("Library/Caches/dev.openspot/swift")).path,
             home.appendingPathComponent("Library/Caches/dev.openspot").path
         ])
     }
@@ -58,7 +57,6 @@ final class AppDataTests: XCTestCase {
 
         XCTAssertEqual(data.folders.map(\.path), [
             config.path,
-            SwiftProgram.folder(of: config, in: home.appendingPathComponent("Library/Caches/dev.openspot/swift")).path,
             home.appendingPathComponent("Library/Caches/openspot.celis.ai.dev").path
         ])
     }
@@ -81,10 +79,9 @@ final class AppDataTests: XCTestCase {
 
     func testForgetMovesEachPlaceToTheTrashAndEmptiesTheDefaultsAndTheKeys() throws {
         let config = home.appendingPathComponent("state", isDirectory: true)
-        let swift = SwiftProgram.folder(of: config, in: home.appendingPathComponent("Library/Caches/dev.openspot/swift"))
         let gone = try [
             write("state/config.toml"), write("state/spots/notes.spot/spot.toml"), write("state/data/notes/list"),
-            write("Library/Caches/dev.openspot/swift/\(swift.lastPathComponent)/clock"), write("Library/Caches/openspot.celis.ai.dev/pictures/a.png")
+            write("Library/Caches/openspot.celis.ai.dev/pictures/a.png")
         ]
         let kept = try [
             write("Library/Caches/dev.openspot/swift/other/clock"), write("Library/Caches/openspot/spots/a"),
@@ -103,7 +100,7 @@ final class AppDataTests: XCTestCase {
 
         XCTAssertEqual(gone.filter(exists), [])
         XCTAssertEqual(kept.filter { !exists($0) }, [])
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: trash.path).count, 3)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: trash.path).count, 2)
         XCTAssertNil(try account.record())
         XCTAssertEqual(try SecretStore(file: keychain.appendingPathComponent("secrets.json")).read(), [:])
         XCTAssertNil(defaults.object(forKey: "recent.notes"))

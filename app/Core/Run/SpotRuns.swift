@@ -102,7 +102,6 @@ public final class SpotRuns {
     @ObservationIgnored var frameWaitSends = 0
     @ObservationIgnored var frameDeadline: DispatchTime?
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
-    @ObservationIgnored private let swift: SwiftProgram
     @ObservationIgnored let environment: [String: String]
     @ObservationIgnored private(set) var settings: [String: [String: String]] = [:]
     @ObservationIgnored public var secrets: SecretStore?
@@ -131,7 +130,6 @@ public final class SpotRuns {
         stats: URL? = nil,
         timers: URL? = nil,
         schedule: URL? = nil,
-        swift: SwiftProgram = SwiftProgram(),
         callers: SpotCallers = SpotCallers(),
         cache: SpotCache? = nil,
         timeline: URL? = nil
@@ -141,7 +139,6 @@ public final class SpotRuns {
         self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true))
         self.callers = callers
         self.log = log
-        self.swift = swift
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
         self.timers = SpotTimers(file: timers)
         self.schedule = SpotSchedule(file: schedule)
@@ -186,7 +183,6 @@ public final class SpotRuns {
         scripts.forEach { sheet(for: $0).scanned(stamps[$0.id]) }
         showMarks()
         showActs()
-        swift.prune(keeping: scripts.map(\.url), with: Dictionary(scripts.map { ($0.url, $0.sources) }) { first, _ in first })
         usage.take(views: scripts)
         usage.take(versions: stamps.mapValues(SpotLoad.version(of:)))
         updateClock()
@@ -405,7 +401,7 @@ public final class SpotRuns {
 
     func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {
         let caller = callers.issue(for: spot)
-        let script = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
+        let script = ScriptProcess(spot: spot, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
         track(script, of: spot.id, caller: caller)
         let frames = script.start()
         keep(script)
@@ -415,7 +411,7 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.call = call
-        let process = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
@@ -476,9 +472,6 @@ public final class SpotRuns {
         processes.append(process)
     }
 
-    func isBuilding(_ spot: Spot) -> Bool {
-        processes.contains { $0.isBuilding(spot.url.path) }
-    }
 
     func dropFinished() {
         processes.removeAll { !$0.needsFinish }

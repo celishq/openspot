@@ -27,7 +27,7 @@ if CommandLine.arguments.dropFirst().first == "show" {
 
 Build it, then run it as the panel does:
 
-```text
+```sh
 openspot spot build uptime
 openspot spot run uptime show
 ```

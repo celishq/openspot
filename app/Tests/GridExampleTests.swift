@@ -50,7 +50,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertNil(grid.triggers.search)
         XCTAssertFalse(grid.triggers.searchesSheet)
         XCTAssertEqual(grid.triggers.filters, [:])
-        XCTAssertEqual(grid.sources, ["grid"])
+        XCTAssertEqual(grid.url.lastPathComponent, "grid")
     }
 
     func testTheGridGivesTheBlockBetweenTwoCornersAsPartsOfTheScreen() async throws {

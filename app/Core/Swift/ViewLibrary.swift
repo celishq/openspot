@@ -4,6 +4,7 @@ import Foundation
 public struct ViewLibrary: Sendable {
     public static let entry = "openspot_view_v1"
     static let libraryExtension = "view"
+    static let sourceExtension = "swift"
     private static let preludeName = "openspot-view.swift"
     private static let hashLength = 64
     static let sourceFault = "This view does not compile."

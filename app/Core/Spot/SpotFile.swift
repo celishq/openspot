@@ -14,7 +14,6 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     public init?(file url: URL, id: String, manifest: Manifest? = nil, isApp: Bool = false) throws {
-        if SwiftProgram.isProgram(url) { return nil }
         let manifest = manifest ?? Manifest(beside: url)
         guard Self.runs(url, manifest: manifest) else { return nil }
         if manifest.hasScripts, !isApp, !manifest.isTop(url.lastPathComponent) { return nil }
@@ -81,18 +80,8 @@ public struct SpotFile: Equatable, Sendable {
         let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
-        if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != SwiftProgram.sourceExtension }) {
+        if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != ViewLibrary.sourceExtension }) {
             throw SpotError.fault("\(name) needs a Swift file for each of its views, such as views = [\"liquid.swift\"]")
-        }
-        let sources = manifest.source
-        if !sources.isEmpty, url.pathExtension != SwiftProgram.sourceExtension {
-            throw SpotError.fault("\(name) has source = [\"\(sources[0])\"], which only a Swift spot takes. Remove it, or write the spot in a .swift file")
-        }
-        if let source = sources.first(where: { !SpotPackage.isSafe(entry: $0) || $0.isEmpty }) {
-            throw SpotError.fault("\(name) has source = [\"\(source)\"], which is outside its folder. Name a Swift file or a folder beside the spot, such as source = [\"model\"]")
-        }
-        if let source = sources.first(where: { $0.split(separator: "/", omittingEmptySubsequences: false).contains { $0.isEmpty || $0 == "." } }) {
-            throw SpotError.fault("\(name) has `source = [\"\(source)\"]`, which is not a plain path. Write it with no `.`, no `..` and no `/` at its start or end, such as `source = [\"model\"]`.")
         }
         let edits = isApp ? manifest.edits : nil
         guard edits == nil || edits == Self.editsSpots else { throw SpotError.fault("\(name) has an unknown edits: \(edits ?? ""). Use edits = \"spots\".") }
@@ -128,7 +117,6 @@ public struct SpotFile: Equatable, Sendable {
             settings: manifest.settings,
             views: Dictionary(manifest.views.map { (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent, Self.path($0, beside: url)) }) { first, _ in first },
             viewDates: Dictionary(manifest.views.map { Self.path($0, beside: url) }.compactMap { view in Self.viewDate(of: view, script: url).map { (view, $0) } }) { first, _ in first },
-            sources: sources,
             uses: uses,
             ownUses: ownUses,
             keywords: manifest.keywords,

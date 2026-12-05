@@ -30,7 +30,7 @@ enum TypesCall: NounCall {
             case "js":
                 file = place.appendingPathComponent(SpotTypes.scriptFile)
                 text = types.declarations
-            case SwiftProgram.sourceExtension:
+            case ViewLibrary.sourceExtension:
                 file = place.appendingPathComponent(SpotTypes.swiftFile)
                 text = types.swift
             default:
