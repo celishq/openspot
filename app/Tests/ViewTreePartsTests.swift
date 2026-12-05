@@ -54,7 +54,7 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testASearchFieldOverRowsInSectionsAloneShowsTheSearchFieldRow() throws {
-        let output = Frame(text: "field=find\nvariant=search\n\nbox=list\nrole=list\n\nbox=b\nparent=list\ntitle=B\n\nitem=a\nparent=b\ntitle=A\n")
+        let output = Frame(text: "field=find\nvariant=search\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=B\n\nbox=b\nparent=list\n\nitem=a\nparent=b\ntitle=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertEqual(output.search, .local)

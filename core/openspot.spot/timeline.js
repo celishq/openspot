@@ -210,7 +210,7 @@ function list(text, count, after, settings) {
       blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
       blocks.push("box=list\nrole=list\nrecents=false\nhotkeys=true")
     }
-    if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
+    if (!boxes.has(id)) blocks.push(`text=${id}-heading\nparent=list\nvalue=${title}`, `box=${id}\nparent=list`)
     boxes.add(id)
     return id
   }

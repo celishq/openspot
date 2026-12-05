@@ -305,7 +305,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -800,7 +800,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openKeyRow() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

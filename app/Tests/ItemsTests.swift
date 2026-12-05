@@ -55,9 +55,12 @@ final class ItemsTests: PanelCase {
         parent=list
         title=Delete
 
+        text=heading
+        parent=list
+        value=Later
+
         box=later
         parent=list
-        title=Later
 
         field=sync
         type=bool
@@ -132,7 +135,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testASheetOfItemsHoldsAShortLineForItsSectionTitle() async throws {
-        try await open("box=devices\nrole=list\n\nbox=nearby\nparent=devices\ntitle=Nearby\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
+        try await open("box=devices\nrole=list\n\ntext=heading\nparent=devices\nvalue=Nearby\n\nbox=nearby\nparent=devices\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
 
         let sheet = try XCTUnwrap(model.sheets["items"])
         XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: sheet.top))
