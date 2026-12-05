@@ -24,7 +24,7 @@ and it holds 64 MB at most. A spot you share holds 25 MB at most; see
 | File             | Is                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | `spot.toml`      | This file. Required.                                                                |
-| `<name>.<ext>`   | The script that [`main`](#keys) names, such as `ports.sh` or `ports.js`. Required.  |
+| `<name>.<ext>`   | The program that [`main`](#keys) names, such as `ports.sh`, `ports.js` or a binary. Required. |
 | `readme.md`      | The page the Store shows about your spot.                                           |
 | `samples/`       | Frames of what your spot shows, with made-up data, for the Store; see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store). |
 
@@ -37,7 +37,8 @@ Each key of the top level, before the first table.
 | Key        | Type   | Is                                                                                         |
 | ---------- | ------ | ------------------------------------------------------------------------------------------ |
 | `protocol` | number | The version of the protocol the spot is written for: `1`, which is also the value when the key is missing. Openspot refuses a spot of a newer major version and asks people to update Openspot. |
-| `main`     | text   | The file of the script that runs, such as `"ports.sh"`. Required. A spot without it runs the script named like its folder, and `openspot check` says so. A Swift spot builds each `.swift` file of its folder but its `views`. |
+| `main`     | text   | The program that runs, such as `"ports.sh"`; see [The program](#the-program). Required. A spot without it runs the program named like its folder, and `openspot check` says so. |
+| `build`    | text   | The command line that makes the program `main` names, such as `"cargo build --release"`; see [The program](#the-program). |
 | `title`    | text   | The name of the spot. The folder's name by default.                                        |
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |
@@ -45,16 +46,38 @@ Each key of the top level, before the first table.
 | `keywords` | [text] | More words that find the spot in the panel's search.                                       |
 | `query`    | text   | The text the field of its sheet holds when the sheet opens, such as `spot:clipboard `. An opener's own text, such as `--query` of `openspot spot open`, comes first. |
 | `uses`     | [text] | The commands of Openspot it may call; see [Uses](#uses).                                   |
-| `places`   | [text] | Where it shows: `"panel"`, a card people can put on the panel, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["panel"]`. A spot with no `"panel"` is not in Arrange, and search finds it by its name only when it has an action with a `title`. With `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
+| `places`   | [text] | The [places](../../PROTOCOL.md#places) people can turn on: `"card"`, a card on the panel, which starts there, `"search"`, its rows in the panel's search, `"menubar"`, the menu bar, and `"window"`, a window or a float of its sheet, which needs a sheet. The menu bar and the window start off until people turn them on. With no `places`, it is `["card"]`. A spot with no `"card"` is not in Arrange, and search finds it by its name only when it has an action with a `title`. With `"search"` alone, search shows its rows and not itself. People can still take it out of each place in Settings. |
 | `stay`     | bool   | Whether the script keeps running and gets each word on stdin. Not for a `.js` spot.         |
 | `writes`   | [text] | The only folders it writes to, such as `["~/.npm/_cacache"]`; see [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
-| `views`    | [text] | The SwiftUI files that draw its own kinds of block. `["week.swift"]` makes the kind `week`. |
+| `views`    | [text] | The SwiftUI files that draw its own kinds of block. `["week.swift"]` makes the kind `week`. Openspot builds each, since it draws inside the app. |
 | `id`       | text   | The lasting id of the spot, which Openspot writes on its first share. Keep it when you rename the folder; see [The .spot file](spot-file.md). |
 | `share`    | [text] | The files and folders that a share sends, such as `["ports.sh", "readme.md"]`. `spot.toml` always goes. With no `share`, every file goes but the hidden ones and `tests`. |
 
 A name your spot gives, such as the id of an action, a binding or an event, holds no dot. Each word with a dot is
 Openspot's, such as `sheet.more`.
+
+## The program
+
+A spot runs as one of two things. A `.js` file runs inside the app; see
+[Write it in JavaScript](../further/javascript.md). Any other program runs as the Mac runs it: a script with `#!`, or
+a binary. Openspot builds no language.
+
+A compiled spot names the command that makes its program in `build`, and `main` names the program it makes:
+
+```text
+main = "ports"
+build = "swiftc -O ports.swift -o ports"
+```
+
+The `spot build` command and `openspot check spots` run `build` when a file of the folder is newer than the program. A
+load never runs it, so run the build after each change:
+
+```text
+openspot spot build ports
+```
+
+A share ships the built program, so a Mac with no developer tools runs it. A fork runs the same `build`.
 
 ## Uses
 
@@ -140,8 +163,10 @@ outputs, a failure, or exit code 4 when people close what it shows.
 | `inputs.<name>`  | a type or a table | A value it takes.                                      |
 | `outputs.<name>` | a type or a table | A value it gives back, as an `out.<name>=` line.       |
 
-Files reach a spot one way. People drop them on its card, or hand them on as a chip with Tab, and they go to the action
-whose input has the type `[file]`, one `input.<name>=` line for each file. A chip of a link goes to an input of the type
+Files reach a spot one way: an action whose input has the type `[file]`, narrowed by `takes`, gets one
+`input.<name>=` line for each file. People drop them on its card, or hand them on as a chip with Tab. When one action
+takes them, a drop runs it at once. When several do, the ⌘K menu opens with only those actions and the files already
+in it as a chip, and Return runs the first. A chip of a link goes to an input of the type
 `url`, and a chip of a text to a `text`; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
 An action can't be named for a word Openspot runs, such as `show`, `press` or `drag`.
@@ -207,9 +232,17 @@ When Openspot runs your spot by itself.
 | `every`               | seconds         | `every`                           | Again and again while the spot shows, such as `every = 60`. |
 | `schedule`            | [text]          | `schedule`                        | At each cron line, such as `"0 9 * * 1-5"`, shown or not. |
 | `command`             | [text]          | `command`                         | When people type `/<word>` in the panel's search.        |
-| `search`              | regex           | `search`                          | For each text of the panel's search that matches. To add your rows to the search, write `"search"` in `places`. Whether its answers show as people type is the person's choice, in your spot's Settings. |
+| `search`              | `true`          | `search`                          | As people type in the panel's search; see the next paragraph. |
 | `"attachment.pick"`   | regex or `"browsers"` | `attachment.pick`           | In a source, when Tab first picks its chip in an open of the panel over an app whose bundle ID matches, or with `"browsers"` over any browser that Openspot reads; see [Attach what people work on](../connect/attachments.md). |
 | `"cache.<name>"`      | an age          | `cache.<name>`                    | When a read of the cache `<name>` finds it missing or older than the age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md). |
+
+`search = true` says that your spot answers what people type. It gets `input.query` and decides itself: it prints
+rows, or exits with nothing. Openspot calls a `.js` spot at each key, and sends each query over the link to a spot that
+[stays](../further/staying.md). Any other program runs once typing pauses, for about 100 ms, with only the latest query,
+and Openspot ends the run before it. So a spot that answers as people type is best a `.js` spot or one that stays, and
+it can keep a small file in its [cache](../remember/cache.md) to read fast. Whether its answers show is the person's
+switch, in your spot's Settings. To add the rows of your `show` to the search instead, write `"search"` in `places`:
+Openspot indexes them, and runs nothing at each key.
 
 A regex on an event, such as `"power.change" = "^battery$"`, runs your spot only when the event's value matches. `days` on
 `calendar.change` or `reminders.change`, such as `"calendar.change" = { days = 30 }`, names the days ahead that your spot
@@ -258,7 +291,7 @@ A read prints a frame and changes nothing. An act may change the Mac, and Opensp
 | Word                 | Mode | Openspot calls it                                                       |
 | -------------------- | ---- | ----------------------------------------------------------------------- |
 | `show`               | read | When it needs what your spot shows, and on an event that runs `show`.   |
-| `search`             | read | At each text of the panel's search that matches `[on] search`.          |
+| `search`             | read | As people type in the panel's search, with `[on] search = true`.        |
 | `every`              | read | Each `every` seconds while your spot shows.                             |
 | `sheet.text`         | read | At each change of your sheet's search field.                            |
 | `sheet.more`         | read | When your sheet's list is scrolled near its end.                        |
@@ -274,8 +307,9 @@ A read prints a frame and changes nothing. An act may change the Mac, and Opensp
 | `setting.change`     | act  | When `openspot setting change <name>` runs, with the setting's name as `input.name`, for a setting that isn't a `secret` and has no `options`. |
 
 A command that changes the Mac fails in a read. A reaction to an event may call the actions of a spot it binds, run the
-commands its uses allow and write its own data. It never opens a view, a form or a sheet, since nobody pressed
-anything. [What each word gets](blocks.md#what-each-word-gets) lists the inputs of each word.
+commands its uses allow and write its own data. It opens a sheet or a form only when a person's act started its chain,
+such as an install (`spot.install`) or a press in another spot. A reaction to the Mac, a timer or a schedule never opens
+one; it runs the `notify` command with a [level](commands.md#a-notification). [What each word gets](blocks.md#what-each-word-gets) lists the inputs of each word.
 
 Every run has a time limit. `show` has 10 seconds to print its first block, and every other run has 60 seconds. A run
 that waits on people, such as a form, has none.

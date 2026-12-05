@@ -19,8 +19,9 @@ Cups.spot
     blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
 ```
 
-Openspot reads the files outside `.openspot/`. They include the `.program` and `.view` files that a share built from a
-Swift spot, so the release names them as any other file, and the spot runs on a Mac with no developer tools.
+Openspot reads the files outside `.openspot/`. They include the program that the spot's
+[`build`](spot-toml.md#the-program) made and the `.view` file of each view, so the release names them as any other file,
+and the spot runs on a Mac with no developer tools.
 
 ## Proof events
 

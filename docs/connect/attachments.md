@@ -70,6 +70,15 @@ takes = ["png", "jpg"]
 inputs.file = { type = "[file]", required = true }
 ```
 
+Every such action of your spot can take files, and `takes` narrows each one. A drop on your card picks by the files:
+
+```text
+drop of photo.png on the card
+  ├─ one action takes it ───▶ it runs at once
+  └─ several take it ───────▶ the ⌘K menu opens with only those actions,
+                              and photo.png attached as a chip; Return runs the first
+```
+
 ## Offer an action
 
 Such an action is also a command that people run from the search, the `⌘K` menu or a key. With
@@ -134,9 +143,9 @@ With `close = false`, the panel stays open, and Return opens your sheet on the c
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
 action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
 The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
-list, Return runs `press` with its values and the chip's value, and Esc closes the sheet. With `send=true` in the form's
-first block, it sends itself at once, and Save shows the form's `wait`, such as `wait=Reading the page`, until `press`
-answers, with the next form or with nothing.
+list, Return calls the action the form names with its values and the chip's value, and Esc closes the sheet. With
+`send=true` in the form's first block, it sends itself at once, and Save shows the form's `wait`, such as
+`wait=Reading the page`, until that action answers, with the next form or with nothing.
 
 ```toml
 [actions.snooze]

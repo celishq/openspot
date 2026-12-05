@@ -7,13 +7,13 @@ Getting a quote, and the line takes its place as soon as it comes.
 
 `quote.spot/spot.toml`:
 
-```toml
+```text
 main = "quote.js"
 title = "Quote"
 icon = "quote.bubble"
 
 [on]
-search = "^quote$"
+search = true
 "cache.line" = "1d"
 ```
 
@@ -21,7 +21,8 @@ search = "^quote$"
 
 ```text
 export default {
-  search(_, env) {
+  search({ query }, env) {
+    if (query !== "quote") return
     const line = env.cache.get("line")
     return { item: "quote", title: line ? line.value : "Getting a quote" }
   },
@@ -46,7 +47,7 @@ on a clock: a cache that no one reads never fills.
 the panel's search, and shows its sheet again when it is open, so the row that said Getting a quote shows the line. So set in a filler, not in `search`: a search
 that sets a new value each time asks itself again and again.
 
-A shell or Swift spot uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`,
+A spot in any other language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`,
 which takes the value on stdin.
 
 ## What lasts

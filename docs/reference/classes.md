@@ -81,7 +81,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 
 | Prefix                                           | Tailwind            | Applies                                          |
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |
-| `sheet:`, `card:`, `bar:`, `float:`, `window:`, `toast:`, `details:`, `peek:` | none | In your sheet, a card, the menu bar, a float, a window, a [notification](commands.md#a-notification), the [details of a chip](../connect/attachments.md#give-a-value) or the [peek of a row](../show/peek.md). |
+| `card:`, `sheet:`, `menubar:`, `window:`, `float:`, `notification:`, `peek:`, `details:` | none | In that [place](../../PROTOCOL.md#places): a card, your sheet, the menu bar, a window, a float, a [notification](commands.md#a-notification), the [peek of a row](../show/peek.md) or the [details of a chip](../connect/attachments.md#give-a-value). |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | none                | On a card of that size.                          |
 | `hover:`                                         | the same            | While the pointer is over it.                    |
 | `pressed:`                                       | `active:`           | While it's pressed.                              |

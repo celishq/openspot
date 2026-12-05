@@ -58,9 +58,12 @@ openspot setting set zone Europe/London
 ## Set up after an install
 
 A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
-[`spot.install`](../reference/spot-toml.md#events) names. Openspot selects its card and opens nothing more. A spot
-with first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, or any other spot, then shows them, such as a
-page that asks for its settings:
+[`spot.install`](../reference/spot-toml.md#events) names. Openspot selects its card and opens nothing more. An install
+is a person's act, so this reaction may open a sheet or a form. A reaction to the Mac, a timer or a schedule never
+does; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+
+A spot with first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, or any other spot, then shows them,
+such as a page that asks for its settings:
 
 ```toml
 title = "Team clock"

@@ -96,7 +96,7 @@ Now the chip takes the accent colour when the Mac is in dark mode, and it doesn'
 
 | Before a class                                   | Applies                                   |
 | ------------------------------------------------ | ----------------------------------------- |
-| `card:`, `bar:`, `sheet:`                        | On the card, in the menu bar, on the sheet. |
+| `card:`, `sheet:`, `menubar:`, `window:`, `float:`, `notification:`, `peek:`, `details:` | In that [place](../../PROTOCOL.md#places), such as on the card or in the menu bar. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | On a card of that size.                   |
 | `dark:`, `light:`                                | In that appearance of the Mac.            |
 | `hover:`, `pressed:`, `selected:`                | While the pointer is over it, it's pressed, or its row is selected. |

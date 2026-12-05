@@ -65,11 +65,12 @@ stdin can only be read once, so the script keeps it in `input` and reads each va
 
 ## Ask from a row
 
-A form can also come from the script itself, such as Rename on a row. Answer with a `form=` block and a `title` in
-place of `frame=`, then one `field` block for each value you need:
+A form can also come from the script itself, such as Rename on a row. Answer with a `form=` block in place of
+`frame=`. Its value is the action the form submits, here `rename`. Then print one `field` block for each input of that
+action:
 
 ```ini
-form=
+form=rename
 title=Rename
 
 field=name
@@ -96,17 +97,16 @@ parent=color
 title=Green
 ```
 
-The form opens with the values filled in. When you press Return, Openspot runs the same word again, with each value as
-`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.item`. To tell the two runs
-apart, check whether `input.name` is there.
+The form opens with the values filled in. When you press Return, Openspot calls `rename`, with each value as
+`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.item`. When `rename` also
+printed the form, check whether `input.name` is there to tell the two runs apart.
 
 If a value is wrong, print `error=` and a message. The form stays open and shows it. When the person closes the form
 instead, the action ends with exit 4, and its caller gets nothing.
 
 The form takes the place of the list. To open it as a page of its own, which slides in, give the row
 `action=route push rename` (see [Open another list](../show/a-list.md#open-another-list)) and print the form when
-`input.route` is `rename`. Return runs `press` with each value and the route as `input.route`, and Esc goes back to the
-list.
+`input.route` is `rename`. Return still calls the action the form names, and Esc goes back to the list.
 
 A field's `type` names the form it takes. With none, it is a line of text.
 

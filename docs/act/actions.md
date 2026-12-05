@@ -88,7 +88,8 @@ out.total=3
 ```
 
 An input of type `[file]` takes the files people drop on your card or hand it with Tab. `takes = ["png"]` narrows
-which files it takes. One action of a spot takes them.
+which files it takes. Each action of a spot can have one; when several take a drop, the `⌘K` menu offers them, as
+[How it takes it](../connect/attachments.md#how-it-takes-it) shows.
 
 ## How a call ends
 

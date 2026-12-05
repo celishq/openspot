@@ -6,21 +6,22 @@ You'll build Joke, which answers `joke` in the panel's search with a joke from t
 
 `joke.spot/spot.toml`:
 
-```toml
+```text
 main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
 uses = ["network"]
 
 [on]
-search = "^joke$"
+search = true
 ```
 
 `joke.spot/joke.js`:
 
 ```text
 export default {
-  async search(_, env) {
+  async search({ query }, env) {
+    if (query !== "joke") return
     const answer = await env.fetch("https://official-joke-api.appspot.com/random_joke")
     if (!answer.ok) return { item: "joke", title: "No joke today" }
     const joke = await answer.json()
@@ -43,7 +44,7 @@ when the Mac is offline.
 A fetch that waits on the web lands after the key, so a search that needs the web on each key feels slow. Keep what
 you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
 
-A shell spot uses `curl`, and a Swift spot `URLSession`.
+A shell spot uses `curl`, and a [compiled spot](../further/swift.md) its language's own client, such as Swift's `URLSession`.
 
 ## Name the network
 

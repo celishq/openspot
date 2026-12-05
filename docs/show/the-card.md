@@ -66,12 +66,13 @@ value=58
 max=100
 unit=%
 type=ring
-class=card:flex bar:flex
+class=card:flex menubar:flex
 ```
 
 The card shows a ring, 58% full. Without `type`, it shows the number as words, `58%`.
 
-`class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card". [Lay out a sheet](a-layout.md)
+`class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card": a prefix is the name of a
+[place](../../PROTOCOL.md#places). [Lay out a sheet](a-layout.md)
 has the rest.
 
 When the card shows more than one value, `lead=<id>` in the `frame=` block names the one it leads with.
@@ -94,43 +95,45 @@ card.
 
 ## The menu bar
 
-Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
+Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `menubar:` class, the menu bar shows your spot's icon.
 
-Give a block `bar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
+Give a block `menubar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
 the last 8 bars of a number of `type=series`, or the title of a row after a dot of its `tone`.
 
 ## The panel's own search
 
-Your spot can answer in the panel's search field, before anyone opens it. Give `[on]` a `search`: a pattern of the
-text it answers.
+Your spot can answer in the panel's search field, before anyone opens it. Give `[on]` `search = true`.
 
 `hex.spot/spot.toml`:
 
-```toml
+```text
 main = "hex.sh"
 title = "Hex"
 icon = "number"
 
 [on]
-search = "^0x[0-9a-fA-F]+$"
+search = true
 ```
 
 `hex.spot/hex.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   search)
-    text=$(sed -n 's/^input.text=//p')
-    printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$text" "$text" "$text"
+    query=$(sed -n 's/^input.query=//p')
+    case "$query" in
+      0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
+    esac
     ;;
 esac
 ```
 
 Type `0xff` in the panel, and a row, 255, shows at the top.
 
-Openspot runs `hex.sh search` at each key that makes the text match, with the text as `input.text`. The rows you print
-join the search. `places = ["panel", "search"]` instead adds the rows of your spot's `show` to the search.
+Openspot runs `hex.sh search` with the text as `input.query`, and your spot decides whether it is for it. The rows you
+print join the search. `places = ["card", "search"]` instead adds the rows of your spot's `show` to the search.
+[Answer as people type](../react/typing.md) has the rest.
 
 ## Next
 

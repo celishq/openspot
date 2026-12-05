@@ -65,8 +65,17 @@ A run for an event is a reaction, and it may act. It may change the Mac with the
 `openspot clipboard copy`. It may run an action of a spot it binds, and write its own data. Openspot keeps each
 reaction in the timeline.
 
-A reaction never opens a view, a form or a sheet, since nobody pressed anything. A command that would open one fails
-in it.
+A reaction to the Mac, a timer or a schedule never opens a view, a form or a sheet, since nobody pressed anything. A
+command that would open one fails in it. Tell the person with the `notify` command and a
+[level](../connect/the-mac.md#tell-the-person) instead.
+
+A reaction may open a sheet or a form only when a person's act started its chain:
+
+```text
+a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    may open a sheet
+an install ─▶ spot.install ──────────────────▶ your reaction        may open a sheet
+power.change, every, schedule ───────────────▶ your reaction        notify only
+```
 
 A file dropped on your card is no event. It reaches an action whose input has type `[file]`, as
 [Attach what people work on](../connect/attachments.md#how-it-takes-it) shows.

@@ -34,7 +34,8 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot spot new <name> --from <kind>`            | Writes a spot that works, from `button`, `list`, `number` or `form`.     |
 | `openspot spot run <id> [word] [<name>=<value>...]` | Runs one word of a spot as Openspot does, and prints what it printed. With `--dry-run`, it runs an action as a [dry-run](spot-toml.md#dry-run). |
 | `openspot spot log <id>`                            | Prints the last runs of a spot, with their stdin, stdout, stderr and exit code. |
-| `openspot check spots [--json] [folder]`            | Loads and runs each spot of a folder once, and prints a `fault` block for each mistake. |
+| `spot build <id>`                                   | Runs the spot's [`build`](spot-toml.md#the-program) when a file of its folder is newer than its program. Run it after each change. |
+| `openspot check spots [--json] [folder]`            | Runs each `build` that is due, loads and runs each spot of a folder once, and prints a `fault` block for each mistake. |
 | `openspot playground open [<page>]`                 | Opens the Playground, where you change a frame of each block and see what it draws. |
 | `openspot spot actions [id]`                        | Prints each action of a spot and each command of its uses, with their inputs and outputs. |
 | `openspot schema`                                   | Prints the JSON Schema of `spot.toml`.                                   |
@@ -44,7 +45,7 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `notify [--id <id>] [--level <level>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Sends a notification, even when the panel is closed. [A notification](#a-notification) has the rest. It works in `show`. |
+| `notify [--id <id>] [--level <level>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Sends a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](#a-notification) has the rest. It works in `show`. |
 | `notify --remove <id>`                              | Takes your notification with the id away.                                |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
@@ -125,8 +126,8 @@ notes = { spot = "notes" }
 "notes.saved" = true
 ```
 
-The listener runs with the word `notes.saved` and `input.path`. A reaction may act, but it never opens a view, a form or
-a sheet. In JavaScript, `env.picker.pick()` runs the action and `env.emit("saved", { path })` sends the event.
+The listener runs with the word `notes.saved` and `input.path`. A reaction may act. It opens a sheet or a form only when
+a person's act started its chain, such as a press in the sender; see [Handlers](spot-toml.md#handlers). In JavaScript, `env.picker.pick()` runs the action and `env.emit("saved", { path })` sends the event.
 
 ## A notification
 
@@ -148,11 +149,14 @@ Up to twenty notifications wait in line. The newest shows, and the next steps in
 leaves 5 seconds after it shows. While the pointer is on it, it stays, and its time starts again when the pointer
 leaves. A click on a notification closes it.
 
+A notification is words, or a frame on stdin, with the same lines as `show` prints:
+
 ```text
 openspot notify Saved.
 openspot notify --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
 openspot notify --id upload --icon tray Uploaded 2 of 3 files.
 openspot notify --level needs-you --action review "Two files couldn't upload."
+openspot notify --id backup < backup.frame
 openspot notify --remove upload
 ```
 
@@ -164,20 +168,34 @@ openspot notify --remove upload
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
 | `--detail <words>` | A second, quieter line under the title.                                               |
 | `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |
-| `--view <blocks>`  | Openspot's own [blocks](blocks.md) to draw in place of the words, such as a ring and a line of words. |
-| `--class <classes>`| The classes of the view's layout, as `class` of a frame's first block.                |
 
 Options come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
-the detail. A failure shows a warning sign in place of your spot's icon. A block of a view of your spot is a fault. The whole notification is one click, so a button in
-it does nothing. A `toast:` class shows a part only in a notification, as `card:` does on a card. A view may start with a block
-of `toast=<id>` and the keys `title`, `detail`, `icon`, `action` and `class`, and an option wins over its key.
+the detail. A failure shows a warning sign in place of your spot's icon.
 
-```text
-view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\ntype=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
-openspot notify --id backup --class "flex-row items-center gap-2" --view "$view" Backup at 72%
+A frame draws its blocks in place of the words, and may use your spot's own [views](../further/views.md). Its head
+takes `title`, `detail`, `icon`, `class` and `level`, as any frame's head, and an option wins over its key. The whole
+notification is one click, so a button in it does nothing. A `notification:` class shows a part only in a notification,
+as `card:` does on a card. `backup.frame` above holds a ring and a line of words:
+
+```ini
+frame=
+class=flex-row items-center gap-2
+title=Backup at 72%
+
+number=done
+value=72
+max=100
+unit=%
+type=ring
+
+text=words
+title=Backup
+detail=72% of 40 GB
 ```
 
-In JavaScript, `env.notify("Uploading 3 files.", { id: "upload", action: "open-uploads", level: "info" })` takes the same options.
+In JavaScript, `env.notify()` takes words or blocks: `env.notify("Uploading 3 files.", { id: "upload", action:
+"open-uploads", level: "info" })` takes the same options, and an array of blocks, as a function returns them, draws a
+frame.
 
 ## Write a message
 

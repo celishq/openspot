@@ -81,7 +81,7 @@ The first block of an answer says what the answer is, and it isn't drawn. It sta
 | Key      | The answer is                                                                         |
 | -------- | ------------------------------------------------------------------------------------- |
 | `frame`  | Blocks to draw. Its value is the route of the page the frame is for, empty for the first sheet. |
-| `form`   | A form that asks the person for values and sends them back to the same word. It takes the place of `frame`. |
+| `form`   | A form that asks the person for the inputs of an action. Its value is the action, such as `form=rename`: its fields are that action's inputs, and Return calls it. It takes the place of `frame`. |
 | `error`  | A failure, with its message, which people see. `link=<url>` names a page that helps them fix it. |
 
 `out.<name>=` lines are the outputs of an action, such as `out.path=/tmp/a.png`. They may follow any answer.
@@ -409,7 +409,7 @@ in it. An act may change the Mac, and the Timeline keeps it.
 | Word                 | Mode | Comes                                              | Inputs                                               |
 | -------------------- | ---- | -------------------------------------------------- | ---------------------------------------------------- |
 | `show`               | read | When Openspot needs what to show.                  | `event`: `panel.open`, `sheet.open`, `spot.want` or `spot.change`; `route`, the page, empty for the first. |
-| `search`             | read | At each text of the panel's search that matches.   | `text`; `alt`, once for each text people may have meant, such as in another keyboard layout. |
+| `search`             | read | As people type in the panel's search, with `[on] search = true`. Print rows, or nothing. | `query`, the text; `alt`, once for each text people may have meant, such as in another keyboard layout. |
 | `every`              | read | Each `every` seconds.                              | none                                                 |
 | `sheet.text`         | read | At each change of your sheet's search field.       | `value`, the text; `alt`.                            |
 | `sheet.more`         | read | When the list of your sheet is scrolled near its end. Print the next rows, or nothing at the end. | `after`, the id of the last row; `value`, the search text. |
@@ -419,14 +419,14 @@ in it. An act may change the Mac, and the Timeline keeps it.
 | `drag`               | act  | When people drag rows that have a `file` out.      | `item`, once for each row.                           |
 | `command`            | act  | At `/<word>` in the panel's search.                | `name`, the word; `text`, the rest of the line.      |
 | `schedule`           | act  | At each cron line.                                 | `cron`, the line; `late`, the seconds since it was due. |
-| `<action>`           | act  | When people, a timer or another spot run it. An action with `dry-run = true` first runs as a read, with the input `dry-run=true`. | Its inputs, and `item` from a row. Files that people drop, pick or hand on with Tab come to the action whose input has type `[file]`. |
+| `<action>`           | act  | When people, a timer or another spot run it. An action with `dry-run = true` first runs as a read, with the input `dry-run=true`. | Its inputs, and `item` from a row. Files that people drop, pick or hand on with Tab come to an action whose input has type `[file]`; see [the actions of spot.toml](spot-toml.md#actionsid). |
 | `<button>`, `<field>` | act | When people press the button, or change the field. | `item`, the selected row, from the ⌘K menu; `value`, the field's new value. |
 | `<event>`            | act  | When an event of `[on]` comes.                     | The event's values.                                  |
 | `<binding>.<event>`  | act  | When a spot you bind sends the event, through `[on]`. | The event's values.                               |
 | `setting.change`     | act  | When a setting of your spot changes.               | `name`, the setting.                                 |
 
 A reaction to an event may run the actions of the spots it binds and the commands of its uses, and write its own data.
-It never opens a view, a form or a sheet, since nobody pressed anything.
+It opens a sheet or a form only when a person's act started its chain; see [Handlers](spot-toml.md#handlers).
 
 ## Environment variables
 

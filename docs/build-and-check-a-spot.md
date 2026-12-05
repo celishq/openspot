@@ -11,7 +11,7 @@ Build each spot the simplest way that does what it must. Take the next way only 
 | --- | --- | --- |
 | A shell script that prints [blocks](reference/blocks.md) | Always first. Blocks and [classes](reference/classes.md) draw lists, cards, sheets and forms. | Nothing more. |
 | [JavaScript](further/javascript.md) | It must answer as people type, in the same keystroke. | It runs inside Openspot. |
-| [Swift](further/swift.md) | It needs a Mac API that no command reaches. | Apple's Command Line Tools, and a build before its first run. |
+| [A compiled program](further/swift.md), such as Swift or Rust | It needs a Mac API that no command reaches. | The language's tools, and a build after each edit. |
 | [Your own view](further/views.md) | Classes can't draw it, such as a chart, a motion or a game. | A SwiftUI file, built before it first shows. |
 | [`stay = true`](further/staying.md) | It must keep state in memory between calls, or start slowly. | A process that keeps running. |
 
@@ -45,7 +45,8 @@ openspot spot run weather show
 openspot spot run weather press item=kyiv
 ```
 
-Each run calls your spot as the panel does, and prints what it printed. Try each word your spot answers, with the
+Each run calls your spot as the panel does, and prints what it printed. A compiled spot needs `spot build` after each
+edit first; see [Build it while you develop](further/swift.md#build-it-while-you-develop). Try each word your spot answers, with the
 inputs the panel would give it. A spot with `[actions]` or `[on]` takes the name of a handler, then each input as
 `<name>=<value>`.
 

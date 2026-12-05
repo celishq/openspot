@@ -2,8 +2,8 @@
 
 **Openspot is a runtime, and a spot is a building block that runs in it.**
 
-A spot is a folder with `spot.toml` and a program in any language. Openspot runs the program with a word, such as
-`show` or `press`, and the program prints what to show.
+A spot is a folder with `spot.toml` and a program. Openspot runs the program with a word, such as `show` or `press`,
+and the program prints what to show.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
@@ -56,8 +56,22 @@ A spot is a box with ports. What it may call and hear, it declares in `spot.toml
 A spot calls or hears only a party it declared. Openspot's commands are the runtime's own actions, and a `use` binds a
 spot to them. Another spot is reached through `[bindings]`, and hearing its events needs one too.
 
-A reaction to an event may act: it may call actions and write its own data. It never opens a view, a form or a sheet,
-since nobody pressed anything.
+The program is one of two things. A `.js` file runs inside the app. Any other program runs as the Mac runs it: a script
+with `#!`, or a binary. Openspot builds no language. A compiled spot names the command that makes its program in
+[`build`](docs/reference/spot-toml.md#keys), and `main` names the program it makes. A share ships the built program, so
+a Mac with no developer tools runs it.
+
+```text
+  ports.spot/
+    spot.toml        main = "ports"
+                     build = "swiftc -O ports.swift -o ports"
+    ports.swift      the source, which build reads
+    ports            the program, which build makes and Openspot runs
+```
+
+A reaction to an event may act: it may call actions and write its own data. It opens a sheet or a form only when a
+person's act started its chain, such as an install or a press in another spot. A reaction to the Mac, a timer or a
+schedule never opens one; it sends a notification with a level instead.
 
 ## One press
 
@@ -77,6 +91,51 @@ Invoice as `invoice`, so it hears the news.
      |   goes on at once       | ------------- invoice.sent id=42 ----------> |
      | ===== its answer =====> |                         |                    |  [on] reacts
 ```
+
+## Places
+
+A spot shows in places, and each place has one name. A class prefix of that name, such as `card:hidden`, applies a
+class only there; see [Variants](docs/reference/classes.md#variants). The map shows each place on the Mac.
+
+```text
+  +------------------------------------------------------------------------------------------+
+  | menu bar                                   menubar                                       |
+  +------------------------------------------------------------------------------------------+
+  |                                                                                          |
+  |     +---------------------- the panel -----------------------+    +------------------+   |
+  |     |  [ the field: what people type ] [chip]                |    | notification     |   |
+  |     |                                     +- details         |    +------------------+   |
+  |     |  search   rows that answer the field                   |                           |
+  |     |                                                        |    +------------------+   |
+  |     |  +---------+ +---------+ +---------+                   |    | float            |   |
+  |     |  | card    | | card    | | card    |                   |    +------------------+   |
+  |     |  +---------+ +---------+ +---------+                   |                           |
+  |     |                                                        |    +------------------+   |
+  |     +--------------------------------------------------------+    | window           |   |
+  |                                                                   +------------------+   |
+  |     +------------------ sheet -------------------+ +--- peek ---+                        |
+  |     |  the page a card or the field opens,       | | the row,   |                        |
+  |     |  in the panel's place                      | | whole      |                        |
+  |     |  > a row                                   | |            |                        |
+  |     |                                            | |            |                        |
+  |     +--------------------------------------------+ +------------+                        |
+  +------------------------------------------------------------------------------------------+
+```
+
+| Place          | Is                                          | Opens it                              | Prefix          | In `places` |
+| -------------- | ------------------------------------------- | ------------------------------------- | --------------- | ----------- |
+| `card`         | The spot on the panel.                      | The panel's key.                      | `card:`         | yes, the default |
+| `sheet`        | The page a card or the field opens.         | A press on its card, or the field.    | `sheet:`        | no          |
+| `search`       | Rows in the panel's search.                 | What people type in the field.        | none            | yes         |
+| `menubar`      | The spot in the menu bar.                   | The person turns it on.               | `menubar:`      | yes         |
+| `window`       | The sheet in a window of its own.           | The person turns it on.               | `window:`       | yes         |
+| `float`        | The sheet in a small window at the pointer. | A key or a shake.                     | `float:`        | no          |
+| `notification` | A notification.                             | The `notify` command, or `level`.     | `notification:` | no          |
+| `peek`         | The whole of a row, beside the sheet.       | `⌘P` on a row.                        | `peek:`         | no          |
+| `details`      | The details of a chip in the field.         | Tab, which picks the chip.            | `details:`      | no          |
+
+The [`places`](docs/reference/spot-toml.md#keys) key lists the places a person can turn on: `card`, `search`, `menubar`
+and `window`. With no `places`, it is `["card"]`.
 
 ## The six primitives
 
@@ -125,7 +184,7 @@ Invoice as `invoice`, so it hears the news.
 
 - [Keep your spot running](docs/further/staying.md)
 - [Write it in JavaScript](docs/further/javascript.md)
-- [Write it in Swift](docs/further/swift.md)
+- [Build a compiled spot](docs/further/swift.md)
 - [Draw your own view](docs/further/views.md)
 - [Share your spot](docs/further/share.md)
 

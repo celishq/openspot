@@ -83,5 +83,5 @@ inside the call of such a press is its answer, and keeps the panel open on it.
 
 ## Next
 
-- [Write it in Swift](swift.md)
+- [Build a compiled spot](swift.md)
 - [What your script prints](../reference/blocks.md)

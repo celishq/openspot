@@ -61,13 +61,21 @@ Focus means macOS Focus, a screen share or full screen. A spot gets 6 `info` not
 person can set the highest level your spot may use, in its Settings. A notification about a card the person can see
 doesn't show.
 
+A notification can draw blocks, as your card does. The `notify` command reads a frame on stdin, the same lines that
+`show` prints, and it may use your spot's own [views](../further/views.md). A class with the `notification:` prefix
+applies only there:
+
+```text
+printf 'frame=\n\nnumber=backup\ntitle=Backup\nvalue=72\nmax=100\ntype=ring\n' | openspot notify
+```
+
 ## What you can ask
 
 | Command                                     | Does                                                      | `uses`      |
 | ------------------------------------------- | --------------------------------------------------------- | ----------- |
 | `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
 | `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |
-| `notify <words>`, `--remove <id>`           | Shows a notification, or takes it away. [A toast](../reference/commands.md#a-notification) has its options. | none, or `interrupt` for `now` |
+| `notify <words>`, `notify < frame`, `--remove <id>` | Shows a notification of words or of blocks, or takes it away. [A notification](../reference/commands.md#a-notification) has its options. | none, or `interrupt` for `now` |
 | `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `windows`   |
 | `openspot screen shot`, `record start`      | Takes a picture or a recording of the screen.             | `screen`    |
 | `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `color`, none |

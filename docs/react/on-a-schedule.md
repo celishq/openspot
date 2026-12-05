@@ -58,7 +58,7 @@ input.late=0
 `late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
 
 `--level needs-you` says that the person must act, so the notification stays. A notification is `info` by default, and
-[A toast](../reference/commands.md#a-notification) has its other options.
+[A notification](../reference/commands.md#a-notification) has its other options.
 
 A spot that you put in your spots folder yourself, not by an install, had no review. At its first due time Openspot
 asks you to allow its schedule, and the run waits for your click. Openspot keeps the yes.

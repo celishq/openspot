@@ -20,7 +20,7 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
 | Says               | Do this, and tell me the result.              | This happened.                           |
 | The sender         | waits for outputs, a failure or exit 4.       | goes on at once, and never learns who heard. |
 | Who answers        | Exactly one spot.                             | Any number of spots, or none.            |
-| May ask the person | Yes, with a form or a view.                   | No. A reaction never opens a view.       |
+| May ask the person | Yes, with a form or a view.                   | Only when a person's act sent it.        |
 | Sent with          | `openspot run <binding>.<action>`             | `openspot emit <event> [name=value...]`  |
 | Declared in        | `[actions.<id>]` of the spot that answers     | `[events.<name>]` of the spot that sends |
 
@@ -138,8 +138,8 @@ esac
 Type `finish` in the panel, and press Return on Finish Focus. A notification says Nice: 25 minutes of focus.
 
 Openspot runs `streak.sh focus.finished` with `input.minutes=25`, whether or not the panel shows. The run is a
-reaction: it may act, but it never opens a view, as [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do)
-says.
+reaction: it may act. A press on Finish Focus started its chain, so it may also open a sheet, as
+[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do) says.
 
 ## Next
 

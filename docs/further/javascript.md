@@ -7,22 +7,23 @@ to copy it.
 
 `tip.spot/spot.toml`:
 
-```toml
+```text
 main = "tip.js"
 title = "Tip"
 icon = "percent"
 uses = ["clipboard"]
 
 [on]
-search = "^tip [0-9.]+$"
+search = true
 ```
 
 `tip.spot/tip.js`:
 
-```js
+```text
 export default {
-  search({ text }) {
-    const bill = Number(text.slice(4))
+  search({ query }) {
+    if (!/^tip [0-9.]+$/.test(query)) return
+    const bill = Number(query.slice(4))
     return [15, 20, 25].map((share) => {
       const total = (bill * (1 + share / 100)).toFixed(2)
       return { item: total, title: total, detail: `${bill} with a ${share}% tip` }
@@ -39,12 +40,13 @@ keystroke.
 
 ## How it works
 
-Openspot runs a `.js` spot inside the app, so it answers at once. Each handler is a function of the object that
+Openspot runs a `.js` spot inside the app, so it answers at once, and asks it at each key. Each handler is a function of the object that
 `export default` gives, and what it returns is its answer. `search` answers the panel's search, and `press` a press, as
 `tip.sh search` and `tip.sh press` would. `search` is a read, so it changes nothing. `press` is an act, so it may
 change the Mac, such as the clipboard.
 
-Each function gets two things. The first is the inputs, by name: `text` here, `item` in `press`. A number, a `bool` or
+Each function gets two things. The first is the inputs, by name: `query` here, `item` in `press`. `search` returns
+nothing for a text that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or
 a list in your `spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as
 `data.path=`, comes as `input["item.data.path"]`.
 
@@ -102,5 +104,5 @@ This writes `openspot.d.ts` beside `tip.js`, with a type for each input, setting
 
 ## Next
 
-- [Write it in Swift](swift.md)
+- [Build a compiled spot](swift.md)
 - [Use another spot](../connect/other-spots.md)
