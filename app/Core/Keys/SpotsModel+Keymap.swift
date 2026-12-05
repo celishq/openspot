@@ -149,6 +149,8 @@ extension SpotsModel {
             KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
             plain("up", 0, -1),
             plain("down", 0, 1),
+            shelf.query.isEmpty ? plain("left", -1, 0) : nil,
+            shelf.query.isEmpty ? plain("right", 1, 0) : nil,
             arranging == .full ? nil : .any { _ in true },
         ]
         return rows.compactMap { $0 }

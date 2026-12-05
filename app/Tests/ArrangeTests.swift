@@ -131,13 +131,29 @@ final class ArrangeTests: PanelCase {
         model.arrange()
         XCTAssertTrue(model.arranging == .full)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
-        XCTAssertFalse(model.handleKey(ActionKey(name: "left")))
         model.searchShelf("x")
 
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertFalse(model.isArranging)
         XCTAssertEqual(model.shelf.query, "")
         XCTAssertEqual(host.arranged, [true, false])
+    }
+
+    func testInArrangeTheSideArrowsMoveTheSelectionWhileTheShelfSearchIsEmpty() async throws {
+        try await spots(["a", "b", "c"])
+        model.arrange()
+        let start = try XCTUnwrap(model.placements.firstIndex { $0.column == 0 })
+
+        model.selected = start
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+        let next = model.selected
+        XCTAssertNotEqual(next, start)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
+        XCTAssertEqual(model.selected, start)
+
+        model.searchShelf("x")
+        XCTAssertFalse(model.handleKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.selected, start)
     }
 
     func testASpotDraggedOntoAFreeSlotIsPinnedThereInTheSizeOfTheSlot() async throws {
