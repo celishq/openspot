@@ -118,7 +118,7 @@ final class BindingEdgesTests: SpotRunsCase {
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
-            slow) sleep 4; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
+            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
             *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
           esac
         done
@@ -129,6 +129,9 @@ final class BindingEdgesTests: SpotRunsCase {
         _ = try scanned()
 
         try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        try await wait("the slow run") { self.exists("waiting") }
+        clock.advance(by: 3)
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
