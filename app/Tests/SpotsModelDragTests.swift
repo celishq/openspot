@@ -331,6 +331,21 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertNil(model.carry)
     }
 
+    func testACardGrabbedAgainWhileItLandsIsLiftedAtOnce() {
+        host.heldEnds = []
+        let translation = move("d", to: PanelCell(row: 2, column: 2))
+        model.dragSpot("d", by: translation)
+        model.dropSpot(by: translation)
+        XCTAssertEqual(model.landing, "d")
+
+        model.dragSpot("d", by: CGSize(width: 5, height: 5))
+
+        XCTAssertEqual(model.carry?.entry.id, "d")
+        XCTAssertNil(model.landing)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(model.carry?.entry.id, "d")
+    }
+
     func testACardPutBackGlidesToWhereItStarted() {
         host.heldEnds = []
         let start = model.placements[3].rect

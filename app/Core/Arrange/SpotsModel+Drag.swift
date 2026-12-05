@@ -11,6 +11,7 @@ extension SpotsModel {
             tip = nil
             change(.move) {
                 gesture = .move(lifted)
+                if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
                 selected = start
             }
@@ -97,7 +98,7 @@ extension SpotsModel {
 
     func endLanding(of id: String) {
         if landing == id { landing = nil }
-        if drag == nil, carry?.entry.id == id { carry = nil }
+        if gesture == nil, carry?.entry.id == id { carry = nil }
         endQuickArranging()
     }
 

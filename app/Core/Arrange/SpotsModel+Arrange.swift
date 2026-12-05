@@ -85,6 +85,7 @@ extension SpotsModel {
             tip = nil
             change(.move) {
                 gesture = .pin(lifted)
+                if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.size, isOverShelf: true)
             }
         }

@@ -5,7 +5,7 @@ extension CGImage {
     nonisolated func softened(toSide side: CGFloat? = nil, sigma: CGFloat) -> CGImage? {
         let scale = side.map { min($0 / CGFloat(max(width, height, 1)), 1) } ?? 1
         let kernel = UInt32((3 * sigma * sigma + 1).squareRoot().rounded()) | 1
-        guard let format = vImage_CGImageFormat(bitsPerComponent: 8, bitsPerPixel: 32, colorSpace: colorSpace ?? CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)),
+        guard let format = vImage_CGImageFormat(bitsPerComponent: 8, bitsPerPixel: 32, colorSpace: colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)),
               var source = try? vImage_Buffer(cgImage: self, format: format) else { return nil }
         defer { source.free() }
         var picture = source
