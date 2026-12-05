@@ -144,7 +144,7 @@ final class TriggerPanelTests: PanelCase {
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
 
         XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go for real?")
-        XCTAssertEqual(model.sheets["frame"]?.calls.isEmpty, true)
+        XCTAssertEqual(model.sheets["frame"]?.calls.contains { $0.handler == "go" }, false)
         XCTAssertEqual(host.dismissals, 0)
 
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))

@@ -241,9 +241,9 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("spinner", toml: "[actions.spin]\n[bindings]\nticker = { spot = 'ticker' }", """
         export default {
           async spin(input, env) {
+            let x = 0
             for (let i = 0; i < 8; i++) {
-              const end = Date.now() + 100
-              while (Date.now() < end) {}
+              for (let n = 0; n < 15000000; n++) x = (x + n * 7) % 1000003
               await env.ticker.tick()
             }
             return "text=a\\n"

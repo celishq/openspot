@@ -6,7 +6,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        now = Date()
+        now = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 11, hour: 12)))
     }
 
     private func iso(_ seconds: TimeInterval) -> String {
@@ -36,6 +36,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         esac
 
         """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\nexec /bin/date -r \(Int(now.timeIntervalSince1970)) \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/date"))
         let files = [
             "events": """
             item=event:A/1
