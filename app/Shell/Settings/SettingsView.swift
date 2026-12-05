@@ -21,6 +21,7 @@ struct SettingsView: PageView {
     var body: some View {
         PageWindow(
             title: book.title,
+            isTitleFixed: true,
             page: shown,
             visit: book.trail.now.visit,
             reveal: reveal,
@@ -49,7 +50,7 @@ struct SettingsView: PageView {
         case _ where book.isSearching: PageTitle.heading.reveal
         case .account: PageTitle.hero.reveal
         case .accessOf, .spotOf: PageTitle.header.reveal
-        case .top: PageTitle.banner.reveal
+        case .top: PageTitle.lead.reveal
         }
     }
 

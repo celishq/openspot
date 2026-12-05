@@ -22,29 +22,24 @@ extension PageView {
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .textCase(nil)
             }
-        case .banner:
-            Section {
-                VStack(spacing: SpotTokens.settingsBannerGap) {
-                    icon
-                        .padding(.bottom, SpotTokens.settingsBannerGap)
-                    Text(title)
-                        .font(SpotType.settingsBanner)
-                    lineText(line, link)
-                        .multilineTextAlignment(.center)
-                    actions()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(SpotTokens.settingsBannerPadding)
+        case .lead:
+            Section {} header: {
+                lineText(line, link)
+                    .font(SpotType.settingsPageLine)
+                    .textCase(nil)
+                    .padding(.bottom, SpotTokens.settingsTrailingGap)
             }
         case .header:
             Section {} header: {
                 HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
                     icon
                     VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-                        Text(title)
-                            .font(SpotType.settingsHeader)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        if !title.isEmpty {
+                            Text(title)
+                                .font(SpotType.settingsHeader)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                        }
                         if !line.isEmpty || link != nil {
                             lineText(line, link)
                                 .font(SpotType.settingsPageLine)

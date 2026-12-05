@@ -6,7 +6,7 @@ extension SettingsView {
         let needed = book.access.needed
         let rest = book.access.unneeded
         return Group {
-            title(.banner, SettingsTile(symbol: "checkmark.shield.fill", color: SpotTheme.settings(.access), side: SpotTokens.settingsBannerTile), SettingsPage.Section.access.title, SettingsPage.Section.access.line, link: PageLink(title: "How Access Works…") { isAboutShown = true }) {}
+            title(.lead, EmptyView(), SettingsPage.Section.access.title, SettingsPage.Section.access.line, link: PageLink(title: "How Access Works…") { isAboutShown = true }) {}
             if !needed.isEmpty {
                 group("Privacy & Security") {
                     lines(needed) { access in
@@ -39,7 +39,7 @@ extension SettingsView {
         let needers = access.spots.compactMap(book.spots.standing)
         let maybes = access.maybe.compactMap(book.spots.standing)
         return Group {
-            title(.header, SettingsTile(access: access.id, side: SpotTokens.settingsCompactTile), access.id.title, "\(access.id.purpose) \(access.status.sentence)") {
+            title(.header, SettingsTile(access: access.id, side: SpotTokens.settingsCompactTile), "", "\(access.id.purpose) \(access.status.sentence)") {
                 if !access.isAllowed {
                     Button("Allow…") { act { await $0.allow(access: access.id) } }
                         .buttonStyle(.borderedProminent)

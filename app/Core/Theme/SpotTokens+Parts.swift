@@ -263,10 +263,6 @@ extension SpotTokens {
     public static let settingsPageMinWidth: CGFloat = 440
     public static let settingsPagePadding: CGFloat = 24
     public static var settingsTitleReveal: CGFloat { settingsPagePadding + settingsCompactPadding + settingsCompactTile }
-    public static var settingsBannerReveal: CGFloat { settingsPagePadding + settingsBannerPadding + settingsBannerTile + 2 * settingsBannerGap + settingsTitleLine }
-    public static let settingsBannerTile: CGFloat = 56
-    public static let settingsBannerGap: CGFloat = 6
-    public static let settingsBannerPadding: CGFloat = 18
     public static let settingsCompactTile: CGFloat = 32
     public static let settingsCompactGap: CGFloat = 12
     public static let settingsCompactPadding: CGFloat = 4
