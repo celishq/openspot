@@ -24,7 +24,7 @@ a row, and each other block with `selectable=true`; see [Selected blocks](../ref
 
 `swatches.spot/spot.toml`:
 
-```text
+```toml
 main = "swatches.sh"
 title = "Swatches"
 icon = "paintpalette"
@@ -38,7 +38,7 @@ paste = "Pastes a colour into the app you work in."
 
 `swatches.spot/swatches.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)

@@ -7,7 +7,7 @@ and a notification says 255 is 0xff.
 
 `hex.spot/spot.toml`:
 
-```text
+```toml
 main = "hex.sh"
 title = "Hex"
 icon = "number"
@@ -19,7 +19,7 @@ command = ["hex"]
 
 `hex.spot/hex.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   search)

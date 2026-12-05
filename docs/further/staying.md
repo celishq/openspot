@@ -7,7 +7,7 @@ while the panel is open and is still there when you open it again.
 
 `cpu-trend.spot/spot.toml`:
 
-```text
+```toml
 main = "cpu-trend.sh"
 title = "CPU trend"
 icon = "cpu"
@@ -19,7 +19,7 @@ stay = true
 
 `cpu-trend.spot/cpu-trend.sh`:
 
-```text
+```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
 points=

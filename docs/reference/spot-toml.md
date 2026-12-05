@@ -65,7 +65,7 @@ a binary. Openspot builds no language.
 
 A compiled spot names the command that makes its program in `build`, and `main` names the program it makes:
 
-```text
+```toml
 main = "ports"
 build = "make"
 ```
@@ -163,7 +163,7 @@ A setting can't take a [reserved name](#reserved-words).
 One table for each call your spot answers. Openspot runs `<script> <id>` with its inputs, and the caller waits for its
 outputs, a failure, or exit code 4 when people close what it shows. An action with no inputs is one line:
 
-```text
+```toml
 [actions.trash]
 ```
 

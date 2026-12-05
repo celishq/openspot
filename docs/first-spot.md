@@ -3,6 +3,9 @@
 You'll build Ports: a list of the programs that listen on a port, such as a server you forgot on :3000. Press a row,
 and that program stops.
 
+<!-- draw: lsof() { printf 'COMMAND PID USER FD TYPE DEVICE SIZE NODE NAME\nnode 4120 me 21u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\npostgres 812 me 7u IPv4 0x2 0t0 TCP 127.0.0.1:5432 (LISTEN)\npython3 5051 me 3u IPv6 0x3 0t0 TCP *:8080 (LISTEN)\n'; }; . "$EXAMPLE" -->
+![Ports in the Openspot panel: a row for each port, such as :3000 with node under it](images/first-spot.png)
+
 ## Make the folder
 
 A spot is a folder with two files. Make the folder in `~/.config/openspot/spots`:

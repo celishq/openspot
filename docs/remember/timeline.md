@@ -7,7 +7,7 @@ its time in the timeline, and the sheet lists the last five.
 
 `moods.spot/spot.toml`:
 
-```text
+```toml
 main = "moods.sh"
 title = "Moods"
 icon = "face.smiling"
@@ -18,7 +18,7 @@ timeline = "Keeps each mood with its time."
 
 `moods.spot/moods.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)

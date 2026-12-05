@@ -65,7 +65,7 @@ does; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do
 A spot with first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, or any other spot, then shows them,
 such as a page that asks for its settings:
 
-```text
+```toml
 title = "Team clock"
 
 [on]
@@ -73,7 +73,7 @@ title = "Team clock"
 "openspot.spot.install" = true
 ```
 
-```text
+```sh
 #!/bin/sh
 route=$(sed -n 's/^input.openspot.route=//p')
 case "$1" in

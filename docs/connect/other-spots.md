@@ -36,7 +36,7 @@ picker. Snooze, a spot of the Openspot store, draws it.
 
 `focus.spot/spot.toml`:
 
-```text
+```toml
 main = "focus.sh"
 title = "Focus"
 icon = "timer"
@@ -59,7 +59,7 @@ minutes = { type = "number", required = true }
 
 `focus.spot/focus.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;

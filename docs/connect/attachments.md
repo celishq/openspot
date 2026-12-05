@@ -10,7 +10,7 @@ source.
 
 `page-title.spot/spot.toml`:
 
-```text
+```toml
 main = "page-title.sh"
 title = "Page Title"
 icon = "textformat"
@@ -26,7 +26,7 @@ inputs.url = { type = "url", required = true }
 
 `page-title.spot/page-title.sh`:
 
-```text
+```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
 case "$1" in
@@ -169,7 +169,7 @@ two ways:
 
 `clock-tab.spot/spot.toml`:
 
-```text
+```toml
 main = "clock-tab.sh"
 title = "Clock Tab"
 
@@ -182,7 +182,7 @@ attachment = "Puts the time in the panel's field over Clock."
 
 `clock-tab.spot/clock-tab.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   openspot.attachment.pick) openspot attachment add text="$(date +%H:%M)" title="The time" app=com.apple.clock ;;

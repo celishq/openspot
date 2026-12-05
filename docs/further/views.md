@@ -16,7 +16,7 @@ views = ["week.swift"]
 
 `cups.spot/cups.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)
@@ -30,7 +30,7 @@ esac
 
 `cups.spot/week.swift`:
 
-```text
+```swift
 import SwiftUI
 
 struct SpotView: View {

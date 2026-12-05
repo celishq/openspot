@@ -8,7 +8,7 @@ a row, an agent or another spot runs the same action by its name and reads the t
 
 `water.spot/spot.toml`:
 
-```text
+```toml
 main = "water.sh"
 title = "Water"
 icon = "drop"
@@ -23,7 +23,7 @@ outputs.total = "number"
 
 `water.spot/water.sh`:
 
-```text
+```sh
 #!/bin/sh
 log="$OPENSPOT_DATA/glasses"
 case "$1" in
@@ -112,14 +112,14 @@ seconds, and a run that waits on the person has no limit.
 
 Reset water empties the log, and that can't be undone. With `dry-run = true`, it first shows what it would do:
 
-```text
+```toml
 [actions.reset]
 title = "Reset water"
 icon = "arrow.counterclockwise"
 dry-run = true
 ```
 
-```text
+```sh
 #!/bin/sh
 log="$OPENSPOT_DATA/glasses"
 case "$1" in

@@ -17,7 +17,7 @@ icon = "wifi"
 
 `wi-fi.spot/wi-fi.sh`:
 
-```text
+```sh
 #!/bin/sh
 printf 'frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
 printf 'picture=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
@@ -25,6 +25,8 @@ printf 'box=words\nparent=head\nclass=grow\n\n'
 printf 'text=name\nparent=words\nvalue=Home\n\ntext=speed\nparent=words\nvalue=82 Mb/s\nclass=text-secondary\n\n'
 printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 ```
+
+![The Wi-Fi sheet: one row, the Wi-Fi icon, Home with 82 Mb/s under it, and a Forget chip](../images/lay-out-a-sheet.png)
 
 The sheet shows one row: the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the
 end. Press Forget, and Openspot runs `wi-fi.sh forget`, the action that `[actions.forget]` declares. A button runs

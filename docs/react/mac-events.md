@@ -54,7 +54,7 @@ When people open your sheet, Openspot runs `show` again only if the last run was
 
 To answer only some values, give a regular expression instead of `true`:
 
-```text
+```toml
 [on]
 "openspot.power.change" = "^battery$"
 ```
