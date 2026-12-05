@@ -328,6 +328,26 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
+    func testACarriedSpotIsOverTheShelfExceptOverAPanelCell() async throws {
+        try await arrangeWithOff(["alpha", "zeta"], on: ["a"])
+        let slot = PanelCell(row: 0, column: 3)
+
+        model.dragShelfSpot("zeta", by: CGSize(width: 10, height: 10))
+        XCTAssertEqual(model.carry?.isOverShelf, true)
+
+        model.dragShelfSpot("zeta", by: toward(slot))
+        XCTAssertEqual(model.carry?.isOverShelf, false)
+
+        model.dragShelfSpot("zeta", by: CGSize(width: 10, height: 10))
+        host.heldEnds = []
+        model.dropShelfSpot(by: CGSize(width: 10, height: 10))
+        XCTAssertEqual(model.carry?.isOverShelf, true)
+
+        host.heldEnds?.forEach { $0() }
+        model.dragSpot("a", by: .zero)
+        XCTAssertEqual(model.carry?.isOverShelf, false)
+    }
+
     func testAShelfSpotDroppedOnTheShelfFliesIntoItsNewSlot() async throws {
         try await arrangeWithOff(["alpha", "zeta"], on: ["a"])
         let alpha = try XCTUnwrap(model.shelf.origin(of: "alpha"))
