@@ -22,7 +22,7 @@ final class BindingEdgesTests: SpotRunsCase {
     private func picker() throws {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'\n[actions.choose]\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
-          pick) w=$(sed -n 's/^input.when=//p'); printf 'out.until=%s-later\\n' "$w" ;;
+          pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
           choose) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n' ;;
         esac
         """)
@@ -46,7 +46,7 @@ final class BindingEdgesTests: SpotRunsCase {
     func testARunToASpotThatIsAlreadyInItsChainExits2AndNamesTheChain() async throws {
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[actions.back]\noutputs.v = 'text'", log: "asker-log", """
         case "$1" in
-          back) echo out.v=1 ;;
+          back) printf 'out=\\nv=1\\n' ;;
           *) '\(client.path)' run picker.pick > /dev/null 2>&1; echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -81,7 +81,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
     func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); echo out.v=1; }")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); printf 'out=\\nv=1\\n'; }")
         try script("asker", toml: "stay = true\n[on]\nsearch = '.'\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
@@ -118,7 +118,7 @@ final class BindingEdgesTests: SpotRunsCase {
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
-            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
+            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
             *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
           esac
         done
@@ -140,7 +140,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
     func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && echo out.v=late")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && printf 'out=\\nv=late\\n'")
         try script("stayer", toml: "stay = true\n[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
@@ -169,7 +169,7 @@ final class BindingEdgesTests: SpotRunsCase {
         try picker()
         try script("asker", toml: "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
         w=$(sed -n 's/^input.when=//p')
-        printf 'out.said=%s\\n' "$('\(client.path)' run picker.pick when="$w" --out until)"
+        printf 'out=\\nsaid=%s\\n' "$('\(client.path)' run picker.pick when="$w" --out until)"
         """)
         _ = try scanned()
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
@@ -179,7 +179,7 @@ final class BindingEdgesTests: SpotRunsCase {
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(answer.output, "out.said=now-later\n")
+        XCTAssertEqual(answer.output, "out=\nsaid=now-later\n")
         let refused = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "count=3"], folder: folder.path), input: { "" }))
         let wrong = await refused()
         XCTAssertEqual(wrong.code, 2)
@@ -252,7 +252,7 @@ final class BindingEdgesTests: SpotRunsCase {
         var status: Int32 = 0
         waitpid(child, &status, 0)
         let said = String(decoding: bytes, as: UTF8.self).split(separator: "\\n").first.map(String.init) ?? ""
-        print("out.said=\\(said)")
+        print("out=\\nsaid=\\(said)")
         """.write(to: source, atomically: true, encoding: .utf8)
         let program = folder.appendingPathComponent("asker.spot/asker")
         try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)

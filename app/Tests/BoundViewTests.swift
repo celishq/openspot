@@ -15,7 +15,7 @@ final class BoundViewTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\ntitle=Show\\n' ;;
           pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          press) echo "out.until=$(sed -n 's/^input.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.item=//p')" ;;
         esac
         """)
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }", """
@@ -86,7 +86,7 @@ final class BoundViewTests: PanelCase {
           show:date) printf 'text=monday\\ntitle=Monday\\n' ;;
           show:*) printf 'text=s\\ntitle=Show\\n' ;;
           pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\nroute=date\\n' ;;
-          press:*) echo "out.until=$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
         esac
         """)
         try script("dater", toml: "title = 'Dater'\n[bindings]\ndays = { spot = 'days' }", """
@@ -117,7 +117,7 @@ final class BoundViewTests: PanelCase {
         case "$1" in
           pick|sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
           show) printf 'text=s\\ntitle=Show\\n' ;;
-          press) echo "out.until=$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
         esac
         """)
         await model.reload()

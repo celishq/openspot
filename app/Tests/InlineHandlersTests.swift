@@ -65,7 +65,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     func testHandlersRunABoundActionEmitAnEventAndHearItInAnotherSpot() async throws {
         try script("picker", toml: "[actions.pick]\noutputs.until = 'date'", log: "picker-log", """
-        case "$1" in pick) echo out.until=2026-11-23 ;; esac
+        case "$1" in pick) printf 'out=\\nuntil=2026-11-23\\n' ;; esac
         """)
         try script("logger", toml: "[actions.write]\ninputs.line = 'text'", log: "logger-log", """
         case "$1" in write) sed -n 's/^input.line=//p' >> '\(path("heard"))' ;; esac
@@ -276,7 +276,7 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testAWaitInEnvCountsAgainstTheClockLimitOfACallThatOpenspotTimesAsAWhole() async throws {
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1 && echo out.v=late")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1 && printf 'out=\\nv=late\\n'")
         try inline("asker", toml: "[bindings]\npicker = { spot = 'picker' }", "export default {\n  async show(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}")
         let asker = try spot("asker")
 

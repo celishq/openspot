@@ -16,7 +16,7 @@ final class BindingsTests: SpotRunsCase {
     private func picker(_ body: String = "") throws {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
-          pick) w=$(sed -n 's/^input.when=//p'); printf 'out.until=%s-later\\n' "$w" ;;
+          pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
         esac
         \(body)
         """)
@@ -70,7 +70,7 @@ final class BindingsTests: SpotRunsCase {
         try await press()
 
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["out.until=now-later"])
+        XCTAssertEqual(log("out"), ["out=", "until=now-later"])
         XCTAssertEqual(log("picker-log"), ["pick"])
     }
 
@@ -113,7 +113,7 @@ final class BindingsTests: SpotRunsCase {
         runs.quit()
         runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; echo out.v=late; fi")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; fi")
         try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
         printf 'text=v\\ntitle=%s\\n' "$v"

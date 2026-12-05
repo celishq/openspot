@@ -107,12 +107,12 @@ extension Manifest.Action {
 
     func fault(in outputs: [TextBlock.Field]) -> String? {
         if let unknown = outputs.first(where: { output in !self.outputs.contains { $0.name == output.key } }) {
-            return "\(id) gave out.\(unknown.key), which its outputs do not hold"
+            return "\(id) answered \(unknown.key) in its out= block, which its outputs do not hold"
         }
         for output in self.outputs {
             let values = outputs.filter { $0.key == output.name }.map(\.value)
-            if values.isEmpty, output.isRequired { return "\(id) gave no out.\(output.name)" }
-            if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) gave a wrong out.\(output.name): \(fault)" }
+            if values.isEmpty, output.isRequired { return "\(id) answered no \(output.name) in its out= block" }
+            if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) answered a wrong \(output.name) in its out= block: \(fault)" }
         }
         return nil
     }

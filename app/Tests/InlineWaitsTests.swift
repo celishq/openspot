@@ -14,7 +14,7 @@ final class InlineWaitsTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\ntitle=Show\\n' ;;
           pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          press) echo "out.until=$(sed -n 's/^input.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.item=//p')" ;;
         esac
         """)
         try script("logger", toml: "title = 'Logger'\n[actions.write]\ninputs.line = 'text'", """

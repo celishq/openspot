@@ -34,7 +34,7 @@ extension SpotRun {
     private func refusal(of lines: Frame, in call: OpenCall) -> SpotError? {
         if let message = lines.root?.value(RootKey.error) { return .failed(1, message) }
         let outputs = lines.outputs
-        guard !outputs.isEmpty, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
+        guard lines.isOut, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
         return .fault(fault)
     }
 
@@ -52,7 +52,7 @@ extension SpotRun {
     func take(_ text: String, _ lines: Frame, of call: OpenCall) async {
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
-        if !lines.outputs.isEmpty || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
+        if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
         if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {

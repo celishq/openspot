@@ -50,7 +50,7 @@ extension SpotRuns {
             return .failed(Self.reason(error))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
-        if !frame.outputs.isEmpty { return .values(frame.outputs) }
+        if frame.isOut { return .values(frame.outputs) }
         if frame.isPicture {
             guard call?.isByPerson == true else {
                 let handler = call?.handler ?? "a handler"

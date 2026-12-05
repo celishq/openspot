@@ -24,7 +24,7 @@ extension SpotTypes {
             switch self {
             case .none: []
             case .frame(let text): [text]
-            case .values(let output): output.lines
+            case .values(let output): ["out="] + output.lines
             }
         }
     }
@@ -91,7 +91,7 @@ extension SpotTypes {
             let answer = run(words)
             if answer.code == 4 { return nil }
             guard answer.code == 0 else { throw failure(words, answer) }
-            return fields(answer.output, prefix: "out.")
+            return fields(answer.output)
         }
 
         private static func failure(_ words: [String], _ answer: (code: Int32, output: String, errors: String)) -> Failure {
@@ -137,7 +137,7 @@ extension SpotTypes {
         }
 
         static func line(_ key: String, _ value: String) -> String {
-            "out.\\(key)=" + escape(value)
+            "\\(key)=" + escape(value)
         }
 
         static func input() -> [String: [String]] {

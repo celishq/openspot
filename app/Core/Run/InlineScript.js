@@ -23,9 +23,7 @@ openspot.answer = function answer(value) {
   if (typeof value === "string") return value
   if (typeof value === "boolean") return value ? "true" : ""
   if (Array.isArray(value)) return frame(value)
-  const out = {}
-  for (const [key, each] of Object.entries(value)) out["out." + key] = each
-  return frame(out)
+  return "out=\n" + frame(value)
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
   const failure = (argv, answer) => new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`)

@@ -41,9 +41,9 @@ final class ActionCallTests: SpotRunsCase {
               echo "$1" >> '\(path("called-\(mode)"))'
               openspot_input > '\(path("stdin"))'
               case "$1" in
-                make) echo "out.code=42" ;;
-                take) printf 'out.took=%s %s\\n' "$(value code)" "$(value size)" ;;
-                wrong) echo "out.code=many" ;;
+                make) printf 'out=\\ncode=42\\n' ;;
+                take) printf 'out=\\ntook=%s %s\\n' "$(value code)" "$(value size)" ;;
+                wrong) printf 'out=\\ncode=many\\n' ;;
                 broken) printf 'error=The disk is full\\n' ;;
               esac
             }

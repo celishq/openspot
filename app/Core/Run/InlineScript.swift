@@ -442,8 +442,8 @@ final class InlineScript: @unchecked Sendable {
         var result: [String: Any] = ["code": answer.code, "output": answer.output, "errors": answer.errors.hasSuffix("\n") ? String(answer.errors.dropLast()) : answer.errors]
         if arguments.first == RunCall.noun.name, arguments.count > 1, answer.code == 0 {
             let action = RunCall.target(arguments[1]).flatMap { target in try? bound[target.binding]?.action(target.action) }
-            let fields = TextBlock.blocks(in: answer.output).flatMap(\.fields).filter { $0.key.hasPrefix(RootKey.outputPrefix) }
-            result["values"] = Self.values(of: fields, prefix: RootKey.outputPrefix, types: action?.outputs ?? [])
+            let block = TextBlock.blocks(in: answer.output).first { $0.fields.first?.key == RootKey.out }
+            result["values"] = Self.values(of: Array(block?.fields.dropFirst() ?? []), prefix: "", types: action?.outputs ?? [])
         }
         return result
     }

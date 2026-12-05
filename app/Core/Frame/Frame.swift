@@ -183,14 +183,16 @@ public struct Frame: Equatable, Sendable {
         valueKind?.isReading == true ? value : nil
     }
 
+    public var isOut: Bool {
+        root?.fields.first?.key == RootKey.out
+    }
+
     public var outputs: [TextBlock.Field] {
-        (root?.fields ?? []).compactMap { field in
-            field.key.hasPrefix(RootKey.outputPrefix) ? .init(key: String(field.key.dropFirst(RootKey.outputPrefix.count)), value: field.value) : nil
-        }
+        isOut ? Array(root?.fields.dropFirst() ?? []) : []
     }
 
     public var isForm: Bool {
-        root?.value(RootKey.type) == RootKey.form
+        root?.fields.first?.key == RootKey.form || root?.value(RootKey.type) == RootKey.form
     }
 
     public var progress: Double? {

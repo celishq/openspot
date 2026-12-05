@@ -28,7 +28,7 @@ final class SpotTypesTests: SpotRunsCase {
     func testTheDeclarationsOfAJSSpotPassItsHandlersAndFailAnUndeclaredInput() async throws {
         guard let tsc else { throw XCTSkip("tsc is not installed on this Mac.") }
         try write("[actions.pick]\ninputs.when = 'text'\noutputs.until = { type = 'date', required = true }", to: folder.appendingPathComponent("picker.spot/spot.toml"))
-        try "#!/bin/sh\necho out.until=2026-11-23\n".writeScript(to: folder.appendingPathComponent("picker.spot/picker.sh"))
+        try "#!/bin/sh\nprintf 'out=\\nuntil=2026-11-23\\n'\n".writeScript(to: folder.appendingPathComponent("picker.spot/picker.sh"))
         let toml = """
         uses = ["timer", "clipboard"]
         [settings]
