@@ -271,6 +271,9 @@ what it can become under Filters, and Return types the one you pick.
 | `⌘K` Pin   | Keeps the entry above the rest, under Pinned, for as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
+- macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel
+  shows, each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at
+  once when another app comes to the front, and not at all while the screen sleeps or is locked.
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
 - A copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as

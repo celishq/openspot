@@ -42,24 +42,17 @@ Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, wi
 
 ## How it works
 
-`search = true` says that your spot answers what people type. Openspot runs `hex.sh search` and sends what people typed on stdin:
+`search = true` says that your spot answers what people type. Openspot runs `hex.sh search`, a read, with the text:
 
 ```ini
 input.openspot.query=0xff
 ```
 
 Your spot decides whether the query is for it. Hex prints a row for a query that starts with `0x`, and exits with
-nothing for any other. The rows your script prints join the search's own. A search run is a read; see
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls).
-
-Whether your spot's answers show is the person's switch, in your spot's Settings.
-
-Hex has no sheet of its own. A spot with `search`, or with an action that has a title, gets a sheet only when `[on]`
-also names an event or `every`.
+nothing for any other. The rows it prints join the search's own. Whether they show is the person's switch, in your
+spot's Settings. Hex has no sheet of its own; [Run an action by name](../act/actions.md) says when such a spot gets one.
 
 ## How often it runs
-
-How often Openspot asks depends on what your spot is:
 
 | Your spot                     | Openspot asks                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------- |
@@ -67,51 +60,36 @@ How often Openspot asks depends on what your spot is:
 | a program with `stay = true`  | At each key, over the link to the running program.                                 |
 | any other program             | Once typing pauses, about 100 ms by default, with only the latest query. It ends the run before. |
 
-```text
-keys:     0   x   f   f
-JS, stay: ▲   ▲   ▲   ▲      each key asks
-program:              ·─100 ms─▲   one run, with 0xff
-```
-
-So a spot that answers as people type should be [JavaScript](../further/javascript.md) or
-[stay](../further/staying.md). It can keep what it searches in a small file of [its cache](../remember/cache.md), and
+So a spot that answers as people type is best [JavaScript](../further/javascript.md) or one that
+[stays](../further/staying.md). It can keep what it searches in a small file of [its cache](../remember/cache.md), and
 read that at each key instead of a slow source.
 
-`command` gives your spot a slash command. People type `/hex`, and the search offers it as a row. Return runs
-`hex.sh command` with the word and the rest of the line:
+## A slash command
+
+`command = ["hex"]` gives your spot the slash command `/hex`, which the search offers as a row. Return runs
+`hex.sh command`, an act, with the word and the rest of the line:
 
 ```ini
 input.openspot.name=hex
 input.openspot.text=255
 ```
 
-A command run is an act, so it may change the Mac. `openspot.text` can be empty, so check it. People can rename the word in
-their config, and `openspot.name` is still `hex`.
+`openspot.text` can be empty. People can rename the word in their config, and `openspot.name` stays `hex`. A command
+word starts with a letter, and holds only letters, digits, `-` and `_`.
 
-If the run's first block is `form=`, Openspot asks with a [form](../act/forms.md#ask-from-a-row). If it is `frame=`,
-your sheet opens and shows it. If it is `error=`, the run failed. If it prints nothing, the panel closes when the run ends.
+The run's first block decides what follows. `form=` asks with a [form](../act/forms.md#ask-from-a-row), `frame=` opens
+your sheet on it, and `error=` is a failure. When the run prints nothing, the panel closes as it ends.
 
-A command word starts with a letter, and holds only letters, digits, `-` and `_`.
-
-While people type a command of a spot that also answers the search, such as `/hex`, the rows of your `search` show
-above the command's row. Return on such a row presses it, so a row can show what the command will do, and do it.
+While people type a command of a spot that also answers the search, the rows of its `search` show above the command's
+row. Return on such a row presses it, so a row can show what the command will do, and do it.
 
 ## Put your rows in the search
 
-`places = ["card", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. Openspot
-indexes them and runs nothing at each key. With it, Ports from [your first spot](../first-spot.md) finds `:3000` when
-you type `node`, with no `search` handler.
+`places = ["card", "search"]` adds the rows of your `show` to the panel's search. Openspot indexes them and runs nothing
+at each key. With it, Ports from [your first spot](../first-spot.md) finds `:3000` when you type `node`.
 
-A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows
-of a spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
-
-## The keys
-
-| Key       | Table   | Is                                                                       |
-| --------- | ------- | ------------------------------------------------------------------------ |
-| `search`  | `[on]`  | `true`: your spot answers what people type.                              |
-| `places`  | the top | `["card", "search"]` to add your rows to the search.                     |
-| `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
+A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
+spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
 
 ## Next
 

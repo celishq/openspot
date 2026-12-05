@@ -36,25 +36,25 @@ Type `quote`. It shows Getting a quote, then the line.
 
 ## How it works
 
-`env.cache.get(name)` gives `{ value, age }`, with the age in seconds, or `null`. It answers at once, so a search
-shows its row in the turn of the key.
+`env.cache.get(name)` gives `{ value, age }`, with the age in seconds, or `null`. It answers at once, so a search shows
+its row in the turn of the key.
 
-`"openspot.cache.line" = "1d"` in `[on]` names the handler that fills `line`. When a read finds `line` missing, or a day old or
-more, Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing runs
-on a clock: a cache that no one reads never fills.
+`"openspot.cache.line" = "1d"` in `[on]` names the filler of `line`. When a read finds `line` missing or a day old,
+Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing
+runs on a clock, so a cache that no one reads never fills.
 
-`env.cache.set(name, value)` keeps the value. When the value changed, Openspot runs your spot's search again for what
-people typed, and shows its sheet again when it is open, so the row that said Getting a quote shows the line. So set in a filler, not in `search`: a search
-that sets a new value each time asks itself again and again.
+`env.cache.set(name, value)` keeps the value. When it changed, Openspot runs your search again for what people typed,
+and shows your open sheet again. So set in a filler, not in `search`: a search that sets a new value asks itself again
+and again.
 
-A spot in any other language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`,
-which takes the value on stdin.
+Another language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`, which
+takes the value on stdin.
 
 ## What lasts
 
-A cache sits in Openspot's caches folder and holds 16 MB for each spot by default. It lasts through a restart, but it is a copy:
-Openspot may drop the copy it keeps in memory when the Mac runs low, and macOS may clear the folder. Keep what must
-last in [your data folder](data.md).
+A cache sits in Openspot's caches folder and holds 16 MB for each spot by default. It lasts through a restart, but it
+is a copy: Openspot may drop it from memory when the Mac runs low, and macOS may clear the folder. Keep what must last
+in [your data folder](data.md).
 
 ## Next
 
