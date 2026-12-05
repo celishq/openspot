@@ -199,12 +199,12 @@ EOF
     if [ "$1" != "$app" ]; then
       files="$# files"
       [ $# -gt 1 ] || files="1 file"
-      openspot toast "Moved $files of $name to the Trash"
+      openspot notify "Moved $files of $name to the Trash"
     else
       case $# in
-        1) openspot toast "Moved $name to the Trash" ;;
-        2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
-        *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
+        1) openspot notify "Moved $name to the Trash" ;;
+        2) openspot notify "Moved $name and 1 of its files to the Trash" ;;
+        *) openspot notify "Moved $name and $(($# - 1)) of its files to the Trash" ;;
       esac
     fi
     openspot route back

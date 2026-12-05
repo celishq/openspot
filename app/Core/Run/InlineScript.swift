@@ -322,9 +322,10 @@ final class InlineScript: @unchecked Sendable {
             let answer = self?.ask(arguments, input: text) ?? CommandAnswer(code: 1)
             return ["stdout": answer.output, "stderr": answer.errors, "code": answer.code]
         }
-        let asked: @convention(block) (JSValue, JSValue) -> JSValue? = { [weak self] token, argv in
+        let asked: @convention(block) (JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, argv, input in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
-            return self?.asked(arguments, token: Int(token.toInt32()))
+            let text = input.isUndefined || input.isNull ? nil : input.toString()
+            return self?.asked(arguments, input: text, token: Int(token.toInt32()))
         }
         let fetch: @convention(block) (JSValue, JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, url, method, headers, body in
             let fields = (headers.toDictionary() ?? [:]).reduce(into: [String: String]()) { kept, field in kept["\(field.key)"] = "\(field.value)" }
@@ -403,11 +404,11 @@ final class InlineScript: @unchecked Sendable {
         return promise
     }
 
-    private func asked(_ arguments: [String], token: Int) -> JSValue? {
+    private func asked(_ arguments: [String], input: String?, token: Int) -> JSValue? {
         guard let context = JSContext.current() else { return nil }
         guard let held = waiting[token] else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         waiting[token]?.asks += 1
-        let work = work(arguments, input: nil, of: held)
+        let work = work(arguments, input: input, of: held)
         var resolve: JSValue?
         let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
         let settled = Held(resolve)

@@ -17,7 +17,7 @@ final class CaffeinateSpotTests: XCTestCase {
             """)
         try fake("openspot", """
             case "$1 $2" in
-              'toast '*) shift; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
+              'notify '*) shift; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
               'setting get') cat "\(f)/setting.$3" 2>/dev/null ;;
               'setting set') printf %s "$4" > "\(f)/setting.$3" ;;
               'power lid-closed')

@@ -49,8 +49,8 @@ final class SpotFloatTests: XCTestCase {
         item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.openspot\\.item=//p')
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
-          press) \(TestSpot.toast) "Opened $item" ;;
-          trash) \(TestSpot.toast) "Trashed $item" ;;
+          press) \(TestSpot.notify) "Opened $item" ;;
+          trash) \(TestSpot.notify) "Trashed $item" ;;
         esac
         """)
         await model.reload()
@@ -223,7 +223,7 @@ final class SpotFloatTests: XCTestCase {
         try script("shelf", toml: "[on]\ndrop = ['*']", """
         case "$1" in
           show) printf 'item=a\\n' ;;
-          drop) \(TestSpot.toast) "Kept $(sed -n 's/^input\\.openspot\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
+          drop) \(TestSpot.notify) "Kept $(sed -n 's/^input\\.openspot\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
         esac
         """)
         await model.reload()

@@ -180,7 +180,7 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertNil(button.key)
         let opened = await app.opened
         XCTAssertEqual(opened, [])
-        XCTAssertEqual(effects(), ["route close", "toast \(Shortcut.standard.openHint)"])
+        XCTAssertEqual(effects(), ["route close", "notify \(Shortcut.standard.openHint)"])
     }
 
     func testEachDrawingThatAPageNamesIsAFileBesideTheScript() async throws {

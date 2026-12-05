@@ -41,6 +41,6 @@ export default {
     } else {
       openspot.call(["clipboard", "copy"], openspot.call(["timeline", "get", input["openspot.item"]]).stdout)
     }
-    openspot.call(["toast", "Copied."])
+    openspot.call(["notify", "Copied."])
   },
 }

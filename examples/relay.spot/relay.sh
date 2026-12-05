@@ -27,7 +27,7 @@ listen() {
   while :; do
     nc -l 127.0.0.1 "$port" 2>/dev/null | while IFS= read -r line; do
       printf '%s' "$line" > "$state/last.new" && mv "$state/last.new" "$state/last"
-      openspot toast "$line"
+      openspot notify "$line"
       # One write, so that the lines of a call never land inside the frame.
       frame=$(sheet)
       printf '%s\n---\n' "$frame"
@@ -43,9 +43,9 @@ main() {
       peer=$(value peer)
       printf '%s' "$peer" > "$state/peer.new" && mv "$state/peer.new" "$state/peer"
       if { value message; echo; } | nc -w 1 "${peer%:*}" "${peer##*:}" 2>/dev/null; then
-        openspot toast Sent
+        openspot notify Sent
       else
-        openspot toast "Nothing listens on $peer. Start Relay there first."
+        openspot notify "Nothing listens on $peer. Start Relay there first."
       fi ;;
   esac
 }

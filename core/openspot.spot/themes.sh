@@ -53,7 +53,7 @@ case "$route" in
         words=$(openspot prompt theme "$theme" "$typed") || exit 1
         printf '%s' "$words" | openspot clipboard copy || exit 1
         rm -f "$draft"
-        openspot toast 'Prompt copied. Paste it into your agent.'
+        openspot notify 'Prompt copied. Paste it into your agent.'
         page "$typed" "$theme" "✓ Copied"
         printf -- '---\n'
         sleep 1.5
@@ -72,7 +72,7 @@ case "$route" in
       press) openspot theme use "$theme" >/dev/null && list ;;
       duplicate)
         said=$(openspot theme duplicate "$theme") || exit 1
-        openspot toast "$said"
+        openspot notify "$said"
         list
         ;;
       rename)
@@ -89,7 +89,7 @@ case "$route" in
         ;;
       delete)
         said=$(openspot theme delete "$theme") || exit 1
-        openspot toast "$said"
+        openspot notify "$said"
         list
         ;;
       file) exec openspot theme open "$theme" ;;

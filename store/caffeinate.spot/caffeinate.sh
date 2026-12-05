@@ -224,7 +224,7 @@ hold() {
     let_go
     if [ -f "$mark" ]; then
       rm -f "$mark"
-      openspot toast "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
+      openspot notify "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
     fi
     watcher=
     printf 'end=%s\n---\n%s\n---\n' "$1" "$(sheet)"
@@ -237,9 +237,9 @@ hold() {
 # seconds given, gets a toast, and so does a hold that lost the lid.
 begin() {
   if ! hold "$@"; then
-    openspot toast "$(toast "$2" lost)"
+    openspot notify "$(toast "$2" lost)"
   elif [ $# -lt 3 ]; then
-    openspot toast "$(toast "$2")"
+    openspot notify "$(toast "$2")"
   fi
   printf '%s%s\n---\ncall=%s\n---\nframe=\ndetail=%s\n---\n' "$ended" "$(sheet)" "$1" "$(card)"
 }
@@ -457,7 +457,7 @@ serve() {
   case "$1 ${item:-$page}" in
     'press off')
       release
-      openspot toast 'Caffeinate is off'
+      openspot notify 'Caffeinate is off'
       printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
       ;;
     'sheet.text '*)
@@ -476,7 +476,7 @@ serve() {
           printf 'call=%s\n---\nframe=\ntype=form\ntitle=Keep the Mac awake\n\nfield=minutes\ntitle=Minutes\nplaceholder=45\n---\nend=%s\n---\n' "$call" "$call"
           ;;
         *[!0-9]* | 0*)
-          openspot toast 'Caffeinate takes minutes as a number, such as 45.'
+          openspot notify 'Caffeinate takes minutes as a number, such as 45.'
           printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
           ;;
         *)
@@ -508,7 +508,7 @@ serve() {
         [ "$quiet_tty" != '??' ] || quiet_tty=
         begin "$call" "$item"
       else
-        openspot toast 'That process has ended. Pick one that still runs.'
+        openspot notify 'That process has ended. Pick one that still runs.'
         process_rows=$(processes)
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
       fi

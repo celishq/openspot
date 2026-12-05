@@ -28,8 +28,8 @@ final class ToastsTests: XCTestCase {
         clock.advance(by: seconds)
     }
 
-    private func note(_ blocks: String) throws -> ToastNote {
-        try ToastNote(.init(view: blocks))
+    private func note(_ title: String, id: String) throws -> ToastNote {
+        try ToastNote(.init(words: title, id: id))
     }
 
     func testANewToastShowsInPlaceOfTheOthersAndCountsThem() async throws {
@@ -90,13 +90,13 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdChangesAWaitingToastInPlace() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         try await show("other")
         try await wait("the other toast's time starts", until: { clock.tolerances.count == 2 && clock.sleepCount == 1 })
         try await pass(4, sleeps: 1, due: 5)
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         XCTAssertEqual(toasts.queue.map(\.note.words), ["other", "Uploaded"])
         try await pass(1, sleeps: 1, due: 1)
@@ -106,11 +106,11 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdRestartsTheTimeOfTheShownToast() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         try await pass(4, sleeps: 1, due: 5)
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         try await wait("its time starts again", until: { clock.sleepCount == 1 && clock.isSleeping(for: 5) })
     }
@@ -128,14 +128,14 @@ final class ToastsTests: XCTestCase {
     }
 
     func testTheSameIdOfAnotherSpotIsAnotherToast() async throws {
-        toasts.add(try note("toast=up\ntitle=A\n"), spot: "a")
-        toasts.add(try note("toast=up\ntitle=B\n"), spot: "b")
+        toasts.add(try note("A", id: "up"), spot: "a")
+        toasts.add(try note("B", id: "up"), spot: "b")
 
         try await wait("both wait", until: { front == "B" && toasts.count == 2 })
     }
 
     func testDropTakesTheToastOfTheIdAway() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
 
         toasts.drop("up", of: "s")
@@ -144,11 +144,11 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdShownAgainWhileTheSurfaceFadesShowsItAgain() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         toasts.drop("up", of: "s")
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         try await wait("the new upload shows", until: { front == "Uploaded" })
         XCTAssertEqual(toasts.queue.map(\.note.words), ["Uploaded"])

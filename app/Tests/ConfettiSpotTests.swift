@@ -75,7 +75,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
 
         _ = try await answer("call=1\narg=look\ninput.look=broken\n\n", from: script, until: "1")
 
-        XCTAssertEqual(try read("calls", in: folder), "setting set look Broken\ntoast Broken cannot play. Line 2: `nope` is not a colour. Write it as `#RRGGBB`, such as `#FF4D6D`.\n")
+        XCTAssertEqual(try read("calls", in: folder), "setting set look Broken\nnotify Broken cannot play. Line 2: `nope` is not a colour. Write it as `#RRGGBB`, such as `#FF4D6D`.\n")
     }
 
     func testAPlayOfTheKeptLookThatCannotPlayEndsItsCallAndTheEndOfStdinEndsTheSpot() async throws {
@@ -88,7 +88,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         _ = try await answer("call=1\narg=show\n\ncall=2\narg=play\nsetting.look=Broken\n\n", from: script, until: "2")
         script.end()
 
-        XCTAssertTrue(try read("calls", in: folder).hasPrefix("toast Broken cannot play. Line 2: there is no shape `moon`."))
+        XCTAssertTrue(try read("calls", in: folder).hasPrefix("notify Broken cannot play. Line 2: there is no shape `moon`."))
         try await wait("the end of the spot") { !script.isRunning }
     }
 }

@@ -785,6 +785,6 @@ export default {
   },
   /** A pick copies the plain value. */
   async press({ "openspot.item": item }, env) {
-    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.toast(`Copied ${item}`)
+    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.notify(`Copied ${item}`)
   },
 }

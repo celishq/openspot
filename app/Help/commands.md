@@ -45,7 +45,7 @@ fail in it:
   `spot share`, `spot review`, `panel edit`, `setting change`, `theme open`, `update check`, `calendar show` and
   `reminders show`.
 
-`calendar add --dry-run` and `reminders add --dry-run` change nothing, so they work in a read. `toast` and `select`
+`calendar add --dry-run` and `reminders add --dry-run` change nothing, so they work in a read. `notify` and `select`
 work in a read too. `run` works in a read, but the action it runs can't show a view there.
 
 ## Commands
@@ -56,8 +56,8 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `openspot guide [address \| --all \| --find <words>...]` | Prints the map of the docs, with the address and the size of each part. An address prints one part, such as this page; `--find` lists each part that holds the words, and `--all` prints the whole guide. |
 | `openspot version`                                 | Prints the version of Openspot, as `openspot --version` does.                                   |
-| `openspot toast [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](../../docs/reference/commands.md#a-notification) has the options. |
-| `openspot toast --remove <id>`                     | Takes the spot's toast with the id away.                                                        |
+| `openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Shows a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](../../docs/reference/commands.md#a-notification) has the options. |
+| `openspot notify --remove <id>`                     | Takes the spot's notification with the id away.                                                 |
 | `openspot select <item>`                           | Selects an item of the spot's sheet once the spot's next frame shows.                           |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what `icon` in spot.toml takes. |
 | `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, a text or an image, and nothing for a password. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `uses`. |

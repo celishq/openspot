@@ -210,7 +210,7 @@ func change(_ key: String, title: String, current: Command) {
         return
     }
     guard openspot(["setting", "set", key, given]) else {
-        _ = openspot(["toast", "Openspot cannot keep the command."])
+        _ = openspot(["notify", "Openspot cannot keep the command."])
         return
     }
     for name in ["folder", "usage"] { try? FileManager.default.removeItem(at: kept(name, Command(text: given))) }

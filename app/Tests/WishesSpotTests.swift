@@ -51,7 +51,7 @@ final class WishesSpotTests: XCTestCase {
           settings: \(settings),
           currency: "USD",
           cache: { get: (name) => store[name] ?? null, set: (name, value) => { store[name] = value } },
-          toast: async (words) => { calls.push("toast " + words) },
+          notify: async (words) => { calls.push("notify " + words) },
           select: async (id) => { calls.push("select " + id) },
           fetch: async (url) => { calls.push("fetch " + url); const body = pages[url]; return { ok: body !== undefined, status: body === undefined ? 404 : 200, url, text: async () => body ?? "" } },
           folder: { pick: async () => \(String(reflecting: picked)) },
@@ -294,7 +294,7 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(value(moved, "'Wishes.md' in files"), "false")
         XCTAssertTrue(value(moved, "calls.join('|')").contains("file remove Wishes.md|"))
         XCTAssertTrue(value(moved, "calls.join('|')").contains("setting set folder /Vault"))
-        XCTAssertTrue(value(gone, "calls.join('|')").contains("toast Wishes can't write Wishes.md in /gone."))
+        XCTAssertTrue(value(gone, "calls.join('|')").contains("notify Wishes can't write Wishes.md in /gone."))
     }
 
     func testATitleWithBracketsComesBackFromWishesMdAsItWasSaved() throws {

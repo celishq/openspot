@@ -83,7 +83,7 @@ final class ForgetSpotTests: BuiltInCase {
 
         _ = try await forget.answer("keep", timeout: 60)
 
-        XCTAssertEqual(effects(), ["route close", "toast Glad you stayed"])
+        XCTAssertEqual(effects(), ["route close", "notify Glad you stayed"])
         let forgets = await app.forgets
         XCTAssertEqual(forgets, 0)
     }

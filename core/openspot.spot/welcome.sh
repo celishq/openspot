@@ -138,7 +138,7 @@ case "$1" in
   done)
     current
     openspot route close || exit 1
-    openspot toast "Press \`$(label "$now")\` to open Openspot"
+    openspot notify "Press \`$(label "$now")\` to open Openspot"
     ;;
   *)
     echo 'Welcome cannot do that.' >&2

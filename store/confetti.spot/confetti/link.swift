@@ -55,9 +55,9 @@ enum Link {
         write(text + "\n---\n")
     }
 
-    /// Shows a toast through `openspot toast` for the call that plays, and waits for its end.
+    /// Shows a toast through `openspot notify` for the call that plays, and waits for its end.
     static func toast(_ text: String) {
-        let words = ["toast", text]
+        let words = ["notify", text]
         let argv = (["/usr/bin/env", "openspot"] + words).map { strdup($0) } + [nil]
         defer { argv.forEach { free($0) } }
         var actions: posix_spawn_file_actions_t?

@@ -114,7 +114,7 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
-            try { await env.toast("Hi") } catch (error) { return { said: error.message } }
+            try { await env.notify("Hi") } catch (error) { return { said: error.message } }
           },
         }
         """)
@@ -126,13 +126,13 @@ final class InlineHandlersTests: SpotRunsCase {
         XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "Openspot is not running.")], text)
     }
 
-    func testEnvToastPassesItsOptionsBeforeItsWords() async throws {
+    func testEnvNotifyPassesItsOptionsBeforeItsWords() async throws {
         let tools = folder.appendingPathComponent("tools")
         try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
         try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
-            try { await env.toast("Uploading", { id: "up", action: "go" }) } catch (error) { return { said: error.message } }
+            try { await env.notify("Uploading", { id: "up", action: "go" }) } catch (error) { return { said: error.message } }
           },
         }
         """)
@@ -141,7 +141,25 @@ final class InlineHandlersTests: SpotRunsCase {
 
         let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
 
-        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "toast|--id|up|--action|go|Uploading|")], text)
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|--action|go|Uploading|")], text)
+    }
+
+    func testEnvNotifySendsAnArrayOfBlocksAsAFrameOnStdin() async throws {
+        let tools = folder.appendingPathComponent("tools")
+        try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\ncat >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
+        export default {
+          async go(input, env) {
+            try { await env.notify([{ frame: "", class: "flex-row" }, { text: "w", title: "Backup" }], { id: "up" }) } catch (error) { return { said: error.message } }
+          },
+        }
+        """)
+        let bare = SpotRuns(environment: TestEnvironment.values.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new })
+        defer { bare.quit() }
+
+        let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\ntitle=Backup")], text)
     }
 
     func testEnvHoldsEachCommandThatNeedsNoUseAndNoCommandOfAnUndeclaredUse() async throws {
@@ -149,7 +167,7 @@ final class InlineHandlersTests: SpotRunsCase {
         export default {
           async sum(input, env) {
             const solved = await env.version()
-            return { sum: solved, kinds: `${typeof env.toast} ${typeof env.clipboard}` }
+            return { sum: solved, kinds: `${typeof env.notify} ${typeof env.clipboard}` }
           },
         }
         """)

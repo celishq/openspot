@@ -913,7 +913,7 @@ final class SpotRunsStayTests: SpotRunsCase {
             stop=*) touch '\(path("stopped"))'; args=stop ;;
             '')
               case "$args" in
-                ' sheet.text a') ( \(untilRelease); printf 'end=%s\\n\\nitem=o\\ntitle=Old\\n---\\n' "$call"; \(TestSpot.toast) Done ) & ;;
+                ' sheet.text a') ( \(untilRelease); printf 'end=%s\\n\\nitem=o\\ntitle=Old\\n---\\n' "$call"; \(TestSpot.notify) Done ) & ;;
                 ' sheet.text ab') printf 'end=%s\\n\\nitem=n\\ntitle=New\\n---\\n' "$call" ;;
                 ' show') printf 'end=%s\\n\\nitem=x\\ntitle=X\\n---\\n' "$call" ;;
               esac ;;

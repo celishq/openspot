@@ -203,7 +203,7 @@ case "$1" in
   copy)
     url=$(link "$item") || exit 1
     printf '%s' "$url" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   reveal)
     url=$(link "$item") || exit 1

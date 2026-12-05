@@ -13,13 +13,13 @@ function run(words, stdin) {
 /** Copies a text and says so with a toast. */
 function copy(text, words) {
   run(["clipboard", "copy"], text)
-  run(["toast", words])
+  run(["notify", words])
 }
 
 export default {
   file({ file }) {
     run(["clipboard", "copy", file])
-    run(["toast", "Copied."])
+    run(["notify", "Copied."])
   },
   reveal({ file }) {
     run(["file", "open", "--reveal", file])

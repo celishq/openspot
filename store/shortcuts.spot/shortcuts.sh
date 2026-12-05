@@ -55,7 +55,7 @@ run() {
     exit 1
   fi
   if [ ! -s "$out" ]; then
-    openspot toast "Ran $name."
+    openspot notify "Ran $name."
     return
   fi
   case $(file -b --mime-type "$out") in
@@ -70,7 +70,7 @@ run() {
       openspot clipboard copy "$file" || exit 1
       ;;
   esac
-  openspot toast "Copied the result of $name."
+  openspot notify "Copied the result of $name."
 }
 
 case "$1" in

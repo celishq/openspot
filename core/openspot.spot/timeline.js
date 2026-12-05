@@ -321,7 +321,7 @@ export default {
   press(input) {
     if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
     copy(input)
-    run(["toast", "Copied."])
+    run(["notify", "Copied."])
   },
   paste(input) {
     if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
@@ -331,12 +331,12 @@ export default {
   forget({ "openspot.item": item }, env) {
     run(["timeline", "forget", item])
     env.cache.set("forgotten", item)
-    run(["toast", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
+    run(["notify", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
   },
   restore(input, env) {
     const item = env.cache.get("forgotten")?.value
     env.cache.set("forgotten", "")
-    run(["toast", "--remove", "forgot"])
+    run(["notify", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
   },
   pin({ "openspot.item": item }) {
@@ -347,10 +347,10 @@ export default {
   },
   pause() {
     run(["timeline", "pause", "1h"])
-    run(["toast", "Timeline keeps nothing for an hour."])
+    run(["notify", "Timeline keeps nothing for an hour."])
   },
   resume() {
     run(["timeline", "resume"])
-    run(["toast", "Timeline keeps what you copy again."])
+    run(["notify", "Timeline keeps what you copy again."])
   },
 }

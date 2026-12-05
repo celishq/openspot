@@ -71,7 +71,7 @@ final class DrawProcessTests: XCTestCase {
         XCTAssertEqual(files, ["flows.json"])
         XCTAssertEqual(try Board.title(at: file), "Flows")
         XCTAssertEqual(Array(try frames(of: "second").dropFirst()), (1...4).map { "end=\($0)\n" })
-        XCTAssertEqual(try said(by: "second"), Array(repeating: "toast \(Draw.busy)", count: 4))
+        XCTAssertEqual(try said(by: "second"), Array(repeating: "notify \(Draw.busy)", count: 4))
     }
 
     func testARenameFromASecondDrawIsRefusedWithAToastAndTheBoardKeepsItsTitle() throws {
@@ -85,7 +85,7 @@ final class DrawProcessTests: XCTestCase {
         first.desk?.finish()
 
         XCTAssertEqual(try frames(of: "second").last, "end=1\n")
-        XCTAssertEqual(try said(by: "second"), ["toast \(Draw.busy)"])
+        XCTAssertEqual(try said(by: "second"), ["notify \(Draw.busy)"])
         XCTAssertEqual(try Board.load(from: file).title, "Flows")
         XCTAssertEqual(try Board.load(from: file).figures.count, 1)
     }

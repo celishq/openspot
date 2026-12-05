@@ -54,7 +54,7 @@ extension SpotRuns {
         if frame.isPicture {
             guard call?.isByPerson == true else {
                 let handler = call?.handler ?? "a handler"
-                return .refused("\(run.name) answers with a view, which needs the person, and \(spot.name) runs \(handler) with no press. Show a toast or open a float instead.")
+                return .refused("\(run.name) answers with a view, which needs the person, and \(spot.name) runs \(handler) with no press. Send a notification or open a float instead.")
             }
             guard let app else { return .failed("\(run.name) answers with a view, and no app shows it.") }
             return await push(frame, of: sheet, for: action, from: spot, app: app)

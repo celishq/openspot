@@ -63,7 +63,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
         case .button:
             """
             #!/bin/sh
-            openspot toast 'It works. Change this file to make it do more.'
+            openspot notify 'It works. Change this file to make it do more.'
 
             """
         case .list:
@@ -76,7 +76,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
                 printf 'item=second\\ntitle=Second item\\ndetail=Press Enter to pick it\\nnote=Hello again\\n'
                 ;;
               press)
-                openspot toast "You picked the item that says: $(value openspot.item.note)"
+                openspot notify "You picked the item that says: $(value openspot.item.note)"
                 ;;
             esac
 
@@ -99,7 +99,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
                 ;;
               save)
                 printf '%s\\n' "$(value input.note)" >> "$OPENSPOT_DATA/notes.txt"
-                openspot toast Saved
+                openspot notify Saved
                 ;;
             esac
 

@@ -43,7 +43,7 @@ case "$1" in
   show) page ;;
   keep)
     openspot route close || exit 1
-    openspot toast 'Glad you stayed'
+    openspot notify 'Glad you stayed'
     ;;
   backup) exec openspot app settings --at account ;;
   forget) exec openspot app forget ;;

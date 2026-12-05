@@ -59,7 +59,7 @@ final class FilesOutTests: XCTestCase {
         let body = """
         case "$1" in
           show) printf 'item=a\\nfile=/a.png\\n\\nitem=b\\nfile=/b.png\\n\\nitem=c\\n' ;;
-          drag) items=$(sed -n 's/^input.openspot.item=//p' | tr '\\n' ' '); \(TestSpot.toast) "Took ${items% }" ;;
+          drag) items=$(sed -n 's/^input.openspot.item=//p' | tr '\\n' ' '); \(TestSpot.notify) "Took ${items% }" ;;
         esac
         """
         try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['panel', 'window']")

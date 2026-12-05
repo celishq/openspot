@@ -15,7 +15,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
           'screen sources') printf 'item=display:1\\ntitle=Built-in\\n\\nitem=window:7\\ntitle=Notes\\n\\nitem=system\\ntitle=Sound of the Mac\\n\\nitem=mic:A1\\ntitle=Desk\\n\\nitem=mic:B2\\ntitle=Headset\\n\\nitem=camera:C3\\ntitle=FaceTime\\n' ;;
           'screen shot') cat '\(path)/shot' 2>/dev/null || true ;;
           'clipboard copy') printf '%s' "$3" > '\(path)/clipboard' ;;
-          'toast '*) shift; printf '%s\\n' "$*" >> '\(path)/toasts' ;;
+          'notify '*) shift; printf '%s\\n' "$*" >> '\(path)/toasts' ;;
           'screen record')
             case "$3" in
               status) if [ -f '\(path)/ended' ]; then printf 'state=ended\\nfile=\(path)/talk.mp4\\n'; elif [ -f '\(path)/recording' ]; then printf 'state=recording\\nfile=\(path)/talk.mp4\\n'; else printf 'state=idle\\n'; fi ;;

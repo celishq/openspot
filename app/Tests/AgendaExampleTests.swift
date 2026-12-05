@@ -437,7 +437,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             try await agenda.perform("press", input: "input.openspot.item=add-reminder\ninput.openspot.item.words=Call Ana tomorrow 9am\n", timeout: 30)
 
             XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add Call Ana tomorrow 9am|"))
-            XCTAssertTrue(try self.calls(in: folder).contains("act|toast Added Call Ana.|"))
+            XCTAssertTrue(try self.calls(in: folder).contains("act|notify Added Call Ana.|"))
         }
     }
 
@@ -461,7 +461,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             try await agenda.perform("command", input: "input.openspot.name=remind\ninput.openspot.text=Call Ana tomorrow 9am\n", timeout: 30)
 
             XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add Call Ana tomorrow 9am|"))
-            XCTAssertTrue(try self.calls(in: folder).contains("act|toast Added Call Ana.|"))
+            XCTAssertTrue(try self.calls(in: folder).contains("act|notify Added Call Ana.|"))
         }
     }
 
@@ -492,7 +492,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             try await agenda.perform("snooze", input: "input.openspot.item=reminder:R1\n", timeout: 30)
 
             XCTAssertTrue(try self.calls(in: folder).contains("act|reminders move reminder:R1 in an hour|"))
-            XCTAssertTrue(try self.calls(in: folder).contains("act|toast Moved Call mom to At in an hour.|"))
+            XCTAssertTrue(try self.calls(in: folder).contains("act|notify Moved Call mom to At in an hour.|"))
         }
     }
 
@@ -515,7 +515,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(typed.items.first?.subtitle, "At fri 9:00")
             XCTAssertEqual(unread.items.map(\.run), [])
             XCTAssertTrue(calls.contains("act|reminders move reminder:R1 evening|"))
-            XCTAssertTrue(calls.contains("act|toast Moved Call mom to At evening.|"))
+            XCTAssertTrue(calls.contains("act|notify Moved Call mom to At evening.|"))
             XCTAssertTrue(calls.contains("act|route back|"))
             XCTAssertFalse(calls.contains { $0.contains("reminders show") })
         }

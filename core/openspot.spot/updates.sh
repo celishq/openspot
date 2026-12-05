@@ -40,6 +40,6 @@ case "$1" in
       exec openspot update install
     fi
     printf '%s' "$calls" > "$warned.$$" && mv "$warned.$$" "$warned"
-    openspot toast "Restarting stops $(calls "$calls"). Press again to restart."
+    openspot notify "Restarting stops $(calls "$calls"). Press again to restart."
     ;;
 esac

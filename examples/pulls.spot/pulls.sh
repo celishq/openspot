@@ -43,7 +43,7 @@ case "$1" in
     ;;
   copy)
     printf '%s' "$(value openspot.item)" | pbcopy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   press)
     open "$(value openspot.item)"

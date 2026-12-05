@@ -98,11 +98,11 @@ case "$1" in
     done
     remember "$yellow" "$picked"
     printf '%s' "$1" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   press)
     printf '%s' "$(value openspot.item)" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   paste)
     previous=$(openspot clipboard read; printf x)

@@ -106,6 +106,6 @@ case "$1" in
   press)
     text=$(content "$item" && printf x) || exit 1
     printf '%s' "${text%x}" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
 esac
