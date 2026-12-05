@@ -100,7 +100,7 @@ final class Timeline: Sendable {
     }
 
     func pause(until time: Date?, at now: Date) {
-        change(at: now) { $0.pausedUntil = time }
+        writes.sync { change(at: now) { $0.pausedUntil = time } }
     }
 
     func cut(at now: Date) -> Date? {
