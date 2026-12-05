@@ -102,7 +102,7 @@ function source(spot) {
 
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
 function session(entry, parent, when) {
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `action=session open ${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `action=session open ${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "", "button=press", `parent=${entry.item}`, "title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -138,7 +138,7 @@ function row(entry, parent, when) {
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
   if (kind === "file") lines.push(`file=${value}`, `data.file=${value}`)
   lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
-  lines.push("open.title=Copy")
+  lines.push("", "button=press", `parent=${entry.item}`, "title=Copy")
   return lines.join("\n")
 }
 
@@ -179,7 +179,7 @@ function summary(group, parent, now) {
   const id = `group-${group.group}`
   const title = groupTitle(group, now)
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
-  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, `action=route push span --title ${JSON.stringify(title)} --query ${JSON.stringify(`on:${group.group} `)}`, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, `action=route push span --title ${JSON.stringify(title)} --query ${JSON.stringify(`on:${group.group} `)}`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=${id}`, "title=Show"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
@@ -274,7 +274,7 @@ function suggestions(text) {
   return values(key)
     .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
     .slice(0, shownWords)
-    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `action=panel type ${JSON.stringify(`${before}${key}:${value} `)} --clear`, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `action=panel type ${JSON.stringify(`${before}${key}:${value} `)} --clear`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=word-${key}:${value}`, "title=Type"].join("\n"))
 }
 
 /** The hours at which the morning, the afternoon and the evening start, from Settings, as `--parts` takes them. */

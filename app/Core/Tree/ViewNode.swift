@@ -64,9 +64,9 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         self.part = part
         var style = written
         if style.grows == nil {
-            let isMultiline = kind == .field && block.value(BlockKind.variantKey) == Self.multiline
+            let isMultiline = kind == .field && block.value(BlockKind.variantKey) == Self.multiline && style.height == nil && !style.isAbsolute
             let isFree = partKind?.source != nil && style.height == nil && !style.isSquare
-            style.grows = block.flag("grow") ?? (kind == .items || isMultiline || isFree ? true : nil)
+            style.grows = kind == .items || isMultiline || isFree ? true : nil
         }
         kept = styles.kept(style, classes: classes, grows: style.grows)
         self.children = children

@@ -8,7 +8,6 @@ field=note
 parent=page
 class=absolute inset-0
 variant=multiline
-grow=false
 value=Buy milk\nCall the bank
 
 box=corner

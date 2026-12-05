@@ -20,7 +20,7 @@ page() {
   printf 'frame=\nclass=gap-0\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=Breaking up with Openspot?\n'
-  printf '\npicture=note\nparent=head\nclass=h-8 text-accent\ngrow=false\nvalue=%s/broken-heart.svg\n' "$here"
+  printf '\npicture=note\nparent=head\nclass=h-8 text-accent\nvalue=%s/broken-heart.svg\n' "$here"
   printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\ntitle=%s\n' "It's not you, it's us. The app stays, and it forgets all of this."
   printf '\nbox=gone\nclass=gap-3 px-1.5 pt-4\n'
   gone spots puzzlepiece.extension 'Your spots and what they keep'

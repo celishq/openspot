@@ -747,7 +747,7 @@ const answerable = /^\s*([-+(.$€£¥₴₿₹₩₺₪π0-9]|(the|today|tomorr
 function card(solved) {
   return [
     { frame: "" },
-    { number: "answer", class: "large:flex", grow: true, value: solved.item, display: solved.title, unit: solved.unit },
+    { number: "answer", class: "large:flex grow", value: solved.item, display: solved.title, unit: solved.unit },
     { text: "sum", class: "large:flex text-secondary", title: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
     { button: "press", title: "Copy", scope: "spot" },
   ]

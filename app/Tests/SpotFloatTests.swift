@@ -275,11 +275,11 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testAShakeWhileARowThatTakesOneRecordsGivesItTheShake() async throws {
+    func testAShakeWhileARowRecordsGivesItNothing() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("keys", toml: "title = 'Keys'", """
         case "$1" in
-          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\nshake=true\\n' ;;
+          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\n' ;;
           *) printf '%s %s' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')" > '\(given)' ;;
         esac
         """)
@@ -297,11 +297,11 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(model.recording, "panel-key")
 
         model.toggleRecording(id: "float:shelf")
-        XCTAssertEqual(model.recordingWords, "Press keys or shake")
+        XCTAssertEqual(model.recordingWords, "Press keys")
         model.recordShake()
 
-        XCTAssertNil(model.recording)
-        try await wait("the shake given to the row") { (try? String(contentsOfFile: given, encoding: .utf8)) == "float:shelf shake" }
+        XCTAssertEqual(model.recording, "float:shelf")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: given))
     }
 
     func testAFloatOfASpotWithNoEventAsksItWhatToShow() async throws {

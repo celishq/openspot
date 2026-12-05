@@ -67,7 +67,7 @@ bar() {
 device_rows() {
   [ -s "$data/devices.levels" ] || return 0
   printf 'box=bluetooth\nparent=list\ntitle=Devices\n'
-  kept devices.levels | awk -F'\t' '
+  rows=$(kept devices.levels | awk -F'\t' '
   function symbol(name, part) {
     if (name ~ /AirPods Max/) return "airpodsmax"
     if (name ~ /AirPods Pro/) return part == "Case" ? "airpodspro.chargingcase.wireless" : part == "" ? "airpodspro" : "airpodpro." tolower(part)
@@ -77,22 +77,33 @@ device_rows() {
     return "headphones"
   }
   NF {
-    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\topen.title=Bluetooth Settings\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "color=bad" : "")
-  }' | openspot_items number
+    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "color=bad" : "")
+  }')
+  printf '%s\n' "$rows" | openspot_items number
+  printf '%s\n' "$rows" | presses "Bluetooth Settings"
 }
 
 # Prints the three processes that use the most CPU, and the three that hold the most memory with the swap.
 process_rows() {
   printf 'box=top-cpu\nparent=list\ntitle=CPU\n'
-  ps -Aco pcpu=,comm= -r | head -3 | awk '{
+  rows=$(ps -Aco pcpu=,comm= -r | head -3 | awk '{
     cpu = $1; $1 = ""; sub(/^ /, "")
-    printf "cpu-%d\t%s\t\t\tvalue=%s\tunit=%%\topen.title=Activity Monitor\tparent=top-cpu\n", NR, $0, cpu
-  }' | openspot_items number
-  printf 'box=top-memory\nparent=list\ntitle=Memory\n\nnumber=swap\nparent=top-memory\ntitle=Swap\n%s\nopen.title=Activity Monitor\n\n' "$(sysctl -n vm.swapusage | awk '{ mb = $6 + 0; printf "value=%d\ndisplay=%s", mb, (mb >= 1024 ? sprintf("%.1f GB", mb / 1024) : sprintf("%d MB", mb)) }')"
-  ps -Aco rss=,comm= -m | head -3 | awk '{
+    printf "cpu-%d\t%s\t\t\tvalue=%s\tunit=%%\tparent=top-cpu\n", NR, $0, cpu
+  }')
+  printf '%s\n' "$rows" | openspot_items number
+  printf '%s\n' "$rows" | presses "Activity Monitor"
+  printf 'box=top-memory\nparent=list\ntitle=Memory\n\nnumber=swap\nparent=top-memory\ntitle=Swap\n%s\n\nbutton=press\nparent=swap\ntitle=Activity Monitor\n\n' "$(sysctl -n vm.swapusage | awk '{ mb = $6 + 0; printf "value=%d\ndisplay=%s", mb, (mb >= 1024 ? sprintf("%.1f GB", mb / 1024) : sprintf("%d MB", mb)) }')"
+  rows=$(ps -Aco rss=,comm= -m | head -3 | awk '{
     kb = $1; $1 = ""; sub(/^ /, "")
-    printf "memory-%d\t%s\t\t\tvalue=%d\tdisplay=%s\topen.title=Activity Monitor\tparent=top-memory\n", NR, $0, kb, (kb >= 1048576 ? sprintf("%.1f GB", kb / 1048576) : sprintf("%d MB", kb / 1024))
-  }' | openspot_items number
+    printf "memory-%d\t%s\t\t\tvalue=%d\tdisplay=%s\tparent=top-memory\n", NR, $0, kb, (kb >= 1048576 ? sprintf("%.1f GB", kb / 1048576) : sprintf("%d MB", kb / 1024))
+  }')
+  printf '%s\n' "$rows" | openspot_items number
+  printf '%s\n' "$rows" | presses "Activity Monitor"
+}
+
+# Prints a button=press under each row of stdin, whose Return then says $1.
+presses() {
+  /usr/bin/awk -F '\t' -v title="$1" 'NF { printf "button=press\nparent=%s\ntitle=%s\n\n", $1, title }'
 }
 
 # Answers each call: a row of a device opens the Bluetooth settings, a row of a process or the swap opens Activity

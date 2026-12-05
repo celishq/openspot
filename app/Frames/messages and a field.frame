@@ -10,7 +10,6 @@ readonly=true
 field=question
 class=h-20
 variant=multiline
-grow=false
 value=
 placeholder=Ask
 

@@ -118,42 +118,54 @@ class=card:hidden
 item=xcode-builds
 parent=list
 checked=true
-open.title=Keep
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
 data.path=/Users/you/Library/Developer/Xcode/DerivedData
 close=false
 
+button=press
+parent=xcode-builds
+title=Keep
+
 item=ios-support
 parent=list
 checked=true
-open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
 data.path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
 
+button=press
+parent=ios-support
+title=Keep
+
 item=npm
 parent=list
 checked=true
-open.title=Keep
 title=npm cache
 detail=3.4 GB · ~/.npm/_cacache
 icon=shippingbox
 data.path=/Users/you/.npm/_cacache
 close=false
 
+button=press
+parent=npm
+title=Keep
+
 item=homebrew
 parent=list
 checked=true
-open.title=Keep
 title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
 data.path=/Users/you/Library/Caches/Homebrew
 close=false
+
+button=press
+parent=homebrew
+title=Keep
 
 button=press
 title=Keep

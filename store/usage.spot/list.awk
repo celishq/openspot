@@ -37,12 +37,12 @@ END {
       detail = (v["acts"] == 0 && via != "" ? via : sprintf("%.1f a day", acts)) " · " seconds(day) " CPU"
     }
     tone = s == "bad" ? "color=bad\n" : s == "warn" ? "color=warn\n" : ""
-    row(order, 100000 - acts * 100, "number=" "variant=series" id "\nparent=" sections[order, "id"] "\ntitle=" v["title"] "\ndetail=" detail "\naction=route push spot:" id "\n" tone graph sprintf("acts=%.2f\ncpu=%.3f\nstate=%s\n", acts, day, s))
+    row(order, 100000 - acts * 100, "number=" id "\nvariant=series\nparent=" sections[order, "id"] "\ntitle=" v["title"] "\ndetail=" detail "\naction=route push spot:" id "\n" tone graph sprintf("acts=%.2f\ncpu=%.3f\nstate=%s\n", acts, day, s))
     listed[order] = 1
     if (topcpu == "" || day > topcpu) { topcpu = day; toptitle = v["title"]; topdetail = seconds(day) " CPU a day" }
   }
   for (i = 1; i <= searches; i++) {
-    row(5, 100000 - searchedTimes[i], "item=search:" searched[i] "\nparent=" sections[5, "id"] "\ntitle=" searched[i] "\ndetail=Searched " times(searchedTimes[i]) ", found nothing\nopen.title=Copy prompt\nclose=false\n")
+    row(5, 100000 - searchedTimes[i], "item=search:" searched[i] "\nparent=" sections[5, "id"] "\ntitle=" searched[i] "\ndetail=Searched " times(searchedTimes[i]) ", found nothing\nclose=false\n\nbutton=press\nparent=search:" searched[i] "\ntitle=Copy prompt\n")
     listed[5] = 1
   }
   for (order in listed) row(order, -1, "box=" sections[order, "id"] "\nparent=spots\ntitle=" sections[order, "title"] "\n")

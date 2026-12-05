@@ -132,7 +132,6 @@ value=72
 max=100
 variant=ring
 unit=%
-open.title=Bluetooth Settings
 parent=bluetooth
 
 number=device-2
@@ -142,7 +141,6 @@ value=75
 max=100
 variant=ring
 unit=%
-open.title=Bluetooth Settings
 parent=bluetooth
 
 number=device-3
@@ -152,8 +150,19 @@ value=40
 max=100
 variant=ring
 unit=%
-open.title=Bluetooth Settings
 parent=bluetooth
+
+button=press
+parent=device-1
+title=Bluetooth Settings
+
+button=press
+parent=device-2
+title=Bluetooth Settings
+
+button=press
+parent=device-3
+title=Bluetooth Settings
 
 box=top-cpu
 parent=list
@@ -163,22 +172,31 @@ number=cpu-1
 title=Xcode
 value=38.2
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
 
 number=cpu-2
 title=Safari
 value=12.5
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
 
 number=cpu-3
 title=Music
 value=4.1
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
+
+button=press
+parent=cpu-1
+title=Activity Monitor
+
+button=press
+parent=cpu-2
+title=Activity Monitor
+
+button=press
+parent=cpu-3
+title=Activity Monitor
 
 box=top-memory
 parent=list
@@ -189,27 +207,39 @@ parent=top-memory
 title=Swap
 value=512
 display=512 MB
-open.title=Activity Monitor
+
+button=press
+parent=swap
+title=Activity Monitor
 
 
 number=memory-1
 title=Xcode
 value=2457600
 display=2.3 GB
-open.title=Activity Monitor
 parent=top-memory
 
 number=memory-2
 title=Safari
 value=1228800
 display=1.2 GB
-open.title=Activity Monitor
 parent=top-memory
 
 number=memory-3
 title=Mail
 value=409600
 display=400 MB
-open.title=Activity Monitor
 parent=top-memory
+
+button=press
+parent=memory-1
+title=Activity Monitor
+
+button=press
+parent=memory-2
+title=Activity Monitor
+
+button=press
+parent=memory-3
+title=Activity Monitor
 

@@ -25,6 +25,15 @@ final class ItemsTests: PanelCase {
         try XCTUnwrap(model.openItems?.shown.first { $0.run == run })
     }
 
+    func testAPressButtonUnderARowNamesItsReturnAndIsNoActionOfTheFrame() {
+        let output = Frame(text: "item=a\ntitle=A\n\nbutton=press\nparent=a\ntitle=Keep\n\nitem=b\ntitle=B\n\nnumber=n\nvalue=3\n\nbutton=press\nparent=n\ntitle=Activity Monitor\n")
+
+        XCTAssertEqual(output.items.map(\.openTitle), ["Keep", nil, "Activity Monitor"])
+        XCTAssertNil(output.openTitle)
+        XCTAssertEqual(output.items.first?.peek, [])
+        XCTAssertTrue(output.errors.isEmpty)
+    }
+
     func testABlockInsideTheItemsIsAnItemAndAButtonOrASectionTitleKeepsItsRole() {
         let output = Frame(text: """
         frame=
@@ -184,7 +193,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testAnItemRowTakesItsKeysAndItsPressSendsPress() async throws {
-        try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ncolor=good\nopen.title=Show\nclose=false\nhides=reveal\n")
+        try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ncolor=good\nclose=false\nhides=reveal\n\nbutton=press\nparent=star\ntitle=Show\n")
         let entry = try XCTUnwrap(model.openEntry)
         let star = try item("star")
 
@@ -274,10 +283,9 @@ final class ItemsTests: PanelCase {
     }
 
     func testAHotkeyFieldItemRecordsAKeyIntoItsValue() async throws {
-        try await open("field=key\ntype=shortcut\ntitle=Open\nshake=true\nclose=false\n")
+        try await open("field=key\ntype=shortcut\ntitle=Open\nclose=false\n")
 
         XCTAssertTrue(try item("key").records)
-        XCTAssertTrue(try item("key").takesShake)
         XCTAssertEqual(try item("key").shortcut, Trigger.unset)
         model.toggleRecording(id: "key")
         model.record(code: 0, modifiers: [.control, .option])

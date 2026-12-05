@@ -31,9 +31,11 @@ export default {
     if (!isOn()) return []
     const sheet = openspot.call(["spot", "run", "openspot/timeline", "openspot.sheet.text", `openspot.value=${text}`, "limit=3"])
     if (sheet.code !== 0) return []
-    return entries(sheet.stdout)
-      .filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-"))
-      .map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` }))
+    const blocks = entries(sheet.stdout)
+    const rows = blocks.filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-"))
+    const kept = new Set(rows.map((row) => row.item))
+    const presses = blocks.filter((block) => block.button === "press" && kept.has(block.parent))
+    return [...rows.map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` })), ...presses]
   },
   press(input) {
     if (input["openspot.item.data.file"]) {

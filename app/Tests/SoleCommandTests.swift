@@ -295,7 +295,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testARowThatSaysCloseFalseNamesItsEnterAndKeepsThePanelOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'button=press\\ntitle=Copy\\n\\nitem=model\\ntitle=Download\\nopen.title=Download\\nclose=false\\n\\nitem=text\\ntitle=Hello\\n' ;; esac\n"
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'button=press\\ntitle=Copy\\n\\nitem=model\\ntitle=Download\\nclose=false\\n\\nbutton=press\\nparent=model\\ntitle=Download\\n\\nitem=text\\ntitle=Hello\\n' ;; esac\n"
             .writeScript(to: spots.spotFile("get"), toml: "title = 'Get'")
         await model.reload()
         model.isShown = true

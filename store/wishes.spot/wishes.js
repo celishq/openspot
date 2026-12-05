@@ -228,8 +228,9 @@ function list(env) {
     const words = detail(wish, group)
     blocks.push({
       item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
-      keywords: [shop(wish.link), type], "open.title": wish.link ? "Open in Browser" : undefined,
+      keywords: [shop(wish.link), type],
     })
+    if (wish.link) blocks.push({ button: "press", parent: wish.id, title: "Open in Browser" })
     if (/^https:\/\//.test(wish.picture)) {
       blocks.push({ box: `p${wish.id}`, role: "peek", parent: wish.id, class: "flex-col gap-inner" })
       blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" })
@@ -242,8 +243,9 @@ function list(env) {
   }
   blocks.push({
     item: "share", parent: "items", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
-    icon: "square.and.arrow.up", pin: "bottom", "open.title": "Copy List", hides: ["edit", "remove"],
+    icon: "square.and.arrow.up", pin: "bottom", hides: ["edit", "remove"],
   })
+  blocks.push({ button: "press", parent: "share", title: "Copy List" })
   blocks.push({ button: "new", parent: "items", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" })
   blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" })
   blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to remove this wish", close: "false" })
@@ -609,7 +611,7 @@ export default {
   search(input) {
     const link = clean(input["openspot.query"])
     if (!/^https?:\/\//.test(link)) return []
-    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", "open.title": "Add Wish", wait: "Reading the page", detail: link, url: link, "data.url": link }]
+    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", wait: "Reading the page", detail: link, url: link, "data.url": link }, { button: "press", parent: "add", title: "Add Wish" }]
   },
 
   async remove(input, env) {

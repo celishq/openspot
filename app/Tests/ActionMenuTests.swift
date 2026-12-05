@@ -24,14 +24,13 @@ final class ActionMenuTests: XCTestCase {
         return try XCTUnwrap(ActionMenu(spot: Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions), item: item))
     }
 
-    func testARowGivesTheIconOfEachButtonOfItsMenuAndKeepsThoseKeysToItself() throws {
+    func testARowGivesNoIconToAButtonOfItsMenu() throws {
         let row = try XCTUnwrap(Frame(text: "item=👋\ntitle=waving hand\nicon.paste=👋🏽\nicon.delete=trash\n").items.first)
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: row))
         let icon = { (title: String) in menu.rows.first { $0.title == title }?.icon }
 
-        XCTAssertEqual(icon("Paste"), .glyph("👋🏽"))
-        XCTAssertEqual(icon("Delete"), .symbol("trash"))
-        XCTAssertNil(icon("Copy"))
+        XCTAssertNil(icon("Paste"))
+        XCTAssertNil(icon("Delete"))
         XCTAssertEqual(row.fields, [])
     }
 

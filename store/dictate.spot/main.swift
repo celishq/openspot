@@ -67,13 +67,13 @@ func sheet(downloading share: Double? = nil) -> String {
     var blocks = past.isEmpty ? ["box=items\nrole=list"] : []
     let place = past.isEmpty ? "parent=items\n" : ""
     if Tool.path(of: "whisper-server") == nil {
-        blocks.append("item=engine\n\(place)title=Install speech engine\ndetail=\(install)\nicon=terminal\nopen.title=Copy\nclose=false\nhides=delete\npin=top")
+        blocks.append("item=engine\n\(place)title=Install speech engine\ndetail=\(install)\nicon=terminal\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=engine\ntitle=Copy")
     }
     if !FileManager.default.fileExists(atPath: model.path) {
         if let download {
-            blocks.append("item=whisper\n\(place)title=Downloading speech model\ndetail=\(percent(download.share))\nicon=arrow.down.circle\nopen.title=Stop\nclose=false\nhides=delete\npin=top")
+            blocks.append("item=whisper\n\(place)title=Downloading speech model\ndetail=\(percent(download.share))\nicon=arrow.down.circle\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=whisper\ntitle=Stop")
         } else {
-            blocks.append("item=whisper\n\(place)title=Download speech model\ndetail=1.6 GB\nicon=arrow.down.circle\nopen.title=Download\nclose=false\nhides=delete\npin=top")
+            blocks.append("item=whisper\n\(place)title=Download speech model\ndetail=1.6 GB\nicon=arrow.down.circle\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=whisper\ntitle=Download")
         }
     }
     if past.isEmpty {

@@ -313,7 +313,7 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 
 A button is a row of the ⌘K menu when it has a `scope`, sits inside the list or a peek, or is in a frame with no
 layout. Anywhere else, it draws where the layout puts it. `button=press` names Return, and its `title` shows in the
-footer. A button whose `parent` names another button is a row of that button's submenu, and a button with children
+footer; one whose `parent` names a row or a number names Return for that block alone. A button whose `parent` names another button is a row of that button's submenu, and a button with children
 opens its submenu and runs nothing itself.
 
 A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is also the first row

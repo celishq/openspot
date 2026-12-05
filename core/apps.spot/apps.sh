@@ -100,8 +100,11 @@ uninstall_page() {
   printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    if [ "$ticked" = true ]; then printf 'checked=true\nopen.title=Keep\n'; else printf 'checked=false\nopen.title=Move to Trash\n'; fi
+    if [ "$ticked" = true ]; then printf 'checked=true\n'; else printf 'checked=false\n'; fi
     openspot_kv parent files
+    printf '\nbutton=press\n'
+    openspot_kv parent "$path"
+    if [ "$ticked" = true ]; then printf 'title=Keep\n'; else printf 'title=Move to Trash\n'; fi
   done
   act=
   [ "$count" -eq 0 ] || act="Move $count to Trash"

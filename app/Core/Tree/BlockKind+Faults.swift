@@ -4,7 +4,7 @@ extension BlockKind {
     static let commonKeys: Set<String> = [
         "title", "detail", "icon", "min", "max", "color", "value", "display",
         "placeholder", "readonly", "required", "type", "close", "confirm", "scope",
-        "shortcut", "unit", "recording", "grow", "parent", "class", "variant"
+        "shortcut", "unit", "recording", "parent", "class", "variant"
     ]
     private static let childKeys: [String: Set<String>] = ["option": ["option", "parent", "title", "value", "icon", "color"], "number": ["number", "parent", "title", "value", "display", "color"]]
 

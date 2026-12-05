@@ -64,6 +64,7 @@ public struct Frame: Equatable, Sendable {
     }
 
     private static func takes(_ child: TextBlock, in holder: TextBlock) -> Bool {
+        if SpotItem.isPress(child) { return BlockKind.item.holds(holder) || BlockKind.number.holds(holder) }
         if BlockKind.option.holds(child) { return BlockKind.choice.holds(holder) }
         if BlockKind.peek.holds(child) { return BlockKind.item.holds(holder) }
         return BlockKind.number.holds(child) && BlockKind.number.holds(holder)

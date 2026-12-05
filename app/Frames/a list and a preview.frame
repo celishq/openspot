@@ -31,7 +31,6 @@ field=preview
 parent=side
 class=absolute inset-0
 variant=multiline
-grow=false
 value=Rosenthaler Str. 40\n10178 Berlin
 readonly=true
 

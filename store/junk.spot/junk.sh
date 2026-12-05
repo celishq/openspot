@@ -335,7 +335,7 @@ case "$1" in
       printf '\n'
       openspot_kv item "$r_id"
       printf 'parent=list\n'
-      if [ "$r_tick" = true ]; then printf 'checked=true\nopen.title=Keep\n'; else printf 'checked=false\n'; openspot_kv open.title "$verb"; fi
+      if [ "$r_tick" = true ]; then printf 'checked=true\n'; else printf 'checked=false\n'; fi
       openspot_kv title "$r_title"
       if [ "$kind" = removing ] && [ "$(printf '%s' "$state" | cut -f2)" = "$r_id" ]; then
         openspot_kv detail "Removing $(printf '%s' "$state" | cut -f3) of $(printf '%s' "$state" | cut -f4) · $(printf '%s' "$state" | cut -f5)"
@@ -344,7 +344,9 @@ case "$1" in
       fi
       openspot_kv icon "$r_icon"
       openspot_kv data.path "$r_path"
-      printf 'close=false\n'
+      printf 'close=false\n\nbutton=press\n'
+      openspot_kv parent "$r_id"
+      if [ "$r_tick" = true ]; then printf 'title=Keep\n'; else openspot_kv title "$verb"; fi
     done
     if [ -n "$rows" ]; then
       printf '\nbutton=press\ntitle=Keep\nscope=item\n'

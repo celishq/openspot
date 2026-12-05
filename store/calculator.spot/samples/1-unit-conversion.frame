@@ -1,8 +1,7 @@
 frame=
 
 number=answer
-class=large:flex
-grow=true
+class=large:flex grow
 value=3.10686
 display=3.10686 mi
 unit=mi

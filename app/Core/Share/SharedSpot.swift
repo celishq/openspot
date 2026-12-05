@@ -47,10 +47,10 @@ public struct SharedSpot: Equatable, Sendable {
             TextBlock("box", "pack", [("parent", "body"), ("class", "bg-inset rounded-card p-3 gap-2")]),
             TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
             TextBlock(Self.fileKind, "file", [
-                ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
+                ("parent", "file-room"), ("class", "h-32"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
             ] + (isReady ? [("path", file.path)] : [("working", "true")])),
             TextBlock(Self.stampKind, "stamp", [
-                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("label", "signed by")
+                ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
             ] + author.stamp)
         ]
         blocks.append(TextBlock("box", "end", [("class", "pt-6")]))

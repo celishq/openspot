@@ -334,7 +334,7 @@ form() {
   at=$(chosen_place "$me")
   printf '\nbox=form\nclass=flex-col gap-4\n'
   printf '\nbox=top\nparent=form\nclass=flex-col gap-1\n'
-  printf '\nfield=describe\nparent=top\nvariant=multiline\nclass=h-32\ngrow=false\n'
+  printf '\nfield=describe\nparent=top\nvariant=multiline\nclass=h-32\n'
   openspot_kv placeholder "$placeholder"
   openspot_kv value "$1"
   if [ -n "${looking-}" ] || [ -n "$at" ]; then
