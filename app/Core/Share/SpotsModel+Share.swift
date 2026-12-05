@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     public func claimHandle() async {
         let account = account
-        await Task.detached(priority: .utility) { try? await account.claimAgain() }.value
+        await Task.detached(priority: .utility) { try? await account.claim(quietly: true) }.value
     }
 
     public func share(_ entry: Entry) {
@@ -82,8 +82,9 @@ extension SpotsModel {
         let id = entry.id
         let folder = files.chop(of: key.account ?? "")
         let chop = await Task.detached(priority: .userInitiated) { folder.read() }.value
+        let draft = AccountDraft(account: account, suggestion: AccountHandle.suggestion(from: NSFullUserName()), key: key)
         shareSetup = ShareSetup(
-            entry: id, account: account, key: key, chop: chop, handle: AccountHandle.suggestion(from: NSFullUserName()),
+            entry: id, account: account, draft: draft, key: key, chop: chop, handle: draft.handle,
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
             signedHandle: { [files, account] key in
                 guard let id = key.account else { return nil }

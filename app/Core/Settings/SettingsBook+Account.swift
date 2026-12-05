@@ -7,14 +7,12 @@ extension SettingsBook {
     }
 
     @discardableResult
-    public func makeAccount(handle: String, key: AccountKey? = nil) async -> String? {
-        await failure { account in
-            if let key { try await account.claim(key, handle: handle) } else { try await account.make(handle: handle) }
-        }
+    public func makeAccount(handle: String) async -> String? {
+        await failure { try await $0.make(handle: handle) }
     }
 
-    public func readHandleDomain() -> String? {
-        model?.files.readRegistries().first?.domain
+    public func draft() -> AccountDraft? {
+        keyAccount.map { AccountDraft(account: $0, suggestion: AccountHandle.suggestion(from: NSFullUserName())) }
     }
 
     public func check(handle: String) async -> HandleCheck {
@@ -90,7 +88,7 @@ extension SettingsBook {
     }
 
     public func name(account handle: String) async -> String? {
-        await failure { try $0.name(handle) }
+        await failure { try await $0.name(handle) }
     }
 
     public func handle(of phrase: String) async -> String? {
@@ -99,9 +97,9 @@ extension SettingsBook {
         return await keyAccount.handle(of: typed) ?? readHandle(signedBy: key)
     }
 
-    public func reserve() async {
+    public func claim() async {
         let handle = account?.handle ?? ""
-        say(await failure { try await $0.reserve() } ?? "Claimed \(handle).")
+        say(await failure { try await $0.claim() } ?? "Claimed \(handle).")
     }
 
     public func readSignedHandle() -> String? {
@@ -113,8 +111,8 @@ extension SettingsBook {
         key.account.flatMap { model?.files.readHandle(of: $0) }
     }
 
-    public func line(of phrase: String) -> [String: String] {
-        AccountPhrase(phrase).line(isSignedIn: account?.signedIn == true)
+    public func remark(of phrase: String) -> Remark? {
+        AccountPhrase(phrase).remark(isSignedIn: account?.signedIn == true)
     }
 
     private func act(_ work: (Account) async throws -> Void) async {

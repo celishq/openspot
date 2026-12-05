@@ -43,10 +43,21 @@ struct Account: Sendable {
         try store.keep(record)
     }
 
-    func claimAgain() async throws {
-        guard var record = try store.record(), !record.isClaimed else { return }
+    func claim(quietly: Bool = false) async throws {
+        guard var record = try store.record(), !(quietly && record.isClaimed) else { return }
+        guard let handle = record.handle.flatMap({ AccountHandle($0) }) else {
+            if quietly { return }
+            throw SpotError.failed(1, "This account has no handle yet.")
+        }
+        guard let registry = registry(of: handle) else {
+            if quietly { return }
+            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
+        }
         record.isClaimed = try await reserved(record)
-        guard record.isClaimed else { return }
+        guard record.isClaimed else {
+            if quietly { return }
+            throw SpotError.failed(1, "\(registry.domain) gave no answer. Check the connection, then try again.")
+        }
         try store.keep(record)
     }
 
@@ -67,21 +78,6 @@ struct Account: Sendable {
 
     func handle(ofAccount id: String) async -> String? {
         await entry(of: id)?.handle
-    }
-
-    func reserve() async throws {
-        guard var record = try store.record(), let handle = record.handle.flatMap({ AccountHandle($0) }) else { throw SpotError.failed(1, "This account has no handle yet.") }
-        guard let registry = registry(of: handle) else {
-            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
-        }
-        do {
-            try await registry.reserve(record, chains: chains)
-        } catch let none as HandleRegistry.NoAnswer {
-            throw SpotError.failed(1, "\(none.domain) gave no answer. Check the connection, then try again.")
-        }
-        guard !record.isClaimed else { return }
-        record.isClaimed = true
-        try store.keep(record)
     }
 
     private func reserved(_ record: AccountRecord) async throws -> Bool {
@@ -136,10 +132,7 @@ struct Account: Sendable {
         _ = try handleText(handle)
         let first = try phrase.key()
         try await unlock(to: act, or: "Openspot didn't sign in")
-        guard let words = first.words, let id = first.account else {
-            try store.keep(AccountRecord(key: first, isBackedUp: true))
-            return first
-        }
+        guard let words = first.words, let id = first.account else { throw SpotError.failed(1, "Type all 12 words first.") }
         let found = await entry(of: id)
         let chains = known + (found?.chain.map { [$0] } ?? []) + (self.chains?.every(of: id) ?? [])
         let chain = chains.filter { $0.id == id }.max { $0.keys.count < $1.keys.count }
@@ -163,10 +156,11 @@ struct Account: Sendable {
         return vouched.count
     }
 
-    func name(_ handle: String) throws {
-        let handle = try handleText(handle)
+    func name(_ typed: String) async throws {
         guard let record = try store.record() else { return }
-        try store.keep(record.named(handle))
+        var named = record.named(try claimed(typed))
+        named.isClaimed = try await reserved(named)
+        try store.keep(named)
     }
 
     func signOut() async throws {

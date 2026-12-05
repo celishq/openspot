@@ -13,20 +13,12 @@ public enum HandleCheck: Equatable, Sendable {
         }
     }
 
-    public var line: String {
+    public var remark: Remark {
         switch self {
-        case .invalid: "3 to 20 of a–z, 0–9, - and _"
-        case .free: "Available"
-        case .taken: "Taken. Pick another handle."
-        case .unknown: "Can't check now. Openspot claims it once it can."
-        }
-    }
-
-    public var tone: String {
-        switch self {
-        case .free: "good"
-        case .taken: "bad"
-        case .invalid, .unknown: "quiet"
+        case .invalid: Remark("3 to 20 of a–z, 0–9, - and _", symbol: "info.circle")
+        case .free: Remark("Available", symbol: "checkmark.circle.fill", tone: .good)
+        case .taken: Remark("Taken. Pick another handle.", symbol: "xmark.circle.fill", tone: .bad)
+        case .unknown: Remark("Can't check now. Openspot claims it once it can.", symbol: "icloud.slash")
         }
     }
 }

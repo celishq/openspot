@@ -82,12 +82,12 @@ extension SpotTheme {
         readiness == .ready ? settingsDone : settingsLate
     }
 
-    static func settingsTone(_ word: String?) -> Color {
-        switch word {
-        case "good": .green
-        case "warn": .orange
-        case "bad": .red
-        default: .secondary
+    static func settingsTone(_ tone: Remark.Tone) -> Color {
+        switch tone {
+        case .good: .green
+        case .warn: .orange
+        case .bad: .red
+        case .quiet: .secondary
         }
     }
 }

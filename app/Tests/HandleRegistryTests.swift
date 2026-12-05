@@ -138,11 +138,11 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertEqual(try AccountRecord(lines: try XCTUnwrap(store.record()).lines)?.isClaimed, false)
 
         claims(200)
-        try await account.claimAgain()
+        try await account.claim(quietly: true)
 
         XCTAssertEqual(try store.record()?.isClaimed, true)
         XCTAssertEqual(claimed, 2)
-        try await account.claimAgain()
+        try await account.claim(quietly: true)
         XCTAssertEqual(claimed, 2)
     }
 
@@ -164,13 +164,31 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertFalse(tony.canCreate || short.canCreate)
     }
 
-    func testNamingAnAccountAsksNoOne() async throws {
-        try store.keep(try AccountKey.make())
+    func testRenamingAnAccountClaimsTheNewHandleAndATakenOneKeepsTheOld() async throws {
+        claims(200)
+        try await account.make(handle: "tony")
 
-        try account.name("anna@openspot.sh")
+        claims(409)
+        let taken = await reason { try await self.account.name("anna") }
+        XCTAssertEqual(taken, "Another account has anna on \(domain). Pick another handle.")
+        XCTAssertEqual(try store.record()?.handle, "tony@\(domain)")
 
-        XCTAssertEqual(try store.record()?.handle, "anna@openspot.sh")
-        XCTAssertTrue(asked.isEmpty)
+        claims(200)
+        try await account.name("anna")
+        XCTAssertEqual(try store.record()?.handle, "anna@\(domain)")
+        XCTAssertEqual(claimed, 3)
+    }
+
+    func testAClaimSaysWhenTheRegistryGivesNoAnswerAndAQuietClaimDoesNot() async throws {
+        claims(0)
+        try await account.make(handle: "tony")
+
+        let loud = await reason { try await self.account.claim() }
+        let quiet = await reason { try await self.account.claim(quietly: true) }
+
+        XCTAssertEqual(loud, "\(domain) gave no answer. Check the connection, then try again.")
+        XCTAssertNil(quiet)
+        XCTAssertEqual(try store.record()?.isClaimed, false)
     }
 
     func testASignInTakesTheHandleAndTheNewestKeyThatTheRegistryHolds() async throws {
@@ -198,7 +216,7 @@ final class HandleRegistryTests: XCTestCase {
         try await account.make(handle: "tony")
         claims(409)
 
-        let taken = await reason { try await self.account.reserve() }
+        let taken = await reason { try await self.account.claim() }
 
         XCTAssertEqual(taken, "Another account has tony on \(domain). Pick another handle.")
         let body = try XCTUnwrap(asked.first { $0.httpMethod == "POST" }.flatMap(Self.body))
@@ -209,7 +227,7 @@ final class HandleRegistryTests: XCTestCase {
     func testReserveRefusesAHandleOfARegistryNotInTheList() async throws {
         try store.keep(AccountRecord(key: try AccountKey.make(), handle: "tony@example.com"))
 
-        let refused = await reason { try await self.account.reserve() }
+        let refused = await reason { try await self.account.claim() }
 
         XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Developer.")
         XCTAssertTrue(asked.isEmpty)

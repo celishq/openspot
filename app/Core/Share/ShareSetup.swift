@@ -8,7 +8,7 @@ public actor ShareSetup {
 
     public let entry: String
     private let account: Account
-    private let key: AccountKey
+    private let draft: AccountDraft
     private let id: String
     private let chop: Chop
     private let resume: @Sendable (AccountKey?) async -> Void
@@ -19,10 +19,10 @@ public actor ShareSetup {
     private var phrase = ""
     private var ownHandle = ""
 
-    init(entry: String, account: Account, key: AccountKey, chop: Chop = .plain, handle: String, resume: @escaping @Sendable (AccountKey?) async -> Void, signedHandle: @escaping @Sendable (AccountKey) async -> String?) {
+    init(entry: String, account: Account, draft: AccountDraft, key: AccountKey, chop: Chop = .plain, handle: String, resume: @escaping @Sendable (AccountKey?) async -> Void, signedHandle: @escaping @Sendable (AccountKey) async -> String?) {
         self.entry = entry
         self.account = account
-        self.key = key
+        self.draft = draft
         id = key.account ?? ""
         self.chop = chop
         self.handle = handle
@@ -52,23 +52,18 @@ public actor ShareSetup {
         case "show", "claim", "sign", "stamp", "key", "found":
             break
         case "handle":
-            handle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
+            handle = await draft.type(fields?.value("input.value") ?? "")
             problem = nil
         case "own-handle":
             ownHandle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
             problem = nil
         case "create":
-            handle = AccountHandle.suggestion(from: fields?.value("input.handle") ?? handle)
-            guard AccountHandle(handle) != nil else {
-                problem = AccountHandle.rule
-                break
-            }
-            do {
-                try await account.claim(key, handle: handle)
+            if let typed = fields?.value("input.handle") { handle = await draft.type(typed) }
+            if await draft.create() {
                 problem = nil
                 await resume(nil)
-            } catch let error as SpotError {
-                problem = error.reason
+            } else {
+                problem = await draft.failure
             }
         case "own", "new":
             let isOwn = arguments.first == "own"
@@ -134,10 +129,10 @@ public actor ShareSetup {
     }
 
     private var ownFrame: String {
-        let line = AccountPhrase(phrase).line(isSignedIn: false)
-        let found: [TextBlock] = line["title"].map { title in
-            let words = [title, line["detail"]].compactMap { $0 }.joined(separator: " ")
-            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + ["icon", "tone"].compactMap { key in line[key].map { (key, $0) } })]
+        let found: [TextBlock] = AccountPhrase(phrase).remark(isSignedIn: false).map { remark in
+            let words = [remark.text, remark.detail].compactMap { $0 }.joined(separator: " ")
+            let tone = remark.tone == .quiet ? [] : [("tone", remark.tone.rawValue)]
+            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + (remark.symbol.map { [("icon", $0)] } ?? []) + tone)]
         } ?? []
         let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [
             TextBlock("box", "key-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),

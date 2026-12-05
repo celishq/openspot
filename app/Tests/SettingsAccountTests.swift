@@ -45,17 +45,18 @@ final class SettingsAccountTests: PanelCase {
     func testTheWordsSayWhatIsWrongAsTheyAreTypedThenSignIn() async throws {
         takeCalls()
         await book.read()
-        XCTAssertEqual(book.line(of: ""), [:])
-        XCTAssertEqual(book.line(of: "abandon ab"), ["title": "Did you mean abandon?", "icon": "questionmark.circle"])
-        XCTAssertEqual(book.line(of: "abandon qqq "), ["title": "qqq isn't a recovery word", "icon": "exclamationmark.triangle", "tone": "bad"])
-        XCTAssertEqual(book.line(of: "abandon "), ["title": "1 of 12"])
-        XCTAssertEqual(book.line(of: phrase)["title"], "Signs in as")
+        XCTAssertNil(book.remark(of: ""))
+        XCTAssertEqual(book.remark(of: "abandon ab"), Remark("Did you mean abandon?", symbol: "questionmark.circle"))
+        XCTAssertEqual(book.remark(of: "abandon qqq "), Remark("qqq isn't a recovery word", symbol: "exclamationmark.triangle", tone: .bad))
+        XCTAssertEqual(book.remark(of: "abandon "), Remark("1 of 12"))
+        XCTAssertEqual(book.remark(of: phrase)?.text, "Signs in as")
+        XCTAssertNotNil(book.remark(of: phrase)?.detail)
 
         let failure = await book.signIn(phrase)
 
         XCTAssertNil(failure)
         XCTAssertEqual(try store.key()?.words?.joined(separator: " "), phrase)
-        XCTAssertEqual(book.line(of: phrase)["title"], "Replaces the account on this Mac")
+        XCTAssertEqual(book.remark(of: phrase)?.text, "Replaces the account on this Mac")
     }
 
     func testTheWholeFlowLeavesNoWordInAToastOrAFact() async throws {
@@ -79,12 +80,18 @@ final class SettingsAccountTests: PanelCase {
     }
 
     func testTheAccountSaysTheMonthItWasMadeAndADraftKeyBecomesTheAccount() async throws {
-        let key = try AccountKey.make()
+        let draft = try XCTUnwrap(book.draft())
+        await draft.prepare()
+        draft.type("Tony P")
+        XCTAssertEqual(draft.handle, "tonyp")
+        await draft.checkHandle()
+        XCTAssertEqual(draft.remark, Remark("Available", symbol: "checkmark.circle.fill", tone: .good))
 
-        let failure = await book.makeAccount(handle: "tony", key: key)
+        let made = await draft.create()
 
-        XCTAssertNil(failure)
-        XCTAssertEqual(try store.key(), key)
+        XCTAssertTrue(made)
+        XCTAssertEqual(try store.key(), draft.key)
+        XCTAssertEqual(try store.record()?.handle, "tonyp")
         XCTAssertEqual(AccountStatus(id: nil, npub: "", handle: nil, since: "2026-12-05").sinceLine, "Since December 2026")
         XCTAssertNil(AccountStatus(id: nil, npub: "", handle: nil, since: nil).sinceLine)
     }

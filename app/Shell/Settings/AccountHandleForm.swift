@@ -5,25 +5,26 @@ struct AccountHandleForm: View {
     let book: SettingsBook
     let signIn: () -> Void
     let how: () -> Void
-    private let suggestion = AccountHandle.suggestion(from: NSFullUserName())
-    @State private var typed = ""
-    @State private var key: AccountKey?
-    @State private var domain: String?
-    @State private var check: HandleCheck?
-    @State private var failure: String?
-    @State private var isBusy = false
+    @State private var draft: AccountDraft?
+    @FocusState private var isTyping: Bool
 
-    private var handle: String {
-        typed.isEmpty ? suggestion : typed
+    init(book: SettingsBook, signIn: @escaping () -> Void, how: @escaping () -> Void) {
+        self.book = book
+        self.signIn = signIn
+        self.how = how
+        _draft = State(initialValue: book.draft())
     }
 
     var body: some View {
+        Group {
+            if let draft { form(draft) }
+        }
+        .frame(maxWidth: .infinity)
+        .task { await draft?.prepare() }
+    }
+
+    private func form(_ draft: AccountDraft) -> some View {
         VStack(spacing: SpotTokens.settingsPagePadding) {
-            AccountCard(key: key?.account, handle: handle.isEmpty ? "yourname" : handle, isDraft: typed.isEmpty) {
-                Text(domain ?? " ")
-            } actions: {
-                EmptyView()
-            }
             VStack(spacing: SpotTokens.settingsUseGap) {
                 HStack(spacing: SpotTokens.settingsUseGap) {
                     Text("Choose your handle").font(SpotType.settingsTitle)
@@ -35,20 +36,31 @@ struct AccountHandleForm: View {
                 Text("It's how people see you on the spots you share.")
                     .foregroundStyle(.secondary)
             }
-            VStack(spacing: SpotTokens.settingsUseGap) {
-                field
-                status
-                    .font(SpotType.settingsLine)
-                    .frame(height: SpotTokens.settingsBadge)
+            AccountCard(key: draft.key?.account, isFocused: isTyping) {
+                HStack(spacing: 0) {
+                    Text("@").foregroundStyle(.secondary)
+                    TextField("Handle", text: Binding(get: { draft.typed }, set: { draft.type($0) }), prompt: Text(draft.suggestion.isEmpty ? "yourname" : draft.suggestion))
+                        .labelsHidden()
+                        .textFieldStyle(.plain)
+                        .fixedSize()
+                        .focused($isTyping)
+                        .disabled(draft.isBusy)
+                        .onSubmit { create(draft) }
+                }
+                .overlay(alignment: .trailing) { mark(draft).offset(x: SpotTokens.settingsBadge + SpotTokens.settingsUseGap) }
+            } lines: {
+                line(draft)
+            } actions: {
+                EmptyView()
             }
             VStack(spacing: SpotTokens.settingsValueGap) {
-                Button(action: create) {
+                Button { create(draft) } label: {
                     Text("Create Account").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.extraLarge)
                 .keyboardShortcut(.defaultAction)
-                .disabled(check?.canCreate != true || isBusy || key == nil)
+                .disabled(!draft.canCreate)
                 Button("Sign in with your recovery words", action: signIn)
                     .buttonStyle(.link)
                     .foregroundStyle(SpotTheme.accent)
@@ -56,73 +68,35 @@ struct AccountHandleForm: View {
             }
         }
         .frame(width: SpotTokens.accountCardWidth)
-        .frame(maxWidth: .infinity)
         .padding(.top, SpotTokens.settingsPagePadding)
-        .onChange(of: typed) {
-            let cleaned = AccountHandle.suggestion(from: typed)
-            if cleaned != typed { typed = cleaned }
-            failure = nil
-        }
-        .task {
-            domain = book.readHandleDomain()
-            key = await Task.detached(priority: .userInitiated) { try? AccountKey.make() }.value
-        }
-        .task(id: handle) {
-            try? await Task.sleep(for: .milliseconds(300))
+        .task(id: draft.handle) {
+            try? await Task.sleep(for: SpotTokens.accountCheckPause)
             guard !Task.isCancelled else { return }
-            let found = await book.check(handle: handle)
-            if !Task.isCancelled { check = found }
+            await draft.checkHandle()
         }
-    }
-
-    private var field: some View {
-        HStack(spacing: SpotTokens.settingsTitleGap) {
-            Text("@").foregroundStyle(.secondary)
-            TextField("Handle", text: $typed, prompt: Text(suggestion.isEmpty ? "yourname" : suggestion))
-                .labelsHidden()
-                .textFieldStyle(.plain)
-                .disabled(isBusy)
-                .onSubmit(create)
-            if let domain {
-                Text("@\(domain)").foregroundStyle(.tertiary)
-            }
-        }
-        .font(SpotType.accountField)
-        .padding(.horizontal, SpotTokens.settingsValueGap)
-        .frame(height: SpotTokens.accountFieldHeight)
-        .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsCorner))
     }
 
     @ViewBuilder
-    private var status: some View {
-        if isBusy {
-            HStack(spacing: SpotTokens.settingsUseGap) {
-                ProgressView().controlSize(.mini)
-                Text("Claiming @\(handle)…").foregroundStyle(.secondary)
-            }
-        } else if let failure {
-            Label(failure, systemImage: "xmark.circle.fill").foregroundStyle(SpotTheme.settingsClash)
-        } else if let check {
-            Label(check.line, systemImage: Self.symbol(of: check)).foregroundStyle(SpotTheme.settingsTone(check.tone))
+    private func mark(_ draft: AccountDraft) -> some View {
+        if draft.isBusy {
+            ProgressView().controlSize(.small)
+        } else if let remark = draft.remark, let symbol = remark.symbol, remark.tone != .quiet {
+            Image(systemName: symbol).font(SpotType.settingsLine).foregroundStyle(SpotTheme.settingsTone(remark.tone))
         }
     }
 
-    private static func symbol(of check: HandleCheck) -> String {
-        switch check {
-        case .free: "checkmark.circle.fill"
-        case .taken: "xmark.circle.fill"
-        case .unknown: "icloud.slash"
-        case .invalid: "info.circle"
+    @ViewBuilder
+    private func line(_ draft: AccountDraft) -> some View {
+        if let remark = draft.remark, remark.tone != .good {
+            Text(remark.text).foregroundStyle(SpotTheme.settingsTone(remark.tone))
+        } else {
+            Text(draft.domain ?? "Your handle")
         }
     }
 
-    private func create() {
-        guard check?.canCreate == true, !isBusy, let key else { return }
-        let handle = handle
-        isBusy = true
+    private func create(_ draft: AccountDraft) {
         Task {
-            defer { isBusy = false }
-            failure = await book.makeAccount(handle: handle, key: key)
+            if await draft.create() { await book.read() }
         }
     }
 }
