@@ -12,13 +12,13 @@ final class Calculator {
         var detail: String?
         var unit: String?
         var rates: String?
-        var tone: String?
+        var color: String?
         var status: String?
 
         /// The lines of the answer as the old command printed them, such as item=14, title=14 and detail=2 × (3 + 4).
         var text: String {
             if let status { return "status=\(status)\n" }
-            return [("item", item), ("title", title), ("detail", detail), ("unit", unit), ("rates", rates), ("color", tone)]
+            return [("item", item), ("title", title), ("detail", detail), ("unit", unit), ("rates", rates), ("color", color)]
                 .compactMap { key, value in value.map { "\(key)=\($0)\n" } }.joined()
         }
     }
