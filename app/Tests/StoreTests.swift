@@ -344,6 +344,62 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(toasts, ["Clock changed after you opened its page, so Openspot added nothing. Read it again."])
     }
 
+    func testAModalPageShowsOverTheListAndLeavesHistoryAndTitleAlone() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        await store.open("paste", isModal: true)
+
+        XCTAssertEqual(store.page?.id, "paste")
+        XCTAssertTrue(store.isModal)
+        XCTAssertEqual(store.title, "Openspot")
+        XCTAssertNil(store.trail.now.value.spot)
+
+        store.closeModal()
+
+        XCTAssertNil(store.page)
+        XCTAssertFalse(store.isModal)
+        XCTAssertNil(store.trail.now.value.spot)
+    }
+
+    func testInstallFromAModalPageClosesIt() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("paste", isModal: true)
+
+        await store.installPage()
+
+        XCTAssertTrue(exists("paste.spot/paste.sh"))
+        XCTAssertNil(store.page)
+        XCTAssertFalse(store.isModal)
+    }
+
+    func testKeepBothFromAModalPageClosesIt() async throws {
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("clock", isModal: true)
+        await store.installPage()
+
+        await store.confirm(.keepBoth)
+
+        XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
+        XCTAssertNil(store.page)
+        XCTAssertFalse(store.isModal)
+    }
+
+    func testAPageOpenedFromAModalIsAPageAgain() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("paste", isModal: true)
+
+        await store.open("clock")
+
+        XCTAssertEqual(store.page?.id, "clock")
+        XCTAssertFalse(store.isModal)
+        XCTAssertEqual(store.trail.now.value.spot, "clock")
+    }
+
     func testInstallFromThePageTellsAndLandsTheSpot() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))

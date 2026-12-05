@@ -145,7 +145,7 @@ one that does shows None declared. It warns, and never blocks the add. A bound s
 - An install from a store, a drop on My spots, Install on a spot's page or `openspot store get`, shows the same review before it copies the spot's
   folder. In the app, a spot's page shows the review, so its Install copies at once. When the spot changed since the
   page showed it, the page shows it again and copies nothing. When its id clashes with one of yours, Openspot asks
-  whether to replace yours or keep both. A drop or Install on a card opens the page, and only its Install copies. `openspot store get` prints the title, the
+  whether to replace yours or keep both. A drop or Install on a card opens the page over the list, and only its Install copies. `openspot store get` prints the title, the
   uses, Permissions, Binds, Can also, Runs by itself and each file. When the review names any of them but the files, it copies
   nothing until `--yes`.
 - After an install in the app, a spot that lacks an access that Permissions named opens its ask in the panel.

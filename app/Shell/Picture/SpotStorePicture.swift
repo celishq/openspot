@@ -17,7 +17,7 @@ enum SpotStorePicture {
                 store.choose(chosen)
             }
             if let spot = scene.spot {
-                await store.open(spot)
+                await store.open(spot, isModal: scene.isModal)
                 guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
                 if let sample = scene.sample {
                     guard let found = page.samples.all.first(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
@@ -32,7 +32,7 @@ enum SpotStorePicture {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: scene.link ?? ""), to: path, isLight: scene.isLight)
             } else {
-                draw(StoreView(store: store, model: model), to: path, isLight: scene.isLight)
+                draw(StoreView(store: store, model: model, drawsModal: scene.isModal), to: path, isLight: scene.isLight)
             }
         }
         NSApplication.shared.run()

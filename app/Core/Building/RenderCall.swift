@@ -34,11 +34,11 @@ public enum RenderCall: NounCall {
             guard arranging == .full || scene.swap == nil else { return nil }
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, at the sample that --sample names and as its sheet with --sheet. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
-            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !(fit.has("--sheet") || fit.value("--sample") != nil),
+        CommandVerb("store", "[--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--modal] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, at the sample that --sample names and as its sheet with --sheet, or alone as the modal that Install on its card opens with --modal. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
+            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !(fit.has("--sheet") || fit.has("--modal") || fit.value("--sample") != nil),
                   fit.value("--add").map({ ["choice", "folder", "github"].contains($0) }) ?? true else { return nil }
             let scene = StoreScene(
-                place: fit.value("--place"), spot: fit.value("--spot"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"),
+                place: fit.value("--place"), spot: fit.value("--spot"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isModal: fit.has("--modal"),
                 add: fit.value("--add"), link: fit.value("--link"), isLight: fit.has("--light")
             )
             return Self.store(fit.rest[0], scene: scene)

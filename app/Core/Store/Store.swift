@@ -12,8 +12,13 @@ public final class Store {
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage? {
-        didSet { if page == nil, shown != nil { shown = nil } }
+        didSet {
+            guard page == nil else { return }
+            if shown != nil { shown = nil }
+            if isModal { isModal = false }
+        }
     }
+    public private(set) var isModal = false
     public private(set) var ask: StoreAsk?
     public private(set) var shown: SampleChoice?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
@@ -140,10 +145,17 @@ public final class Store {
         arrive()
     }
 
-    public func open(_ id: String) async {
+    public func open(_ id: String, isModal modal: Bool = false) async {
         await load(id)
         guard page?.id == id else { return }
-        arrive()
+        if isModal != modal { isModal = modal }
+        if !modal { arrive() }
+    }
+
+    public func closeModal() {
+        guard isModal else { return }
+        opening = nil
+        page = nil
     }
 
     func load(_ id: String) async {
@@ -191,7 +203,7 @@ public final class Store {
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
         case .success(let review?) where review.clashes: ask = .clash(review)
         case .success(let review?):
-            await act(landing: review.install.landing(nil)) { try await review.install.run(nil, isConfirmed: true) }
+            if await act(landing: review.install.landing(nil), { try await review.install.run(nil, isConfirmed: true) }) { closeModal() }
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -220,7 +232,7 @@ public final class Store {
         case .clash(let review):
             guard let clash else { return }
             self.ask = nil
-            await act(landing: review.install.landing(clash)) { try await review.install.run(clash, isConfirmed: true) }
+            if await act(landing: review.install.landing(clash), { try await review.install.run(clash, isConfirmed: true) }) { closeModal() }
         case .update(let change):
             self.ask = nil
             await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -280,7 +292,8 @@ public final class Store {
         }
     }
 
-    private func act(landing id: String? = nil, _ work: @escaping @Sendable () async throws -> String) async {
+    @discardableResult
+    private func act(landing id: String? = nil, _ work: @escaping @Sendable () async throws -> String) async -> Bool {
         switch await Self.run(work) {
         case .success(let said):
             await changed()
@@ -288,8 +301,10 @@ public final class Store {
             await read()
             let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))
+            return true
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))
+            return false
         }
     }
 
