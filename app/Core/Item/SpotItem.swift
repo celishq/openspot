@@ -46,7 +46,6 @@ public struct SpotItem: Equatable, Sendable {
     public let place: String?
     public let keywords: [String]
     public let records: Bool
-    public let takesShake: Bool
     public let isOn: Bool
     public let isToggle: Bool
     public let pin: Pin?
@@ -89,7 +88,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = []) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -97,7 +96,6 @@ public struct SpotItem: Equatable, Sendable {
         self.place = place
         self.keywords = keywords
         self.records = records
-        self.takesShake = takesShake
         self.isOn = isOn
         self.isToggle = isToggle
         self.pin = pin

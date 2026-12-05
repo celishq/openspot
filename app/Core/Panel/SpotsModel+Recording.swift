@@ -103,10 +103,6 @@ extension SpotsModel {
                 keys.refuse(code: code, modifiers: modifiers)
                 return
             }
-            if takesShake, shortcut.isAppKey {
-                toast(.failure("\(KeyRecording.appWords(shortcut)), or tap one key such as `⌥`."))
-                return
-            }
             if isField, shortcut.isAppKey {
                 keys.refuseAppKey(shortcut)
                 return
@@ -134,28 +130,5 @@ extension SpotsModel {
         } else {
             finishPick()
         }
-    }
-
-    public var takesShake: Bool {
-        guard let recording else { return false }
-        return openItems?.shown.first { $0.run == recording }?.takesShake ?? false
-    }
-
-    public var recordingWords: String {
-        takesShake ? "Press keys or shake" : "Press keys"
-    }
-
-    public func recordShake() {
-        recordTrigger(.shake)
-    }
-
-    public func recordTap(_ modifier: Shortcut.Modifiers) {
-        recordTrigger(.tap(modifier))
-    }
-
-    private func recordTrigger(_ trigger: Trigger) {
-        guard takesShake, let recording, let entry = openEntry, let item = openItems?.shown.first(where: { $0.run == recording }) else { return }
-        stopRecording()
-        give(trigger.text, to: item, of: entry)
     }
 }

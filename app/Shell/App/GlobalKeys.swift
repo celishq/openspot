@@ -114,10 +114,7 @@ final class GlobalKeys {
     }
 
     private func takeShake() {
-        if model.recording != nil {
-            model.recordShake()
-        } else if let key = wanted.first(where: { $0.trigger == .shake }) {
-            model.press(key)
-        }
+        guard model.recording == nil, let key = wanted.first(where: { $0.trigger == .shake }) else { return }
+        model.press(key)
     }
 }

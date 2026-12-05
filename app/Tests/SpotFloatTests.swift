@@ -275,35 +275,6 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testAShakeWhileARowRecordsGivesItNothing() async throws {
-        let given = folder.appendingPathComponent("given").path
-        try script("keys", toml: "title = 'Keys'", """
-        case "$1" in
-          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\n' ;;
-          *) printf '%s %s' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')" > '\(given)' ;;
-        esac
-        """)
-        try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
-        try "[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-        try await wait("the rows of the keys") { model.openItems?.shown.contains { $0.run == "float:shelf" } == true }
-
-        model.toggleRecording(id: "panel-key")
-        XCTAssertEqual(model.recordingWords, "Press keys")
-        model.recordShake()
-        XCTAssertEqual(model.recording, "panel-key")
-
-        model.toggleRecording(id: "float:shelf")
-        XCTAssertEqual(model.recordingWords, "Press keys")
-        model.recordShake()
-
-        XCTAssertEqual(model.recording, "float:shelf")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: given))
-    }
-
     func testAFloatOfASpotWithNoEventAsksItWhatToShow() async throws {
         try script("go", toml: "title = 'Go'", "printf 'item=a\\ntitle=Went\\n'")
         await model.reload()

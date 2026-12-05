@@ -5,7 +5,6 @@ struct SpotItemsView: View {
     @Environment(\.spotSurfaceEdge) private var surface
     let list: ItemList
     var recording: String?
-    var recordingWords = "Press keys"
     var keys: KeyRecording?
     let onRun: (SpotItem) -> Void
     var onPoint: (SpotItem) -> Void = { _ in }
@@ -155,7 +154,7 @@ struct SpotItemsView: View {
                 SpotRowNumber(number: number, color: item.dot)
             }
             if let shortcut = item.shortcut {
-                LiveKeyLabel(text: shortcut, isRecording: recording == item.run, words: recordingWords, keys: keys)
+                LiveKeyLabel(text: shortcut, isRecording: recording == item.run, keys: keys)
             }
             ItemFailureMark(failure: { [failure, run = item.run] in failure(run) }, tips: tips, id: item.run)
             if item.isToggle {
@@ -228,11 +227,10 @@ private struct RowHotkey: View {
 private struct LiveKeyLabel: View {
     let text: String
     let isRecording: Bool
-    let words: String
     let keys: KeyRecording?
 
     var body: some View {
-        SpotKeyLabel(text: text, isRecording: isRecording, recordingWords: words, held: isRecording ? keys?.held ?? [] : [])
+        SpotKeyLabel(text: text, isRecording: isRecording, held: isRecording ? keys?.held ?? [] : [])
     }
 }
 
