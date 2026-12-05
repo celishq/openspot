@@ -95,6 +95,7 @@ extension SpotsModel {
     }
 
     public func pressPart(_ part: SpotPart) {
+        if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
         if openSheet?.press(part) == false { return }
         if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
     }

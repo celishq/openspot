@@ -155,7 +155,8 @@ public final class SpotRun {
     }
 
     public var targetItem: SpotItem? {
-        selectedItem.flatMap { $0.isNewRow ? nil : $0 }
+        if let id = selectedPart?.id, let item = parts?.picks[id] { return item }
+        return selectedItem.flatMap { $0.isNewRow ? nil : $0 }
     }
     @ObservationIgnored private var parts: SheetParts?
     public internal(set) var panel: SheetParts? {

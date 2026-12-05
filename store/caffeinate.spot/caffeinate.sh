@@ -346,8 +346,8 @@ END {
     if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
   }
   printf "field=search\nvariant=search\nplaceholder=Search processes\n\nbox=list\nrole=list\n\n"
-  for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
-  if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
+  for (g = 1; g <= groups; g++) printf "text=terminal-%d-heading\nparent=list\nvalue=%s\n\nbox=terminal-%d\nparent=list\n\n%s", g, title[g], g, rows[g]
+  if (apps != "") printf "text=apps-heading\nparent=list\nvalue=Apps\n\nbox=apps\nparent=list\n\n%s", apps
 }'
 
 # Prints the branch of the git repository that holds the folder given, read from its HEAD file with no process, or

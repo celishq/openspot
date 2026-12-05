@@ -131,12 +131,18 @@ struct SpotItemsView: View {
                             .padding(.horizontal, SpotTokens.padding)
                             .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
                     }
-                    Button {
-                        onRun(item)
-                    } label: {
-                        rowLabel(item)
+                    Group {
+                        if item.isSelectable {
+                            Button {
+                                onRun(item)
+                            } label: {
+                                rowLabel(item)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            rowLabel(item)
+                        }
                     }
-                    .buttonStyle(.plain)
                     .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
                     .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
                 }
@@ -169,7 +175,7 @@ struct SpotItemsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, SpotTokens.padding)
         .frame(height: SpotTokens.listRow)
-        .background(SpotTheme.ink.opacity(SpotTheme.fill), in: row)
+        .background(SpotTheme.ink.opacity(item.isSelectable ? SpotTheme.fill : 0), in: row)
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [shakes, run = item.run] in shakes(run) }))

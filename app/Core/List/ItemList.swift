@@ -55,6 +55,7 @@ public struct ItemList: Equatable, Sendable {
         weights = PickWeights(recent)
         reindex()
         refresh()
+        selected = firstSelectable
     }
 
     public var holdsItems: Bool {
@@ -82,7 +83,21 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public var selectedItem: SpotItem? {
-        shown.indices.contains(selected) ? shown[selected] : nil
+        shown.indices.contains(selected) && shown[selected].isSelectable ? shown[selected] : nil
+    }
+
+    private var firstSelectable: Int {
+        shown.firstIndex(where: \.isSelectable) ?? 0
+    }
+
+    private func selectable(from start: Int, by step: Int, until end: Int? = nil) -> Int? {
+        var index = start
+        while shown.indices.contains(index) {
+            if shown[index].isSelectable { return index }
+            if index == end { return nil }
+            index += step
+        }
+        return nil
     }
 
     @discardableResult
@@ -105,7 +120,7 @@ public struct ItemList: Equatable, Sendable {
         guard isFinding else { return }
         isFinding = false
         refresh()
-        selected = 0
+        selected = firstSelectable
         landedSearches += 1
     }
 
@@ -124,7 +139,7 @@ public struct ItemList: Equatable, Sendable {
         } else {
             refresh()
         }
-        selected = 0
+        selected = firstSelectable
         landedSearches += 1
     }
 
@@ -145,7 +160,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public mutating func selectFirst() {
-        selected = 0
+        selected = firstSelectable
     }
 
     private mutating func begin(_ text: String) {
@@ -156,10 +171,10 @@ public struct ItemList: Equatable, Sendable {
             pin()
         }
         query = text
-        selected = 0
         isFinding = false
         isWaiting = search == .script
         refresh()
+        selected = firstSelectable
         awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
     }
@@ -251,6 +266,7 @@ public struct ItemList: Equatable, Sendable {
     public mutating func replace(_ rows: Rows) {
         guard rows.base == all, rows.search == search else { return replace(ready(rows.items, search: search)) }
         let run = selectedItem?.run
+        let wasFirst = selected <= firstSelectable
         isWhole = false
         isLoading = false
         loadingWords = nil
@@ -264,13 +280,17 @@ public struct ItemList: Equatable, Sendable {
             narrowings = []
             refresh()
         }
-        guard selected > 0 else { return }
-        selected = shown.firstIndex { $0.run == run } ?? min(selected, max(shown.count - 1, 0))
+        guard !wasFirst else {
+            selected = firstSelectable
+            return
+        }
+        let kept = shown.firstIndex { $0.run == run } ?? min(selected, max(shown.count - 1, 0))
+        selected = selectable(from: kept, by: -1) ?? firstSelectable
     }
 
     public mutating func select(run: String) {
         landFinding()
-        selected = shown.firstIndex { $0.run == run } ?? selected
+        selected = shown.firstIndex { $0.run == run && $0.isSelectable } ?? selected
     }
 
     public var setsApart: Bool {
@@ -295,13 +315,14 @@ public struct ItemList: Equatable, Sendable {
         let rows = scrolling
         if sectionStarts.isEmpty {
             let line = Int(y / step)
-            return y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
+            let item = y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
+            return item?.isSelectable == true ? item : nil
         }
         var top: CGFloat = 0
         for item in rows {
             if sectionStarts[item.run] != nil { top += SpotTokens.listSection + SpotTokens.listRowGap }
             if y < top { return nil }
-            if y < top + SpotTokens.listRow { return item }
+            if y < top + SpotTokens.listRow { return item.isSelectable ? item : nil }
             top += step
         }
         return nil
@@ -311,7 +332,9 @@ public struct ItemList: Equatable, Sendable {
         landFinding()
         let start = selected / perLine * perLine
         let target = toEdge ? (step > 0 ? start + perLine - 1 : start) : selected + step
-        selected = min(max(target, 0), max(shown.count - 1, 0))
+        let clamped = min(max(target, 0), max(shown.count - 1, 0))
+        let found = toEdge ? selectable(from: clamped, by: clamped > selected ? -1 : 1, until: selected) : selectable(from: clamped, by: step < 0 ? -1 : 1)
+        selected = found ?? selected
     }
 
     public mutating func take(perLine: Int) {
@@ -339,30 +362,33 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private mutating func number(_ items: [SpotItem]) {
-        let keyed = hasHotkeys ? items.lazy.filter { $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
+        let keyed = hasHotkeys ? items.lazy.filter { $0.isSelectable && $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
         numbers = Dictionary(uniqueKeysWithValues: keyed.enumerated().map { ($1.run, $0 + 1) })
     }
 
     public var isOnFirstLine: Bool {
-        selected < perLine
+        !shown.prefix(selected / perLine * perLine).contains(where: \.isSelectable)
     }
 
     public var isOnLastLine: Bool {
-        shown.isEmpty || selected / perLine == (shown.count - 1) / perLine
+        !shown.dropFirst((selected / perLine + 1) * perLine).contains(where: \.isSelectable)
     }
 
     public mutating func moveLine(by lines: Int, toEdge: Bool = false) {
         landFinding()
         guard !toEdge else {
             let lastLine = (max(shown.count, 1) - 1) / perLine
-            selected = min((lines > 0 ? lastLine * perLine : 0) + selected % perLine, max(shown.count - 1, 0))
+            let edge = min((lines > 0 ? lastLine * perLine : 0) + selected % perLine, max(shown.count - 1, 0))
+            selected = selectable(from: edge, by: edge > selected ? -1 : 1, until: selected) ?? selected
             return
         }
         let target = selected + lines * perLine
         guard target >= 0, !shown.isEmpty else { return }
         let lastLine = (shown.count - 1) / perLine
         guard target < shown.count || selected / perLine < lastLine else { return }
-        selected = min(target, shown.count - 1)
+        let next = min(target, shown.count - 1)
+        let toward = lines < 0 ? -1 : 1
+        selected = selectable(from: next, by: toward * perLine) ?? selectable(from: next, by: toward) ?? selected
     }
 
     public mutating func remember(_ item: SpotItem) {

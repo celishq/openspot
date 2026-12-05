@@ -7,10 +7,10 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(plain.items.map(\.run), ["a", "b"])
         XCTAssertNil(plain.tree.node("a"))
 
-        let written = Frame(text: "frame=\n\nbox=list\nrole=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
+        let written = Frame(text: "frame=\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Recent\n\nbox=recent\nparent=list\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
         XCTAssertEqual(written.items.map(\.run), ["a", "b"])
         XCTAssertEqual(written.items.map(\.section), ["Recent", nil])
-        XCTAssertEqual(written.tree.listed, ["recent", "a", "b"])
+        XCTAssertEqual(written.tree.listed, ["heading", "recent", "a", "b"])
         XCTAssertNil(written.tree.node("a"))
         XCTAssertNil(written.tree.node("b"))
         XCTAssertNotNil(written.tree.node("recent"))
@@ -277,8 +277,8 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(Frame(text: "frame=\n\nbox=list\nrole=list\nclass=gap-inner\n").columns, 1)
     }
 
-    func testABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
-        let text = "frame=\n\nbox=list\nrole=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
+    func testATextBeforeABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
+        let text = "frame=\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Recent\n\nbox=recent\nparent=list\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
         let frame = Frame(text: text)
 
         XCTAssertEqual(frame.items.map(\.run), ["a", "b"])

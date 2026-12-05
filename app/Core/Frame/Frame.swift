@@ -10,6 +10,7 @@ public struct Frame: Equatable, Sendable {
 
     public private(set) var root: TextBlock?
     public private(set) var items: [SpotItem] = []
+    public private(set) var picks: [String: SpotItem] = [:]
     public private(set) var fields: [Field] = []
     public private(set) var actions: [CommandAction] = []
     public private(set) var openTitle: String?
@@ -56,7 +57,7 @@ public struct Frame: Equatable, Sendable {
                 grouped[index] = grouped[index].adding(child: block)
                 if let id { peeks[id] = index }
             } else {
-                if let id, [BlockKind.item, .choice, .number].contains(where: { $0.holds(block) }) { holders[id] = grouped.count }
+                if let id, !BlockKind.peek.holds(block) { holders[id] = grouped.count }
                 grouped.append(block)
             }
         }
@@ -66,7 +67,8 @@ public struct Frame: Equatable, Sendable {
     private static func takes(_ child: TextBlock, in holder: TextBlock) -> Bool {
         if SpotItem.isPress(child) { return BlockKind.item.holds(holder) || BlockKind.number.holds(holder) }
         if BlockKind.option.holds(child) { return BlockKind.choice.holds(holder) }
-        if BlockKind.peek.holds(child) { return BlockKind.item.holds(holder) }
+        if BlockKind.item.holds(holder), SpotItem.isControl(child) { return true }
+        if BlockKind.peek.holds(child) { return !BlockKind.box.holds(holder) }
         return BlockKind.number.holds(child) && BlockKind.number.holds(holder)
     }
 
@@ -118,9 +120,10 @@ public struct Frame: Equatable, Sendable {
                 } else if id != nil {
                     if kind.field != nil { fields.append(Field(block: block, kind: kind)) }
                     if kind.holdsValue { values.append((block, kind)) }
+                    if isPlaced, let id, BlockKind.isSelectable(block) { picks[id] = SpotItem(block: block, kind: kind, section: nil) }
                     if !isPlaced, kind == .choice {
                         unplaced.append(block)
-                    } else if !isPlaced, let item = SpotItem(block: block, kind: kind, section: id.flatMap { tree.group(of: $0) }) {
+                    } else if !isPlaced, !(id.map(tree.headingIDs.contains) ?? false), let item = SpotItem(block: block, kind: kind, section: id.flatMap { tree.group(of: $0) }) {
                         listedRows.append(block)
                         if runs.insert(item.run).inserted { items.append(item) }
                     }

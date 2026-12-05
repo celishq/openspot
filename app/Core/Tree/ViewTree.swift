@@ -15,6 +15,8 @@ public struct ViewTree: Equatable, Sendable {
     private(set) var order: [String] = []
     private var rows: [String: Row] = [:]
     private var colors: [String: PartColor] = [:]
+    private var headings: [String: String] = [:]
+    public private(set) var headingIDs: Set<String> = []
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -39,7 +41,7 @@ public struct ViewTree: Equatable, Sendable {
 
     func group(of id: String) -> String? {
         guard let box = (nodes[id]?.parent ?? rows[id]?.parent).flatMap({ nodes[$0] }), box.kind == .box, listed.contains(box.id) else { return nil }
-        return box.block.value("title")
+        return headings[box.id]
     }
 
     public func partIDs(shownIn places: [Set<Style.Variant>]) -> [String] {
@@ -152,6 +154,14 @@ public struct ViewTree: Equatable, Sendable {
             if let parent = parents[id] { held[parent, default: []].append(id) } else { children.append(id) }
         }
         let isList = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.items.holds) == true }
+        for (list, ids) in held where isList(list) {
+            for (heading, box) in zip(ids, ids.dropFirst()) {
+                guard let text = found[heading], text.fields.first?.key == BlockKind.text.word, let group = found[box], BlockKind.box.holds(group),
+                      !BlockKind.items.holds(group), let words = text.value("value") else { continue }
+                headings[box] = words
+                headingIDs.insert(heading)
+            }
+        }
         let isBox = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.box.holds) == true }
         var rowIDs: [(id: String, block: TextBlock, style: Style, classes: String?, partKind: BlockKind?)] = []
         for id in order {
@@ -196,7 +206,6 @@ public struct ViewTree: Equatable, Sendable {
             return parent.kind == .items || parent.kind == .box && holder(parent.parent)?.kind == .items
         }.map(\.id)).union(rowsListed)
         let listedRows = isWritten ? listed : written == nil ? Set(nodes.keys).union(rowIDs.map(\.id)) : []
-        faults += order.filter { listedRows.contains($0) && nodes[$0]?.kind == .text }.map(BlockKind.rowFault(of:))
         faults += order.filter { !listedRows.contains($0) && nodes[$0]?.kind == .item }.map(BlockKind.placedItemFault(of:))
         for (id, node) in nodes where node.isSearch || node.part?.isPressable == true && (!isWritten || listed.contains(id)) {
             nodes[id]?.part = nil
