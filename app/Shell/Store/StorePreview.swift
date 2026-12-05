@@ -32,21 +32,11 @@ struct StorePreview: View {
     }
 
     private func sampleSwitch(_ samples: SpotSamples, shown: SampleChoice) -> some View {
-        HStack(spacing: SpotTokens.storeMarkGap) {
-            Button { store.step(samples: -1) } label: { Image(systemName: "chevron.left") }
-                .help("Previous Sample")
-            Picker("Sample", selection: Binding(get: { shown.sample }, set: { store.show(sample: $0) })) {
-                ForEach(samples.all) { sample in
-                    Text(sample.title).tag(sample.id)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            Button { store.step(samples: 1) } label: { Image(systemName: "chevron.right") }
-                .help("Next Sample")
-        }
-        .buttonStyle(.borderless)
+        SpotStepMenu(
+            label: "Sample", titles: samples.all.map(\.title),
+            selection: Binding(get: { samples.all.firstIndex { $0.id == shown.sample } ?? 0 }, set: { store.show(sample: samples.all[$0].id) }),
+            step: { store.step(samples: $0) }
+        )
     }
 
     @ViewBuilder
