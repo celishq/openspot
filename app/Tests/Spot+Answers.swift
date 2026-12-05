@@ -5,7 +5,7 @@ import Foundation
 extension Spot {
     private func output(_ handler: String, input: String? = nil, timeout: TimeInterval) async throws -> Frame {
         let message = (input ?? "") + TestSettings.text
-        return Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
+        return Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
     }
 
     func state(timeout: TimeInterval) async throws -> SpotState {

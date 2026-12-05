@@ -18,7 +18,8 @@ steps() {
 
 # Prints the tile of an access, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
 tile() {
-  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile bg-current items-center justify-center\ncolor=%s\n' "$1" "$2" "$4"
+  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile overflow-hidden items-center justify-center\n' "$1" "$2"
+  printf '\ntext=%s-fill\nparent=%s-tile\nclass=absolute inset-0 bg-current\ncolor=%s\n' "$1" "$1" "$4"
   printf '\npicture=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
 }
 

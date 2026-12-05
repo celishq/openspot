@@ -584,7 +584,7 @@ case "$1" in
     else
       sheet "$typed"
     fi
-    printf -- '---\n'
+    printf -- '\n---\n'
     found=$(ways)
     [ "$found" != "$all_ways" ] || exit 0
     openspot_keep "$kept_ways" "$found"
@@ -605,7 +605,7 @@ case "$1" in
     openspot_keep "$copied" "$typed"
     openspot notify 'Prompt copied. Paste it into your agent.'
     sheet "$typed" '✓ Copied'
-    printf -- '---\n'
+    printf -- '\n---\n'
     sleep 1.5
     sheet "$typed"
     ;;
@@ -617,7 +617,7 @@ case "$1" in
     case $id in '' | */* | .*) exit 1 ;; esac
     put "$id" state stopped
     sheet "$typed"
-    printf -- '---\n'
+    printf -- '\n---\n'
     stop "$id"
     ;;
   open) [ -z "$spot" ] || openspot spot push "$spot" > /dev/null ;;

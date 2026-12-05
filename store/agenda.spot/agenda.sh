@@ -188,7 +188,7 @@ rows() {
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
       row = line[1] "\001parent=items"
-      for (i = 2; i <= n; i++) row = row "\001" (line[i] ~ /^(meeting|done)=/ ? "data." : "") line[i] (line[i] ~ /^title=/ ? "\001data." line[i] : "")
+      for (i = 2; i <= n; i++) if (line[i] !~ /^(allday|start|end|due|value)=/) row = row "\001" (line[i] ~ /^(meeting|done)=/ ? "data." : "") line[i] (line[i] ~ /^title=/ ? "\001data." line[i] : "")
       if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick\001hides=snooze\001hides=move" : "hides=untick")
       else row = row "\001hides=tick\001hides=untick\001hides=snooze\001hides=move" (meeting ? "" : "\001hides=join")
       printf "%s\001\001\n", row
