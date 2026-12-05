@@ -154,7 +154,7 @@ kind_of() {
 
 # Prints the terminals on this Mac, each followed by a space.
 terminals() {
-  for term in Ghostty iTerm Warp Terminal; do
+  for term in Ghostty iTerm Warp Terminal Rex; do
     app_path "$term" > /dev/null && printf '%s ' "$term"
   done
 }

@@ -252,8 +252,14 @@ terminal() {
   chmod +x "$OPENSPOT_DATA/terminal/$stamp.command"
   case $2 in
     Ghostty) open -na Ghostty --args -e "$OPENSPOT_DATA/terminal/$stamp.command" ;;
+    Rex) "$(rex_command)" run --cwd "$folder" -- "$OPENSPOT_DATA/terminal/$stamp.command" > /dev/null ;;
     *) open -a "$2" "$OPENSPOT_DATA/terminal/$stamp.command" ;;
   esac || { echo "Openspot cannot open $2." >&2; exit 1; }
+}
+
+# Prints the rex command: the one on the PATH, or else the one that Rex.app installs.
+rex_command() {
+  command -v rex || printf '%s' "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 }
 
 # Prints $1 with each byte as %XX, for a link.
