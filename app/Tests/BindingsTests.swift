@@ -130,13 +130,14 @@ final class BindingsTests: SpotRunsCase {
         try await wait("the value in the show") { self.runs.sheets["asker"]?.rows.all.first?.title == "late" }
     }
 
-    func testAProcessWithNoChannelCannotRunOrEmit() async throws {
+    func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try picker()
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", """
         export OPENSPOT_CONFIG='\(config.path)'
+        unset OPENSPOT_LINK
         '\(client.path)' run picker.pick when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
         '\(client.path)' emit asked when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
         """)
