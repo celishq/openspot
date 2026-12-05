@@ -46,60 +46,28 @@ Open Downloads, and you see a row for each file, with the day you got it under i
 
 ## How it works
 
-`show` prints one block for each row:
-
-```ini
-item=Report.pdf
-title=Report.pdf
-detail=Nov 22
-icon=doc
-data.path=/Users/you/Downloads/Report.pdf
-```
-
-`data.path` is the row's own key, since it starts with `data.`. Openspot keeps it and sends it back when you press the
-row:
+`show` prints one `item` block for each row. `data.path` is the row's own key, since it starts with `data.`. Openspot
+keeps it and sends it back when you press the row, so the script needn't look the file up again:
 
 ```ini
 input.openspot.item=Report.pdf
 input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-That way the script doesn't have to look the file up again. Add as many `data.` keys as you need. Nothing else of the
-row comes back: its title is only for display.
-
-A file name is data, and data can hold a new line that would break the block. [Lines](../reference/protocol.md#lines)
+Nothing else of the row comes back: its title is only for display. [Items](../reference/blocks.md#items) lists every
+key of a row. A file name is data, and data can hold a new line that breaks the block; [Lines](../reference/protocol.md#lines)
 shows how to print any value safely.
 
-### Buttons on a row
+A `button` is something you do to the selected row. `⌘O` runs `downloads.sh reveal`, the action of its id, with the
+same stdin as a press. It shows in the row's `⌘K` menu with its `title` and `shortcut`. Return runs `press`, since the
+row has no `action=`.
 
-A `button` block is something you do to the selected row. Its id is the action Openspot runs: press `⌘O` and Openspot
-runs `downloads.sh reveal`, with the same lines on stdin as a press. A button runs only an action that `[actions]`
-declares, and an action with no inputs is one line, such as `[actions.reveal]`. `press` needs no line.
-
-Each button shows in the row's `⌘K` menu, with its `title` and its `shortcut`. Return runs `press`, since the row has no `action=`.
-
-### Close or stay
-
-After a press, the panel closes. That's right for Open and Show in Finder, since you leave for another app.
-
-Move to Trash has `close=false`, so the panel stays open. Openspot runs `downloads.sh show` again, and the file is
-gone from the list.
-
-### The keys of a row
-
-| Key      | Is                                                              |
-| -------- | --------------------------------------------------------------- |
-| `item`   | The row's id, which comes back as `input.openspot.item`.              |
-| `title`  | The first line, the id if you leave it out.                     |
-| `detail` | The line under the title.                                       |
-| `icon`   | An SF Symbol or an emoji.                                       |
-| `color`  | A dot on the icon: `good`, `warn` or `bad`.                     |
-| `close`  | `false` keeps the panel open after a press.                     |
-| `data.<key>` | The row's own, which comes back as `input.openspot.item.data.<key>`. |
+After a press, the panel closes, which suits Open and Show in Finder. Move to Trash has `close=false`, so the panel
+stays open, Openspot runs `show` again, and the file is gone from the list.
 
 ## Open another list
 
-A row can open a list of its own, such as the days of one month. Give the row an `action` that opens the page, such as
+A row can open a list of its own, such as the days of one month. Give it an `action` that pushes the page, such as
 `action=route push apple`.
 
 `fruit.spot/spot.toml`:
@@ -122,10 +90,8 @@ case "$route" in
 esac
 ```
 
-Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back.
-
-Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.openspot.route`. The first list has no route. Any
-route opens.
+Press Apple, and a new list slides in with one row: Color, Red. `⌘[` goes back. Openspot runs `show` for each page,
+with the page as `input.openspot.route`. The first list has no route, and any route opens.
 
 ## Next
 
