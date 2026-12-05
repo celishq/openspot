@@ -65,7 +65,7 @@ class=card:hidden
 
 item=xcode-builds
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=Xcode builds
 detail=Removing 5 of 14 · Openspot-dkqzrtvbhw
@@ -75,7 +75,7 @@ close=false
 
 item=ios-support
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
@@ -85,7 +85,7 @@ close=false
 
 item=npm
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=npm cache
 detail=3.4 GB · ~/.npm/_cacache
@@ -95,7 +95,7 @@ close=false
 
 item=homebrew
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew

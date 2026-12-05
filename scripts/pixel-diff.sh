@@ -18,7 +18,7 @@ fixtures() {
   cp -R core/openspot.spot "$work/state/core/"
   spot rows Rows list.bullet "" <<'SPOT'
 #!/bin/sh
-printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nvalue=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ncolor=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
+printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nchecked=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ncolor=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
 SPOT
   spot parts Parts square.grid.2x2 "" <<'SPOT'
 #!/bin/sh

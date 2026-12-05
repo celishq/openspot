@@ -287,7 +287,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testASwitchItemIsAToggleThatShowsWhetherItIsOn() {
-        let items = Frame(text: "field=on\ntype=bool\nvalue=true\n\nfield=off\ntype=bool\nvalue=false\n\nitem=picked\nvalue=true\n\nitem=plain\n").items
+        let items = Frame(text: "field=on\ntype=bool\nvalue=true\n\nfield=off\ntype=bool\nvalue=false\n\nitem=picked\nchecked=true\n\nitem=plain\n").items
 
         XCTAssertEqual(items.map(\.isToggle), [true, true, false, false])
         XCTAssertEqual(items.map(\.isOn), [true, false, true, false])

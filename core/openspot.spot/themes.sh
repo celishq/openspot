@@ -19,7 +19,7 @@ list() {
       for (i = 1; i <= NF; i++) { n = index($i, "="); f[substr($i, 1, n - 1)] = substr($i, n + 1) }
       printf "\nitem=%s\ntitle=%s\nicon=paintpalette\n", f["item"], f["item"]
       if (f["builtin"] == "true") printf "detail=Built in\nhides=rename\nhides=delete\nhides=file\n"
-      if (f["used"] == "true") printf "value=true\n" }'
+      if (f["used"] == "true") printf "checked=true\n" }'
 }
 
 # Prints the page of theme $2 with the words $1 in its field, and the words of its button in $3.

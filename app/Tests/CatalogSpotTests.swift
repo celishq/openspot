@@ -73,7 +73,7 @@ final class CatalogSpotTests: BuiltInCase {
     }
 
     func testAnItemIsOnByItsValue() throws {
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nvalue=true\n").items.first?.isOn, true)
+        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nchecked=true\n").items.first?.isOn, true)
         XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\non=true\n").items.first?.isOn, false)
     }
 }

@@ -132,7 +132,7 @@ final class TextBlockTests: XCTestCase {
     func testASeriesItemDrawsABarForEachPointUpToItsMaxWithAGapForADash() throws {
         let bars = try XCTUnwrap(Frame(text: "box=list\nrole=list\n\nbox=used\nparent=list\ntitle=Used\n\nnumber=a\nvariant=series\nparent=used\nvalue=2\nvalue=-\nvalue=4").items.first)
         let capped = try XCTUnwrap(Frame(text: "number=a\nvariant=series\nvalue=2\nvalue=4\nmax=8").items.first)
-        let check = try XCTUnwrap(Frame(text: "item=a\nvalue=true").items.first)
+        let check = try XCTUnwrap(Frame(text: "item=a\nchecked=true").items.first)
 
         XCTAssertEqual(bars.number?.scaledPoints, [0.5, nil, 1])
         XCTAssertEqual(bars.number?.text, "4")

@@ -139,7 +139,7 @@ public struct SpotItem: Equatable, Sendable {
             shortcut: records ? block.value(ItemKey.value) ?? Trigger.unset : nil,
             records: records,
             takesShake: records && block.flag(ItemKey.shake) == true,
-            isOn: !records && block.flag(ItemKey.value) == true,
+            isOn: !records && block.flag(kind == .toggle ? ItemKey.value : ItemKey.checked) == true,
             isToggle: kind == .toggle,
             dot: block.value(ItemKey.color).flatMap(PartColor.init(text:)),
             badge: block.value(ItemKey.badge),

@@ -425,7 +425,7 @@ final class ShellHelperTests: XCTestCase {
         bad=$(printf 'one\\n\\ntext=x\\ntitle=x')
         openspot_item a "$bad" "$bad" 'a\\b'
         openspot_kv tone good
-        printf 'b\\tBack\\\\slash\\t\\t\\tvalue=true\\tkeywords=c\\\\d\\n' | openspot_items
+        printf 'b\\tBack\\\\slash\\t\\t\\tchecked=true\\tkeywords=c\\\\d\\n' | openspot_items
         """)
 
         let output = try await ScriptProcess.output(url: url, limit: 60)

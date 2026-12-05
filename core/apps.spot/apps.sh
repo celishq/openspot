@@ -79,7 +79,7 @@ apps() {
   { echo; running; } > "$live"
   find_apps
   awk -F'\t' 'NR == FNR { live[$0] = 1; next }
-      { printf "%s\t%s\t\t%s\t%s\t%s\n", $2, $1, $2, ($2 in live ? "value=true" : "hides=quit"), ($2 ~ /^\/System\// ? "hides=uninstall" : "") }' "$live" "$found" |
+      { printf "%s\t%s\t\t%s\t%s\t%s\n", $2, $1, $2, ($2 in live ? "checked=true" : "hides=quit"), ($2 ~ /^\/System\// ? "hides=uninstall" : "") }' "$live" "$found" |
     openspot_items
 }
 
@@ -100,7 +100,7 @@ uninstall_page() {
   printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
     openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    if [ "$ticked" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
+    if [ "$ticked" = true ]; then printf 'checked=true\nopen.title=Keep\n'; else printf 'checked=false\nopen.title=Move to Trash\n'; fi
     openspot_kv parent files
   done
   act=

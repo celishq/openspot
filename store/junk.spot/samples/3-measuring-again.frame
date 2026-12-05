@@ -74,7 +74,7 @@ detail=41% · cache 8 of 17
 
 item=xcode-builds
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
@@ -84,7 +84,7 @@ close=false
 
 item=ios-support
 parent=list
-value=true
+checked=true
 open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
