@@ -18,8 +18,8 @@ final class SheetLayoutTests: XCTestCase {
         XCTAssertEqual(multiline.tree.node("a")?.style.grows, true)
     }
 
-    func testTheCheckTakesGrowOnABlock() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=f\nvariant=multiline\ngrow=false\n").partFaults, [])
+    func testTheCheckTakesTheClassGrowOnABlock() {
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=f\nvariant=multiline\nclass=grow\n").partFaults, [])
     }
 
     func testRowsFitTheRoomTheyAreGivenNotTheWholeSheet() {
@@ -44,7 +44,7 @@ final class SheetLayoutTests: XCTestCase {
 
     func testABlockThatDoesNotGrowKeepsTheHeightOfItsLines() throws {
         let grown = try placement("frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\n\nbutton=go\ntitle=Go\n")
-        let kept = try placement("frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\ngrow=false\n\nbutton=go\ntitle=Go\n")
+        let kept = try placement("frame=\nclass=gap-inner\n\nfield=note\n\nbutton=go\ntitle=Go\n")
 
         XCTAssertEqual(grown.height, SpotTokens.partsMaxHeight)
         XCTAssertLessThan(kept.height, SpotTokens.partsMaxHeight)

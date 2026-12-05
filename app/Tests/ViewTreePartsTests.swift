@@ -103,10 +103,10 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testAMultilineFieldTakesTheFreeHeightAndGrowWorksOnANode() {
-        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\nvariant=multiline\n\nfield=short\nvariant=multiline\ngrow=false\n\nfield=name\n\ntext=a\ntitle=A\ngrow=true\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\nvariant=multiline\n\nfield=short\nvariant=multiline\nclass=h-20\n\nfield=name\n\ntext=a\ntitle=A\nclass=grow\n").tree
 
         XCTAssertEqual(tree.node("note")?.style.grows, true)
-        XCTAssertEqual(tree.node("short")?.style.grows, false)
+        XCTAssertNil(tree.node("short")?.style.grows)
         XCTAssertNil(tree.node("name")?.style.grows)
         XCTAssertEqual(tree.node("a")?.style.grows, true)
     }
