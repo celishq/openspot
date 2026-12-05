@@ -30,23 +30,18 @@ Open Team clock. It shows the time in Tokyo. Press `⌘,` on its card, and pick 
 
 ## How it works
 
-Openspot sends each setting on stdin with every run, after the inputs:
+Each run gets each setting on stdin after the inputs, such as `setting.zone=Asia/Tokyo`. Until someone picks a value,
+it holds the `default`, and a setting with neither sends no line. [spot.toml](../reference/spot-toml.md) lists the keys
+of a setting.
 
-```ini
-setting.zone=Asia/Tokyo
-```
-
-Until someone picks a value, the line holds the `default`. A setting with no value and no default sends no line.
-`[settings]` in [spot.toml](../reference/spot-toml.md) lists the keys of a setting.
-
-Each setting is a row of your spot's page in Settings, above its keys, with its `icon`, its `title` and its value,
-its `default`, or Not set. Each type has its own row:
+Each setting is a row of your spot's page in Settings, above its keys, with its `icon`, `title` and value, or Not set.
+Each type has its own row:
 
 - A `choice` is a menu of its `options`, and a `bool` a switch.
-- A `secret` is asked in Openspot's own form.
-- A `[file]` is a list of folders. A button removes each one, and Add Folder… picks another.
-- Any other list, such as `[url]`, is a list of values. A field adds one, and a button removes the selected one. Your
-  spot gets one line for each value.
+- A `secret`, such as an API key, is asked in Openspot's own form and kept in the Keychain. It never comes on stdin:
+  your spot reads it with `openspot setting get <name>`, and any other spot or terminal gets `•••`.
+- A `[file]` is a list of folders, with a remove button on each and Add Folder…. Any other list, such as `[url]`, has a
+  field that adds a value and a button that removes the selected one. A list comes as one line for each value.
 - Any other type is a field. Return keeps the value, and an empty field removes it.
 
 `openspot setting change <name>` runs your script with the word `openspot.setting.change` and the setting's name as
@@ -55,34 +50,26 @@ or a [form](../act/forms.md), and keep the answer with `openspot setting set zon
 
 ## Set up after an install
 
-A spot that lists `openspot.spot.install` in `[on]` runs once with that word after people install it, as
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says. Openspot selects its card and opens nothing
-more. An install is a person's act, so this reaction may open a sheet or a form.
-
-A spot with first steps opens itself, or any other spot, then shows them, such as a page that asks for its settings:
+A spot that lists `openspot.spot.install` in `[on]` runs once with that word after an install, as
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says. Openspot only selects its card. An install
+is a person's act, so this reaction may open a sheet, such as a page that asks for settings:
 
 ```text
 openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
 ```
 
-## Keep a secret
-
-A setting such as `key = { type = "secret", title = "API key" }` is kept in the Keychain and never comes on stdin.
-Your spot reads it with `openspot setting get key`. Any other spot, and any terminal, gets `•••`.
-
 ## Write only to some folders
 
-A spot writes only to its data folder and the temp folders. A spot that cleans or moves files names the other folders
-it writes to in `files`, at the top of `spot.toml`:
+A spot writes only to its data folder and the temp folders. `files`, at the top of `spot.toml`, names the other folders
+it writes to:
 
 ```toml
 title = "Junk"
 files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-Your spot then writes to these folders and the Trash too, and nowhere else. `files = ["~"]` lets it write anywhere.
-Its Settings show the folders under Folders it writes to. Only people add or remove one there. Your spot gets each
-folder on stdin, as one `setting.files=` line. A spot with `files` doesn't take `stay = true`.
+It then writes to these folders and the Trash too. `files = ["~"]` lets it write anywhere. Only people change the list,
+under Folders it writes to in its Settings. Your spot gets each folder as a `setting.files=` line. A spot with `files` doesn't take `stay = true`.
 
 ## Next
 

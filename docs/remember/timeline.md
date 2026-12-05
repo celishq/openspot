@@ -38,42 +38,36 @@ instead of showing twice.
 
 ## How it works
 
-`openspot timeline add` keeps one entry and prints its id. It takes one value: `text=`, `url=`, or `file=` once for
-each file. With no words, it reads the same lines on stdin, and adds nothing when they hold no value. Other keys:
+`openspot timeline add` keeps one entry and prints its id. It takes one value, `text=`, `url=`, or `file=` once for
+each file, as words or as lines on stdin, and adds nothing without one. `title=`, `detail=`, `app=` (the bundle ID of
+the app it came from) and `icon=` say how the entry shows. `key=` names the entry, so an add with the same key moves
+that entry to the top with the new value. `tag=` adds a tag, once for each tag. `at=` sets an ISO 8601 time of the
+past, and an entry takes the time of the add without it.
 
-- `title=`, `detail=`, `app=`, the bundle ID of the app it came from, and `icon=` say how the entry shows.
-- `key=` names the entry. An add with the key of an entry the spot kept moves that entry to the top with the new value.
-- `tag=` adds a tag, once for each tag, such as `tag=work`.
-- `at=` sets the time of an entry of the past, as ISO 8601, such as `2026-11-20T08:00:00+01:00`. Without it, the entry
-  takes the time of the add.
+A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture and without
+each button that has no `action=`. By default, a peek of more than 8 KB fails, and the entry is kept without it.
 
-A [peek](../show/peek.md) on stdin after the value is kept with the entry, so `⌘P` shows it in the Timeline after your
-spot is gone. Openspot keeps a copy of each picture in it and drops each button with no `action=`. By default, a peek
-of more than 8 KB fails, and the entry is kept without it.
-
-`openspot timeline list` prints your spot's entries, newest first. Each is an item with its `kind`, its `text`, `url`
-or `file`, and its other keys, and its kept peek follows it. Its flags and search words, such as `--within 1d` or
-`tag:work`, are in [the guide of timeline](../../app/Help/timeline.md).
+`openspot timeline list` prints your spot's entries, newest first, each an item with its `kind` and its kept peek after
+it. [The guide of timeline](../../app/Help/timeline.md) has its flags and search words.
 
 ## What lasts
 
-Openspot keeps each entry for 30 days by default, and a file of up to 25 MB as a copy, so the entry keeps it after
-people delete the file. [The guide of timeline](../../app/Help/timeline.md#keep-and-pause) has the rest.
-`openspot timeline forget <id>` takes an entry out, and `openspot timeline restore <id>` brings it back within 10
-minutes.
+An entry lasts 30 days by default, and keeps a file of up to 25 MB as a copy; see
+[Keep and pause](../../app/Help/timeline.md#keep-and-pause). `openspot timeline forget <id>` takes an entry out, and
+`openspot timeline restore <id>` brings it back within 10 minutes.
 
 ## Beyond your own spot
 
-A spot with `timeline` in its `[uses]` gets every event of its `[on]`, also while the panel is closed. The Clipboard
-spot keeps each copy so:
+A spot with the use `timeline` gets every event of its `[on]`, also while the panel is closed. The Clipboard spot keeps
+each copy so:
 
 ```text
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
 ```
 
-A spot reads only its own timeline. `--spot clipboard` reads the timeline of the spot `clipboard`, and `--all` every
-timeline. Both need `context` in `[uses]`, since a timeline holds what people did. While a spot that read a timeline
-has its sheet open, an add to that timeline by another spot runs its `show` again.
+A spot reads only its own timeline. `--spot <id>` reads another, and `--all` every timeline. Both need
+`context` in `[uses]`. While a spot that read a timeline has its sheet open, another spot's add to it runs its `show`
+again.
 
 ## Next
 

@@ -36,16 +36,14 @@ Type `quote`. It shows Getting a quote, then the line.
 
 ## How it works
 
-`env.cache.get(name)` gives `{ value, age }`, with the age in seconds, or `null`. It answers at once, so a search shows
-its row in the turn of the key.
+`env.cache.get(name)` gives `{ value, age }`, the age in seconds, or `null`, at once.
 
 `"openspot.cache.line" = "1d"` in `[on]` names the filler of `line`. When a read finds `line` missing or a day old,
 Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing
 runs on a clock, so a cache that no one reads never fills.
 
-`env.cache.set(name, value)` keeps the value. When it changed, Openspot runs your search again for what people typed,
-and shows your open sheet again. So set in a filler, not in `search`: a search that sets a new value asks itself again
-and again.
+`env.cache.set(name, value)` keeps the value. When it changed, Openspot runs your search again and shows your open
+sheet again. So set in a filler, never in `search`, which would then ask itself again and again.
 
 Another language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`, which
 takes the value on stdin.
