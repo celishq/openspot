@@ -217,4 +217,10 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertNil(SpotUseCall(arguments: ["setting", "get", "--spot", "record/inputs", "k"], of: "record"), "a script of the same folder is the same spot")
         XCTAssertNotNil(SpotUseCall(arguments: ["setting", "get", "--spot", "notes", "k"], of: "record"))
     }
+
+    func testAUseThatNeedsOneAccessShowsTheIconOfThatAccess() {
+        for use in SpotUse.allCases where use.needs.count == 1 && [.calendar, .reminders, .screen].contains(use) {
+            XCTAssertEqual(use.symbol, use.needs.first?.symbol, use.rawValue)
+        }
+    }
 }

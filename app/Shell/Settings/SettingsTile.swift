@@ -17,7 +17,7 @@ struct SettingsTile: View {
     }
 
     init(use: SpotUse, access: MacAccess?, side: CGFloat) {
-        self.init(symbol: Self.symbol(of: use), color: access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: side)
+        self.init(symbol: use.symbol, color: access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: side)
     }
 
     var body: some View {
@@ -25,29 +25,5 @@ struct SettingsTile: View {
             .fill(color.gradient)
             .frame(width: side, height: side)
             .overlay(Image(systemName: symbol).font(SpotType.settingsTile(side: side)).foregroundStyle(SpotTheme.settingsTileInk))
-    }
-
-    private static func symbol(of use: SpotUse) -> String {
-        switch use {
-        case .app: "app.badge"
-        case .spots: "square.grid.2x2.fill"
-        case .screen: "rectangle.dashed.badge.record"
-        case .windows: "macwindow.on.rectangle"
-        case .color: "eyedropper"
-        case .clipboard: "doc.on.clipboard.fill"
-        case .paste: "keyboard.fill"
-        case .calendar: "calendar"
-        case .reminders: "list.bullet"
-        case .power: "bolt.fill"
-        case .timer: "timer"
-        case .attachment: "paperclip"
-        case .read: "doc.text.magnifyingglass"
-        case .browser: "safari.fill"
-        case .timeline: "clock.arrow.circlepath"
-        case .network: "network"
-        case .files: "folder.fill"
-        case .account: "key.fill"
-        case .agent: "terminal.fill"
-        }
     }
 }
