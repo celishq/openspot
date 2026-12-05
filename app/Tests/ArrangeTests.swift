@@ -131,13 +131,52 @@ final class ArrangeTests: PanelCase {
         model.arrange()
         XCTAssertTrue(model.arranging == .full)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
-        XCTAssertFalse(model.handleKey(ActionKey(name: "left")))
         model.searchShelf("x")
 
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertFalse(model.isArranging)
         XCTAssertEqual(model.shelf.query, "")
         XCTAssertEqual(host.arranged, [true, false])
+    }
+
+    func testInArrangeTheSideArrowsMoveTheSelectionWhileTheShelfSearchIsEmpty() async throws {
+        try await spots(["a", "b", "c"])
+        model.arrange()
+        let start = try XCTUnwrap(model.placements.firstIndex { $0.column == 0 })
+
+        model.selected = start
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+        let next = model.selected
+        XCTAssertNotEqual(next, start)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
+        XCTAssertEqual(model.selected, start)
+
+        model.searchShelf("x")
+        XCTAssertFalse(model.handleKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.selected, start)
+    }
+
+    func testInArrangeCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+        let names = (1...12).map { "card\($0)" }
+        try await spots(names)
+        _ = try model.files.config.change { $0.arrangement.arrange(names) }
+        await model.reload()
+        model.arrange()
+        XCTAssertGreaterThan(model.visible.count, 8)
+        for start in [0, model.visible.count - 1] {
+            for name in ["right", "down", "left", "up"] {
+                model.selected = start
+                var far: Int
+                repeat {
+                    far = model.selected
+                    _ = model.handleKey(ActionKey(name: name))
+                } while model.selected != far
+                model.selected = start
+
+                XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))
+                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
+            }
+        }
     }
 
     func testASpotDraggedOntoAFreeSlotIsPinnedThereInTheSizeOfTheSlot() async throws {

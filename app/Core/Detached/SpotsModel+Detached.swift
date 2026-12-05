@@ -58,14 +58,13 @@ extension SpotsModel {
         let selected = sheet.selectedItem
         let item = sheet.targetItem
         let entry = card(id: id)
-        let move = { (step: Int) -> @MainActor (ActionKey) -> Bool? in
+        let move = { (step: Int) -> @MainActor (ActionKey) -> Void in
             { key in
                 if key.isCommand {
                     sheet.list.moveLine(by: step, toEdge: true)
                 } else {
                     sheet.list.move(by: step)
                 }
-                return true
             }
         }
         return [
@@ -79,12 +78,9 @@ extension SpotsModel {
                 run(action, on: Target(entry: entry, item: item), in: detachedPlace(of: id))
                 return true
             },
-            KeyRow("escape") { [self] _ in
-                land(id)
-                return true
-            },
-            KeyRow("up", command: nil, act: move(-1)),
-            KeyRow("down", command: nil, act: move(1)),
+            KeyRow("escape", does: { [self] _ in land(id) }),
+            KeyRow("up", command: nil, does: move(-1)),
+            KeyRow("down", command: nil, does: move(1)),
             KeyRow("return") { [self] _ in
                 guard let selected, let entry else { return false }
                 pick(selected, of: entry, in: detachedPlace(of: id))
