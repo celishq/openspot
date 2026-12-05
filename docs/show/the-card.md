@@ -128,7 +128,7 @@ esac
 
 Type `0xff` in the panel, and a row, 255, shows at the top.
 
-Openspot runs `hex.sh search` with the text as `input.openspot.query`, and your spot decides whether it is for it. The rows you
+Openspot runs `hex.sh search` with what people typed as `input.openspot.query`. Your spot decides whether it is for it. The rows you
 print join the search. `places = ["card", "search"]` instead adds the rows of your spot's `show` to the search.
 [Answer as people type](../react/typing.md) has the rest.
 

@@ -99,7 +99,7 @@ day. `openspot check spots` fails on a use it doesn't know, and the app refuses 
 | ----------- | ------------------------------------------------------------------------------------ |
 | `app`       | Change Openspot itself: quit or update it, or change its theme, its keys or the menu bar. |
 | `spots`     | Add, remove, change or run other spots, read their logs, and read or change their settings. |
-| `screen`    | Take a picture or a recording of the screen.                                         |
+| `screen`    | Take a screenshot or a recording of the screen.                                      |
 | `windows`   | Read and move the windows of other apps.                                             |
 | `color`     | Pick a colour on the screen.                                                         |
 | `clipboard` | Copy and read the clipboard.                                                         |
@@ -138,9 +138,9 @@ them too.
 | `bool`     | `true` or `false`.                                                  |
 | `choice`   | One of its `options`. `[choice]` takes several.                     |
 | `file`     | A path that starts with `/`.                                        |
-| `secret`   | A text that Openspot keeps in the Keychain. Its form asks for 8 characters or more. |
+| `secret`   | Words that Openspot keeps in the Keychain. Its form asks for 8 characters or more. |
 | `shortcut` | A key with its modifiers, such as `cmd+shift+k`, which people record.  |
-| `attachment` | A link, a text or files, for an input. An input named `page` comes as `input.page.url`, `input.page.text`, or `input.page.file` once for each file. |
+| `attachment` | A link, words or files, for an input. An input named `page` comes as `input.page.url`, `input.page.text`, or `input.page.file` once for each file. |
 | `[<type>]` | A list of values of that type, such as `[file]`. It comes as one line for each value, with the key repeated. |
 
 ## [settings]
@@ -189,7 +189,7 @@ Files reach a spot one way: an action whose input has the type `[file]`, narrowe
 `input.<name>=` line for each file. People drop them on its card, or hand them on as a chip with Tab. When one action
 takes them, a drop runs it at once. When several do, the ⌘K menu opens with only those actions and the files already
 in it as a chip, and Return runs the first. A chip of a link goes to an input of the type
-`url`, and a chip of a text to a `text`; see [How it takes it](../connect/attachments.md#how-it-takes-it).
+`url`, and a chip of words to a `text`; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
 ### Dry-run
 
@@ -293,7 +293,7 @@ act. [What each word gets](protocol.md#what-each-word-gets) lists the inputs of 
 | `openspot.power.change`       | act  | When the power source or the battery's percent changes.                 |
 | `openspot.disk.mount`         | act  | When a disk mounts.                                                     |
 | `openspot.device.connect`     | act  | When a USB device connects.                                             |
-| `openspot.calendar.change`    | act  | When an event of your calendars, from yesterday through the days your spot names, changes. |
+| `openspot.calendar.change`    | act  | When an entry of your calendars, from yesterday through the days your spot names, changes. |
 | `openspot.reminders.change`   | act  | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
 | `<binding>.<event>`  | act  | When a spot you bind sends the event.                                   |
 

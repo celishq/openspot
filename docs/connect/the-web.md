@@ -36,7 +36,7 @@ Type `joke`. The row shows a joke once the web answers.
 
 ## How it works
 
-`env.fetch(url, { method, headers, body })` takes the address and the options of the `fetch` of a browser, and gives
+`env.fetch(url, { method, headers, body })` takes the address and the settings of the `fetch` of a browser, and gives
 `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`. It takes `http` and `https` addresses.
 
 By default, an answer holds 32 MB at most and comes within 30 seconds. Else the promise rejects with an error whose `cause` says

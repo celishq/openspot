@@ -30,7 +30,7 @@ tell me the result". An **event** is news that waits for nothing: "this happened
   +------------------------------+                 +------------------------------+
 
   ====>  an action: one spot answers it, and the caller waits
-  ---->  an event: any number of spots hear it, or none, and the sender goes on at once
+  ---->  an event: many spots hear it, or none, and the sender goes on at once
 ```
 
 An action has typed inputs and outputs. It may ask the person, with a form or a view. The caller gets the outputs as an
@@ -38,7 +38,7 @@ An action has typed inputs and outputs. It may ask the person, with a form or a 
 
 ## A spot
 
-A spot is a box with ports. What it may call and hear, it declares in `spot.toml`.
+A spot is a program. It offers actions. It sends events. Its `spot.toml` says what it may reach.
 
 ```text
                           +----------------------------+
@@ -80,17 +80,19 @@ The person presses Send on a card of Invoice. Invoice calls Mail and waits, then
 Invoice as `invoice`, so it hears the news.
 
 ```text
-  Invoice                   Openspot                   Mail                Ledger
-     |                         |                         |                    |
-     | <====== send ========== |  the person presses     |                    |
-     |                         |  Send                   |                    |
-     | ==== run mail.send ===> |                         |                    |
-     |   waits                 | ====== send ==========> |                    |
-     |                         | <===== out= id=42 ===== |                    |
-     | <===== out= id=42 ===== |                         |                    |
-     | --- emit sent id=42 --> |                         |                    |
-     |   goes on at once       | ------------- invoice.sent id=42 ----------> |
-     | ===== its answer =====> |                         |                    |  [on] reacts
+  Openspot                   Invoice                    Mail                 Ledger
+      | the person presses Send |                         |                     |
+      | ======== send ========> |                         |                     |
+      | <=== run mail.send ==== |                         |                     |
+      |                         | waits                   |                     |
+      | ===================== send =====================> |                     |
+      | <================= out= id=42 =================== |                     |
+      | ===== out= id=42 =====> |                         |                     |
+      | <-- emit sent id=42 --- |                         |                     |
+      |                         | goes on at once         |                     |
+      | ------------------------- invoice.sent id=42 -------------------------> |
+      | <==== its answer ====== |                         |                     |
+      |                         |                         |                     | [on] reacts
 ```
 
 ## Places
@@ -144,7 +146,7 @@ in a window of its own, or in a small window at the pointer.
 | ----------- | ----------------------------------------------------------- | ------------------------------------ |
 | spot        | A folder with `spot.toml` and a program in any language.    | `ports.spot`                         |
 | action      | A call that waits for its answer. Exactly one spot answers. | `press`, `[actions.send]`            |
-| event       | News that waits for nothing. Any number of spots hear it.   | `openspot.panel.open`, `invoice.sent` |
+| event       | News that waits for nothing. Many spots hear it, or none.   | `openspot.panel.open`, `invoice.sent` |
 | frame       | What a spot shows: a tree of blocks.                        | `item=4120` with `title=:3000`       |
 | parameter   | A named slot of a type.                                     | an input, an output, a setting       |
 | reach       | Whom a spot may call or hear.                               | `[uses]`, `[bindings]`               |
@@ -224,7 +226,8 @@ these three rules, and the [stay framing](docs/reference/protocol.md#stay-framin
 grow by adding and never change a word, but they are not frozen whole. The commands for tests, `panel press`,
 `panel key` and `panel type`, are not part of the protocol and may change.
 
-Numbers are defaults, not protocol: the time limits, the pause in typing, each size limit and the size of a peek. Each may change in any version.
+Some values are defaults, not protocol: the time limits, the pause in typing, each size limit and the size of a peek.
+Each may change in any version.
 
 An older Openspot meets words of a newer minor version, and a newer one meets mistakes. Each word it doesn't know is
 handled so:

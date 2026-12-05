@@ -51,7 +51,7 @@ anywhere.
 ## Tell the person
 
 The `notify` command shows a notification, even when the panel is closed. A notification about a card the person can
-see doesn't show. [A notification](../reference/commands.md#a-notification) has its options.
+see doesn't show. [A notification](../reference/commands.md#a-notification) has its flags.
 
 A notification can draw blocks, as your card does. The `notify` command reads a frame on stdin, the same lines that
 `show` prints, and it may use your spot's own [views](../further/views.md). A class with the `notification:` prefix
@@ -67,9 +67,9 @@ printf 'frame=\n\nnumber=backup\ntitle=Backup\nvalue=72\nmax=100\nvariant=ring\n
 | ------------------------------------------- | --------------------------------------------------------- | ----------- |
 | `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
 | `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |
-| `notify <words>`, `notify < frame`, `--remove <id>` | Shows a notification of words or of blocks, or takes it away. [A notification](../reference/commands.md#a-notification) has its options. | none        |
+| `notify <words>`, `notify < frame`, `--remove <id>` | Shows a notification of words or of blocks, or takes it away. [A notification](../reference/commands.md#a-notification) has its flags.  | none        |
 | `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `windows`   |
-| `openspot screen shot`, `record start`      | Takes a picture or a recording of the screen.             | `screen`    |
+| `openspot screen shot`, `record start`      | Takes a screenshot or a recording of the screen.           | `screen`    |
 | `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `color`, none |
 | `openspot timer add <time> <action>`        | Runs an action of your spot at a time.                    | `timer`     |
 | `openspot calendar`                         | Reads and adds events.                                    | `calendar`  |

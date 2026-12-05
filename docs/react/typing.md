@@ -42,14 +42,14 @@ Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, wi
 
 ## How it works
 
-`search = true` says that your spot answers what people type. Openspot runs `hex.sh search` and sends the text on stdin:
+`search = true` says that your spot answers what people type. Openspot runs `hex.sh search` and sends what people typed on stdin:
 
 ```ini
 input.openspot.query=0xff
 ```
 
-Your spot decides whether the text is for it. Hex prints a row for a text that starts with `0x`, and exits with nothing
-for any other. The rows your script prints join the search's own. A search run is a read; see
+Your spot decides whether the query is for it. Hex prints a row for a query that starts with `0x`, and exits with
+nothing for any other. The rows your script prints join the search's own. A search run is a read; see
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls).
 
 Whether your spot's answers show is the person's switch, in your spot's Settings.
@@ -65,7 +65,7 @@ How often Openspot asks depends on what your spot is:
 | ----------------------------- | ---------------------------------------------------------------------------------- |
 | a JavaScript file             | At each key, inside the app.                                                       |
 | a program with `stay = true`  | At each key, over the link to the running program.                                 |
-| any other program             | Once typing pauses, about 100 ms by default, with only the latest text. It ends the run before. |
+| any other program             | Once typing pauses, about 100 ms by default, with only the latest query. It ends the run before. |
 
 ```text
 keys:     0   x   f   f

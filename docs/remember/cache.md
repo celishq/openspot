@@ -43,8 +43,8 @@ shows its row in the turn of the key.
 more, Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing runs
 on a clock: a cache that no one reads never fills.
 
-`env.cache.set(name, value)` keeps the text. When the value changed, Openspot then asks your spot again for the text in
-the panel's search, and shows its sheet again when it is open, so the row that said Getting a quote shows the line. So set in a filler, not in `search`: a search
+`env.cache.set(name, value)` keeps the value. When the value changed, Openspot runs your spot's search again for what
+people typed, and shows its sheet again when it is open, so the row that said Getting a quote shows the line. So set in a filler, not in `search`: a search
 that sets a new value each time asks itself again and again.
 
 A spot in any other language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`,

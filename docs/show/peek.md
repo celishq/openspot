@@ -10,7 +10,7 @@ A row that carries its value can be peeked with no work from your spot:
 
 - `text=` shows the whole text.
 - `url=` shows the link and its host.
-- `file=` shows the picture, or the file's thumbnail. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek
+- `file=` shows the image, or the file's thumbnail. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek
   is open, and `⌘K` pauses it.
 - `icon=#rrggbb` shows the colour.
 

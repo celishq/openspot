@@ -45,7 +45,7 @@ title of the tab.
 An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
 `[file]` for files, or `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
 
-[`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for a picture.
+[`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for an image.
 
 The row shows the action's title, with your spot's title
 under it. When people pick it, Openspot runs the action with the value and the chip's title on stdin:
@@ -123,7 +123,7 @@ Openspot's own actions for the value's type come first, such as Open and Copy UR
 
 ## Take any kind
 
-An input of type `attachment` takes a link, a text or files, so one action shows for every chip. An input named `page`
+An input of type `attachment` takes a link, words or files, so one action shows for every chip. An input named `page`
 comes as one line of the chip's kind, `input.page.url=` or `input.page.text=`, or `input.page.file=` once for each
 file, with the chip's title as `input.openspot.title=`:
 
@@ -208,7 +208,7 @@ esac
   printf 'url=%s\ntitle=%s\n\ntext=host\nvalue=%s\n' "$url" "$title" "$host" | openspot attachment add
   ```
 
-- The chip shows the value's `icon=`, else the spot's own picture when its `icon` is a file or a picture, else the icon
+- The chip shows the value's `icon=`, else the spot's own `icon` when it is an image file, else the icon
   of the app in front when the value is of that app, else the spot's symbol.
 - `openspot browser tab` and `openspot selection read` read what people work on inside Openspot. A source needs
   `context` in its `[uses]`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,

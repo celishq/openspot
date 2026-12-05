@@ -1,6 +1,6 @@
 # Share your spot
 
-You'll share Ports from [Your first spot](../first-spot.md): a page about it, a picture with made-up ports, and one
+You'll share Ports from [Your first spot](../first-spot.md): a page about it, an image with made-up ports, and one
 file that a friend opens.
 
 ```text
@@ -24,8 +24,8 @@ Lists the programs that listen on a port, such as a server you forgot on :3000. 
 It runs `lsof` when you open it, and sends nothing over the network.
 ```
 
-It is Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. A picture
-line, such as the one above, shows a picture or a video, from a file in the folder or a web address. A first heading
+It is Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. An image
+line, such as the one above, shows an image or a video, from a file in the folder or a web address. A first heading
 that repeats your spot's name is left out, since the page shows the name above it. A person can select the words, and Copy
 takes the whole readme as you wrote it.
 

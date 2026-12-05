@@ -44,10 +44,12 @@ it, which an agent reads too. Its id is the word Openspot runs: Return on Drink 
 A call goes one way and its answer comes back:
 
 ```text
-caller                                   Water
-  |  drink, input.glasses=2  ------------->  |  Openspot checks each input,
-  |                                          |  then runs water.sh drink
-  |  <------------------  out= total=3       |
+  Openspot                           caller                     Water
+      | <-- drink, input.glasses=2 ---- |                         |
+      | checks each input               |                         |
+      | -------------------- water.sh drink --------------------> |
+      | <-------------------- out= total=3 ---------------------- |
+      | -------- out= total=3 --------> |                         |
 ```
 
 `inputs.glasses` is a value the action takes. Openspot sends it on stdin:

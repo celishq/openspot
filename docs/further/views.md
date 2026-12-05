@@ -86,7 +86,7 @@ Only Swift draws a view, since the view runs inside Openspot. So a crash in it q
 | `spot.inset`, `spot.corner`, `spot.font`               | The space a card keeps inside its edge, its corner, and its fonts.     |
 | `spot.theme`                                           | Every value of the theme, such as `spot.theme.color.good`.             |
 | `spot.items`, `spot.selection`                         | Each item of the frame, and the id of the selected one.                |
-| `spot.media(path)`                                     | A picture or a video of your spot's folder.                            |
+| `spot.media(path)`                                     | An image or a video of your spot's folder.                              |
 | `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
 | `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |

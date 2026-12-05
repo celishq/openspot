@@ -78,7 +78,7 @@ An input you declare comes as `input.<name>=`. Each input that Openspot adds com
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
 | `show`               | `openspot.event`: `openspot.panel.open`, `openspot.sheet.open`, `openspot.spot.want` or `openspot.spot.change`; `openspot.value`, the bundle ID of the front app on `openspot.panel.open`; `openspot.route`, the page, empty for the first. |
-| `search`             | `openspot.query`, the text; `openspot.alt`, once for each text people may have meant, such as in another keyboard layout. Print rows, or nothing. |
+| `search`             | `openspot.query`, the text; `openspot.alt`, once for each query people may have meant, such as in another keyboard layout. Print rows, or nothing. |
 | `every`              | none                                                                                   |
 | `openspot.sheet.text` | `openspot.value`, the text; `openspot.alt`.                                           |
 | `openspot.sheet.more` | `openspot.after`, the id of the last row; `openspot.value`, the search text. Print the next rows, or nothing at the end. |
@@ -170,7 +170,7 @@ end the program, with each program it started.
 | `value <name>`                               | Prints each value of an input, such as `value openspot.item.data.path`, or of a line, such as `value setting.city`. |
 | `openspot_input`                             | Prints stdin as it came.                                                      |
 | `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as each field of a form comes. |
-| `esc <text>`                                 | Prints a text as one value, with `\n` and `\\`.                               |
+| `esc <text>`                                 | Prints words as one value, with `\n` and `\\`.                                 |
 | `openspot_kv <key> <value>`                  | Prints one line, with its value escaped.                                      |
 | `openspot_item <id> <title> [detail] [icon]` | Prints a blank line, then one `item` block.                                   |
 | `openspot_items [kind]`                      | Prints a block for each line of stdin: id, title, detail and icon, split by tabs. |

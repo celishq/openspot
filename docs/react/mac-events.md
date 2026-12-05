@@ -97,7 +97,7 @@ A value comes as `input.openspot.value`, except the two of `openspot.system.load
 | `openspot.screen.wake`      | none                            | When the screen wakes.                                 |
 | `openspot.disk.mount`       | its path                        | When a disk mounts.                                    |
 | `openspot.device.connect`   | its name                        | When a USB device connects.                            |
-| `openspot.calendar.change`  | none                            | When an event of your calendars, from yesterday through the days your spot names, changes. |
+| `openspot.calendar.change`  | none                            | When an entry of your calendars, from yesterday through the days your spot names, changes. |
 | `openspot.reminders.change` | none                            | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
 | `openspot.system.load`      | `input.openspot.cpu`, `input.openspot.memory`, each a percent | Every 5 seconds.                 |
 

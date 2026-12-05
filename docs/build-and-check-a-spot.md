@@ -63,7 +63,7 @@ openspot render spot weather --card wide card.png
 openspot render spot weather sheet.png
 ```
 
-The first draws the card, the second the sheet. Open the pictures: a run can print the right lines and still look wrong.
+The first draws the card, the second the sheet. Open the images: a run can print the right lines and still look wrong.
 
 ## Show it in the Store
 

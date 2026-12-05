@@ -81,7 +81,7 @@ openspot notify --id backup < backup.frame
 openspot notify --remove upload
 ```
 
-| Option             | Is                                                                                    |
+| Flag               | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.       |
 | `--work`           | Work that runs: a spinner in place of the icon, and no time limit. It stays until `--remove` or your spot's next notification. |
@@ -89,11 +89,11 @@ openspot notify --remove upload
 | `--detail <words>` | A second, quieter line under the title.                                               |
 | `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |
 
-Options come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
+Flags come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
 the detail. A failure shows a warning sign in place of your spot's icon.
 
 A frame draws its blocks in place of the words, and may use your spot's own [views](../further/views.md). Its head
-takes `title`, `detail`, `icon` and `class`, as any frame's head, and an option wins over its key. The whole
+takes `title`, `detail`, `icon` and `class`, as any frame's head, and a flag wins over its key. The whole
 notification is one click, so a button in it does nothing. A `notification:` class shows a part only in a notification,
 as `card:` does on a card. `backup.frame` above holds a ring and a line of words:
 
@@ -113,14 +113,14 @@ value=72% of 40 GB
 ```
 
 In JavaScript, `env.notify()` takes words or blocks: `env.notify("Uploading 3 files.", { id: "upload", action:
-"open-uploads" })` takes the same options, and the array of blocks that a handler returns draws a frame.
+"open-uploads" })` takes the same flags, and the array of blocks that a handler returns draws a frame.
 
 ## Attachments
 
 | Command | Does |
 | ------- | ---- |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw [what the chip holds](../connect/attachments.md#give-a-value) under the field. It works in `show` and `openspot.attachment.pick`, and needs `attachment` in `[uses]`. |
-| `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, a text or an image, and nothing for a password or a one-time code. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. When your spot's timeline holds the copy before it, from within the same age, that copy shows as a second chip. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `[uses]`. |
+| `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, words or an image, and nothing for a password or a one-time code. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. When your spot's timeline holds the copy before it, from within the same age, that copy shows as a second chip. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `[uses]`. |
 
 ## Settings
 

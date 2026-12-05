@@ -80,7 +80,7 @@ Openspot writes each session you keep under the spot `openspot`, which `--all --
 `tag=session`, and lists, as a failure does, only when a word asks for it or names the spot `openspot`. It carries
 `action=session open <id>`, so a press on its row opens it again, as `openspot session open <id>` does. It also
 carries `session.spot` and `session.route`, the page it showed, `session.steps`, the pages of its flow, and
-`session.text`, the text you typed.
+`session.text`, what you typed.
 
 ## What lasts
 

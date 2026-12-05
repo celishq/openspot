@@ -56,7 +56,7 @@ input.openspot.late=0
 
 `openspot.late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
 
-[A notification](../reference/commands.md#a-notification) has the options of the `notify` command.
+[A notification](../reference/commands.md#a-notification) has the flags of the `notify` command.
 
 A spot that you put in your spots folder yourself, not by an install, had no review. At its first due time Openspot
 asks you to allow its schedule, and the run waits for your click. Openspot keeps the yes.

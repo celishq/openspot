@@ -4,22 +4,25 @@ Spots talk in two ways. An action is a call that waits for its answer. An event 
 Here Focus calls an action of Snooze, then sends an event that Streak hears:
 
 ```text
-  Focus                         Snooze                         Streak
-    |                              |                              |
-    |-- run picker.pick ---------->|                              |
-    |   (waits)                    |-- shows its tiles,           |
-    |                              |   the person picks one       |
-    |<-------- out= until= --------|                              |
-    |                              |                              |
-    |-- emit finished minutes=25 -------------------------------->|
-    |   (goes on at once)                                          |-- runs focus.finished
+  Openspot                            Focus                    Snooze                    Streak
+      | <------ run picker.pick ------- |                         |                         |
+      |                                 | (waits)                 |                         |
+      | ------------------------- pick -------------------------> |                         |
+      |                                 |                         | shows its tiles,        |
+      |                                 |                         | the person picks one    |
+      | <--------------------- out= until= ---------------------- |                         |
+      | --------- out= until= --------> |                         |                         |
+      | <- emit finished minutes=25 --- |                         |                         |
+      |                                 | (goes on at once)       |                         |
+      | --------------------------------- focus.finished ---------------------------------> |
+      |                                 |                         |                         | runs it
 ```
 
 |                    | Action                                        | Event                                    |
 | ------------------ | --------------------------------------------- | ---------------------------------------- |
 | Says               | Do this, and tell me the result.              | This happened.                           |
 | The sender         | waits for outputs, a failure or exit 4.       | goes on at once, and never learns who heard. |
-| Who answers        | Exactly one spot.                             | Any number of spots, or none.            |
+| Who answers        | Exactly one spot.                             | Many spots, or none.                     |
 | May ask the person | Yes, with a form or a view.                   | Only when a person's act sent it.        |
 | Sent with          | `openspot run <binding>.<action>`             | `openspot emit <event> [name=value...]`  |
 | Declared in        | `[actions.<id>]` of the spot that answers     | `[events.<name>]` of the spot that sends |

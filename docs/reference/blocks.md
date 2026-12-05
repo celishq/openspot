@@ -315,7 +315,7 @@ layout. Anywhere else, it draws where the layout puts it. `button=press` names R
 footer. A button whose `parent` names another button is a row of that button's submenu, and a button with children
 opens its submenu and runs nothing itself.
 
-A button with `scope=spot` and `shortcut=cmd+n` makes a new item. While the search is empty, it is also the first row
+A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is also the first row
 of the sheet's list, selected, so Return runs it.
 
 ```ini
@@ -365,7 +365,7 @@ A field's `type` is one of the [types](spot-toml.md#types), so a field draws a p
 | `choice`    | A menu of its options, one chosen. With none yet, it spins. |
 | `[choice]`  | Its options as rows, any number chosen.                   |
 | `file`      | A file people choose.                                     |
-| `secret`    | A text that doesn't show.                                 |
+| `secret`    | Words that don't show.                                    |
 | `shortcut`  | A key that people record.                                 |
 
 `variant` gives a field its look:

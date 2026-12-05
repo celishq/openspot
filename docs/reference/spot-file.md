@@ -15,7 +15,7 @@ Cups.spot
   spot.toml              the spot's files, as its last release lists them
   cups.sh
   .openspot/
-    proof.jsonl          account events and releases, oldest first
+    proof.jsonl          account records and releases, oldest first
     blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
 ```
 
@@ -25,27 +25,28 @@ and the spot runs on a Mac with no developer tools. A program is a universal bin
 hold the source of the program and of each view. Openspot clears the quarantine of each program of a `.spot` it
 installs.
 
-## Proof events
+## Proof records
 
-Each line of `proof.jsonl` is a Nostr event, as [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
-says: its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of
-the `id` over secp256k1. A file hash is BLAKE3, written `b3:<64 hex>`.
+Each line of `proof.jsonl` is one Nostr record, which
+[NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) calls an event. Its `id` is the sha256 of
+`[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of the `id` over secp256k1.
+A file hash is BLAKE3, written `b3:<64 hex>`.
 
-### Account event, kind 3060
+### Account record, kind 3060
 
 | Tag                        | Is                                                                   |
 | -------------------------- | -------------------------------------------------------------------- |
 | `["next", <hex>]`          | The sha256 of the next key's 32-byte public key. Required.           |
-| `["o", <account id>]`      | The account. Every event but the first has it.                       |
-| `["e", <id>, "", "prev"]`  | The account event before it. Every event but the first has it.      |
+| `["o", <account id>]`      | The account. Every record but the first has it.                      |
+| `["e", <id>, "", "prev"]`  | The account record before it. Every record but the first has it.    |
 | `["vouch", <release id>]`  | A release that an older key signed and the new key still stands by. |
 
-The account id is the `id` of the first account event, and it never changes. Each later event is signed by the key
-that the event before it named in `next`, so only the holder of the next key can replace a key. Key n is account n
+The account id is the `id` of the first account record, and it never changes. Each later record is signed by the key
+that the record before it named in `next`, so only the holder of the next key can replace a key. Key n is account n
 of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
 
-Replace Key adds an event with one `vouch` for the last release of each spot of the account that the Mac knows. The first
-event, and a later one with no `vouch`, are the same for the same words on any Mac.
+Replace Key adds a record with one `vouch` for the last release of each spot of the account that the Mac knows. The first
+record, and a later one with no `vouch`, are the same for the same words on any Mac.
 
 ### Release, kind 30063
 
@@ -76,15 +77,15 @@ names; otherwise it shows the mark made from the account id.
 
 ## The check
 
-1. Each event matches its `id` and its signature.
-2. Each account's events follow each other by `prev`, and each is signed by the key that the one before named.
+1. Each record matches its `id` and its signature.
+2. Each account's records follow each other by `prev`, and each is signed by the key that the one before named.
 3. Each release follows the one before it by `parent`, names the same spot id and the next version, and is signed by a
    key of its account. A fork goes on counting: a fork of Version 3 is Version 4.
    A release by a key that its account has replaced counts only when a later release of the same account is signed by a
-   newer key, or a later account event vouches for it or for a later release of the same account.
-4. Each account is checked against the newest chain of its events that this Mac knows: from the spots you added, the
+   newer key, or a later account record vouches for it or for a later release of the same account.
+4. Each account is checked against the newest chain of its records that this Mac knows: from the spots you added, the
    spots you signed, and `openspot.sh`. A longer chain that follows the known one replaces it in `accounts/<id>/chain.jsonl`.
-   Of two chains that part after the same event, the one this Mac saw first stays, and a file that holds the other fails.
+   Of two chains that part after the same record, the one this Mac saw first stays, and a file that holds the other fails.
 5. The files are the ones that the last release names, with none missing or added.
 
 The account of the last release owns the spot: a spot is its account and its spot id together. When an earlier

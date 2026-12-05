@@ -50,7 +50,7 @@ change the Mac, such as the clipboard.
 
 Each function gets two things. The first is the inputs, by name. An input your spot declares comes by its name, and an
 input Openspot adds has `openspot.` before it: `input["openspot.query"]` here, `input["openspot.item"]` in `press`. `search` returns
-nothing for a text that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or a list in your
+nothing for a query that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or a list in your
 `spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as `data.path=`, comes
 as `input["openspot.item.data.path"]`.
 
@@ -81,7 +81,7 @@ A function that throws fails with its message, as a script that prints `error=` 
 
 | Name                              | Is                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------- |
-| `env.<noun>.<verb>(...)`          | An `openspot` command: its words in order, then an object of its inputs, then its options, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
+| `env.<noun>.<verb>(...)`          | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
 | `env.<binding>.<action>(inputs)`  | An action of a spot you bind. It gives back its `out=` block as an object, or `null` when people close it. |
 | `env.emit(event, values)`         | `openspot emit`: sends one of your spot's events.                            |
 | `env.fetch(url, options)`          | The web, as a browser's `fetch`; see [Fetch from the web](../connect/the-web.md). |
