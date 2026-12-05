@@ -1,7 +1,7 @@
 # Ask for details in a form
 
-Some actions need a few words from you first. You'll build Notes: run Add note, fill in a short form, and the note is
-saved to a file.
+An action can ask the person before it answers, with a form. You'll build Notes: run Add note, fill in a short form,
+and the note is saved to a file.
 
 ## The spot
 
@@ -31,13 +31,13 @@ case "$1" in
     list=$(printf '%s\n' "$input" | sed -n 's/^input.list=//p')
     urgent=$(printf '%s\n' "$input" | sed -n 's/^input.urgent=//p')
     printf '%s\t%s\t%s\n' "$list" "$urgent" "$note" >> "$OPENSPOT_DATA/notes.tsv"
-    openspot toast "Saved to $list"
     ;;
 esac
 ```
 
 Type `add note` in the panel and press Return. A form opens with three rows: a Note field that says What to note, a
-List menu set to work, and an Urgent switch. Fill in Note and press Return, and a message says Saved to work.
+List menu set to work, and an Urgent switch. Fill in Note and press Return, and the note is saved in
+`notes.tsv`.
 
 ## How it works
 
@@ -65,12 +65,11 @@ stdin can only be read once, so the script keeps it in `input` and reads each va
 
 ## Ask from a row
 
-A form can also come from the script itself, such as Rename on a row. Print a `frame=` block with `type=form` and a
-`title`, then one block for each value you need:
+A form can also come from the script itself, such as Rename on a row. Answer with a `form=` block and a `title` in
+place of `frame=`, then one `field` block for each value you need:
 
 ```ini
-frame=
-type=form
+form=
 title=Rename
 
 field=name
@@ -78,18 +77,22 @@ title=Name
 value=Home
 required=true
 
-switch=pinned
+field=pinned
+type=switch
 title=Keep at the top
 value=false
 
-choice=color
+field=color
+type=menu
 title=Color
 value=blue
 
 option=blue
+parent=color
 title=Blue
 
 option=green
+parent=color
 title=Green
 ```
 
@@ -97,23 +100,31 @@ The form opens with the values filled in. When you press Return, Openspot runs t
 `input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.item`. To tell the two runs
 apart, check whether `input.name` is there.
 
-If a value is wrong, print `error=` and a message. The form stays open and shows it.
+If a value is wrong, print `error=` and a message. The form stays open and shows it. When the person closes the form
+instead, the action ends with exit 4, and its caller gets nothing.
 
-The form takes the place of the list. To open it as a page of its own, which slides in, give the row a `route` (see
-[Open another list](../show/a-list.md#open-another-list)) and print the form when `input.route` is that page. Return
-runs `press` with each value and the route as `input.route`, and Esc goes back to the list.
+The form takes the place of the list. To open it as a page of its own, which slides in, give the row
+`action=route push rename` (see [Open another list](../show/a-list.md#open-another-list)) and print the form when
+`input.route` is `rename`. Return runs `press` with each value and the route as `input.route`, and Esc goes back to the
+list.
 
-| Block                  | Is                                                         |
-| ---------------------- | ---------------------------------------------------------- |
-| `field`                | A line of text. `type=multiline` for more, `type=slider` with `min` and `max` for a number. |
-| `switch`               | On or off, `true` or `false`.                              |
-| `choice` and `option`  | A menu of the `option` blocks after it.                    |
-| `placeholder`          | The words a field shows while it's empty.                  |
-| `required`             | `true` keeps Return from sending while the field is empty. |
+A field's `type` names the form it takes. With none, it is a line of text.
+
+| `type`      | The field is                                               |
+| ----------- | ---------------------------------------------------------- |
+| `multiline` | Text of more than one line.                                |
+| `slider`    | A number between its `min` and `max`.                      |
+| `switch`    | On or off, `true` or `false`.                              |
+| `menu`      | A menu of its `option` children.                           |
+| `list`, `swatches`, `multiple` | Its `option` children as a list, as colours, or as a list where people pick more than one. |
+| `search`, `hotkey`, `file` | A search, a key people press, or a file people pick. |
+
+`placeholder` holds the words a field shows while it's empty. `required=true` keeps Return from sending while the field
+is empty. [`field`](../reference/blocks.md#field) in the reference has every key.
 
 ## Keys in a form
 
-Return does the act of the part in focus: it moves on from a field, opens the list of a choice, flips a switch and saves
+Return does the act of the part in focus: it moves on from a field, opens a menu, flips a switch and saves
 on Save. `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
 
 A sent form can answer with another form, such as New type when people chose an Add type… option. Keep what they

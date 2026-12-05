@@ -31,7 +31,7 @@ inputs.title = "text"
 case "$1" in
   copy-title)
     printf '%s' "$(value input.title)" | openspot clipboard copy
-    openspot toast "Copied the title."
+    openspot notify --level quiet "Copied the title."
     ;;
 esac
 ```
@@ -42,7 +42,7 @@ title of the tab.
 ## How it takes it
 
 An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
-or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
+`[file]` for files, or `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
 
 [`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for a picture.
 
@@ -60,9 +60,15 @@ works the same, and Tab on it hands its value. `⌘K` on the chip lists every ac
 `input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
 the action sends goes to the app in front.
 
-Files also go to a spot whose [`drop`](../react/mac-events.md#take-a-dropped-file) takes each of them. Its row shows your
-spot's title, with its `detail` under it, and Openspot runs `drop` with one `input.file` for each file, as a real drop
-of files does. After the drop, Openspot opens your sheet when Return opens it, and closes the panel when it doesn't.
+Files reach your spot in one way: an action whose input has type `[file]`. A chip, a Tab and a drop of files on your
+card all run it, with one `input.file=` line for each file:
+
+```toml
+[actions.resize]
+title = "Resize"
+takes = ["png", "jpg"]
+inputs.file = { type = "[file]", required = true }
+```
 
 ## Offer an action
 
@@ -93,7 +99,7 @@ inputs.title = "text"
 case "$1" in
   approve)
     gh pr review --approve "$(value input.url)"
-    openspot toast "Approved $(value input.title)."
+    openspot notify "Approved $(value input.title)."
     ;;
 esac
 ```
@@ -104,8 +110,7 @@ press, since the action has `confirm`. Then Openspot runs `approve` with the val
 People take every such action of your spot out of these menus with the Context Menu switch on its page in Settings,
 or with `openspot setting set --spot <id> menu false`.
 
-Openspot's own actions for the value's type come first, such as Open and Copy URL for a link, in the order the person keeps for that type ([Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot)). Then the actions whose `pattern` matches, then the other actions, then the spots that take the files with `drop`.
-A spot with an action in the list does not show again for `drop`. The list holds five rows at most.
+Openspot's own actions for the value's type come first, such as Open and Copy URL for a link, in the order the person keeps for that type ([Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot)). Then the actions whose `pattern` matches, then the other actions. The list holds five rows at most.
 
 ## Take any kind
 
@@ -186,7 +191,7 @@ esac
   across opens of the panel, and it leaves when its time ends, even while the panel shows. Files gives each new file the
   time it has left of its 2 minutes.
 - After the value, on stdin, more blocks draw its details under the field in place of its title, where a class with
-  the [`details:`](../reference/classes.md#variants) prefix applies. They take `text`, `number`, `series`, `picture` and `icon` blocks and a
+  the [`details:`](../reference/classes.md#variants) prefix applies. They take `text`, `number` and `picture` blocks and a
   first block of the frame's own keys, such as `class`, in the room of two lines. A block of any other kind fails with
   exit code 2:
 
@@ -221,7 +226,7 @@ esac
   <app>`. When it fails, or gives no answer in 3 seconds, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
   when `openspot browser tab` fails since Openspot may not read it yet. That failure carries its fix, so the first row is
   `Allow Automation`, and Return opens Settings where people allow it; the next Tab reads again.
-- A source that fails with a `link=<url>` line, or after an `openspot` command that failed with one, shows that fix as the
+- A source that fails with an `error=` block that has `link=<url>`, or after an `openspot` command that failed with one, shows that fix as the
   first row under the field while the field is empty. A failure with no fix gets the row `Open Settings`, which opens the
   source's page in Settings. Both hold for `attachment.pick` and for `show` of a `panel.open` source.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some

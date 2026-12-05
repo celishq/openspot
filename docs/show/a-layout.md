@@ -15,15 +15,13 @@ icon = "wifi"
 
 `wi-fi.spot/wi-fi.sh`:
 
-```sh
+```text
 #!/bin/sh
 printf 'frame=\nclass=gap-part\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
-printf 'icon=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
+printf 'picture=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
 printf 'text=name\nparent=head\ntitle=Home\ndetail=82 Mb/s\nclass=grow\n\n'
 printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 ```
-
-![The Wi-Fi sheet: one row, the Wi-Fi icon, Home with 82 Mb/s under it, and a Forget chip](../images/lay-out-a-sheet.png)
 
 The sheet shows one row: the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the
 end. Press Forget, and Openspot runs `wi-fi.sh forget`.
@@ -39,7 +37,7 @@ class=gap-part
 box=head
 class=flex-row items-center gap-2
 
-icon=wifi
+picture=wifi
 parent=head
 value=wifi
 class=text-accent
@@ -56,7 +54,7 @@ title=Forget
 class=rounded-full
 ```
 
-Each block's first line says what it is: a `box`, an `icon`, some `text` or a `button`. The word after the `=` is its
+Each block's first line says what it is: a `box`, a `picture`, some `text` or a `button`. The word after the `=` is its
 id.
 
 `box=head` holds every block whose `parent` is `head`. They keep the order you print them in.
@@ -105,11 +103,12 @@ Now the chip takes the accent colour when the Mac is in dark mode, and it doesn'
 
 ## A list beside other blocks
 
-An `items` block is the list itself. Rows whose `parent` is the `items` block are its rows, and you can still search
-and press them:
+A `box` with `role=list` is the list itself. Rows whose `parent` is the list are its rows, and you can still search and
+press them:
 
 ```ini
-items=networks
+box=networks
+role=list
 
 item=office
 parent=networks
@@ -119,11 +118,11 @@ detail=54 Mb/s
 
 Add these lines after the row above, and a list of one network, Office, shows under it.
 
-A frame holds one `items` block at most, and an `items` block alone gives the frame a layout. With
-`class=grid grid-cols-4`, it shows its rows as tiles. A `box` inside it is a group, headed by its `title`.
+A frame holds one list at most. With `class=grid grid-cols-4`, the list shows its rows as tiles, and
+[Kinds of block](../reference/blocks.md#kinds-of-block) has the rest.
 
-A `button` whose `parent` is the `items` block is something you do to the selected row. It shows only in the row's
-`⌘K` menu, as on [a list](a-list.md), and not on the sheet.
+A `button` whose `parent` is the list is something you do to the selected row. It shows only in the row's `⌘K` menu, as
+on [a list](a-list.md), and not on the sheet.
 
 ## Next
 

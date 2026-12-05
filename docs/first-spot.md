@@ -74,13 +74,16 @@ detail=postgres
 Each block is a few `key=value` lines, and a blank line ends it. `item=` starts a row and gives it an id. `title` and
 `detail` are the two lines you see.
 
+`show` is a read: it prints what to show and changes nothing.
+
 When you press a row, Openspot runs `ports.sh press` and sends the row's id on stdin:
 
 ```ini
 input.item=4120
 ```
 
-That's the whole idea. Every other page adds one more word Openspot can ask, or one more thing your spot can print.
+`press` is an act: it may change the Mac, and the Timeline keeps it. That's the whole idea. Every other page adds one
+more word Openspot can ask, or one more thing your spot can print.
 
 ## Try it from the terminal
 
@@ -90,7 +93,7 @@ You don't need the panel to test a spot. Run it the way Openspot does:
 openspot spot run ports show
 ```
 
-It prints what your script printed. `show` has 10 seconds to print its first block.
+It prints what your script printed. `show` has 10 seconds to print its first block, and `press` has 60 seconds.
 
 To see what a failure looks like, break the script on purpose: add `echo 'no lsof' >&2; exit 1` as its first line.
 The card shows a warning sign. Click it, or press `⌘Y` on the card, and the Timeline shows the failed run with its
@@ -128,4 +131,5 @@ Instead of printing lines, `show` returns one object for each row. The keys are 
 
 ## Next
 
-Pick what you want your spot to do from [the map](../PROTOCOL.md).
+[How Openspot works](../PROTOCOL.md) shows the whole model: the actions and events that spots trade. Then pick what
+you want your spot to do from its map.

@@ -49,6 +49,12 @@ Each run calls your spot as the panel does, and prints what it printed. Try each
 inputs the panel would give it. A spot with `[actions]` or `[on]` takes the name of a handler, then each input as
 `<name>=<value>`.
 
+An action with `dry-run = true` can run as a read, which prints what it would do and changes nothing:
+
+```text
+openspot spot run weather clear-history --dry-run
+```
+
 ## Look at it
 
 ```text

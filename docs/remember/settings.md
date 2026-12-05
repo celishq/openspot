@@ -45,8 +45,9 @@ People find your settings on your spot's page in Settings, above its keys. Each 
 Openspot asks for a `choice` itself, with a menu of its `options`, and for a `secret` in its own form. A `bool` is a
 switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another. Any other list, such as `[url]`, is a list of values, with a field that adds one and a button that removes the selected one. Your spot gets one line for each value of a list. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
 
-`openspot setting change <name>` runs your script with the setting's name as its word, for a setting that isn't a
-`secret` and has no `options`. Ask there with a form of your own, and keep the answer:
+`openspot setting change <name>` runs your script with the word `setting.change` and the setting's name as
+`input.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
+answer:
 
 ```text
 openspot setting set zone Europe/London
@@ -63,7 +64,6 @@ page that asks for its settings:
 
 ```toml
 title = "Team clock"
-pages = ["setup"]
 
 [on]
 "sheet.open" = true
@@ -103,7 +103,7 @@ Only your own spot gets the value. Any other spot, and any terminal, gets `•�
 
 | Key           | Is                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------ |
-| `type`        | `text`, `number`, `bool`, `date`, `duration`, `url`, `file`, `secret` or `choice`. Required. |
+| `type`        | One of the [types](../reference/spot-toml.md#types), such as `text`, `choice` or `[file]`. Required. |
 | `title`       | The name of its row in Settings. The setting's name with a capital first letter by default. |
 | `default`     | The value until someone picks one.                                                         |
 | `options`     | The values a `choice` offers.                                                              |

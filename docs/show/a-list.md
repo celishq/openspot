@@ -21,20 +21,20 @@ case "$1" in
   show)
     cd "$HOME/Downloads" || exit 0
     ls -t | head -n 10 | while read -r name; do
-      printf 'item=%s\ntitle=%s\ndetail=%s\nicon=doc\npath=%s\n\n' \
+      printf 'item=%s\ntitle=%s\ndetail=%s\nicon=doc\ndata.path=%s\n\n' \
         "$name" "$name" "$(stat -f %Sm -t '%b %e' "$name")" "$PWD/$name"
     done
     printf 'button=reveal\ntitle=Show in Finder\nicon=folder\nshortcut=cmd+o\n\n'
     printf 'button=trash\ntitle=Move to Trash\nicon=trash\nshortcut=cmd+backspace\nclose=false\n'
     ;;
   press)
-    open "$(sed -n 's/^input.item.path=//p')"
+    open "$(sed -n 's/^input.item.data.path=//p')"
     ;;
   reveal)
-    open -R "$(sed -n 's/^input.item.path=//p')"
+    open -R "$(sed -n 's/^input.item.data.path=//p')"
     ;;
   trash)
-    mv "$(sed -n 's/^input.item.path=//p')" "$HOME/.Trash/"
+    mv "$(sed -n 's/^input.item.data.path=//p')" "$HOME/.Trash/"
     ;;
 esac
 ```
@@ -50,17 +50,18 @@ item=Report.pdf
 title=Report.pdf
 detail=Nov 22
 icon=doc
-path=/Users/you/Downloads/Report.pdf
+data.path=/Users/you/Downloads/Report.pdf
 ```
 
-`path` isn't a key Openspot knows, so it's the row's own. Openspot keeps it and sends it back when you press the row:
+`data.path` is the row's own key, since it starts with `data.`. Openspot keeps it and sends it back when you press the
+row:
 
 ```ini
 input.item=Report.pdf
-input.item.path=/Users/you/Downloads/Report.pdf
+input.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-That way the script doesn't have to look the file up again. Add as many keys of your own as you need.
+That way the script doesn't have to look the file up again. Add as many `data.` keys as you need.
 
 A file name is data, and data can hold a new line that would break the block. [Lines](../reference/blocks.md#lines)
 shows how to print any value safely.
@@ -89,12 +90,12 @@ gone from the list.
 | `icon`   | An SF Symbol or an emoji.                                       |
 | `tone`   | A dot on the icon: `good`, `warn` or `bad`.                     |
 | `close`  | `false` keeps the panel open after a press.                     |
-| any other | The row's own, which comes back as `input.item.<key>`.         |
+| `data.<key>` | The row's own, which comes back as `input.item.data.<key>`. |
 
 ## Open another list
 
-A row can open a list of its own, such as the days of one month. Name the pages your spot has in `spot.toml`, and give
-the row a `route`: the page it opens.
+A row can open a list of its own, such as the days of one month. Give the row an `action` that opens the page, such as
+`action=route push apple`.
 
 `fruit.spot/spot.toml`:
 
@@ -102,16 +103,15 @@ the row a `route`: the page it opens.
 main = "fruit.sh"
 title = "Fruit"
 icon = "leaf"
-pages = ["*"]
 ```
 
 `fruit.spot/fruit.sh`:
 
-```sh
+```text
 #!/bin/sh
 route=$(sed -n 's/^input.route=//p')
 case "$route" in
-  '') printf 'item=apple\ntitle=Apple\nroute=apple\n\nitem=pear\ntitle=Pear\nroute=pear\n' ;;
+  '') printf 'item=apple\ntitle=Apple\naction=route push apple\n\nitem=pear\ntitle=Pear\naction=route push pear\n' ;;
   apple) printf 'item=color\ntitle=Color\ndetail=Red\n' ;;
   pear) printf 'item=color\ntitle=Color\ndetail=Green\n' ;;
 esac
@@ -119,8 +119,8 @@ esac
 
 Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back.
 
-Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.route`. The first list has no route.
-`pages = ["*"]` lets the spot open any route, since `*` stands for any text.
+Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.route`. The first list has no route. Any
+route opens.
 
 ## Next
 

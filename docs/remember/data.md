@@ -37,6 +37,8 @@ Open Water. It shows Glasses today: 0. Press the row, and it shows Glasses today
 `OPENSPOT_DATA` is your spot's own folder, `~/.config/openspot/data/water`. Openspot makes it before the first run.
 Keep anything that lasts there.
 
+`show` is a read: it prints a frame and changes nothing. `press` is an act, so the count changes there.
+
 `close=false` keeps the panel open after a press. Openspot then runs `water.sh show` again, so the new count shows.
 
 ## Write the whole file

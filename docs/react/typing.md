@@ -1,7 +1,7 @@
 # Answer as people type
 
 You'll build Hex. Type `0xff` in the panel's search, and a row shows 255 as you type. Type `/hex 255`, press Return,
-and a message says 255 is 0xff.
+and a notification says 255 is 0xff.
 
 ## Make the spot
 
@@ -19,15 +19,15 @@ command = ["hex"]
 
 `hex.spot/hex.sh`:
 
-```sh
+```text
 #!/bin/sh
 text=$(sed -n 's/^input.text=//p')
 case "$1" in
   search) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$text" "$text" "$text" ;;
   command)
     case "$text" in
-      '' | *[!0-9]*) openspot toast "Type a number after /hex, such as /hex 255." ;;
-      *) openspot toast "$text is $(printf '0x%x' "$text")" ;;
+      '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
+      *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
     esac
     ;;
 esac
@@ -45,7 +45,10 @@ input.text=0xff
 ```
 
 The rows your script prints join the search's own. A newer keystroke stops the older run, so a slow answer never
-shows late. A search run only shows, so it can't change the Mac.
+shows late. A search run is a read: it prints rows and changes nothing.
+
+Whether your spot answers as people type is the person's choice, in your spot's Settings. Your spot needs only a
+`search` handler.
 
 Hex has no sheet of its own. A spot with a `search` pattern, or with an action that has a title, gets a sheet only
 when `[on]` also names an event or `every`.
@@ -58,10 +61,10 @@ input.name=hex
 input.text=255
 ```
 
-`text` can be empty, so check it. People can rename the word in their config, and `name` is still `hex`.
+A command run is an act, so it may change the Mac. `text` can be empty, so check it. People can rename the word in their config, and `name` is still `hex`.
 
-If the run's first block has `type=form`, Openspot asks with a [form](../act/forms.md#ask-from-a-row). If it prints
-anything else, your sheet opens and shows it. If it prints nothing, the panel closes when the run ends.
+If the run's first block is `form=`, Openspot asks with a [form](../act/forms.md#ask-from-a-row). If it is `frame=`,
+your sheet opens and shows it. If it is `error=`, the run failed. If it prints nothing, the panel closes when the run ends.
 
 A command word starts with a letter, and holds only letters, digits, `-` and `_`.
 
@@ -77,8 +80,6 @@ script.
 A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows
 of a spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
 
-Your answers show first. `answers = "last"` at the top of `spot.toml` puts them under the others.
-
 ## The keys
 
 | Key       | Table   | Is                                                                       |
@@ -86,7 +87,6 @@ Your answers show first. `answers = "last"` at the top of `spot.toml` puts them 
 | `search`  | `[on]`  | A regular expression of the texts you answer.                            |
 | `places`  | the top | `["panel", "search"]` to add your rows to the search.                     |
 | `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
-| `answers` | the top | `"last"` to show your answers under the others.                          |
 
 ## Next
 

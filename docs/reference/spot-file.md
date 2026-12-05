@@ -22,7 +22,7 @@ Cups.spot
 Openspot reads the files outside `.openspot/`. They include the `.program` and `.view` files that a share built from a
 Swift spot, so the release names them as any other file, and the spot runs on a Mac with no developer tools.
 
-## Events
+## Proof events
 
 Each line of `proof.jsonl` is a Nostr event, as [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
 says: its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of

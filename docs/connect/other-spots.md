@@ -1,47 +1,78 @@
-# Use another spot
+# Talk to other spots
 
-You'll build Remind me, which asks when to remind you and then does. It doesn't draw its own time picker. It borrows
-Snooze, a spot of the Openspot store.
+Spots talk in two ways. An action is a call that waits for its answer. An event is news that waits for nothing.
+Here Focus calls an action of Snooze, then sends an event that Streak hears:
 
-## Make the spot
+```text
+  Focus                         Snooze                         Streak
+    |                              |                              |
+    |-- run picker.pick ---------->|                              |
+    |   (waits)                    |-- shows its tiles,           |
+    |                              |   the person picks one       |
+    |<---------- out.until --------|                              |
+    |                              |                              |
+    |-- emit finished minutes=25 -------------------------------->|
+    |   (goes on at once)                                          |-- runs focus.finished
+```
 
-`remind.spot/spot.toml`:
+|                    | Action                                        | Event                                    |
+| ------------------ | --------------------------------------------- | ---------------------------------------- |
+| Says               | Do this, and tell me the result.              | This happened.                           |
+| The sender         | waits for outputs, a failure or exit 4.       | goes on at once, and never learns who heard. |
+| Who answers        | Exactly one spot.                             | Any number of spots, or none.            |
+| May ask the person | Yes, with a form or a view.                   | No. A reaction never opens a view.       |
+| Sent with          | `openspot run <binding>.<action>`             | `openspot emit <event> [name=value...]`  |
+| Declared in        | `[actions.<id>]` of the spot that answers     | `[events.<name>]` of the spot that sends |
+
+A spot calls or hears only a spot it binds in `[bindings]`. People approve each binding when they add your spot.
+
+## Call an action
+
+Focus asks Snooze when to start its next session, then reminds you at that time. It doesn't draw its own time
+picker. Snooze, a spot of the Openspot store, draws it.
+
+`focus.spot/spot.toml`:
 
 ```toml
-main = "remind.sh"
-title = "Remind me"
-icon = "bell"
+main = "focus.sh"
+title = "Focus"
+icon = "timer"
 uses = ["timer"]
 
 [bindings]
 picker = { spot = "snooze" }
 
-[actions.remind]
-inputs.words = { type = "text", required = true }
+[actions.start]
+
+[actions.finish]
+title = "Finish Focus"
+
+[events.finished]
+minutes = { type = "number", required = true }
 ```
 
-`remind.spot/remind.sh`:
+`focus.spot/focus.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
-  show) printf 'button=later\ntitle=Remind me later\nscope=spot\n' ;;
+  show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;
   later)
-    picked=$(openspot run picker.pick title="Remind me later" --out until)
+    picked=$(openspot run picker.pick title="Next session" --out until)
     case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
-    openspot timer add "$picked" remind words="Look at this again"
+    openspot timer add "$picked" start
     ;;
-  remind) openspot toast "$(sed -n 's/^input.words=//p')" ;;
+  start) openspot notify "Time to focus" ;;
+  finish) openspot emit finished minutes=25 ;;
 esac
 ```
 
-Choose Remind me later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
-message says Look at this again.
+Choose Next session later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
+notification says Time to focus.
 
-## How it works
-
-`[bindings]` gives another spot a name in your spot, here `picker`. People approve each binding when they add your
-spot. A spot's id is the name of its folder, such as `snooze`, and the spots of the app have ids such as `openspot/timeline`.
+`[bindings]` gives another spot a name in your spot, here `picker`. A spot's id is the name of its folder, such as
+`snooze`, and the spots of the app have ids such as `openspot/timeline`. Openspot's own commands, such as
+`openspot timer add`, are its actions too, and your spot reaches them through `uses`.
 
 `openspot run picker.pick` runs the action `pick` of Snooze and waits. Its tiles show over your sheet. When people
 pick one, it prints the time:
@@ -69,36 +100,17 @@ openspot spot actions snooze
 
 An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
 view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Snooze tells a time
-for Remind me from a press on its own card.
+for Focus from a press on its own card.
+
+In JavaScript, `env.picker.pick()` runs the same action, and `env.emit()` sends an event.
 
 ## Tell other spots what happened
 
-A spot can also send news. Focus declares an event and sends it when a session ends.
+Focus declares its event in `[events.finished]`, with the type of each value. Its `finish` action sends it with
+`openspot emit finished minutes=25`. `openspot emit` checks each value against `[events.finished]`, and exits 2 on a
+wrong one.
 
-`focus.spot/spot.toml`:
-
-```toml
-main = "focus.sh"
-title = "Focus"
-icon = "timer"
-
-[actions.finish]
-title = "Finish Focus"
-
-[events.finished]
-minutes = { type = "number", required = true }
-```
-
-`focus.spot/focus.sh`:
-
-```sh
-#!/bin/sh
-case "$1" in
-  finish) openspot emit finished minutes=25 ;;
-esac
-```
-
-A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`.
+A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`, as it names an event of the Mac.
 
 `streak.spot/spot.toml`:
 
@@ -116,17 +128,18 @@ focus = { spot = "focus" }
 
 `streak.spot/streak.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
-  focus.finished) openspot toast "Nice: $(sed -n 's/^input.minutes=//p') minutes of focus" ;;
+  focus.finished) openspot notify "Nice: $(sed -n 's/^input.minutes=//p') minutes of focus" ;;
 esac
 ```
 
-Type `finish` in the panel, and press Return on Finish Focus. A message says Nice: 25 minutes of focus.
+Type `finish` in the panel, and press Return on Finish Focus. A notification says Nice: 25 minutes of focus.
 
-`openspot emit` checks each value against `[events.finished]`, and exits 2 on a wrong one. Openspot runs
-`streak.sh focus.finished` with `input.minutes=25`, whether or not the panel shows.
+Openspot runs `streak.sh focus.finished` with `input.minutes=25`, whether or not the panel shows. The run is a
+reaction: it may act, but it never opens a view, as [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do)
+says.
 
 ## Next
 

@@ -52,9 +52,6 @@ That run gets `input.event=panel.open` on stdin.
 When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds ago or more.
 `"sheet.open" = true` runs it each time the sheet opens.
 
-An event's run only shows. It can't change the Mac or open anything, so a command such as `openspot clipboard copy`
-fails in it. It can write to Openspot, such as `openspot timeline add`.
-
 To answer only some values, give a regular expression instead of `true`:
 
 ```toml
@@ -62,20 +59,25 @@ To answer only some values, give a regular expression instead of `true`:
 "power.change" = "^battery$"
 ```
 
-## Take a dropped file
+## What a reaction may do
 
-`drop` lists the kinds of file people can drop on your card, such as `["png", "jpg"]`, `["folder"]` or `["*"]`. A [type](../reference/blocks.md#items), `image`, `video` or `audio`, stands for each of its endings:
+A run for an event is a reaction, and it may act. It may change the Mac with the commands its `uses` names, such as
+`openspot clipboard copy`. It may run an action of a spot it binds, and write its own data. Openspot keeps each
+reaction in the timeline.
 
-```toml
-[on]
-drop = ["png", "jpg"]
-```
+A reaction never opens a view, a form or a sheet, since nobody pressed anything. A command that would open one fails
+in it.
 
-Openspot runs `<script> drop` once, with one `input.file=` line for each file.
+A file dropped on your card is no event. It reaches an action whose input has type `[file]`, as
+[Attach what people work on](../connect/attachments.md#how-it-takes-it) shows.
 
 ## The events
 
-| Event              | `input.value`                   | Comes                                                  |
+Each event is heard in `[on]` by its name. An event of another spot is heard the same way, as `<binding>.<event>`,
+once your spot binds that spot ([Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened)).
+A value comes as `input.value`, except the two of `system.load`.
+
+| Event              | Values                          | Comes                                                  |
 | ------------------ | ------------------------------- | ------------------------------------------------------ |
 | `panel.open`       | none, runs `show`               | Each time the panel opens.                             |
 | `app.launch`       | none                            | Once when Openspot starts, shown or not.               |
@@ -87,7 +89,7 @@ Openspot runs `<script> drop` once, with one `input.file=` line for each file.
 | `device.connect`   | its name                        | When a USB device connects.                            |
 | `calendar.change`  | none                            | When an event of your calendars, from yesterday through the days your spot names, changes. |
 | `reminders.change` | none                            | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
-| `system.load`      | `cpu=<percent> memory=<percent>` | Every 5 seconds.                                       |
+| `system.load`      | `input.cpu`, `input.memory`, each a percent | Every 5 seconds.                           |
 
 macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel shows,
 each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at once when

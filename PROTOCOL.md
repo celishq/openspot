@@ -1,14 +1,93 @@
 # How Openspot works
 
-**Openspot asks, your spot answers.**
+**Openspot is a runtime, and a spot is a building block that runs in it.**
 
-A spot is a small tool in the Openspot panel. Openspot runs your spot with a word, such as `show` or `press`, and your
-spot prints what to show.
+A spot is a folder with `spot.toml` and a program in any language. Openspot runs the program with a word, such as
+`show` or `press`, and the program prints what to show.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
 Start with **[Your first spot](docs/first-spot.md)**: one folder, two files, five minutes. Then
 [Build and check a spot](docs/build-and-check-a-spot.md) from the terminal: run it, look at it and check it.
+
+## Two ways to talk
+
+Openspot and a spot talk in two ways, and only two. An **action** is a call that waits for its answer: "do this, and
+tell me the result". An **event** is news that waits for nothing: "this happened". Both go both ways.
+
+```text
+        Openspot, the runtime                                 a spot
+  +------------------------------+                 +------------------------------+
+  |  a press, a key, a schedule  | ==== action ==> |  show, press, an action      |
+  |                              | <=== answer === |  a frame, a form or an error |
+  |                              |                 |                              |
+  |  its commands, and the       | <=== action === |  openspot run, a command     |
+  |  actions of other spots      | ==== answer ==> |  it waits for the outputs    |
+  |                              |                 |                              |
+  |  panel.open, power.change,   | ---- event ---> |  [on] hears it               |
+  |  the events of other spots   | <--- event ---- |  openspot emit               |
+  +------------------------------+                 +------------------------------+
+
+  ====>  an action: one spot answers it, and the caller waits
+  ---->  an event: any number of spots hear it, or none, and the sender goes on at once
+```
+
+An action has typed inputs and outputs. It may ask the person, with a form or a view. The caller gets the outputs, a
+failure, or exit 4 when the person closes it. An event's sender never learns who heard it.
+
+## A spot
+
+A spot is a box with ports. What it may call and hear, it declares in `spot.toml`.
+
+```text
+                          +----------------------------+
+  actions it offers ----> |                            | ----> actions it calls
+   show, press, ...       |                            |        Openspot's commands (uses),
+   [actions.<id>]         |           a spot           |        other spots' ([bindings])
+                          |                            |
+  events it hears ------> |    spot.toml + a program   | ----> events it sends
+   [on]                   |                            |        [events.<name>]
+                          |                            |
+  settings it reads ----> |                            | ----> what it answers
+   [settings]             |                            |        a frame, a form or an error,
+                          +----------------------------+        and out.<name> lines
+```
+
+A spot calls or hears only a party it declared. Openspot's commands are the runtime's own actions, and a `use` binds a
+spot to them. Another spot is reached through `[bindings]`, and hearing its events needs one too.
+
+A reaction to an event may act: it may call actions and write its own data. It never opens a view, a form or a sheet,
+since nobody pressed anything.
+
+## One press
+
+The person presses Send on a card of Invoice. Invoice calls Mail and waits, then tells whoever listens. Ledger binds
+Invoice as `invoice`, so it hears the news.
+
+```text
+  Invoice                   Openspot                   Mail                Ledger
+     |                         |                         |                    |
+     | <====== send ========== |  the person presses     |                    |
+     |                         |  Send                   |                    |
+     | ==== run mail.send ===> |                         |                    |
+     |   waits                 | ====== send ==========> |                    |
+     |                         | <===== out.id=42 ====== |                    |
+     | <===== out.id=42 ====== |                         |                    |
+     | --- emit sent id=42 --> |                         |                    |
+     |   goes on at once       | ------------- invoice.sent id=42 ----------> |
+     | ===== its answer =====> |                         |                    |  [on] reacts
+```
+
+## The six primitives
+
+| Primitive   | Is                                                          | Such as                              |
+| ----------- | ----------------------------------------------------------- | ------------------------------------ |
+| spot        | A folder with `spot.toml` and a program in any language.    | `ports.spot`                         |
+| action      | A call that waits for its answer. Exactly one spot answers. | `press`, `[actions.send]`            |
+| event       | News that waits for nothing. Any number of spots hear it.   | `panel.open`, `invoice.sent`         |
+| frame       | What a spot shows: a tree of blocks.                        | `item=4120` with `title=:3000`       |
+| parameter   | A named slot of a type.                                     | an input, an output, a setting       |
+| reach       | Whom a spot may call or hear.                               | `uses`, `[bindings]`                 |
 
 ## Show
 
@@ -60,8 +139,30 @@ Start with **[Your first spot](docs/first-spot.md)**: one folder, two files, fiv
 
 ## Versions
 
-This is version `3.0` of the protocol, a draft. A new word raises the minor number, such as `3.1`. A change that breaks
-a spot raises the major number, such as `4.0`. While it's a draft, a word may still change what it means.
+This is protocol `1`. A spot may say so with `protocol = 1` in `spot.toml`, and a spot without the key is protocol 1.
 
-An older Openspot skips a word it doesn't know in what your script prints. It won't load a spot whose `spot.toml` has
-a key it doesn't know.
+A minor version, such as 1.1, only adds. It may add a host word with a dot, a command, a use, a kind of block, a class
+or a key. A word never changes what it means, and a word that is cut is never used again. A change that breaks a spot
+would be protocol 2.
+
+Three rules let the protocol hold still:
+
+1. Each new word of Openspot has a dot, such as `sheet.more`. The words of 1.0 without one, such as `show`, `press` and
+   `search`, keep their names. A spot's own ids never have a dot.
+2. A spot's own keys on a row live under `data.`. `data.path=` comes back as `input.item.data.path`. Openspot never names
+   a key `data.*`.
+3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
+
+Protocol 1.0 freezes the call (the word in argv, the lines on stdin and the process link), the lines of a frame, the exit
+codes, the nine kinds of block and their keys, the types, actions and events, the read and act modes, and these three
+rules.
+
+An older Openspot meets words of a newer minor version, and a newer one meets mistakes. Each word it doesn't know is
+handled so:
+
+| Unknown word                          | `openspot check` | When Openspot loads or reads it                         |
+| ------------------------------------- | ---------------- | ------------------------------------------------------- |
+| A key in `spot.toml` or in a frame    | fails            | Skips it and logs it once, so a spot for 1.2 runs on 1.0. |
+| A kind of block                       | fails            | Draws the block's title and detail.                     |
+| A use                                 | fails            | Refuses the spot.                                       |
+| A `protocol` of a newer major version | fails            | Refuses the spot, and says "Update Openspot".           |

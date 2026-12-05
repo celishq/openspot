@@ -50,7 +50,7 @@ detail=256Gi free
 The card always shows your spot's icon and title. `detail` in the `frame=` block replaces the line under it. A `title`
 there would replace the title too.
 
-A press on the card does what Return does. If the card shows a `switch`, a press on it flips it.
+A press on the card does what Return does. If the card shows a field of `type=switch`, a press on it flips it.
 
 ## Show a number
 
@@ -74,7 +74,7 @@ The card shows a ring, 58% full. Without `type`, it shows the number as words, `
 `class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card". [Lay out a sheet](a-layout.md)
 has the rest.
 
-When the card shows more than one value, `value=<id>` in the `frame=` block names the one it leads with.
+When the card shows more than one value, `lead=<id>` in the `frame=` block names the one it leads with.
 
 ## Card sizes
 
@@ -97,7 +97,7 @@ card.
 Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
 
 Give a block `bar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
-the last 8 bars of a `series`, or the title of a row after a dot of its `tone`.
+the last 8 bars of a number of `type=series`, or the title of a row after a dot of its `tone`.
 
 ## The panel's own search
 

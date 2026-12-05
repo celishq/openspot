@@ -19,17 +19,16 @@ stay = true
 
 `cpu-trend.spot/cpu-trend.sh`:
 
-```sh
+```text
 #!/bin/sh
 . "$OPENSPOT_SH"
 points=
 main() {
   if [ "$1" = system.load ]; then
-    load=$(value value)
-    cpu=${load#cpu=}
-    points="$points,${cpu%% *}"
+    points="${points}value=$(value cpu)\n"
   fi
-  printf 'frame=\nclass=gap-part\n\nseries=cpu\ntitle=CPU\nvalue=%s\nmax=100\nunit=%%\nclass=h-32\n' "${points#,}"
+  printf 'frame=\nclass=gap-part\n\nnumber=cpu\ntype=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
+  printf "$points"
 }
 openspot_serve main "$@"
 ```
@@ -52,7 +51,8 @@ spot that remembers something, such as these points, keeps it in memory instead 
 openspot spot run cpu-trend show
 ```
 
-`system.load` comes every 5 seconds with a value such as `cpu=12 memory=40`. The script keeps the number after `cpu=`.
+`system.load` comes every 5 seconds with two inputs, such as `input.cpu=12` and `input.memory=40`. The script keeps
+`cpu` as one more `value=` line of the series.
 
 ## When it runs
 
@@ -70,7 +70,8 @@ with the word, then the inputs, and a blank line.
 ```ini
 call=7
 arg=system.load
-input.value=cpu=12 memory=40
+input.cpu=12
+input.memory=40
 ```
 
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to stop

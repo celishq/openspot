@@ -1,7 +1,8 @@
 # Run an action by name
 
-You'll build Water: type `drink` in the panel, press Return, and Openspot counts one more glass. An action is
-something your spot does that people run by its name, with no list to open first.
+An action is a call that waits for its answer. It takes typed inputs and gives typed outputs, and exactly one spot
+answers it. You'll build Water: type `drink` in the panel, press Return, and Openspot counts one more glass. A button,
+a row, an agent or another spot runs the same action by its name and reads the total it gives back.
 
 ## The spot
 
@@ -17,11 +18,6 @@ title = "Drink a glass"
 icon = "cup.and.saucer"
 inputs.glasses = { type = "number", default = 1 }
 outputs.total = "number"
-
-[actions.reset]
-title = "Reset water"
-icon = "arrow.counterclockwise"
-confirm = "Press again to start from zero"
 ```
 
 `water.spot/water.sh`:
@@ -32,72 +28,141 @@ log="$OPENSPOT_DATA/glasses"
 case "$1" in
   drink)
     sed -n 's/^input.glasses=//p' >> "$log"
-    total=$(awk '{ sum += $1 } END { print sum }' "$log")
-    printf 'frame=\nout.total=%s\n' "$total"
-    openspot toast "Glasses: $total"
-    ;;
-  reset)
-    rm -f "$log"
+    printf 'frame=\nout.total=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
     ;;
 esac
 ```
 
-Type `drink` in the panel. Drink a glass shows, with its icon. Press Return, and a message says Glasses: 1.
+Type `drink` in the panel. Drink a glass shows, with its icon. Press Return, and Water keeps one more glass.
 
 ## How it works
 
 Each `[actions.<id>]` table is one action. Its `title` is the name people search for, and its id is the word Openspot
-runs: Return on Drink a glass runs `water.sh drink`.
+runs: Return on Drink a glass runs `water.sh drink`. An id has no dot.
 
-`inputs.glasses` is a value the action takes. Openspot sends it on stdin, as it sends a row:
+A call goes one way and its answer comes back:
+
+```text
+caller                                   Water
+  |  drink, input.glasses=2  ------------->  |  Openspot checks each input,
+  |                                          |  then runs water.sh drink
+  |  <------------------  out.total=3        |
+```
+
+`inputs.glasses` is a value the action takes. Openspot sends it on stdin:
 
 ```ini
 input.glasses=1
 ```
 
-Nobody typed a number here, so Openspot sent the `default`. Another spot, or you in the terminal, can send another:
+Nobody typed a number here, so Openspot sent the `default`. Openspot checks each input against its type first.
+`glasses=two` fails, and the script doesn't run.
+
+`outputs.total` is a value the action gives back. The script prints it as an `out.total=` line after the first block
+of its answer. `$OPENSPOT_DATA` is a folder Openspot gives your spot to keep its files in.
+
+An action acts: it may change the Mac, and the timeline keeps each run.
+
+## Run it from anywhere
+
+The same action runs from each of these places, with the same inputs and the same outputs.
+
+- The panel runs an action with a `title` from its search, from your spot's `⌘K` menu, and from a key people record.
+- A button runs the action of its id, so `button=drink` in a frame runs Drink a glass. A row runs the action of its
+  `action=`, such as `action=drink`.
+- An agent, or you in the terminal, runs it with `openspot spot run`.
+- Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`.
+  [Talk to other spots](../connect/other-spots.md) shows how.
+
+From the terminal, it looks like this:
 
 ```text
 openspot spot run water drink glasses=2
 ```
 
-Openspot checks each input against its type first. `glasses=two` fails, and the script doesn't run.
+It prints the answer:
 
-`outputs.total` is a value the action gives back. The script prints it as `out.total=` in its `frame=` block, so
-another spot that runs Drink a glass gets the total. [Use another spot](../connect/other-spots.md) shows how.
+```ini
+frame=
+out.total=3
+```
 
-`$OPENSPOT_DATA` is a folder Openspot gives your spot to keep its files in.
+An input of type `[file]` takes the files people drop on your card or hand it with Tab. `takes = ["png"]` narrows
+which files it takes. One action of a spot takes them.
 
-### Ask before you act
+## How a call ends
 
-Reset water has `confirm`. The first Return shows its words, Press again to start from zero. The second Return runs
-`water.sh reset`.
+| Answer                        | Exit | The caller gets                                   |
+| ----------------------------- | ---- | ------------------------------------------------- |
+| `frame=`, then `out.<name>=`  | `0`  | The outputs.                                      |
+| `error=` with a message       | `1`  | A failure. `link=` adds a page that helps fix it. |
+| a wrong input                 | `2`  | A failure, before the script runs.                |
+| the person closes what it showed | `4` | Nothing. That's not a failure.                 |
 
-### Where actions show
+An action may ask the person before it answers, with a [form](forms.md) or a view. A run has 60 seconds, and a run
+that waits on the person has no limit.
 
-An action with a `title` runs from the panel's search, from your spot's `⌘K` menu, and from a key people record.
+## Dry-run
+
+Reset water empties the log, and that can't be undone. With `dry-run = true`, it first shows what it would do:
+
+```text
+[actions.reset]
+title = "Reset water"
+icon = "arrow.counterclockwise"
+dry-run = true
+```
+
+```text
+#!/bin/sh
+log="$OPENSPOT_DATA/glasses"
+case "$1" in
+  reset)
+    if [ "$(sed -n 's/^input.dry-run=//p')" = true ]; then
+      printf 'frame=\n\ntext=plan\nvalue=Removes %s glasses\n' "$(wc -l < "$log" | tr -d ' ')"
+    else
+      rm -f "$log"
+    fi
+    ;;
+esac
+```
+
+Return on Reset water first runs `water.sh reset` with `input.dry-run=true`. That run is a read: it prints what the
+action would do and changes nothing. The person sees Removes 3 glasses, and Return runs it for real.
+
+An agent asks for the same preview:
+
+```text
+openspot spot run water reset --dry-run
+```
+
+Give a dry-run only to an act that can't be undone, such as `rm`. An act that can be undone, such as a move to the
+Trash, just happens and names what it moved. An action with no dry-run can still ask with `confirm`: the first Return
+shows its words, and the second runs it.
+
+## Where actions show
 
 Water's actions have titles, so Water has no sheet, and pressing its card runs its first action, Drink a glass. A spot
 like this gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
 
-Search finds it too. Press `⌘,` on it there, and Settings opens at Water,
-with a key for each action.
+Search finds it too. Press `⌘,` on it there, and Settings opens at Water, with a key for each action.
 
 ## The keys of an action
 
 | Key              | Is                                                          |
 | ---------------- | ----------------------------------------------------------- |
-| `title`          | The name people run it by. With none, only a button or another spot runs it. |
+| `title`          | The name people run it by. With none, only a button, a row or another spot runs it. |
 | `icon`           | An SF Symbol or an emoji.                                   |
-| `confirm`        | The words that ask people to press a second time.           |
+| `dry-run`        | `true` runs it first as a read, which prints what it would do. |
+| `confirm`        | The words that ask people to press a second time, for an action with no dry-run. |
 | `inputs.<name>`  | A value it takes: a type, or a table with `type`, `default` and `required`. |
 | `outputs.<name>` | A value it gives back, printed as `out.<name>=`.            |
 
-An input's type is one of `text`, `number`, `bool`, `date`, `duration`, `url`, `file`, `secret` and `choice`, or a
-list such as `[file]`. An action can't be named `show`, `press` or `drag`, since Openspot runs those words for other
-things.
+An input or an output takes one of the [types](../reference/spot-toml.md#types): `text`, `number`, `url`, `date`,
+`duration`, `bool`, `choice`, `file`, `secret`, `attachment`, or a list such as `[file]`. An action can't be named for
+a word Openspot runs, such as `show`, `press` or `drag`.
 
 ## Next
 
 - [Ask for details in a form](forms.md) asks people for an input that has no default.
-- [Use another spot](../connect/other-spots.md) runs an action of another spot.
+- [Talk to other spots](../connect/other-spots.md) runs an action of another spot.

@@ -28,9 +28,8 @@ export default {
       return { item: total, title: total, detail: `${bill} with a ${share}% tip` }
     })
   },
-  async press({ item }, env) {
+  press({ item }) {
     openspot.call(["clipboard", "copy"], item)
-    await env.toast(`Copied ${item}`)
   },
 }
 ```
@@ -40,16 +39,17 @@ keystroke.
 
 ## How it works
 
-Openspot runs a `.js` spot inside the app, so it answers at once. Each word Openspot asks is a function of the object
-that `export default` gives. `search` answers the panel's search, and `press` a press, as `tip.sh search` and
-`tip.sh press` would.
+Openspot runs a `.js` spot inside the app, so it answers at once. Each handler is a function of the object that
+`export default` gives, and what it returns is its answer. `search` answers the panel's search, and `press` a press, as
+`tip.sh search` and `tip.sh press` would. `search` is a read, so it changes nothing. `press` is an act, so it may
+change the Mac, such as the clipboard.
 
 Each function gets two things. The first is the inputs, by name: `text` here, `item` in `press`. A number, a `bool` or
-a list in your `spot.toml` comes as a number, a boolean or an array. A key of the pressed row, such as `path=`, comes as
-`input["item.path"]`.
+a list in your `spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as
+`data.path=`, comes as `input["item.data.path"]`.
 
-The second, `env`, runs `openspot` commands. `env.toast("Copied")` is `openspot toast Copied`, and
-`env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
+The second, `env`, calls Openspot's actions, which are its commands. `env.notify("Copied")` runs the `notify` command,
+and `env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
 printed, and throws when the command fails. A command needs its use in `uses`, as in a script.
 
 `openspot.call(words, stdin)` runs a command too, but it answers before the function goes on, with
@@ -89,7 +89,7 @@ A verb of two words is in camelCase, such as `env.screen.recordStop()` for `open
 ## What it can't do
 
 A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
-command, and it reaches the network only with `env.fetch`. Each word Openspot asks gets 10 seconds of running code. Time spent in an `await` doesn't count.
+command, and it reaches the network only with `env.fetch`. `show` gets 10 seconds of running code, and every other handler 60 seconds. Time spent in an `await` doesn't count.
 
 ## Let your editor check it
 

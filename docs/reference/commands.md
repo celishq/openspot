@@ -1,8 +1,18 @@
 # The openspot command
 
-Your spot asks Openspot for anything with `openspot <noun> <verb>`, and it works the same in a terminal. These are
-the commands a spot uses most; [the openspot commands](../../app/Help/commands.md) lists every one, and
+Openspot's commands are its own actions. Your spot calls one with `openspot <noun> <verb>`, and it works the same in
+a terminal. A command that needs a [use](spot-toml.md#uses) runs only for a spot that lists the use. These are the
+commands a spot uses most; [the openspot commands](../../app/Help/commands.md) lists every one, and
 `openspot help <noun>` prints the verbs of one noun.
+
+```text
+                    uses                                [bindings]
+   Openspot  <------------------  your spot  ------------------>  another spot
+   commands    openspot <noun> <verb>        openspot run <binding>.<action>
+                                             openspot emit <event>
+```
+
+A spot reaches only what it declared: Openspot's commands through its uses, and another spot through a binding.
 
 ## How a command ends
 
@@ -14,15 +24,15 @@ the commands a spot uses most; [the openspot commands](../../app/Help/commands.m
 | `3`       | It needs Openspot, and Openspot didn't answer.                              |
 | `4`       | People closed what it showed, such as the view of `openspot run`.          |
 
-A command that changes the Mac, waits for people or opens a window fails in a word that only shows, such as `show`;
-see [the commands that fail in a read](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
+A command that changes the Mac, waits for people or opens a window fails in a read, such as `show`; see
+[Handlers](spot-toml.md#handlers) and [the commands that fail in a read](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ## Build and try a spot
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | `openspot spot new <name> --from <kind>`            | Writes a spot that works, from `button`, `list`, `number` or `form`.     |
-| `openspot spot run <id> [word] [<name>=<value>...]` | Runs one word of a spot as Openspot does, and prints what it printed.    |
+| `openspot spot run <id> [word] [<name>=<value>...]` | Runs one word of a spot as Openspot does, and prints what it printed. With `--dry-run`, it runs an action as a [dry-run](spot-toml.md#dry-run). |
 | `openspot spot log <id>`                            | Prints the last runs of a spot, with their stdin, stdout, stderr and exit code. |
 | `openspot check spots [--json] [folder]`            | Loads and runs each spot of a folder once, and prints a `fault` block for each mistake. |
 | `openspot playground open [<page>]`                 | Opens the Playground, where you change a frame of each block and see what it draws. |
@@ -34,8 +44,8 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `openspot toast [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](#a-toast) has the rest. It works in `show`. |
-| `openspot toast --remove <id>`                      | Takes your toast with the id away.                                       |
+| `notify [--id <id>] [--level <level>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Sends a notification, even when the panel is closed. [A notification](#a-notification) has the rest. It works in `show`. |
+| `notify --remove <id>`                              | Takes your notification with the id away.                                |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
 | `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, a text or an image, and nothing for a password or a one-time code. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. When your spot's timeline holds the copy before it, from within the same age, that copy shows as a second chip. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `uses`. |
@@ -67,8 +77,6 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 | `openspot timeline restore <id>`                    | Brings back an entry forgotten in the last 10 minutes.                   |
 | `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away. Keep for never removes an entry tagged `pinned`. Openspot sets `failure` and `session` itself, so they fail with exit code 2. |
 | `openspot timeline keep <days>`, `pause <age>`, `resume` | Sets how many days every timeline keeps, adds nothing for the age, or ends the pause. Only you and Openspot's own spots can. |
-| `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot you bind, and prints its values. |
-| `openspot emit <event> [<name>=<value>...]`         | Sends one of your spot's events to each spot that listens.               |
 | `openspot cache get <name>`                         | Prints the value your spot keeps as `<name>`, and runs its filler when it is missing or old. |
 | `openspot cache age <name>`                         | Prints the seconds since your spot kept `<name>`, or nothing.            |
 | `openspot cache set <name>`                         | Keeps stdin as `<name>`, and asks your spot again for the panel's search. |
@@ -81,23 +89,78 @@ see [the commands that fail in a read](../../app/Help/commands.md#the-commands-t
 
 In each command, an app is its bundle ID, such as `com.apple.Safari`. Each list a command prints is blocks, as your script prints them, or JSON with `--json` where the command takes it.
 
-## A toast
+## Talk to another spot
 
-Up to twenty toasts wait in line. The newest shows, and the next steps in when it leaves. While more than one waits, the
-menu bar icon counts them. A toast leaves 5 seconds after it shows. While the pointer is on it, it stays, and its time
-starts again when the pointer leaves. A click on a toast closes it.
+A spot talks to another in two ways, and only two. Each needs the other spot in your `[bindings]`.
 
 ```text
-openspot toast Saved.
-openspot toast --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
-openspot toast --id upload --icon tray Uploaded 2 of 3 files.
-openspot toast --remove upload
+   action: a call that waits                     event: news that waits for nothing
+
+   your spot --- run picker.pick ---> snooze     your spot --- emit saved ---+--> a spot
+             <------ out.when= ------                        (goes on)     +--> a spot
+   one spot answers; you get outputs,                                      +--> (or none)
+   a failure, or exit code 4                     you never learn who heard it
+```
+
+| Command                                             | Does                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot you bind, waits, and prints its outputs. It may ask people, with a form or a view; exit code 4 says they closed it. |
+| `openspot emit <event> [<name>=<value>...]`         | Sends one of your spot's [events](spot-toml.md#eventsname) with its values, and returns at once. Each spot that binds yours and lists `<binding>.<event>` in `[on]` hears it. |
+
+The called spot declares the action in [`[actions.<id>]`](spot-toml.md#actionsid). The sender declares the event in
+`[events.<name>]`, with the type of each value:
+
+```text
+# the sender, notes.spot
+[events.saved]
+path = "file"
+
+openspot emit saved path=/Users/me/Notes/today.md
+
+# a listener
+[bindings]
+notes = { spot = "notes" }
+
+[on]
+"notes.saved" = true
+```
+
+The listener runs with the word `notes.saved` and `input.path`. A reaction may act, but it never opens a view, a form or
+a sheet. In JavaScript, `env.picker.pick()` runs the action and `env.emit("saved", { path })` sends the event.
+
+## A notification
+
+One key, `--level`, says how much a notification needs people. Openspot decides when they see it.
+
+| Level            | Means                      | Outside Focus                                      | During Focus                                  |
+| ---------------- | -------------------------- | -------------------------------------------------- | --------------------------------------------- |
+| `quiet`          | Done; nobody needs to look. | The timeline only.                                | The timeline only.                            |
+| `info`, the default | Good to know.           | A notification.                                    | Held, then one grouped notification when Focus ends or the panel opens. |
+| `needs-you`      | People must act.           | A notification that stays, a mark on the card, and a count in the menu bar. | Held, and first in line when the panel opens. |
+| `now`            | It can't wait.             | A notification that stays.                         | Shows, even in Focus. It needs the use `interrupt`. |
+
+Focus means macOS Focus, a screen share or full screen. A spot sends 6 `info` notifications an hour; after them, the
+rest go to `quiet`, and one line says how many Openspot held, such as "Held 4 from Mail". People can set the highest
+level your spot may use, in its Settings. A notification about a card people can see doesn't show. `level` on the head
+of a frame is the same key for a state that lasts, and it clears when the next frame drops it.
+
+Up to twenty notifications wait in line. The newest shows, and the next steps in when it leaves. An `info` notification
+leaves 5 seconds after it shows. While the pointer is on it, it stays, and its time starts again when the pointer
+leaves. A click on a notification closes it.
+
+```text
+openspot notify Saved.
+openspot notify --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
+openspot notify --id upload --icon tray Uploaded 2 of 3 files.
+openspot notify --level needs-you --action review "Two files couldn't upload."
+openspot notify --remove upload
 ```
 
 | Option             | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
-| `--id <id>`        | Its id. A later toast of your spot with the same id changes it in place.              |
-| `--work`           | Work that runs: a spinner in place of the icon, and no time limit. It stays until `--remove` or your spot's next toast. |
+| `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.       |
+| `--level <level>`  | `quiet`, `info`, `needs-you` or `now`, as the table above says. `info` by default.    |
+| `--work`           | Work that runs: a spinner in place of the icon, and no time limit. It stays until `--remove` or your spot's next notification. |
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
 | `--detail <words>` | A second, quieter line under the title.                                               |
 | `--icon <icon>`    | The icon before the words: an SF Symbol, an emoji or an image file of your spot's folder. With none, your spot's icon shows. |
@@ -105,20 +168,20 @@ openspot toast --remove upload
 | `--class <classes>`| The classes of the view's layout, as `class` of a frame's first block.                |
 
 Options come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest
-the detail. A failure shows a warning sign in place of your spot's icon. A block of a view of your spot is a fault. The whole toast is one click, so a button in
-it does nothing. A `toast:` class shows a part only in a toast, as `card:` does on a card. A view may start with a block
+the detail. A failure shows a warning sign in place of your spot's icon. A block of a view of your spot is a fault. The whole notification is one click, so a button in
+it does nothing. A `toast:` class shows a part only in a notification, as `card:` does on a card. A view may start with a block
 of `toast=<id>` and the keys `title`, `detail`, `icon`, `action` and `class`, and an option wins over its key.
 
 ```text
 view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\ntype=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
-openspot toast --id backup --class "flex-row items-center gap-2" --view "$view" Backup at 72%
+openspot notify --id backup --class "flex-row items-center gap-2" --view "$view" Backup at 72%
 ```
 
-In JavaScript, `env.toast("Uploading 3 files.", { id: "upload", action: "open-uploads" })` takes the same options.
+In JavaScript, `env.notify("Uploading 3 files.", { id: "upload", action: "open-uploads", level: "info" })` takes the same options.
 
 ## Write a message
 
-A toast or a failure line tells people what happened and what to do next. Say what still worked, and the step that
+A notification or a failure line tells people what happened and what to do next. Say what still worked, and the step that
 fixes the rest, in one or two calm sentences. Put each key in backticks. The title says what happened, and the detail
 adds one fact or the next step.
 

@@ -15,7 +15,7 @@ uses = ["clipboard"]
 
 `dates.spot/dates.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   show)
@@ -26,12 +26,12 @@ case "$1" in
   press)
     date=$(sed -n 's/^input.item=//p')
     printf %s "$date" | openspot clipboard copy
-    openspot toast "Copied $date"
+    openspot notify --level quiet "Copied $date"
     ;;
 esac
 ```
 
-Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one, and a message says Copied 2026-11-23.
+Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one, and it's on your clipboard. Copied 2026-11-23 goes to the timeline, with no notification.
 
 ## How it works
 
@@ -41,8 +41,25 @@ in a terminal, so you can try each call by hand.
 `uses` names what your spot needs from the Mac. People see the list when they add your spot, before it runs. Name
 each use your commands need. A command whose use is missing fails, and people see a message about it once a day.
 
-`show` only shows. Commands that change the Mac, such as `clipboard copy`, work in `press` and in your actions, and
-fail in `show`. `toast` works anywhere.
+`show` is a read: it prints what to show and changes nothing. Commands that change the Mac, such as `clipboard copy`,
+work in an act: `press`, your actions, a `schedule` and a reaction to an event. They fail in a read. `notify` works
+anywhere.
+
+## Tell the person
+
+The `notify` command shows a notification, even when the panel is closed. Its `--level` says how much it matters, and
+Openspot decides when the person sees it:
+
+| Level           | Means                      | Shows                                                         |
+| --------------- | -------------------------- | ------------------------------------------------------------- |
+| `quiet`         | Done; nobody needs to look. | Only in the timeline.                                        |
+| `info`          | Good to know. The default. | A notification. During Focus, one grouped notification later. |
+| `needs-you`     | The person must act.       | A notification that stays, a mark on the card and a count in the menu bar. During Focus, first in line when the panel opens. |
+| `now`           | It can't wait.             | A notification that stays, even during Focus. Needs the use `interrupt`. |
+
+Focus means macOS Focus, a screen share or full screen. A spot gets 6 `info` notifications an hour. After that they go to `quiet`, and one line says "Held 4 from Mail". The
+person can set the highest level your spot may use, in its Settings. A notification about a card the person can see
+doesn't show.
 
 ## What you can ask
 
@@ -50,7 +67,7 @@ fail in `show`. `toast` works anywhere.
 | ------------------------------------------- | --------------------------------------------------------- | ----------- |
 | `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
 | `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |
-| `openspot toast <words>`, `--remove <id>`   | Shows a short message, even when the panel is closed, or takes it away. [A toast](../reference/commands.md#a-toast) has its options. | none        |
+| `notify <words>`, `--remove <id>`           | Shows a notification, or takes it away. [A toast](../reference/commands.md#a-notification) has its options. | none, or `interrupt` for `now` |
 | `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `windows`   |
 | `openspot screen shot`, `record start`      | Takes a picture or a recording of the screen.             | `screen`    |
 | `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `color`, none |

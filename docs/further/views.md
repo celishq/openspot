@@ -16,11 +16,11 @@ views = ["week.swift"]
 
 `cups.spot/cups.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nitems=days\n\n'
+    printf 'frame=\nclass=gap-part\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nbox=days\nrole=list\n\n'
     printf 'item=mon\nparent=days\ntitle=Monday\ndetail=3 cups\n\n'
     printf 'item=tue\nparent=days\ntitle=Tuesday\ndetail=1 cup\n\n'
     printf 'item=wed\nparent=days\ntitle=Wednesday\ndetail=2 cups\n'
@@ -30,7 +30,7 @@ esac
 
 `cups.spot/week.swift`:
 
-```swift
+```text
 import SwiftUI
 
 struct SpotView: View {
@@ -60,12 +60,16 @@ Open the spot, and three bars and a pulsing cup show over the rows Monday, Tuesd
 `week=chart` where the bars go, as it would print `number=` or `text=`. The view takes `parent` and `class` like any
 block, and fills the room its classes give it.
 
+Openspot looks up your spot's own kinds first, and only in your spot's frames. So a kind that Openspot adds later never
+changes your view. `openspot check` warns when a view takes the name of a built-in kind.
+
 The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` is how the view
 reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides
 what the bars show.
 
-Openspot builds the file the first time the view shows, with Apple's Command Line Tools, and again when it changes. The
-view runs inside Openspot, so a crash in it quits Openspot.
+Openspot builds the file the first time the view shows, with Apple's Command Line Tools, and again when it changes. A
+view that fails to build draws its block's title and detail, and its fault goes to `openspot check` and your spot's log.
+Only Swift draws a view, since the view runs inside Openspot. So a crash in it quits Openspot.
 
 ## What `spot` holds
 

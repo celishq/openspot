@@ -40,7 +40,7 @@ instead of showing twice.
 once for each file. With `title=`, `detail=`, the line under the title, `app=`, the bundle ID of the app it came from, and `icon=` it says how the entry
 shows. With no words, it takes the same lines on stdin, and adds nothing when they hold no value.
 
-A [peek](../show/peek.md) on stdin after the value, a `peek=` block and the blocks under it, is kept with the entry, so
+A [peek](../show/peek.md) on stdin after the value, a `box` with `role=peek` and the blocks under it, is kept with the entry, so
 `⌘P` shows it in the Timeline after your spot is gone. Openspot keeps a copy of each picture in it and drops each button
 with no `action=`, which would need your spot. A peek of more than 8 KB fails, and the entry is kept without it. `timeline list`
 prints the kept peek right after its entry.
@@ -76,9 +76,9 @@ five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole
 
 Openspot writes each session you keep under the spot `openspot`, which `--all --search is:session` prints. A session carries
 `tag=session`, and lists, as a failure does, only when a word asks for it or names the spot `openspot`. It carries
-`session=`, its id, `session.spot` and `session.route`, the page it showed, `session.steps`, the pages of its flow,
-and `session.text`, the text you typed. A row with `session=<id>` opens it again on a press, as
-`openspot session open <id>` does.
+`action=session open <id>`, so a press on its row opens it again, as `openspot session open <id>` does. It also
+carries `session.spot` and `session.route`, the page it showed, `session.steps`, the pages of its flow, and
+`session.text`, the text you typed.
 
 ## What lasts
 

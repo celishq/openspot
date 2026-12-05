@@ -11,12 +11,11 @@ in two files.
 main = "uptime.swift"
 title = "Uptime"
 icon = "clock.arrow.circlepath"
-source = ["words.swift"]
 ```
 
 `uptime.spot/uptime.swift`:
 
-```swift
+```text
 #!/usr/bin/env swift
 import Foundation
 
@@ -28,7 +27,7 @@ if CommandLine.arguments.dropFirst().first == "show" {
 
 `uptime.spot/words.swift`:
 
-```swift
+```text
 import Foundation
 
 func words(_ seconds: TimeInterval) -> String {
@@ -54,8 +53,8 @@ Openspot doesn't run the file as a script each time. It builds a program from it
 run starts fast. It builds it again when one of the files changes. Building needs Apple's Command Line Tools; if they're
 missing, `xcode-select --install` installs them.
 
-`source` lists the other Swift files the program needs, or folders of them, inside the spot's folder. Only your script
-has code at the top level.
+The program holds every `.swift` file of the spot's folder, except the files of its views. Only your script has code at
+the top level.
 
 ## Let Swift check it
 
@@ -64,11 +63,12 @@ openspot types uptime
 ```
 
 This writes `Openspot.swift` beside your script. It has a type for each input, setting and output of your spot, a
-`Handlers` protocol with a function for each word, and a method for each `openspot` command your spot can use. Add it
-to `source` to use it.
+`Handlers` protocol with a function for each word, and a method for each `openspot` command your spot can use. It
+builds with the rest of the folder.
 
-Start an `openspot` command through `Openspot.swift`, not through Foundation's `Process`. `Process` closes the link
-that tells Openspot which spot is asking.
+The link that tells Openspot which spot is asking is fd 11. Foundation's `Process` closes it, so an `openspot` command
+that `Process` starts finds your spot by the token in `OPENSPOT_LINK` instead. `Openspot.swift` starts each command for
+you.
 
 ## Next
 
