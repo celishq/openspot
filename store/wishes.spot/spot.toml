@@ -3,9 +3,15 @@ title = "Wishes"
 icon = "gift"
 detail = "Things you want"
 keywords = ["wishlist", "gifts", "shopping"]
-uses = ["network", "clipboard", "files", "read", "browser"]
 fetch-limit = "16MB"
 pages = ["add", "edit/*", "types"]
+
+[uses]
+network = "Reads the title and the price of a page."
+clipboard = "Copies a link."
+files = "Saves a picture of a wish where you pick."
+context = "Reads the front tab to add it."
+browser = "Opens a wish in your browser."
 
 [on]
 "panel.open" = true

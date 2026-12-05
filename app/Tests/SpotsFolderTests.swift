@@ -232,7 +232,7 @@ final class SpotsFolderTests: XCTestCase {
     func testAFolderOfThePersonWithTheNameOfTheAppsSpotsIsRefused() throws {
         _ = try write("core/openspot.spot/spots.sh", toml: "title = 'Spots'")
         _ = try write("mine/openspot.spot/spots.sh", toml: "title = 'Mine'")
-        _ = try write("mine/Openspot.spot/store.sh", toml: "title = 'Store'\nuses = ['account']")
+        _ = try write("mine/Openspot.spot/store.sh", toml: "title = 'Store'\nuses = { account = '' }")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 

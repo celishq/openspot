@@ -58,7 +58,7 @@ final class SpotAddTests: XCTestCase {
     func testAnUpdateKeepsAnAllowedUseOutOfWhatItAdds() async throws {
         try await tea()
         _ = try await answer(["spot", "allow", "tea", "clipboard"])
-        try "main = 'tea.sh'\nuses = ['clipboard']\n".write(to: root.appendingPathComponent("sources/tea/spot.toml"), atomically: true, encoding: .utf8)
+        try "main = 'tea.sh'\nuses = { clipboard = '' }\n".write(to: root.appendingPathComponent("sources/tea/spot.toml"), atomically: true, encoding: .utf8)
 
         let update = try await answer(["spot", "add", "sources/tea"])
 
@@ -77,7 +77,7 @@ final class SpotAddTests: XCTestCase {
         let none = try await answer(["access", "grant", "tea"])
 
         XCTAssertEqual(unknown.code, 1)
-        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser or timeline\n")
+        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, context, browser or timeline\n")
         XCTAssertEqual(none.code, 3)
         XCTAssertTrue(none.errors.hasPrefix("`openspot access grant tea` needs the Openspot app"), none.errors)
     }
@@ -310,7 +310,7 @@ final class SpotAddTests: XCTestCase {
 
     func testAFirstAddPrintsTheReviewAndNeedsYesWhenItHasAUse() async throws {
         let repo = try repo()
-        try repo.commit(["coffee.sh": "#!/bin/sh\ncurl -s https://example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = ['network']\n\n[on]\nevery = 60"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\ncurl -s https://example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '' }\n\n[on]\nevery = 60"])
 
         let first = try await answer(["spot", "add", repo.url.path])
 
@@ -497,7 +497,7 @@ final class SpotAddTests: XCTestCase {
 
     func testTheLockKeepsAHashOfTheFilesAndTheUses() async throws {
         let repo = try repo()
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = ['network', 'app']"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '', app = '' }"])
 
         _ = try await answer(["spot", "add", repo.url.path, "--yes"])
 
@@ -523,7 +523,7 @@ final class SpotAddTests: XCTestCase {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])
         let before = try files(in: spots)
-        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\ncurl example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = ['network']"])
+        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\ncurl example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '' }"])
 
         let refused = try await answer(["spot", "add", repo.url.path])
 
@@ -627,7 +627,7 @@ final class SpotAddTests: XCTestCase {
         try FileManager.default.createDirectory(at: tea, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"))
         _ = try await answer(["spot", "add", tea.path])
-        try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"), toml: "uses = ['screen']")
+        try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"), toml: "uses = { screen = '' }")
         try FileManager.default.removeItem(at: spots)
 
         let refused = try await answer(["spot", "add"])

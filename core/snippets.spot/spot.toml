@@ -2,8 +2,10 @@ main = "snippets.sh"
 icon = "text.quote"
 detail = "Copy text"
 size = "small"
-uses = ["clipboard"]
 places = ["panel", "search"]
+
+[uses]
+clipboard = "Copies a snippet."
 
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
@@ -18,4 +20,4 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 "panel.open" = true
 
 [actions.paste]
-uses = ["paste"]
+uses = { paste = "Types the snippet into your app." }

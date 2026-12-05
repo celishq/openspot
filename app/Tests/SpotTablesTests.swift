@@ -138,7 +138,7 @@ final class SpotTablesTests: XCTestCase {
             "T has writes = [...] and [settings] writes. Give the setting another name."
         )
         XCTAssertEqual(
-            fault(of: "title = 'T'\nuses = ['files']\nwrites = ['/a']"),
+            fault(of: "title = 'T'\nuses = { files = '' }\nwrites = ['/a']"),
             "T has writes = [...] and files in its uses, which lets it write anywhere. Remove one."
         )
         XCTAssertEqual(
@@ -360,13 +360,13 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { account = '', network = '' }")
 
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
     }
 
     func testTheAgentUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['agent']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { agent = '' }")
 
         XCTAssertEqual(faults, ["Mine has agent in its uses, which only a spot of Openspot takes. Remove it"])
     }

@@ -2,9 +2,12 @@ main = "shot.swift"
 title = "Shot"
 icon = "camera.viewfinder"
 detail = "Take a picture of the screen and mark it"
-uses = ["screen", "clipboard"]
 stay = true
 source = ["shot"]
+
+[uses]
+screen = "Takes a picture of the screen."
+clipboard = "Copies the picture."
 
 [actions.shoot]
 title = "Take a shot"

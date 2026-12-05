@@ -12,7 +12,7 @@ final class TimerActionTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try relaunch()
-        try script("snooze", toml: "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
+        try script("snooze", toml: "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.' | tr '\\n' ' ')" >> '\(folder.appendingPathComponent("calls").path)'
         """)
         await model.reload()
@@ -98,7 +98,7 @@ final class TimerActionTests: PanelCase {
     }
 
     func testADueTimerCallsTheActionOfAStayingSpotAndOfAnInlineSpot() async throws {
-        let toml = "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
+        let toml = "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
         try script("stay", toml: "stay = true\n\(toml)", """
         . "$OPENSPOT_SH"
         main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }

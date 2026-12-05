@@ -266,7 +266,7 @@ final class AttachmentActionTests: AttachmentCase {
         esac
         """)
         let first = "https://example.com/first", second = "https://example.com/second"
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add url="$(cat '\(path("url"))')" title=Tab ;;
         esac

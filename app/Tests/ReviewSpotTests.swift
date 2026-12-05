@@ -48,7 +48,7 @@ final class ReviewSpotTests: XCTestCase {
     func testTheReviewOfASharedInlineCoreSpotShowsItsText() throws {
         let core = try temporaryFolder()
         let sums = core.appendingPathComponent("sums.spot")
-        try "export default { async search() { return 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = '^[0-9]'")
+        try "export default { async search() { return 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = { clipboard = '' }\n\n[on]\nsearch = '^[0-9]'")
         try "# Sums\n\nAdds numbers.\n".write(to: sums.appendingPathComponent("readme.md"), atomically: true, encoding: .utf8)
         let scan = try SpotsFolder(url: folder, core: core).scan()
         let shared = try XCTUnwrap(scan.spots.first { SpotsFolder.coreID(of: $0) == "sums" })
@@ -156,14 +156,14 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItNamesEachSwitchOfMacOSThatItsUsesNeed() throws {
-        let review = try review("title = 'Standup'\nuses = ['calendar', 'clipboard']\n\n[actions.shot]\nuses = ['screen']")
+        let review = try review("title = 'Standup'\nuses = { calendar = '', clipboard = '' }\n\n[actions.shot]\nuses = { screen = '' }")
 
         XCTAssertEqual(review.lines.first { $0.title == "Permissions" }?.words, ["Screen Recording and Calendars"])
         XCTAssertTrue(try shown(review).contains("Permissions\nScreen Recording and Calendars\n"))
     }
 
     func testASpotWhoseUsesNeedNoSwitchNamesNone() throws {
-        let review = try review("title = 'Copy'\nuses = ['clipboard']")
+        let review = try review("title = 'Copy'\nuses = { clipboard = '' }")
 
         XCTAssertNil(review.lines.first { $0.title == "Permissions" })
     }
@@ -210,7 +210,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network', 'app']"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '', app = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Coffee\n\nUses\napp, network\n\n"), text)
         XCTAssertFalse(text.contains("Can also"), text)
@@ -218,7 +218,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testItListsEachBindingWithItsUsesAndShowsABoundSpotThatIsNotInstalledAsMissing() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("time-picker"))
-        let review = try review("title = 'Snooze'\nuses = ['timer']\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
+        let review = try review("title = 'Snooze'\nuses = { timer = '' }\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
 
         let text = try shown(review)
 
@@ -250,7 +250,7 @@ final class ReviewSpotTests: XCTestCase {
         openspot setting get tone
         openspot clipboard copy
         """
-        let review = try review("title = 'Coffee'\nuses = ['clipboard']", body: body)
+        let review = try review("title = 'Coffee'\nuses = { clipboard = '' }", body: body)
 
         let text = try shown(review)
 
@@ -278,7 +278,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testANamedNetworkIsNoCanAlso() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network']", body: "curl -s https://example.com\n"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '' }", body: "curl -s https://example.com\n"))
 
         XCTAssertFalse(text.contains("Can also"), text)
     }
@@ -290,26 +290,26 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAReviewOfANewVersionSaysWhatItAdds() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
-        let text = try shown(review("title = 'Weather'\nuses = ['app', 'network', 'screen']"))
+        let text = try shown(review("title = 'Weather'\nuses = { app = '', network = '', screen = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Weather\nThis version adds: screen, network\n\n"), text)
     }
 
     func testAReviewReadsTheUsesOfEachInstalledFileOfTheSpot() throws {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("home"), withIntermediateDirectories: true)
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = ['network']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = { network = '' }")
         try "#!/bin/sh\necho one\n".writeScript(to: folder.appendingPathComponent("home.spot/helper.sh"))
-        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = ['network']", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = { network = '' }", false)]), folder: folder)
 
         XCTAssertFalse(try shown(review).contains("This version adds"))
     }
 
     func testAReviewOfANewVersionThatAddsNothingSaysNothing() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
-        let text = try shown(review("title = 'Weather'\nuses = ['app']"))
+        let text = try shown(review("title = 'Weather'\nuses = { app = '' }"))
 
         XCTAssertFalse(text.contains("This version adds"), text)
     }

@@ -3,9 +3,11 @@ icon = "cup.and.saucer.fill"
 detail = "Keep the Mac awake"
 size = "small"
 stay = true
-uses = ["power"]
 pages = ["processes"]
 places = ["panel", "menubar"]
+
+[uses]
+power = "Keeps the Mac awake with its lid closed."
 
 [on]
 "panel.open" = true

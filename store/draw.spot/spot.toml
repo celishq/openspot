@@ -4,6 +4,8 @@ icon = "scribble.variable"
 detail = "Sketch on a board"
 size = "small"
 stay = true
-uses = ["files"]
 source = ["model", "app"]
 places = ["panel", "window"]
+
+[uses]
+files = "Saves a board where you pick."

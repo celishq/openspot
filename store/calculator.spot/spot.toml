@@ -4,8 +4,11 @@ icon = "equal.square"
 detail = "Sums, units, currencies and dates"
 places = []
 keywords = ["convert", "exchange rate", "math", "time zone"]
-uses = ["network", "clipboard"]
 answers = "card"
+
+[uses]
+network = "Reads the rates of currencies."
+clipboard = "Copies a result."
 
 [on]
 "cache.rates" = "6h"

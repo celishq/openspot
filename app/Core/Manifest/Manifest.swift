@@ -5,8 +5,8 @@ public struct Manifest: Equatable, Sendable {
     public static let keys: Set<String> = [
         "protocol", "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, descriptionsTable]
-    static let descriptionsTable = "descriptions"
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
+    static let usesKey = "uses"
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
@@ -29,6 +29,12 @@ public struct Manifest: Equatable, Sendable {
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
                 let key = Manifest.path(name).joined(separator: ".")
+                if key == Manifest.usesKey {
+                    guard case .table(let reasons)? = value else { throw SpotError.fault(Manifest.usesFault) }
+                    written.append(key)
+                    try takeUses(reasons.sorted { $0.key < $1.key })
+                    continue
+                }
                 if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
                     throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
                 }
@@ -43,7 +49,17 @@ public struct Manifest: Equatable, Sendable {
                 values[key, default: []] += texts
             }
         }
+
+        mutating func takeUses(_ reasons: [(String, ConfigDocument.Value?)]) throws {
+            for (use, value) in reasons {
+                guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
+                values[Manifest.usesKey, default: []].append(use)
+                if !reason.isEmpty { descriptions[use] = reason }
+            }
+        }
     }
+
+    static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
     public let isWritten: Bool
     public let title: String?
@@ -120,7 +136,7 @@ public struct Manifest: Equatable, Sendable {
         starts = text("starts")
         views = list("views")
         source = list("source")
-        uses = list("uses").flatMap(Self.words)
+        uses = list(Self.usesKey)
         pages = list("pages")
         places = script.written.contains("places") ? list("places") : nil
         answers = text("answers")
@@ -207,18 +223,16 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path == [descriptionsTable] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
+            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path == [usesKey] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
                 }
-            } else if path == [descriptionsTable] {
-                for key in section.keys {
-                    guard case .string(let text)? = section[key] else { throw SpotError.fault("\(fileName): \(heading) \(key) takes a text, such as \(key) = \"Types the emoji into your app.\"") }
-                    script.descriptions[key] = text
-                }
+            } else if path == [usesKey] {
+                script.written.append(usesKey)
+                try script.takeUses(section.keys.map { ($0, section[$0]) })
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }
             } else if path.count == 2, path[0] == Event.table {
@@ -229,6 +243,7 @@ public struct Manifest: Equatable, Sendable {
                 script.actions.append(try Action(id: path[1], section: heading, table: section))
             } else if path.isEmpty {
                 script.values.merge(table.values) { $0 + $1 }
+                script.descriptions.merge(table.descriptions) { own, _ in own }
                 script.written += table.written
             } else {
                 script.written.append(path[0])
@@ -247,10 +262,6 @@ public struct Manifest: Equatable, Sendable {
         case .strings(let items): items
         case .table, nil: throw SpotError.fault("\(fileName): \(key) holds a table. Write a text, such as \(key) = \"…\", or a list of texts.")
         }
-    }
-
-    private static func words(_ text: String) -> [String] {
-        text.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     static func path(_ name: String) -> [String] {

@@ -10,24 +10,38 @@ final class DescriptionsTests: XCTestCase {
     }
 
     func testASpotSaysWhyItNeedsEachUseItDeclares() throws {
-        let spot = try XCTUnwrap(try load("uses = ['screen']\n\n[actions.paste]\nuses = ['paste']\n\n[descriptions]\nscreen = 'Takes the picture you send.'\npaste = 'Types it into your app.'").spot)
+        let spot = try XCTUnwrap(try load("[uses]\nscreen = 'Takes the picture you send.'\n\n[actions.paste]\nuses = { paste = 'Types it into your app.' }").spot)
 
+        XCTAssertEqual(spot.uses, [.screen, .paste])
         XCTAssertEqual(spot.needs.map(\.why), ["Takes the picture you send.", "Types it into your app."])
     }
 
-    func testADescriptionOfAUseTheSpotDoesNotDeclareFailsTheLoad() throws {
-        let loaded = try load("uses = ['screen']\n\n[descriptions]\ncalendar = 'Reads your day.'")
+    func testAListOfUsesRefusesTheSpotAndShowsTheTable() throws {
+        let loaded = try load("uses = ['screen']")
 
         XCTAssertNil(loaded.spot)
-        XCTAssertTrue(loaded.refused.joined().contains("[descriptions] calendar"), loaded.refused.joined())
+        XCTAssertEqual(loaded.refused, ["Snap cannot load: spot.toml: uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""])
+    }
+
+    func testADescriptionsTableIsAnUnknownKey() throws {
+        let spot = try XCTUnwrap(try load("[uses]\nscreen = 'Takes the picture you send.'\n\n[descriptions]\nscreen = 'Old words.'").spot)
+
+        XCTAssertEqual(spot.unknownKeys, ["descriptions"])
+        XCTAssertEqual(spot.needs.map(\.why), ["Takes the picture you send."])
     }
 
     func testASpotKnowsEachAccessItNeedsWithItsActionAndItsReasonOnceItLoads() throws {
-        let spot = try XCTUnwrap(try load("uses = ['screen', 'clipboard']\n\n[actions.paste]\nuses = ['paste']\n\n[descriptions]\nscreen = 'Takes the picture you send.'").spot)
+        let spot = try XCTUnwrap(try load("[uses]\nscreen = 'Takes the picture you send.'\nclipboard = 'Copies it.'\n\n[actions.paste]\nuses = { paste = '' }").spot)
 
         XCTAssertEqual(spot.needs, [
             AccessNeed(access: .screen, action: nil, why: "Takes the picture you send."),
             AccessNeed(access: .accessibility, action: "paste", why: nil)
         ])
+    }
+
+    func testAnActionHasADetailUnderItsTitle() throws {
+        let spot = try XCTUnwrap(try load("[actions.clear]\ntitle = 'Clear'\ndetail = 'Removes each kept line.'").spot)
+
+        XCTAssertEqual(spot.commands.map(\.detail), ["Removes each kept line."])
     }
 }

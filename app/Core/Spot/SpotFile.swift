@@ -47,12 +47,8 @@ public struct SpotFile: Equatable, Sendable {
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
-        let descriptions = try Dictionary(uniqueKeysWithValues: manifest.descriptions.map { word, text in
-            guard let use = SpotUse(rawValue: word), uses.contains(use) else {
-                throw SpotError.fault("\(name) has [\(Manifest.descriptionsTable)] \(word), which is not one of its uses. Describe only a use it names in uses.")
-            }
-            return (use, text)
-        })
+        let reasons = actions.map(\.descriptions).reduce(manifest.descriptions) { $0.merging($1) { own, _ in own } }
+        let descriptions = Dictionary(uniqueKeysWithValues: reasons.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
         }

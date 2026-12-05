@@ -9,6 +9,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "detail" : {
+          "type" : "string"
+        },
         "icon" : {
           "type" : "string"
         },
@@ -51,6 +54,9 @@
         },
         "title" : {
           "type" : "string"
+        },
+        "uses" : {
+          "$ref" : "#/$defs/uses"
         },
         "when" : {
           "type" : "string"
@@ -171,69 +177,6 @@
           },
           "type" : "object"
         },
-        "descriptions" : {
-          "additionalProperties" : false,
-          "properties" : {
-            "account" : {
-              "type" : "string"
-            },
-            "agent" : {
-              "type" : "string"
-            },
-            "app" : {
-              "type" : "string"
-            },
-            "attachment" : {
-              "type" : "string"
-            },
-            "browser" : {
-              "type" : "string"
-            },
-            "calendar" : {
-              "type" : "string"
-            },
-            "clipboard" : {
-              "type" : "string"
-            },
-            "color" : {
-              "type" : "string"
-            },
-            "files" : {
-              "type" : "string"
-            },
-            "network" : {
-              "type" : "string"
-            },
-            "paste" : {
-              "type" : "string"
-            },
-            "power" : {
-              "type" : "string"
-            },
-            "read" : {
-              "type" : "string"
-            },
-            "reminders" : {
-              "type" : "string"
-            },
-            "screen" : {
-              "type" : "string"
-            },
-            "spots" : {
-              "type" : "string"
-            },
-            "timeline" : {
-              "type" : "string"
-            },
-            "timer" : {
-              "type" : "string"
-            },
-            "windows" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        },
         "detail" : {
           "$ref" : "#/$defs/texts"
         },
@@ -324,7 +267,7 @@
           "$ref" : "#/$defs/texts"
         },
         "uses" : {
-          "$ref" : "#/$defs/texts"
+          "$ref" : "#/$defs/uses"
         },
         "views" : {
           "$ref" : "#/$defs/texts"
@@ -407,27 +350,8 @@
         "attachment",
         "[attachment]"
       ]
-    }
-  },
-  "$schema" : "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties" : false,
-  "properties" : {
-    "actions" : {
-      "additionalProperties" : {
-        "$ref" : "#/$defs/action"
-      },
-      "type" : "object"
     },
-    "answers" : {
-      "$ref" : "#/$defs/texts"
-    },
-    "bindings" : {
-      "additionalProperties" : {
-        "$ref" : "#/$defs/binding"
-      },
-      "type" : "object"
-    },
-    "descriptions" : {
+    "uses" : {
       "additionalProperties" : false,
       "properties" : {
         "account" : {
@@ -454,6 +378,9 @@
         "color" : {
           "type" : "string"
         },
+        "context" : {
+          "type" : "string"
+        },
         "files" : {
           "type" : "string"
         },
@@ -464,9 +391,6 @@
           "type" : "string"
         },
         "power" : {
-          "type" : "string"
-        },
-        "read" : {
           "type" : "string"
         },
         "reminders" : {
@@ -487,6 +411,25 @@
         "windows" : {
           "type" : "string"
         }
+      },
+      "type" : "object"
+    }
+  },
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties" : false,
+  "properties" : {
+    "actions" : {
+      "additionalProperties" : {
+        "$ref" : "#/$defs/action"
+      },
+      "type" : "object"
+    },
+    "answers" : {
+      "$ref" : "#/$defs/texts"
+    },
+    "bindings" : {
+      "additionalProperties" : {
+        "$ref" : "#/$defs/binding"
       },
       "type" : "object"
     },
@@ -586,7 +529,7 @@
       "$ref" : "#/$defs/texts"
     },
     "uses" : {
-      "$ref" : "#/$defs/texts"
+      "$ref" : "#/$defs/uses"
     },
     "views" : {
       "$ref" : "#/$defs/texts"

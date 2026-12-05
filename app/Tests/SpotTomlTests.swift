@@ -15,7 +15,7 @@ final class SpotTomlTests: XCTestCase {
     func testAFolderWithASpotTomlLoadsWithItsTitleEventsActionsAndSettings() throws {
         let toml = """
         title = "Weather"
-        uses = ["network", "clipboard"]
+        uses = { network = "", clipboard = "" }
 
         [actions.refresh]
         title = "Refresh"

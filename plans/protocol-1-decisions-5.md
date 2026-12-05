@@ -8,3 +8,13 @@
 - A keep-both install no longer renames the files named like the folder, and the revision hash of a spot no longer
   hides the folder's name in them. Why: `main` names the program, so a renamed file would leave `main` pointing at
   nothing. A spot's revision hash changes once for each spot, so a copy installed before may show as changed once.
+
+## [uses] is a table of reasons
+
+- `uses` takes a table: a `[uses]` section, an inline table or dotted keys, at the top and in an action. A list refuses the
+  spot with a line that shows the table form, so an old spot says what to change. An empty reason counts as none.
+- `[descriptions]` is now an unknown table: skipped, logged and named by `openspot check`, like any other.
+- I wrote the reason of each use of every shipped spot, example and core spot by hand. Their words are mine; check them.
+- An action's `detail` is the second line of its row in search, in place of the spot's title, and `description` in
+  `openspot spot actions`.
+- The use `read` is now `context`, with no alias.

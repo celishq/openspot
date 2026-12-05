@@ -94,7 +94,7 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testEnvWritesAnOptionWhereTheUsageOfItsCommandNamesIt() async throws {
-        try inline("setter", toml: "uses = ['spots']\n[actions.go]\noutputs.said = 'text'", """
+        try inline("setter", toml: "uses = { spots = '' }\n[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
             await env.setting.set("tone", "loud", { spot: "other" })

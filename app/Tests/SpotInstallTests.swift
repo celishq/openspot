@@ -18,7 +18,7 @@ final class SpotInstallTests: XCTestCase {
         )
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()
-        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
         try source.appendingPathComponent("paste.spot").signSpot()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
     }
@@ -156,7 +156,7 @@ final class SpotInstallTests: XCTestCase {
     }
 
     func testAnInstallFromTheSourceOfAKeptBothCopyLeavesTheCopy() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         _ = try await install("clock", isConfirmed: true)
         _ = try await install("clock", .keepBoth, isConfirmed: true)
@@ -173,7 +173,7 @@ final class SpotInstallTests: XCTestCase {
     }
 
     func testASpotAddFromTheSourceOfAKeptBothCopyLeavesTheCopy() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         _ = try await install("clock", isConfirmed: true)
         _ = try await install("clock", .keepBoth, isConfirmed: true)
@@ -191,7 +191,7 @@ final class SpotInstallTests: XCTestCase {
     }
 
     func testAKeptBothCopyMeansItselfByItsOldID() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         try mine()
         _ = try await install("clock", .keepBoth, isConfirmed: true)

@@ -16,10 +16,10 @@ final class AccessGrantTests: XCTestCase {
         suite = "openspot-grant-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']\n\n[descriptions]\ncalendar = 'Reads the meeting you are in.'")
-        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = ['calendar']")
+        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = { calendar = 'Reads the meeting you are in.', screen = '' }")
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = { calendar = '' }")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
-        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = { spots = '' }\n\n[on]\n\"sheet.open\" = true")
         accesses = FakeAccesses([.calendars: .denied, .screen: .denied])
         try await start()
     }
@@ -286,7 +286,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testWhenTheLastAccessOfAPressedKeysOnlySpotTurnsOnOnlySettingsOpensAtItsKeys() async throws {
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\nuses = ['calendar']\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\nuses = { calendar = '' }\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
         await model.reload()
         try await wait("the mark") { self.waiting.contains("shift") }
         model.press("shift")
@@ -315,7 +315,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testWhenTheLastAccessOfAPressedListTurnsOnItsSheetOpens() async throws {
-        try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = { calendar = '' }")
         await model.reload()
         try await wait("a list") { self.model.entry("events")?.kind == .list && self.waiting.contains("events") }
         model.press("events")
@@ -328,7 +328,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testTheSheetOpenedAfterAGrantShowsLoadingAndNotItsFrameFromBefore() async throws {
         let slow = folder.appendingPathComponent("slow").path
-        try "#!/bin/sh\nif [ -f '\(slow)' ]; then sleep 30; printf 'item=new\\ntitle=New\\n'; else printf 'item=old\\ntitle=Old\\n'; fi\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        try "#!/bin/sh\nif [ -f '\(slow)' ]; then sleep 30; printf 'item=new\\ntitle=New\\n'; else printf 'item=old\\ntitle=Old\\n'; fi\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = { calendar = '' }")
         accesses.set(.calendars, to: .allowed)
         await model.reload()
         model.press("events")
@@ -355,7 +355,7 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the first ask") { self.model.sheets[self.ask]?.lastAnswer != nil }
         model.closeSheet(moving: false)
         try await wait("the walk ends") { self.model.grant == nil }
-        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = { spots = '' }\n\n[on]\n\"sheet.open\" = true")
         await model.reload()
 
         model.press("agenda")
@@ -426,7 +426,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testAnAnsweredQuestionBringsTheAskBackAtTheNextStepAndWaitsForThePress() async throws {
-        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = { calendar = '', reminders = '' }")
         accesses.set(.calendars, to: .unasked)
         accesses.set(.reminders, to: .unasked)
         accesses.answer(.calendars, with: .allowed)
@@ -451,7 +451,7 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testAnAnswerOfMacOSsQuestionCountsWhileMacOSStillReadsTheAccessAsNeverAsked() async throws {
-        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = { calendar = '', reminders = '' }")
         accesses.set(.calendars, to: .unasked)
         accesses.set(.reminders, to: .unasked)
         accesses.answer(.calendars, with: .allowed, lags: true)
@@ -495,7 +495,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testALockedRowOfTheMenuOpensTheAskForItsOwnAccessAndRunsNothing() async throws {
         let shot = folder.appendingPathComponent("shot")
-        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
         await model.reload()
         model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
@@ -512,7 +512,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testThePressOfACardWhoseOneActionIsLockedOpensTheAskAndTheActionDoesNotRunAfterIt() async throws {
         let shot = folder.appendingPathComponent("shot")
-        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
         await model.reload()
         model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }

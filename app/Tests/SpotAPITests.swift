@@ -118,7 +118,7 @@ final class SpotAPITests: XCTestCase {
 
     func testTheCoreListNamesTheUsesOfEachSpot() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
-        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = ['attachment', 'clipboard']")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = { attachment = '', clipboard = '' }")
 
         let spots = try await json(["spot", "list", "--core", "--json"])
 

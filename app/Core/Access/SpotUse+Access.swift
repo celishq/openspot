@@ -35,7 +35,7 @@ extension SpotUse {
         case .power: "bolt.fill"
         case .timer: "timer"
         case .attachment: "paperclip"
-        case .read: "doc.text.magnifyingglass"
+        case .context: "doc.text.magnifyingglass"
         case .browser: "safari.fill"
         case .timeline: "clock.arrow.circlepath"
         case .network: "network"

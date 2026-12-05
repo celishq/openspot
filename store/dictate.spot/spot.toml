@@ -3,9 +3,14 @@ title = "Dictate"
 icon = "mic"
 detail = "Convert speech to text"
 stay = true
-uses = ["clipboard", "paste", "network", "timeline"]
 source = ["dictate"]
 places = ["panel", "window"]
+
+[uses]
+clipboard = "Copies what you said."
+paste = "Types what you said into your app."
+network = "Sends your voice to the service you pick."
+timeline = "Keeps each dictation in the Timeline."
 
 [actions.dictate]
 title = "Dictate"

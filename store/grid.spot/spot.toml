@@ -2,9 +2,11 @@ main = "grid.swift"
 title = "Grid"
 icon = "square.grid.3x3"
 detail = "Drag over a grid to place the front window"
-uses = ["windows"]
 stay = true
 source = ["grid"]
+
+[uses]
+windows = "Moves the front window."
 
 [actions.place]
 title = "Place window"

@@ -33,7 +33,7 @@ final class TerminalRunTests: XCTestCase {
 
     func testARunRefusesASpotThatReachesTheAccountKey() async throws {
         let ran = folder.appendingPathComponent("ran")
-        var store = try spot("store", toml: "uses = ['account']", "touch '\(ran.path)'; echo title=Store")
+        var store = try spot("store", toml: "uses = { account = '' }", "touch '\(ran.path)'; echo title=Store")
         store = store.builtIn()
         store.uses.insert(.account)
         var frames: [String] = []

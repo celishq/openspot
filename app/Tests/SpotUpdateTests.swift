@@ -10,7 +10,7 @@ final class SpotUpdateTests: XCTestCase {
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
         places = places(builtIn: source)
         try "#!/bin/sh\necho one\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
-        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
     }
 
     private func places(builtIn: URL) -> AppPlaces {
@@ -135,7 +135,7 @@ final class SpotUpdateTests: XCTestCase {
 
     func testAnUpdateThatAsksForANewUseWaitsForAYesAndNamesOnlyTheNewPower() async throws {
         try await installed("paste")
-        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = ['clipboard', 'network']\n")
+        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
 
         let row = try await listed("paste")
         XCTAssertEqual(row?.value("copy"), "update")

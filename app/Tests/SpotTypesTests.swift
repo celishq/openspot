@@ -30,7 +30,7 @@ final class SpotTypesTests: SpotRunsCase {
         try write(("[actions.pick]\ninputs.when = 'text'\noutputs.until = { type = 'date', required = true }").naming(main: "picker.sh"), to: folder.appendingPathComponent("picker.spot/spot.toml"))
         try "#!/bin/sh\nprintf 'out=\\nuntil=2026-11-23\\n'\n".writeScript(to: folder.appendingPathComponent("picker.spot/picker.sh"))
         let toml = """
-        uses = ["timer", "clipboard"]
+        uses = { timer = "", clipboard = "" }
         [settings]
         step = { type = "number", default = "1" }
         [actions.snooze]
@@ -103,8 +103,8 @@ final class SpotTypesTests: SpotRunsCase {
     }
 
     func testTheTypesOfTheCommandsOfEveryUseCompile() async throws {
-        let uses = SpotUse.allCases.filter { $0 != .account }.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
-        let toml = "uses = [\(uses)]\n[actions.go]\ninputs.when = 'text'\n"
+        let uses = SpotUse.allCases.filter { $0 != .account }.map { "\($0.rawValue) = ''" }.joined(separator: ", ")
+        let toml = "uses = { \(uses) }\n[actions.go]\ninputs.when = 'text'\n"
         try write((toml).naming(main: "every.js"), to: folder.appendingPathComponent("every.spot/spot.toml"))
         let script = folder.appendingPathComponent("every.spot/every.js")
         try write("""
@@ -162,7 +162,7 @@ final class SpotTypesTests: SpotRunsCase {
         takeCalls()
         let typed = folder.appendingPathComponent("typed")
         let toml = "[actions.go]\n[actions.wake]\ninputs.url = 'url'"
-        try write(("uses = ['timer']\nsource = ['Openspot.swift']\n" + toml).naming(main: "waker.swift"), to: typed.appendingPathComponent("waker.spot/spot.toml"))
+        try write(("uses = { timer = '' }\nsource = ['Openspot.swift']\n" + toml).naming(main: "waker.swift"), to: typed.appendingPathComponent("waker.spot/spot.toml"))
         let main = """
         struct Waker: Handlers {
             func go(_ input: GoInput, _ env: Env) async throws -> Answer<NoOutputs> {
@@ -181,7 +181,7 @@ final class SpotTypesTests: SpotRunsCase {
         let build = folder.appendingPathComponent("build")
         try write(main, to: build.appendingPathComponent("main.swift"))
         let program = folder.appendingPathComponent("runner.spot/runner")
-        try write(("uses = ['timer']\n" + toml).naming(main: "runner"), to: folder.appendingPathComponent("runner.spot/spot.toml"))
+        try write(("uses = { timer = '' }\n" + toml).naming(main: "runner"), to: folder.appendingPathComponent("runner.spot/spot.toml"))
         let sources = [build.appendingPathComponent("main.swift").path, typed.appendingPathComponent("waker.spot/Openspot.swift").path]
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone"] + sources + ["-o", program.path], limit: 300, base: TestEnvironment.values)
         _ = try scanned()

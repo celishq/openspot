@@ -3,8 +3,10 @@ title = "Relay"
 icon = "antenna.radiowaves.left.and.right"
 detail = "Send a line to another process, and see each line it sends back"
 stay = true
-uses = ["network"]
 places = ["panel", "menubar"]
+
+[uses]
+network = "Talks to the process over the network."
 
 [on]
 "app.launch" = true

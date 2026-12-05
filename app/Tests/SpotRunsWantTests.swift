@@ -131,7 +131,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testTheSheetOfASpotThatUsesTheTimelineStopsWhenThePanelCloses() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "uses = { timeline = '' }\n\n[on]\n\"clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -144,7 +144,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testAnEventThatWaitsOnTheSheetOfASpotThatUsesTheTimelineRunsOnceThePanelClosesItsShow() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "[ \"$1\" = clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
+        try script(toml: "uses = { timeline = '' }\n\n[on]\n\"clipboard.change\" = true", "[ \"$1\" = clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

@@ -11,6 +11,7 @@ extension CallShape {
     private var listing: [String: Any] {
         var entry: [String: Any] = ["name": name, "inputs": Self.object(of: inputs), "outputs": Self.object(of: outputs)]
         if let title { entry["title"] = title }
+        if let detail { entry["description"] = detail }
         return entry
     }
 

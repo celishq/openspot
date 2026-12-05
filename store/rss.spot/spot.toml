@@ -2,8 +2,10 @@ main = "rss.sh"
 title = "RSS"
 icon = "dot.radiowaves.up.forward"
 detail = "Read your feeds"
-uses = ["network"]
 pages = ["new"]
+
+[uses]
+network = "Reads your feeds."
 
 [settings]
 feeds = { type = "[url]", title = "Feeds", icon = "dot.radiowaves.up.forward", description = "The links of the RSS and Atom feeds to read" }

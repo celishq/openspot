@@ -9,7 +9,7 @@ final class SpotFetchTests: SpotRunsCase {
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs)
     }
 
-    private func fetching(uses: String = "uses = ['network']\n", _ fetch: String) throws -> SpotRun {
+    private func fetching(uses: String = "uses = { network = '' }\n", _ fetch: String) throws -> SpotRun {
         let url = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
@@ -91,7 +91,7 @@ final class SpotFetchTests: SpotRunsCase {
 
     func testASpotThatDeclaresAFetchLimitReadsABiggerAnswer() async throws {
         answer("https://fetch.test/page", body: String(repeating: "a", count: 3 << 20))
-        let sheet = try fetching(uses: "uses = ['network']\nfetch-limit = '4MB'\n", """
+        let sheet = try fetching(uses: "uses = { network = '' }\nfetch-limit = '4MB'\n", """
         const body = await (await env.fetch("https://fetch.test/page")).text()
         return `item=${text}\\ntitle=${body.length}\\n`
         """)
@@ -105,7 +105,7 @@ final class SpotFetchTests: SpotRunsCase {
         let url = folder.spotFile("huge", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default {}\n".write(to: url, atomically: true, encoding: .utf8)
-        try "uses = ['network']\nfetch-limit = '64MB'\n".writeManifest(for: url)
+        try "uses = { network = '' }\nfetch-limit = '64MB'\n".writeManifest(for: url)
 
         XCTAssertThrowsError(try SpotFile(file: url, id: "huge")) { error in
             guard case SpotError.fault(let line) = error else { return XCTFail("\(error)") }

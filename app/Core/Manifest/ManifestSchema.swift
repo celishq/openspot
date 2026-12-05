@@ -36,7 +36,7 @@ public enum ManifestSchema {
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
-        properties[Manifest.descriptionsTable] = ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })]
+        properties[Manifest.usesKey] = reference("uses")
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
     }
@@ -50,7 +50,7 @@ public enum ManifestSchema {
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
-            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
+            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
             Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]]
         ]
@@ -60,6 +60,7 @@ public enum ManifestSchema {
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))
+        actionProperties[Manifest.Action.usesKey] = reference("uses")
         action["properties"] = actionProperties
         return [
             "texts": ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"]]]],
@@ -69,6 +70,7 @@ public enum ManifestSchema {
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),
             "on": triggers,
+            "uses": ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })],
             "script": script
         ]
     }

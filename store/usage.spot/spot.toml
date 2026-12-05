@@ -6,8 +6,11 @@ detail = "Use and cost of each spot"
 size = "small"
 views = ["chart.swift"]
 pages = ["spot:*"]
-uses = ["spots", "clipboard"]
 places = ["panel", "window"]
+
+[uses]
+spots = "Reads the use and the cost of each spot."
+clipboard = "Copies a report."
 
 [on]
 "sheet.open" = true

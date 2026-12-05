@@ -32,7 +32,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     private func trying(uses: String = "") throws -> SpotRun {
-        try script(toml: "uses = [\(uses.split(separator: ",").map { "'\($0)'" }.joined(separator: ", "))]", """
+        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
         r=
         echo a > "$OPENSPOT_DATA/kept" 2>/dev/null && r="${r}data "
         echo a > "${TMPDIR:-/tmp}/careful-$$" 2>/dev/null && r="${r}temp " && rm -f "${TMPDIR:-/tmp}/careful-$$"

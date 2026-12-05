@@ -5,7 +5,9 @@ after each use, and how the sandbox and signed releases limit what a spot can do
 
 ```toml
 title = "Coffee"
-uses = ["app"]
+
+[uses]
+app = "Quits Openspot when your coffee is done."
 ```
 
 ```sh
@@ -13,13 +15,13 @@ uses = ["app"]
 openspot app quit
 ```
 
-Coffee names `app` in its `uses`, so its quit of Openspot is a use it declared. Openspot asks you nothing in daily use.
+Coffee names `app` in its `[uses]`, so its quit of Openspot is a use it declared. Openspot asks you nothing in daily use.
 It shows what a spot can do when you add or update it, and shows each use after it happens. A spot gets only the uses
 it declares.
 
 ## Uses
 
-`uses` in a spot's `spot.toml` names what the spot uses. Openspot doesn't load a spot with an unknown use.
+`[uses]` in a spot's `spot.toml` names what the spot uses, each with why. Openspot doesn't load a spot with an unknown use.
 
 | Use         | The calls that need it                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -111,7 +113,7 @@ To take an access away from one spot of yours, remove the spot. To take it from 
 A spot that lacks an access of macOS asks you for it in the panel when you press its card, or in an alert on Settings when
 you press Allow… in Needs you. The ask
 names the spot and each access it lacks, with the spot's reason from its
-[`[descriptions]`](docs/reference/spot-toml.md#descriptions). Allow hides the panel and shows macOS's question or its switch,
+[`[uses]`](docs/reference/spot-toml.md#descriptions). Allow hides the panel and shows macOS's question or its switch,
 and the panel comes back at the next access once you turn one on or answer macOS's question. Each next access waits for your
 press of Allow. When the last one is on, a spot with a view opens. Screen Recording
 needs Openspot to start again, so its step offers Quit & Reopen, and the ask opens again at the same step. Not Now
