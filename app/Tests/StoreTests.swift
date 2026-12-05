@@ -447,9 +447,9 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         let plain = try XCTUnwrap(store.page)
 
-        XCTAssertEqual(sampled.samples.forms.map(\.sample.title), ["Evening", "Late"])
-        XCTAssertEqual(sampled.samples.face, sampled.samples.forms.first?.sample.frame.face)
-        XCTAssertEqual(plain.samples.forms, [])
+        XCTAssertEqual(sampled.samples.all.map(\.title), ["Evening", "Late"])
+        XCTAssertEqual(sampled.samples.face, sampled.samples.all.first?.frame.face)
+        XCTAssertEqual(plain.samples.all, [])
     }
 
     func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
@@ -459,11 +459,61 @@ final class StoreTests: XCTestCase {
         store.choose(.source(.builtIn(examples)))
 
         await store.open("clock")
-        let forms = try XCTUnwrap(store.page?.samples.forms)
+        let samples = try XCTUnwrap(store.page?.samples.all)
 
-        XCTAssertEqual(forms.map(\.cards), [SpotSize.all, []])
-        XCTAssertEqual(forms.last?.hasSheet, true)
-        XCTAssertFalse(forms.contains(where: \.isEmpty))
+        XCTAssertEqual(samples.map(\.sizes), [SpotSize.all.map(SampleSize.card), [.sheet]])
+    }
+
+    func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+
+        await store.open("clock")
+        let samples = try XCTUnwrap(store.page?.samples)
+
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(samples.size)))
+        XCTAssertEqual(samples.sizes(of: "1-evening.frame"), SpotSize.all.map(SampleSize.card))
+        XCTAssertEqual(samples.sizes(of: "2-meetings.frame"), [.sheet])
+    }
+
+    func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("clock")
+
+        store.show(size: .card(.large))
+        store.step(samples: 1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
+        store.step(samples: 1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.small)))
+        store.step(samples: -1)
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
+        store.show(sample: "1-evening.frame")
+        store.show(size: .card(.wide))
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.wide)))
+    }
+
+    func testTheShownSampleHoldsWhenThePageReadsAgainAndAPageWithNoSampleOrNoPageShowsNone() async throws {
+        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("clock")
+
+        store.show(sample: "2-meetings.frame")
+        try sample("item=b\ntitle=Early\n", to: "clock.spot/samples/0-early.frame")
+        await store.read()
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
+
+        await store.open("paste")
+        XCTAssertNil(store.shown)
+        await store.open("clock")
+        store.closePage()
+        XCTAssertNil(store.shown)
     }
 
     private func sample(_ text: String, to path: String) throws {
@@ -505,6 +555,10 @@ final class StoreTests: XCTestCase {
         let cards = Dictionary(uniqueKeysWithValues: store.cards.map { ($0.id, $0.author) })
         XCTAssertEqual(cards["cups"], Author(account: account.id, handle: "kolom", chop: .plain).name)
         XCTAssertEqual(cards["timer"], .some(nil))
+        await store.open("cups")
+        XCTAssertEqual(store.page?.signer, cards["cups"])
+        await store.open("timer")
+        XCTAssertEqual(store.page?.signer, .some(nil))
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {

@@ -5,7 +5,7 @@ public enum RenderCall: NounCall {
     case card(SpotSize, String)
     case spot(id: String, size: SpotSize?, sample: String? = nil, path: String, isLight: Bool = false)
     case panel(String, scene: PanelScene = PanelScene())
-    case store(String, place: String?, spot: String?, review: String?, isTrying: Bool = false, add: String? = nil, link: String? = nil, isLight: Bool = false)
+    case store(String, scene: StoreScene = StoreScene())
     case settings(at: String?, path: String, isLight: Bool, isSmallest: Bool = false)
     case playground(at: PlaygroundPlace?, path: String, isLight: Bool)
 
@@ -34,13 +34,14 @@ public enum RenderCall: NounCall {
             guard arranging == .full || scene.swap == nil else { return nil }
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--spot <id>] [--try] [--review <id>] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, its Try with --try, or the review of an install of --review over it. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
-            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !fit.has("--try"),
+        CommandVerb("store", "[--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--review <id>] [--add choice|folder|github] [--link <text>] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, at the sample that --sample names and as its sheet with --sheet, or the review of an install of --review over it. --add draws the sheet of Add Store at its choice of kind or at the form of one kind, and --link types a link into the GitHub form.", rule: rule) { words in
+            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !(fit.has("--sheet") || fit.value("--sample") != nil),
                   fit.value("--add").map({ ["choice", "folder", "github"].contains($0) }) ?? true else { return nil }
-            return Self.store(
-                fit.rest[0], place: fit.value("--place"), spot: fit.value("--spot"), review: fit.value("--review"), isTrying: fit.has("--try"), add: fit.value("--add"),
-                link: fit.value("--link"), isLight: fit.has("--light")
+            let scene = StoreScene(
+                place: fit.value("--place"), spot: fit.value("--spot"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), review: fit.value("--review"),
+                add: fit.value("--add"), link: fit.value("--link"), isLight: fit.has("--light")
             )
+            return Self.store(fit.rest[0], scene: scene)
         },
         CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest size with its widest sidebar.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }

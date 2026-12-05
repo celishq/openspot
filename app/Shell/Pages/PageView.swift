@@ -147,18 +147,13 @@ extension PageView {
         }
     }
 
-    func tiles<Tiles: View>(note: String? = nil, @ViewBuilder _ tiles: () -> Tiles) -> some View {
+    func tiles<Tiles: View>(@ViewBuilder _ tiles: () -> Tiles) -> some View {
         Section {} header: {
             VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.pageTileColumns), spacing: SpotTokens.pageTileGap) {
                     tiles()
                 }
                 .padding(.horizontal, -SpotTokens.pageTileBleed)
-                if let note {
-                    Text(note)
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                }
             }
             .textCase(nil)
             .foregroundStyle(.primary)

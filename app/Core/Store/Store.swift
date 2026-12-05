@@ -11,8 +11,11 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
-    public private(set) var page: StorePage?
+    public private(set) var page: StorePage? {
+        didSet { if page == nil, shown != nil { shown = nil } }
+    }
     public private(set) var ask: StoreAsk?
+    public private(set) var shown: SampleChoice?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -148,8 +151,29 @@ public final class Store {
         let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
         guard opening == id else { return }
         opening = nil
+        let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
         page = next
+        show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
+    }
+
+    public func show(size: SampleSize) {
+        guard let samples = page?.samples, let shown, let sample = samples.sample(shown.sample) else { return }
+        show(samples.choice(of: sample, keeping: size))
+    }
+
+    public func show(sample id: String) {
+        guard let samples = page?.samples, let sample = samples.sample(id) else { return }
+        show(samples.choice(of: sample, keeping: shown?.size ?? .card(samples.size)))
+    }
+
+    public func step(samples step: Int) {
+        guard let shown, let next = page?.samples.sample(after: shown.sample, by: step) else { return }
+        show(sample: next.id)
+    }
+
+    private func show(_ choice: SampleChoice?) {
+        if choice != shown { shown = choice }
     }
 
     public func closePage() {
@@ -304,7 +328,7 @@ public final class Store {
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
-            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: SpotProof(installedIn: $0.spot.url.deletingLastPathComponent()).map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name })
+            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: places.readSigner(of: $0.spot))
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]

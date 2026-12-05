@@ -18,7 +18,7 @@ extension StorePlace {
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text, shown: text.blocks(under: own.spot.name),
                 trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: SpotSamples.read(of: own.spot),
-                files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: false, link: nil
+                files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: places.readSigner(of: own.spot), isFile: false, link: nil
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -35,7 +35,7 @@ extension StorePlace {
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
                 readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
                 samples: SpotSamples.read(of: spot),
-                files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, isFile: source.isFile,
+                files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: places.readSigner(of: spot), isFile: source.isFile,
                 link: source.link(of: spotFolder)
             )
         }

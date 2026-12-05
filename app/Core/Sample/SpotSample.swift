@@ -9,6 +9,16 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
     public let title: String
     public let text: String
     public let frame: Frame
+    public let sizes: [SampleSize]
+
+    public init(id: String, title: String, text: String, frame: Frame) {
+        self.id = id
+        self.title = title
+        self.text = text
+        self.frame = frame
+        let hasSheet = !frame.items.isEmpty || !SheetParts(output: frame).parts.isEmpty
+        sizes = SpotSize.all.filter(frame.face.draws).map(SampleSize.card) + (hasSheet ? [.sheet] : [])
+    }
 
     public static func read(in folder: URL, kinds: [BlockKind] = BlockKind.all, count: Int = .max) -> [SpotSample] {
         files(in: folder).prefix(count).compactMap { url in
@@ -17,7 +27,11 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
     }
 
     public static func named(_ name: String, of spot: Spot) -> SpotSample? {
-        read(in: spot.folder, kinds: spot.kinds).first { $0.id == name || $0.id == "\(name).\(fileExtension)" }
+        read(in: spot.folder, kinds: spot.kinds).first { $0.isNamed(name) }
+    }
+
+    public func isNamed(_ name: String) -> Bool {
+        id == name || id == "\(name).\(Self.fileExtension)"
     }
 
     public static func missing(_ name: String, of spot: Spot) -> String {

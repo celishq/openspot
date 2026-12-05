@@ -95,6 +95,10 @@ public struct AppPlaces: Sendable {
         }
     }
 
+    func readSigner(of spot: Spot) -> String? {
+        SpotProof(installedIn: spot.url.deletingLastPathComponent()).map { readAuthor(account: $0.author.account, handle: $0.author.handle).name }
+    }
+
     public func readAuthor(account: String, handle: String?) -> Author {
         Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
     }
