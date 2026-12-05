@@ -14,7 +14,7 @@ final class SessionWindowTests: PanelCase {
         model.quit()
         model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
         host.model = model
-        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
         model.isShown = true

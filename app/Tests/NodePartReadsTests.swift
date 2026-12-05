@@ -11,7 +11,7 @@ final class NodePartReadsTests: PanelCase {
     }
 
     func testATypedValueTellsOnlyTheReaderOfItsPart() async throws {
-        try script("form", toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\nswitch=wifi\\ntitle=Wi-Fi\\nvalue=true\\n'")
+        try script("form", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\nswitch=wifi\\ntitle=Wi-Fi\\nvalue=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -33,7 +33,7 @@ final class NodePartReadsTests: PanelCase {
     }
 
     func testAFlipOnACardTellsOnlyTheReaderOfItsSwitch() async throws {
-        try script("clock", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nclass=gap-part\\n\\nswitch=power\\nclass=card:flex\\nvalue=false\\n\\nswitch=light\\nclass=card:flex\\nvalue=false\\n'")
+        try script("clock", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nclass=gap-inner\\n\\nswitch=power\\nclass=card:flex\\nvalue=false\\n\\nswitch=light\\nclass=card:flex\\nvalue=false\\n'")
         await model.reload()
         model.panelWillShow()
         try await wait("the card") { self.model.sheets["clock"]?[cardPart: "power"] != nil }

@@ -270,7 +270,7 @@ openspot_toggle() {
 # Prints the buttons at the foot of a sheet: an act in the accent colour on cmd+return, when its title is given, then a
 # button that leaves. A fifth argument is what the act says while it waits.
 openspot_foot() {
-  printf '\nbox=foot\nclass=card:hidden gap-part pt-4\n'
+  printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n'
   if [ -n "${2-}" ]; then
     printf '\n'
     openspot_kv button "$1"

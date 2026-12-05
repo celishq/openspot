@@ -46,9 +46,9 @@ case "$1" in
     [ -n "$target" ] || { printf 'item=none\ntitle=No spot\ndetail=Choose Change Icon › Draw… in the menu of a card\n'; exit 0; }
     dots=$(cat "$data/$name.draft" 2>/dev/null || cat "$data/$name.dots" 2>/dev/null)
     [ ${#dots} -eq 81 ] || dots=$empty
-    printf 'frame=\ntitle=%s\nclass=gap-part\n\n' "$target"
+    printf 'frame=\ntitle=%s\nclass=gap-inner\n\n' "$target"
     printf 'board=drawer\nclass=grow\ndots=%s\n\n' "$dots"
-    printf 'box=buttons\nclass=flex-row gap-part\n\n'
+    printf 'box=buttons\nclass=flex-row gap-inner\n\n'
     printf 'button=clear\nparent=buttons\nclass=w-1/2\ntitle=Clear\nclose=false\n\n'
     printf 'button=save\nparent=buttons\nclass=w-1/2 bg-accent\ntitle=Save\nshortcut=return\n'
     ;;

@@ -101,8 +101,8 @@ public actor ShareSetup {
             RootKey.block([.init(key: "class", value: "gap-0")]),
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
             TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", title)]),
-            TextBlock("text", "lead", [("parent", "head"), ("class", "font-lead text-secondary"), ("title", lead)]),
-            TextBlock("box", "steps", [("class", "gap-part pt-5")])
+            TextBlock("text", "lead", [("parent", "head"), ("class", "font-subheading text-secondary"), ("title", lead)]),
+            TextBlock("box", "steps", [("class", "gap-inner pt-5")])
         ]
     }
 
@@ -121,7 +121,7 @@ public actor ShareSetup {
                 ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true")
             ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp)
         ] + problemBlocks + [
-            TextBlock("box", "end", [("class", "gap-part pt-6")]),
+            TextBlock("box", "end", [("class", "gap-inner pt-6")]),
             TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
             TextBlock("button", "own", [("parent", "end"), ("title", "I Already Have an Account"), ("close", "false")])
         ]
@@ -143,7 +143,7 @@ public actor ShareSetup {
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot fills it in when it knows your account.", lines: 1),
             TextBlock("field", "own-handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", ownHandle)])
         ] + problemBlocks + [
-            TextBlock("box", "end", [("class", "gap-part pt-6")]),
+            TextBlock("box", "end", [("class", "gap-inner pt-6")]),
             TextBlock("button", "sign-in", [("parent", "end"), ("title", "Sign In and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
             TextBlock("button", "new", [("parent", "end"), ("title", "Create a New Account"), ("close", "false")])
         ]

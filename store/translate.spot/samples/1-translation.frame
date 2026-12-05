@@ -1,12 +1,12 @@
 frame=
-class=gap-part
+class=gap-inner
 
 box=pair
-class=relative grow gap-part
+class=relative grow gap-inner
 
 box=top
 parent=pair
-class=grow gap-part
+class=grow gap-inner
 
 choice=source
 parent=top
@@ -61,7 +61,7 @@ close=false
 
 box=bottom
 parent=pair
-class=grow gap-part
+class=grow gap-inner
 
 choice=target
 parent=bottom

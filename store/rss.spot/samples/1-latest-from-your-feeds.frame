@@ -17,7 +17,7 @@ data.link=https://fieldnotes.example.com/plan-your-week
 
 peek=i1-peek
 parent=i1
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i1-head
 parent=i1-peek
@@ -39,7 +39,7 @@ data.link=https://smallshops.example.com/bakery
 
 peek=i2-peek
 parent=i2
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i2-head
 parent=i2-peek
@@ -61,7 +61,7 @@ data.link=https://tinker.example.com/release-4-2
 
 peek=i3-peek
 parent=i3
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i3-head
 parent=i3-peek
@@ -83,7 +83,7 @@ data.link=https://raildesk.example.com/leaves
 
 peek=i4-peek
 parent=i4
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i4-head
 parent=i4-peek

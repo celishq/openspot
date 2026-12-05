@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 switch=heating
 title=Heating
@@ -23,7 +23,7 @@ color=#6fbf6a
 value=#d4524a
 
 box=levels
-class=grid grid-cols-4 gap-part
+class=grid grid-cols-4 gap-inner
 
 choice=low
 parent=levels

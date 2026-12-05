@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 card=card
 class=hidden card:flex card:grow

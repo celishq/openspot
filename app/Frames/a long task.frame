@@ -1,12 +1,12 @@
 frame=
-class=gap-part
+class=gap-inner
 
 text=file
 title=Demo.mov
 detail=1.2 GB
 
 box=options
-class=flex-row justify-between gap-part
+class=flex-row justify-between gap-inner
 
 choice=quality
 parent=options

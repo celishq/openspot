@@ -110,7 +110,7 @@ main() {
       ;;
     *) return 0 ;;
   esac
-  printf 'frame=\nclass=gap-part\nvalue=cpu\n\nbox=gauges\nclass=grid grid-cols-5 gap-part wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
+  printf 'frame=\nclass=gap-inner\nvalue=cpu\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
   charge=$(battery)
   use=$(cpu)
   held=$(memory)

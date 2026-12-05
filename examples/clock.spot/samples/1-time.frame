@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 text=time
 class=bar:flex

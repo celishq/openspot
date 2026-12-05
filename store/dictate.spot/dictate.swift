@@ -77,7 +77,7 @@ func sheet(downloading share: Double? = nil) -> String {
         }
     }
     if past.isEmpty {
-        root.append("class=gap-part")
+        root.append("class=gap-inner")
     } else {
         blocks.append("button=press\ntitle=Copy")
         blocks.append("button=delete\ntitle=Delete\nshortcut=cmd+backspace\nclose=false")

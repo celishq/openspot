@@ -89,9 +89,9 @@ show() {
     corner=copy
   fi
 
-  printf 'frame=\nclass=gap-part\n\n'
+  printf 'frame=\nclass=gap-inner\n\n'
 
-  printf 'box=pair\nclass=relative grow gap-part\n\nbox=top\nparent=pair\nclass=grow gap-part\n\n'
+  printf 'box=pair\nclass=relative grow gap-inner\n\nbox=top\nparent=pair\nclass=grow gap-inner\n\n'
 
   printf 'choice=source\nparent=top\nclass=self-start\nvalue=%s\n\noption=auto\ntitle=%s\n' "$source" "$auto"
   options
@@ -105,7 +105,7 @@ show() {
   printf 'box=seam\nparent=pair\nclass=absolute inset-0 justify-center items-end pr-2\n\n'
   printf 'button=swap\nparent=seam\nclass=backdrop-blur rounded-full\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\nclose=false\n\n'
 
-  printf 'box=bottom\nparent=pair\nclass=grow gap-part\n\n'
+  printf 'box=bottom\nparent=pair\nclass=grow gap-inner\n\n'
 
   printf 'choice=target\nparent=bottom\nclass=self-start\nvalue=%s\n' "$target"
   options

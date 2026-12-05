@@ -28,7 +28,7 @@ final class ItemsTests: PanelCase {
     func testABlockInsideTheItemsIsAnItemAndAButtonOrASectionTitleKeepsItsRole() {
         let output = Frame(text: """
         frame=
-        class=gap-part
+        class=gap-inner
 
         text=head
         title=Photos
@@ -66,7 +66,7 @@ final class ItemsTests: PanelCase {
     func testABlockThatOnlyTheBarShowsStaysOutOfTheSheet() {
         let output = Frame(text: """
         frame=
-        class=gap-part
+        class=gap-inner
 
         number=count
         value=5
@@ -108,7 +108,7 @@ final class ItemsTests: PanelCase {
 
     func testASheetOfThreeLinesOfTilesFitsItsLines() async throws {
         let tiles = (1...9).map { "item=t\($0)\nparent=tiles\ntitle=T\($0)\ndetail=D\nicon=star\nclass=bg-tile\n" }.joined(separator: "\n")
-        try await open("frame=\nclass=gap-part\n\nitems=tiles\nclass=grid grid-cols-3\n\n\(tiles)")
+        try await open("frame=\nclass=gap-inner\n\nitems=tiles\nclass=grid grid-cols-3\n\n\(tiles)")
 
         let sheet = try XCTUnwrap(model.sheets["items"]).sheetRect
         let lines = 3 * SpotTokens.square(perLine: 3) + 2 * SpotTokens.listRowGap
@@ -146,7 +146,7 @@ final class ItemsTests: PanelCase {
 
     func testWithNoTreeTheSheetIsASearchFieldOverEachBlock() {
         let output = Frame(text: "item=a\ntitle=A\n\nfield=name\ntitle=Name\n")
-        let placed = Frame(text: "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let placed = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(output.parts, [])
         XCTAssertEqual(output.items.map(\.run), ["a", "name"])
@@ -156,7 +156,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testASearchFieldFiltersInsideOpenspot() {
-        let local = Frame(text: "frame=\nclass=gap-part\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let local = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(local.search, .local)
         XCTAssertEqual(local.items.map(\.run), ["b"])

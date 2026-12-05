@@ -185,7 +185,7 @@ final class SpotTablesTests: XCTestCase {
             faults: { $0.value("steps") == "0" ? ["the part \($0.fields.first?.value ?? "") needs a step"] : [] },
             field: { block, name, label in ItemForm.Field(name: name, label: label, value: block.value("value")) }
         )
-        let frame = "form=\ntitle=T\nclass=gap-part\n\nmeter=m\ntitle=M\nvalue=3\nsteps=0\ncolour=red\n"
+        let frame = "form=\ntitle=T\nclass=gap-inner\n\nmeter=m\ntitle=M\nvalue=3\nsteps=0\ncolour=red\n"
 
         let check = FrameCheck(text: frame, kinds: BlockKind.all + [meter])
 
@@ -199,7 +199,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testABlockIsReadByTheKindThatItsWordAndItsTypeName() {
-        let output = Frame(text: "frame=\nclass=gap-part\n\nnumber=one\nvalue=0.5\nmax=1\n\nseries=bars\nvalue=1\nvalue=2\n\nfield=level\ntype=slider\n\nfield=key\ntype=hotkey\n\nfield=name\n\nswitch=done\ntype=tick\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=one\nvalue=0.5\nmax=1\n\nseries=bars\nvalue=1\nvalue=2\n\nfield=level\ntype=slider\n\nfield=key\ntype=hotkey\n\nfield=name\n\nswitch=done\ntype=tick\n")
 
         XCTAssertEqual(output.parts.map(\.kind), ["number", "series", "slider", "hotkey", "field", "switch"])
         XCTAssertEqual(output.parts.last?.isTick, true)
@@ -215,7 +215,7 @@ final class SpotTablesTests: XCTestCase {
     func testEachShippedExampleAndEachFrameOfTheDocsHoldsOnlyKeysOfTheTables() throws {
         let tiles = """
         frame=
-        class=gap-part
+        class=gap-inner
 
         choice=tone
         title=Skin tone
@@ -335,7 +335,7 @@ final class SpotTablesTests: XCTestCase {
         try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
         try "item=a\ntitle=Fine\n".write(to: samples.appendingPathComponent("1-fine.frame"), atomically: true, encoding: .utf8)
         try "frame=\n".write(to: samples.appendingPathComponent("2-empty.frame"), atomically: true, encoding: .utf8)
-        try "frame=\nclass=gap-part\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
+        try "frame=\nclass=gap-inner\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
 
         let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
 

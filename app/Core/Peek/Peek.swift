@@ -56,7 +56,7 @@ public struct Peek: Equatable, Sendable {
 
     static func tree(of blocks: [TextBlock]) -> ViewTree? {
         guard let peek = blocks.first, let id = peek.value(BlockKind.peek.word) else { return nil }
-        let root = RootKey.block([.init(key: ViewNode.classKey, value: peek.value(ViewNode.classKey) ?? "gap-part")])
+        let root = RootKey.block([.init(key: ViewNode.classKey, value: peek.value(ViewNode.classKey) ?? "gap-inner")])
         let parts = blocks.dropFirst().filter { Self.words.contains($0.fields.first?.key ?? "") }.map { block in
             block.value(ViewNode.parentKey) == id ? TextBlock(fields: block.fields.filter { $0.key != ViewNode.parentKey }, firstLine: block.firstLine) : block
         }

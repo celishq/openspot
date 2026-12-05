@@ -547,7 +547,7 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(output, """
 
         box=foot
-        class=card:hidden gap-part pt-4
+        class=card:hidden gap-inner pt-4
 
         button=remove
         parent=foot
@@ -564,7 +564,7 @@ final class ShellHelperTests: XCTestCase {
         then
 
         box=foot
-        class=card:hidden gap-part pt-4
+        class=card:hidden gap-inner pt-4
 
         button=keep
         parent=foot

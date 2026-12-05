@@ -3,8 +3,8 @@ import XCTest
 
 final class SheetTreeInputsTests: PanelCase {
     private let form = """
-    frame=\\nclass=gap-part\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\n\
-    box=foot\\nclass=flex-row gap-part\\n\\n\
+    frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\n\
+    box=foot\\nclass=flex-row gap-inner\\n\\n\
     switch=wifi\\nparent=foot\\ntitle=Wi-Fi\\nvalue=true\\n\\n\
     choice=look\\nparent=foot\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\noption=b\\ntitle=B\\n\\n\
     field=level\\nparent=foot\\ntype=slider\\nvalue=50\\n\\n\
@@ -15,7 +15,7 @@ final class SheetTreeInputsTests: PanelCase {
     """
 
     private let list = """
-    frame=\\nclass=gap-part\\n\\nfield=find\\ntype=search\\n\\nitems=list\\n\\n\
+    frame=\\nclass=gap-inner\\n\\nfield=find\\ntype=search\\n\\nitems=list\\n\\n\
     item=a\\nparent=list\\ntitle=Apple\\nclose=false\\n\\nitem=b\\nparent=list\\ntitle=Banana\\n\\n\
     button=forget\\nparent=list\\ntitle=Forget\\nshortcut=cmd+f\\nclose=false\\n\\n\
     button=rename\\nparent=list\\ntitle=Rename\\n\\n\
@@ -137,7 +137,7 @@ final class SheetTreeInputsTests: PanelCase {
     }
 
     func testAnItemMenuOpensByKeyAndByClickEvenWithOnlyTheRowsOfTheFooter() async throws {
-        _ = try await open("frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
         try await wait("the items") { self.titles == ["Apple"] }
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -150,7 +150,7 @@ final class SheetTreeInputsTests: PanelCase {
     }
 
     private let states = """
-    frame=\\nclass=gap-part\\n\\n\
+    frame=\\nclass=gap-inner\\n\\n\
     field=name\\ntitle=Name\\nclass=focus:bg-accent\\n\\n\
     field=mail\\ntitle=Mail\\nclass=bg-tile\\n\\n\
     button=save\\ntitle=Save\\nclose=false\\n\\n\
@@ -158,7 +158,7 @@ final class SheetTreeInputsTests: PanelCase {
     """
 
     private let rows = """
-    frame=\\nclass=gap-part\\n\\nitems=list\\nclass=focus:bg-tile\\n\\n\
+    frame=\\nclass=gap-inner\\n\\nitems=list\\nclass=focus:bg-tile\\n\\n\
     item=a\\nparent=list\\ntitle=Apple\\n\\nbutton=add\\ntitle=Add\\nclose=false\\n
     """
 
@@ -205,7 +205,7 @@ final class SheetTreeInputsTests: PanelCase {
     }
 
     func testTheFocusLinesOfASheetFollowItsPlaceAndTheMacsAppearance() async throws {
-        _ = try await open("frame=\\nclass=gap-part\\n\\nbox=pair\\nclass=light:flex-row float:flex-row\\n\\nbutton=a\\nparent=pair\\ntitle=A\\n\\nbutton=b\\nparent=pair\\ntitle=B\\n")
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nbox=pair\\nclass=light:flex-row float:flex-row\\n\\nbutton=a\\nparent=pair\\ntitle=A\\n\\nbutton=b\\nparent=pair\\ntitle=B\\n")
         try await wait("the parts") { self.model.openParts != nil }
 
         XCTAssertEqual(model.openParts?.variants, [.sheet, .dark])

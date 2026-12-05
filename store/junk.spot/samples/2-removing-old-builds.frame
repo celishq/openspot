@@ -1,11 +1,11 @@
 frame=
-class=gap-part
+class=gap-inner
 recents=false
 value=ring
 detail=Measured 2 h ago
 
 box=card
-class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+class=hidden card:flex card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
 
 number=ring
 parent=card
@@ -18,7 +18,7 @@ color=warn
 
 box=words
 parent=card
-class=small:hidden card:grow gap-part justify-center
+class=small:hidden card:grow gap-inner justify-center
 
 text=head
 parent=words
@@ -104,7 +104,7 @@ title=Keep
 scope=item
 
 box=foot
-class=card:hidden gap-part pt-4
+class=card:hidden gap-inner pt-4
 
 button=remove
 parent=foot

@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 number=count
 class=hidden bar:flex

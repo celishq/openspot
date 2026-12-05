@@ -48,7 +48,7 @@ final class ReviewSpotTests: XCTestCase {
     func testTheReviewOfASharedInlineCoreSpotShowsItsText() throws {
         let core = try temporaryFolder()
         let sums = core.appendingPathComponent("sums.spot")
-        try "export default { async search() { return 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = '^[0-9]'")
+        try "export default { async search() { return 'frame=\\nclass=gap-inner\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = '^[0-9]'")
         try "# Sums\n\nAdds numbers.\n".write(to: sums.appendingPathComponent("readme.md"), atomically: true, encoding: .utf8)
         let scan = try SpotsFolder(url: folder, core: core).scan()
         let shared = try XCTUnwrap(scan.spots.first { SpotsFolder.coreID(of: $0) == "sums" })
@@ -485,7 +485,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: spot([
             ("cups.spot/cups.sh", "#!/bin/sh\n", true),
             ("cups.spot/spot.toml", "title = 'Cups'\nviews = ['liquid.swift']", false),
-            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-part\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
+            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-inner\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
         ]), folder: folder)
 
         let text = try shown(review)

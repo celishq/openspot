@@ -204,7 +204,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testASheetWithATreeAndNoSearchFieldShowsOnlyItsOwnItemsOnOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\nitems=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
             .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true")
         await model.reload()
         model.isShown = true

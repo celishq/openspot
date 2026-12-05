@@ -245,7 +245,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
 
         store.choose(.source(.builtIn(examples)))
@@ -438,7 +438,7 @@ final class StoreTests: XCTestCase {
 
     func testThePageOfASpotCarriesEachOfItsSamplesAndShowsTheFirstAsItsCard() async throws {
         try sample("frame=\n\ntext=late\nclass=hidden card:flex\ntitle=Late\n", to: "clock.spot/samples/2-late.frame")
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
@@ -453,7 +453,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -465,7 +465,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -479,7 +479,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -498,7 +498,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testTheShownSampleHoldsWhenThePageReadsAgainAndAPageWithNoSampleOrNoPageShowsNone() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))

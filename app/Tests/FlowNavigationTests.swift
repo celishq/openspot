@@ -104,7 +104,7 @@ final class FlowNavigationTests: PanelCase {
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
         try script("info", toml: "pages = ['a']", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-part\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-part\\n\\ntext=first\\ntitle=First\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nroute=a\\n'; fi
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nroute=a\\n'; fi
         """)
         await model.reload()
         model.isShown = true

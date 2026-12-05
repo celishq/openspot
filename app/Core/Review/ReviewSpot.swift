@@ -104,7 +104,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     private var sheet: String {
-        let root = RootKey.block([.init(key: "class", value: "gap-group")]).text
+        let root = RootKey.block([.init(key: "class", value: "gap-section")]).text
         return [root, reviewPart.text].joined(separator: "\n")
     }
 

@@ -16,7 +16,7 @@ final class EditSheetTests: PanelCase {
         try """
         #!/bin/sh
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nfield=describe\\nvalue=\\n\\nbutton=done\\ntitle=Done\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=\\n\\nbutton=done\\ntitle=Done\\n' ;;
           done) while [ ! -f '\(release.path)' ]; do sleep 0.01; done ;;
         esac
         """.writeScript(to: app.appendingPathComponent("new.sh"))

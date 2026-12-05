@@ -50,7 +50,7 @@ final class ViewVariantTests: XCTestCase {
     }
 
     func testAVariantKeepsTheClassesItDoesNotName() {
-        let style = Style(classes: "hidden flex-row gap-part card:flex")
+        let style = Style(classes: "hidden flex-row gap-inner card:flex")
 
         let card = style.resolved(for: [.card, .large])
         XCTAssertEqual(card.isHidden, false)

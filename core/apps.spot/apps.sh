@@ -90,7 +90,7 @@ uninstall_page() {
   names=$(by_name "$app")
   note=
   [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
-  printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
+  printf 'frame=%s\nclass=gap-inner\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'items=files\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
   marked=$(printf '%s\n' "$files" | while IFS= read -r path; do

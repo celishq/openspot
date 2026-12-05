@@ -26,7 +26,7 @@ case "$1" in
       for word in $picked; do toggle "$word"; done
       if [ -n "$kept" ]; then openspot setting set inputs "$kept"; else openspot setting set inputs; fi
     fi
-    printf 'form=inputs\ntitle=Sound and camera\nclass=gap-part\n\nchoice=inputs\ntitle=Sound and camera\ntype=multiple\n'
+    printf 'form=inputs\ntitle=Sound and camera\nclass=gap-inner\n\nchoice=inputs\ntitle=Sound and camera\ntype=multiple\n'
     for word in $kept; do printf 'value=%s\n' "$word"; done
     openspot screen sources | awk 'BEGIN { RS = ""; FS = "\n" }
       $1 ~ /^item=(system|mic:.+|camera:.+)$/ {

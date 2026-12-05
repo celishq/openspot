@@ -178,7 +178,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testANumberPrintedAsARowShowsItsValueOrItsRingOnTheRight() throws {
-        let frame = Frame(text: "frame=\nclass=gap-part\n\nnumber=cpu\nvalue=10\nmax=100\n\nitems=list\n\nnumber=cpu-1\nparent=list\ntitle=WindowServer\nvalue=32.7\nunit=%\n\nnumber=device-1\nparent=list\ntitle=AirPods\nvalue=74\nmax=100\nunit=%\ntype=ring\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\nnumber=cpu\nvalue=10\nmax=100\n\nitems=list\n\nnumber=cpu-1\nparent=list\ntitle=WindowServer\nvalue=32.7\nunit=%\n\nnumber=device-1\nparent=list\ntitle=AirPods\nvalue=74\nmax=100\nunit=%\ntype=ring\n")
 
         XCTAssertEqual(frame.items.map(\.run), ["cpu-1", "device-1"])
         XCTAssertEqual(frame.items.first?.number?.text, "32.7%")

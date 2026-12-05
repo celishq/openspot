@@ -206,7 +206,7 @@ func start(_ command: Command) {
 /// Asks for a command in a form, or keeps the one the form gave.
 func change(_ key: String, title: String, current: Command) {
     guard let given = value("input.\(key)")?.trimmingCharacters(in: .whitespaces), !given.isEmpty else {
-        print("form=\(key)\nclass=gap-part\ntitle=\(title)\n\nfield=\(key)\ntitle=Command\nvalue=\(current.text)\nplaceholder=\(key)")
+        print("form=\(key)\nclass=gap-inner\ntitle=\(title)\n\nfield=\(key)\ntitle=Command\nvalue=\(current.text)\nplaceholder=\(key)")
         return
     }
     guard openspot(["setting", "set", key, given]) else {

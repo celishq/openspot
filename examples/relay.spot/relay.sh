@@ -6,7 +6,7 @@ printf '127.0.0.1:%s' "$port" > "$state/peer"
 
 # Prints the whole sheet, since each frame with a block is the whole picture.
 sheet() {
-  printf 'frame=\nclass=grid grid-cols-3 gap-part\n\n'
+  printf 'frame=\nclass=grid grid-cols-3 gap-inner\n\n'
   if [ -s "$state/last" ]; then
     printf 'text=last\nclass=col-span-3 row-span-2 bar:flex\n'
     openspot_kv title "$(cat "$state/last")"

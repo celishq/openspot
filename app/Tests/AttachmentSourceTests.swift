@@ -254,7 +254,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
     func testBlocksAfterTheValueDrawThePreviewInItsWholeRoom() async throws {
         try taker(takes: "'url'")
-        try detailsSource("frame=\\nclass=gap-part\\n\\ntext=host\\ntitle=example.com\\n\\nnumber=views\\nvalue=42\\n")
+        try detailsSource("frame=\\nclass=gap-inner\\n\\ntext=host\\ntitle=example.com\\n\\nnumber=views\\nvalue=42\\n")
 
         await open()
         try await wait("the value") { self.chips.first?.value != nil }

@@ -57,7 +57,7 @@ page() {
   steps | while IFS='|' read -r id title state icon color how why; do
     step "$id" "$title" "$state" "$icon" "$color" "$how" "$why"
   done
-  printf '\nbox=end\nclass=gap-part pt-1\n'
+  printf '\nbox=end\nclass=gap-inner pt-1\n'
   printf '\nbutton=open\nparent=end\ntitle=%s\nclass=bg-accent\nclose=false\n' "$(field allow)"
   printf '\nbutton=later\nparent=end\ntitle=Not Now\nshortcut=escape\nclose=false\n'
 }

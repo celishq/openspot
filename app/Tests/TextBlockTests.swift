@@ -86,7 +86,7 @@ final class TextBlockTests: XCTestCase {
     func testAMetricReadsItsKeys() {
         let output = Frame(text: """
         frame=
-        class=gap-part
+        class=gap-inner
 
         text=m
         title=6 open

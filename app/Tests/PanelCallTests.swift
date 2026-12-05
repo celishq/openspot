@@ -97,7 +97,7 @@ final class PanelCallTests: PanelCase {
         try script("frame", toml: "[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
+          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
         esac
         """)
         await model.reload()

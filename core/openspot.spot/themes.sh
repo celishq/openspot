@@ -24,7 +24,7 @@ list() {
 
 # Prints the page of theme $2 with the words $1 in its field, and the words of its button in $3.
 page() {
-  printf 'frame=\nclass=gap-group\n\n'
+  printf 'frame=\nclass=gap-section\n\n'
   printf 'field=describe\nclass=grow\ntype=multiline\nplaceholder=Describe the look you want for %s\n' "$2"
   openspot_kv value "$1"
   printf '\nbutton=copy\ntitle=%s\nclass=bg-accent\nshortcut=cmd+return\nclose=false\n' "${3:-Copy prompt}"
@@ -77,7 +77,7 @@ case "$route" in
         ;;
       rename)
         if [ -z "$(value input.name)" ]; then
-          printf 'form=rename\nclass=gap-part\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
+          printf 'form=rename\nclass=gap-inner\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
           openspot_kv value "$theme"
           exit 0
         fi

@@ -17,7 +17,7 @@ data.link=https://nightsky.example.com/moon-photos
 
 peek=i1-peek
 parent=i1
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i1-head
 parent=i1-peek
@@ -39,7 +39,7 @@ data.link=https://kitchen.example.com/ten-soups
 
 peek=i2-peek
 parent=i2
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i2-head
 parent=i2-peek

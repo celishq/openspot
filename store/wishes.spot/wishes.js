@@ -231,7 +231,7 @@ function list(env) {
       keywords: [shop(wish.link), type], "open.title": wish.link ? "Open in Browser" : undefined,
     })
     if (/^https:\/\//.test(wish.picture)) {
-      blocks.push({ peek: `p${wish.id}`, parent: wish.id, class: "flex-col gap-part" })
+      blocks.push({ peek: `p${wish.id}`, parent: wish.id, class: "flex-col gap-inner" })
       blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, icon: wish.picture, class: "size-32 rounded-inner" })
       blocks.push({ text: `n${wish.id}`, parent: `p${wish.id}`, title: wish.title, class: "font-title" })
       blocks.push({ text: `d${wish.id}`, parent: `p${wish.id}`, title: words })

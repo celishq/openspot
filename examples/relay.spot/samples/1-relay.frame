@@ -1,5 +1,5 @@
 frame=
-class=grid grid-cols-3 gap-part
+class=grid grid-cols-3 gap-inner
 
 text=last
 class=col-span-3 row-span-2 bar:flex

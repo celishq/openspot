@@ -73,7 +73,7 @@ extension HexColor {
         let parent = field(ViewNode.parentKey, Self.peekID)
         let shown = formats
         var blocks = [
-            TextBlock(fields: [field(BlockKind.peek.word, Self.peekID), field(ViewNode.classKey, "flex-col gap-part")]),
+            TextBlock(fields: [field(BlockKind.peek.word, Self.peekID), field(ViewNode.classKey, "flex-col gap-inner")]),
             TextBlock(fields: [field(BlockKind.icon.word, "swatch"), parent, field("value", String(text.lowercased().prefix(7)))]),
         ]
         blocks += shown.filter { $0.id != "rgba" && $0.id != "swiftui" }.map { TextBlock(fields: [field(BlockKind.text.word, $0.id), parent, field("title", $0.text)] + ($0.id == "hex" ? [field(ViewNode.classKey, "font-title")] : [])) }

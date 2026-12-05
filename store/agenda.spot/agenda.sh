@@ -31,7 +31,7 @@ toggle() {
 calendars_form() {
   calendars=$(openspot calendar calendars </dev/null) || { printf '%s\n' "$calendars"; exit 1; }
   lists=$(openspot reminders lists </dev/null) || { printf '%s\n' "$lists"; exit 1; }
-  printf 'form=calendars\ntitle=Calendars\nclass=gap-part\n\nchoice=calendars\ntitle=Calendars\ntype=multiple\n'
+  printf 'form=calendars\ntitle=Calendars\nclass=gap-inner\n\nchoice=calendars\ntitle=Calendars\ntype=multiple\n'
   { printf '%s\n' "$calendars" | sed 's/^item=/item=calendar /'; printf '\n'; printf '%s\n' "$lists" | sed 's/^item=/item=list.bullet /'; } |
     awk -v hidden=" $hidden " 'BEGIN { RS = ""; FS = "\n" }
       /^item=/ {
@@ -122,10 +122,10 @@ $(printf '%s\n' "$day" | awk -F '\t' -v today="$today" -v now="$now" -v next1="$
     printf "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n", value, named, color, said, about, meta, joins, shown
   }')
 NEXT
-  printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
-  printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
+  printf 'frame=\nclass=gap-inner\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
+  printf 'box=head\nclass=hidden bar:flex flex-row gap-inner grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
-  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-part\n\n'
+  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner\n\n'
   printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
   printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
   [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"

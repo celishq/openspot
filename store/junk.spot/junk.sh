@@ -178,7 +178,7 @@ spared() {
 card_box() {
   if [ -n "$rows" ] || { [ -z "$at" ] && [ "$kind" != scanning ]; }; then b_show='hidden card:flex'; else b_show=flex; fi
   printf '\nbox=card\n'
-  openspot_kv class "$b_show card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
+  openspot_kv class "$b_show card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
 }
 
 # Prints the ring of the card: its words, and either the caches as parts or one fraction in one colour.
@@ -190,7 +190,7 @@ ring() {
 
 # Prints the words beside the ring: a title and a line, with a short title for a wide or a strip card when one is given.
 words() {
-  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-part justify-center\n'
+  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-inner justify-center\n'
   if [ -n "${3-}" ]; then
     printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
     openspot_kv title "$3"
@@ -302,7 +302,7 @@ case "$1" in
       scanning_what=$(tilde "$scan_entry")
     fi
 
-    printf 'frame=\nclass=gap-part\nrecents=false\nvalue=ring\n'
+    printf 'frame=\nclass=gap-inner\nrecents=false\nvalue=ring\n'
     if [ "$kind" = scanning ]; then
       openspot_kv detail "Scanning $scanning_what"
       printf 'progress=%s\n' "$fraction"

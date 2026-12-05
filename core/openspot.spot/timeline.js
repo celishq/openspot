@@ -184,7 +184,7 @@ function summary(group, parent, now) {
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
   if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\ntitle=and ${more} more`)
-  return [head, `peek=${id}-peek\nparent=${id}\nclass=flex-col gap-part`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
+  return [head, `peek=${id}-peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
 }
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest

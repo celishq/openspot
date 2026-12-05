@@ -402,7 +402,7 @@ running() {
 # Prints the first sheet: the form of a new build, with the builds that run over its buttons. Each build shows on the
 # Builds page.
 first_sheet() {
-  printf 'frame=\nclass=gap-group animate-layout\n'
+  printf 'frame=\nclass=gap-section animate-layout\n'
   live=$(running)
   form "$1" "$2"
   printf '\nbutton=builds\ntitle=Builds\nscope=spot\nshortcut=cmd+y\nclose=false\n'
@@ -418,7 +418,7 @@ delete_button() {
 build_sheet() {
   settle "$build"
   state=$(get "$build" state)
-  printf 'frame=%s\nclass=gap-group\n' "$route"
+  printf 'frame=%s\nclass=gap-section\n' "$route"
   if [ "$state" = running ]; then
     printf '\nbox=now\nclass=flex-col gap-0\n'
     working "$build" now cmd+return

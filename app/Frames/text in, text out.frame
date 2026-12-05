@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 choice=source
 value=auto
@@ -17,7 +17,7 @@ value=Good morning
 placeholder=Type or paste text
 
 box=middle
-class=flex-row items-center gap-part
+class=flex-row items-center gap-inner
 
 box=line
 parent=middle

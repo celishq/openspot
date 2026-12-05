@@ -36,7 +36,7 @@ public struct Frame: Equatable, Sendable {
     public let isPicture: Bool
     public let isMark: Bool
 
-    private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-part")])
+    private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
     private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items")])
     static let searchType = "search"
     static let sheetPlaces: [Set<Style.Variant>] = [Style.Variant.sheet, .float, .window].flatMap { place in [[place, .dark], [place, .light]] }

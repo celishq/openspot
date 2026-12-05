@@ -69,7 +69,7 @@ items() {
       when = ago($1)
       line = esc($2) (when != "" ? " · " when : "")
       printf "item=i%d\ntitle=%s\ndetail=%s\nicon=dot.radiowaves.up.forward\nurl=%s\ndata.link=%s\n\n", n, esc($3), line, esc($4), esc($4)
-      printf "peek=i%d-peek\nparent=i%d\nclass=flex-col gap-part\n\n", n, n
+      printf "peek=i%d-peek\nparent=i%d\nclass=flex-col gap-inner\n\n", n, n
       printf "text=i%d-head\nparent=i%d-peek\ntitle=%s\ndetail=%s\nclass=font-title\n\n", n, n, esc($3), line
       if ($5 != "") printf "text=i%d-body\nparent=i%d-peek\ntitle=%s\nclass=line-clamp-12\n\n", n, n, esc($5)
     }

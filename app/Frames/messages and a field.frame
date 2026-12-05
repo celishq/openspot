@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 field=messages
 class=grow
@@ -15,7 +15,7 @@ value=
 placeholder=Ask
 
 box=bottom
-class=flex-row items-center justify-between gap-part
+class=flex-row items-center justify-between gap-inner
 
 choice=model
 parent=bottom

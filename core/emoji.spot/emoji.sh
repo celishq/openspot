@@ -41,7 +41,7 @@ remember() {
 
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nfield=search\ntype=search\n\n'
+    printf 'frame=\nclass=gap-inner\n\nfield=search\ntype=search\n\n'
     printf 'items=a\nclass=grid grid-cols-7\n\n'
     printf 'button=press\nparent=a\ntitle=Copy\n\n'
     printf 'button=paste\nparent=a\ntitle=Paste\nshortcut=cmd+return\n\n'

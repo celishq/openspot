@@ -11,7 +11,7 @@ final class TimelinePeekTests: PanelCase {
     text=#ff0000
 
     peek=p
-    class=gap-part
+    class=gap-inner
 
     text=hex
     parent=p
@@ -72,7 +72,7 @@ final class TimelinePeekTests: PanelCase {
         XCTAssertNil(blocks.first?.value("peek.file"))
         XCTAssertEqual(peek.map(\.firstLine), ["peek=peek-\(id)", "text=hex", "button=rgb"])
         XCTAssertEqual(peek.first?.value("parent"), id)
-        XCTAssertEqual(peek.first?.value("class"), "gap-part")
+        XCTAssertEqual(peek.first?.value("class"), "gap-inner")
         XCTAssertEqual(peek.dropFirst().map { $0.value("parent") }, ["peek-\(id)", "peek-\(id)"])
     }
 

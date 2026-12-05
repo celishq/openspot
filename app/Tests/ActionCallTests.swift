@@ -149,7 +149,7 @@ final class ActionCallTests: SpotRunsCase {
     }
 
     func testAChangeOfAFieldThatNamesAnActionPassesItsValueAsAnInput() async throws {
-        let sheet = try pressed(show: "frame=\\nclass=gap-part\\n\\nfield=note\\nvalue=\\n")
+        let sheet = try pressed(show: "frame=\\nclass=gap-inner\\n\\nfield=note\\nvalue=\\n")
         sheet.open {}
         try await wait("the field") { sheet.panel != nil && !sheet.isShowing }
 

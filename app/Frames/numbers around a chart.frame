@@ -1,5 +1,5 @@
 frame=
-class=grid grid-cols-2 gap-part
+class=grid grid-cols-2 gap-inner
 
 number=cpu
 class=h-20

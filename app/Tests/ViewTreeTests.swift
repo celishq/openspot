@@ -190,11 +190,11 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testABoxIsNeitherAnItemNorAnError() {
-        let frame = Frame(text: "frame=\nclass=gap-part\n\nbox=head\nclass=flex-row\n\ntext=name\nparent=head\ntitle=Home\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\n\ntext=name\nparent=head\ntitle=Home\n")
 
         XCTAssertTrue(frame.errors.isEmpty)
         XCTAssertEqual(frame.parts.map(\.id), ["name"])
-        XCTAssertTrue(FrameCheck(text: "frame=\nclass=gap-part\n\nbox=head\n\ntext=name\nparent=head\ntitle=Home\n").partFaults.isEmpty)
+        XCTAssertTrue(FrameCheck(text: "frame=\nclass=gap-inner\n\nbox=head\n\ntext=name\nparent=head\ntitle=Home\n").partFaults.isEmpty)
     }
 
     func testOnlyAnItemsBlockOrAClassOnTheRootMakesALayout() {
@@ -206,7 +206,7 @@ final class ViewTreeTests: XCTestCase {
             "the part head needs a layout, so give the root a class", "the part name needs a layout, so give the root a class",
             "the card shows more than one value: name, n. Name the one it stands for with value= in the root"
         ])
-        XCTAssertTrue(Frame(text: "frame=\nclass=gap-part\n\ntext=a\n").tree.isWritten)
+        XCTAssertTrue(Frame(text: "frame=\nclass=gap-inner\n\ntext=a\n").tree.isWritten)
         XCTAssertTrue(Frame(text: "items=list\n\nitem=a\nparent=list\n").tree.isWritten)
     }
 
@@ -229,7 +229,7 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertFalse(panel.tree.isWritten)
         XCTAssertEqual(panel.tree.children, ["a", "items"])
         XCTAssertEqual(panel.tree.node("items")?.kind, .items)
-        XCTAssertEqual(panel.tree.style.rowGap, Frame(text: "frame=\nclass=gap-part\n").tree.style.rowGap)
+        XCTAssertEqual(panel.tree.style.rowGap, Frame(text: "frame=\nclass=gap-inner\n").tree.style.rowGap)
         XCTAssertEqual(output.items.map(\.title), ["B"])
         XCTAssertTrue(panel.showsRows)
         XCTAssertEqual(panel.height, panel.top.partsRoom)
@@ -260,7 +260,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testEachLeafHasOneNaturalSize() {
-        let tree = Frame(text: "frame=\nclass=gap-part\n\nicon=wifi\nvalue=wifi\n\npicture=cup\nicon=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=hotkey\nvalue=cmd+k\n\nitems=list\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-inner\n\nicon=wifi\nvalue=wifi\n\npicture=cup\nicon=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=hotkey\nvalue=cmd+k\n\nitems=list\n").tree
         let icon = SpotTokens.listIconSize
         let cell = SpotTokens.cell
 
@@ -272,10 +272,10 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testTheClassesOfTheItemsLayOutEachItem() {
-        let text = "frame=\nclass=gap-part\n\nitems=list\nclass=grid grid-cols-4 gap-part\n\ntext=a\nparent=list\ntitle=A\nclass=bg-tile\n"
+        let text = "frame=\nclass=gap-inner\n\nitems=list\nclass=grid grid-cols-4 gap-inner\n\ntext=a\nparent=list\ntitle=A\nclass=bg-tile\n"
 
         XCTAssertEqual(Frame(text: text).columns, 4)
-        XCTAssertEqual(Frame(text: "frame=\n\nitems=list\nclass=gap-part\n").columns, 1)
+        XCTAssertEqual(Frame(text: "frame=\n\nitems=list\nclass=gap-inner\n").columns, 1)
     }
 
     func testABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
@@ -325,7 +325,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testAButtonPlacedInAWrittenTreeIsNoActionSoItNeedsNoTitle() {
-        let check = FrameCheck(text: "frame=\nclass=gap-part\n\nbox=row\nclass=flex-row\n\nbutton=swap\nparent=row\nicon=arrow.up.arrow.down\n")
+        let check = FrameCheck(text: "frame=\nclass=gap-inner\n\nbox=row\nclass=flex-row\n\nbutton=swap\nparent=row\nicon=arrow.up.arrow.down\n")
 
         XCTAssertEqual(check.partFaults, [])
         XCTAssertEqual(check.output.actions, [])
@@ -333,7 +333,7 @@ final class ViewTreeTests: XCTestCase {
 
 
     func testALaterFrameChangesABlockOfItsOwnKindAndAnOptionStaysWithItsChoice() {
-        let base = "frame=\nclass=gap-part\n\nicon=wifi\nvalue=wifi\n\nchoice=net\nvalue=wifi\n\noption=wifi\ntitle=Wi-Fi\n\ntext=note\ntitle=Note\n"
+        let base = "frame=\nclass=gap-inner\n\nicon=wifi\nvalue=wifi\n\nchoice=net\nvalue=wifi\n\noption=wifi\ntitle=Wi-Fi\n\ntext=note\ntitle=Note\n"
         let patch = "choice=net\nvalue=lan\n\noption=lan\ntitle=Ethernet\n\noption=wifi\ntitle=Wireless\n"
 
         let output = Frame(text: FrameStream(patch, after: FrameStream(base, after: nil).drawn).text)

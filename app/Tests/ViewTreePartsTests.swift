@@ -79,7 +79,7 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testASearchFieldWithNoItemsShowsTheSearchInItsPlace() throws {
-        let output = Frame(text: "frame=\nclass=gap-part\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertTrue(sheet.placesSearch)
@@ -89,8 +89,8 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testATreeSheetIsAsTallAsItsTree() throws {
-        let short = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nswitch=a\ntitle=A\n\nswitch=b\ntitle=B\n")))
-        let listed = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nswitch=a\ntitle=A\n\nitems=list\n\ntext=b\nparent=list\ntitle=B\n")))
+        let short = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nswitch=a\ntitle=A\n\nswitch=b\ntitle=B\n")))
+        let listed = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nswitch=a\ntitle=A\n\nitems=list\n\ntext=b\nparent=list\ntitle=B\n")))
 
         XCTAssertEqual(short.height, 2 * SpotTokens.listRow + SpotTokens.partGap)
         XCTAssertEqual(listed.height, listed.top.partsRoom)

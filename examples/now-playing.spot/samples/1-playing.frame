@@ -1,12 +1,12 @@
 frame=
-class=gap-3 items-center card:gap-part small:p-0 wide:flex-row strip:flex-row large:flex-row large:items-stretch
+class=gap-3 items-center card:gap-inner small:p-0 wide:flex-row strip:flex-row large:flex-row large:items-stretch
 
 picture=cover
 class=sheet:size-56 rounded-inner overflow-hidden card:aspect-square small:w-full wide:h-full strip:h-full large:h-full square:size-10 square:self-start
 icon=music.note
 
 box=side
-class=self-stretch gap-part small:hidden card:grow strip:flex-row strip:items-center large:justify-between
+class=self-stretch gap-inner small:hidden card:grow strip:flex-row strip:items-center large:justify-between
 
 text=song
 parent=side
@@ -24,7 +24,7 @@ value=0.42
 
 box=controls
 parent=side
-class=flex-row justify-center gap-6 card:justify-between strip:gap-part wide:hidden
+class=flex-row justify-center gap-6 card:justify-between strip:gap-inner wide:hidden
 
 button=prev
 parent=controls

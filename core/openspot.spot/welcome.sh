@@ -49,7 +49,7 @@ heading() {
 }
 
 lead() {
-  printf '\ntext=detail\nparent=head\nclass=font-lead text-secondary\ntitle=%s\n' "$1"
+  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\ntitle=%s\n' "$1"
 }
 
 # Prints a hand-drawn note of the heading, its shape in the accent colour, always at one height.
@@ -61,14 +61,14 @@ drawing() {
 card() {
   printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-2 h-16 px-3 bg-tile rounded-card\ngrow=false\n' "$1"
   printf '\nbox=%s-mark\nparent=%s\nclass=relative size-9 rounded-full bg-track\n' "$1" "$1"
-  printf '\nicon=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-ink font-semibold\nvalue=%s\n' "$1" "$1" "$4"
+  printf '\nicon=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-primary font-semibold\nvalue=%s\n' "$1" "$1" "$4"
   printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nicon=%s/%s\n' "$1" "$1" "$here" "$5"
   printf '\ntext=%s-words\nparent=%s\nclass=font-title\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
 }
 
 # Prints the box of the buttons, 16 points under what is above it.
 buttons() {
-  printf '\nbox=end\nclass=gap-part pt-4\n'
+  printf '\nbox=end\nclass=gap-inner pt-4\n'
 }
 
 # Prints the first page: what a spot is, a handwritten "even this onboarding" in the accent colour, then Continue.
@@ -102,7 +102,7 @@ agent() {
   heading 'Make it yours'
   lead 'Easily, with any of your favourite agents'
   drawing note-and-pls.svg
-  printf '\nbox=cards\nclass=gap-part pt-1.5\n'
+  printf '\nbox=cards\nclass=gap-inner pt-1.5\n'
   card card-1 'Create your own spot' 'Open New spot and describe it.' plus note-1.svg
   card card-2 'Change it with your agent' 'Select it and press ⌘E.' pencil note-2.svg
   buttons

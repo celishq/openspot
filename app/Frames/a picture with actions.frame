@@ -1,8 +1,8 @@
 frame=
-class=gap-part
+class=gap-inner
 
 box=top
-class=grid grid-cols-2 gap-part
+class=grid grid-cols-2 gap-inner
 
 picture=art
 parent=top
@@ -27,7 +27,7 @@ type=slider
 value=60
 
 box=controls
-class=flex-row justify-center gap-part
+class=flex-row justify-center gap-inner
 
 button=previous
 parent=controls

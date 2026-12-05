@@ -4,7 +4,7 @@ import XCTest
 final class SheetPartsTests: XCTestCase {
     private let lights = """
     frame=
-    class=gap-part
+    class=gap-inner
 
     text=lights
     title=Lights
@@ -86,7 +86,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAButtonThatOnlyTheCardShowsIsAPartOfTheCardAndNoAction() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-part strip:flex-row\n\nnumber=next\nvalue=09:30\n\nbutton=join-now\ntitle=Join\nclass=hidden strip:flex\n\nitems=list\n\nbutton=tick\nparent=list\ntitle=Mark as done\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner strip:flex-row\n\nnumber=next\nvalue=09:30\n\nbutton=join-now\ntitle=Join\nclass=hidden strip:flex\n\nitems=list\n\nbutton=tick\nparent=list\ntitle=Mark as done\n")
         let output = outputCheck.output
 
         XCTAssertEqual(output.face.shown(in: Style.Variant.card(.strip)), ["next", "join-now", "list", "tick"])
@@ -106,7 +106,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockKeepsItsOwnKeysForItsViewAndOtherPartsKeepNone() {
-        let output = Frame(text: "frame=\ntitle=Card\nclass=gap-part\n\nsteps=steps\nstep=words\nword=flip\nword=column\n\ntext=note\ntitle=Hi\n", kinds: views("steps"))
+        let output = Frame(text: "frame=\ntitle=Card\nclass=gap-inner\n\nsteps=steps\nstep=words\nword=flip\nword=column\n\ntext=note\ntitle=Hi\n", kinds: views("steps"))
 
         XCTAssertEqual(output.tree.node("steps")?.values["word"], ["flip", "column"])
         XCTAssertEqual(output.tree.node("steps")?.values["step"], ["words"])
@@ -114,7 +114,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockAlsoGetsEachRowOfItsFrameWithItsKeysInOrder() {
-        let output = Frame(text: "frame=\nclass=gap-part\n\ngallery=gallery\nmode=all\n\nitems=list\n\nitem=a\ntitle=One\ntag=x\ntag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\ntitle=Hi\n", kinds: views("gallery"))
+        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n\nitems=list\n\nitem=a\ntitle=One\ntag=x\ntag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\ntitle=Hi\n", kinds: views("gallery"))
 
         XCTAssertEqual(output.rows, [["item", "a", "title", "One", "tag", "x", "tag", "y", "parent", "list"], ["item", "b", "detail", "two\nlines", "parent", "list"]])
         XCTAssertEqual(output.tree.node("gallery")?.values, ["gallery": ["gallery"], "mode": ["all"]])
@@ -122,14 +122,14 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockOfAFrameWithNoRowGetsNoRows() {
-        let output = Frame(text: "frame=\nclass=gap-part\n\ngallery=gallery\nmode=all\n", kinds: views("gallery"))
+        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n", kinds: views("gallery"))
 
         XCTAssertEqual(output.tree.node("gallery")?.values, ["gallery": ["gallery"], "mode": ["all"]])
         XCTAssertEqual(output.rows, [])
     }
 
     func testAnUnknownToneIsAFault() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-part\n\ntext=late\ndetail=Late\ntone=bad\n\ntext=now\ntitle=Standup\ntone=on\n\nnumber=disk\nvalue=90\nmax=100\ntone=bad\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=late\ndetail=Late\ntone=bad\n\ntext=now\ntitle=Standup\ntone=on\n\nnumber=disk\nvalue=90\nmax=100\ntone=bad\n")
 
         XCTAssertEqual(outputCheck.partFaults, ["the part now has an unknown tone: on"])
     }
@@ -273,11 +273,11 @@ final class SheetPartsTests: XCTestCase {
 
     func testTheHintListsTheKeysOfItsParts() throws {
         XCTAssertEqual(try panel(lights).hint, "⌘Q Quit   Esc Close")
-        XCTAssertEqual(try panel("frame=\nclass=gap-part\n\nbutton=swap\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\n").hint, "⇧⌘S Swap   Esc Close")
+        XCTAssertEqual(try panel("frame=\nclass=gap-inner\n\nbutton=swap\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\n").hint, "⇧⌘S Swap   Esc Close")
     }
 
     func testAButtonCanTakeEscapeAndThenTheHintHasNoCloseOfItsOwn() throws {
-        let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-part\n\nbutton=cancel\ntitle=Cancel\nshortcut=escape\n\nbutton=remove\ntitle=Move to Trash\nshortcut=cmd+return\n")
+        let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-inner\n\nbutton=cancel\ntitle=Cancel\nshortcut=escape\n\nbutton=remove\ntitle=Move to Trash\nshortcut=cmd+return\n")
 
         XCTAssertEqual(sheet.parts.first?.key, ActionKey(name: "escape"))
         XCTAssertEqual(sheet.hint, "Esc Cancel   ⌘⏎ Move to Trash")
@@ -286,19 +286,19 @@ final class SheetPartsTests: XCTestCase {
 
     func testAButtonThatCannotBeAnActionIsAFaultThatSaysWhy() {
         let key = "the button b has shortcut=ctrl+k, which a button cannot take. Use cmd or shift with a letter, a digit, return, backspace or a comma, or escape"
-        let actionCheck = FrameCheck(text: "frame=\nclass=gap-part\n\ntext=t\n\nitems=list\n\nbutton=b\nparent=list\ntitle=B\nshortcut=ctrl+k\n\nbutton=c\nparent=list\nicon=trash\n\nitem=r\nparent=list\nshortcut=⌃⌥K\n")
+        let actionCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=t\n\nitems=list\n\nbutton=b\nparent=list\ntitle=B\nshortcut=ctrl+k\n\nbutton=c\nparent=list\nicon=trash\n\nitem=r\nparent=list\nshortcut=⌃⌥K\n")
         let action = actionCheck.output
 
         XCTAssertEqual(action.actions, [])
         XCTAssertEqual(action.errors, [])
         XCTAssertEqual(actionCheck.sheetFaults, [key, "the button c needs a title"])
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-part\n\nbutton=b\ntitle=B\nshortcut=ctrl+k\n").partFaults, [key])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nbutton=b\ntitle=B\nshortcut=ctrl+k\n").partFaults, [key])
     }
 
     func testASheetOfRowsDrawsKeysOnlyWhenItsDrawingPlacesAButtonWithAKey() throws {
         let rows = "items=files\n\ntext=a\nparent=files\ntitle=A\n\n"
-        let drawn = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\n\(rows)button=cancel\nshortcut=escape\n")))
-        let actions = SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\n\(rows)text=t\n\nbutton=reveal\nparent=files\nshortcut=cmd+return\n"))
+        let drawn = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)button=cancel\nshortcut=escape\n")))
+        let actions = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)text=t\n\nbutton=reveal\nparent=files\nshortcut=cmd+return\n"))
 
         XCTAssertTrue(drawn.drawsKeys)
         XCTAssertFalse(actions.drawsKeys)
@@ -310,7 +310,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheHintSaysThatAPressStopsARunningPart() throws {
-        let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-part\n\nbutton=quit\ntitle=Quit\nshortcut=cmd+q\n\nbutton=swap\ntitle=Swap\nshortcut=cmd+s\n")
+        let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-inner\n\nbutton=quit\ntitle=Quit\nshortcut=cmd+q\n\nbutton=swap\ntitle=Swap\nshortcut=cmd+s\n")
 
         XCTAssertEqual(sheet.hint(stopping: { $0.id == "quit" }), "⌘Q Stop   ⌘S Swap   Esc Close")
         XCTAssertEqual(sheet.hint(stopping: { _ in false }), sheet.hint)
@@ -354,7 +354,7 @@ final class SheetPartsTests: XCTestCase {
     func testArrowsSelectThePartsThatReturnCanUse() throws {
         var sheet = try panel("""
         frame=
-        class=gap-part
+        class=gap-inner
 
         field=key
         type=hotkey
@@ -389,9 +389,9 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testALineWithNoIconKeepsTheIconColumnOnlyWhereALineHasOne() throws {
-        let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\ntext=all\ntitle=All\nicon=cpu\n\ntext=top\ntitle=launchd\n")))
-        let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\ntext=top\ntitle=launchd\n")))
-        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\npicture=art\nicon=/a.heic\n\ntext=top\ntitle=launchd\n")))
+        let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\ntitle=All\nicon=cpu\n\ntext=top\ntitle=launchd\n")))
+        let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=top\ntitle=launchd\n")))
+        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\npicture=art\nicon=/a.heic\n\ntext=top\ntitle=launchd\n")))
 
         XCTAssertEqual(list.parts.map(list.keepsIconColumn), [false, true])
         XCTAssertEqual(plain.parts.map(plain.keepsIconColumn), [false])
@@ -399,7 +399,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testARoundButtonWithNoWordsKeepsNoIconColumn() throws {
-        let sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\ntext=all\ntitle=All\nicon=cpu\n\nbutton=stop\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\n")))
+        let sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\ntitle=All\nicon=cpu\n\nbutton=stop\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\n")))
 
         XCTAssertEqual(sheet.parts.map(sheet.keepsIconColumn), [false, false])
     }
@@ -443,7 +443,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testANumberShowsItsValueLargeWithItsTitleAsTheLabel() throws {
-        let part = try XCTUnwrap(Frame(text: "frame=\nclass=gap-part\n\nnumber=cpu\nvalue=42%\ntitle=CPU\n").parts.first)
+        let part = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nnumber=cpu\nvalue=42%\ntitle=CPU\n").parts.first)
 
         XCTAssertEqual(part.number?.text, "42%")
         XCTAssertEqual(part.title, "CPU")
@@ -452,16 +452,16 @@ final class SheetPartsTests: XCTestCase {
 
     func testTheTypeOfAChoicePicksItsFormAndColorLinesAloneDoNot() throws {
         let options = "option=a\ntitle=A\n\noption=b\ntitle=B\n"
-        let list = try XCTUnwrap(Frame(text: "frame=\nclass=gap-part\n\nchoice=c\ntype=list\nvalue=a\n\n" + options).parts.first)
-        let colored = try XCTUnwrap(Frame(text: "frame=\nclass=gap-part\n\nchoice=c\ncolor=#ff0000\nvalue=a\n\n" + options).parts.first)
-        let swatches = try XCTUnwrap(Frame(text: "frame=\nclass=gap-part\n\nchoice=c\ntype=swatches\ncolor=#ff0000\ncolor=#00ff00\nvalue=#ff0000\n").parts.first)
-        var sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nchoice=c\ntype=list\nvalue=a\n\n" + options)))
+        let list = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\n" + options).parts.first)
+        let colored = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ncolor=#ff0000\nvalue=a\n\n" + options).parts.first)
+        let swatches = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=swatches\ncolor=#ff0000\ncolor=#00ff00\nvalue=#ff0000\n").parts.first)
+        var sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\n" + options)))
 
         XCTAssertEqual(list.control, .list([.init(id: "a", title: "A"), .init(id: "b", title: "B")], value: "a"))
         XCTAssertEqual(colored.control, .menu([.init(id: "a", title: "A"), .init(id: "b", title: "B")], value: "a"))
         XCTAssertEqual(swatches.control, .swatches(["#ff0000", "#00ff00"], value: "#ff0000"))
         XCTAssertEqual(FrameCheck(text: "choice=c\ncolor=#ff0000\n".placed).partFaults, ["the choice c has color lines, which only a choice with type=swatches takes"])
-        sheet.take(Frame(text: "frame=\nclass=gap-part\n\nchoice=c\ntype=list\nvalue=a\n\noption=a\ntitle=A\n"), answering: sheet.generation)
+        sheet.take(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\noption=a\ntitle=A\n"), answering: sheet.generation)
         XCTAssertEqual(sheet.parts.first?.control, .list([.init(id: "a", title: "A")], value: "a"))
     }
 
@@ -492,7 +492,7 @@ final class SheetPartsTests: XCTestCase {
 
     func testTheClassesOfAPartChooseTheLookOfItsBox() throws {
         let looks = ["bg-accent", "bg-good", "bg-warn", "bg-bad", "rounded-full", "bg-transparent", "bg-tile", "bg-tile hover:bg-accent", "rounded-inner"].map { classes in
-            Frame(text: "frame=\nclass=gap-part\n\nbutton=b\ntitle=B\nclass=\(classes)\n").tree.look(of: "b")
+            Frame(text: "frame=\nclass=gap-inner\n\nbutton=b\ntitle=B\nclass=\(classes)\n").tree.look(of: "b")
         }
 
         XCTAssertEqual(looks, [.strong, .tone(.good), .tone(.warn), .tone(.bad), .chip, .bare, .tile, .tile, nil])
@@ -500,7 +500,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testALookOrAnAlignKeyIsAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-part\n\nbutton=a\ntitle=A\nlook=strong\nalign=right\n").partFaults, [
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nbutton=a\ntitle=A\nlook=strong\nalign=right\n").partFaults, [
             "the part a has an unknown key: look", "the part a has an unknown key: align"
         ])
     }
@@ -516,14 +516,14 @@ final class SheetPartsTests: XCTestCase {
 
     private let treeForm = """
     frame=
-    class=gap-part
+    class=gap-inner
 
     field=name
     title=Name
     value=Ada
 
     box=foot
-    class=flex-row gap-part
+    class=flex-row gap-inner
 
     switch=wifi
     parent=foot
@@ -548,7 +548,7 @@ final class SheetPartsTests: XCTestCase {
 
     private let treeList = """
     frame=
-    class=gap-part
+    class=gap-inner
 
     field=find
     type=search
@@ -616,7 +616,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAFocusLineFollowsTheRowThatTheSheetResolves() throws {
-        let text = "frame=\nclass=gap-part\n\nbox=foot\nclass=sheet:flex-row card:flex-col\n\nswitch=wifi\nparent=foot\nvalue=true\n\nbutton=save\nparent=foot\ntitle=Save\n"
+        let text = "frame=\nclass=gap-inner\n\nbox=foot\nclass=sheet:flex-row card:flex-col\n\nswitch=wifi\nparent=foot\nvalue=true\n\nbutton=save\nparent=foot\ntitle=Save\n"
         var sheet = try XCTUnwrap(SheetParts(output: Frame(text: text)))
 
         XCTAssertEqual(sheet.selectedPart?.id, "wifi")

@@ -1,9 +1,9 @@
 frame=
-class=gap-part
+class=gap-inner
 value=cpu
 
 box=gauges
-class=grid grid-cols-5 gap-part wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2
+class=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2
 
 number=battery
 parent=gauges

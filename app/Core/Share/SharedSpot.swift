@@ -40,11 +40,11 @@ public struct SharedSpot: Equatable, Sendable {
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
             TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", isReady ? "Ready to share" : "Preparing to share")]),
             TextBlock("text", "lead", [
-                ("parent", "head"), ("class", "font-lead text-secondary"),
+                ("parent", "head"), ("class", "font-subheading text-secondary"),
                 ("title", isReady ? "Drag the file, or paste it." : "Openspot is building the file. This takes about half a minute, once.")
             ]),
             TextBlock("box", "body", [("class", "pt-5")]),
-            TextBlock("box", "pack", [("parent", "body"), ("class", "bg-well rounded-card p-3 gap-2")]),
+            TextBlock("box", "pack", [("parent", "body"), ("class", "bg-inset rounded-card p-3 gap-2")]),
             TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
             TextBlock(Self.fileKind, "file", [
                 ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)

@@ -173,10 +173,10 @@ final class SpotRunsStayTests: SpotRunsCase {
           case "$line" in
             call=*) call=${line#call=} ;;
             '')
-              printf 'frame=\\nclass=gap-part\\n\\ntext=peer\\ntitle=Early\\n---\\n'
+              printf 'frame=\\nclass=gap-inner\\n\\ntext=peer\\ntitle=Early\\n---\\n'
               \(untilRelease)
               printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-              printf 'frame=\\nclass=gap-part\\n\\ntext=peer\\ntitle=Late\\n---\\n' ;;
+              printf 'frame=\\nclass=gap-inner\\n\\ntext=peer\\ntitle=Late\\n---\\n' ;;
           esac
         done
         """)
@@ -201,7 +201,7 @@ final class SpotRunsStayTests: SpotRunsCase {
           case "$line" in
             call=*) call=${line#call=} ;;
             '')
-              printf 'end=%s\\n\\nframe=\\nclass=gap-part\\n\\ntext=name\\ntitle=Home\\ndetail=Saved\\n\\nbutton=forget\\ntitle=Forget\\n---\\n' "$call"
+              printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=name\\ntitle=Home\\ndetail=Saved\\n\\nbutton=forget\\ntitle=Forget\\n---\\n' "$call"
               ( \(untilRelease); printf 'text=name\\ntitle=Office\\n---\\n' ) & ;;
           esac
         done
@@ -626,7 +626,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testAStayingMenuBarScriptRunsWithThePanelClosedAndItsFrameReachesTheMenuBar() async throws {
         menuBar.insert("script")
-        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-part\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
+        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-inner\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
         _ = try scanned()
 
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.summary == "Script: 3" }
@@ -638,7 +638,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testAStayingMenuBarScriptGoesOnWhenItsSheetAndThePanelCloseAndAScanComes() async throws {
         menuBar.insert("script")
-        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-part\\n\\ntext=n\\ntitle=3\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n")
+        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-inner\\n\\ntext=n\\ntitle=3\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n")
         let sheet = try sheet()
         try await wait("the row") { sheet.list.shown.count == 1 }
         runs.panelOpened()
@@ -663,8 +663,8 @@ final class SpotRunsStayTests: SpotRunsCase {
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=} ;;
-            arg=show) printf 'end=%s\\n\\nframe=\\nclass=gap-part\\n\\ntext=n\\nclass=bar:flex\\ntitle=3\\n---\\n' "$call" ;;
-            arg=press) printf 'frame=\\nclass=gap-part\\n\\ntext=n\\nclass=bar:flex\\ntitle=4\\n---\\n' ;;
+            arg=show) printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=n\\nclass=bar:flex\\ntitle=3\\n---\\n' "$call" ;;
+            arg=press) printf 'frame=\\nclass=gap-inner\\n\\ntext=n\\nclass=bar:flex\\ntitle=4\\n---\\n' ;;
           esac
         done
         """)
@@ -679,7 +679,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testASheetOfARunningStayingScriptOpensAtOnceWithItsLastFrame() async throws {
         menuBar.insert("script")
-        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-part\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n\\ntext=a\\ntitle=A\\n")
+        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-inner\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n\\ntext=a\\ntitle=A\\n")
         let sheet = try sheet()
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.summary == "Script: 3" }
         XCTAssertNil(sheet.panel)
@@ -735,7 +735,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testAStayingScriptWithANumberGetsAReadOnItsTimer() async throws {
         menuBar.insert("script")
-        try staying(toml: "stay = true\n[on]\nevery = 5", head: "\\nframe=\\nclass=gap-part\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
+        try staying(toml: "stay = true\n[on]\nevery = 5", head: "\\nframe=\\nclass=gap-inner\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
         _ = try scanned()
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.summary == "Script: 3" }
         XCTAssertEqual(reads(), ["arg=show"])
@@ -782,7 +782,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testAStayingScriptThatLeavesTheFolderEnds() async throws {
         menuBar.insert("script")
-        let url = try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-part\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
+        let url = try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-inner\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
         _ = try scanned()
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.summary == "Script: 3" }
 
@@ -853,7 +853,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertEqual(log().count, 3)
 
         menuBar.insert("script")
-        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-part\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
+        try staying(toml: "stay = true", head: "\\nframe=\\nclass=gap-inner\\n", frame: "text=n\\nclass=bar:flex\\ntitle=3\\n")
         _ = try scanned()
 
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.summary == "Script: 3" }
@@ -1029,7 +1029,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testTheFirstPartsOfAStayingScriptArriveThroughTheArrival() async throws {
-        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n")
+        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n")
         let sheet = try sheet()
         var arrivals = 0
         runs.partsArrival = { _, _, bring in

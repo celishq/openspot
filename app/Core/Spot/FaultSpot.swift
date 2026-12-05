@@ -34,7 +34,7 @@ public struct FaultSpot: Equatable, Sendable {
 
     private var sheet: String {
         [
-            RootKey.block([.init(key: "class", value: "gap-group")]),
+            RootKey.block([.init(key: "class", value: "gap-section")]),
             TextBlock(fields: [
                 .init(key: "field", value: "fault"),
                 .init(key: "type", value: "multiline"),
@@ -42,7 +42,7 @@ public struct FaultSpot: Equatable, Sendable {
                 .init(key: "readonly", value: "true"),
                 .init(key: "value", value: ([file.path] + faults).joined(separator: "\n\n"))
             ]),
-            TextBlock(fields: [.init(key: "box", value: "buttons"), .init(key: "class", value: "grid grid-cols-2 gap-part")]),
+            TextBlock(fields: [.init(key: "box", value: "buttons"), .init(key: "class", value: "grid grid-cols-2 gap-inner")]),
             TextBlock(fields: [
                 .init(key: "button", value: Self.editPart),
                 .init(key: "parent", value: "buttons"),

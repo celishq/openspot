@@ -4,10 +4,10 @@ import XCTest
 final class CardFaceTests: XCTestCase {
     private let clock = """
     frame=
-    class=gap-part
+    class=gap-inner
 
     box=top
-    class=hidden wide:flex large:flex bar:flex flex-row gap-part
+    class=hidden wide:flex large:flex bar:flex flex-row gap-inner
 
     text=time
     parent=top
@@ -80,7 +80,7 @@ final class CardFaceTests: XCTestCase {
     }
 
     func testTheOneValueBlockOutsideTheItemsIsTheValueOfTheCard() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-part\n\nswitch=power\nvalue=true\n\nitems=list\n\nitem=bar\nparent=list\ntitle=Bar\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\nswitch=power\nvalue=true\n\nitems=list\n\nitem=bar\nparent=list\ntitle=Bar\n")
         let output = outputCheck.output
         XCTAssertEqual(output.value?.value("switch"), "power")
         XCTAssertEqual(outputCheck.partFaults, [])
@@ -121,8 +121,8 @@ final class CardFaceTests: XCTestCase {
     }
 
     func testANumberDrawsItsUnitFaintWhereItShows() {
-        let price = Frame(text: "frame=\nclass=gap-part\n\nnumber=a\nvalue=13.46\ndisplay=$13.46\nunit=$\n").parts.first
-        let plain = Frame(text: "frame=\nclass=gap-part\n\nnumber=a\nvalue=14\n").parts.first
+        let price = Frame(text: "frame=\nclass=gap-inner\n\nnumber=a\nvalue=13.46\ndisplay=$13.46\nunit=$\n").parts.first
+        let plain = Frame(text: "frame=\nclass=gap-inner\n\nnumber=a\nvalue=14\n").parts.first
 
         XCTAssertEqual(price?.numberPieces.map(\.text), ["$", "13.46"])
         XCTAssertEqual(price?.numberPieces.map(\.isUnit), [true, false])
