@@ -239,7 +239,7 @@ parent=items
 title=Send the invoice
 detail=Late · Yesterday · Tasks
 icon=circle
-tone=bad
+color=bad
 done=false
 hides=join
 

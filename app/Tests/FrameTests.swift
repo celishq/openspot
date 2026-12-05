@@ -165,8 +165,8 @@ final class FrameTests: XCTestCase {
         }
 
         XCTAssertEqual(try kind("item=m\ntitle=3\n"), .value)
-        XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ntone=good\n"), .value)
-        XCTAssertEqual(try kind("item=m\ntitle=Up\ntone=good\n"), .status)
+        XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ncolor=good\n"), .value)
+        XCTAssertEqual(try kind("item=m\ntitle=Up\ncolor=good\n"), .status)
         XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\ntype=ring\n"), .gauge)
         XCTAssertEqual(try kind("series=m\nvalue=1\nvalue=2\n"), .trend)
         XCTAssertEqual(try kind("item=Build\n\nitem=Test\n"), .rows)
@@ -181,7 +181,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testRowsCountThemselvesUnlessATitleIsPrinted() throws {
-        let rows = "item=One\ndetail=2m\ntone=bad\n\nitem=Two\n"
+        let rows = "item=One\ndetail=2m\ncolor=bad\n\nitem=Two\n"
 
         let counted = try XCTUnwrap(MetricValue(output: Frame(text: rows)))
         let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\ntitle=Many\n\nitems=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))

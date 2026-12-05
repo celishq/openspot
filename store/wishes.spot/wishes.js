@@ -415,14 +415,14 @@ function wishForm(title, wish, env, page = {}) {
   blocks.push({ field: "link", title: "Link", placeholder: "A product link, if it has one", value: wish.link || "" })
   blocks.push({
     field: "name", title: "Name", required: "true", placeholder: "What it is", value: wish.title || undefined,
-    ...(page.read === "false" && wish.link ? { detail: "From the link: the shop hides its page. Open it in your browser, then try again.", tone: "warn" } : {}),
+    ...(page.read === "false" && wish.link ? { detail: "From the link: the shop hides its page. Open it in your browser, then try again.", color: "warn" } : {}),
   })
   const price = { field: "price", title: "Price" }
   if (wish.price) price.value = wish.price + (wish.currency ? " " + wish.currency : "")
   else {
     const guess = region(wish.link, env)
     price.placeholder = "Such as 250" + (guess ? " " + guess : "")
-    if (page.app && !page.picture) Object.assign(price, { detail: `To read the price, turn on Allow JavaScript from Apple Events in ${page.app}.`, tone: "warn" })
+    if (page.app && !page.picture) Object.assign(price, { detail: `To read the price, turn on Allow JavaScript from Apple Events in ${page.app}.`, color: "warn" })
     else if (page.read === "true") price.detail = "The page shows no price."
   }
   blocks.push(price)

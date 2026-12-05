@@ -18,13 +18,13 @@ fixtures() {
   cp -R core/openspot.spot "$work/state/core/"
   spot rows Rows list.bullet "" <<'SPOT'
 #!/bin/sh
-printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nvalue=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ntone=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
+printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nvalue=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ncolor=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
 SPOT
   spot parts Parts square.grid.2x2 "" <<'SPOT'
 #!/bin/sh
 printf "%s\n" "frame=" "class=gap-inner" "" "box=top" "class=grid grid-cols-2 gap-inner" "" \
   "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "type=bar" "unit=%" "" \
-  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "type=bar" "unit=%" "tone=warn" "" \
+  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "type=bar" "unit=%" "color=warn" "" \
   "switch=s" "class=large:hidden" "title=Focus" "detail=Until 18:00" "value=true" "" "field=f" "class=large:hidden" "type=slider" "title=Volume" "value=40" "" \
   "box=line" "class=h-px bg-tile large:hidden" "" "box=bottom" "class=grid grid-cols-2 gap-inner large:hidden" "" \
   "button=b" "parent=bottom" "title=Go" "look=strong" "" "choice=c" "parent=bottom" "title=Mode" "value=x" "" "option=x" "title=One" "" "option=y" "title=Two"

@@ -92,14 +92,14 @@ final class TextBlockTests: XCTestCase {
         title=6 open
         detail=Today
         icon=star
-        tone=warn
+        color=warn
 
         items=list
 
         item=Fix "tray"
         parent=list
         detail=failing
-        tone=bad
+        color=bad
 
         item=Docs
         parent=list
@@ -116,7 +116,7 @@ final class TextBlockTests: XCTestCase {
 
     func testAMetricSkipsABadToneAndNeedsATitle() {
         XCTAssertNil(MetricValue(output: Frame(text: "text=m\ndetail=Only")))
-        XCTAssertEqual(MetricValue(output: Frame(text: "text=m\ntitle=A\ntone=purple\nfuture=key")), MetricValue(title: "A"))
+        XCTAssertEqual(MetricValue(output: Frame(text: "text=m\ntitle=A\ncolor=purple\nfuture=key")), MetricValue(title: "A"))
     }
 
     func testAnItemNeedsAnIdAndTakesItAsItsTitleWhenItHasNone() {

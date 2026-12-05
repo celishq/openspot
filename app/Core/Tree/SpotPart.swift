@@ -100,8 +100,9 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         isMultiline = kind == .field && block.value("type") == ViewNode.multiline
         act = PeekAct(block: block)
         let icon = Icon(text: block.value("icon"))
-        tone = block.value("tone").flatMap(MetricValue.Tone.init)
-        color = kind.takesColor ? block.value("color").flatMap(PartColor.init(text:)) : nil
+        let color = block.value("color").flatMap(PartColor.init(text:))
+        tone = MetricValue.Tone(color: color)
+        self.color = kind.takesColor ? color : nil
         let words = block.value("title")
         self.words = words
         let round = kind.presses && (words == nil || style.hidesWords) && style.corner == .full ? icon : nil

@@ -39,7 +39,7 @@ case "$1" in
     [ "$count" -eq 0 ] || printf 'frame=\nclass=gap-inner\n\nnumber=count\nclass=hidden bar:flex\nvalue=%s\ntitle=Pull requests\n\nitems=items\n\n' "$count"
     printf 'button=copy\nparent=items\ntitle=Copy link\nshortcut=cmd+return\n\n'
     printf '%s' "$list" | jq -r "$defs"'.[] | "item=\(.url | esc)\nparent=items\ntitle=\(.title | esc)\ndetail=\(about)\nicon=\({good: "checkmark.circle", bad: "xmark.circle", warn: "clock"}[tone // ""] // "arrow.triangle.pull")"
-      + (tone | if . then "\ntone=\(.)" else "" end) + "\n"'
+      + (tone | if . then "\ncolor=\(.)" else "" end) + "\n"'
     ;;
   copy)
     printf '%s' "$(value openspot.item)" | pbcopy

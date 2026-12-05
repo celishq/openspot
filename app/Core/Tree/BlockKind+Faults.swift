@@ -4,7 +4,7 @@ extension BlockKind {
     static let commonKeys: Set<String> = [
         "title", "detail", "icon", "min", "max", "color", "value", "display",
         "placeholder", "readonly", "required", "type", "close", "confirm", "scope",
-        "shortcut", "tone", "unit", "recording", "grow", "parent", "class"
+        "shortcut", "unit", "recording", "grow", "parent", "class"
     ]
     private static let childKeys: [String: Set<String>] = ["option": ["option", "title", "icon"], "part": ["part", "title", "value", "display", "color"]]
 
@@ -22,9 +22,6 @@ extension BlockKind {
             faults += child.fields.map(\.key).filter { !known.contains($0) }.map { "the \(first.key) \(first.value) of \(name) has an unknown key: \($0)" }
         }
         faults += (block.values("color") + block.children.flatMap { $0.values("color") }).filter { !isColor($0) }.map { "the part \(name) needs a color as #rrggbb or accent, good, warn or bad: \($0)" }
-        if let tone = block.value("tone"), MetricValue.Tone(rawValue: tone) == nil {
-            faults.append("the part \(name) has an unknown tone: \(tone)")
-        }
         return faults + kind.faults(block)
     }
 

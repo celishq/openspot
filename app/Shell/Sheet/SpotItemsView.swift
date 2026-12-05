@@ -150,9 +150,9 @@ struct SpotItemsView: View {
             RowLead(item: item)
             Spacer(minLength: 0)
             if let key = list.number(of: item.run) {
-                RowHotkey(key: key, number: item.number, tone: item.tone)
+                RowHotkey(key: key, number: item.number, color: item.dot)
             } else if let number = item.number {
-                SpotRowNumber(number: number, tone: item.tone)
+                SpotRowNumber(number: number, color: item.dot)
             }
             if let shortcut = item.shortcut {
                 LiveKeyLabel(text: shortcut, isRecording: recording == item.run, words: recordingWords, keys: keys)
@@ -192,7 +192,7 @@ private struct RowLead: View {
                     .frame(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
             } else {
                 SpotItemPicture(item: item, size: SpotTokens.listIconSize)
-                    .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
+                    .overlay(alignment: .bottomTrailing) { SpotToneDot(color: item.dot, side: SpotTokens.listIconSize) }
             }
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
                 Text(item.title)
@@ -213,14 +213,14 @@ private struct RowLead: View {
 private struct RowHotkey: View {
     let key: Int
     let number: NumberReading?
-    let tone: MetricValue.Tone?
+    let color: PartColor?
     @Environment(\.spotViewPlace) private var place
 
     var body: some View {
         if place.showsHotkeys {
             SpotKeyLabel(text: "cmd+\(key)", isRecording: false)
         } else if let number {
-            SpotRowNumber(number: number, tone: tone)
+            SpotRowNumber(number: number, color: color)
         }
     }
 }

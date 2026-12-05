@@ -27,10 +27,10 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testTheCheckOfATreeChecksEachNodeAsAPart() {
-        let text = "frame=\nclass=gap-2\n\ntext=a\ntitle=A\ntone=blue\n\nbutton=go\ntitle=Go\nlook=round\n\nswitch=show\nvalue=true\n"
+        let text = "frame=\nclass=gap-2\n\ntext=a\ntitle=A\ncolor=blue\n\nbutton=go\ntitle=Go\nlook=round\n\nswitch=show\nvalue=true\n"
         let faults = FrameCheck(text: text).partFaults
 
-        XCTAssertTrue(faults.contains("the part a has an unknown tone: blue"), "\(faults)")
+        XCTAssertTrue(faults.contains("the part a needs a color as #rrggbb or accent, good, warn or bad: blue"), "\(faults)")
         XCTAssertTrue(faults.contains("the part go has an unknown key: look"), "\(faults)")
         XCTAssertTrue(faults.contains("a part cannot be called show"), "\(faults)")
         XCTAssertFalse(faults.contains("an item cannot be called show"), "\(faults)")

@@ -4,7 +4,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     static let parentKey = "parent"
     static let classKey = "class"
     static let multiline = "multiline"
-    static let commonKeys: Set<String> = [parentKey, classKey, "title", "detail", "tone", "icon"]
+    static let commonKeys: Set<String> = [parentKey, classKey, "title", "detail", "icon"]
 
     public let id: String
     public let kind: BlockKind

@@ -5,6 +5,15 @@ public struct MetricValue: Equatable, Sendable {
         case good
         case warn
         case bad
+
+        public init?(color: PartColor?) {
+            switch color {
+            case .good: self = .good
+            case .warn: self = .warn
+            case .bad: self = .bad
+            default: return nil
+            }
+        }
     }
 
     public struct Row: Equatable, Sendable {
@@ -47,7 +56,7 @@ public struct MetricValue: Equatable, Sendable {
 
     public init?(output: Frame) {
         let main = output.metric?.fields.first?.value
-        let rows = output.items.filter { $0.run != main }.map { Row(title: $0.title, detail: $0.subtitle, tone: $0.tone) }
+        let rows = output.items.filter { $0.run != main }.map { Row(title: $0.title, detail: $0.subtitle, tone: Tone(color: $0.dot)) }
         guard let block = output.metric else {
             guard output.errors.isEmpty || !rows.isEmpty else { return nil }
             self.init(title: rows.isEmpty ? "–" : String(rows.count), rows: rows.isEmpty ? nil : rows, isHidden: rows.isEmpty)
@@ -60,7 +69,7 @@ public struct MetricValue: Equatable, Sendable {
             title: title,
             detail: number == nil ? block.value("detail") : block.value("title"),
             symbol: Icon(text: block.value("icon"))?.symbol,
-            tone: block.value("tone").flatMap(Tone.init),
+            tone: Tone(color: block.value("color").flatMap(PartColor.init(text:))),
             number: number,
             rows: rows.isEmpty ? nil : rows
         )

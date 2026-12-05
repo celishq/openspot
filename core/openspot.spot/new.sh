@@ -464,7 +464,7 @@ builds_page() {
     printf '\nitem=%s\nicon=%s\nroute=build/%s\n' "$id" "$icon" "$id"
     openspot_kv title "$(title_of "$id")"
     openspot_kv detail "$words"
-    [ -z "$tone" ] || printf 'tone=%s\n' "$tone"
+    [ -z "$tone" ] || printf 'color=%s\n' "$tone"
     [ -n "$(get "$id" spot)" ] && [ "$state" = ready ] || printf 'hides=open-spot\n'
     [ "$state" != running ] || printf 'hides=delete\n'
   done

@@ -107,7 +107,7 @@ public actor ShareSetup {
     }
 
     private var problemBlocks: [TextBlock] {
-        problem.map { [TextBlock("text", "problem", [("parent", "steps"), ("title", $0), ("icon", "exclamationmark.triangle"), ("tone", "bad")])] } ?? []
+        problem.map { [TextBlock("text", "problem", [("parent", "steps"), ("title", $0), ("icon", "exclamationmark.triangle"), ("color", "bad")])] } ?? []
     }
 
     private var frame: String {
@@ -131,7 +131,7 @@ public actor ShareSetup {
     private var ownFrame: String {
         let found: [TextBlock] = AccountPhrase(phrase).remark(isSignedIn: false).map { remark in
             let words = [remark.text, remark.detail].compactMap { $0 }.joined(separator: " ")
-            let tone = remark.tone == .quiet ? [] : [("tone", remark.tone.rawValue)]
+            let tone = remark.tone == .quiet ? [] : [("color", remark.tone.rawValue)]
             return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + (remark.symbol.map { [("icon", $0)] } ?? []) + tone)]
         } ?? []
         let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [

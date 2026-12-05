@@ -15,7 +15,7 @@ max=100
 unit=%
 detail=3:12 left
 icon=battery.75
-tone=
+color=
 
 number=battery-bar
 parent=gauges
@@ -27,7 +27,7 @@ max=100
 unit=%
 detail=3:12 left
 icon=battery.75
-tone=
+color=
 
 number=cpu
 parent=gauges
@@ -56,7 +56,7 @@ value=61
 max=100
 unit=%
 detail=
-tone=
+color=
 
 number=memory-bar
 parent=gauges
@@ -67,7 +67,7 @@ value=61
 max=100
 unit=%
 detail=
-tone=
+color=
 
 number=devices
 parent=gauges
@@ -79,7 +79,7 @@ icon=airpods
 value=72
 max=100
 unit=%
-tone=
+color=
 
 number=devices-bar
 parent=gauges
@@ -91,7 +91,7 @@ icon=airpods
 value=72
 max=100
 unit=%
-tone=
+color=
 
 number=disk
 parent=gauges
@@ -116,7 +116,7 @@ detail=412 GB free
 text=bar
 class=hidden bar:flex
 title=CPU 23%  Mem 61%  Bat 84%
-tone=
+color=
 
 items=list
 class=wide:hidden square:hidden strip:hidden large:hidden

@@ -51,12 +51,12 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     func testASpotRunGetsTheFolderAndTheStdinOfItsCallerAndTheVariablesOfTheApp() throws {
-        try spot("echo", toml: TestSpot.command, "printf 'folder=%s\\ntone=%s\\n---\\n' \"$PWD\" \"$TONE\"; cat")
+        try spot("echo", toml: TestSpot.command, "printf 'folder=%s\\ncolor=%s\\n---\\n' \"$PWD\" \"$TONE\"; cat")
         listen()
 
         let answer = try ask(["spot", "run", "echo"], cwd: outside, input: ["note=", "hi\n"])
 
-        XCTAssertEqual(answer.stdout, "folder=\(outside.path)\ntone=warm\n---\nnote=hi\n")
+        XCTAssertEqual(answer.stdout, "folder=\(outside.path)\ncolor=warm\n---\nnote=hi\n")
         XCTAssertEqual(answer.code, 0, answer.stderr)
     }
 

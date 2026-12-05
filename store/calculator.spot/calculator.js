@@ -480,7 +480,7 @@ function currencyAnswer(split, context, asked) {
     detail: `${split.amount.detail} ${from} in ${to}`,
     unit: shown.symbol,
     rates: `${ratesDay(kept.rates.day, context)}${old}`,
-    tone: old ? "warn" : undefined,
+    color: old ? "warn" : undefined,
   }
 }
 
@@ -744,7 +744,7 @@ const noRates = {
 function card(solved) {
   return [
     { frame: "", value: "answer" },
-    { text: "sum", class: "large:flex text-secondary", title: solved.tone ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
+    { text: "sum", class: "large:flex text-secondary", title: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
     { number: "answer", class: "large:flex", grow: true, value: solved.item, display: solved.title, unit: solved.unit },
     { button: "press", title: "Copy", scope: "spot" },
   ]

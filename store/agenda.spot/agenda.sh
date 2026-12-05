@@ -75,7 +75,7 @@ day() {
       split("", key)
       for (i = 2; i <= NF; i++) { at = index($i, "="); key[substr($i, 1, at - 1)] = substr($i, at + 1) }
       title = key["title"]; gsub(/\t/, " ", title)
-      block = $0; gsub(/\t/, " ", block); gsub(/\n/, "\001", block)
+      block = $0; gsub(/\t/, " ", block); gsub(/\ntone=/, "\ncolor=", block); gsub(/\n/, "\001", block)
       if ($1 ~ /^item=event:/) {
         day = substr(key["start"], 1, 10)
         if (day < today) day = today

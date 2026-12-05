@@ -18,28 +18,28 @@ parent=items
 title=Add a dark theme to the plant list
 detail=Checks passed · garden
 icon=checkmark.circle
-tone=good
+color=good
 
 item=https://github.com/example/garden/pull/409
 parent=items
 title=Fix the watering reminder on Sundays
 detail=Checks failed · garden
 icon=xmark.circle
-tone=bad
+color=bad
 
 item=https://github.com/example/weather-kit/pull/88
 parent=items
 title=Cache the forecast for ten minutes
 detail=Checks running · weather-kit
 icon=clock
-tone=warn
+color=warn
 
 item=https://github.com/example/weather-kit/pull/86
 parent=items
 title=Show wind in knots
 detail=Checks passed · To review · weather-kit
 icon=checkmark.circle
-tone=good
+color=good
 
 item=https://github.com/example/notes/pull/231
 parent=items

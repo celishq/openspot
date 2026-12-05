@@ -366,7 +366,7 @@ final class StatsLogTests: SpotRunsCase {
         failures.exit=1
         failed=\(ISO8601DateFormatter().string(from: day))
         fault=Alpha failed.\\nIt stopped.
-        tone=bad
+        color=bad
 
         use=1
         time=\(ISO8601DateFormatter().string(from: day.addingTimeInterval(60)))

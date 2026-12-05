@@ -178,11 +178,11 @@ final class ItemsTests: PanelCase {
     }
 
     func testAnItemRowTakesItsKeysAndItsPressSendsPress() async throws {
-        try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ntone=good\nopen.title=Show\nclose=false\nhides=reveal\n")
+        try await open("item=star\ntitle=Star\ndetail=A star\nicon=star\ncolor=good\nopen.title=Show\nclose=false\nhides=reveal\n")
         let entry = try XCTUnwrap(model.openEntry)
         let star = try item("star")
 
-        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], tone: .good, openTitle: "Show", after: .stay))
+        XCTAssertEqual(star, SpotItem(title: "Star", subtitle: "A star", run: "star", picture: .symbol("star"), hides: ["reveal"], dot: .good, openTitle: "Show", after: .stay))
         model.pick(star, of: entry)
 
         try await wait("the pick") { self.calls.contains("press star") }

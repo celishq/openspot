@@ -45,7 +45,7 @@ memory() {
   elif [ "$used" -ge 85 ]; then detail="Little left" tone=warn
   else detail= tone=
   fi
-  printf 'number=memory\ntitle=Memory\nvalue=%s\nmax=100\nunit=%%\ndetail=%s\ntone=%s\n' "$used" "$detail" "$tone"
+  printf 'number=memory\ntitle=Memory\nvalue=%s\nmax=100\nunit=%%\ndetail=%s\ncolor=%s\n' "$used" "$detail" "$tone"
 }
 
 # Prints the text of the menu bar: the CPU, the memory and the battery of the number blocks on stdin, with the worst
@@ -55,11 +55,11 @@ bar() {
     /^number=/ { id = $2 }
     /^value=/ { value[id] = $2 }
     /^display=/ { shown[id] = $2 }
-    /^tone=/ && $2 != "" { if ($2 == "bad" || tone == "") tone = $2 }
+    /^color=/ && $2 != "" { if ($2 == "bad" || tone == "") tone = $2 }
     END {
       title = sprintf("CPU %d%%  Mem %d%%", value["cpu"], value["memory"])
       if (shown["battery"] != "–") title = title sprintf("  Bat %d%%", value["battery"])
-      printf "text=bar\nclass=hidden bar:flex\ntitle=%s\ntone=%s\n", title, tone
+      printf "text=bar\nclass=hidden bar:flex\ntitle=%s\ncolor=%s\n", title, tone
     }'
 }
 
@@ -77,7 +77,7 @@ device_rows() {
     return "headphones"
   }
   NF {
-    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\ttype=ring\tunit=%%\topen.title=Bluetooth Settings\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "tone=bad" : "")
+    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\ttype=ring\tunit=%%\topen.title=Bluetooth Settings\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "color=bad" : "")
   }' | openspot_items number
 }
 

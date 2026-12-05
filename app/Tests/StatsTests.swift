@@ -88,7 +88,7 @@ final class StatsTests: XCTestCase {
         failures.timeout=1
         failed=\(stamp)
         fault=Alpha took too long.
-        tone=bad
+        color=bad
 
 
         """)

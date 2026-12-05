@@ -37,7 +37,7 @@ END {
   if (by != "") printf "text=by\ntitle=Started by\ndetail=%s\n\n", by
   if (ran != "") printf "text=ran\ntitle=Starts\ndetail=%s\n\n", ran
   printf "text=hidden\ntitle=While hidden\ndetail=%s CPU a day · %d wakeups\n\n", seconds(v["hidden.cpu"] / d), v["hidden.wakeups"] / d
-  if (v["failures"] > 0) printf "text=failures\ntitle=Failures\ndetail=%s of %s calls · %s\ntone=bad\n\n", v["failures"], v["runs"], kinds
+  if (v["failures"] > 0) printf "text=failures\ntitle=Failures\ndetail=%s of %s calls · %s\ncolor=bad\n\n", v["failures"], v["runs"], kinds
   else printf "text=failures\ntitle=Failures\ndetail=None of %s calls\n\n", v["runs"] + 0
   printf "text=reads\ntitle=Reads\ndetail=%s\n\n", (reads == "" ? "None" : reads)
   printf "text=uses\ntitle=Uses\ndetail=%s\n\n", (calls == "" ? "None" : calls)

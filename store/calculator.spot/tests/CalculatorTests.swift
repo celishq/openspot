@@ -120,7 +120,7 @@ final class CalculatorTests: XCTestCase {
 
     func testOldRatesWarnWithTheirAge() {
         let old = Calculator.rates.replacingOccurrences(of: "2026-11-10", with: "2026-11-02")
-        XCTAssertEqual(answer("15 usd in eur", rates: old)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 2, 9 days old\ntone=warn\n")
+        XCTAssertEqual(answer("15 usd in eur", rates: old)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 2, 9 days old\ncolor=warn\n")
         XCTAssertEqual(answer("15 usd in eur", rates: Calculator.rates)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 10\n")
     }
 

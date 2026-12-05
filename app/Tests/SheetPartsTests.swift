@@ -129,9 +129,9 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAnUnknownToneIsAFault() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=late\ndetail=Late\ntone=bad\n\ntext=now\ntitle=Standup\ntone=on\n\nnumber=disk\nvalue=90\nmax=100\ntone=bad\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=late\ndetail=Late\ncolor=bad\n\ntext=now\ntitle=Standup\ncolor=on\n\nnumber=disk\nvalue=90\nmax=100\ncolor=bad\n")
 
-        XCTAssertEqual(outputCheck.partFaults, ["the part now has an unknown tone: on"])
+        XCTAssertEqual(outputCheck.partFaults, ["the part now needs a color as #rrggbb or accent, good, warn or bad: on"])
     }
 
     func testASetValueKeepsThePlacementOfTheParts() throws {
@@ -322,8 +322,8 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "choice=a\noption=en:English\n".placed).partFaults, ["the part a has an unknown key: option"])
         XCTAssertEqual(FrameCheck(text: "choice=a\ntype=swatches\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
         XCTAssertEqual(FrameCheck(text: "text=a\nshortcut=nope+a\n".placed).partFaults, ["the part a has an unknown key combination: nope+a"])
-        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ntone=bad\n".placed).partFaults, [])
-        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ntone=red\n".placed).partFaults, ["the part a has an unknown tone: red"])
+        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=bad\n".placed).partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
     }
 
     func testAPartOrAnActionCalledShowIsAFault() {

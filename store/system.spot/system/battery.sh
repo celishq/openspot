@@ -20,7 +20,7 @@ battery_number() {
         tone = "good"
       }
       if (percent == 100) detail = "Full"
-      printf "number=battery\ntitle=Battery\nvalue=%d\nmax=100\nunit=%%\ndetail=%s\nicon=%s\ntone=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, tone
+      printf "number=battery\ntitle=Battery\nvalue=%d\nmax=100\nunit=%%\ndetail=%s\nicon=%s\ncolor=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, tone
     }'
 }
 

@@ -71,7 +71,7 @@ final class ViewTreeTests: XCTestCase {
     liquid=level
     class=absolute inset-0
     value=0.72
-    tone=good
+    color=good
 
     text=words
     title=72%
@@ -86,7 +86,7 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(level.kind.name, "liquid")
         XCTAssertEqual(level.source, "/spots/liquid.swift")
         XCTAssertEqual(level.values["value"], ["0.72"])
-        XCTAssertEqual(level.values["tone"], ["good"])
+        XCTAssertEqual(level.values["color"], ["good"])
         XCTAssertTrue(level.style.isAbsolute)
         XCTAssertNil(tree.node("words")?.source)
     }
@@ -246,7 +246,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testANodeKeepsItsWordsAndItsIcon() {
-        let text = "frame=\nclass=gap-2\n\nicon=wifi\nvalue=wifi\n\nicon=cup\nvalue=cups.png\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nvalue=On\ntone=good\n"
+        let text = "frame=\nclass=gap-2\n\nicon=wifi\nvalue=wifi\n\nicon=cup\nvalue=cups.png\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nvalue=On\ncolor=good\n"
         let tree = Frame(text: text).tree
 
         XCTAssertEqual(tree.node("wifi")?.kind, .icon)
