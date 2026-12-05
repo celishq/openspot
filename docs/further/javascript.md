@@ -44,21 +44,15 @@ executable.
 ## How it works
 
 Openspot runs a `.js` spot inside the app, so it answers at once, and asks it at each key. Each word is a function of
-the object that `export default` gives, and what it returns is its answer. `search` is a read, and `press` an act, as
-in a script.
+the object that `export default` gives, and its return value is its answer.
 
-A function gets two things. The first is the inputs, by name: `input["openspot.query"]`, or `input["openspot.item.data.path"]`
-for a key of your own on the pressed row. A number, a `bool` or a list comes as a number, a boolean or an array.
+A function gets the inputs by name, such as `input["openspot.query"]`. A number, a `bool` or a list comes as a number,
+a boolean or an array. Its second argument, `env`, runs Openspot's commands: each call waits, gives back what the
+command printed, and throws when it fails. A command needs its use, as in a script.
 
-The second, `env`, runs Openspot's commands. `env.timer.add(time, "remind")` is `openspot timer add <time> remind`.
-Each call waits, gives back what the command printed, and throws when the command fails. A command needs its use in
-`[uses]`, as in a script.
-
-`openspot.call(words, stdin)` runs a command and answers before the function goes on, with `{ stdout, stderr, code }`.
-Use it when you need the answer in the same keystroke, or when the command reads stdin, as `clipboard copy` does.
-
-`openspot.blocks(text)` reads what a command printed as one object for each block, with each value unescaped and a key
-that repeats, such as `file`, as a list. `openspot.blocks(openspot.call(["timer", "list"]).stdout)` gives each timer.
+`openspot.call(words, stdin)` runs a command and answers at once with `{ stdout, stderr, code }`. Use it for an answer
+in the same keystroke, or for a command that reads stdin, as `clipboard copy` does. `openspot.blocks(text)` reads what
+a command printed as one object per block, with each value unescaped and a repeated key, such as `file`, as a list.
 
 ## What a function returns
 
@@ -91,9 +85,8 @@ A JavaScript spot is one file. It can't `import`, read files or start a program,
 It reaches the network only with `env.fetch`. By default, `show` gets 10 seconds of running code, and each other word
 60 seconds. Time spent in an `await` doesn't count.
 
-`openspot types tip` writes `openspot.d.ts` beside `tip.js`, with a type for each input, setting and command your spot
-can use. Put `/** @satisfies {import("./openspot").Handlers} */` before `export default`, and your editor checks each
-function.
+`openspot types tip` writes `openspot.d.ts` beside `tip.js`. Put `/** @satisfies {import("./openspot").Handlers} */`
+before `export default`, and your editor checks each function.
 
 ## Next
 

@@ -1,7 +1,7 @@
 # Draw your own view
 
-You'll build Cups this week: a bar for each day's cups of coffee, in your accent colour, with a cup that pulses, over a
-list of the days. Classes can't draw bars like these, so a small SwiftUI file draws them.
+You'll build Cups this week: a bar for each day's cups of coffee, in your accent colour, with a cup that pulses.
+Classes can't draw bars like these, so a small SwiftUI file draws them.
 
 ## Make the folder
 
@@ -20,10 +20,7 @@ views = ["week.swift"]
 #!/bin/sh
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-inner\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nbox=days\nrole=list\n\n'
-    printf 'item=mon\nparent=days\ntitle=Monday\ndetail=3 cups\n\n'
-    printf 'item=tue\nparent=days\ntitle=Tuesday\ndetail=1 cup\n\n'
-    printf 'item=wed\nparent=days\ntitle=Wednesday\ndetail=2 cups\n'
+    printf 'frame=\nclass=gap-inner\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n'
     ;;
 esac
 ```
@@ -52,17 +49,16 @@ struct SpotView: View {
 }
 ```
 
-Open the spot, and three bars and a pulsing cup show over the rows Monday, Tuesday and Wednesday.
+Open the spot, and three bars and a pulsing cup show.
 
 ## How it works
 
-`views` names the file, and the file's name is a new kind of block. `week.swift` gives `week=`, so the script prints
-`week=chart` where the bars go. The view takes `parent` and `class` like any block, and fills the room its classes give
-it. A view's name has no dot, so a kind that Openspot adds later, such as `chart.line`, never takes it.
+`views` names the file, and its name is a new kind of block: `week.swift` gives `week=`. The view takes `parent` and
+`class` like any block, and fills the room its classes give it. A view's name has no dot, so a kind that Openspot adds
+later, such as `chart.line`, never takes it.
 
-The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` is how the view
-reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides what
-the bars show.
+The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` reads the view's
+block and the theme: `spot.all("value")` gives each `value=` line of `week=chart`.
 
 Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. A
 view that fails to build draws its block's title and detail, and its fault goes to `openspot check` and your spot's
