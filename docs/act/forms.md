@@ -35,23 +35,20 @@ case "$1" in
 esac
 ```
 
-Type `add note` in the panel and press Return. A form opens with a Note field that says What to note, a List menu set
-to work, and an Urgent switch. Fill in Note and press Return, and the note is saved in `notes.tsv`.
+Type `add note` and press Return. A form asks for Note, List and Urgent. Fill in Note and press Return, and the note
+is saved in `notes.tsv`.
 
 ## How it works
 
-`note` is `required` and has no `default`, so Openspot can't run the action yet. It asks with a form of one row for
-each input, named after it: a switch for a `bool`, a menu of its `options` for a `choice`, and a field to type in for
-any other type. A field shows the input's `description` until you type. While Note is empty, Return asks you to fill
-it in.
-
-Return then runs `notes.sh add` with every value on stdin, such as `input.note=Call the bank`, `input.list=work` and
-`input.urgent=false`. stdin can be read only once, so the script keeps it in `input` and reads each value from there.
+`note` is `required` with no `default`, so Openspot asks with a form: one row for each input, named after it. A `bool`
+is a switch, a `choice` a menu of its `options`, and any other type a field that shows the input's `description` until
+you type. While Note is empty, Return asks you to fill it in. Then `notes.sh add` gets every value on stdin, such as
+`input.note=Call the bank`. stdin can be read only once, so the script keeps it in `input`.
 
 ## Ask from a row
 
-Your script can print a form itself, such as Rename on a row. Answer with a `form=` block in place of `frame=`. Its
-value is the action the form submits, and each `field` block is one input of that action, with the input's type:
+Your script can print a form itself, such as Rename on a row: a `form=` block in place of `frame=`, whose value is the
+action it submits, and a `field` for each input of that action, with the input's type:
 
 ```ini
 form=rename
@@ -61,11 +58,6 @@ field=name
 title=Name
 value=Home
 required=true
-
-field=pinned
-type=bool
-title=Keep at the top
-value=false
 
 field=color
 type=choice
@@ -81,29 +73,24 @@ parent=color
 title=Green
 ```
 
-The form opens with the values filled in. Return calls `rename` with each value as `input.<id>`, here `input.name`,
-`input.pinned` and `input.color`, and the row as `input.openspot.item`. When `rename` also printed the form, check
-whether `input.name` is there to tell the two runs apart. [Fields](../reference/blocks.md#fields) lists every key and
-type of a field.
+Return calls `rename` with each value as `input.<id>`, here `input.name` and `input.color`, and the row as
+`input.openspot.item`. When `rename` also printed the form, `input.name` tells the two runs apart.
+[Fields](../reference/blocks.md#fields) lists every key and type of a field. For a wrong value, print `error=` and a
+message: the form stays open and shows it. When the person closes the form, the action ends with exit code 4.
 
-When a value is wrong, print `error=` and a message: the form stays open and shows it. When the person closes the form,
-the action ends with exit code 4, and its caller gets nothing.
-
-The form takes the place of the list. To open it as a page that slides in, give the row `action=route push rename`
-(see [Open another list](../show/a-list.md#open-another-list)) and print the form when `input.openspot.route` is
-`rename`. Return still calls the action the form names, and Esc goes back to the list.
-
-A sent form can answer with another form, such as New type after an Add type… option. Keep what people typed in the
-first, such as in `$OPENSPOT_DATA`, to fill it again after.
+The form takes the place of the list. To open it as a page, give the row `action=route push rename`
+([Open another list](../show/a-list.md#open-another-list)) and print the form when `input.openspot.route` is `rename`;
+Esc then goes back to the list. A sent form can answer with another form, such as New type after an Add type… option;
+keep what people typed in the first, such as in `$OPENSPOT_DATA`, to fill it again after.
 
 ## Keys and waits
 
 Return does the act of the part in focus: it moves on from a field, opens a menu, flips a switch, and saves on Save.
 `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
 
-While your script reads what was sent, Save turns to a spinner and Saving…. While it prints the form, the pressed row
-shows a spinner and Loading… after a moment, or the sheet's foot does for a button with no row. `wait` on a button or a
-row names what your spot does instead, such as `wait=Reading the page`.
+While your script reads what was sent, Save shows a spinner and Saving…. While it prints the form, the pressed row, or
+the sheet's foot for a button with no row, shows Loading… after a moment. `wait` on a button or a row names the work
+instead, such as `wait=Reading the page`.
 
 ## Next
 
