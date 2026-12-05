@@ -23,8 +23,14 @@ Each block but the head starts with its kind and its id, such as `item=4120`.
 
 ## Each kind owns its keys
 
-Every kind takes `parent`, the id of the block it sits in, and `class`, its [classes](classes.md); `class=grow` takes
-the free height of its box. Each other key belongs to the kinds whose table lists it, and means one thing.
+Every kind takes these keys:
+
+| Key      | Is                                                                        |
+| -------- | ------------------------------------------------------------------------- |
+| `parent` | The id of the block it sits in.                                           |
+| `class`  | Its [classes](classes.md). `class=grow` takes the free height of its box. |
+
+Each other key belongs to the kinds whose table lists it, and means one thing.
 [Versions](../../SPOTS.md#versions) says what Openspot does with an unknown key or kind. A kind that a later version
 adds has a dot, such as `chart.line`, and a view's name never has one. The Playground opens the example of each kind.
 
