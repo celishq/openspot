@@ -20,7 +20,7 @@ views = ["week.swift"]
 #!/bin/sh
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nbox=days\nrole=list\n\n'
+    printf 'frame=\nclass=gap-inner\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nbox=days\nrole=list\n\n'
     printf 'item=mon\nparent=days\ntitle=Monday\ndetail=3 cups\n\n'
     printf 'item=tue\nparent=days\ntitle=Tuesday\ndetail=1 cup\n\n'
     printf 'item=wed\nparent=days\ntitle=Wednesday\ndetail=2 cups\n'
@@ -93,6 +93,9 @@ Only Swift draws a view, since the view runs inside Openspot. So a crash in it q
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
 On a card, a view only draws. In a sheet, it takes clicks and keys.
+
+A view that asks the person for an action's outputs, such as a picker, ends that call with `spot.send`. The action's
+next run, with the sent value, answers [`out=`](../reference/protocol.md#the-answer), and the caller gets it.
 
 ## Next
 

@@ -43,17 +43,28 @@ A value that comes from data, such as a file name, must not add a line. Print it
 
 ## The answer
 
-The first block of an answer says what the answer is. It starts with one of three keys:
+The first block of an answer says what the answer is. It starts with one of four keys, and an answer is exactly one of
+them:
 
 | Key      | The answer is                                                                         |
 | -------- | ------------------------------------------------------------------------------------- |
 | `frame`  | Blocks to draw. Its value is the route of the page the frame is for, empty for the first sheet. |
 | `form`   | A form that asks the person for the inputs of an action. Its value is the action, such as `form=rename`: its fields are that action's inputs, and Return calls it. It takes the place of `frame`. |
+| `out`    | The outputs of an action, as data. It draws nothing. |
 | `error`  | A failure, with its message, which people see. `link=<url>` names a page that helps them fix it. |
 
-`out.<name>=` lines are the outputs of an action, such as `out.path=/tmp/a.png`. They may follow any answer.
+The rest of the first block of a frame or a form is its [head](blocks.md#the-head). The other keys of an `out=` block
+are the action's [outputs](spot-toml.md#actionsid), each by its name, and a list repeats its key:
 
-The rest of the first block is the [head](blocks.md#the-head) of the frame or the form.
+```text
+out=
+path=/tmp/a.png
+tag=red
+tag=work
+```
+
+The caller of the action, through the `run` command or `env.<binding>.<action>()`, gets this block. A view that asks
+the person, such as a picker, ends its call with `spot.send`, and the action's next run answers `out=`.
 
 ## What each word gets
 
@@ -66,26 +77,26 @@ An input you declare comes as `input.<name>=`. Each input that Openspot adds com
 
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
-| `show`               | `openspot.event`: `panel.open`, `sheet.open`, `spot.want` or `spot.change`; `openspot.value`, the bundle ID of the front app on `panel.open`; `openspot.route`, the page, empty for the first. |
+| `show`               | `openspot.event`: `openspot.panel.open`, `openspot.sheet.open`, `openspot.spot.want` or `openspot.spot.change`; `openspot.value`, the bundle ID of the front app on `openspot.panel.open`; `openspot.route`, the page, empty for the first. |
 | `search`             | `openspot.query`, the text; `openspot.alt`, once for each text people may have meant, such as in another keyboard layout. Print rows, or nothing. |
 | `every`              | none                                                                                   |
-| `sheet.text`         | `openspot.value`, the text; `openspot.alt`.                                            |
-| `sheet.more`         | `openspot.after`, the id of the last row; `openspot.value`, the search text. Print the next rows, or nothing at the end. |
-| `cache.<name>`       | none                                                                                   |
-| `attachment.pick`    | none                                                                                   |
-| `press`              | `openspot.item`, and `openspot.item.data.<key>` for each `data.*` key of the item.     |
+| `openspot.sheet.text` | `openspot.value`, the text; `openspot.alt`.                                           |
+| `openspot.sheet.more` | `openspot.after`, the id of the last row; `openspot.value`, the search text. Print the next rows, or nothing at the end. |
+| `openspot.cache.<name>` | none                                                                                |
+| `openspot.attachment.pick` | none                                                                             |
+| `press`              | `openspot.item`, the id of the selected block of any kind, and `openspot.item.data.<key>` for each `data.*` key of an item. |
 | `drag`               | `openspot.item`, once for each row.                                                    |
 | `command`            | `openspot.name`, the word; `openspot.text`, the rest of the line.                      |
 | `schedule`           | `openspot.cron`, the line; `openspot.late`, the seconds since it was due.              |
 | `<action>`           | Its inputs. From a selected block, `openspot.item`; from a field, `openspot.value`, its new value; in a dry-run, `openspot.dry-run=true`, which comes only then. Files that people drop, pick or hand on with Tab come to an input of type `[file]`; see [the actions of spot.toml](spot-toml.md#actionsid). |
-| `setting.change`     | `openspot.name`, the setting.                                                          |
-| `app.front`          | `openspot.value`, its bundle ID.                                                       |
-| `app.update`         | `openspot.value`, its version.                                                         |
-| `access.change`      | `openspot.value`, the access, such as `screen`.                                        |
-| `system.load`        | `openspot.cpu` and `openspot.memory`, each a percent.                                  |
-| `power.change`       | `openspot.value`: `ac`, `battery` or `ups`.                                            |
-| `disk.mount`         | `openspot.value`, its path.                                                            |
-| `device.connect`     | `openspot.value`, its name.                                                            |
+| `openspot.setting.change` | `openspot.name`, the setting.                                                          |
+| `openspot.app.front` | `openspot.value`, its bundle ID.                                                       |
+| `openspot.app.update` | `openspot.value`, its version.                                                         |
+| `openspot.access.change` | `openspot.value`, the access, such as `screen`.                                        |
+| `openspot.system.load` | `openspot.cpu` and `openspot.memory`, each a percent.                                  |
+| `openspot.power.change` | `openspot.value`: `ac`, `battery` or `ups`.                                            |
+| `openspot.disk.mount` | `openspot.value`, its path.                                                            |
+| `openspot.device.connect` | `openspot.value`, its name.                                                            |
 | Another event of Openspot | none                                                                              |
 | `<binding>.<event>`  | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 
@@ -125,7 +136,7 @@ A spot with [`stay = true`](spot-toml.md#keys) runs once and gets each word on s
 
 ```text
 call=7
-arg=system.load
+arg=openspot.system.load
 input.openspot.cpu=12
 input.openspot.memory=40
 ```
@@ -168,5 +179,5 @@ end the program, with each program it started.
 | `openspot_keep <file> [text]`                | Writes the text, or stdin, to the file whole, so a stop never leaves half of it. |
 | `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the big buttons at the foot of a sheet: the act on `⌘⏎`, when its title is given, then a button that leaves. |
-| `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `uses`.               |
+| `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |

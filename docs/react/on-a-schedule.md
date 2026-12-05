@@ -64,7 +64,7 @@ asks you to allow its schedule, and the run waits for your click. Openspot keeps
 ## Run once, at a time
 
 For one time only, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of
-your spot at that time, even after a restart, and needs `timer` in `uses`:
+your spot at that time, even after a restart, and needs `timer` in `[uses]`:
 
 ```text
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"

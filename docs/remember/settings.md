@@ -45,7 +45,7 @@ People find your settings on your spot's page in Settings, above its keys. Each 
 Openspot asks for a `choice` itself, with a menu of its `options`, and for a `secret` in its own form. A `bool` is a
 switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another. Any other list, such as `[url]`, is a list of values, with a field that adds one and a button that removes the selected one. Your spot gets one line for each value of a list. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
 
-`openspot setting change <name>` runs your script with the word `setting.change` and the setting's name as
+`openspot setting change <name>` runs your script with the word `openspot.setting.change` and the setting's name as
 `input.openspot.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
 answer:
 
@@ -57,7 +57,7 @@ openspot setting set zone Europe/London
 
 ## Set up after an install
 
-A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
+A spot that lists `openspot.spot.install` in `[on]` runs once with that word after people install it, at the times that
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) names. Openspot selects its card and opens nothing more. An install
 is a person's act, so this reaction may open a sheet or a form. A reaction to the Mac, a timer or a schedule never
 does; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
@@ -65,19 +65,19 @@ does; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do
 A spot with first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, or any other spot, then shows them,
 such as a page that asks for its settings:
 
-```toml
+```text
 title = "Team clock"
 
 [on]
-"sheet.open" = true
-"spot.install" = true
+"openspot.sheet.open" = true
+"openspot.spot.install" = true
 ```
 
 ```text
 #!/bin/sh
 route=$(sed -n 's/^input.openspot.route=//p')
 case "$1" in
-  spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
+  openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
   show)
     if [ "$route" = setup ]; then printf 'item=city\ntitle=Press ⌘, to pick your city\n'
     else printf 'item=time\ntitle=%s\n' "$(date +%H:%M)"; fi ;;

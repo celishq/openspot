@@ -6,11 +6,13 @@ You'll build Dates, a list of today's date in three forms. Press one, and it's o
 
 `dates.spot/spot.toml`:
 
-```toml
+```text
 main = "dates.sh"
 title = "Dates"
 icon = "calendar"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies the date you pick."
 ```
 
 `dates.spot/dates.sh`:
@@ -38,8 +40,8 @@ Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one, and it's
 Your spot asks the Mac for things with the `openspot` command. It's on the `PATH` of every run, and it works the same
 in a terminal, so you can try each call by hand.
 
-`uses` names what your spot needs from the Mac. People see the list when they add your spot, before it runs. Name
-each use your commands need. A command whose use is missing fails, and people see a message about it once a day.
+`[uses]` names what your spot needs from the Mac, each with why, in your spot's words. People see the list when they
+add your spot, before it runs. Name each use your commands need. A command whose use is missing fails, and people see a message about it once a day.
 
 `show` is a read: it prints what to show and changes nothing. Commands that change the Mac, such as `clipboard copy`,
 work only in an act, such as `press`, and fail in a read.
@@ -61,7 +63,7 @@ printf 'frame=\n\nnumber=backup\ntitle=Backup\nvalue=72\nmax=100\nvariant=ring\n
 
 ## What you can ask
 
-| Command                                     | Does                                                      | `uses`      |
+| Command                                     | Does                                                      | Use         |
 | ------------------------------------------- | --------------------------------------------------------- | ----------- |
 | `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
 | `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |

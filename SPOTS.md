@@ -25,7 +25,7 @@ tell me the result". An **event** is news that waits for nothing: "this happened
   |  its commands, and the       | <=== action === |  openspot run, a command     |
   |  actions of other spots      | ==== answer ==> |  it waits for the outputs    |
   |                              |                 |                              |
-  |  panel.open, power.change,   | ---- event ---> |  [on] hears it               |
+  |  openspot.panel.open, and    | ---- event ---> |  [on] hears it               |
   |  the events of other spots   | <--- event ---- |  openspot emit               |
   +------------------------------+                 +------------------------------+
 
@@ -33,8 +33,8 @@ tell me the result". An **event** is news that waits for nothing: "this happened
   ---->  an event: any number of spots hear it, or none, and the sender goes on at once
 ```
 
-An action has typed inputs and outputs. It may ask the person, with a form or a view. The caller gets the outputs, a
-failure, or exit 4 when the person closes it. An event's sender never learns who heard it.
+An action has typed inputs and outputs. It may ask the person, with a form or a view. The caller gets the outputs as an
+`out=` block, a failure, or exit 4 when the person closes it. An event's sender never learns who heard it.
 
 ## A spot
 
@@ -43,15 +43,15 @@ A spot is a box with ports. What it may call and hear, it declares in `spot.toml
 ```text
                           +----------------------------+
   actions it offers ----> |                            | ----> actions it calls
-   show, press, ...       |                            |        Openspot's commands (uses),
+   show, press, ...       |                            |        Openspot's commands ([uses]),
    [actions.<id>]         |           a spot           |        other spots' ([bindings])
                           |                            |
   events it hears ------> |    spot.toml + a program   | ----> events it sends
    [on]                   |                            |        [events.<name>]
                           |                            |
   settings it reads ----> |                            | ----> what it answers
-   [settings]             |                            |        a frame, a form or an error,
-                          +----------------------------+        and out.<name> lines
+   [settings]             |                            |        a frame, a form, an error,
+                          +----------------------------+        or out= with its outputs
 ```
 
 A spot calls or hears only a party it declared. Openspot's commands are the runtime's own actions, and a `use` binds a
@@ -86,8 +86,8 @@ Invoice as `invoice`, so it hears the news.
      |                         |  Send                   |                    |
      | ==== run mail.send ===> |                         |                    |
      |   waits                 | ====== send ==========> |                    |
-     |                         | <===== out.id=42 ====== |                    |
-     | <===== out.id=42 ====== |                         |                    |
+     |                         | <===== out= id=42 ===== |                    |
+     | <===== out= id=42 ===== |                         |                    |
      | --- emit sent id=42 --> |                         |                    |
      |   goes on at once       | ------------- invoice.sent id=42 ----------> |
      | ===== its answer =====> |                         |                    |  [on] reacts
@@ -96,7 +96,7 @@ Invoice as `invoice`, so it hears the news.
 ## Places
 
 A spot shows in places, and each place has one name. A class prefix of that name, such as `card:hidden`, applies a
-class only there; see [Variants](docs/reference/classes.md#variants). The map shows each place on the Mac.
+class only there; see [Prefixes](docs/reference/classes.md#prefixes). The map shows each place on the Mac.
 
 ```text
   +------------------------------------------------------------------------------------------+
@@ -144,10 +144,10 @@ in a window of its own, or in a small window at the pointer.
 | ----------- | ----------------------------------------------------------- | ------------------------------------ |
 | spot        | A folder with `spot.toml` and a program in any language.    | `ports.spot`                         |
 | action      | A call that waits for its answer. Exactly one spot answers. | `press`, `[actions.send]`            |
-| event       | News that waits for nothing. Any number of spots hear it.   | `panel.open`, `invoice.sent`         |
+| event       | News that waits for nothing. Any number of spots hear it.   | `openspot.panel.open`, `invoice.sent` |
 | frame       | What a spot shows: a tree of blocks.                        | `item=4120` with `title=:3000`       |
 | parameter   | A named slot of a type.                                     | an input, an output, a setting       |
-| reach       | Whom a spot may call or hear.                               | `uses`, `[bindings]`                 |
+| reach       | Whom a spot may call or hear.                               | `[uses]`, `[bindings]`               |
 
 ## Show
 
@@ -208,9 +208,9 @@ would be protocol 2.
 
 Three rules let the protocol hold still:
 
-1. Each new word of Openspot has a dot, under one of its [reserved prefixes](docs/reference/spot-toml.md#reserved-words),
-   such as `sheet.more`, and so does each new kind of block, such as `chart.line`. The words of 1.0 without one, such as
-   `show`, `press` and `search`, keep their names. A spot's own ids and views never have a dot.
+1. Each word of Openspot with a dot starts with [`openspot.`](docs/reference/spot-toml.md#reserved-words), such as
+   `openspot.sheet.more`, and each new kind of block has a dot, such as `chart.line`. The words of 1.0 without one, such
+   as `show`, `press` and `search`, keep their names. A spot's own ids and views never have a dot.
 2. Each name has one owner. A spot's own keys on a row live under `data.`: `data.path=` comes back as
    `input.openspot.item.data.path`. Each input that Openspot adds lives under `input.openspot.`. Openspot never names a key `data.*`,
    and a spot never names an input `openspot`.

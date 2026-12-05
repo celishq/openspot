@@ -8,13 +8,14 @@ a row, an agent or another spot runs the same action by its name and reads the t
 
 `water.spot/spot.toml`:
 
-```toml
+```text
 main = "water.sh"
 title = "Water"
 icon = "drop"
 
 [actions.drink]
 title = "Drink a glass"
+detail = "Counts one more glass of water."
 icon = "cup.and.saucer"
 inputs.glasses = { type = "number", default = 1 }
 outputs.total = "number"
@@ -22,23 +23,23 @@ outputs.total = "number"
 
 `water.spot/water.sh`:
 
-```sh
+```text
 #!/bin/sh
 log="$OPENSPOT_DATA/glasses"
 case "$1" in
   drink)
     sed -n 's/^input.glasses=//p' >> "$log"
-    printf 'frame=\nout.total=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
+    printf 'out=\ntotal=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
     ;;
 esac
 ```
 
-Type `drink` in the panel. Drink a glass shows, with its icon. Press Return, and Water keeps one more glass.
+Type `drink` in the panel. Drink a glass shows, with its icon and its `detail` under it. Press Return, and Water keeps one more glass.
 
 ## How it works
 
-Each `[actions.<id>]` table is one action. Its `title` is the name people search for, and its id is the word Openspot
-runs: Return on Drink a glass runs `water.sh drink`. An id has no dot.
+Each `[actions.<id>]` table is one action. Its `title` is the name people search for, and its `detail` the line under
+it, which an agent reads too. Its id is the word Openspot runs: Return on Drink a glass runs `water.sh drink`. An id has no dot.
 
 A call goes one way and its answer comes back:
 
@@ -46,7 +47,7 @@ A call goes one way and its answer comes back:
 caller                                   Water
   |  drink, input.glasses=2  ------------->  |  Openspot checks each input,
   |                                          |  then runs water.sh drink
-  |  <------------------  out.total=3        |
+  |  <------------------  out= total=3       |
 ```
 
 `inputs.glasses` is a value the action takes. Openspot sends it on stdin:
@@ -58,8 +59,8 @@ input.glasses=1
 Nobody typed a number here, so Openspot sent the `default`. Openspot checks each input against its type first.
 `glasses=two` fails, and the script doesn't run.
 
-`outputs.total` is a value the action gives back. The script prints it as an `out.total=` line after the first block
-of its answer. `$OPENSPOT_DATA` is a folder Openspot gives your spot to keep its files in.
+`outputs.total` is a value the action gives back. The script answers with an `out=` block, whose `total=` line holds
+it. An `out=` block is data: it draws nothing. `$OPENSPOT_DATA` is a folder Openspot gives your spot to keep its files in.
 
 An action acts: it may change the Mac, and the timeline keeps each run.
 
@@ -70,7 +71,7 @@ The same action runs from each of these places, with the same inputs and the sam
 - The panel runs an action with a `title` from its search, from your spot's `⌘K` menu, and from a key people record.
 - A button runs the action of its id, so `button=drink` in a frame runs Drink a glass. A row runs the action of its
   `action=`, such as `action=drink`. A button, a field, a row and a view run only an action that `[actions]` declares;
-  `press` needs no line. An action with no inputs and no title is one line, such as `[actions.trash]`.
+  `press`, which a selected block runs with no `action=`, needs no line. An action with no inputs and no title is one line, such as `[actions.trash]`.
 - An agent, or you in the terminal, runs it with `openspot spot run`.
 - Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`.
   [Talk to other spots](../connect/other-spots.md) shows how.
@@ -84,8 +85,8 @@ openspot spot run water drink glasses=2
 It prints the answer:
 
 ```ini
-frame=
-out.total=3
+out=
+total=3
 ```
 
 An input of type `[file]` takes the files people drop on your card or hand it with Tab. `takes = ["png"]` narrows
@@ -96,12 +97,13 @@ which files it takes. Each action of a spot can have one; when several take a dr
 
 | Answer                        | Exit | The caller gets                                   |
 | ----------------------------- | ---- | ------------------------------------------------- |
-| `frame=`, then `out.<name>=`  | `0`  | The outputs.                                      |
+| `out=` with each output       | `0`  | The outputs.                                      |
 | `error=` with a message       | `1`  | A failure. `link=` adds a page that helps fix it. |
 | a wrong input                 | `2`  | A failure, before the script runs.                |
 | the person closes what it showed | `4` | Nothing. That's not a failure.                 |
 
-An action may ask the person before it answers, with a [form](forms.md) or a view. By default a run has 60
+An action may ask the person before it answers, with a [form](forms.md) or a view. A view ends the call with
+`spot.send`, and the action's next run answers `out=`. By default a run has 60
 seconds, and a run that waits on the person has no limit.
 
 ## Dry-run
@@ -154,11 +156,12 @@ Search finds it too. Press `⌘,` on it there, and Settings opens at Water, with
 | Key              | Is                                                          |
 | ---------------- | ----------------------------------------------------------- |
 | `title`          | The name people run it by. With none, only a button, a row or another spot runs it. |
+| `detail`         | One line under the title, in the `⌘K` menu and the search, and for agents. |
 | `icon`           | An SF Symbol or an emoji.                                   |
 | `dry-run`        | `true` runs it first as a read, which prints what it would do. |
 | `confirm`        | The words that ask people to press a second time, for an action with no dry-run. |
 | `inputs.<name>`  | A value it takes: a type, or a table with `type`, `default` and `required`. |
-| `outputs.<name>` | A value it gives back, printed as `out.<name>=`.            |
+| `outputs.<name>` | A value it gives back, as a key of its `out=` block.        |
 
 An input or an output takes one of the [types](../reference/spot-toml.md#types), such as `text`, `number` or a list
 such as `[file]`. An action's id can't be one

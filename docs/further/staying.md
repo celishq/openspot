@@ -7,14 +7,14 @@ while the panel is open and is still there when you open it again.
 
 `cpu-trend.spot/spot.toml`:
 
-```toml
+```text
 main = "cpu-trend.sh"
 title = "CPU trend"
 icon = "cpu"
 stay = true
 
 [on]
-"system.load" = true
+"openspot.system.load" = true
 ```
 
 `cpu-trend.spot/cpu-trend.sh`:
@@ -24,10 +24,10 @@ stay = true
 . "$OPENSPOT_SH"
 points=
 main() {
-  if [ "$1" = system.load ]; then
+  if [ "$1" = openspot.system.load ]; then
     points="${points}value=$(value openspot.cpu)\n"
   fi
-  printf 'frame=\nclass=gap-part\n\nnumber=cpu\nvariant=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
+  printf 'frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
   printf "$points"
 }
 openspot_serve main "$@"
@@ -39,7 +39,7 @@ Every 5 seconds the chart gains a bar.
 
 Most spots start fresh each time: Openspot runs the script, reads what it prints, and the script ends. With
 `stay = true`, Openspot starts your script once and keeps it running. Each time it would run `cpu-trend.sh show` or
-`cpu-trend.sh system.load`, it sends that word to the running script instead. So `points` lives on between them.
+`cpu-trend.sh openspot.system.load`, it sends that word to the running script instead. So `points` lives on between them.
 
 That helps in two cases. A spot that's slow to start, such as one that loads a big file, pays that cost once. And a
 spot that remembers something, such as these points, keeps it in memory instead of in a file.
@@ -51,7 +51,7 @@ spot that remembers something, such as these points, keeps it in memory instead 
 openspot spot run cpu-trend show
 ```
 
-`system.load` comes every 5 seconds with two inputs, such as `input.openspot.cpu=12` and `input.openspot.memory=40`. The script
+`openspot.system.load` comes every 5 seconds with two inputs, such as `input.openspot.cpu=12` and `input.openspot.memory=40`. The script
 keeps `openspot.cpu` as one more `value=` line of the series.
 
 ## When it runs
@@ -60,7 +60,7 @@ Your script runs while your spot shows: while the panel is open with its card, o
 nothing shows it, Openspot closes its stdin. End your script then, with each program it started. When the person clicks
 outside the panel and opens it again soon, the sheet shows your last answer at once, and Openspot starts your script and
 asks it again. With
-`"app.launch" = true` in `[on]`, it runs from when Openspot starts until it quits.
+`"openspot.app.launch" = true` in `[on]`, it runs from when Openspot starts until it quits.
 
 ## Without the helper
 
@@ -69,7 +69,7 @@ with the word, then the inputs, and a blank line.
 
 ```ini
 call=7
-arg=system.load
+arg=openspot.system.load
 input.openspot.cpu=12
 input.openspot.memory=40
 ```

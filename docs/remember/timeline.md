@@ -7,11 +7,13 @@ its time in the timeline, and the sheet lists the last five.
 
 `moods.spot/spot.toml`:
 
-```toml
+```text
 main = "moods.sh"
 title = "Moods"
 icon = "face.smiling"
-uses = ["timeline"]
+
+[uses]
+timeline = "Keeps each mood with its time."
 ```
 
 `moods.spot/moods.sh`:
@@ -94,18 +96,18 @@ and after that it's gone.
 
 ## Keep what happens while the panel is closed
 
-A spot with `timeline` in its `uses` gets every event of its `[on]`, as
+A spot with `timeline` in its `[uses]` gets every event of its `[on]`, as
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says. The Clipboard spot that comes with
 Openspot keeps each copy this way:
 
 ```text
-clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
+openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
 ```
 
 ## Read another timeline
 
 A spot reads only its own timeline. `--spot clipboard` reads the timeline of the spot `clipboard`, and `--all` reads
-every timeline. Both need `context` in `uses`, since a timeline holds what people did.
+every timeline. Both need `context` in `[uses]`, since a timeline holds what people did.
 
 When a spot that read a timeline has its sheet open, an add to that timeline by another spot runs its `show` again, so
 the new entry shows.

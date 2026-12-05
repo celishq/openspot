@@ -19,7 +19,7 @@ icon = "wifi"
 
 ```text
 #!/bin/sh
-printf 'frame=\nclass=gap-part\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
+printf 'frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
 printf 'picture=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
 printf 'box=words\nparent=head\nclass=grow\n\n'
 printf 'text=name\nparent=words\nvalue=Home\n\ntext=speed\nparent=words\nvalue=82 Mb/s\nclass=text-secondary\n\n'
@@ -36,7 +36,7 @@ The script prints these blocks:
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 box=head
 class=flex-row items-center gap-2
@@ -76,7 +76,7 @@ holds the two lines of words, a column, since a box is a column by default.
 which pushes the chip to the end. `rounded-full` makes the button a chip.
 
 Sizes and colours come from the person's theme, so your sheet looks right in any of them. `text-accent` is the theme's
-accent colour, and `gap-part` the gap of Openspot's own sheets.
+accent colour, and `gap-inner` the gap of Openspot's own sheets.
 
 ## The classes you'll use most
 

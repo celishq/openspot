@@ -76,7 +76,7 @@ A `button` block is something you do to the selected row. Its id is the action O
 runs `downloads.sh reveal`, with the same lines on stdin as a press. A button runs only an action that `[actions]`
 declares, and an action with no inputs is one line, such as `[actions.reveal]`. `press` needs no line.
 
-Each button shows in the row's `⌘K` menu, with its `title` and its `shortcut`. Return is always `press`.
+Each button shows in the row's `⌘K` menu, with its `title` and its `shortcut`. Return runs `press`, since the row has no `action=`.
 
 ### Close or stay
 

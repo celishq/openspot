@@ -11,7 +11,9 @@ to copy it.
 main = "tip.js"
 title = "Tip"
 icon = "percent"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies the total you pick."
 
 [on]
 search = true
@@ -54,7 +56,7 @@ as `input["openspot.item.data.path"]`.
 
 The second, `env`, calls Openspot's actions, which are its commands. `env.notify("Copied")` runs the `notify` command,
 which also takes the array of blocks that a handler returns, and `env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
-printed, and throws when the command fails. A command needs its use in `uses`, as in a script.
+printed, and throws when the command fails. A command needs its use in `[uses]`, as in a script.
 
 `openspot.call(words, stdin)` runs a command too, but it answers before the function goes on, with
 `{ stdout, stderr, code }`. Use it when you need the answer in the same keystroke, or when the command reads stdin, as
@@ -70,7 +72,7 @@ the command wrote it, and a key that repeats, such as `file`, as a list. So
 | ----------------------- | -------------------------------------------------------------------- |
 | An array of objects     | One block for each object, with its keys as lines, such as `item`.  |
 | A string                | The lines in it, as a script prints them.                            |
-| Another object          | The action's values: each key becomes an `out.<key>` line.           |
+| Another object          | The action's outputs, as an `out=` block: each key is one output.    |
 | Nothing                 | Nothing. The panel closes after a press.                             |
 
 A function that throws fails with its message, as a script that prints `error=` does.
@@ -80,7 +82,7 @@ A function that throws fails with its message, as a script that prints `error=` 
 | Name                              | Is                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------- |
 | `env.<noun>.<verb>(...)`          | An `openspot` command: its words in order, then an object of its inputs, then its options, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
-| `env.<binding>.<action>(inputs)`  | An action of a spot you bind. It gives back its values, or `null` when people close it. |
+| `env.<binding>.<action>(inputs)`  | An action of a spot you bind. It gives back its `out=` block as an object, or `null` when people close it. |
 | `env.emit(event, values)`         | `openspot emit`: sends one of your spot's events.                            |
 | `env.fetch(url, options)`          | The web, as a browser's `fetch`; see [Fetch from the web](../connect/the-web.md). |
 | `env.cache.get(name)`, `env.cache.set(name, value)` | Your spot's cache, at once and with no `await`; see [Keep a copy that goes old](../remember/cache.md). |

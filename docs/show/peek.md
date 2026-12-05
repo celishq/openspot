@@ -24,11 +24,14 @@ a row, and each other block with `selectable=true`; see [Selected blocks](../ref
 
 `swatches.spot/spot.toml`:
 
-```toml
+```text
 main = "swatches.sh"
 title = "Swatches"
 icon = "paintpalette"
-uses = ["clipboard", "paste"]
+
+[uses]
+clipboard = "Copies a colour you pick."
+paste = "Pastes a colour into the app you work in."
 
 [actions.rename]
 ```
@@ -40,7 +43,7 @@ uses = ["clipboard", "paste"]
 case "$1" in
   show)
     printf 'item=red\ntitle=Red\ntext=#ff3b30\n\n'
-    printf 'box=red-peek\nrole=peek\nparent=red\nclass=flex-col gap-part\n\n'
+    printf 'box=red-peek\nrole=peek\nparent=red\nclass=flex-col gap-inner\n\n'
     printf 'picture=red-square\nparent=red-peek\nvalue=#ff3b30\n\n'
     printf 'text=red-hex\nparent=red-peek\nvalue=#FF3B30\nclass=font-title\n\n'
     printf 'button=red-rgb\nparent=red-peek\ntitle=Copy RGB\naction=clipboard copy --text "rgb(255 59 48)"\n\n'

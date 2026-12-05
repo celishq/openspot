@@ -88,10 +88,10 @@ A selected block has three things:
 
 - Its [peek](../show/peek.md): a `box` with `role=peek` whose `parent` is the block. `⌘P` shows it.
 - Its `⌘K` menu.
-- Its action on Return: its `action`, or `press` for an item with none.
+- Its action on Return: its `action`. With no `action=`, a button runs the action of its id, and any other kind runs `press`.
 
-A press sends back the block's id as `input.openspot.item`, and `input.openspot.item.data.<key>` for each `data.*`
-key of an item. Nothing else of the block comes back: its title is for display.
+So every selectable block has an action. A press sends back the block's id as `input.openspot.item`, and
+`input.openspot.item.data.<key>` for each `data.*` key of an item. Nothing else of the block comes back: its title is for display.
 
 ## Boxes
 
@@ -110,10 +110,10 @@ box never makes a child selectable. A frame holds one list at most, and a list a
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 box=row
-class=flex-row gap-part
+class=flex-row gap-inner
 
 text=left
 parent=row
@@ -170,7 +170,7 @@ Openspot never names a key `data.<key>`, so your own keys never meet one of its 
 `action=` says what a press runs, on an item, a button or a field. One word runs that action of your spot, which
 [`[actions]`](spot-toml.md#actionsid) declares. More words run an `openspot` command, written without `openspot`,
 such as `action=route push detail/a --title Report`. Each `action=` line runs in order, and the first that fails stops
-the rest. With no `action=`, an item runs `press`, which needs no declaration.
+the rest. With no `action=`, a selected button runs the action of its id, and any other selected block runs `press`, which needs no declaration.
 
 ```ini
 frame=
@@ -211,7 +211,7 @@ A class sets its font, such as `font-title` or `font-detail`.
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 text=song
 class=font-title
@@ -242,7 +242,7 @@ A `number` is one value, or the sum of the numbers whose `parent` names it.
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 number=battery
 title=Battery
@@ -283,7 +283,7 @@ shape, in that colour.
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 picture=weather
 class=h-20 text-accent
@@ -320,7 +320,7 @@ of the sheet's list, selected, so Return runs it.
 
 ```ini
 frame=
-class=flex-row gap-part
+class=flex-row gap-inner
 
 button=refresh
 class=grow
@@ -381,7 +381,7 @@ A field's `type` is one of the [types](spot-toml.md#types), so a field draws a p
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 field=name
 title=Name
@@ -425,7 +425,7 @@ An `option` is one choice of the field its `parent` names.
 
 ```ini
 frame=
-class=gap-part
+class=gap-inner
 
 field=folder
 class=h-32

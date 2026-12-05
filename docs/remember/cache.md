@@ -14,7 +14,7 @@ icon = "quote.bubble"
 
 [on]
 search = true
-"cache.line" = "1d"
+"openspot.cache.line" = "1d"
 ```
 
 `quote.spot/quote.js`:
@@ -26,7 +26,7 @@ export default {
     const line = env.cache.get("line")
     return { item: "quote", title: line ? line.value : "Getting a quote" }
   },
-  "cache.line"(_, env) {
+  "openspot.cache.line"(_, env) {
     env.cache.set("line", "Simple is better than complex.")
   },
 }
@@ -39,8 +39,8 @@ Type `quote`. It shows Getting a quote, then the line.
 `env.cache.get(name)` gives `{ value, age }`, with the age in seconds, or `null`. It answers at once, so a search
 shows its row in the turn of the key.
 
-`"cache.line" = "1d"` in `[on]` names the handler that fills `line`. When a read finds `line` missing, or a day old or
-more, Openspot runs `cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing runs
+`"openspot.cache.line" = "1d"` in `[on]` names the handler that fills `line`. When a read finds `line` missing, or a day old or
+more, Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing runs
 on a clock: a cache that no one reads never fills.
 
 `env.cache.set(name, value)` keeps the text. When the value changed, Openspot then asks your spot again for the text in

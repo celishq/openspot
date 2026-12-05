@@ -10,11 +10,13 @@ source.
 
 `page-title.spot/spot.toml`:
 
-```toml
+```text
 main = "page-title.sh"
 title = "Page Title"
 icon = "textformat"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies the title of the page."
 
 [actions.copy-title]
 title = "Copy title"
@@ -154,26 +156,28 @@ inputs.page = { type = "attachment", required = true }
 
 ## Give a value
 
-A source has `attachment` in its `uses`, and puts one value in the field with `openspot attachment add`. It reads in one of
+A source has `attachment` in its `[uses]`, and puts one value in the field with `openspot attachment add`. It reads in one of
 two ways:
 
-- `"attachment.pick"` takes a regular expression of the bundle ID of the front app, or `"browsers"`, which matches each
+- `"openspot.attachment.pick"` takes a regular expression of the bundle ID of the front app, or `"browsers"`, which matches each
   browser that Openspot reads, with those that people add in
   [config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot). Its chip shows at once when the panel opens over a
-  matching app, and the source runs `attachment.pick` only when Tab first picks the chip in that open of the
+  matching app, and the source runs `openspot.attachment.pick` only when Tab first picks the chip in that open of the
   panel. Use it for a read that is slow or that asks the app, such as its front tab.
-- `panel.open = true` runs `show` each time the panel opens, and its chip shows when it adds a value. Use it for a read
-  that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with `"attachment.pick"`.
+- `"openspot.panel.open" = true` runs `show` each time the panel opens, and its chip shows when it adds a value. Use it for a read
+  that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with `"openspot.attachment.pick"`.
 
 `clock-tab.spot/spot.toml`:
 
-```toml
+```text
 main = "clock-tab.sh"
 title = "Clock Tab"
-uses = ["attachment"]
+
+[uses]
+attachment = "Puts the time in the panel's field over Clock."
 
 [on]
-"attachment.pick" = "^com\\.apple\\.clock$"
+"openspot.attachment.pick" = "^com\\.apple\\.clock$"
 ```
 
 `clock-tab.spot/clock-tab.sh`:
@@ -181,7 +185,7 @@ uses = ["attachment"]
 ```text
 #!/bin/sh
 case "$1" in
-  attachment.pick) openspot attachment add text="$(date +%H:%M)" title="The time" app=com.apple.clock ;;
+  openspot.attachment.pick) openspot attachment add text="$(date +%H:%M)" title="The time" app=com.apple.clock ;;
 esac
 ```
 
@@ -196,7 +200,7 @@ esac
   across opens of the panel, and it leaves when its time ends, even while the panel shows. Files gives each new file the
   time it has left of its 2 minutes.
 - After the value, on stdin, more blocks draw what the chip holds under the field in place of its title, where a class
-  with the [`attachments:`](../reference/classes.md#variants) prefix applies. They take `text`, `number` and `picture` blocks and a
+  with the [`attachments:`](../reference/classes.md#prefixes) prefix applies. They take `text`, `number` and `picture` blocks and a
   first block of the frame's own keys, such as `class`, in the room of two lines. A block of any other kind fails with
   exit code 2:
 
@@ -207,17 +211,17 @@ esac
 - The chip shows the value's `icon=`, else the spot's own picture when its `icon` is a file or a picture, else the icon
   of the app in front when the value is of that app, else the spot's symbol.
 - `openspot browser tab` and `openspot selection read` read what people work on inside Openspot. A source needs
-  `context` in its `uses`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
-  which `attachment.pick` gets as `input.openspot.value`:
+  `context` in its `[uses]`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
+  which `openspot.attachment.pick` gets as `input.openspot.value`:
 
   ```text
-  attachment.pick) tab=$(openspot browser tab "$(value openspot.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
+  openspot.attachment.pick) tab=$(openspot browser tab "$(value openspot.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
   ```
 
   `openspot browser tabs <app>` prints each tab of each window. [Commands](../reference/commands.md) lists what each
   one prints.
 
-- Only `openspot front app` reads which app is in front. A `panel.open` source reads it first, then the reader of that app:
+- Only `openspot front app` reads which app is in front. An `openspot.panel.open` source reads it first, then the reader of that app:
 
   ```text
   show)
@@ -227,19 +231,19 @@ esac
     ;;
   ```
 
-- While `attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
+- While `openspot.attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
   <app>`. When it fails, or gives no answer in 3 seconds by default, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
   when `openspot browser tab` fails since Openspot may not read it yet. That failure carries its fix, so the first row is
   `Allow Automation`, and Return opens Settings where people allow it; the next Tab reads again.
 - A source that fails with an `error=` block that has `link=<url>`, or after an `openspot` command that failed with one, shows that fix as the
   first row under the field while the field is empty. A failure with no fix gets the row `Open Settings`, which opens the
-  source's page in Settings. Both hold for `attachment.pick` and for `show` of a `panel.open` source.
+  source's page in Settings. Both hold for `openspot.attachment.pick` and for `show` of an `openspot.panel.open` source.
 - A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
   kind.
-- A source stays off the panel and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
-  `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
+- A source stays off the panel and out of the search, unless it has a sheet of its own, with `"openspot.sheet.open"` or
+  `"openspot.sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
   [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
-  `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
+  `openspot.attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
   `openspot setting set --spot <id> attachment true` shows it again.
 
 ## Hand on a row

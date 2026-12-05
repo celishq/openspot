@@ -10,7 +10,9 @@ You'll build Joke, which answers `joke` in the panel's search with a joke from t
 main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
-uses = ["network"]
+
+[uses]
+network = "Fetches a joke from the web."
 
 [on]
 search = true
@@ -48,7 +50,7 @@ A shell spot uses `curl`, and a [compiled spot](../further/swift.md) its languag
 
 ## Name the network
 
-`network` in `uses` tells people that your spot reaches the web. A fetch of a spot without it fails with `refused`.
+`network` in `[uses]` tells people that your spot reaches the web. A fetch of a spot without it fails with `refused`.
 
 ## Next
 

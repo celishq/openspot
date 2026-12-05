@@ -6,19 +6,19 @@ You'll build Disk: the free space on your Mac, right on its card, so you see it 
 
 `disk.spot/spot.toml`:
 
-```toml
+```text
 main = "disk.sh"
 title = "Disk"
 icon = "internaldrive"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 300
 ```
 
 `disk.spot/disk.sh`:
 
-```sh
+```text
 #!/bin/sh
 case "$1" in
   show | every)
@@ -27,10 +27,6 @@ case "$1" in
     ;;
 esac
 ```
-
-<!-- card: wide -->
-<!-- draw: df() { printf 'Filesystem Size Used Avail\n/dev/disk 994Gi 738Gi 256Gi\n'; }; . "$EXAMPLE" -->
-![The Disk card: the disk icon, Disk, and 256Gi free under it](../images/show-a-value.png)
 
 The card shows Disk, with the free space under it.
 

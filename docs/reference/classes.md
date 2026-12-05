@@ -1,7 +1,7 @@
 # Classes
 
 `class=` on a block lays it out and styles it, with the names of Tailwind CSS, and each size and colour comes from
-people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check spots` names it.
+people's theme. A class of Openspot's own, which Tailwind lacks, has a plain name, such as `text-primary`. A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check spots` names it.
 
 ## Layout
 
@@ -26,7 +26,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `p-<s>`, `px-<s>`, `py-<s>`, `pt-<s>`, `pr-<s>`, `pb-<s>`, `pl-<s>` | the same | The space inside a block.                      |
 | `gap-<s>`, `gap-x-<s>`, `gap-y-<s>`                       | the same     | The space between the blocks of a box.                 |
-| `gap-part`, `gap-group`, `p-part`, `p-group`              | none         | The gaps of Openspot's own sheets: between parts, and between groups. |
+| `gap-inner`, `gap-section`, `p-inner`, `p-section`        | none         | The gaps of Openspot's own sheets: between the parts of a section, and between sections. |
 | `w-<z>`, `h-<z>`, `size-<z>`                              | the same     | The width, the height, or both.                        |
 | `min-w-<z>`, `max-w-<z>`                                  | the same     | The least and the most width.                          |
 | `min-h-<z>`                                               | the same     | The least height, which it keeps when its box runs out of room. |
@@ -40,7 +40,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `font-title`, `font-detail`, `font-value`, `font-metric`, `font-section`, `font-heading`, `font-lead` | none | The fonts of Openspot's cards and sheets: a title, a second line, a value, a big number, a section head, the large heading of a page and the line under it. |
+| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | The fonts of Openspot's cards and sheets: a title, a second line, a value, a big number, a section head, the large heading of a page and the line under it. |
 | `font-medium`, `font-semibold`, `font-bold`               | the same     | The weight of the words.                               |
 | `text-left`, `text-center`, `text-right`                  | the same     | Where the words sit.                                   |
 | `truncate`                                                | the same     | Words cut at one line.                                 |
@@ -50,7 +50,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `animate-pulse`                                           | none         | An icon breathes, layer by layer, as a loader, while the spot shows. |
 | `animate-layout`                                          | none         | On the frame: when a new frame adds or drops blocks, they fade in and out, and the rest slide to their new places. |
 | `sr-only`                                                 | the same     | Words that don't show, but VoiceOver reads.            |
-| `text-ink`, `text-secondary`                              | none         | The colour of words, and of a second line.             |
+| `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | The accent, and the colours `good`, `warn` and `bad`.  |
 
 ## Fills, edges and corners
@@ -58,7 +58,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
-| `bg-well`                                                 | none         | A well, the darker fill of a part that holds a thing.  |
+| `bg-inset`                                                | none         | An inset, the darker fill of a part that holds a thing. |
 | `bg-track`                                                | none         | A track, the fill of an empty bar and of a symbol's circle on a card. |
 | `bg-accent`                                               | none         | The fill of the main button. Words and symbols on it, and on a fill of `good`, `warn` or `bad`, are white unless a `text-` class names their colour. |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
@@ -79,7 +79,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 
 A field's look, such as `slider`, is its [`variant`](blocks.md#fields), not a class.
 
-## Variants
+## Prefixes
 
 A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`.
 
