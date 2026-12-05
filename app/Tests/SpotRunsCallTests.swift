@@ -285,11 +285,11 @@ final class SpotRunsCallTests: SpotRunsCase {
     case "$1" in
       show) printf 'frame=\\ntitle=Sheet\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\nclose=false\\n\\ntext=bar\\ntitle=idle\\n' ;;
       go)
-        \(TestSpot.toast) Started
+        \(TestSpot.notify) Started
         printf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\ntitle=half\\n---\\n'
         sleep 0.3
         touch '%@'
-        \(TestSpot.toast) Done
+        \(TestSpot.notify) Done
         printf 'text=bar\\ntitle=done\\n'
         ;;
     esac

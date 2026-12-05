@@ -64,7 +64,7 @@ final class ThemesSpotTests: BuiltInCase {
 
         XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name"])
         XCTAssertEqual(renamed.items.filter { $0.subtitle != "Built in" }.map(\.run), ["Dusk"])
-        XCTAssertEqual(effects().dropFirst(), ["select Dusk", "toast Moved the theme Dusk to the Trash, and switched to the theme Openspot."])
+        XCTAssertEqual(effects().dropFirst(), ["select Dusk", "notify Moved the theme Dusk to the Trash, and switched to the theme Openspot."])
         XCTAssertEqual(file.read().theme, "Openspot")
     }
 
@@ -74,7 +74,7 @@ final class ThemesSpotTests: BuiltInCase {
         try await themes.perform("copy", input: "input.describe=Warm and round\n", page: "prompt:Openspot", timeout: 60)
 
         XCTAssertEqual(page.fields.map { $0.block.value("field") }, ["describe"])
-        XCTAssertEqual(effects(), ["route push prompt:Openspot --title Openspot", "toast \(SpotPrompt.copied)"])
+        XCTAssertEqual(effects(), ["route push prompt:Openspot --title Openspot", "notify \(SpotPrompt.copied)"])
         let prompt = try String(contentsOf: root.appendingPathComponent("clipboard"), encoding: .utf8)
         XCTAssertTrue(prompt.hasSuffix("<request>\nWarm and round\n</request>"), prompt)
         XCTAssertTrue(prompt.contains(ThemePrompt.finish), prompt)

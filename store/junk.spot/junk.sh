@@ -278,7 +278,7 @@ card_clean() {
 
 finish() {
   trashes && f_verb="Moved to the Trash:" || f_verb=Freed
-  openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
+  openspot notify --icon trash "$f_verb $(size "$1")." </dev/null
 }
 
 case "$1" in

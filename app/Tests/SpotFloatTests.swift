@@ -49,8 +49,8 @@ final class SpotFloatTests: XCTestCase {
         item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.openspot\\.item=//p')
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
-          press) \(TestSpot.toast) "Opened $item" ;;
-          trash) \(TestSpot.toast) "Trashed $item" ;;
+          press) \(TestSpot.notify) "Opened $item" ;;
+          trash) \(TestSpot.notify) "Trashed $item" ;;
         esac
         """)
         await model.reload()
@@ -97,6 +97,33 @@ final class SpotFloatTests: XCTestCase {
 
         XCTAssertEqual(host.landings, ["list"])
         XCTAssertEqual(model.runs.floating, [])
+    }
+
+    func testAButtonOfAFloatWithADryRunShowsWhatItWouldDoInTheFloatAndReturnRunsIt() async throws {
+        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n[on]\n\"openspot.sheet.open\" = true", """
+        \(TestSpot.event)
+        if [ "$1" = show ]; then
+          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=wipe\\ntitle=Wipe\\n'
+        elif printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$'; then
+          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
+        else
+          \(TestSpot.notify) "Ran $1"
+        fi
+        """)
+        await model.reload()
+        model.press(try key("water"))
+        try await wait("the floating sheet") { model.sheets["water"]?.list.shown.map(\.title) == ["Three glasses"] }
+        let sheet = try XCTUnwrap(model.sheets["water"])
+        let item = try XCTUnwrap(sheet.list.shown.first)
+        let entry = try XCTUnwrap(model.entry("water"))
+
+        model.run(try XCTUnwrap(sheet.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
+
+        try await wait("the dry-run in the float") { sheet.list.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(sheet.dryRun?.title, "Wipe")
+        XCTAssertEqual(host.confirms, [])
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "water"))
+        try await wait("the action itself") { host.confirms == ["Ran wipe"] }
     }
 
     func testTheKeysOfAFloatMoveThePickAndCloseIt() async throws {
@@ -223,7 +250,7 @@ final class SpotFloatTests: XCTestCase {
         try script("shelf", toml: "[actions.drop]\ntakes = ['*']\ninputs.file = { type = '[file]', required = true }", """
         case "$1" in
           show) printf 'item=a\\n' ;;
-          drop) \(TestSpot.toast) "Kept $(sed -n 's/^input\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
+          drop) \(TestSpot.notify) "Kept $(sed -n 's/^input\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
         esac
         """)
         await model.reload()

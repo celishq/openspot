@@ -27,8 +27,8 @@ openspot.answer = function answer(value) {
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
   const failure = (argv, answer) => new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`)
-  const run = async (argv) => {
-    const answer = await openspot.ask(call, argv)
+  const run = async (argv, input) => {
+    const answer = await openspot.ask(call, argv, input)
     if (answer.code !== 0) throw failure(argv, answer)
     return answer
   }
@@ -75,6 +75,10 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
       json: async () => JSON.parse(answer.body),
     }
   }
+  const notify = env.notify
+  if (notify) env.notify = async (value, options) => Array.isArray(value)
+    ? (await run(["notify", ...words(spec.notify[""].slots.filter((slot) => slot.option), [options])], openspot.answer(value))).output.replace(/\n$/, "")
+    : notify(value, options)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
   env.open = async (spot) => { await run(["spot", "open", spot]) }
   for (const name of bindings) {

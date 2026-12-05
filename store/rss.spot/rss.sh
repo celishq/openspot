@@ -120,7 +120,7 @@ case "$1" in
       exit 1
     fi
     keep_feed "$url"
-    openspot toast "Added the feed"
+    openspot notify "Added the feed"
     ;;
   openspot.cache.items) gather ;;
 esac

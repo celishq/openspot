@@ -113,7 +113,7 @@ class RepoSpotsCase: XCTestCase {
           'setting get') cat "\(folder.path)/setting-$3" 2>/dev/null ;;
           'setting set') if [ $# -ge 4 ]; then printf '%s' "$4" > "\(folder.path)/setting-$3"; else rm -f "\(folder.path)/setting-$3"; fi ;;
           'folder pick') cat '\(folder.path)/picked' 2>/dev/null ;;
-          'toast '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
+          'notify '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
@@ -220,7 +220,7 @@ class RepoSpotsCase: XCTestCase {
         """#
         let script = """
         #!/bin/sh
-        if [ "$1" = clipboard ] || [ "$1" = toast ]; then
+        if [ "$1" = clipboard ] || [ "$1" = notify ]; then
           \(Self.fakeOpenspot(in: folder))
           exit 0
         fi

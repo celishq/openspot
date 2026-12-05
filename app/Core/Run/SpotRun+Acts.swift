@@ -373,7 +373,7 @@ extension SpotRun {
 extension SpotRun {
     public func call(_ action: String, inputs: [TextBlock.Field] = []) async throws -> [TextBlock.Field] {
         let message = Message(action, inputs: inputs)
-        guard let output = try await answer(to: message, key: "call:\(action)") else { return [] }
+        guard let output = try await answer(to: message, key: "call:\(action)", isPressed: false) else { return [] }
         return output.outputs
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct TestSpot {
-    static let toast = "'\(Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path)' toast"
+    static let notify = "'\(Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path)' notify"
     static let command = "[actions.go]\ntitle = 'Go'"
     static let event = #"in=$(cat); ev=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.event=//p'); [ "$1" = show ] || ev=$1; val=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.value=//p')"#
 

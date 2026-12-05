@@ -35,7 +35,7 @@ case "$1" in
     case "$item" in
       search:*)
         openspot prompt new "A spot for what I search in Openspot as \"${item#search:}\", which finds nothing yet" | openspot clipboard copy || exit 1
-        openspot toast 'Prompt copied. Paste it into your agent.'
+        openspot notify 'Prompt copied. Paste it into your agent.'
         exit
         ;;
     esac

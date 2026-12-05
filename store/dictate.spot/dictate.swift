@@ -101,9 +101,9 @@ func show(_ share: Double, in id: String) {
     Link.frame(sheet(downloading: share))
 }
 
-/// Shows a toast with `openspot toast`, then calls `done`.
+/// Shows a toast with `openspot notify`, then calls `done`.
 func toast(_ text: String, then done: @escaping () -> Void = {}) {
-    Tool.run(["openspot", "toast", text]) { _, _, _ in done() }
+    Tool.run(["openspot", "notify", text]) { _, _, _ in done() }
 }
 
 /// Downloads the model in a call that stays open until the model lands. The items come before the call's own output.

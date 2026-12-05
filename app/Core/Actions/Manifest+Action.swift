@@ -10,11 +10,13 @@ extension Manifest {
         static let inputs = "inputs"
         static let outputs = "outputs"
         static let usesKey = "uses"
+        static let dryRunKey = "dry-run"
 
         public let id: String
         public let title: String?
         public let icon: String?
         public let confirm: String?
+        public let dryRun: Bool
         public let inputs: [Parameter]
         public let outputs: [Parameter]
         public private(set) var offers: [String]
@@ -40,6 +42,7 @@ extension Manifest {
             var takenWords: [String]?
             var uses: [String] = []
             var skipped: [String] = []
+            var dryRun = false
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -58,6 +61,9 @@ extension Manifest {
                     }
                     takes = types + (endings.isEmpty || types.contains(.file) ? [] : [.file])
                     takenWords = words
+                } else if key == Self.dryRunKey {
+                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
+                    dryRun = isOn
                 } else if key == Self.usesKey {
                     switch table[key] {
                     case .string(let text): uses = [text]
@@ -84,6 +90,7 @@ extension Manifest {
             title = texts["title"]
             icon = texts["icon"]
             confirm = texts["confirm"]
+            self.dryRun = dryRun
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []

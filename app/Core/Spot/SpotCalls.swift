@@ -144,7 +144,7 @@ struct SpotCalls {
         }
     }
 
-    func run(_ id: String, _ arguments: [String], input: (@Sendable () async -> String)?, output: CommandOutput) -> CommandAPI.Work {
+    func run(_ id: String, _ arguments: [String], isDryRun: Bool, input: (@Sendable () async -> String)?, output: CommandOutput) -> CommandAPI.Work {
         { [places, folder, runs, caller] in
             let spots = places.spots
             let id = caller.map { places.lock.meant(id, by: $0.id) } ?? id
@@ -160,6 +160,9 @@ struct SpotCalls {
             let handler: (name: String?, inputs: [TextBlock.Field])
             do {
                 handler = try Self.handler(arguments, of: spot)
+                if isDryRun, (try? handler.name.map(spot.action))??.dryRun != true {
+                    throw SpotError.fault("\(handler.name ?? "The call") of \(spot.name) has no dry-run. Only an action with dry-run = true in spot.toml runs with --dry-run.")
+                }
             } catch {
                 return CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2)
             }
@@ -170,7 +173,7 @@ struct SpotCalls {
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
-                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage
+                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
             )
             let begin = Date()
             var first = true

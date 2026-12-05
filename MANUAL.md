@@ -185,7 +185,7 @@ its rows out, and search still finds the spot by its name, as Emojis & Symbols s
 sets the order, and `openspot search off <id>` turns a spot off.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
-spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
+spot, and the notification undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
 Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.

@@ -30,7 +30,7 @@ func moved(status: Int32, text: String, call: String) {
     let lines = text.split(separator: "\n").map(String.init)
     guard status != 0 else { return Link.end(call) }
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
-        return run(["openspot", "toast", lines.last ?? "Openspot cannot move the window."]) { Link.end(call) }
+        return run(["openspot", "notify", lines.last ?? "Openspot cannot move the window."]) { Link.end(call) }
     }
     run(["open", link]) { Link.end(call) }
 }

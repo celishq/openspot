@@ -2240,7 +2240,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     private func showAnswers(slow: String = "none") async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$t" in \#(slow)) sleep 0.5 ;; esac; case "$1" in search) case "$t" in [0-9]*) printf 'item=%s\ntitle=Is %s\ndetail=Read %s\n' "$t" "$t" "$t" ;; esac ;; press) \#(TestSpot.toast) "Picked $it" ;; esac"#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$t" in \#(slow)) sleep 0.5 ;; esac; case "$1" in search) case "$t" in [0-9]*) printf 'item=%s\ntitle=Is %s\ndetail=Read %s\n' "$t" "$t" "$t" ;; esac ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
@@ -2290,7 +2290,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAnAnswerThatDrawsALargeCardTakesTwoFullRowsAndAPressSendsItsValue() async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.toast) "Picked $it" ;; esac"#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
@@ -2395,7 +2395,7 @@ final class SpotsModelTests: XCTestCase {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\n`
           },
-          async press({ "openspot.item": item }) { openspot.call(["toast", `Picked ${item}`]) },
+          async press({ "openspot.item": item }) { openspot.call(["notify", `Picked ${item}`]) },
         }
         """.writeInline(to: spots.spotFile("calc", extension: "js"), toml: "title = 'Calc'\n[on]\nsearch = true")
         try await model.reloadOnPanel()

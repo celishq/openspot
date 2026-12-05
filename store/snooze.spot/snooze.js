@@ -344,11 +344,11 @@ async function snooze(subject, until, env) {
   status(item, until === "someday" ? "Waiting · someday" : `Waiting until ${when(until)}`)
   if (isTab) {
     const closed = openspot.blocks(openspot.call(["browser", "close", item.app, "--url", item.values[0]]).stdout || "")[0]
-    if (closed?.closed === "true") return env.toast("Snoozed the tab.")
+    if (closed?.closed === "true") return env.notify("Snoozed the tab.")
   }
-  if (item.kind === "url") return env.toast("Snoozed the link.")
-  if (item.kind === "text") return env.toast("Snoozed the text.")
-  await env.toast(item.values.length === 1 ? "Snoozed the file." : `Snoozed ${item.values.length} files.`)
+  if (item.kind === "url") return env.notify("Snoozed the link.")
+  if (item.kind === "text") return env.notify("Snoozed the text.")
+  await env.notify(item.values.length === 1 ? "Snoozed the file." : `Snoozed ${item.values.length} files.`)
 }
 
 /** Brings an item back: its timeline entry says it is back, and a link opens again in its browser. */
@@ -357,9 +357,9 @@ async function bringBack(item, env) {
   const name = item.title || item.values[0]
   if (item.kind === "url") {
     openspot.call(["browser", "open", item.values[0], ...(item.browser ? ["--app", item.browser] : [])])
-    return env.toast(`Opened ${name} again.`)
+    return env.notify(`Opened ${name} again.`)
   }
-  await env.toast(`${name} is back. Press \`⌘Y\` on Snooze to find it.`)
+  await env.notify(`${name} is back. Press \`⌘Y\` on Snooze to find it.`)
 }
 
 /** The snoozed item of a timer id, or nil. */
@@ -400,7 +400,7 @@ export default {
     const subject = subjectOf(input)
     const note = input["openspot.item.data.note"]
     const what = subject.kind ? subject : note ? { kind: "text", values: [note], title: note, app: subject.app, name: subject.name } : null
-    if (!what) return env.toast("Nothing to snooze. Type what to remember, or open Snooze over a tab, files or a text.")
+    if (!what) return env.notify("Nothing to snooze. Type what to remember, or open Snooze over a tab, files or a text.")
     await snooze(what, untilOf(item, now, choices(env.settings)), env)
   },
   async waiting() {
@@ -420,7 +420,7 @@ export default {
     if (!kept) return
     const copied = kept.kind === "file" ? openspot.call(["clipboard", "copy", ...kept.values]) : openspot.call(["clipboard", "copy"], kept.values[0])
     if (copied.code !== 0) throw new Error((copied.stderr || "").trim() || "Snooze could not copy it.")
-    await env.toast("Copied.")
+    await env.notify("Copied.")
   },
   async wake(_, env) {
     for (const item of snoozed()) {

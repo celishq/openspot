@@ -13,9 +13,38 @@ extension SpotRun {
                     return true
                 }
             }
+            if call.isPressed, call.chain.isEmpty, !call.isPreviewed, let action = try? spot.action(call.handler), action.dryRun {
+                preview(call, title: action.title ?? action.id)
+                return true
+            }
             acted()
         }
         return link.send(OpenCall(call, started: runs.now()))
+    }
+
+    private func preview(_ call: Call, title: String) {
+        switch call.purpose {
+        case .act(let act): act.first?.end(.stopped)
+        case .form(let waiting): waiting.resume(returning: nil)
+        case .ask: break
+        }
+        dryRun = DryRun(title: title, message: call.message, key: call.key)
+        answered = nil
+        var message = call.message
+        message.inputs.append(Message.dryRun)
+        var read = Call(message: message, key: Self.dryRunKey, limit: runs.showLimit, event: .sheet, purpose: .ask(.show(generation: partsGeneration, reports: true, query: "")))
+        read.isPreviewed = true
+        send(read)
+        onReport(.dryRun)
+    }
+
+    public func runDryRun() {
+        guard let previewed = dryRun else { return }
+        dryRun = nil
+        answered = nil
+        var call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.now())))
+        call.isPreviewed = true
+        send(call)
     }
 
     private func refuse(_ call: Call, _ error: Error) {

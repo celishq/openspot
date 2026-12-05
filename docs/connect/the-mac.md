@@ -6,7 +6,7 @@ You'll build Dates, a list of today's date in three forms. Press one, and it's o
 
 `dates.spot/spot.toml`:
 
-```text
+```toml
 main = "dates.sh"
 title = "Dates"
 icon = "calendar"
@@ -17,7 +17,7 @@ clipboard = "Copies the date you pick."
 
 `dates.spot/dates.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)

@@ -152,17 +152,17 @@ final class Draw: NSObject, NSApplicationDelegate {
                 try FileManager.default.moveItem(at: part, to: trash.appendingPathComponent(stem).appendingPathExtension(part.pathExtension))
             }
         } catch {
-            host.call(["toast", "Draw cannot move \(title) to the Trash, so it stays."])
+            host.call(["notify", "Draw cannot move \(title) to the Trash, so it stays."])
             return host.send(sheet.frame(head: ["end=\(call)"]))
         }
         desk?.listChanged()
-        host.call(["toast", "Moved \(title) to the Trash."])
+        host.call(["notify", "Moved \(title) to the Trash."])
         host.send(sheet.frame(head: ["end=\(call)"]))
     }
 
     /// Ends a call with a toast that says why.
     private func end(_ call: Int, saying toast: String) {
-        host.call(["toast", toast])
+        host.call(["notify", toast])
         host.send("end=\(call)")
     }
 

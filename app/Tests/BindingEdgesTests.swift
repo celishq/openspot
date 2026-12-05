@@ -40,7 +40,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
-        XCTAssertEqual(log("errors"), ["picker.choose answers with a view, which needs the person, and Asker runs bell.rang with no press. Show a toast or open a float instead."])
+        XCTAssertEqual(log("errors"), ["picker.choose answers with a view, which needs the person, and Asker runs bell.rang with no press. Send a notification or open a float instead."])
     }
 
     func testARunToASpotThatIsAlreadyInItsChainExits2AndNamesTheChain() async throws {

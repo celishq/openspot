@@ -230,7 +230,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("openspot", """
         echo "$@" >> '\(root.path)/calls'
         case "$1 $2" in
-          'panel top' | 'toast '*) exit 0 ;;
+          'panel top' | 'notify '*) exit 0 ;;
         esac
         exec '\(real.path)' "$@"
         """)
@@ -242,8 +242,8 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertFalse(toml.contains("state"), toml)
         let calls = try saved("calls")
         XCTAssertTrue(calls.contains("panel top log-run-distance"), calls)
-        XCTAssertFalse(calls.contains("toast --id build-"), calls)
-        XCTAssertTrue(calls.contains("toast --remove build-"), calls)
+        XCTAssertFalse(calls.contains("notify --id build-"), calls)
+        XCTAssertTrue(calls.contains("notify --remove build-"), calls)
     }
 
     func testBuildingAgainFromAFailedNewBuildNamesTheSameFolder() async throws {
@@ -470,7 +470,7 @@ final class NewSpotTests: BuiltInCase {
 
         try await spot.perform("copy", input: "input.describe=Show the weather\n", timeout: 60)
 
-        XCTAssertEqual(effects(), ["toast \(SpotPrompt.copied)"])
+        XCTAssertEqual(effects(), ["notify \(SpotPrompt.copied)"])
         let reopened = try await spot.answer(ScriptEntry.show.name, timeout: 60)
         XCTAssertEqual(reopened.parts.first?.value ?? "", "")
     }
@@ -494,7 +494,7 @@ final class NewSpotTests: BuiltInCase {
 
         try await spot.perform("copy", input: "input.describe=Show the weather\\nin Kyiv\n", timeout: 60)
 
-        XCTAssertEqual(effects(), ["toast \(SpotPrompt.copied)"])
+        XCTAssertEqual(effects(), ["notify \(SpotPrompt.copied)"])
         let prompt = try saved("clipboard")
         XCTAssertTrue(prompt.hasSuffix("<request>\nShow the weather\nin Kyiv\n</request>"), prompt)
         XCTAssertTrue(prompt.contains(SpotPrompt.finishNew), prompt)

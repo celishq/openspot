@@ -152,7 +152,7 @@ case "$1" in
     ;;
   copy)
     value input.output | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   swap)
     translate

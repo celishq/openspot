@@ -9,6 +9,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "dry-run" : {
+          "type" : "boolean"
+        },
         "icon" : {
           "type" : "string"
         },

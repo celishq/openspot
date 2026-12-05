@@ -19,7 +19,7 @@ final class JunkSpotTests: RepoSpotsCase {
               'cache get') cat '\(f)/cache-'"$3" 2>/dev/null ;;
               'cache set') cat > '\(f)/cache-'"$3" ;;
               'route '*) printf '%s\\n' "$*" >> '\(f)/routes' ;;
-              'toast '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
+              'notify '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
             esac
             """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let npm = try cache(folder, ".npm/_cacache", megabytes: 3)

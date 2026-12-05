@@ -38,12 +38,12 @@ final class SpotEffectTests: PanelCase {
           root) "$os" route back --root ;;
           back) "$os" route back ;;
           close) "$os" route close ;;
-          saved) "$os" toast Saved ;;
+          saved) "$os" notify Saved ;;
           pick) "$os" select c ;;
-          upload) "$os" toast --id up --action again Uploading ;;
-          wrong) "$os" toast --id up --action nothing Uploading ;;
-          drop) "$os" toast --remove up ;;
-          late) trap '"$os" toast Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
+          upload) "$os" notify --id up --action again Uploading ;;
+          wrong) "$os" notify --id up --action nothing Uploading ;;
+          drop) "$os" notify --remove up ;;
+          late) trap '"$os" notify Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
         esac
         echo "$1 $?" >> "$codes"
         """)
@@ -70,9 +70,9 @@ final class SpotEffectTests: PanelCase {
         return log("codes").last { $0.hasPrefix("\(id) ") }
     }
 
-    private func call(_ words: [String]) async throws -> CommandAnswer {
+    private func call(_ words: [String], input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let work = try XCTUnwrap(api.work(for: .test(words), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: .test(words), input: { input }))
         return await work()
     }
 
@@ -86,7 +86,7 @@ final class SpotEffectTests: PanelCase {
     }
 
     func testAToastFromAReadShowsToo() async throws {
-        try await openFlow(show: "\"$os\" toast Read;")
+        try await openFlow(show: "\"$os\" notify Read;")
 
         try await wait("the toast") { self.host.confirms == ["Read"] }
     }
@@ -191,7 +191,7 @@ final class SpotEffectTests: PanelCase {
         _ = try await pressed("next")
         try await wait("the pushed page") { self.titles.first == "Page n0" }
 
-        let toast = try await call(["toast", "Hello", "there"])
+        let toast = try await call(["notify", "Hello", "there"])
         let back = try await call(["route", "back"])
 
         XCTAssertEqual(toast.code, 0)
@@ -203,7 +203,7 @@ final class SpotEffectTests: PanelCase {
     func testAToastOfWorkStaysAsWork() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--work", "--id", "build", "Building a spot…"])
+        let toast = try await call(["notify", "--work", "--id", "build", "Building a spot…"])
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.map(\.note.kind), [.work])
@@ -271,21 +271,56 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(host.opened, [link])
     }
 
-    func testAToastDrawsAViewWithAHeadThatItsFlagsOverride() async throws {
+    func testANotificationDrawsTheFrameOnStdinWithAHeadThatItsFlagsOverride() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--id", "backup", "--view", "toast=old\nclass=flex-col\n\ntext=words\ntitle=Backup\n", "Backup"])
+        let toast = try await call(["notify", "--id", "backup", "--icon", "tray"], input: "frame=\nclass=flex-col\nicon=star\n\ntext=words\ntitle=Backup\n")
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.id, "backup")
-        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the toast draws its view") }
+        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the notification draws its frame") }
         XCTAssertEqual(tree.children, ["words"])
+    }
+
+    func testANotificationDrawsAViewOfItsSpotFromTheFrameOnStdin() async throws {
+        try script("cups", toml: "title = 'Cups'\nviews = ['week.swift']\n\n[actions.backup]\ntitle = 'Backup'", """
+        printf 'frame=\\nclass=flex-row\\n\\nweek=chart\\nvalue=3\\n' | '\(client.path)' notify --id backup
+        echo "$1 $?" >> '\(path("codes"))'
+        """)
+        await model.reload()
+
+        try XCTUnwrap(model.sheets["cups"]).pressKey("backup")
+
+        try await wait("the notification") { self.log("codes") == ["backup 0"] }
+        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the notification draws its frame") }
+        XCTAssertEqual(tree.node("chart")?.kind.name, "week")
+    }
+
+    func testADryRunIsAReadInWhichACommandThatChangesTheMacFails() async throws {
+        try script("water", toml: "title = 'Water'\n\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n\n[actions.drink]\ntitle = 'Drink'", """
+        in=$(cat)
+        '\(client.path)' session back
+        echo "$1 $?" >> '\(path("codes"))'
+        printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$' && printf 'frame=\\n\\ntext=plan\\ntitle=Removes 3 glasses\\n'
+        exit 0
+        """)
+        await model.reload()
+
+        let preview = try await call(["spot", "run", "water", "reset", "--dry-run"])
+        let refused = try await call(["spot", "run", "water", "drink", "--dry-run"])
+
+        XCTAssertEqual(preview.code, 0, preview.errors)
+        XCTAssertTrue(preview.output.contains("title=Removes 3 glasses"), preview.output)
+        XCTAssertEqual(log("codes").count, 1)
+        XCTAssertNotEqual(log("codes").first, "reset 0")
+        XCTAssertEqual(refused.code, 2)
+        XCTAssertTrue(refused.errors.contains("has no dry-run"), refused.errors)
     }
 
     func testAToastTakesADetailAndAnIconFromItsFlags() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--detail", "3 files", "--icon", "tray", "Uploaded"])
+        let toast = try await call(["notify", "--detail", "3 files", "--icon", "tray", "Uploaded"])
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.face, .message(ToastLines("Uploaded", detail: "3 files"), icon: .symbol("tray")))

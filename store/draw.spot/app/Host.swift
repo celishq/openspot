@@ -14,7 +14,7 @@ final class Host: @unchecked Sendable {
         self.command = command
     }
 
-    /// Runs `openspot` with these words, such as `toast Saved`, for the call that Draw answers.
+    /// Runs `openspot` with these words, such as `notify Saved`, for the call that Draw answers.
     func call(_ words: [String]) {
         command(words)
     }

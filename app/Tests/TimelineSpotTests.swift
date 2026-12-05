@@ -26,7 +26,7 @@ final class TimelineSpotTests: BuiltInCase {
         case "$1 $2" in
           "clipboard copy") printf 'clipboard copy %s|%s\\n' "$3" "$(cat)" >> '\(log.path)'; exit 0 ;;
           "timeline get") echo "$*" >> '\(log.path)'; printf 'whole of %s' "$3"; exit 0 ;;
-          "clipboard paste" | "toast "* | "spot open") echo "$*" >> '\(log.path)'; exit 0 ;;
+          "clipboard paste" | "notify "* | "spot open") echo "$*" >> '\(log.path)'; exit 0 ;;
         esac
         exec '\(real.path)' "$@"
         """)
@@ -325,7 +325,7 @@ final class TimelineSpotTests: BuiltInCase {
         try await timeline.perform("press", input: "input.openspot.item=c\ninput.openspot.item.data.file=/tmp/kept.txt\n", timeout: 60)
         try await timeline.perform("press", input: "input.openspot.item=empty\n", timeout: 60)
 
-        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied.", "clipboard copy /tmp/kept.txt|", "toast Copied."])
+        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "notify Copied.", "clipboard copy /tmp/kept.txt|", "notify Copied."])
     }
 
     func testCommandReturnPastesAnEntryAndALinkToo() async throws {
@@ -402,7 +402,7 @@ final class TimelineSpotTests: BuiltInCase {
         try await timeline.perform("forget", input: "input.openspot.item=\(id)\n", timeout: 60)
 
         XCTAssertEqual((runs.timeline.list(Timeline.Query(), at: Date()) ?? []).count, 0)
-        XCTAssertEqual(effects, ["toast --id forgot --action restore Forgot it. Click to put it back."])
+        XCTAssertEqual(effects, ["notify --id forgot --action restore Forgot it. Click to put it back."])
 
         try await timeline.perform("restore", timeout: 60)
 
@@ -525,6 +525,6 @@ final class TimelineSpotTests: BuiltInCase {
     func testReturnOnARowOfTheSearchCopiesItsEntry() async throws {
         try await finder.perform("press", input: "input.openspot.item=a\n", timeout: 60)
 
-        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "toast Copied."])
+        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "notify Copied."])
     }
 }

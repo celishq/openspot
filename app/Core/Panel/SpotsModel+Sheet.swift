@@ -114,8 +114,8 @@ extension SpotsModel {
         }
     }
 
-    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
-        if let spot = sheets[id]?.spot, spot.opensToKeys {
+    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, isDryRun: Bool = false, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        if !isDryRun, let spot = sheets[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
             return landed(true)
         }

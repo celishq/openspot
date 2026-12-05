@@ -181,7 +181,7 @@ function ownTypes(types) {
 async function save(env, wishes, own) {
   const kept = openspot.call(["file", "write", book(env)], write(wishes, own))
   if (kept.code === 0) return true
-  await env.toast(`Wishes can't write Wishes.md in ${clean(env.settings.folder) || "its folder"}. Choose another folder under Keep in, in its Settings.`)
+  await env.notify(`Wishes can't write Wishes.md in ${clean(env.settings.folder) || "its folder"}. Choose another folder under Keep in, in its Settings.`)
   return false
 }
 
@@ -498,7 +498,7 @@ async function add(input, env) {
   const there = wishes.find((wish) => wish.link === link)
   if (there) {
     await env.select(there.id)
-    await env.toast("This link is already in your wishes.")
+    await env.notify("This link is already in your wishes.")
     return
   }
   let cached = null
@@ -548,7 +548,7 @@ async function share(env) {
     if (wish.link) text += `  ${wish.link}\n`
   }
   openspot.call(["clipboard", "copy"], text)
-  await env.toast("Copied your list. Paste it into a message.")
+  await env.notify("Copied your list. Paste it into a message.")
 }
 
 /** Keep in, in the Settings of Wishes: asks for a folder and keeps the list there. A folder that holds a Wishes.md
@@ -560,13 +560,13 @@ async function move(env) {
   const text = readBook(env)
   if (!there && text) {
     if (openspot.call(["file", "write", picked + "/Wishes.md"], text).code !== 0) {
-      await env.toast(`Wishes can't write Wishes.md in ${picked}.`)
+      await env.notify(`Wishes can't write Wishes.md in ${picked}.`)
       return
     }
     openspot.call(["file", "remove", book(env)])
   }
   await env.setting.set("folder", picked)
-  await env.toast(!there && text ? `Moved your list to ${picked}/Wishes.md.` : `Wishes now reads ${picked}/Wishes.md.`)
+  await env.notify(!there && text ? `Moved your list to ${picked}/Wishes.md.` : `Wishes now reads ${picked}/Wishes.md.`)
 }
 
 export default {

@@ -371,7 +371,7 @@ final class PanelKeysTests: PanelCase {
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         while [ -f "$data/hold-$1" ]; do sleep 0.01; done
         [ "$1" = key ] && printf %s "$v" > "$data/key"
-        [ "$1" = use ] && \(TestSpot.toast) Used
+        [ "$1" = use ] && \(TestSpot.notify) Used
         case "$1" in
           show|key|record)
             printf 'frame=\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"

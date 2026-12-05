@@ -72,7 +72,7 @@ leaves. A click on a notification closes it.
 
 A notification is words, or a frame on stdin, with the same lines as `show` prints:
 
-```text
+```sh
 openspot notify Saved.
 openspot notify --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
 openspot notify --id upload --icon tray Uploaded 2 of 3 files.

@@ -95,7 +95,7 @@ final class CallInputTests: SpotRunsCase {
         cat > '\(path("stdin"))'
         token=$('\(client)' setting get token)
         printf '%s' "$token" > '\(path("seen"))'
-        \(TestSpot.toast) "Got $token"
+        \(TestSpot.notify) "Got $token"
         printf 'text=a\\ntitle=%s\\n---\\n' "$token"
         echo "Cannot reach the server with $token" >&2
         exit 1

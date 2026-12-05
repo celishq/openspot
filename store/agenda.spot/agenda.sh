@@ -207,7 +207,7 @@ adding() {
 # Adds the reminder or the event that the words make, and says so.
 add() {
   added=$(openspot "$1" add "$2" </dev/null) || { printf '%s\n' "$added"; exit 1; }
-  openspot toast "Added $(field title "$added")."
+  openspot notify "Added $(field title "$added")."
 }
 
 # Prints when the row of a reminder is due, its detail with no list.
@@ -216,7 +216,7 @@ due() { field detail "$1" | sed 's/ · [^·]*$//'; }
 # Moves the reminder to the time of the words, and says when it is due.
 move() {
   moved=$(openspot reminders move "$1" "$2" </dev/null) || { printf '%s\n' "$moved"; exit 1; }
-  openspot toast "Moved $(field title "$moved") to $(due "$moved")."
+  openspot notify "Moved $(field title "$moved") to $(due "$moved")."
 }
 
 # Prints the times of the page that moves the reminder, or the one time of the typed words, each with when the move

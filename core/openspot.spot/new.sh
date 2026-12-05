@@ -525,7 +525,7 @@ trimmed() {
 go() {
   text=$(trimmed)
   if [ -z "$text" ]; then
-    openspot toast 'Describe it first.'
+    openspot notify 'Describe it first.'
     sheet "$typed"
     return
   fi
@@ -604,7 +604,7 @@ case "$1" in
     words=$(prompt "$(trimmed)") || exit 1
     printf '%s' "$words" | openspot clipboard copy || exit 1
     openspot_keep "$copied" "$typed"
-    openspot toast 'Prompt copied. Paste it into your agent.'
+    openspot notify 'Prompt copied. Paste it into your agent.'
     sheet "$typed" '✓ Copied'
     printf -- '---\n'
     sleep 1.5
