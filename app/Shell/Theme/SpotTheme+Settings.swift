@@ -55,7 +55,7 @@ extension SpotTheme {
     }
 
     static func settings(_ access: MacAccess) -> Color {
-        Color(red: Double((access.tint >> 16) & 0xFF) / 255, green: Double((access.tint >> 8) & 0xFF) / 255, blue: Double(access.tint & 0xFF) / 255)
+        Color(rgb: access.tint)
     }
 
     static func settings(_ status: AccessStatus) -> Color {
