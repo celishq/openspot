@@ -25,7 +25,7 @@ final class FlowMoveTests: PanelCase {
     private func writeFlow() throws {
         try script("flow", toml: "title = 'Flow'", """
         os='\(client.path)'
-        page=$(sed -n 's/^input\\.openspot\\.route=//p')
+        page=$(\(TestSpot.input("route")))
         case "$1" in
           show) printf 'button=done\\ntitle=Done\\nscope=spot\\n\\nbutton=top\\ntitle=Top\\nscope=spot\\n\\nbutton=next\\ntitle=Next\\nscope=spot\\n\\nbutton=swap\\ntitle=Swap\\nscope=spot\\n\\nbutton=leave\\ntitle=Leave\\nscope=spot\\n\\nitem=x\\ntitle=Page %s\\n' "${page:-first}" ;;
           done) "$os" route back ;;
@@ -162,10 +162,10 @@ final class FlowMoveTests: PanelCase {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", """
         os='\(client.path)'
         stdin=$(cat)
-        page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.route=//p')
+        page=$(printf '%s\\n' "$stdin" | \(TestSpot.input("route")))
         case "$1" in
           show) if [ -n "$page" ]; then printf 'item=f\\ntitle=Files of %s\\n' "$page"; else printf 'button=uninstall\\ntitle=Uninstall\\nclose=false\\n\\nitem=zed\\ntitle=Zed\\n'; fi ;;
-          uninstall) "$os" route push "uninstall:$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.item=//p')" --title 'Uninstall Zed' ;;
+          uninstall) "$os" route push "uninstall:$(printf '%s\\n' "$stdin" | \(TestSpot.input("item")))" --title 'Uninstall Zed' ;;
         esac
         """)
         await model.reload()

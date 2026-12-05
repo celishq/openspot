@@ -15,7 +15,7 @@ final class PeekBlocksTests: PanelCase {
     }
 
     func testARowThatCarriesAPeekShowsItsBlocksWithNoRunOfTheSpot() async throws {
-        try script("history", toml: "title = 'History'\n\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=Red\\ntext=#ff0000\\n\\nbox=pa\\nrole=peek\\nparent=a\\n\\ntext=hex\\nparent=pa\\nvalue=#FF0000\\n\\nnumber=red\\nparent=pa\\ntitle=Red\\nvalue=255\\n'")
+        try script("history", toml: "title = 'History'\n\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=Red\\ntext=#ff0000\\n\\nbox=pa\\nrole=peek\\nparent=a\\n\\ntext=hex\\nparent=pa\\nvalue=#FF0000\\n\\nnumber=red\\nparent=pa\\ntitle=Red\\nvalue=255\\n'")
         await model.reload()
         model.press("history")
         try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }

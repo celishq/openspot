@@ -43,7 +43,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try script(toml: "", """
         case "$1" in
           show) [ -f '\(path("slow"))' ] && sleep 30; touch '\(path("slow"))'; printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
-          press) sed -n 's/^input\\.openspot\\.item=//p' > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
+          press) \(TestSpot.input("item")) > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
         esac
         """)
         let sheet = try sheet()
@@ -364,7 +364,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testANewValueStopsTheOlderCallOfThatPartAndNoOther() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.openspot\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         case "$1" in
           show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=false\\n\\ntext=out\\nvalue=none\\n' ;;
           a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n\\ntext=out\\nvalue=new\\n' ;;
@@ -392,7 +392,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testAnOlderCallOfAnotherPartLeavesAPartThatChangedSince() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.openspot\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         case "$1" in
           show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
           a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=true\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' ;;

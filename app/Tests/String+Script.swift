@@ -43,10 +43,6 @@ extension String {
         split(separator: "\n").map(String.init).prefix { !$0.hasPrefix("[") }.contains(where: Self.isMain) ? self : "main = \"\(file)\"\n" + self
     }
 
-    func writeManifest(for url: URL) throws {
-        try naming(main: url.lastPathComponent).write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
-    }
-
     func writeInline(to url: URL, toml: String) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try write(to: url, atomically: true, encoding: .utf8)

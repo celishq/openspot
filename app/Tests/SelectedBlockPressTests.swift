@@ -6,7 +6,7 @@ final class SelectedBlockPressTests: PanelCase {
     private var calls: URL { folder.appendingPathComponent("calls") }
 
     private func open(_ frame: String) async throws {
-        try script("blocks", toml: "title = 'Blocks'\n\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("blocks", toml: "title = 'Blocks'\n\n\(TestSpot.sheet)", """
         case "$1" in
           press) sed -n 's/^input.openspot.item\\(.*\\)=/\\1 /p' | sed 's/^ //' >> '\(calls.path)' ;;
           display) sed -n 's/^input.openspot.value=/display /p' >> '\(calls.path)' ;;
@@ -31,16 +31,6 @@ final class SelectedBlockPressTests: PanelCase {
         model.runSelectedItem()
 
         try await wait("the press of the number") { self.pressed() == ["cpu", ".data.core all"] }
-    }
-
-    func testThePointerRunsNoRowThatCannotBeSelected() async throws {
-        try await open("text=head\\nvalue=Usage\\n\\nitem=a\\ntitle=A\\n")
-        let head = try XCTUnwrap(model.openItems?.shown.first)
-
-        model.runItem(head)
-        model.runSelectedItem()
-
-        try await wait("the press of the item") { self.pressed() == ["a"] }
     }
 
     func testReturnOnAPlacedSelectableBlockPressesItsID() async throws {

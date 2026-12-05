@@ -8,7 +8,7 @@ final class SpotPagesTests: SpotRunsCase {
     }
 
     func testEachReadOfAPageNamesItAndTheFirstSheetNamesNone() async throws {
-        try script(toml: "", "page=$(sed -n 's/^input\\.openspot\\.route=//p')\necho \"${page:-none}\" >> '\(path("pages"))'\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
+        try script(toml: "", "page=$(\(TestSpot.input("route")))\necho \"${page:-none}\" >> '\(path("pages"))'\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open(onReady: {})
@@ -22,7 +22,7 @@ final class SpotPagesTests: SpotRunsCase {
     }
 
     func testAPageThatComesBackShowsItsRowsAtOnceAndReadsAgain() async throws {
-        try script(toml: "", "page=$(sed -n 's/^input\\.openspot\\.route=//p')\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
+        try script(toml: "", "page=$(\(TestSpot.input("route")))\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open(onReady: {})
@@ -38,7 +38,7 @@ final class SpotPagesTests: SpotRunsCase {
     }
 
     func testAPressOnAPageNamesItToo() async throws {
-        try script(toml: "", "[ \"$1\" = go ] && echo \"$(sed -n 's/^input\\.openspot\\.route=//p')\" >> '\(path("pages"))'\nprintf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n'")
+        try script(toml: "", "[ \"$1\" = go ] && echo \"$(\(TestSpot.input("route")))\" >> '\(path("pages"))'\nprintf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open(onReady: {})

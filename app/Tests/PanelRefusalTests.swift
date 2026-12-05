@@ -16,7 +16,7 @@ final class PanelRefusalTests: PanelCase {
         try script("tabs", toml: "title = 'Tabs'", """
         [ "$1" = press ] || { printf 'text=current\\nvalue=Snooze Current Tab\\nclose=false\\n'; exit 0; }
         touch '\(started)'
-        [ "$(sed -n 's/^input\\.openspot\\.item=//p')" = slow ] && while [ ! -f '\(go)' ]; do sleep 0.01; done
+        [ "$(\(TestSpot.input("item")))" = slow ] && while [ ! -f '\(go)' ]; do sleep 0.01; done
         echo 'Ghostty is not a browser' >&2
         exit 1
         """)

@@ -75,7 +75,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testEachMomentReadsOnlyTheScriptsThatListIt() async throws {
         try script("onsheet", toml: "", log: "onsheet", "printf 'text=s\\nvalue=S\\n'")
-        try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "printf 'text=t\\nvalue=T\\n'")
+        try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "\(TestSpot.frame)")
         try script("onpanel", toml: "[on]\n\"openspot.panel.open\" = true", log: "onpanel", "printf 'text=m\\nvalue=P\\n'")
         _ = try scanned()
         try await pause(0.1)
@@ -201,7 +201,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     func testAScriptWantedWhileTheClockWaitsForALaterReadIsReadOnItsOwnTime() async throws {
         menuBar.insert("pulls")
         try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\nvalue=1\\n'")
-        try script(toml: "[on]\nevery = 1", "printf 'text=a\\nvalue=A\\n'")
+        try script(toml: "[on]\nevery = 1", "\(TestSpot.frame)")
         let sheet = try sheet()
         try await wait("the read of the menu bar spot") { self.log("pulls").count == 1 }
         runs.panelOpened()
@@ -234,7 +234,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testSearchTextReachesTheScriptAfterAPause() async throws {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the first answer") { sheet.list.shown.map(\.title) == ["none"] }
@@ -249,7 +249,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testANewKeyStopsTheOlderSearch() async throws {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
         \(TestSpot.event)
         [ "$val" = slow ] && { sleep 5; touch '\(path("went-on"))'; }
         printf 'item=a\\ntitle=%s\\n' "${val:-none}"

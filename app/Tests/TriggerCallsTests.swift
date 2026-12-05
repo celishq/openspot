@@ -32,7 +32,7 @@ final class TriggerCallsTests: SpotRunsCase {
         menuBar.insert("script")
         try script(toml: "[on]\n\"openspot.panel.open\" = true", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
-        printf 'text=a\\nvalue=A\\n'
+        \(TestSpot.frame)
         """)
         _ = try sheet()
 
@@ -44,9 +44,9 @@ final class TriggerCallsTests: SpotRunsCase {
     func testASpotReadsItsOwnSecretWithSettingGet() async throws {
         takeCalls()
         try AppPlaces.test(["OPENSPOT_CONFIG": folder.path]).secrets.keep("MARKER-5b1e", key: "token", of: "script")
-        try script(toml: "[settings]\ntoken = { type = 'secret' }\n[on]\n\"openspot.sheet.open\" = true", """
+        try script(toml: "[settings]\ntoken = { type = 'secret' }\n\(TestSpot.sheet)", """
         '\(client)' setting get token > '\(path("read"))'
-        printf 'text=a\\nvalue=A\\n'
+        \(TestSpot.frame)
         """)
         let sheet = try sheet()
 
@@ -167,7 +167,7 @@ final class TriggerCallsTests: SpotRunsCase {
         try script(toml: "[on]\n\"openspot.power.change\" = true", """
         case "$1" in
           openspot.power.change) '\(client)' spot open other 2>> '\(path("errors"))' ;;
-          *) printf 'text=a\\nvalue=A\\n' ;;
+          *) \(TestSpot.frame) ;;
         esac
         """)
         _ = try sheet()

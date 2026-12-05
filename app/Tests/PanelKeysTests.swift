@@ -16,7 +16,7 @@ final class PanelKeysTests: PanelCase {
     private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
             $0.arrangement.set(isOnPanel: true, of: "weather")
@@ -32,7 +32,7 @@ final class PanelKeysTests: PanelCase {
 
     private func openInfo() async throws {
         try script("info", toml: "", """
-        page=$(sed -n 's/^input\\.openspot\\.route=//p')
+        page=$(\(TestSpot.input("route")))
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n'; fi
         """)
         await model.reload()
@@ -342,7 +342,7 @@ final class PanelKeysTests: PanelCase {
         if let key { try key.write(to: pickData.appendingPathComponent("key"), atomically: true, encoding: .utf8) }
         try script("pick", toml: "title = 'Pick'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.openspot\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         case "$1" in
           key) printf %s "$v" > "$data/key" ;;
@@ -367,7 +367,7 @@ final class PanelKeysTests: PanelCase {
         try FileManager.default.createDirectory(at: pickData, withIntermediateDirectories: true)
         try script("choice", toml: "title = 'Choice'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.openspot\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         while [ -f "$data/hold-$1" ]; do sleep 0.01; done
         [ "$1" = key ] && printf %s "$v" > "$data/key"
@@ -881,7 +881,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
-        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
+        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=Said\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

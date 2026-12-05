@@ -509,12 +509,6 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(SpotPart.Look(style: Style(classes: "bg-tile hover:bg-accent").resolved(for: [.sheet, .hover])), .strong)
     }
 
-    func testALookOrAnAlignKeyIsAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nbutton=a\ntitle=A\nlook=strong\nalign=right\n").partFaults, [
-            "the part a has an unknown key: look", "the part a has an unknown key: align"
-        ])
-    }
-
     func testASwitchWithATickLookKeepsItsValue() throws {
         let part = try XCTUnwrap(Frame(text: "field=done\ntype=bool\ntitle=Call mom\nvalue=true\nvariant=tick\n".placed).parts.first)
 

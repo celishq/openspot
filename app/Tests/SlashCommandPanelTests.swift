@@ -182,7 +182,7 @@ final class SlashCommandPanelTests: PanelCase {
         case "$1" in
           command) \(TestSpot.notify) Said ;;
           press) \(TestSpot.notify) Pressed ;;
-          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.query=//p')" ;;
+          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | \(TestSpot.input("query")))" ;;
         esac
         """)
         try await open()

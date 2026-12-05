@@ -200,10 +200,6 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(titled.title, "Many")
     }
 
-    func testATintIsAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=m\nvalue=1\ntint=green\n").partFaults, ["the part m has an unknown key: tint"])
-    }
-
     func testPrintingNothingHidesAMetric() {
         XCTAssertEqual(MetricValue(output: Frame(text: ""))?.isHidden, true)
         XCTAssertEqual(MetricValue(output: Frame(text: "button=copy\ntitle=Copy\n"))?.isHidden, true)

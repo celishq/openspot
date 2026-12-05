@@ -105,9 +105,7 @@ final class TimerActionTests: PanelCase {
         openspot_serve main "$@"
         """)
         let url = spots.spotFile("inline", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.writeManifest(for: url)
+        try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".writeInline(to: url, toml: toml)
         await model.reload()
         for id in ["stay", "inline"] {
             let added = try await call(["timer", "add", time(in: 60), "wake", "url=https://a.com"], of: id)

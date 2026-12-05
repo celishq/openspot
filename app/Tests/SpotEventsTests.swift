@@ -46,7 +46,7 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testAnEventReadsEachWantedSpotThatListsItWithItsNameAndValue() async throws {
-        try script("listens", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.power.change\" = true", log: "listens", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script("listens", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.power.change\" = true", log: "listens", "\(reasons)\n\(TestSpot.frame)")
         try script("other", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.disk.mount\" = true", log: "other", "printf 'text=o\\nvalue=O\\n'")
         _ = try scanned()
         runs.panelOpened()
@@ -60,7 +60,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAnEventWithNoValueGivesNone() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
 
         try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
@@ -72,7 +72,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAnEventReadsASpotOnlyWhileSomethingWantsIt() async throws {
         menuBar.insert("wanted")
-        try script("wanted", toml: "[on]\n\"openspot.power.change\" = true", log: "wanted", "printf 'text=t\\nvalue=T\\n'")
+        try script("wanted", toml: "[on]\n\"openspot.power.change\" = true", log: "wanted", "\(TestSpot.frame)")
         try script("unwanted", toml: "[on]\n\"openspot.power.change\" = true", log: "unwanted", "printf 'text=u\\nvalue=U\\n'")
         _ = try scanned()
 
@@ -142,7 +142,7 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testASpotThatWaitsForEventsReadsOnceAsItBecomesWanted() async throws {
-        try script(toml: "[on]\n\"openspot.screen.wake\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.screen.wake\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         try script("other", toml: "[on]\nevery = 600", log: "other", "printf 'text=o\\nvalue=O\\n'")
         menuBar.insert("other")
@@ -162,7 +162,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAnEventDuringAReadReadsAgainWithTheNewestEvent() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.power.change\" = true", "\(reasons)\n[ -z \"$val\" ] || \(untilRelease)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.power.change\" = true", "\(reasons)\n[ -z \"$val\" ] || \(untilRelease)\n\(TestSpot.frame)")
         _ = try scanned()
         try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
 
@@ -181,13 +181,13 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testASpotThatListsAnEventCanShowInTheMenuBar() throws {
-        try script(toml: "[on]\n\"openspot.app.front\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.app.front\" = true", "\(TestSpot.frame)")
         XCTAssertTrue(try sheet().spot.offers(.menuBar))
     }
 
     func testTheMacRaisesTheFrontAppAndTheScreenWake() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.app.front\" = true\n\"openspot.screen.wake\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.app.front\" = true\n\"openspot.screen.wake\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
 
@@ -202,7 +202,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testTheMacRaisesTheWakeOfTheMac() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\nevery = 600", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\nevery = 600", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         try await wait("the first read") { self.log("reasons") == ["every none"] && !self.runs.isShowing }
@@ -214,7 +214,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAChangeOfTheClipboardRaisesClipboard() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         try await wait("a look at the clipboard") { self.mac.looks > 1 }
@@ -232,7 +232,7 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertFalse(runs.watchesClipboard)
         XCTAssertEqual(mac.looks, 0)
 
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         XCTAssertFalse(runs.watchesClipboard)
 
@@ -246,7 +246,7 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testTheOpenPanelWantsASpotThatListsThePanelAndTheClipboard() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.clipboard.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         XCTAssertFalse(runs.watchesClipboard)
@@ -260,7 +260,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testWithThePanelClosedTheClipboardIsLookedAtAfterTwiceItsPause() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         let start = Date()
 
@@ -273,7 +273,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testOpeningThePanelLooksAtTheClipboardAtOnce() async throws {
         runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
@@ -301,7 +301,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testWhileTheScreenIsAwayNothingWatchesTheClipboardAndItsReturnLooksAtOnce() async throws {
         runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
@@ -317,7 +317,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testASwitchOfAppLooksAtTheClipboardAtOnce() async throws {
         runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\nprintf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
@@ -330,7 +330,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testNothingWatchesTheClipboardAfterAQuit() throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
 
@@ -344,7 +344,7 @@ final class SpotEventsTests: SpotRunsCase {
         runs.listen(to: mac)
         XCTAssertEqual(mac.watches.last?.names, [])
 
-        try script("agenda", toml: "[on]\n\"openspot.calendar.change\" = true\n\"openspot.panel.open\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script("agenda", toml: "[on]\n\"openspot.calendar.change\" = true\n\"openspot.panel.open\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         XCTAssertEqual(mac.watches.last?.names, [EventName.calendarChange, EventName.panelOpen])
         let heard = mac.watches.count
@@ -358,19 +358,19 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testTheMacWatchesTheWidestDaysThatASpotNamesAndTwoWeeksForTrue() async throws {
         runs.listen(to: mac)
-        try script("soon", toml: "[on]\n\"openspot.calendar.change\" = { days = 2 }\n\"openspot.reminders.change\" = { days = 3 }", "printf 'text=t\\nvalue=T\\n'")
+        try script("soon", toml: "[on]\n\"openspot.calendar.change\" = { days = 2 }\n\"openspot.reminders.change\" = { days = 3 }", "\(TestSpot.frame)")
         _ = try scanned()
         XCTAssertEqual(mac.watches.last?.reaches, [EventName.calendarChange: CalendarReach(days: 2), EventName.remindersChange: CalendarReach(days: 3)])
 
-        try script("month", toml: "[on]\n\"openspot.calendar.change\" = { days = 30 }", "printf 'text=t\\nvalue=T\\n'")
-        try script("plain", toml: "[on]\n\"openspot.reminders.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script("month", toml: "[on]\n\"openspot.calendar.change\" = { days = 30 }", "\(TestSpot.frame)")
+        try script("plain", toml: "[on]\n\"openspot.reminders.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         XCTAssertEqual(mac.watches.last?.reaches, [EventName.calendarChange: CalendarReach(days: 30), EventName.remindersChange: CalendarReach(days: 14)])
     }
 
     func testAQuitEndsTheWatchOfTheClipboard() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "printf 'text=t\\nvalue=T\\n'")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         let watch = try XCTUnwrap(runs.clipboardWatch)
@@ -384,8 +384,8 @@ final class SpotEventsTests: SpotRunsCase {
     func testOneSampleOfTheLoadServesEachWantedReaderAndNoneIsTakenWithNoReader() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\nprintf 'text=t\\nvalue=T\\n'")
-        try script("two", toml: "[on]\n\"openspot.system.load\" = true", log: "two", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\nprintf 'text=t\\nvalue=T\\n'")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\n\(TestSpot.frame)")
+        try script("two", toml: "[on]\n\"openspot.system.load\" = true", log: "two", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         fake.advance(by: 60)
@@ -416,7 +416,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testAReaderThatComesBackWithin10SecondsGetsTheLoadAtOnceAndOneLaterWaitsForTwoSamples() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\nprintf 'text=t\\nvalue=T\\n'")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\n\(TestSpot.frame)")
         runs.listen(to: mac)
         menuBar = ["one"]
         _ = try scanned()

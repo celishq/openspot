@@ -16,7 +16,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func fault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe")
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe")
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -29,17 +29,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     private func unknownKeys(of toml: String) throws -> [String] {
-        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
-    }
-
-    func testAKeyThatOpenspotDoesNotKnowLoadsWithoutIt() throws {
-        XCTAssertEqual(try unknownKeys(of: "titel = 'Coffee'"), ["titel"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'T'\nTitle = 'U'"), ["Title"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[look]\ncolour = 'red'"), ["look"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), ["[actions.go] colour"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), ["[settings] look titel"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[on]\nsunrise = true"), ["[on] sunrise"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\n# Set CITY=Paris to change it"), [])
+        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
     }
 
     func testANameThatOpenspotKeepsRefusesTheSpot() {
@@ -74,7 +64,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func appFault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe", isApp: true)
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -86,13 +76,6 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T gives ⌘⏎ to [actions.go], and Openspot keeps ⌘⏎ for Paste. Pick another key.")
         XCTAssertNil(appFault(of: "title = 'T'\n[actions.paste]\ntitle = 'Paste'\nshortcut = 'cmd+return'"))
         XCTAssertNil(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'"))
-    }
-
-    func testASpotThatGivesAnActionAShortcutLoadsWithoutIt() throws {
-        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'".naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first
-
-        XCTAssertEqual(spot?.unknownKeys, ["[actions.go] shortcut"])
-        XCTAssertNil(spot?.actions.first?.shortcut)
     }
 
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {

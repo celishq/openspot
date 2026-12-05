@@ -10,9 +10,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     private func inline(_ name: String, toml: String, _ body: String) throws {
         let url = folder.spotFile(name, extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.writeManifest(for: url)
+        try "\(body)\n".writeInline(to: url, toml: toml)
     }
 
     private func spot(_ id: String) throws -> Spot {

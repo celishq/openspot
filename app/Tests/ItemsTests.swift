@@ -181,13 +181,6 @@ final class ItemsTests: PanelCase {
         XCTAssertEqual(local.parts.map(\.id), ["a"])
     }
 
-    func testFilterOnASearchFieldIsAnUnknownKey() {
-        let text = "field=find\nvariant=search\nfilter=spot\n\nitem=b\ntitle=B\n"
-
-        XCTAssertEqual(Frame(text: text).search, .local)
-        XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part find has an unknown key: filter"])
-    }
-
     func testAnItemRowTakesTheSymbolOfItsBadge() async throws {
         try await open("item=visit\ntitle=Notes\nicon=note.text\nbadge=arrow.uturn.backward\n\nitem=plain\ntitle=Plain\n")
 

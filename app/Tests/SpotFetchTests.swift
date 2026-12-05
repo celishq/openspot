@@ -11,7 +11,6 @@ final class SpotFetchTests: SpotRunsCase {
 
     private func fetching(uses: String = "uses = { network = '' }\n", _ fetch: String) throws -> SpotRun {
         let url = folder.spotFile("script", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         export default {
           async search({ "openspot.query": text }, env) {
@@ -23,8 +22,7 @@ final class SpotFetchTests: SpotRunsCase {
           },
         }
 
-        """.write(to: url, atomically: true, encoding: .utf8)
-        try "\(uses)[on]\nsearch = true\n".writeManifest(for: url)
+        """.writeInline(to: url, toml: "\(uses)[on]\nsearch = true\n")
         return try sheet()
     }
 

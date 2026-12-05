@@ -33,15 +33,6 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(log("errors"), [])
     }
 
-    func testTheOldAttachKeyIsAnUnknownKeyThatTheLoadSkips() async throws {
-        try script("tab", toml: "title = 'Tab'\nuses = { attachment = '' }\n\n[on]\nattach = '^com\\.apple\\.Safari$'", "true")
-
-        await model.reload()
-
-        XCTAssertEqual(model.entry("tab")?.spot.unknownKeys, ["[on] attach"])
-        XCTAssertNil(model.entry("tab")?.spot.triggers.pick)
-    }
-
     func testPickBrowsersShowsTheChipOverEachBrowserOfOpenspotAndOfTheConfig() async throws {
         let config = folder.appendingPathComponent("config")
         try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)

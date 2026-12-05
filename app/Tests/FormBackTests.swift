@@ -17,7 +17,7 @@ final class FormBackTests: PanelCase {
         try script("feeds", toml: "title = 'Feeds'", """
         os='\(client.path)'
         input=$(cat)
-        page=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
+        page=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
         case "$1" in
           show)
             if [ "$page" = new ]; then

@@ -449,7 +449,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAPressOfAnItemAsksWithAFormAndASubmitCanAnswerWithTheFormAgain() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'text=a\\nvalue=A\\n' ;;
+          show) \(TestSpot.frame) ;;
           press) case "$(cat)" in *input.name=x*) ;; *) printf 'form=\\ntitle=Name\\n\\nfield=name\\ntitle=Name\\n' ;; esac ;;
         esac
         """)
@@ -475,7 +475,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAChangeAnswersWithTheFormOfItsScriptOrIsDone() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'text=a\\nvalue=A\\n' ;;
+          show) \(TestSpot.frame) ;;
           openspot.setting.change)
             [ "$(grep openspot.name)" = input.openspot.name=folder ] && { touch "\(path("folder"))"; exit 0; }
             printf 'form=\\ntitle=Editor\\n\\nfield=editor\\ntype=choice\\ntitle=Editor\\n\\noption=zed\\nparent=editor\\ntitle=Zed\\n' ;;
@@ -555,7 +555,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAQuitStopsAToggleAndItGoesBack() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\n[ \"$1\" = power ] && sleep 30\nexit 0")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && \(TestSpot.input("value")) > '\(path("value"))'\n[ \"$1\" = power ] && sleep 30\nexit 0")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle && sheet.calls.isEmpty }

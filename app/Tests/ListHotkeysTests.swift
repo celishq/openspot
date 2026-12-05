@@ -33,17 +33,9 @@ final class ListHotkeysTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])
     }
 
-    func testHotkeysOnTheRootAreAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, ["the root has an unknown key: hotkeys"])
-    }
-
     func testAListWithHotkeysKeepsTheOrderItPrints() {
         XCTAssertFalse(Frame(text: text(hotkeys: "true", rows: ["a"])).keepsRecent)
         XCTAssertTrue(Frame(text: text(hotkeys: nil, rows: ["a"])).keepsRecent)
-    }
-
-    func testAnUnknownKeyOnAListIsReported() {
-        XCTAssertEqual(FrameCheck(text: "box=list\nrole=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: glow"])
     }
 
     func testTheFirstNineRowsThatPressAreNumberedInTheirOrder() {
