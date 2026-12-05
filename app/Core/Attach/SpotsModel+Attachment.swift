@@ -201,9 +201,8 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        if !offer.isDrop, isShown { host.dismiss() }
+        if isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
-        if offer.isDrop { settleGive(on: id) }
     }
 
     func confirmKey(of entry: Entry) -> GlobalKey? {

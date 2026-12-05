@@ -7,9 +7,8 @@ extension Manifest {
         static let search = ScriptEntry.search.name
         static let schedule = ScriptEntry.schedule.name
         static let every = ScriptEntry.every.name
-        static let drop = ScriptEntry.drop.name
         static let pick = EventName.attachmentPick
-        static let keys = [command, search, schedule, every, drop, pick]
+        static let keys = [command, search, schedule, every, pick]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
         static let cache = ReservedWord.prefix + ".cache"
@@ -21,7 +20,7 @@ extension Manifest {
         public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
-        public let drop: DropKinds
+        public private(set) var drop: DropKinds
         public let pick: AttachmentPick?
         public let events: [String]
         public let filters: [String: AnswerPattern]
@@ -57,7 +56,6 @@ extension Manifest {
             var search: AnswerPattern?
             var schedule: [CronLine] = []
             var every: Int?
-            var drop = DropKinds()
             var pick: AttachmentPick?
             var events: [String] = []
             var filters: [String: AnswerPattern] = [:]
@@ -93,12 +91,6 @@ extension Manifest {
                 case Self.every:
                     guard case .integer(let seconds)? = value, seconds > 0 else { throw fault(name, "takes a whole number of seconds, such as every = 60.") }
                     every = seconds
-                case Self.drop:
-                    guard case .strings(let kinds)? = value else { throw fault(name, "takes a list of file types, such as drop = [\"png\", \"folder\"].") }
-                    guard !kinds.contains(where: { [Thing.Kind.url.rawValue, Thing.Kind.text.rawValue].contains($0.lowercased()) }) else {
-                        throw fault(name, "takes files. Take a link or text with an action that has a url or text input.")
-                    }
-                    drop = DropKinds(kinds)
                 case Self.pick:
                     guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"openspot.attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
@@ -140,7 +132,7 @@ extension Manifest {
                     skipped.append("\(section) \(name)")
                 }
             }
-            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
             self.skipped = skipped
         }
 
@@ -159,7 +151,6 @@ extension Manifest {
             if search != nil { handlers.append(.search) }
             if !schedule.isEmpty { handlers.append(.schedule) }
             if every != nil { handlers.append(.every) }
-            if drop.isDeclared { handlers.append(.drop) }
             if pick != nil { handlers.append(.event(Self.pick)) }
             handlers += fills.keys.sorted().map { ScriptEntry.event(Self.cache + "." + $0) }
             return handlers
@@ -209,6 +200,13 @@ extension Manifest {
 
         var answersOnly: Bool {
             search != nil && events.isEmpty && every == nil
+        }
+
+        func taking(_ actions: [Action]) -> Triggers {
+            var copy = self
+            let words = actions.compactMap(\.files).flatMap(\.words)
+            copy.drop = DropKinds(words)
+            return copy
         }
 
         func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {

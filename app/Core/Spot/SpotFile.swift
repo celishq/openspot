@@ -80,7 +80,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has answers = \"\(order ?? "")\", which needs search in its [on], such as search = \"^[0-9]\"")
         }
         let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
-        let triggers = manifest.triggers.answering(order, places: places)
+        let triggers = manifest.triggers.answering(order, places: places).taking(actions)
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }

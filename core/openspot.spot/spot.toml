@@ -91,7 +91,10 @@ uses = ["spots"]
 
 [scripts.icon.on]
 "openspot.sheet.open" = true
-drop = ["image", "svg", "pdf", "icns"]
+
+[scripts.icon.actions.picture]
+takes = ["image", "svg", "pdf", "icns"]
+inputs.files = { type = "[file]", required = true }
 
 [scripts.icon.actions.draw]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to draw" }

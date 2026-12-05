@@ -34,10 +34,10 @@ case "$1" in
       reset) reset ;;
     esac
     ;;
-  drop)
+  picture)
     [ -n "$target" ] || exit 0
     rm -f "$data/$name".*.svg "$data/$name".*.picture.* "$data/$name.dots" "$data/$name.draft"
-    dropped=$(value openspot.file | head -n 1)
+    dropped=$(value files | head -n 1)
     file="$data/$name.$(date +%s).picture.${dropped##*.}"
     cp "$dropped" "$file"
     openspot setting set --spot "$target" icon "$file"

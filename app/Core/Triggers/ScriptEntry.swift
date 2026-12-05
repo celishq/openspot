@@ -11,12 +11,11 @@ public struct ScriptEntry: Equatable, Sendable {
     static let search = ScriptEntry(name: "search", inputs: [.init(name: "openspot.query", type: text), alt])
     static let every = ScriptEntry(name: "every", inputs: [])
     static let schedule = ScriptEntry(name: "schedule", inputs: [.init(name: "openspot.cron", type: text), .init(name: "openspot.late", type: ValueType(.duration))])
-    static let drop = ScriptEntry(name: "drop", inputs: [.init(name: "openspot.file", type: ValueType(.file, isList: true))])
     static let drag = ScriptEntry(name: "drag", inputs: [.init(name: "openspot.item", type: ValueType(.text, isList: true))])
     static let sheetText = ScriptEntry(name: EventName.sheetText, inputs: [value, alt])
     static let sheetMore = ScriptEntry(name: EventName.sheetMore, inputs: [.init(name: "openspot.after", type: text), value])
     static let settingChange = ScriptEntry(name: EventName.settingChange, inputs: [.init(name: "openspot.name", type: text)])
-    static let all = [show, press, command, search, every, schedule, drop, drag]
+    static let all = [show, press, command, search, every, schedule, drag]
 
     public let name: String
     let inputs: [Manifest.Parameter]

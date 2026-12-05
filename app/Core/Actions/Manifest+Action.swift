@@ -20,6 +20,7 @@ extension Manifest {
         public private(set) var offers: [String]
         public let uses: [String]
         let takes: [Thing.ContentType]?
+        public let files: DropKinds?
         private(set) var shortcut: String?
         let close: Bool?
         private(set) var when: String?
@@ -36,6 +37,7 @@ extension Manifest {
             var appValues: [String: [String]] = [:]
             var appOrder: [String] = []
             var takes: [Thing.ContentType]?
+            var takenWords: [String]?
             var uses: [String] = []
             var skipped: [String] = []
             for key in table.keys {
@@ -50,10 +52,12 @@ extension Manifest {
                     default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
                     }
                     let types = words.compactMap(Thing.ContentType.init(rawValue:))
-                    guard types.count == words.count, !types.isEmpty else {
-                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
+                    let endings = words.filter { Thing.ContentType(rawValue: $0) == nil }
+                    guard !words.isEmpty, endings.allSatisfy({ $0 == "*" || !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber } }) else {
+                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
                     }
-                    takes = types
+                    takes = types + (endings.isEmpty || types.contains(.file) ? [] : [.file])
+                    takenWords = words
                 } else if key == Self.usesKey {
                     switch table[key] {
                     case .string(let text): uses = [text]
@@ -85,6 +89,7 @@ extension Manifest {
             offers = appValues["offers"] ?? []
             self.uses = uses
             self.takes = takes
+            files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first

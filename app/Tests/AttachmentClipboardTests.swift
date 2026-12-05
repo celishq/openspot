@@ -101,7 +101,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await give()
 
         try await wait("the drop") { self.log("keep-drops").count == 1 }
-        XCTAssertEqual(log("keep-drops"), ["input.openspot.file=\(movie)"])
+        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)"])
     }
 
     func testACopiedImageIsWrittenToAFileOnlyWhenItIsHandedOn() async throws {
@@ -114,9 +114,9 @@ final class AttachmentClipboardTests: AttachmentCase {
         let writtenAtOpen = FileManager.default.fileExists(atPath: file)
         try await give()
 
-        try await wait("the drop") { self.log("keep-drops").count == 1 }
+        try await wait("the drop") { self.log("keep-drops").count == 2 }
         XCTAssertFalse(writtenAtOpen)
-        XCTAssertEqual(log("keep-drops"), ["input.openspot.file=\(file)"])
+        XCTAssertEqual(log("keep-drops"), ["input.file=\(file)", "input.openspot.title=Copied image"])
         XCTAssertEqual(FileManager.default.contents(atPath: file), Data("png bytes".utf8))
     }
 

@@ -9,7 +9,7 @@ final class IconSpotTests: BuiltInCase {
     }
 
     private func call(_ arguments: [String]) async throws {
-        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "openspot.value", "drop": "openspot.file"]
+        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "openspot.value", "picture": "files"]
         let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "openspot.value")=\($0)\n" }.joined()
         try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
     }
@@ -89,7 +89,7 @@ final class IconSpotTests: BuiltInCase {
         try Data("png".utf8).write(to: picture)
 
         try await call(["file", "weather"])
-        try await call(["drop", picture.path])
+        try await call(["picture", picture.path])
 
         let opened = await app.opened
         let path = try XCTUnwrap(saved)

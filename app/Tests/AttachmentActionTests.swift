@@ -9,7 +9,7 @@ final class AttachmentActionTests: AttachmentCase {
 
     private func actionSpot(_ name: String, title: String, actions: [(id: String, title: String, extra: String)], drop: Bool = false, sheet: Bool = false) throws {
         let tables = actions.map { "[actions.\($0.id)]\ntitle = '\($0.title)'\n\($0.extra)" }.joined(separator: "\n")
-        let on = drop ? "\n[on]\ndrop = ['mov']" : sheet ? "\n[on]\n\"openspot.sheet.open\" = true" : ""
+        let on = drop ? "\n[actions.drop]\ntitle = 'Open in \(title)'\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }" : sheet ? "\n[on]\n\"openspot.sheet.open\" = true" : ""
         try script(name, toml: "title = '\(title)'\n\(tables)\(on)", """
         case "$1" in
           drop) grep '^input\\.' | sed 's/^/drop /' >> '\(path("\(name)-log"))' ;;
@@ -128,13 +128,13 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(shown, ["Cut", "Trim", "Play", "Mute", "Open in keep", "Open in save"])
     }
 
-    func testASpotWhoseActionShowsDoesNotAlsoShowItsDrop() async throws {
+    func testEachActionThatTakesTheFileShowsForItsChip() async throws {
         try actionSpot("clips", title: "Clips", actions: [("cut", "Cut", file())], drop: true)
         try taker(takes: "'mov'")
 
         try await openMovie()
 
-        XCTAssertEqual(shown, ["Cut", "Open in keep"])
+        XCTAssertEqual(shown, ["Cut", "Open in Clips", "Open in keep"])
     }
 
     func testReturnOnADropRowRunsTheDropWithTheFile() async throws {
@@ -144,8 +144,23 @@ final class AttachmentActionTests: AttachmentCase {
         pressReturn()
 
         try await wait("the drop") { self.log("keep-drops").count == 1 }
-        XCTAssertEqual(log("keep-drops"), ["input.openspot.file=\(movie)"])
+        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)"])
         XCTAssertFalse(model.attachments.isOn)
+    }
+
+    func testADropOnTheCardAndTabOnAFileChipRunTheSameActionWithTheFile() async throws {
+        try taker(takes: "'mov'")
+        try await openMovie()
+        pressReturn()
+        try await wait("the chip's file") { self.log("keep-drops").count == 1 }
+
+        host.draggedPaths = [movie]
+        model.followDrag()
+        try await wait("the kinds of the dragged file") { self.model.acceptsDrop([self.movie], on: "keep") }
+        XCTAssertTrue(model.drop([movie], on: "keep"))
+
+        try await wait("the dropped file") { self.log("keep-drops").count == 2 }
+        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)", "input.file=\(movie)"])
     }
 
     func testReturnRunsTheActionWithTheValueAndTheTitleOfTheChip() async throws {

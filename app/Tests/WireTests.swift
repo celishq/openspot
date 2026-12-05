@@ -101,13 +101,13 @@ final class WireTests: SpotRunsCase {
     }
 
     func testADropSendsDropWithEachFile() async throws {
-        let sheet = try spot("drop = [\"txt\"]")
+        let sheet = try spot("every = 600", toml: "[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }")
         let file = folder.appendingPathComponent("a.txt")
         try "a".write(to: file, atomically: true, encoding: .utf8)
 
         let drop = try await sent("drop", by: sheet) { XCTAssertTrue(sheet.drop(paths: [file.path, file.path])) }
 
-        XCTAssertEqual(drop, "args=drop\ninput.openspot.file=\(file.path)\ninput.openspot.file=\(file.path)\nsetting.city=Paris")
+        XCTAssertEqual(drop, "args=drop\ninput.file=\(file.path)\ninput.file=\(file.path)\nsetting.city=Paris")
     }
 
     func testACommandAndItsFormSendCommandWithTheWord() async throws {

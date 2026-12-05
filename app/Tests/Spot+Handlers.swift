@@ -5,11 +5,15 @@ import Foundation
 extension Spot {
     func handle(_ handler: String, _ values: [String] = [], timeout: TimeInterval) async throws {
         let message = switch handler {
-        case ScriptEntry.drop.name: ScriptEntry.drop.message(values)
         case ScriptEntry.drag.name: ScriptEntry.drag.message(values)
         case ScriptEntry.press.name: ScriptEntry.press.message(values)
         default: Message(handler, inputs: values.prefix(1).map { .init(key: "openspot.item", value: $0) })
         }
+        try await perform(message.handler, input: message.text, timeout: timeout)
+    }
+
+    func give(_ files: [String], to action: String, timeout: TimeInterval) async throws {
+        let message = Message(action, inputs: files.map { .init(key: "files", value: $0) })
         try await perform(message.handler, input: message.text, timeout: timeout)
     }
 

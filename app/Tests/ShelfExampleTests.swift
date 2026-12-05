@@ -14,8 +14,8 @@ final class ShelfExampleTests: RepoSpotsCase {
             let files = ["a.txt", "b\\c.txt"].map { folder.appendingPathComponent($0).path }
             try files.forEach { try Data().write(to: URL(fileURLWithPath: $0)) }
 
-            try await shelf.handle(ScriptEntry.drop.name, files, timeout: 60)
-            try await shelf.handle(ScriptEntry.drop.name, [files[0]], timeout: 60)
+            try await shelf.give(files, to: "keep", timeout: 60)
+            try await shelf.give([files[0]], to: "keep", timeout: 60)
             let kept = try await shelf.items(timeout: 60).items
 
             XCTAssertEqual(kept.map(\.title), ["a.txt", "b\\c.txt"])
@@ -40,7 +40,7 @@ final class ShelfExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let file = folder.appendingPathComponent("a.txt").path
             try Data().write(to: URL(fileURLWithPath: file))
-            try await shelf.handle(ScriptEntry.drop.name, [file], timeout: 60)
+            try await shelf.give([file], to: "keep", timeout: 60)
 
             _ = try await shelf.perform("clear", timeout: 60)
 

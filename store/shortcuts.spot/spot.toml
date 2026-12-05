@@ -8,7 +8,11 @@ places = ["panel", "search", "window"]
 [on]
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
-drop = ["*"]
+
+[actions.hand]
+title = "Hand to Shortcuts"
+takes = ["*"]
+inputs.files = { type = "[file]", required = true }
 
 [actions.clipboard]
 

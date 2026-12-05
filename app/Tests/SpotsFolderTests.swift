@@ -356,7 +356,7 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testAHeaderKeepsTheFilesItsCardTakes() throws {
-        try write("a.sh", toml: "[on]\ndrop = [\"mov\", \"mkv\", \"folder\"]")
+        try write("a.sh", toml: "[actions.drop]\ntakes = [\"mov\", \"mkv\", \"folder\"]\ninputs.file = { type = '[file]', required = true }")
         try write("b.sh")
 
         XCTAssertEqual(try scan.spots.map(\.triggers.drop), [DropKinds(["mov", "mkv", "folder"]), DropKinds()])

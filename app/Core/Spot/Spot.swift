@@ -12,7 +12,7 @@ public struct Spot: Equatable, Sendable {
             self.facts = facts
             needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, descriptions: facts.descriptions)
             let actions = facts.actions.compactMap { ThingAction($0, of: facts.name) }
-            thingActions = actions + [ThingAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
+            thingActions = actions
         }
     }
 

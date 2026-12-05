@@ -55,7 +55,7 @@ class AttachmentCase: PanelCase {
         let files = words.filter { !values.contains($0) }.map { "'\($0)'" }
         let actions = values.map { "[actions.\($0)]\ntitle = '\(name)'\noffers = ['attachments']\ninputs.\($0) = { type = '\($0)', required = true }\ninputs.title = 'text'\n" }
         let line = detail.map { "detail = '\($0)'\n" } ?? ""
-        let drop = files.isEmpty ? "" : "\n[on]\ndrop = [\(files.joined(separator: ", "))]"
+        let drop = files.isEmpty ? "" : "\n[actions.drop]\ntitle = 'Open in \(name)'\ntakes = [\(files.joined(separator: ", "))]\ninputs.file = { type = '[file]', required = true }"
         try script(name, toml: "title = '\(name)'\n\(line)\n\(actions.joined(separator: "\n"))\(drop)", """
         case "$1" in
           show) printf 'text=x\\ntitle=\(name)\\n' ;;

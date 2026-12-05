@@ -2,7 +2,7 @@
 list="$OPENSPOT_DATA/files"
 . "$OPENSPOT_SH"
 
-# Prints each value of an input, such as each file of a drop, on a line of its own.
+# Prints each value of an input, such as each file that Keep takes, on a line of its own.
 each() {
   value "$1"
   printf '\n'
@@ -33,13 +33,13 @@ case "$1" in
       openspot_kv file "$path"
     done < "$list"
     ;;
-  drop)
+  keep)
     touch "$list"
-    each openspot.file | while IFS= read -r path; do
+    each files | while IFS= read -r path; do
       [ -n "$path" ] || continue
       grep -qxF "$path" "$list" || printf '%s\n' "$path" >> "$list"
     done
-    openspot select "$(each openspot.file | head -n 1)"
+    openspot select "$(each files | head -n 1)"
     ;;
   drag | remove)
     each openspot.item | forget

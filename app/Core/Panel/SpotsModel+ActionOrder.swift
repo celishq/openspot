@@ -8,14 +8,14 @@ extension SpotsModel {
 
     public func contextMenuTypes() -> [Thing.ContentType] {
         Thing.ContentType.allCases.filter { type in
-            ownsOrder(of: type) || cards.contains { $0.spot.fault == nil && $0.spot.thingActions.contains { !$0.isDrop && $0.names(type) } }
+            ownsOrder(of: type) || cards.contains { $0.spot.fault == nil && $0.spot.thingActions.contains { $0.names(type) } }
         }
     }
 
     public func contextMenuActions(of type: Thing.ContentType) -> [OrderedAction] {
         var actions: [OrderedAction] = []
         for card in cards where card.spot.fault == nil {
-            for offer in card.spot.thingActions where !offer.isDrop && offer.takes(type) {
+            for offer in card.spot.thingActions where offer.takes(type) {
                 actions.append(OrderedAction(id: ActionOrder.id(of: offer.name, in: card.id), title: offer.title, spot: card.spot.name, action: .take(offer, by: card.id)))
             }
         }

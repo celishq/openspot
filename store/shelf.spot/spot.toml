@@ -5,7 +5,12 @@ detail = "Keeps files at hand"
 places = ["panel", "window"]
 
 [on]
-drop = ["*"]
+"openspot.sheet.open" = true
+
+[actions.keep]
+title = "Keep on Shelf"
+takes = ["*"]
+inputs.files = { type = "[file]", required = true }
 
 [actions.clear]
 

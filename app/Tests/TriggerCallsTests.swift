@@ -179,13 +179,13 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testADropCallsDropWithEachFile() async throws {
-        let sheet = try spot("drop = [\"txt\"]")
+        let sheet = try spot("every = 600", toml: "[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }")
         let file = folder.appendingPathComponent("a.txt")
         try "a".write(to: file, atomically: true, encoding: .utf8)
 
         XCTAssertTrue(sheet.drop(paths: [file.path]))
 
-        try await wait("the drop") { self.calls.first == "drop|input.openspot.file=\(file.path) " }
+        try await wait("the drop") { self.calls.first == "drop|input.file=\(file.path) " }
     }
 
     func testADragCallsDragWithEachItem() async throws {

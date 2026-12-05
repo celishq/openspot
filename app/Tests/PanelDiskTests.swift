@@ -58,8 +58,8 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testADragReadsItsFilesOnceAwayFromTheMainThreadAndEachTickReadsNone() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
-        try script("notes", toml: "title = 'Notes'\n[on]\ndrop = ['txt']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
+        try script("notes", toml: "title = 'Notes'\n[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -88,7 +88,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testACheckOfADropThatNoDragBroughtReadsNothingAndTellsNoReader() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

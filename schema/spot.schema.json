@@ -84,12 +84,6 @@
           },
           "type" : "array"
         },
-        "drop" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
-        },
         "every" : {
           "minimum" : 1,
           "type" : "integer"

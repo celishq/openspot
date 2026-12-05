@@ -108,8 +108,8 @@ case "$1" in
   edit)
     shortcuts view "$(value openspot.item)"
     ;;
-  drop)
-    { value openspot.file; echo; } >"$input.$$" && mv "$input.$$" "$input"
+  hand)
+    { value files; echo; } >"$input.$$" && mv "$input.$$" "$input"
     ;;
   cancel)
     rm -f "$input"

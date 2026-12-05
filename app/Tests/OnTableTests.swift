@@ -22,7 +22,6 @@ final class OnTableTests: XCTestCase {
         search = "^https?://"
         schedule = ["0 9 * * 1-5", "*/15 * * * *"]
         every = 60
-        drop = ["png", "folder"]
         "picker.picked" = true
 
         [bindings]
@@ -35,7 +34,6 @@ final class OnTableTests: XCTestCase {
         XCTAssertEqual(spot.triggers.search?.text, "^https?://")
         XCTAssertEqual(triggers.schedule.map(\.text), ["0 9 * * 1-5", "*/15 * * * *"])
         XCTAssertEqual(spot.triggers.every, 60)
-        XCTAssertEqual(spot.triggers.drop, DropKinds(["png", "folder"]))
         XCTAssertEqual(triggers.bindings.map(\.key), ["picker.picked"])
     }
 
@@ -60,7 +58,7 @@ final class OnTableTests: XCTestCase {
 
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "ac"), true)
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "battery"), false)
-        for event in ["openspot.system.load", "openspot.disk.mount", "openspot.device.connect"] {
+        for event in ["openspot.disk.mount", "openspot.device.connect"] {
             let other = try XCTUnwrap(try load("[on]\n\"\(event)\" = \"^a$\"").spot, event)
             XCTAssertEqual(other.triggers.admits(event, value: "a"), true, event)
             XCTAssertEqual(other.triggers.admits(event, value: "b"), false, event)
@@ -98,7 +96,6 @@ final class OnTableTests: XCTestCase {
             ("schedule = [\"0 9 * *\"]", "schedule"),
             ("every = 0", "every"),
             ("command = [\"/snooze\"]", "command"),
-            ("drop = \"png\"", "drop"),
             ("\"openspot.clipboard.change\" = \"^http\"", "openspot.clipboard.change"),
             ("\"openspot.panel.open\" = \"([\"", "openspot.panel.open"),
             ("\"openspot.sheet.open\" = \"^x\"", "openspot.sheet.open"),

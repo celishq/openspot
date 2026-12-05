@@ -28,26 +28,7 @@ struct ThingAction: Equatable, Sendable {
         after = action.after
         self.input = input
         takesTitle = true
-        drop = nil
-    }
-
-    init?(drop kinds: DropKinds, title: String, detail: String?) {
-        guard kinds.takesAny, let input = ScriptEntry.drop.inputs.first else { return nil }
-        name = ScriptEntry.drop.name
-        self.title = title
-        self.detail = detail
-        icon = nil
-        confirm = nil
-        key = nil
-        after = .close
-        self.input = input
-        types = [.file]
-        takesTitle = false
-        drop = kinds
-    }
-
-    var isDrop: Bool {
-        drop != nil
+        drop = action.files
     }
 
     var isPatterned: Bool {
