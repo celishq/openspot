@@ -16,12 +16,15 @@
   `variant=ring` stay in `text` fences.
 - `openspot spot run <spot> <action> --dry-run` refuses, with exit 2, an action with no `dry-run = true`. Why: a read of
   an action that doesn't expect one would act with its writes refused, half done.
-- In the panel, a dry-run is a read that answers as the spot's sheet: the action's word with
-  `input.openspot.dry-run=true`, the 10 s limit of `show`, and no `show` over it while it is up. It opens the sheet also
-  for a spot with no sheet of its own, which else opens its Settings. The hint shows `⏎ <action title>`, and Return
-  runs the action. It covers a global key, Return on a spot's one action and a row of the `⌘K` menu.
-- A button of a sheet, a float, a window and a search row that launches an action still run a `dry-run` action at
-  once. Why: each has its own press path, and the plan names Return on the action. A later step can route them too.
+- One rule in `SpotRun.send` turns each run of a `dry-run = true` action that a person starts into a read first: a
+  global key, Return on a spot's one action, a `⌘K` row, a button of a sheet, a float or a window, and a search row.
+  The read is the action's word with `input.openspot.dry-run=true`, the 10 s limit of `show`, and no `show` over it while
+  it is up. It answers in the spot's sheet, or in its float or window, and opens the sheet also for a spot with no sheet
+  of its own, which else opens its Settings. The hint shows `⏎ <action title>`, and Return, in the panel or the float,
+  runs the action. Why: an entry point added later goes through `send` too, so none can skip the read.
+- A call from another spot or an agent (`openspot spot call`, a binding, `SpotRun.call`) is not previewed. Why: no
+  person is there to read it, and `spot run --dry-run` asks for the read explicitly.
+- A search row that launches a `dry-run` action answers `stopped`, since its act ends at the read, not at the run.
 - A command that changes the Mac, refused in a dry-run, says the refusal of any read ("cannot run in a show").
 - The dry-run example of Water in docs/act/actions.md stays in `text` fences: its toml and script are fragments of
   Water, whose spot.toml stays text for a key of phase 2.
