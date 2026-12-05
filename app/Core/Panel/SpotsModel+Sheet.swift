@@ -162,7 +162,7 @@ extension SpotsModel {
     public func close(_ place: ViewPlace) {
         asOnePress {
             switch place {
-            case .card, .sample: break
+            case .card, .sample, .preview: break
             case .sheet(let id): if openSheetID == id { closeSheet(moving: true) }
             case .detached(let id): if runs.floating.contains(id) { land(id) }
             }

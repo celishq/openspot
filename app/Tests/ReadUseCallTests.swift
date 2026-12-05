@@ -7,12 +7,13 @@ final class ReadUseCallTests: XCTestCase {
     private var runs: SpotRuns!
     private var api: CommandAPI!
     private let reads = FakeReads()
+    private let board = FakeClipboard(text: "kept")
 
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         runs = SpotRuns()
-        api = CommandAPI(mac: Mac(reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
+        api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
     }
 
     override func tearDown() async throws {
@@ -161,6 +162,26 @@ final class ReadUseCallTests: XCTestCase {
         let answer = try await call(["selection", "read", "com.apple.Notes"])
 
         XCTAssertEqual(answer.output, "text=two\\nlines\napp=com.apple.Notes\n")
+    }
+
+    func testSelectionOfTheFrontAppThatHidesItsTextIsCopiedAndTheClipboardIsPutBack() async throws {
+        reads.set(front: "com.microsoft.VSCode")
+        board.selection = "picked words"
+
+        let answer = try await call(["selection", "read", "com.microsoft.VSCode"])
+
+        XCTAssertEqual(answer.output, "text=picked words\napp=com.microsoft.VSCode\n")
+        XCTAssertEqual([board.text(), board.types().sorted().joined()], ["kept", ClipboardContents.textType])
+    }
+
+    func testSelectionOfAnAppNotInFrontIsNeverCopied() async throws {
+        reads.set(front: "com.apple.Notes")
+        board.selection = "picked words"
+
+        let answer = try await call(["selection", "read", "com.microsoft.VSCode"])
+
+        XCTAssertEqual([answer.output, board.text()], ["", "kept"])
+        XCTAssertEqual(board.copies, 0)
     }
 
     func testSelectionOfFinderWithNothingSelectedPrintsNothingAndReadsNoText() async throws {

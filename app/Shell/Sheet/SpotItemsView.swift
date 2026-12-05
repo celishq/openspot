@@ -123,21 +123,23 @@ struct SpotItemsView: View {
         let nearEnd = list.scrolling.dropLast(SpotTokens.firstScreen(perLine: 1)).last?.run ?? list.scrolling.first?.run
         return LazyVStack(spacing: SpotTokens.listRowGap) {
             ForEach(list.scrolling, id: \.run) { item in
-                if let section = list.sectionStarts[item.run] {
-                    Text(section)
-                        .font(SpotType.detail.weight(.semibold))
-                        .modifier(SpotSecondaryText())
-                        .padding(.horizontal, SpotTokens.padding)
-                        .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
+                VStack(spacing: SpotTokens.listRowGap) {
+                    if let section = list.sectionStarts[item.run] {
+                        Text(section)
+                            .font(SpotType.detail.weight(.semibold))
+                            .modifier(SpotSecondaryText())
+                            .padding(.horizontal, SpotTokens.padding)
+                            .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
+                    }
+                    Button {
+                        onRun(item)
+                    } label: {
+                        rowLabel(item)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
+                    .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
                 }
-                Button {
-                    onRun(item)
-                } label: {
-                    rowLabel(item)
-                }
-                .buttonStyle(.plain)
-                .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
-                .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
             }
         }
         .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))

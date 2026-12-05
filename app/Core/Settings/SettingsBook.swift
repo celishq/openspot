@@ -263,6 +263,14 @@ public final class SettingsBook {
         return true
     }
 
+    @discardableResult
+    public func recordTap(_ modifier: Shortcut.Modifiers) -> Bool {
+        guard let id = recording, let row = rows.row(id), row.spot != ReservedSetting.appSpot, let word = modifier.word else { return false }
+        recording = nil
+        Task { await set(row, to: word) }
+        return true
+    }
+
     public func set(_ row: SettingRow, to value: String) async {
         pending[row.item] = value
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")

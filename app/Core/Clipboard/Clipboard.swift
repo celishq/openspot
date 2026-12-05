@@ -5,6 +5,7 @@ struct Clipboard {
     static let heldLength = 1_000_000
     static let secretHold: TimeInterval = 60
     static let pasteHold: TimeInterval = 0.5
+    static let copyPause: TimeInterval = 0.01
     static let changed = "The clipboard changed since the panel opened. Copy it again, then hand it on."
 
     static var thumbnailPixels: Int { Int((SpotTokens.menuHeadBandSize.width * SpotTokens.pictureScale).rounded(.up)) }
@@ -28,6 +29,23 @@ struct Clipboard {
             throw error
         }
         await end(loan, as: seen, runs: runs)
+    }
+
+    func selection(runs: SpotRuns) async -> String? {
+        let seen = await runs.copyWatch.lend()
+        guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
+        let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: runs.clock)
+        let text = copied == loan.count ? nil : board.text()
+        await end(ClipboardLoan(kept: loan.kept, count: copied), as: seen, runs: runs)
+        return text
+    }
+
+    private func count(after start: Int, clock: RunClock) async -> Int {
+        let deadline = clock.now().addingTimeInterval(Self.pasteHold)
+        while board.count() == start, clock.now() < deadline {
+            try? await clock.sleep(.seconds(Self.copyPause), nil)
+        }
+        return board.count()
     }
 
     private func end(_ loan: ClipboardLoan, as seen: SeenCopy?, runs: SpotRuns) async {
@@ -70,13 +88,13 @@ struct Clipboard {
         }
     }
 
-    static func thumbnail(of data: Data) -> Data? {
+    static func thumbnail(of data: Data) -> (png: Data, size: CGSize)? {
         let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: thumbnailPixels] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         let png = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, nil)
-        return CGImageDestinationFinalize(destination) ? png as Data : nil
+        return CGImageDestinationFinalize(destination) ? (png as Data, CGSize(width: image.width, height: image.height)) : nil
     }
 
     private func read(count: Int, images: URL) -> Thing? {
@@ -87,8 +105,10 @@ struct Clipboard {
             return Thing(files: FileKinds.Disk().read(urls.map(\.path)))
         case .image(let kind):
             let file = images.appendingPathComponent("Copied image \(count).\(kind)")
-            let thumbnail = autoreleasepool { board.image().flatMap(Self.thumbnail) }.flatMap { Self.save($0, as: images.appendingPathComponent("Copied image \(count) preview.png")) }
-            return Thing(.files(FileKinds([file.path], kinds: [file.path: .file])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
+            let made = autoreleasepool { board.image().flatMap(Self.thumbnail) }
+            let thumbnail = made.flatMap { Self.save($0.png, as: images.appendingPathComponent("Copied image \(count) preview.png")) }
+            let stamp = FileKinds.Stamp(size: nil, modified: nil, pixels: thumbnail == nil ? nil : made?.size)
+            return Thing(.files(FileKinds([file.path], kinds: [file.path: .file], stamps: [file.path: stamp])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: count, image: file, thumbnail: thumbnail)))
         case .text:
             return autoreleasepool { Self.held(board.text(), count: count) }
         }

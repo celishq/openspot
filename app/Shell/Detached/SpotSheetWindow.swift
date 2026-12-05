@@ -11,6 +11,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     private var declared: CGSize?
     private var book: SettingsBook?
     private var sidebar: CGFloat?
+    private var tap = ModifierTap()
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         record(event) || super.performKeyEquivalent(with: event)
@@ -26,7 +27,13 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     private func record(_ event: NSEvent) -> Bool {
-        guard event.type == .keyDown, let book, book.recording != nil else { return false }
+        guard let book, book.recording != nil else { return false }
+        if event.type == .flagsChanged {
+            guard let modifier = tap.take(event.keyModifiers, at: event.timestamp) else { return false }
+            return book.recordTap(modifier)
+        }
+        guard event.type == .keyDown else { return false }
+        tap.spoil()
         let modifiers = event.keyModifiers
         let name = Shortcut(code: UInt32(event.keyCode), modifiers: modifiers)?.name ?? event.actionKey?.name ?? ""
         return book.record(key: name, modifiers: Shortcut.Modifiers.all.filter { modifiers.contains($0) }.compactMap(\.word))

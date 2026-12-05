@@ -19,9 +19,12 @@ extension ReadSources {
 
     static func work(in context: CallContext, asks: Bool? = nil, _ read: @escaping @Sendable (ReadSources, Bool) async throws -> [TextBlock]) -> CommandAPI.Work {
         let reads = context.mac.reads
+        let board = context.mac.clipboard
+        let runs = context.runs
         let asks = asks ?? !context.isInShow
         return CommandAnswer.work {
-            let sources = ReadSources(mac: try Mac.part(reads, "reads"))
+            var sources = ReadSources(mac: try Mac.part(reads, "reads"))
+            if let board, let runs { sources.copy = { await Clipboard(board: board).selection(runs: runs) } }
             return try await read(sources, asks).map(\.text).joined(separator: "\n")
         }
     }

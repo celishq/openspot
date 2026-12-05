@@ -6,6 +6,7 @@ import Synchronization
 struct SpotClipboard: MacClipboard {
     static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
+    private static let cKey: CGKeyCode = 8
     private static let activationChecks = 100
     private static let activationPause: useconds_t = 10_000
     private static let board = Mutex(())
@@ -44,7 +45,11 @@ struct SpotClipboard: MacClipboard {
     }
 
     func paste() throws {
-        try post(to: try Self.target())
+        try post("v", code: Self.vKey, to: try Self.target())
+    }
+
+    func copySelection() throws {
+        try post("c", code: Self.cKey, to: try Self.target())
     }
 
     func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
@@ -96,13 +101,13 @@ struct SpotClipboard: MacClipboard {
         return ClipboardLoan(kept: items, count: board.changeCount)
     }
 
-    private func post(to target: NSRunningApplication) throws {
+    private func post(_ letter: Character, code fallback: CGKeyCode, to target: NSRunningApplication) throws {
         if NSRunningApplication.current.isActive {
             target.activate()
             for _ in 0..<Self.activationChecks where !Thread.isMainThread && !target.isActive { usleep(Self.activationPause) }
         }
-        let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: "v") } }
-        let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? Self.vKey
+        let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: letter) } }
+        let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? fallback
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)
             event?.flags = .maskCommand

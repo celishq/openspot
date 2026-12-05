@@ -6,7 +6,7 @@ public final class PictureFrames: Sendable {
     public let delays: [Double]
     public let size: CGSize
 
-    init(images: [CGImage], delays: [Double], size: CGSize) {
+    public init(images: [CGImage], delays: [Double], size: CGSize) {
         self.images = images
         self.delays = delays
         self.size = size
