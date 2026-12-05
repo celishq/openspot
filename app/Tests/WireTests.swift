@@ -54,6 +54,24 @@ final class WireTests: SpotRunsCase {
         XCTAssertEqual(routed, "args=press\ninput.openspot.item=a\ninput.openspot.item.data.meeting=42\ninput.openspot.route=photo\nsetting.city=Paris")
     }
 
+    func testAnActionLineOfOneWordRunsThatActionOfTheSpotWithTheInputsOfThePress() async throws {
+        try script(toml: "[on]\nevery = 600", """
+        in=$(cat)
+        printf 'args=%s\\n%s\\n--\\n' "$*" "$in" >> '\(path("calls"))'
+        case "$1" in show) printf 'frame=\\n\\nfield=find\\naction=look\\nvalue=\\n\\nbutton=go\\naction=save\\ntitle=Go\\n\\nitems=list\\n\\nitem=a\\nparent=list\\naction=open\\ntitle=A\\ndata.n=1\\n' ;; esac
+        """)
+        let sheet = try sheet()
+        try await opened(sheet)
+
+        let field = try await sent("look", by: sheet) { sheet.set(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "find" }), to: "milk") }
+        let button = try await sent("save", by: sheet) { sheet.press(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "go" })) }
+        let pick = try await sent("open", by: sheet) { sheet.pick(try XCTUnwrap(sheet.list.all.first)) }
+
+        XCTAssertEqual(field, "args=look\ninput.find=milk\ninput.openspot.value=milk")
+        XCTAssertEqual(button, "args=save\ninput.find=")
+        XCTAssertEqual(pick, "args=open\ninput.openspot.item=a\ninput.openspot.item.data.n=1")
+    }
+
     func testTheItemsAndTheCardSendTheirHandlerAndInputs() async throws {
         let sheet = try spot("every = 600")
         let item = SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")])

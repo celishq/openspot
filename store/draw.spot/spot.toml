@@ -7,3 +7,11 @@ stay = true
 uses = ["files"]
 source = ["model", "app"]
 places = ["panel", "window"]
+
+[actions.delete]
+
+[actions.rename]
+
+[actions.reveal]
+
+[actions.new]

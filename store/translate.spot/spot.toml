@@ -12,3 +12,7 @@ title = "Translate"
 offers = ["attachments"]
 close = false
 inputs.text = { type = "text", required = true, description = "The text to translate" }
+
+[actions.input]
+
+[actions.swap]

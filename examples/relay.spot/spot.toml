@@ -9,3 +9,9 @@ places = ["panel", "menubar"]
 [on]
 "openspot.app.launch" = true
 "openspot.panel.open" = true
+
+[actions.message]
+
+[actions.peer]
+
+[actions.send]

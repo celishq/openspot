@@ -7,3 +7,5 @@ places = ["panel", "menubar"]
 
 [on]
 every = 120
+
+[actions.copy]

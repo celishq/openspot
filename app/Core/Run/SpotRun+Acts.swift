@@ -7,7 +7,8 @@ extension SpotRun {
         let key = Self.key(part: part.id)
         if let older = running(key) { stop(older) }
         let keeping = part.isEditable ? part.id : nil
-        let send: () -> Void = { [weak self] in self?.change(part.id, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
+        let handler = part.act?.word ?? part.id
+        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
         switch part.control {
         case .text: after(Self.textPause, key: key, send)
         case .slider: after(Self.sliderPause, key: key, send)
@@ -28,7 +29,11 @@ extension SpotRun {
         panel?.confirm(asks ? part.id : nil)
         guard !asks, let generation = panel?.advance() else { return false }
         editing = nil
-        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
+        if let act = part.act, act.word == nil {
+            perform(act)
+            return true
+        }
+        change(part.act?.word ?? part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
         return true
     }
 
@@ -125,11 +130,25 @@ extension SpotRun {
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false) {
+        if let act = item.act, act.word == nil { return perform(act) }
         press(picking(item), closes: closes)
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
+        if let act = item.act, act.word == nil {
+            perform(act)
+            return answered(.done)
+        }
         press(picking(item), closes: closes, then: answered)
+    }
+
+    private func perform(_ act: PeekAct) {
+        guard let api = runs.api else { return }
+        let caller = SpotCaller(spot: spot)
+        Task { [weak self] in
+            guard let failure = await act.failure(on: api, by: caller) else { return }
+            self?.failure = failure
+        }
     }
 
     public func answer(toPick item: SpotItem, closes: Bool = false) async -> CallAnswer {
@@ -137,7 +156,10 @@ extension SpotRun {
     }
 
     private func picking(_ item: SpotItem) -> Message {
-        guard item.isToggle else { return ScriptEntry.press.message([item.run], then: item.carried) }
+        guard item.isToggle else {
+            let message = ScriptEntry.press.message([item.run], then: item.carried)
+            return item.act?.word.map { Message($0, inputs: message.inputs) } ?? message
+        }
         var message = Self.setting(item.run, to: item.isOn ? "false" : "true")
         message.inputs += item.carried
         return message

@@ -140,6 +140,20 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: far.path))
     }
 
+    func testAWordThatAPressRunsAndTheSpotDoesNotDeclareIsAFault() async throws {
+        let file = folder.spotFile("notes")
+        let view = "frame=\\n\\nbutton=save\\ntitle=Save\\n\\nbutton=go\\ntitle=Go\\naction=share\\n\\nfield=find\\naction=look\\n\\nfield=name\\n\\nitem=a\\naction=open\\n\\nitem=b\\naction=route push b\\n\\nitem=c\\n"
+        try "#!/bin/sh\nprintf '\(view)'\n".writeScript(to: file, toml: "[actions.save]\n[actions.look]\n[on]\n\"openspot.sheet.open\" = true")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), [
+            "the button go runs share, which notes does not declare. Add [actions.share] to its spot.toml",
+            "the field name runs name, which notes does not declare. Add [actions.name] to its spot.toml",
+            "the item a runs open, which notes does not declare. Add [actions.open] to its spot.toml",
+        ])
+    }
+
     func testARowWithARouteThatTheSpotDoesNotTakeIsAFaultThatNamesThePagesLine() async throws {
         let file = folder.spotFile("clips")
         try "#!/bin/sh\nprintf 'item=a\\nroute=text:a\\n\\nitem=c\\nroute=c\\n'\n".writeScript(to: file, toml: "pages = ['text:*']")

@@ -16,3 +16,15 @@ search = '(^|\s)/remind(\s|$)'
 
 [settings]
 calendars = { type = "text", icon = "calendar" }
+
+[actions.calendars]
+
+[actions.join]
+
+[actions.move]
+
+[actions.snooze]
+
+[actions.tick]
+
+[actions.untick]

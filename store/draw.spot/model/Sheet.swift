@@ -13,7 +13,7 @@ struct Sheet {
     func frame(head: [String] = []) -> String {
         var blocks = [(["frame=", "recents=false"] + head).joined(separator: "\n")]
         blocks.append("button=press\ntitle=Open")
-        blocks.append("button=\(turn):new\ntitle=New board\nshortcut=cmd+n\nscope=spot")
+        blocks.append("button=\(turn):new\naction=new\ntitle=New board\nshortcut=cmd+n\nscope=spot")
         blocks.append("button=rename\ntitle=Rename\nshortcut=cmd+r\nclose=false")
         blocks.append("button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Press again to move it to the Trash\nclose=false")
         blocks.append("button=reveal\ntitle=Show boards in Finder\nshortcut=cmd+o\nscope=spot")

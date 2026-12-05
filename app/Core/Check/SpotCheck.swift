@@ -93,6 +93,7 @@ public struct SpotCheck: Sendable {
                 findings += Self.brokenBlocks(in: text, kinds: script.kinds).map(found)
                 findings += check.partFaults.map(found)
                 findings += Self.moveFaults(of: output, in: script).map(found)
+                findings += Self.wordFaults(of: text, in: script).map(found)
             } catch {
                 findings.append(found(Self.reason(error)))
             }
@@ -187,6 +188,19 @@ public struct SpotCheck: Sendable {
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
         let drawsNothing = SpotSample(id: name, title: "", text: text, frame: check.output).sizes.isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
+    }
+
+    static func wordFaults(of text: String, in script: Spot) -> [String] {
+        let declared = Set(script.actions.map(\.id)).union([ScriptEntry.press.name])
+        let blocks = TextBlock.blocks(in: text)
+        let isForm = Frame(text: text).isForm
+        return blocks.compactMap { block in
+            guard let head = block.fields.first else { return nil }
+            let changes = head.key == BlockKind.field.word && !isForm && block.value("type") != "search" && block.flag("readonly") != true
+            let presses = head.key == BlockKind.button.word || changes
+            guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses ? head.value : nil), !declared.contains(word) else { return nil }
+            return "the \(head.key) \(head.value) runs \(word), which \(script.id) does not declare. Add [actions.\(word)] to its \(Manifest.fileName)"
+        }
     }
 
     static func moveFaults(of output: Frame, in script: Spot) -> [String] {

@@ -6,3 +6,9 @@ places = ["panel", "window"]
 
 [on]
 drop = ["*"]
+
+[actions.clear]
+
+[actions.remove]
+
+[actions.reveal]

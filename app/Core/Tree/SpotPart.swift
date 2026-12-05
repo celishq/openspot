@@ -74,6 +74,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let after: AfterPress
     public let isTick: Bool
     public let isMultiline: Bool
+    let act: PeekAct?
     public private(set) var isConfirming = false
 
     public struct NumberPiece: Equatable, Sendable {
@@ -97,6 +98,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value("type") == "tick"
         isMultiline = kind == .field && block.value("type") == ViewNode.multiline
+        act = PeekAct(block: block)
         let icon = Icon(text: block.value("icon"))
         tone = block.value("tone").flatMap(MetricValue.Tone.init)
         color = kind.takesColor ? block.value("color").flatMap(PartColor.init(text:)) : nil

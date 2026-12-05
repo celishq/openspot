@@ -9,3 +9,7 @@ places = ["panel", "search", "window"]
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
 drop = ["*"]
+
+[actions.clipboard]
+
+[actions.edit]

@@ -22,3 +22,9 @@ offers = ["attachments"]
 close = false
 inputs.url = { type = "url", required = true }
 inputs.title = "text"
+
+[actions.edit]
+
+[actions.new]
+
+[actions.remove]

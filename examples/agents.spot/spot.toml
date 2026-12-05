@@ -14,3 +14,7 @@ codex = { type = "text", title = "Codex command" }
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
 every = 5
+
+[actions."new-claude"]
+
+[actions."new-codex"]

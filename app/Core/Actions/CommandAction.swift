@@ -80,6 +80,7 @@ public struct CommandAction: Equatable, Sendable {
     public let confirm: String?
     public let placeholder: String?
     public let wait: String?
+    private var call: String?
 
     public init(
         id: String,
@@ -141,7 +142,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     public var callName: String {
-        if case .command(let id) = kind { id } else { id }
+        if let call { call } else if case .command(let id) = kind { id } else { id }
     }
 
     public init?(id: String, block: TextBlock) {
@@ -162,5 +163,7 @@ public struct CommandAction: Equatable, Sendable {
             placeholder: block.value("placeholder"),
             wait: block.value("wait")
         )
+        guard let act = PeekAct(block: block) else { return }
+        if let word = act.word { call = word } else { self = .act(act, name: id, title: title) }
     }
 }
