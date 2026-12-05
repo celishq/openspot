@@ -122,7 +122,7 @@ public struct SpotFile: Equatable, Sendable {
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.isDraft = isDraft
-        command.places = places
+        command.places = triggers.answersOnly && titled.isEmpty ? places.subtracting([.panel]) : places
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
         self.init(id: id, spots: [command])

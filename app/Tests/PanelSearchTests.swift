@@ -320,6 +320,20 @@ final class PanelSearchTests: PanelCase {
         try await wait("the row") { self.shown.contains { $0.hasPrefix("panes\n") } }
     }
 
+    func testASpotThatOnlyAnswersTheSearchHasNoCardAndStillAnswers() async throws {
+        try script("finder", toml: "title = 'Finder in search'\n[on]\nsearch = true", "printf 'item=hit\\ntitle=Hit\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "finder" })
+        XCTAssertFalse(entry.spot.offers(.panel))
+        XCTAssertFalse(model.arranges(entry))
+        XCTAssertFalse(model.panelSpots().contains { $0.id == "finder" })
+        model.query = "hit"
+        try await wait("the answer") { self.shown.contains { $0.hasPrefix("finder\n") } }
+    }
+
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
