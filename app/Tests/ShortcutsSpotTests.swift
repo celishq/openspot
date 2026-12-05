@@ -55,7 +55,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
     private static func frames(of shortcuts: Spot, event: String? = nil) async throws -> [String] {
         var frames: [String] = []
-        for try await frame in ScriptProcess(url: shortcuts.url, arguments: ["show"], mode: .once(input: event.map { "input.event=\($0)\n" }), limit: 60, dataName: shortcuts.dataName, base: TestEnvironment.values).start() {
+        for try await frame in ScriptProcess(url: shortcuts.url, arguments: ["show"], mode: .once(input: event.map { "input.openspot.event=\($0)\n" }), limit: 60, dataName: shortcuts.dataName, base: TestEnvironment.values).start() {
             frames.append(frame)
         }
         return frames
@@ -212,7 +212,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
             try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
             let dropped = try await shortcuts.items(timeout: 60)
-            let reopened = try await shortcuts.items(input: "input.event=panel.open\n", timeout: 60)
+            let reopened = try await shortcuts.items(input: "input.openspot.event=panel.open\n", timeout: 60)
             try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
             try await shortcuts.handle("cancel", timeout: 60)
             let cancelled = try await shortcuts.items(timeout: 60)

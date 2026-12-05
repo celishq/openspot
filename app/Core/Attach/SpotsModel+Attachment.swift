@@ -193,7 +193,7 @@ extension SpotsModel {
 
     private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            sheets[id]?.take(subject: value)
+            sheets[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }

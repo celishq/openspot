@@ -90,7 +90,7 @@ final class SpotTests: XCTestCase {
 
     func testPassesTheSearchToAList() async throws {
         let command = try writeCommand(kind: .list, """
-        printf 'item=%s\\ntitle=%s\\n' "$1" "$(sed -n 's/^input\\.value=//p')"
+        printf 'item=%s\\ntitle=%s\\n' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')"
         """)
 
         let lines = try await command.items(query: "rep", timeout: 60)
@@ -110,7 +110,7 @@ final class SpotTests: XCTestCase {
 
     func testAFormOfARowGetsTheRunOfThatRow() async throws {
         let command = try writeCommand(kind: .list, """
-        [ "$1" = edit ] && grep -qx 'input.item=one' && printf 'frame=\\ntype=form\\ntitle=Edit\\n\\nfield=title\\ntitle=Name\\n'
+        [ "$1" = edit ] && grep -qx 'input.openspot.item=one' && printf 'frame=\\ntype=form\\ntitle=Edit\\n\\nfield=title\\ntitle=Name\\n'
         """)
 
         let form = try await command.form(CommandAction(id: "edit", title: "Edit"), item: SpotItem(title: "One", run: "one"), timeout: 60)

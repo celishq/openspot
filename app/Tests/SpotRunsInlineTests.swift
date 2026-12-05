@@ -13,11 +13,11 @@ final class SpotRunsInlineTests: SpotRunsCase {
     private func answering() throws {
         try inline(toml: "[on]\nsearch = '^[0-9]'", """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\ndetail=search\\n`
           },
-          press({ item }) { return `item=${item}\\ntitle=Is ${item}\\ndetail=press\\n` },
+          press({ "openspot.item": item }) { return `item=${item}\\ntitle=Is ${item}\\ndetail=press\\n` },
         }
         """)
     }
@@ -40,7 +40,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try inline(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
         export default {
           show() { return "item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n" },
-          "sheet.text"({ value }) {
+          "sheet.text"({ "openspot.value": value }) {
             const end = Date.now() + \(busy); while (Date.now() < end) {}
             return `item=found\\ntitle=Found ${value}\\n`
           },
@@ -75,7 +75,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     private func slowAnswering(_ names: [String]) throws -> [SpotRun] {
         let body = """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\n`
           },
@@ -89,7 +89,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     func testAnInlineSpotGetsTheEventAndTheSettingsInItsInput() async throws {
         try inline(toml: "[settings]\ncity = { type = 'text' }", """
         export default {
-          show({ event }, env) { return `item=a\\ntitle=${event} ${env.settings.city}\\n` },
+          show({ "openspot.event": event }, env) { return `item=a\\ntitle=${event} ${env.settings.city}\\n` },
         }
         """)
         let sheet = try sheet()
@@ -157,7 +157,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         runs.api = CommandAPI(mac: Mac(), places: .test(), runs: runs)
         try inline(toml: "[on]\nsearch = '^[0-9]'", """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             const answer = openspot.call(["version"])
             return `item=${text}\ntitle=${answer.stdout.trim()}\ndetail=${answer.code}\n`
           },
@@ -175,8 +175,8 @@ final class SpotRunsInlineTests: SpotRunsCase {
     func testAPickRunsItsOpenFunctionWithTheRow() async throws {
         try inline(toml: "[on]\nsearch = '^[0-9]'", """
         export default {
-          search({ text }) { return `item=${text}\\ntitle=${text}\\n` },
-          press({ item }) { return `item=picked\\ntitle=Picked ${item}\\n` },
+          search({ "openspot.query": text }) { return `item=${text}\\ntitle=${text}\\n` },
+          press({ "openspot.item": item }) { return `item=picked\\ntitle=Picked ${item}\\n` },
         }
         """)
         let sheet = try sheet()
@@ -279,7 +279,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         runs(limit: 0.5)
         try inline(toml: "", """
         export default {
-          show({ event }) {
+          show({ "openspot.event": event }) {
             if (event === "sheet.open") while (true) {}
             return "item=a\\ntitle=A\\n"
           },
@@ -339,7 +339,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 30")
         try inline(toml: "", """
         export default {
-          show({ event }) {
+          show({ "openspot.event": event }) {
             if (event === "sheet.open") openspot.call(["version"])
             return "item=a\\ntitle=A\\n"
           },

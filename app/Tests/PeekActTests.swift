@@ -8,7 +8,7 @@ final class PeekActTests: PanelCase {
     private func openColors(uses: String = "[\"clipboard\", \"paste\"]") async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("colors", toml: "title = 'Colors'\nuses = \(uses)\n\n[on]\n\"sheet.open\" = true", """
-        [ -n "$1" ] && [ "$1" != show ] && printf '%s|%s\\n' "$1" "$(sed -n 's/^input.item=//p')" >> '\(folder.appendingPathComponent("runs").path)' && exit 0
+        [ -n "$1" ] && [ "$1" != show ] && printf '%s|%s\\n' "$1" "$(sed -n 's/^input.openspot.item=//p')" >> '\(folder.appendingPathComponent("runs").path)' && exit 0
         printf 'item=red\\ntitle=Red\\ntext=#ff0000\\n\\npeek=pr\\nparent=red\\n\\ntext=hex\\nparent=pr\\ntitle=#FF0000\\n\\nbutton=rgb\\nparent=pr\\ntitle=Copy RGB\\naction=clipboard copy --text '"'"'rgb(255 0 0)'"'"'\\n\\nbutton=put\\nparent=pr\\ntitle=Paste Hex\\naction=clipboard copy --text '"'"'#FF0000'"'"'\\naction=clipboard paste\\n\\nbutton=bad\\nparent=pr\\ntitle=Fails First\\naction=clipboard nothing\\naction=clipboard copy --text never\\n\\nbutton=rename\\nparent=pr\\ntitle=Rename\\n'
         """)
         await model.reload()

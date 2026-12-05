@@ -479,14 +479,14 @@ function linkForm(link = "") {
 
 /** After a save: the page of the form goes back to the list, and a sheet opened on a chip's link closes. */
 async function leave(input, env) {
-  if (input.route) await env.route.back()
-  else if (!input.item) await env.route.close()
+  if (input["openspot.route"]) await env.route.back()
+  else if (!input["openspot.item"]) await env.route.close()
 }
 
 async function add(input, env) {
   const asked = await retype("add", "New wish", input, env)
   if (asked) return asked
-  const typed = clean(input.link) || clean(input["item.url"]) || clean(input.url) || clean(input.text)
+  const typed = clean(input.link) || clean(input["openspot.item.url"]) || clean(input.url) || clean(input.text)
   const link = untrack(linkIn(typed))
   const name = clean(input.name)
   if (!link && name) {
@@ -571,7 +571,7 @@ async function move(env) {
 
 export default {
   show(input, env) {
-    const route = String(input.route ?? "")
+    const route = String(input["openspot.route"] ?? "")
     if (route === "types") return typesPage(env)
     if (route === "add") return linkForm()
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
@@ -580,11 +580,11 @@ export default {
   },
 
   async press(input, env) {
-    const route = String(input.route ?? "")
-    if (route === "add" || input.item === "add" || (!input.item && input.url)) return add(input, env)
+    const route = String(input["openspot.route"] ?? "")
+    if (route === "add" || input["openspot.item"] === "add" || (!input["openspot.item"] && input.url)) return add(input, env)
     if (route.startsWith("edit/")) return edit(route.slice(5), input, env)
-    if (input.item === "share") return share(env)
-    const link = input["item.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input.item)?.link
+    if (input["openspot.item"] === "share") return share(env)
+    const link = input["openspot.item.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
     if (link) await env.browser.open(link)
   },
 
@@ -593,7 +593,7 @@ export default {
   },
 
   async edit(input, env) {
-    await env.route.push(`edit/${input.item}`, { title: "Edit wish" })
+    await env.route.push(`edit/${input["openspot.item"]}`, { title: "Edit wish" })
   },
 
   wish(input, env) {
@@ -601,12 +601,12 @@ export default {
   },
 
   search(input) {
-    const link = clean(input.text)
+    const link = clean(input["openspot.query"])
     return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", "open.title": "Add Wish", wait: "Reading the page", detail: link, url: link }]
   },
 
   async remove(input, env) {
-    const id = String(input.item ?? "")
+    const id = String(input["openspot.item"] ?? "")
     const { wishes, types } = parse(readBook(env))
     if (id.startsWith("t")) {
       const gone = unhex(id.slice(1))

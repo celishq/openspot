@@ -6,8 +6,8 @@ final class SheetMoreTests: SpotRunsCase {
     private func paged() throws -> SpotRun {
         try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n\"sheet.more\" = true", """
         input=$(cat)
-        after=$(printf '%s\\n' "$input" | sed -n 's/^input.after=//p')
-        words=$(printf '%s\\n' "$input" | sed -n 's/^input.value=//p')
+        after=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.after=//p')
+        words=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.value=//p')
         case "$1:$after" in
           sheet.more:c) printf 'item=d\\ntitle=D %s\\n\\nitem=e\\ntitle=E\\n' "$words" ;;
           sheet.more:*) ;;
@@ -47,7 +47,7 @@ final class SheetMoreTests: SpotRunsCase {
 
     func testASheetThatOpensWithTextAsksItsSearchForTheTextAlone() async throws {
         try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
-        words=$(sed -n 's/^input.value=//p')
+        words=$(sed -n 's/^input.openspot.value=//p')
         printf 'item=a\\ntitle=A %s\\n' "$words"
         """)
         let sheet = try sheet()

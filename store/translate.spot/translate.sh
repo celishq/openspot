@@ -124,7 +124,7 @@ show() {
 
 input=$(value input.input; printf x)
 input=${input%x}
-typed=$(value text)
+typed=$(value openspot.text; value input.text)
 if [ -n "$typed" ] && { [ "$1" = command ] || ! openspot_has input.input; }; then
   input=$typed
 fi

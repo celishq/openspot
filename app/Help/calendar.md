@@ -17,7 +17,7 @@ uses = ["calendar"]
 . "$OPENSPOT_SH"
 case "$1" in
   show) openspot calendar events ;;
-  press) openspot calendar show "$(value item)" ;;
+  press) openspot calendar show "$(value openspot.item)" ;;
 esac
 ```
 

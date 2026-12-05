@@ -216,7 +216,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
     func testAnOutdatedAnswerChangesNothingAndAReadFollowsItsEnd() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
           show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
           a) \(untilRelease); echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=false\\n' "$v" ;;

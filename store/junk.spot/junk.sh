@@ -364,7 +364,7 @@ EOF
     printf '\nbutton=log\ntitle=Show what was removed\nicon=list.bullet.rectangle\nscope=spot\nshortcut=cmd+l\n'
     ;;
   press)
-    p_id=$(value item)
+    p_id=$(value openspot.item)
     [ "$p_id" = measure ] && { scan; exit 0; }
     openspot_toggle "$OPENSPOT_DATA/spared" "$p_id"
     ;;
@@ -378,7 +378,7 @@ EOF
     openspot route close </dev/null
     ;;
   reveal)
-    open "$(value item.path)" </dev/null
+    open "$(value openspot.item.path)" </dev/null
     ;;
   log)
     touch "$OPENSPOT_DATA/removed.log"

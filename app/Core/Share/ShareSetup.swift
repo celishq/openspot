@@ -52,10 +52,10 @@ public actor ShareSetup {
         case "show", "claim", "sign", "stamp", "key", "found":
             break
         case "handle":
-            handle = await draft.type(fields?.value("input.value") ?? "")
+            handle = await draft.type(fields?.value("input.openspot.value") ?? "")
             problem = nil
         case "own-handle":
-            ownHandle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
+            ownHandle = AccountHandle.suggestion(from: fields?.value("input.openspot.value") ?? "")
             problem = nil
         case "create":
             if let typed = fields?.value("input.handle") { handle = await draft.type(typed) }
@@ -70,7 +70,7 @@ public actor ShareSetup {
             ownKeyPage.withLock { $0 = isOwn }
             problem = nil
         case "phrase":
-            phrase = fields?.value("input.value") ?? ""
+            phrase = fields?.value("input.openspot.value") ?? ""
             problem = nil
             await fillHandle()
         case "sign-in":

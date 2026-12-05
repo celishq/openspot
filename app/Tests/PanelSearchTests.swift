@@ -35,7 +35,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenItsRowsFirstShowInEachPanelOpen() async throws {
         let log = folder.appendingPathComponent("wants")
-        try script("tabs", toml: "title = 'Tabs'\nplaces = ['panel', 'search']\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['panel', 'search']\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
         try script("other", toml: "title = 'Other'\nplaces = ['panel', 'search']", "printf 'item=x\\ntitle=Snore\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "spot.want" }.count }
@@ -207,8 +207,8 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotSwitchedOutOfTheSearchGivesNoAnswer() async throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
+        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = '.'", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
         await model.reload()
         model.changeSearch(.turn("make", isOn: false))
         model.isShown = true
@@ -269,7 +269,7 @@ final class PanelSearchTests: PanelCase {
     func testTheMenuOfARowOfTheSearchHidesItAndItsToastUndoesTheHide() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
-        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
+        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -322,7 +322,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
-        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "spot.want" }.count }
 

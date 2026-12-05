@@ -25,7 +25,7 @@ final class RowThingActionTests: AttachmentCase {
         pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
-        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.openspot.title=A page"])
     }
 
     func testTabOnARowWithATextHandsTheText() async throws {
@@ -141,7 +141,7 @@ final class RowThingActionTests: AttachmentCase {
         model.pressMenu(row: row)
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
-        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.title=A page"])
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.openspot.title=A page"])
     }
 
     func testCommandKOnARowNoSpotTakesListsNoActionOfAnotherSpot() async throws {

@@ -6,7 +6,7 @@ final class ViewVariantRunTests: SpotRunsCase {
     func testAPressOnACardThatShowsOnlyOneSwitchChangesThatSwitch() async throws {
         try script(toml: "[on]\n'panel.open' = true", """
         . "$OPENSPOT_SH"
-        [ "$1" = power ] && echo "$(value value)" > '\(path("power"))'
+        [ "$1" = power ] && echo "$(value openspot.value)" > '\(path("power"))'
         [ "$1" = show ] && printf 'frame=\\nclass=gap-2\\n\\ntext=label\\ntitle=Lamp\\nclass=card:hidden\\n\\nswitch=power\\nvalue=%s\\n' "$(cat '\(path("power"))' 2>/dev/null || echo false)"
         exit 0
         """)

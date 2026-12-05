@@ -104,7 +104,7 @@ final class SlashCommandPanelTests: PanelCase {
     func testAStayingSpotAnswersASlashCommand() async throws {
         try script("ping", toml: "title = 'Ping'\nstay = true\n[on]\ncommand = ['ping', 'pong']", """
         . "$OPENSPOT_SH"
-        main() { case "$1 $(value name)" in 'command ping') \(TestSpot.toast) "Ping $(value text)" ;; esac; }
+        main() { case "$1 $(value openspot.name)" in 'command ping') \(TestSpot.toast) "Ping $(value openspot.text)" ;; esac; }
         openspot_serve main "$@"
         """)
         try await open()
@@ -173,7 +173,7 @@ final class SlashCommandPanelTests: PanelCase {
         model.runSelected()
 
         try await wait("the toast") { self.host.confirms == ["Said"] }
-        XCTAssertTrue(sent.hasPrefix("command\ninput.name=say\ninput.text=hi\n"), sent)
+        XCTAssertTrue(sent.hasPrefix("command\ninput.openspot.name=say\ninput.openspot.text=hi\n"), sent)
     }
 
     func testWhileACommandIsTypedItsSpotPreviewsTheTextInPlaceOfItsRowAndReturnRunsThePreview() async throws {
@@ -182,7 +182,7 @@ final class SlashCommandPanelTests: PanelCase {
         case "$1" in
           command) \(TestSpot.toast) Said ;;
           press) \(TestSpot.toast) Pressed ;;
-          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.text=//p')" ;;
+          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.query=//p')" ;;
         esac
         """)
         try await open()
@@ -301,6 +301,6 @@ final class SlashCommandPanelTests: PanelCase {
         model.runSelected()
 
         try await wait("the sheet") { self.model.openSheetID == "translate" }
-        XCTAssertTrue(sent.hasPrefix("command\ninput.name=translate\ninput.text=hello world\n"), sent)
+        XCTAssertTrue(sent.hasPrefix("command\ninput.openspot.name=translate\ninput.openspot.text=hello world\n"), sent)
     }
 }

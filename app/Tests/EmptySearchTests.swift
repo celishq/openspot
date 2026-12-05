@@ -26,7 +26,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testASearchThatFoundOnlyAnAnswerUnderTheResultsCountsAsMissed() async throws {
-        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.text=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
+        try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()

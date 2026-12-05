@@ -34,10 +34,8 @@ extension SpotRun {
         return kept != nil
     }
 
-    private static let routeInput = "route"
-    private static let forInput = "for"
-    private static let titleInput = "title"
-    private static let appInput = "app"
+    private static let routeInput = "openspot.route"
+    private static let forInput = "openspot.for"
 
     func holdPageMotion(start: @escaping () -> Void) {
         guard answered == nil else { return start() }
@@ -52,11 +50,7 @@ extension SpotRun {
         var message = call.message
         if let route { message.inputs.append(.init(key: Self.routeInput, value: route)) }
         if let heldFor { message.inputs.append(.init(key: Self.forInput, value: heldFor)) }
-        if let subject {
-            message.inputs += subject.texts.map { .init(key: subject.kind.rawValue, value: $0) }
-            if let title = subject.title { message.inputs.append(.init(key: Self.titleInput, value: title)) }
-            if let app = subject.app { message.inputs.append(.init(key: Self.appInput, value: app)) }
-        }
+        if let subject { message.inputs += subject }
         message.settings = values.settings
         return message
     }

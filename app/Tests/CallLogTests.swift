@@ -20,7 +20,7 @@ final class CallLogTests: SpotRunsCase {
 
         let text = log.text(of: "script")
         XCTAssertTrue(text.contains(" · send · "), text)
-        XCTAssertTrue(text.contains("input.item=home"))
+        XCTAssertTrue(text.contains("input.openspot.item=home"))
         XCTAssertTrue(text.contains("title=Half"))
         XCTAssertTrue(text.contains("title=Done"))
         XCTAssertTrue(text.contains("The server did not answer."))

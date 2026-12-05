@@ -73,7 +73,7 @@ final class AppWordsTests: XCTestCase {
         let heard = folder.appendingPathComponent("heard")
         try write(
             folder.appendingPathComponent("core/openspot.spot/acts.sh"), toml: "title = 'Acts'\n[actions.share]\ntitle = 'Share'\noffers = ['actions']",
-            body: "printf '%s %s\\n' \"$1\" \"$(sed -n 's/^input.item=//p')\" >> '\(heard.path)'"
+            body: "printf '%s %s\\n' \"$1\" \"$(sed -n 's/^input.openspot.item=//p')\" >> '\(heard.path)'"
         )
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)

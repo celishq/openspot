@@ -63,7 +63,7 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 0.1)
 
         try await wait("the search") { link.sent.count == 2 }
-        XCTAssertEqual(link.sent[1].request.message.text, "input.value=rep\n")
+        XCTAssertEqual(link.sent[1].request.message.text, "input.openspot.value=rep\n")
     }
 
     func testAStoppedSearchChangesNothing() async throws {
@@ -98,7 +98,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.frame("frame=\nclass=gap-part\n\nfield=a\ntitle=old\nvalue=x\n", of: link.sent[1])
         await link.end(link.sent[1])
 
-        XCTAssertEqual(link.sent.dropFirst().map { call in call.request.message.inputs.last { $0.key == "value" }?.value }, ["old", "new"])
+        XCTAssertEqual(link.sent.dropFirst().map { call in call.request.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
         XCTAssertEqual(sheet.panel?.parts.first?.title, "new")
         XCTAssertEqual(sheet.panel?.parts.first?.value, "new")
     }
@@ -477,7 +477,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.end(link.sent[1], .failed(SpotError.failed(2, "No")))
 
         XCTAssertEqual(records.map(\.arguments), [["show"], ["press"]])
-        XCTAssertTrue(records.last?.input?.contains("input.item=a\n") == true, records.last?.input ?? "")
+        XCTAssertTrue(records.last?.input?.contains("input.openspot.item=a\n") == true, records.last?.input ?? "")
         XCTAssertEqual(records.last?.frames, ["toast=Done\n"])
         XCTAssertEqual(records.last?.end, .exited(2))
         XCTAssertEqual(runs.usage.counts["script"]?.runs, 2)

@@ -240,11 +240,11 @@ allow() {
 }
 
 picked=$(value setting.calendars)
-route=$(value route)
+route=$(value openspot.route)
 
 case "$1" in
   show | sheet.text | calendar.change | reminders.change)
-    case "$route" in move/*) dates "${route#move/}" "$(value value)"; exit 0 ;; esac
+    case "$route" in move/*) dates "${route#move/}" "$(value openspot.value)"; exit 0 ;; esac
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
@@ -252,32 +252,32 @@ case "$1" in
     card
     printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
     printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=snooze\nparent=items\ntitle=Snooze for an hour\nclose=false\n\nbutton=move\nparent=items\ntitle=Change date…\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
-    typed=$(value value)
+    typed=$(value openspot.value)
     if [ -n "$typed" ]; then
       adding reminders "$typed" reminder 'Add reminder'
       adding calendar "$typed" event 'Add event'
     fi
     [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
     [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show and tick your reminders here\nicon=checklist\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
-    rows "$typed" "$(value alt)"
+    rows "$typed" "$(value openspot.alt)"
     ;;
   press)
-    case "$route" in move/*) move "${route#move/}" "$(value item.words)"; openspot route back </dev/null; exit 0 ;; esac
-    picked=$(value item)
+    case "$route" in move/*) move "${route#move/}" "$(value openspot.item.words)"; openspot route back </dev/null; exit 0 ;; esac
+    picked=$(value openspot.item)
     case "$picked" in
       allow-calendar) allow calendar events ;;
       allow-reminders) allow reminders due ;;
       add-reminder | add-event)
         noun=reminders
         [ "$picked" = add-event ] && noun=calendar
-        add "$noun" "$(value item.words)"
+        add "$noun" "$(value openspot.item.words)"
         ;;
       reminder:*) openspot reminders show "$picked" </dev/null ;;
       *) openspot calendar show "$picked" </dev/null ;;
     esac
     ;;
   search)
-    words=$(value input.text | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
+    words=$(value openspot.query | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
     [ -n "$words" ] || exit 0
     made=$(openspot reminders add --dry-run "$words" </dev/null 2>/dev/null) || exit 0
     if [ "$made" = status=unasked ]; then
@@ -289,7 +289,7 @@ case "$1" in
     echo
     ;;
   command)
-    words=$(value input.text)
+    words=$(value openspot.text)
     [ -n "$words" ] || { echo 'Type what to remind you of before /remind, such as call mom tomorrow at 10.' >&2; exit 1; }
     add reminders "$words"
     ;;
@@ -299,22 +299,22 @@ case "$1" in
     [ -z "$picked" ] || toggle $picked
     calendars_form
     ;;
-  snooze) move "$(value item)" 'in an hour' ;;
-  move) openspot route push "move/$(value item)" --title "$(value item.title)" </dev/null ;;
+  snooze) move "$(value openspot.item)" 'in an hour' ;;
+  move) openspot route push "move/$(value openspot.item)" --title "$(value openspot.item.title)" </dev/null ;;
   tick | untick)
-    state=$(value item.done)
+    state=$(value openspot.item.done)
     to=true
     [ "$state" = true ] && to=false
-    openspot reminders done "$(value item)" "$to" </dev/null
+    openspot reminders done "$(value openspot.item)" "$to" </dev/null
     ;;
   join | *join:*)
-    link=$(value item.meeting)
+    link=$(value openspot.item.meeting)
     [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#*join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"
     ;;
   *)
-    ticked=$(value value)
+    ticked=$(value openspot.value)
     case "$ticked" in
       true | false) openspot reminders done "reminder:$1" "$ticked" </dev/null ;;
     esac

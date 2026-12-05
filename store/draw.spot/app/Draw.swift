@@ -68,7 +68,7 @@ final class Draw: NSObject, NSApplicationDelegate {
     func take(_ call: Call?) {
         switch call {
         case .ask(let id, let arguments, let input):
-            let argument = arguments.dropFirst().first ?? input["input.item"]
+            let argument = arguments.dropFirst().first ?? input["input.openspot.item"]
             let row = argument.map(Sheet.name(in:))
             let word = Sheet.name(in: arguments.first ?? "")
             let changes = ["press", "new", "delete"].contains(word) || (word == "rename" && input["input.name"] != nil)

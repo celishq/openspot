@@ -162,9 +162,9 @@ final class InlineHandlersTests: SpotRunsCase {
     func testThePanelSearchAndAPressCallTheHandlersOfAnInlineSpot() async throws {
         try inline("finder", toml: "[on]\nsearch = \".\"\n\"sheet.open\" = true", """
         export default {
-          search({ text }) { return `item=${text}\\ntitle=Found ${text}\\n` },
+          search({ "openspot.query": text }) { return `item=${text}\\ntitle=Found ${text}\\n` },
           show() { return "item=a\\ntitle=A\\n" },
-          async press({ item }) { await null; throw new Error(`pressed ${item}`) },
+          async press({ "openspot.item": item }) { await null; throw new Error(`pressed ${item}`) },
         }
         """)
         _ = try scanned()

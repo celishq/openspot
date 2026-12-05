@@ -14,7 +14,7 @@ final class SpotFetchTests: SpotRunsCase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         export default {
-          async search({ text }, env) {
+          async search({ "openspot.query": text }, env) {
             try {
               \(fetch)
             } catch (error) {

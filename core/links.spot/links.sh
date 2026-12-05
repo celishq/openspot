@@ -154,7 +154,7 @@ keep_link() {
 
 prepare
 
-item=$(value item)
+item=$(value openspot.item)
 
 case "$1" in
   show)

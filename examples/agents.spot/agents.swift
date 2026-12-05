@@ -226,7 +226,7 @@ case "show", "every":
         print(board(claudeLimit: keptClaudeLimit().0), terminator: "")
     }
 case "press":
-    if let row = value("input.item"), let pid = row.split(separator: "/").last.flatMap({ Int32($0) }) { focus(pid: pid) }
+    if let row = value("input.openspot.item"), let pid = row.split(separator: "/").last.flatMap({ Int32($0) }) { focus(pid: pid) }
 case "new-claude":
     start(claude)
 case "new-codex":

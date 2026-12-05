@@ -37,7 +37,7 @@ case "$1" in
   drop)
     [ -n "$target" ] || exit 0
     rm -f "$data/$name".*.svg "$data/$name".*.picture.* "$data/$name.dots" "$data/$name.draft"
-    dropped=$(value file | head -n 1)
+    dropped=$(value openspot.file | head -n 1)
     file="$data/$name.$(date +%s).picture.${dropped##*.}"
     cp "$dropped" "$file"
     openspot setting set --spot "$target" icon "$file"
@@ -53,7 +53,7 @@ case "$1" in
     printf 'button=save\nparent=buttons\nclass=w-1/2 bg-accent\ntitle=Save\nshortcut=return\n'
     ;;
   drawer)
-    dots=$(value value)
+    dots=$(value openspot.value)
     [ -n "$target" ] && [ ${#dots} -eq 81 ] || exit 0
     printf '%s' "$dots" > "$data/$name.draft.$$" && mv "$data/$name.draft.$$" "$data/$name.draft"
     ;;

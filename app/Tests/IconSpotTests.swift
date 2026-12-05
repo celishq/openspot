@@ -9,8 +9,8 @@ final class IconSpotTests: BuiltInCase {
     }
 
     private func call(_ arguments: [String]) async throws {
-        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "value", "drop": "file"]
-        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "value")=\($0)\n" }.joined()
+        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "openspot.value", "drop": "openspot.file"]
+        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "openspot.value")=\($0)\n" }.joined()
         try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
     }
 

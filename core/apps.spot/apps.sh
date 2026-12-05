@@ -117,7 +117,7 @@ trash_files() {
 }
 
 # The page of an uninstall is uninstall:<path of the app>.
-route=$(value route)
+route=$(value openspot.route)
 app=
 case "$route" in
   uninstall:*) app=${route#uninstall:} ;;
@@ -128,10 +128,10 @@ case "$1" in
     if [ -n "$app" ]; then uninstall_page "$app"; else apps; fi
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   press)
-    item=$(value item)
+    item=$(value openspot.item)
     if [ -n "$app" ]; then
       openspot_toggle "$kept" "$item"
     else
@@ -139,7 +139,7 @@ case "$1" in
     fi
     ;;
   quit)
-    item=$(value item)
+    item=$(value openspot.item)
     if ! quit_app "$item"; then
       echo "Openspot cannot quit $(basename "$item" .app). Allow Openspot to control it in Privacy & Security, then try again." >&2
       echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
@@ -147,7 +147,7 @@ case "$1" in
     fi
     ;;
   uninstall)
-    item=$(value item)
+    item=$(value openspot.item)
     case "$item" in
       /System/*) echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2; exit 1 ;;
     esac

@@ -35,22 +35,22 @@ case "$1" in
     ;;
   drop)
     touch "$list"
-    each file | while IFS= read -r path; do
+    each openspot.file | while IFS= read -r path; do
       [ -n "$path" ] || continue
       grep -qxF "$path" "$list" || printf '%s\n' "$path" >> "$list"
     done
-    openspot select "$(each file | head -n 1)"
+    openspot select "$(each openspot.file | head -n 1)"
     ;;
   drag | remove)
-    each item | forget
+    each openspot.item | forget
     ;;
   clear)
     rm -f "$list"
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   press)
-    open "$(value item)"
+    open "$(value openspot.item)"
     ;;
 esac

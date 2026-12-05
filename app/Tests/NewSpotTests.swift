@@ -255,7 +255,7 @@ final class NewSpotTests: BuiltInCase {
         let builds = root.appendingPathComponent(try XCTUnwrap(paths.first { $0.hasSuffix("/builds") }))
         let job = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: builds.path).first)
 
-        _ = try? await newSpot().answer("make-0", input: "input.route=build/\(job)\ninput.describe=Try again\n" + settings, timeout: 60)
+        _ = try? await newSpot().answer("make-0", input: "input.openspot.route=build/\(job)\ninput.describe=Try again\n" + settings, timeout: 60)
 
         let asked = try saved("asked")
         XCTAssertTrue(asked.contains("<request>\nTry again\n</request>"), asked)
@@ -402,13 +402,13 @@ final class NewSpotTests: BuiltInCase {
     func testACommandOfThePersonsOwnIsAnAgentThatWorksOnlyInATerminalUnlessItRunsClaude() async throws {
         try forgetWays()
 
-        let own = try await newSpot().answer("describe", input: "setting.command=myagent --fast\nsetting.agent=custom\n", timeout: 60)
+        let own = try await newSpot().answer("describe", input: "setting.custom=myagent --fast\nsetting.agent=custom\n", timeout: 60)
 
         XCTAssertEqual(options(of: "agent", in: own.parts).first { $0.id == "custom" }?.title, "myagent")
         XCTAssertFalse(options(of: "place", in: own.parts).contains { $0.id == "openspot" }, "\(options(of: "place", in: own.parts))")
 
         try fake("claude", "echo \"$@\" > '\(root.path)/args'")
-        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.command=claude --model opus\nsetting.agent=custom\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("make-0", input: "input.describe=Log my run distance\nsetting.custom=claude --model opus\nsetting.agent=custom\nsetting.place=openspot\n", timeout: 60)
 
         let args = try saved("args")
         XCTAssertTrue(args.hasPrefix("--model opus -p"), args)
@@ -444,7 +444,7 @@ final class NewSpotTests: BuiltInCase {
     func testEverySearchEndsWithARowThatMakesASpotOfTheTypedWords() async throws {
         let make = try newSpot()
 
-        let rows = try await make.answer("search", input: "input.text= time in kyiv \n", timeout: 60).answers(asCard: false)
+        let rows = try await make.answer("search", input: "input.openspot.query= time in kyiv \n", timeout: 60).answers(asCard: false)
 
         XCTAssertEqual(try XCTUnwrap(make.triggers.search).isLast, true)
         XCTAssertEqual(rows.map(\.run), ["time in kyiv"])
@@ -458,7 +458,7 @@ final class NewSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: inner)
         try fake("openspot", "[ \"$1 $2\" = 'spot open' ] && { echo \"$*\" > '\(root.path)/opened'; exit 0; }\nexec '\(inner.path)' \"$@\"")
 
-        try await spot.perform("press", input: "input.item=time in kyiv\n", timeout: 60)
+        try await spot.perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
 
         XCTAssertEqual(try saved("opened"), "spot open \(spot.id)\n")
         XCTAssertEqual(effects(), [])

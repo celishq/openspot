@@ -93,7 +93,7 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(scan.refused.map(\.reason), ["Move has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true."])
     }
 
-    func testAnOldPlaceInOffersIsAnUnknownKeyAndOnlySearchInOnStays() throws {
+    func testAnOldPlaceInOffersIsAnUnknownKeyThatTheLoadSkips() throws {
         for place in ["card", "menubar", "float", "window", "none"] {
             try script(place, toml: "offers = ['\(place)']", "")
         }
@@ -101,11 +101,11 @@ final class PlacesTests: PanelCase {
 
         let scan = try SpotsFolder(url: spots).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["found"])
-        XCTAssertEqual(Set(scan.refused.map(\.file)), ["card", "menubar", "float", "window", "none"])
+        XCTAssertEqual(scan.spots.map(\.id), ["card", "float", "found", "menubar", "none", "window"])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["offers"], ["offers"], [], ["offers"], ["offers"], ["offers"]])
     }
 
-    func testACardOfOtherSpotsPressAndToAreUnknownKeysSoTheSpotDoesNotLoad() throws {
+    func testACardOfOtherSpotsPressAndToAreUnknownKeysThatTheLoadSkips() throws {
         try script("cups", toml: "[on]\nevery = 60", "")
         try script("board", toml: "'grid.large' = ['cups cups']\nto = 'cups'", "")
         try script("pressed", toml: "press = 'open'", "")
@@ -113,8 +113,8 @@ final class PlacesTests: PanelCase {
 
         let scan = try SpotsFolder(url: spots).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["cups"])
-        XCTAssertEqual(Set(scan.refused.map(\.file)), ["board", "pressed", "led"])
+        XCTAssertEqual(scan.spots.map(\.id), ["board", "cups", "led", "pressed"])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["grid.large", "to"], [], ["to"], ["press"]])
     }
 
     func testReturnOnASpotWithNoCommandOpensItsSheetWhichAsksShowThoughItListsNoSheetOpen() async throws {

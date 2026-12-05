@@ -165,8 +165,8 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         sheet.search("k")
 
-        try await wait("the search read") { self.log("stdin").contains("input.value=k") }
-        XCTAssertEqual(log("stdin").filter { !$0.hasPrefix("input.alt=") }, ["input.note=hello", "input.value=k"])
+        try await wait("the search read") { self.log("stdin").contains("input.openspot.value=k") }
+        XCTAssertEqual(log("stdin").filter { !$0.hasPrefix("input.openspot.alt=") }, ["input.note=hello", "input.openspot.value=k"])
     }
 
     func testAnOpenAtLaunchRunsNoScriptThatReadsOnlyAtItsSheet() async throws {
@@ -360,7 +360,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAViewSendsAValueToItsSpotWithItsID() async throws {
-        try script(toml: "views = ['steps.swift']", "[ \"$1\" = steps ] && sed -n 's/^input\\.value=//p' > '\(path("value"))'\nprintf 'frame=\\nclass=gap-part\\n\\nsteps=steps\\n'")
+        try script(toml: "views = ['steps.swift']", "[ \"$1\" = steps ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\nprintf 'frame=\\nclass=gap-part\\n\\nsteps=steps\\n'")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the view") { sheet.panel != nil && !sheet.isShowing }
@@ -554,7 +554,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testACallWithNoFrameReadsOnce() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.value=//p' > '\(path("value"))'\nexit 0")
+        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\nexit 0")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
@@ -569,7 +569,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
     func testACallWithOnlyAToastReadsOnce() async throws {
         takeCalls()
-        try script(toml: "", "[ \"$1\" = show ] && printf 'item=a\\ntitle=A\\n'\n[ \"$1\" = press ] && sed -n 's/^input\\.item=//p' > '\(path("item"))'\n[ \"$1\" = press ] && \(TestSpot.toast) Done\nexit 0")
+        try script(toml: "", "[ \"$1\" = show ] && printf 'item=a\\ntitle=A\\n'\n[ \"$1\" = press ] && sed -n 's/^input\\.openspot\\.item=//p' > '\(path("item"))'\n[ \"$1\" = press ] && \(TestSpot.toast) Done\nexit 0")
         let sheet = try sheet()
         var toasts: [String] = []
         sheet.onReport = { if case .toast(let note) = $0 { toasts.append(note.words) } }
@@ -584,7 +584,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testACallThatShowsItsStateIsNotReadAgain() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.value=//p' > '\(path("value"))'\n[ \"$1\" = power ] && printf 'switch=power\\nclass=card:flex\\nvalue=true\\n'\nexit 0")
+        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\n[ \"$1\" = power ] && printf 'switch=power\\nclass=card:flex\\nvalue=true\\n'\nexit 0")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }

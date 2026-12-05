@@ -46,7 +46,7 @@ final class SpotFloatTests: XCTestCase {
     private func floatList() async throws {
         try script("list", toml: "[actions.rename]\ninputs.name = { type = 'text', required = true }", """
         \(TestSpot.event)
-        item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.item=//p')
+        item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.openspot\\.item=//p')
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
           press) \(TestSpot.toast) "Opened $item" ;;
@@ -223,7 +223,7 @@ final class SpotFloatTests: XCTestCase {
         try script("shelf", toml: "[on]\ndrop = ['*']", """
         case "$1" in
           show) printf 'item=a\\n' ;;
-          drop) \(TestSpot.toast) "Kept $(sed -n 's/^input\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
+          drop) \(TestSpot.toast) "Kept $(sed -n 's/^input\\.openspot\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
         esac
         """)
         await model.reload()
@@ -253,7 +253,7 @@ final class SpotFloatTests: XCTestCase {
         try script("keys", toml: "title = 'Keys'", """
         case "$1" in
           show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=hotkey\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=hotkey\\ntitle=Float\\nshake=true\\n' ;;
-          *) printf '%s %s' "$1" "$(sed -n 's/^input\\.value=//p')" > '\(given)' ;;
+          *) printf '%s %s' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')" > '\(given)' ;;
         esac
         """)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)

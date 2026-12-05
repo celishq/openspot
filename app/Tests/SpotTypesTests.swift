@@ -65,7 +65,7 @@ final class SpotTypesTests: SpotRunsCase {
             return { until: picked.until }
           },
           async wake({ url }) { return `text=${url}\\ntitle=${url}\\n` },
-          async command({ name, text }, env) { return `text=${name}\\ntitle=${text} ${env.settings.step + 1}\\n` },
+          async command({ "openspot.name": name, "openspot.text": text }, env) { return `text=${name}\\ntitle=${text} ${env.settings.step + 1}\\n` },
         })
         """, to: spot)
         let wrong = folder.appendingPathComponent("wrong.js")
@@ -94,8 +94,8 @@ final class SpotTypesTests: SpotRunsCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
         try write("""
         export default /** @satisfies {import("./openspot").Handlers} */ ({
-          show({ event }) { return event === "panel.open" ? "text=warm\\n" : "text=cold\\n" },
-          search({ text, alt }) { return [text, ...(alt ?? [])].map((word) => ({ title: word })) },
+          show({ "openspot.event": event }) { return event === "panel.open" ? "text=warm\\n" : "text=cold\\n" },
+          search({ "openspot.query": text, "openspot.alt": alt }) { return [text, ...(alt ?? [])].map((word) => ({ title: word })) },
         })
         """, to: spot)
         let checked = try await check(spot, with: tsc)

@@ -13,7 +13,7 @@ page() {
   openspot spot stats --days 14 | awk -v want="$1" -v change="$(change "$1")" -f "$here/stats.awk" -f "$here/page.awk"
 }
 
-route=$(value route)
+route=$(value openspot.route)
 case "$route" in
   spot:*)
     id=${route#spot:}
@@ -31,7 +31,7 @@ esac
 # A dot pushes the page of its spot. A search that found nothing copies a prompt to build a spot for it.
 case "$1" in
   press)
-    item=$(value item)
+    item=$(value openspot.item)
     case "$item" in
       search:*)
         openspot prompt new "A spot for what I search in Openspot as \"${item#search:}\", which finds nothing yet" | openspot clipboard copy || exit 1
@@ -40,7 +40,7 @@ case "$1" in
         ;;
     esac
     ;;
-  chart) id=$(value value); openspot route push "spot:$id" --title "$(openspot spot stats --days 14 --spot "$id" | sed -n 's/^title=//p' | head -n 1)"; exit ;;
+  chart) id=$(value openspot.value); openspot route push "spot:$id" --title "$(openspot spot stats --days 14 --spot "$id" | sed -n 's/^title=//p' | head -n 1)"; exit ;;
 esac
 
 frame=$(openspot spot stats --days 14) || exit 1

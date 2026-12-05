@@ -10,7 +10,7 @@ final class RouteFormTests: PanelCase {
     private func openAsks() async throws {
         try script("asks", toml: "title = 'Asks'\npages = ['custom']", """
         input=$(cat)
-        route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.route=//p')
+        route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         case "$1 $route" in
           'show custom') printf 'frame=\\ntype=form\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           'show ') printf 'item=custom\\ntitle=Custom\\nroute=custom\\n' ;;
@@ -40,7 +40,7 @@ final class RouteFormTests: PanelCase {
         model.submitForm()
 
         try await wait("the press") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
-        XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.route=custom ")
+        XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.openspot.route=custom ")
     }
 
     func testCancelOnAFormPageGoesBackToTheList() async throws {

@@ -7,20 +7,20 @@ nl='
 
 # A search ends with a row that makes a spot of the typed words, and a pick of it opens the sheet with them in its field.
 if [ "$1" = search ]; then
-  text=$(value text | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
+  text=$(value openspot.query | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
   [ -z "$text" ] || openspot_item "$text" 'Make a spot' "$text" plus
   exit 0
 fi
 if [ "$1" = press ]; then
   rm -f "$OPENSPOT_DATA/draft.copied" "$OPENSPOT_DATA/draft.sent"
-  openspot_keep "$OPENSPOT_DATA/draft" "$(value item)"
+  openspot_keep "$OPENSPOT_DATA/draft" "$(value openspot.item)"
   exec openspot spot open "$OPENSPOT_ID"
 fi
 
 # Each build is a folder in `builds`, with the words last sent, the spot it made, its state (running, ready, failed or
 # stopped), when it began, the step it is on, the agent's last words and its session. Builds run side by side, each in its own call, and
 # each shows on its own page, build/<id>. The first sheet starts a new one. The Edit sheet of a spot shows its last build.
-route=$(value route)
+route=$(value openspot.route)
 build=
 case $route in build/*) build=${route#build/} ;; esac
 case $build in */* | .*) build= ;; esac
@@ -259,7 +259,7 @@ all_ways=$(cat "$kept_ways" 2>/dev/null)
 # Prints the ways of the command of the person's own from Settings, in the form of ways: each terminal, and Openspot
 # when the command runs Claude Code or Codex. No look keeps them, so a change in Settings shows at once.
 own_ways() {
-  line=$(value setting.command)
+  line=$(value setting.custom)
   [ -n "$line" ] || return 0
   name=$(printf '%s' "$line" | awk '{ print $1 }')
   terms=$(terminals)
@@ -594,7 +594,7 @@ case "$1" in
     ;;
   describe | new.build) sheet "$typed" ;;
   agent | place)
-    chose=$(value input.value)
+    chose=$(value openspot.value)
     [ -n "$chose" ] || exit 0
     openspot setting set "$1" "$chose" > /dev/null || exit 1
     if [ "$1" = agent ]; then agent=$chose; else place=$chose; fi
@@ -623,12 +623,12 @@ case "$1" in
     ;;
   open) [ -z "$spot" ] || openspot spot push "$spot" > /dev/null ;;
   open-spot)
-    made=$(get "$(value item)" spot)
+    made=$(get "$(value openspot.item)" spot)
     [ -z "$made" ] || openspot spot push "$made" > /dev/null
     ;;
   delete)
     # Delete drops a build, and the spot it began, while it is still a draft, goes to the Trash, where ⌘Z brings it back.
-    id=$(value item)
+    id=$(value openspot.item)
     [ -n "$id" ] || id=$build
     case $id in '' | */* | .*) exit 1 ;; esac
     settle "$id"

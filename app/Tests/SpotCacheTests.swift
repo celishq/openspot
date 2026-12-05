@@ -23,7 +23,7 @@ final class SpotCacheTests: SpotRunsCase {
     private func filling(_ age: String = "1d") throws -> SpotRun {
         try inline(toml: "[on]\nsearch = '^[0-9]'\n\"cache.rates\" = '\(age)'", """
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
             return `item=${text}\\ntitle=${rates ? rates.value : "loading"}\\n`
           },
@@ -40,7 +40,7 @@ final class SpotCacheTests: SpotRunsCase {
         try cache.keep("kept", as: "rates", of: "script", at: Date().addingTimeInterval(-90))
         let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
             return `item=${text}\\ntitle=${rates.value}\\ndetail=${rates.age}\\n`
           },
@@ -83,7 +83,7 @@ final class SpotCacheTests: SpotRunsCase {
         let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
         let searches = 0
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             searches += 1
             env.cache.set("seen", "same")
             return `item=${text}\\ntitle=${searches}\\n`

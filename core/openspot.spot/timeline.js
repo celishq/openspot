@@ -292,8 +292,8 @@ function run(words) {
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
 function copy(input) {
-  if (input["item.file"] && !input["item.text"]) return run(["clipboard", "copy", input["item.file"]])
-  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input.item]))
+  if (input["openspot.item.file"] && !input["openspot.item.text"]) return run(["clipboard", "copy", input["openspot.item.file"]])
+  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input["openspot.item"]]))
   if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Timeline could not copy that entry.")
 }
 
@@ -304,10 +304,10 @@ export default {
     return list("", limit, "", env.settings)
   },
   "sheet.text"(input, env) {
-    return list(input.value || "", input.limit, "", env.settings)
+    return list(input["openspot.value"] || "", input.limit, "", env.settings)
   },
   "sheet.more"(input, env) {
-    return list(input.value || "", limit, input.after, env.settings)
+    return list(input["openspot.value"] || "", limit, input["openspot.after"], env.settings)
   },
   command() {
     run(["spot", "open", "openspot/timeline"])
@@ -319,16 +319,16 @@ export default {
     run(["spot", "open", "openspot/timeline", "--query", "is:session "])
   },
   press(input) {
-    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
+    if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
     copy(input)
     run(["toast", "Copied."])
   },
   paste(input) {
-    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
-    if (input["item.file"] && !input["item.text"]) return run(["clipboard", "paste", input["item.file"]])
-    run(["clipboard", "paste", "--text", run(["timeline", "get", input.item])])
+    if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
+    if (input["openspot.item.file"] && !input["openspot.item.text"]) return run(["clipboard", "paste", input["openspot.item.file"]])
+    run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
   },
-  forget({ item }, env) {
+  forget({ "openspot.item": item }, env) {
     run(["timeline", "forget", item])
     env.cache.set("forgotten", item)
     run(["toast", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
@@ -339,10 +339,10 @@ export default {
     run(["toast", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
   },
-  pin({ item }) {
+  pin({ "openspot.item": item }) {
     run(["timeline", "tag", item, pinTag])
   },
-  unpin({ item }) {
+  unpin({ "openspot.item": item }) {
     run(["timeline", "untag", item, pinTag])
   },
   pause() {

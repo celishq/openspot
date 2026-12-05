@@ -42,7 +42,7 @@ final class SpotDropTests: XCTestCase {
 
     private func sheet(toml: String = "", stays: Bool = false, _ body: String = "") throws -> SpotRun {
         let url = folder.spotFile("script")
-        let files = stays ? "" : "in=$(cat)\nif [ \"$1\" = drop ]; then IFS='\n'; set -- drop $(printf '%s\\n' \"$in\" | sed -n 's/^input\\.file=//p'); unset IFS; fi\n"
+        let files = stays ? "" : "in=$(cat)\nif [ \"$1\" = drop ]; then IFS='\n'; set -- drop $(printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.file=//p'); unset IFS; fi\n"
         try TestSpot(toml: toml, body: "\(files)echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path("log"))'\n\(body)").write(to: url)
         let scan = try SpotsFolder(url: folder).scan()
         XCTAssertEqual(scan.refused, [])
@@ -215,7 +215,7 @@ final class SpotDropTests: XCTestCase {
 
         try await wait("the call") { sheet.calls.isEmpty && self.log().count == 1 }
         let lines = try String(contentsOfFile: path("arguments"), encoding: .utf8).split(separator: "\n").map(String.init)
-        XCTAssertEqual(lines, paths.map { "input.file=\($0)" })
+        XCTAssertEqual(lines, paths.map { "input.openspot.file=\($0)" })
         XCTAssertEqual(log(), ["drop " + paths.joined(separator: " ")])
     }
 
@@ -388,7 +388,7 @@ final class SpotDropTests: XCTestCase {
     private func blocks() -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in
-            block.split(separator: "\n").filter { line in !["call=", "input.event=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
+            block.split(separator: "\n").filter { line in !["call=", "input.openspot.event=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
         }
     }
 
@@ -402,7 +402,7 @@ final class SpotDropTests: XCTestCase {
 
         XCTAssertTrue(sheet.drop(paths: [spaced, dashed]))
 
-        try await wait("the call and its end") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(spaced)\ninput.file=\(dashed)"] && sheet.calls.isEmpty }
+        try await wait("the call and its end") { self.blocks() == ["arg=show", "arg=drop\ninput.openspot.file=\(spaced)\ninput.openspot.file=\(dashed)"] && sheet.calls.isEmpty }
         XCTAssertEqual(log().count, 1)
     }
 
@@ -413,7 +413,7 @@ final class SpotDropTests: XCTestCase {
 
         XCTAssertTrue(sheet.drop(paths: [spaced, dashed]))
 
-        try await wait("the call") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(spaced)\ninput.file=\(dashed)"] }
+        try await wait("the call") { self.blocks() == ["arg=show", "arg=drop\ninput.openspot.file=\(spaced)\ninput.openspot.file=\(dashed)"] }
         XCTAssertEqual(log(), [""])
     }
 
@@ -428,7 +428,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [first]))
         XCTAssertTrue(sheet.drop(paths: [second]))
 
-        try await wait("the calls") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(first)", "arg=drop\ninput.file=\(second)"] }
+        try await wait("the calls") { self.blocks() == ["arg=show", "arg=drop\ninput.openspot.file=\(first)", "arg=drop\ninput.openspot.file=\(second)"] }
         XCTAssertEqual(log().count, 1)
     }
 
@@ -465,7 +465,7 @@ final class SpotDropTests: XCTestCase {
     }
 
     func testAToggleWithDropKeepsItsClick() async throws {
-        let sheet = try sheet(toml: "[on]\n\"panel.open\" = true\ndrop = [\"mov\"]", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && printf '%s\\n' \"$in\" | sed -n 's/^input\\.value=//p' > '\(path("value"))'\nexit 0")
+        let sheet = try sheet(toml: "[on]\n\"panel.open\" = true\ndrop = [\"mov\"]", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\nexit 0")
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
 

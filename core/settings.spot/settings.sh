@@ -64,7 +64,7 @@ case "$1" in
     fi
     ;;
   press)
-    item=$(value item)
+    item=$(value openspot.item)
     open "${item%%#*}"
     ;;
 esac

@@ -89,7 +89,7 @@ case "$1" in
   tone-*)
     picked=${1#tone-}
     set -f
-    set -- $(value item.tones)
+    set -- $(value openspot.item.tones)
     set +f
     yellow=$1
     for tone_name in $tone_names; do
@@ -101,12 +101,12 @@ case "$1" in
     openspot toast Copied
     ;;
   press)
-    printf '%s' "$(value item)" | openspot clipboard copy
+    printf '%s' "$(value openspot.item)" | openspot clipboard copy
     openspot toast Copied
     ;;
   paste)
     previous=$(openspot clipboard read; printf x)
-    printf '%s' "$(value item)" | openspot clipboard copy
+    printf '%s' "$(value openspot.item)" | openspot clipboard copy
     openspot clipboard paste || exit 1
     sleep 0.3
     if [ "$previous" != x ]; then

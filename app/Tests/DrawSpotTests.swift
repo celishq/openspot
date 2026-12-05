@@ -100,7 +100,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func ended(_ arguments: [String]) -> Bool {
-        let item = arguments.dropFirst().first.map { "input.item=\($0)" }
+        let item = arguments.dropFirst().first.map { "input.openspot.item=\($0)" }
         return records.contains { record in record.arguments == [arguments[0]] && item.map { (record.input ?? "").contains($0) } ?? true }
     }
 

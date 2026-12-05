@@ -753,7 +753,7 @@ function card(solved) {
 export default {
   /** The card of the answer of a sum, a conversion or a date, in the turn of the key. A currency reads the rates that
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
-  search({ text }, env) {
+  search({ "openspot.query": text }, env) {
     if (!text) return ""
     const solved = solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
     if (!solved) return ""
@@ -784,7 +784,7 @@ export default {
     env.cache.set("rates-failure", cause)
   },
   /** A pick copies the plain value. */
-  async press({ item }, env) {
+  async press({ "openspot.item": item }, env) {
     if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.toast(`Copied ${item}`)
   },
 }

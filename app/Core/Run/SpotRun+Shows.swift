@@ -181,9 +181,9 @@ extension SpotRun {
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
     }
 
-    func take(subject value: Thing?) {
-        guard value != nil || subject != nil else { return }
-        subject = value
+    func take(subject inputs: [TextBlock.Field]?) {
+        guard inputs != nil || subject != nil else { return }
+        subject = inputs
         answered = nil
         shownEvent = nil
         shownFrame = nil

@@ -197,12 +197,13 @@ function front() {
 
 /** What Snooze snoozes: the value it opened on, with the app it came from, else what is in front. */
 function subjectOf(input) {
-  const kind = kinds.find((kind) => input[kind] !== undefined)
+  const kind = kinds.find((kind) => input[`value.${kind}`] !== undefined)
   if (!kind) return front()
-  const values = [].concat(input[kind])
+  const values = [].concat(input[`value.${kind}`])
   const app = frontApp()
-  const from = app && (!input.app || input.app === app.app) ? { app: app.app, name: app.name, path: app.path } : { app: input.app || "" }
-  return { ...from, kind, values, title: kind === "file" ? values.map(base).join(", ") : input.title || values[0].split("\n")[0] }
+  const given = input["openspot.app"]
+  const from = app && (!given || given === app.app) ? { app: app.app, name: app.name, path: app.path } : { app: given || "" }
+  return { ...from, kind, values, title: kind === "file" ? values.map(base).join(", ") : input["openspot.title"] || values[0].split("\n")[0] }
 }
 
 /** The last part of a path. */
@@ -214,9 +215,9 @@ function base(path) {
  * browser, its app and the key of its timeline entry. */
 function snoozed() {
   return openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item).map((block) => {
-    const kind = kinds.find((kind) => block[`input.${kind}`] !== undefined) || "text"
+    const kind = kinds.find((kind) => block[`input.value.${kind}`] !== undefined) || "text"
     return {
-      id: block.item, at: block.at, kind, values: [].concat(block[`input.${kind}`] ?? ""),
+      id: block.item, at: block.at, kind, values: [].concat(block[`input.value.${kind}`] ?? ""),
       title: block["input.title"] || "", browser: block["input.browser"] || "", app: block["input.app"] || "", key: block["input.key"] || "",
     }
   })
@@ -238,7 +239,7 @@ function waitingPage() {
 
 /** The sheet: what Return snoozes, the tiles and what waits; for another spot, only the tiles under its title. */
 function sheet(now, choices, input, text = "") {
-  if (input.for) return pickSheet(now, choices, "", text)
+  if (input["openspot.for"]) return pickSheet(now, choices, "", text)
   const subject = subjectOf(input)
   const moments = momentsOf([...typedPhrases(text, Boolean(subject.kind)), ...tileWords], now, choices)
   const parts = typedParts(text, moments, Boolean(subject.kind))
@@ -336,7 +337,7 @@ function status(item, detail) {
 async function snooze(subject, until, env) {
   const item = { ...subject, key: `snooze-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` }
   const isTab = item.kind === "url" && Boolean(item.app) && readOf(["browser", "tab", item.app]) !== null
-  const words = ["timer", "add", until, "back", ...valueWords(item), `title=${item.title}`, `key=${item.key}`]
+  const words = ["timer", "add", until, "back", ...valueWords(item).map((word) => `value.${word}`), `title=${item.title}`, `key=${item.key}`]
   if (item.app) words.push(`app=${item.app}`)
   if (isTab) words.push(`browser=${item.app}`)
   run(words, "Snooze could not keep the time.")
@@ -374,11 +375,11 @@ function waiting(id) {
 export default {
   async show(input, env) {
     const now = new Date()
-    return page(input.route || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input)
+    return page(input["openspot.route"] || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input)
   },
   async "sheet.text"(input, env) {
     const now = new Date()
-    return page(input.route || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input, input.value || "")
+    return page(input["openspot.route"] || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input, input["openspot.value"] || "")
   },
   async pick({ title }, env) {
     return pickSheet(new Date(), choices(env.settings), title)
@@ -387,17 +388,17 @@ export default {
     return { until: untilOf(tile, new Date(), choices(env.settings)) }
   },
   async press(input, env) {
-    const item = input.item
+    const item = input["openspot.item"]
     if (!item || item === "none" || item === "date" || item.startsWith("date/")) return
     const now = new Date()
-    if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
+    if (input["openspot.for"]) return { until: untilOf(item, now, choices(env.settings)) }
     const kept = waiting(item)
     if (kept) {
       openspot.call(["timer", "remove", kept.id])
       return bringBack(kept, env)
     }
     const subject = subjectOf(input)
-    const note = input["item.note"]
+    const note = input["openspot.item.note"]
     const what = subject.kind ? subject : note ? { kind: "text", values: [note], title: note, app: subject.app, name: subject.name } : null
     if (!what) return env.toast("Nothing to snooze. Type what to remember, or open Snooze over a tab, files or a text.")
     await snooze(what, untilOf(item, now, choices(env.settings)), env)
@@ -408,13 +409,13 @@ export default {
   async hour(input, env) {
     await snooze(subjectOf(input), untilOf("hour", new Date(), choices(env.settings)), env)
   },
-  async remove({ item }) {
+  async remove({ "openspot.item": item }) {
     const kept = item ? waiting(item) : null
     if (!kept) return
     openspot.call(["timer", "remove", kept.id])
     status(kept, "Removed")
   },
-  async copy({ item }, env) {
+  async copy({ "openspot.item": item }, env) {
     const kept = item ? waiting(item) : null
     if (!kept) return
     const copied = kept.kind === "file" ? openspot.call(["clipboard", "copy", ...kept.values]) : openspot.call(["clipboard", "copy"], kept.values[0])
@@ -428,7 +429,7 @@ export default {
     }
   },
   async back(input, env) {
-    const kind = kinds.find((kind) => input[kind] !== undefined) || "text"
-    await bringBack({ kind, values: [].concat(input[kind] ?? ""), title: input.title || "", browser: input.browser || "", app: input.app || "", key: input.key || "" }, env)
+    const kind = kinds.find((kind) => input[`value.${kind}`] !== undefined) || "text"
+    await bringBack({ kind, values: [].concat(input[`value.${kind}`] ?? ""), title: input.title || "", browser: input.browser || "", app: input.app || "", key: input.key || "" }, env)
   },
 }

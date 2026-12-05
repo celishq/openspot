@@ -174,8 +174,8 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testAStayingScriptGetsTheValueOfItsEvent() {
-        XCTAssertEqual(ShowEvent.event(EventName.powerChange, value: "ac").message().block(id: 3), "call=3\narg=power.change\ninput.value=ac\n\n")
-        XCTAssertEqual(ShowEvent.panel.message().block(id: 3), "call=3\narg=show\ninput.event=panel.open\n\n")
+        XCTAssertEqual(ShowEvent.event(EventName.powerChange, value: "ac").message().block(id: 3), "call=3\narg=power.change\ninput.openspot.value=ac\n\n")
+        XCTAssertEqual(ShowEvent.panel.message().block(id: 3), "call=3\narg=show\ninput.openspot.event=panel.open\n\n")
     }
 
     func testASpotThatListsAnEventCanShowInTheMenuBar() throws {

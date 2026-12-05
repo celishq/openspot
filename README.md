@@ -70,7 +70,7 @@ icon = "network"
 ```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
-[ "$1" = press ] && kill "$(value item)"
+[ "$1" = press ] && kill "$(value openspot.item)"
 lsof -nP -iTCP -sTCP:LISTEN | awk 'NR > 1 && !seen[$2]++ {
   sub(/.*:/, ":", $9)
   printf "item=%s\ntitle=%s\ndetail=%s\n\n", $2, $9, $1

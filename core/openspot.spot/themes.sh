@@ -30,7 +30,7 @@ page() {
   printf '\nbutton=copy\ntitle=%s\nclass=bg-accent\nshortcut=cmd+return\nclose=false\n' "${3:-Copy prompt}"
 }
 
-route=$(value route)
+route=$(value openspot.route)
 case "$route" in
   prompt:*)
     theme=${route#prompt:}
@@ -66,7 +66,7 @@ case "$route" in
     esac
     ;;
   *)
-    theme=$(value item)
+    theme=$(value openspot.item)
     case "$1" in
       show) list ;;
       press) openspot theme use "$theme" >/dev/null && list ;;

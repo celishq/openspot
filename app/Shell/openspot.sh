@@ -40,7 +40,7 @@ esc() {
   done
 }
 
-# Prints the real text of each value of a key from stdin, such as `value setting.city`, `value input.title` or `value event`,
+# Prints the real text of each value of a key from stdin, such as `value setting.city`, `value input.title` or `value openspot.event`,
 # one per line: `\n` as a new line and `\\` as a backslash. A name that stdin lacks reads the input of that name, so
 # `value url` reads `input.url`. It prints nothing when stdin has neither.
 value() {

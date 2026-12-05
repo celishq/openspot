@@ -81,7 +81,7 @@ final class SnoozePanelTests: AttachmentCase {
 
     func testShowWaitingInTheMenuOfTheSheetShowsTheWaitingPageAndKeepsThePanel() async throws {
         await model.reload()
-        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "value.url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
         try await openSnooze()
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Show Waiting" })
@@ -98,7 +98,7 @@ final class SnoozePanelTests: AttachmentCase {
             $0.arrangement.set(isOnPanel: true, of: "snooze")
         }
         await model.reload()
-        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "value.url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
         model.isShown = true
         model.panelWillShow()
         try await wait("the card of Snooze") { self.model.visible.contains { $0.id == "snooze" } }
@@ -131,7 +131,7 @@ final class SnoozePanelTests: AttachmentCase {
         XCTAssertEqual(closed.count, 1)
         let list = try await timers()
         XCTAssertTrue(list.contains("at=\(tomorrowMorning)"), list)
-        XCTAssertTrue(list.contains("input.url=https://example.com/a"), list)
+        XCTAssertTrue(list.contains("input.value.url=https://example.com/a"), list)
         XCTAssertTrue(list.contains("input.title=Example page"), list)
         XCTAssertTrue(list.contains("input.browser=com.apple.Safari"), list)
         let history = try await timeline()
@@ -173,7 +173,7 @@ final class SnoozePanelTests: AttachmentCase {
 
         try await wait("the toast of the note") { self.host.confirms.contains("Snoozed the text.") }
         let list = try await timers()
-        XCTAssertTrue(list.contains("input.text=call mom"), list)
+        XCTAssertTrue(list.contains("input.value.text=call mom"), list)
     }
 
     private func chip(_ words: String, row title: String) async throws {
@@ -195,7 +195,7 @@ final class SnoozePanelTests: AttachmentCase {
         try await wait("the toast of the link") { self.host.confirms.contains("Snoozed the link.") }
         XCTAssertTrue(closed.allSatisfy { $0.contains(#"is not "https://example.com/other""#) }, "\(closed)")
         let list = try await timers()
-        XCTAssertTrue(list.contains("input.url=https://example.com/other"), list)
+        XCTAssertTrue(list.contains("input.value.url=https://example.com/other"), list)
     }
 
     func testSnoozeForAnHourOnAChipOfFilesKeepsOneTimerForThem() async throws {
@@ -205,13 +205,13 @@ final class SnoozePanelTests: AttachmentCase {
 
         try await wait("the toast of the files") { self.host.confirms.contains("Snoozed 2 files.") }
         let list = try await timers()
-        XCTAssertTrue(list.contains("input.file=\(path("one.pdf"))\ninput.file=\(path("two.pdf"))"), list)
+        XCTAssertTrue(list.contains("input.value.file=\(path("one.pdf"))\ninput.value.file=\(path("two.pdf"))"), list)
         XCTAssertEqual(list.components(separatedBy: "item=").count - 1, 1, list)
     }
 
     func testTheWaitingPageListsWhatWaitsAndReturnBringsALinkBackIntoItsBrowserAndItsTimeline() async throws {
         await model.reload()
-        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
+        _ = try await answer(["timer", "add", "2099-01-01T08:00:00Z", "back", "value.url=https://example.com/other", "title=Other", "browser=com.apple.Safari", "key=snooze-a"])
         try await openSnooze()
         _ = try await answer(["route", "push", "waiting", "--title", "Waiting"])
         try await wait("the waiting page") { self.rows.contains { $0.title == "Other" && $0.subtitle?.hasPrefix("Until Thu, Jan 1, ") == true } }
@@ -230,7 +230,7 @@ final class SnoozePanelTests: AttachmentCase {
     func testAnEndedTimerOfATextSaysItIsBackInTheTimeline() async throws {
         await model.reload()
 
-        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "text=Call Ann", "title=A note", "key=snooze-b"])
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "value.text=Call Ann", "title=A note", "key=snooze-b"])
 
         try await wait("the toast of the way back") { self.host.confirms.contains("A note is back. Press `⌘Y` on Snooze to find it.") }
         let history = try await timeline()

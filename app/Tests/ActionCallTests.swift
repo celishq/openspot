@@ -142,7 +142,7 @@ final class ActionCallTests: SpotRunsCase {
         . "$OPENSPOT_SH"
         case "$1" in
           show) printf '\(show)' ;;
-          *) printf '%s %s|' "$*" "$(value value)$(value item)" >> '\(path("pressed"))' ;;
+          *) printf '%s %s|' "$*" "$(value openspot.value)$(value openspot.item)" >> '\(path("pressed"))' ;;
         esac
         """)
         return try sheet()

@@ -171,7 +171,7 @@ func delete(_ item: String) {
 
 func serve() {
     Link.listen { call in
-        let row = call.value("input.item") ?? ""
+        let row = call.value("input.openspot.item") ?? ""
         if let setting = call.value("setting.history") { keeps = setting != "false" }
         switch call.arguments.first {
         case "show":

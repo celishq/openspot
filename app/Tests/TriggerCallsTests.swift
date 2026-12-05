@@ -10,7 +10,7 @@ final class TriggerCallsTests: SpotRunsCase {
     private func spot(_ on: String, toml: String = "", view: String = "show|every|search|power.change") throws -> SpotRun {
         try script(toml: "\(toml)\n[on]\n\(on)", """
         in=$(cat)
-        printf '%s|%s\\n' "$*" "$(printf '%s\\n' "$in" | grep -E '^(input\\.|event|item\\.|search)' | grep -v '^input\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
+        printf '%s|%s\\n' "$*" "$(printf '%s\\n' "$in" | grep -E '^(input\\.|event|item\\.|search)' | grep -v '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
         case "$1" in \(view)) printf 'text=a\\ntitle=A\\n' ;; esac
         """)
         return try sheet()
@@ -31,14 +31,14 @@ final class TriggerCallsTests: SpotRunsCase {
     func testAShowGetsTheEventThatAskedForItAsAnInput() async throws {
         menuBar.insert("script")
         try script(toml: "[on]\n\"panel.open\" = true", """
-        printf '%s|%s\\n' "$*" "$(grep '^input\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
+        printf '%s|%s\\n' "$*" "$(grep '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
         printf 'text=a\\ntitle=A\\n'
         """)
         _ = try sheet()
 
         runs.panelOpened()
 
-        try await wait("the show of the open") { self.calls.contains("show|input.event=panel.open ") }
+        try await wait("the show of the open") { self.calls.contains("show|input.openspot.event=panel.open ") }
     }
 
     func testASpotReadsItsOwnSecretWithSettingGet() async throws {
@@ -60,7 +60,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         _ = try await sheet.launch(CommandAction.word("snooze"), search: SearchQuery(text: "tomorrow"))
 
-        try await wait("the command") { self.calls == ["command|input.name=snooze input.text=tomorrow "] }
+        try await wait("the command") { self.calls == ["command|input.openspot.name=snooze input.openspot.text=tomorrow "] }
     }
 
     func testAFormThatACommandAnswersWithSendsItsValuesToCommandWithTheWord() async throws {
@@ -82,7 +82,7 @@ final class TriggerCallsTests: SpotRunsCase {
         _ = try await sheet.submit(word, item: nil, draft: draft)
 
         try await wait("the submit") { self.calls.count == 2 }
-        XCTAssertEqual(calls, ["command|input.name=snooze input.text= ", "command|input.name=snooze input.until=tomorrow "])
+        XCTAssertEqual(calls, ["command|input.openspot.name=snooze input.openspot.text= ", "command|input.openspot.name=snooze input.until=tomorrow "])
     }
 
     func testWordsTypedAfterAButtonFillTheTextInputOfItsActionAndNoWordsAskWithItsForm() async throws {
@@ -115,7 +115,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         runs.raise(.query("https://a.com"))
 
-        try await wait("the search") { self.calls == ["search|input.text=https://a.com "] }
+        try await wait("the search") { self.calls == ["search|input.openspot.query=https://a.com "] }
         try await wait("the answer") { sheet.answers.map(\.run) == ["a"] }
     }
 
@@ -125,8 +125,8 @@ final class TriggerCallsTests: SpotRunsCase {
         runs.raise(.query("ыфа"))
 
         try await wait("the search") { self.calls.count == 1 }
-        XCTAssertTrue(calls[0].hasPrefix("search|input.text=ыфа "), calls[0])
-        XCTAssertTrue(calls[0].contains("input.alt=yfa "), calls[0])
+        XCTAssertTrue(calls[0].hasPrefix("search|input.openspot.query=ыфа "), calls[0])
+        XCTAssertTrue(calls[0].contains("input.openspot.alt=yfa "), calls[0])
     }
 
     func testATextTypedInTheSheetGetsEachFormOfItAsAlt() async throws {
@@ -137,8 +137,8 @@ final class TriggerCallsTests: SpotRunsCase {
         sheet.search("ыфа")
 
         try await wait("the text") { self.calls.count == 2 }
-        XCTAssertTrue(calls[1].hasPrefix("sheet.text|input.value=ыфа "), calls[1])
-        XCTAssertTrue(calls[1].contains("input.alt=yfa "), calls[1])
+        XCTAssertTrue(calls[1].hasPrefix("sheet.text|input.openspot.value=ыфа "), calls[1])
+        XCTAssertTrue(calls[1].contains("input.openspot.alt=yfa "), calls[1])
     }
 
     func testASystemEventCallsTheHandlerOfItsNameWithItsValue() async throws {
@@ -148,7 +148,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         runs.raise(.named(EventName.powerChange, value: "ac"))
 
-        try await wait("the event") { self.calls == ["show|", "power.change|input.value=ac "] }
+        try await wait("the event") { self.calls == ["show|", "power.change|input.openspot.value=ac "] }
     }
 
     func testAClipboardCopyCallsClipboardChange() async throws {
@@ -185,7 +185,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         XCTAssertTrue(sheet.drop(paths: [file.path]))
 
-        try await wait("the drop") { self.calls.first == "drop|input.file=\(file.path) " }
+        try await wait("the drop") { self.calls.first == "drop|input.openspot.file=\(file.path) " }
     }
 
     func testADragCallsDragWithEachItem() async throws {
@@ -193,7 +193,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.dragged([SpotItem(title: "A", run: "a"), SpotItem(title: "B", run: "b")])
 
-        try await wait("the drag") { self.calls.first == "drag|input.item=a input.item=b " }
+        try await wait("the drag") { self.calls.first == "drag|input.openspot.item=a input.openspot.item=b " }
     }
 
     func testAKeyRecordedOnARowCallsItsIDWithTheKey() async throws {
@@ -201,7 +201,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.set(SpotItem(title: "Key", run: "panel-key"), to: "cmd+k")
 
-        try await wait("the key") { self.calls.first == "panel-key|input.value=cmd+k " }
+        try await wait("the key") { self.calls.first == "panel-key|input.openspot.value=cmd+k " }
     }
 
     func testAPickOfASwitchRowCallsItsIDWithItsNewValue() async throws {
@@ -209,7 +209,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.pick(SpotItem(title: "Lid", run: "lid", isOn: false, isToggle: true))
 
-        try await wait("the switch") { self.calls.first == "lid|input.value=true " }
+        try await wait("the switch") { self.calls.first == "lid|input.openspot.value=true " }
     }
 
     func testAPressOfAnItemCallsPressWithTheItem() async throws {
@@ -217,7 +217,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")]))
 
-        try await wait("the press") { self.calls.first == "press|input.item=a input.item.url=x " }
+        try await wait("the press") { self.calls.first == "press|input.openspot.item=a input.openspot.item.url=x " }
     }
 
     func testAnActionOfAnItemCallsItsIDWithTheItemAndItsOwnKeys() async throws {
@@ -226,7 +226,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.run(action, item: SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")]))
 
-        try await wait("the action") { self.calls.first == "remove|input.item=a input.item.url=x " }
+        try await wait("the action") { self.calls.first == "remove|input.openspot.item=a input.openspot.item.url=x " }
     }
 
     func testTheRouteOfThePageIsAnInput() async throws {
@@ -236,7 +236,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.show(FlowSheet(spot: "script", route: "date", title: "Date"))
 
-        try await wait("the show of the page") { self.calls.last == "show|input.route=date " }
+        try await wait("the show of the page") { self.calls.last == "show|input.openspot.route=date " }
     }
 
     func testASendFromAViewCallsTheActionOfItsNodeWithTheValue() async throws {
@@ -244,7 +244,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
         sheet.setCardPart("note", to: "hi")
 
-        try await wait("the send") { self.calls.first == "note|input.value=hi " }
+        try await wait("the send") { self.calls.first == "note|input.openspot.value=hi " }
     }
 
     func testTheClockCallsEveryWhileAPlaceShows() async throws {

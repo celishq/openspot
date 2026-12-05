@@ -103,11 +103,11 @@ process_rows() {
 # Monitor, and every other read draws the card and the sheet.
 main() {
   event=$1
-  load=$(value value)
+  load=$(value openspot.value)
   case $event in
     show | system.load | power.change | device.connect | disk.mount) ;;
     press)
-      case $(value item) in
+      case $(value openspot.item) in
         device-*) open "x-apple.systempreferences:com.apple.BluetoothSettings" ;;
         *) open -a "Activity Monitor" ;;
       esac

@@ -49,7 +49,7 @@ final class JunkSpotTests: RepoSpotsCase {
     func testAKeptCacheStaysWhenTheTickedOnesGo() async throws {
         try await withJunk { folder, junk in
             try await junk.perform("rescan", timeout: 60)
-            try await junk.perform("press", input: "input.item=npm\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=npm\n", timeout: 60)
             let kept = try await junk.items(timeout: 60)
 
             XCTAssertEqual(kept.items.map(\.isOn), [false, true])
@@ -67,8 +67,8 @@ final class JunkSpotTests: RepoSpotsCase {
     func testWithNothingTickedNoButtonMovesAnything() async throws {
         try await withJunk { _, junk in
             try await junk.perform("rescan", timeout: 60)
-            try await junk.perform("press", input: "input.item=npm\n", timeout: 60)
-            try await junk.perform("press", input: "input.item=homebrew\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=npm\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=homebrew\n", timeout: 60)
             let sheet = try await junk.items(timeout: 60)
 
             XCTAssertEqual(sheet.items.map(\.isOn), [false, false])

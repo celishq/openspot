@@ -452,8 +452,8 @@ toast() {
 serve() {
   lid_on
   display_on
-  item=$(given input.item)
-  page=$(given input.route)
+  item=$(given input.openspot.item)
+  page=$(given input.openspot.route)
   case "$1 ${item:-$page}" in
     'press off')
       release
@@ -461,7 +461,7 @@ serve() {
       printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
       ;;
     'sheet.text '*)
-      text=$(given input.value)
+      text=$(given input.openspot.value)
       if [ "$page" = processes ]; then
         [ -n "$process_rows" ] || process_rows=$(processes)
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
@@ -489,10 +489,10 @@ serve() {
       if awake; then
         seconds=$(remaining)
         release
-        "$1"_keep "$(given input.value)"
+        "$1"_keep "$(given input.openspot.value)"
         begin "$call" "$picked" "$seconds"
       else
-        "$1"_keep "$(given input.value)"
+        "$1"_keep "$(given input.openspot.value)"
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
       fi
       ;;

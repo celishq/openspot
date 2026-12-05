@@ -75,11 +75,11 @@ run() {
 
 case "$1" in
   show)
-    [ "$(value event)" = panel.open ] && rm -f "$input"
+    [ "$(value openspot.event)" = panel.open ] && rm -f "$input"
     head_of_list
     if [ -s "$kept" ]; then
       cat "$kept"
-      [ "$(value event)" = panel.open ] && exit 0
+      [ "$(value openspot.event)" = panel.open ] && exit 0
       echo ---
       fresh=$(all_rows) || exit 0
       [ "$fresh" = "$(cat "$kept")" ] && exit 0
@@ -91,7 +91,7 @@ case "$1" in
     printf '%s\n' "$fresh" >"$kept.$$" && mv "$kept.$$" "$kept"
     ;;
   press)
-    name=$(value item)
+    name=$(value openspot.item)
     set --
     if [ -s "$input" ]; then
       taken=$(mktemp)
@@ -103,13 +103,13 @@ case "$1" in
   clipboard)
     text="$(mktemp -d)/clipboard.txt"
     openspot clipboard read >"$text"
-    run "$(value item)" "$text"
+    run "$(value openspot.item)" "$text"
     ;;
   edit)
-    shortcuts view "$(value item)"
+    shortcuts view "$(value openspot.item)"
     ;;
   drop)
-    { value file; echo; } >"$input.$$" && mv "$input.$$" "$input"
+    { value openspot.file; echo; } >"$input.$$" && mv "$input.$$" "$input"
     ;;
   cancel)
     rm -f "$input"

@@ -211,18 +211,18 @@ case "$1" in
     fi
     ;;
   press)
-    if [ "$(value item)" = choose ]; then
+    if [ "$(value openspot.item)" = choose ]; then
       pick_folder
       exit 0
     fi
-    open -a "$editor" "$(value item)"
+    open -a "$editor" "$(value openspot.item)"
     ;;
   page-*)
-    open "$(value item.page)"
+    open "$(value openspot.item.page)"
     ;;
   in-*)
     app=$(installed | sed -n "${1#in-}p")
-    open -a "$app" "$(value item)"
+    open -a "$app" "$(value openspot.item)"
     ;;
   editor)
     if [ -z "$(value editor)" ]; then
@@ -235,13 +235,13 @@ case "$1" in
     pick_folder
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   terminal)
-    open -a Terminal "$(value item)"
+    open -a Terminal "$(value openspot.item)"
     ;;
   copy)
-    printf '%s' "$(value item)" | pbcopy
+    printf '%s' "$(value openspot.item)" | pbcopy
     openspot toast Copied
     ;;
 esac

@@ -12,7 +12,7 @@ final class ItemsTests: PanelCase {
     }
 
     private func open(_ frame: String, toml: String = "") async throws {
-        let body = "#!/bin/sh\ncase \"$1\" in\nshow) cat <<'EOF'\n\(frame)\nEOF\n;;\n*) v=$(sed -n -e 's/^input\\.item=//p' -e 's/^input\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(log.path)' ;;\nesac\n"
+        let body = "#!/bin/sh\ncase \"$1\" in\nshow) cat <<'EOF'\n\(frame)\nEOF\n;;\n*) v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(log.path)' ;;\nesac\n"
         try body.writeScript(to: spots.spotFile("items"), toml: toml)
         await model.reload()
         model.isShown = true

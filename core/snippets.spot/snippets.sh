@@ -48,7 +48,7 @@ keep_snippet() {
   openspot select "$keep_id"
 }
 
-item=$(value item)
+item=$(value openspot.item)
 
 case "$1" in
   show)

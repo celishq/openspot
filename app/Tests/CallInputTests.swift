@@ -70,11 +70,11 @@ final class CallInputTests: SpotRunsCase {
         let row = try XCTUnwrap(sheet.list.all.first)
 
         sheet.run(CommandAction(id: "join", title: "Join"), item: row)
-        try await wait("the action") { self.text("input").contains("join\ninput.item=a") && sheet.calls.isEmpty }
+        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.isEmpty }
         sheet.pick(row)
 
-        try await wait("the pick") { self.text("input").contains("press\ninput.item=a") && self.text("input").hasSuffix("\n\n") }
-        XCTAssertEqual(text("input"), "join\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\npress\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\n")
+        try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }
+        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=https://meet.example/a\n\n")
     }
 
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {

@@ -91,9 +91,9 @@ final class SnoozeSpotTests: XCTestCase {
         let context = try context()
         context.evaluateScript("""
         var out = {}
-        handlers.press({ item: "someday", for: "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
-        handlers.press({ item: "2026-11-20T08:00:00+01:00", for: "asker" }, { settings: {} }).then((v) => { out.part = v.until })
-        handlers.press({ item: "date", for: "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
+        handlers.press({ "openspot.item": "someday", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
+        handlers.press({ "openspot.item": "2026-11-20T08:00:00+01:00", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.part = v.until })
+        handlers.press({ "openspot.item": "date", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
         """)
 
         XCTAssertNil(context.exception)

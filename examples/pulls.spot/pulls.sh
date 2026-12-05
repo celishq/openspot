@@ -42,10 +42,10 @@ case "$1" in
       + (tone | if . then "\ntone=\(.)" else "" end) + "\n"'
     ;;
   copy)
-    printf '%s' "$(value item)" | pbcopy
+    printf '%s' "$(value openspot.item)" | pbcopy
     openspot toast Copied
     ;;
   press)
-    open "$(value item)"
+    open "$(value openspot.item)"
     ;;
 esac

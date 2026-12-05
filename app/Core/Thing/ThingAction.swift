@@ -27,7 +27,7 @@ struct ThingAction: Equatable, Sendable {
         key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
-        takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
+        takesTitle = true
         drop = nil
     }
 
@@ -69,11 +69,12 @@ struct ThingAction: Equatable, Sendable {
 
     func message(for value: Thing) -> Message {
         let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
-        let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
+        let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }
 
-    private static let title = "title"
+    private static let title = "openspot.title"
+    static let appInput = "openspot.app"
 
     private static func types(of type: ValueType) -> [Thing.ContentType] {
         switch type.kind {

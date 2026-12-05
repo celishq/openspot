@@ -244,7 +244,7 @@ final class AttachmentStateTests: AttachmentCase {
         pressReturn()
 
         try await wait("the drop") { self.log("keep-drops").count == 2 }
-        XCTAssertEqual(log("keep-drops"), ["input.url=https://example.com/a", "input.title=A"])
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://example.com/a", "input.openspot.title=A"])
         XCTAssertFalse(model.attachments.isOn)
     }
 

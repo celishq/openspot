@@ -93,7 +93,7 @@ keep_feed() {
 }
 
 bad="This link is not an RSS or Atom feed."
-route=$(value input.route)
+route=$(value openspot.route)
 
 case "$1" in
   show)
@@ -105,7 +105,7 @@ case "$1" in
     ;;
   press)
     if [ "$route" != new ]; then
-      open "$(value item.link)"
+      open "$(value openspot.item.link)"
       exit 0
     fi
     url=$(link)

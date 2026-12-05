@@ -108,7 +108,7 @@ final class BindingEdgesTests: SpotRunsCase {
         openGate()
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.text=y") && !sheet.isAnswering }
+        try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.openspot.query=y") && !sheet.isAnswering }
     }
 
     func testARunToAStayingSpotOutlastsTheTimeLimitOfAShow() async throws {

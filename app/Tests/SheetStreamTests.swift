@@ -136,7 +136,7 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1), "call=1\narg=show\n\n")
         XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")
         XCTAssertEqual(Message("swap").block(id: 2), "call=2\narg=swap\n\n")
-        XCTAssertEqual(ScriptEntry.drop.message(["/a b.mov", "-rf.mov"]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
+        XCTAssertEqual(ScriptEntry.drop.message(["/a b.mov", "-rf.mov"]).block(id: 4), "call=4\narg=drop\ninput.openspot.file=/a b.mov\ninput.openspot.file=-rf.mov\n\n")
     }
 
     func testTheBlockHoldsEachLineOfTheStdinOfTheCall() {

@@ -15,7 +15,7 @@ final class BoundViewTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\ntitle=Show\\n' ;;
           pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }", """
@@ -81,12 +81,12 @@ final class BoundViewTests: PanelCase {
     func testThePushedViewTakesTheTitleOfItsRootAndARouteInItShowsItsPage() async throws {
         try script("days", toml: "title = 'Days'\npages = ['date']\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        route=$(printf '%s\\n' "$in" | sed -n 's/^input.route=//p')
+        route=$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.route=//p')
         case "$1:$route" in
           show:date) printf 'text=monday\\ntitle=Monday\\n' ;;
           show:*) printf 'text=s\\ntitle=Show\\n' ;;
           pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\nroute=date\\n' ;;
-          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
         try script("dater", toml: "title = 'Dater'\n[bindings]\ndays = { spot = 'days' }", """
@@ -113,11 +113,11 @@ final class BoundViewTests: PanelCase {
     func testEachCallOfAViewThatAnswersARunNamesTheSpotItAnswersFor() async throws {
         try script("picker", toml: "title = 'Picker'\n[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.for=//p')" >> '\(path("calls"))'
+        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.openspot.for=//p')" >> '\(path("calls"))'
         case "$1" in
           pick|sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
           show) printf 'text=s\\ntitle=Show\\n' ;;
-          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
         await model.reload()

@@ -32,7 +32,7 @@ final class PanelKeysTests: PanelCase {
 
     private func openInfo() async throws {
         try script("info", toml: "pages = ['a']", """
-        page=$(sed -n 's/^input\\.route=//p')
+        page=$(sed -n 's/^input\\.openspot\\.route=//p')
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-part\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-part\\n\\ntext=first\\ntitle=First\\n'; fi
         """)
         await model.reload()
@@ -342,7 +342,7 @@ final class PanelKeysTests: PanelCase {
         if let key { try key.write(to: pickData.appendingPathComponent("key"), atomically: true, encoding: .utf8) }
         try script("pick", toml: "title = 'Pick'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(sed -n 's/^input\\.openspot\\.value=//p')
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         case "$1" in
           key) printf %s "$v" > "$data/key" ;;
@@ -367,7 +367,7 @@ final class PanelKeysTests: PanelCase {
         try FileManager.default.createDirectory(at: pickData, withIntermediateDirectories: true)
         try script("choice", toml: "title = 'Choice'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(sed -n 's/^input\\.openspot\\.value=//p')
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         while [ -f "$data/hold-$1" ]; do sleep 0.01; done
         [ "$1" = key ] && printf %s "$v" > "$data/key"

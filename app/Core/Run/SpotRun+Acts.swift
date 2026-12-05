@@ -281,8 +281,8 @@ extension SpotRun {
         if runs.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
-    private static let valueInput = "value"
-    static let itemInput = "item"
+    private static let valueInput = "openspot.value"
+    static let itemInput = "openspot.item"
 
     private static func key(part id: String) -> String {
         "part:\(id)"

@@ -47,7 +47,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(held.count, Clipboard.heldLength)
         XCTAssertEqual(log("keep-drops").first?.count, "input.text=".count + long.count)
-        XCTAssertEqual(log("keep-drops").last, "input.title=Copied text")
+        XCTAssertEqual(log("keep-drops").last, "input.openspot.title=Copied text")
     }
 
     func testTheCopyBeforeTheNewestShowsAsASecondCardWithItsOwnMenu() async throws {
@@ -101,7 +101,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await give()
 
         try await wait("the drop") { self.log("keep-drops").count == 1 }
-        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)"])
+        XCTAssertEqual(log("keep-drops"), ["input.openspot.file=\(movie)"])
     }
 
     func testACopiedImageIsWrittenToAFileOnlyWhenItIsHandedOn() async throws {
@@ -116,7 +116,7 @@ final class AttachmentClipboardTests: AttachmentCase {
 
         try await wait("the drop") { self.log("keep-drops").count == 1 }
         XCTAssertFalse(writtenAtOpen)
-        XCTAssertEqual(log("keep-drops"), ["input.file=\(file)"])
+        XCTAssertEqual(log("keep-drops"), ["input.openspot.file=\(file)"])
         XCTAssertEqual(FileManager.default.contents(atPath: file), Data("png bytes".utf8))
     }
 

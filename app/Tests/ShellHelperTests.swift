@@ -109,7 +109,7 @@ final class ShellHelperTests: XCTestCase {
         for shell in ["/bin/sh", "/bin/dash"] {
             let url = try script("printf '%s|%s|%s' \"$(value url)\" \"$(value item)\" \"$(value none)\"", shell: shell)
 
-            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.item=input\n", limit: 60)
+            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.openspot.item=input\n", limit: 60)
 
             XCTAssertEqual(output, "https://a.example|own|", shell)
         }
@@ -341,7 +341,7 @@ final class ShellHelperTests: XCTestCase {
 
     private static let shownCall = """
     main() {
-      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value event)|$(value input.note)|$(openspot_input)$(cat)")"
+      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value openspot.event)|$(value input.note)|$(openspot_input)$(cat)")"
     }
     openspot_serve main "$@"
     """
@@ -352,7 +352,7 @@ final class ShellHelperTests: XCTestCase {
 
     func testOneMainRunsUnchangedOnceAndStaying() async throws {
         let handler = ScriptEntry.show.name
-        let input = "event=panel\ninput.note=x\\ny\n"
+        let input = "openspot.event=panel\ninput.note=x\\ny\n"
         let once = try script(Self.shownCall)
         let stays = try script(Self.shownCall, stays: true)
 
@@ -370,7 +370,7 @@ final class ShellHelperTests: XCTestCase {
         }
         live.end()
 
-        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|event=panel\ninput.note=x\\ny")
+        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|openspot.event=panel\ninput.note=x\\ny")
         XCTAssertEqual(Self.pictures(stayFrames), [TextBlock.blocks(in: onceText)])
         XCTAssertEqual(TextBlock.blocks(in: stayFrames.first ?? "").first?.value("call"), "1")
     }

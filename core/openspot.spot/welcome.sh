@@ -111,7 +111,7 @@ agent() {
 
 case "$1" in
   show)
-    case "$(value route)" in
+    case "$(value openspot.route)" in
       key) current; keys ;;
       agent) agent ;;
       *) welcome ;;
@@ -119,7 +119,7 @@ case "$1" in
     ;;
   next) openspot route push key --title 'Choose your key' ;;
   key)
-    printf '%s\n' "$(value value)" > "$keyfile"
+    printf '%s\n' "$(value openspot.value)" > "$keyfile"
     current
     keys
     ;;

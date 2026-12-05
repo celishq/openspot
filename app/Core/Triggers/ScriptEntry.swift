@@ -2,19 +2,19 @@ import Foundation
 
 public struct ScriptEntry: Equatable, Sendable {
     private static let text = ValueType(.text)
-    private static let alt = Manifest.Parameter(name: "alt", type: ValueType(.text, isList: true), isRequired: false)
-    private static let value = Manifest.Parameter(name: "value", type: text, isRequired: false)
+    private static let alt = Manifest.Parameter(name: "openspot.alt", type: ValueType(.text, isList: true), isRequired: false)
+    private static let value = Manifest.Parameter(name: "openspot.value", type: text, isRequired: false)
 
-    public static let show = ScriptEntry(name: "show", inputs: [.init(name: "event", type: ValueType(.choice), isRequired: false, options: ShowEvent.options)])
-    static let press = ScriptEntry(name: "press", inputs: [.init(name: "item", type: text)])
-    static let command = ScriptEntry(name: "command", inputs: [.init(name: "name", type: text), .init(name: "text", type: text)])
-    static let search = ScriptEntry(name: "search", inputs: [.init(name: "text", type: text), alt])
+    public static let show = ScriptEntry(name: "show", inputs: [.init(name: "openspot.event", type: ValueType(.choice), isRequired: false, options: ShowEvent.options)])
+    static let press = ScriptEntry(name: "press", inputs: [.init(name: "openspot.item", type: text)])
+    static let command = ScriptEntry(name: "command", inputs: [.init(name: "openspot.name", type: text), .init(name: "openspot.text", type: text)])
+    static let search = ScriptEntry(name: "search", inputs: [.init(name: "openspot.query", type: text), alt])
     static let every = ScriptEntry(name: "every", inputs: [])
-    static let schedule = ScriptEntry(name: "schedule", inputs: [.init(name: "cron", type: text), .init(name: "late", type: ValueType(.duration))])
-    static let drop = ScriptEntry(name: "drop", inputs: [.init(name: "file", type: ValueType(.file, isList: true))])
-    static let drag = ScriptEntry(name: "drag", inputs: [.init(name: "item", type: ValueType(.text, isList: true))])
+    static let schedule = ScriptEntry(name: "schedule", inputs: [.init(name: "openspot.cron", type: text), .init(name: "openspot.late", type: ValueType(.duration))])
+    static let drop = ScriptEntry(name: "drop", inputs: [.init(name: "openspot.file", type: ValueType(.file, isList: true))])
+    static let drag = ScriptEntry(name: "drag", inputs: [.init(name: "openspot.item", type: ValueType(.text, isList: true))])
     static let sheetText = ScriptEntry(name: EventName.sheetText, inputs: [value, alt])
-    static let sheetMore = ScriptEntry(name: EventName.sheetMore, inputs: [.init(name: "after", type: text), value])
+    static let sheetMore = ScriptEntry(name: EventName.sheetMore, inputs: [.init(name: "openspot.after", type: text), value])
     static let all = [show, press, command, search, every, schedule, drop, drag]
 
     public let name: String

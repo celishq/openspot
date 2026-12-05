@@ -76,7 +76,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
                 printf 'item=second\\ntitle=Second item\\ndetail=Press Enter to pick it\\nnote=Hello again\\n'
                 ;;
               press)
-                openspot toast "You picked the item that says: $(value item.note)"
+                openspot toast "You picked the item that says: $(value openspot.item.note)"
                 ;;
             esac
 

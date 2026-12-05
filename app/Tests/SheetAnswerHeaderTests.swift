@@ -5,7 +5,7 @@ import XCTest
 final class SheetAnswerHeaderTests: SpotRunsCase {
     func testTheTitleAndDetailOfASheetsAnswerNameItsHeaderAndATypedAnswerChangesThem() async throws {
         try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
-        words=$(sed -n 's/^input.value=//p')
+        words=$(sed -n 's/^input.openspot.value=//p')
         case "$1" in
           sheet.text) printf 'frame=\\ntitle=%s\\ndetail=A note\\n\\nitem=a\\ntitle=A\\n' "$words" ;;
           *) printf 'frame=\\ntitle=Swift\\ndetail=Link · from Safari\\n\\nitem=a\\ntitle=A\\n' ;;

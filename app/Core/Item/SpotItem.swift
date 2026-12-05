@@ -113,7 +113,7 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     var carried: [TextBlock.Field] {
-        fields.map { .init(key: "item.\($0.key)", value: $0.value) }
+        fields.map { .init(key: "openspot.item.\($0.key)", value: $0.value) }
     }
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {

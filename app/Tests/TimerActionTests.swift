@@ -42,16 +42,16 @@ final class TimerActionTests: PanelCase {
     }
 
     func testATimerOfAnAttachmentInputTakesALinkATextOrFilesAndNeedsOne() async throws {
-        let link = try await call(["timer", "add", time(in: 60), "back", "url=https://a.com", "title=A"])
-        let files = try await call(["timer", "add", time(in: 60), "back", "file=/a/one.pdf", "file=/a/two.pdf"])
+        let link = try await call(["timer", "add", time(in: 60), "back", "value.url=https://a.com", "title=A"])
+        let files = try await call(["timer", "add", time(in: 60), "back", "value.file=/a/one.pdf", "value.file=/a/two.pdf"])
         let none = try await call(["timer", "add", time(in: 60), "back", "title=A"])
 
         XCTAssertEqual([link.code, files.code], [0, 0], link.errors + files.errors)
         XCTAssertEqual(none.code, 2)
         XCTAssertTrue(none.errors.contains("needs value, which is a link, a text or files"), none.errors)
         let listed = try await call(["timer", "list"])
-        XCTAssertTrue(listed.output.contains("input.url=https://a.com\ninput.title=A"), listed.output)
-        XCTAssertTrue(listed.output.contains("input.file=/a/one.pdf\ninput.file=/a/two.pdf"), listed.output)
+        XCTAssertTrue(listed.output.contains("input.value.url=https://a.com\ninput.title=A"), listed.output)
+        XCTAssertTrue(listed.output.contains("input.value.file=/a/one.pdf\ninput.value.file=/a/two.pdf"), listed.output)
     }
 
     func testATimerWithAWrongInputFailsWhenItIsAdded() async throws {

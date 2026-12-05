@@ -96,7 +96,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
             XCTAssertEqual(item.title, "Hello")
             XCTAssertEqual(item.subtitle, "Say \"héllo\" \\ now then $HOME ")
 
-            try await snippets.perform("press", input: "input.item=\(item.run)\n", timeout: 60)
+            try await snippets.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("clipboard", in: folder), text)
 
             let edit = try await action("edit", of: snippets)
@@ -109,12 +109,12 @@ final class SnippetsSpotTests: RepoSpotsCase {
             XCTAssertEqual(edited.map(\.title), ["Changed"])
 
             try "before".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
-            try await snippets.perform("paste", input: "input.item=\(item.run)\n", timeout: 60)
+            try await snippets.perform("paste", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("pasted", in: folder), text)
             XCTAssertEqual(try self.read("clipboard", in: folder), "before")
             XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("direct").path))
 
-            try await snippets.perform("delete", input: "input.item=\(item.run)\n", timeout: 60)
+            try await snippets.perform("delete", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             let gone = try await snippets.items(timeout: 60).items
             XCTAssertEqual(gone, [])
         }
@@ -160,7 +160,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
         try await withPrivateHome { _ in
             do {
-                try await snippets.perform("press", input: "input.item=gone\n", timeout: 60)
+                try await snippets.perform("press", input: "input.openspot.item=gone\n", timeout: 60)
                 XCTFail("expected a failure")
             } catch let error as SpotError {
                 XCTAssertEqual(error.reason, "This snippet is gone.")
