@@ -262,17 +262,17 @@ final class SpotRunStateTests: XCTestCase {
     func testANewReadingTellsTheReaderOfTheMarksAndTheSameReadingDoesNot() async throws {
         let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
         try await wait("the first read") { link.sent.count == 1 }
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=bar:flex\nvalue=3\n", of: link.sent[0])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[0])
         await link.end(link.sent[0])
         nonisolated(unsafe) var told = 0
         withObservationTracking { _ = self.runs.menuBarMarks } onChange: { told += 1 }
 
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=bar:flex\nvalue=3\n", of: link.sent[1])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[1])
         await link.end(link.sent[1])
         XCTAssertEqual(told, 0)
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=bar:flex\nvalue=4\n", of: link.sent[2])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=4\n", of: link.sent[2])
         await link.end(link.sent[2])
 
         XCTAssertEqual(told, 1)

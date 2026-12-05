@@ -77,7 +77,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     public var drawsOnBar: Bool {
-        places.contains(.bar)
+        places.contains(.menubar)
     }
 
     public func shown(in active: Set<Style.Variant>) -> [String] {

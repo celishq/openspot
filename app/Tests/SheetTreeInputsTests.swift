@@ -26,7 +26,7 @@ final class SheetTreeInputsTests: PanelCase {
 
     private func open(_ sheet: String) async throws -> URL {
         let calls = folder.appendingPathComponent("calls")
-        try script("tree", toml: "places = ['panel', 'window']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
+        try script("tree", toml: "places = ['card']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -206,8 +206,8 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertFalse(tree.isSelected(try node("list"), selection: selection))
     }
 
-    func testTheFocusLinesOfASheetFollowItsPlaceAndTheMacsAppearance() async throws {
-        _ = try await open("frame=\\nclass=gap-inner\\n\\nbox=pair\\nclass=light:flex-row float:flex-row\\n\\nbutton=a\\nparent=pair\\ntitle=A\\n\\nbutton=b\\nparent=pair\\ntitle=B\\n")
+    func testTheFocusLinesOfASheetFollowTheMacsAppearanceAndAFloatShowsTheSheet() async throws {
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nbox=pair\\nclass=light:flex-row\\n\\nbutton=a\\nparent=pair\\ntitle=A\\n\\nbutton=b\\nparent=pair\\ntitle=B\\n")
         try await wait("the parts") { self.model.openParts != nil }
 
         XCTAssertEqual(model.openParts?.variants, [.sheet, .dark])
@@ -215,6 +215,6 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.openParts?.variants, [.sheet, .light])
         model.runs.take(appearance: .dark)
         model.float("tree")
-        try await wait("the float") { self.model.sheets["tree"]?.panel?.variants == [.float, .dark] }
+        try await wait("the float") { self.model.sheets["tree"]?.panel?.variants == [.sheet, .dark] }
     }
 }

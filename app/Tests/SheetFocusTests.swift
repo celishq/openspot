@@ -118,7 +118,7 @@ final class SheetFocusTests: XCTestCase {
         XCTAssertNil(sheet.selectedPart)
     }
 
-    private let placed = "frame=\nclass=gap-inner\n\nbox=one\nclass=float:flex-row\n\nbutton=a\nparent=one\ntitle=A\n\nbutton=b\nparent=one\ntitle=B\n\nbox=two\nclass=light:flex-row\n\nbutton=c\nparent=two\ntitle=C\n\nbutton=d\nparent=two\ntitle=D\n"
+    private let placed = "frame=\nclass=gap-inner\n\nbox=one\nclass=peek:flex-row\n\nbutton=a\nparent=one\ntitle=A\n\nbutton=b\nparent=one\ntitle=B\n\nbox=two\nclass=light:flex-row\n\nbutton=c\nparent=two\ntitle=C\n\nbutton=d\nparent=two\ntitle=D\n"
 
     func testTheFocusLinesFollowThePlaceAndTheAppearanceTheSheetShowsIn() throws {
         var sheet = try XCTUnwrap(SheetParts(output: Frame(text: placed), variants: [.sheet, .dark]))
@@ -126,18 +126,18 @@ final class SheetFocusTests: XCTestCase {
         sheet.moveLine(by: 1)
         XCTAssertEqual(sheet.selectedPart?.id, "b")
 
-        var float = try XCTUnwrap(SheetParts(output: Frame(text: placed), variants: [.float, .light]))
+        var float = try XCTUnwrap(SheetParts(output: Frame(text: placed), variants: [.peek, .light]))
         float.moveLine(by: 1)
         XCTAssertEqual(float.selectedPart?.id, "c")
         float.move(by: 1)
         XCTAssertEqual(float.selectedPart?.id, "d")
     }
 
-    func testANodeThatShowsOnlyInAFloatIsAPartOfTheFloatAlone() throws {
-        let text = "frame=\nclass=gap-inner\n\nbutton=a\ntitle=A\n\nbutton=b\ntitle=B\nclass=hidden float:flex\n\nbutton=c\ntitle=C\nclass=hidden card:flex\n"
+    func testANodeThatShowsOnlyInAPeekIsAPartOfThePeekAlone() throws {
+        let text = "frame=\nclass=gap-inner\n\nbutton=a\ntitle=A\n\nbutton=b\ntitle=B\nclass=hidden peek:flex\n\nbutton=c\ntitle=C\nclass=hidden card:flex\n"
         let sheet = try XCTUnwrap(SheetParts(output: Frame(text: text), variants: [.sheet, .dark]))
         var float = sheet
-        float.show(in: [.float, .dark])
+        float.show(in: [.peek, .dark])
 
         XCTAssertEqual(sheet.parts.map(\.id), ["a"])
         XCTAssertEqual(sheet.focusOrder.map(\.id), ["a"])

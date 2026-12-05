@@ -29,7 +29,7 @@ extension SpotsModel {
             sheet.afterAnswer { [weak self] in self?.openWindow(id) }
             return
         }
-        if !runs.floating.contains(id) { runs.float(id, isWindow: true) }
+        if !runs.floating.contains(id) { runs.float(id) }
         host.window(entry)
     }
 

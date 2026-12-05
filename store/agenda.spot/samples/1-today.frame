@@ -7,7 +7,7 @@ recents=false
 class=card:hidden
 
 box=head
-class=hidden bar:flex flex-row gap-inner grow
+class=hidden menubar:flex flex-row gap-inner grow
 
 number=next
 parent=head

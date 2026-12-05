@@ -19,7 +19,7 @@ struct Board {
         for (index, session) in ordered.prefix(6).enumerated() {
             card.append("task\(index + 1)=\(session.waits ? "waiting" : "working")|\(clean(title(session)))|\(session.agent.logo)|\(clean(session.project))")
         }
-        let count = ordered.isEmpty ? [] : ["number=count\nclass=hidden bar:flex\nvalue=\(ordered.count)\ntitle=Sessions"]
+        let count = ordered.isEmpty ? [] : ["number=count\nclass=hidden menubar:flex\nvalue=\(ordered.count)\ntitle=Sessions"]
         var blocks = ["frame=\nclass=gap-inner", card.joined(separator: "\n")] + count + ["box=items\nrole=list\nclass=card:hidden"]
         for session in ordered {
             var detail = [session.project, session.waits ? "waits for you" : "working"]

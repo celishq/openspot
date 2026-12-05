@@ -9,7 +9,7 @@ struct ToastView: View {
         case .view(let tree):
             NodeTree(tree: tree, pictureTimes: [:])
                 .environment(\.spotSurfaceEdge, SurfaceEdge(toast: toast.size).inner(by: SpotTokens.toastPaddingY))
-                .environment(\.spotNode, NodeContext(variants: [.toast]))
+                .environment(\.spotNode, NodeContext(variants: [.notification]))
                 .fixedSize()
                 .allowsHitTesting(false)
                 .padding(.horizontal, SpotTokens.toastMargin)

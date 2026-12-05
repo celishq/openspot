@@ -3,7 +3,7 @@ title = "Emojis & Symbols"
 icon = "face.smiling"
 detail = "Copy an emoji or a symbol"
 size = "small"
-places = ["panel", "search"]
+places = ["card", "search"]
 
 [uses]
 clipboard = "Copies an emoji."

@@ -37,8 +37,8 @@ final class ViewVariantTests: XCTestCase {
         XCTAssertEqual(style.resolved(for: [.card, .wide]).arrangement, .row)
         XCTAssertEqual(style.resolved(for: [.card, .wide]).columnGap, .steps(2))
         XCTAssertNil(style.resolved(for: [.wide]).columnGap)
-        XCTAssertEqual(style.resolved(for: [.float, .dark]).isHidden, true)
-        XCTAssertEqual(style.resolved(for: [.window, .hover]).opacity, 0.5)
+        XCTAssertEqual(style.resolved(for: [.peek, .dark]).isHidden, true)
+        XCTAssertEqual(style.resolved(for: [.notification, .hover]).opacity, 0.5)
     }
 
     func testAClassUnderMoreVariantsWinsOverOneUnderFewer() {
@@ -68,7 +68,7 @@ final class ViewVariantTests: XCTestCase {
         XCTAssertEqual(SpotSize.all.filter(wide.draws(on:)), [.wide])
         XCTAssertFalse(SpotSize.all.contains(where: sheet.draws(on:)))
         XCTAssertFalse(card.drawsOnBar)
-        XCTAssertTrue(Frame(text: "frame=\nclass=bar:p-1\n\ntext=a\ntitle=A\n").tree.drawsOnBar)
+        XCTAssertTrue(Frame(text: "frame=\nclass=menubar:p-1\n\ntext=a\ntitle=A\n").tree.drawsOnBar)
     }
 
     func testTheNodesThatShowInAPlaceLeaveOutAHiddenNodeAndWhatItHolds() {
@@ -90,7 +90,7 @@ final class ViewVariantTests: XCTestCase {
 
         XCTAssertEqual(tree.shown(in: [.sheet]), ["head", "name"])
         XCTAssertEqual(tree.shown(in: [.card, .wide]), ["speed"])
-        XCTAssertEqual(Frame(text: "frame=\nclass=bar:hidden\n\ntext=a\ntitle=A\n").tree.shown(in: [.bar]), [])
+        XCTAssertEqual(Frame(text: "frame=\nclass=menubar:hidden\n\ntext=a\ntitle=A\n").tree.shown(in: [.menubar]), [])
     }
 
     func testTheValueOfTheCardIsTheOneValueThatShowsOnTheCard() {
@@ -100,11 +100,11 @@ final class ViewVariantTests: XCTestCase {
         XCTAssertEqual(output.metric?.value("value"), "84")
     }
 
-    func testTwoValuesThatShowOnTheCardStandForNone() {
+    func testTheFirstOfTwoValuesThatShowOnTheCardLeads() {
         let output = Frame(text: "frame=\nclass=card:p-0\n\ntext=a\ntitle=A\n\ntext=b\ntitle=B\n")
         let one = Frame(text: "frame=\nclass=card:p-0\n\ntext=a\ntitle=A\n\ntext=b\ntitle=B\nclass=card:hidden\n")
 
-        XCTAssertNil(output.value)
+        XCTAssertEqual(output.value?.value("text"), "a")
         XCTAssertEqual(one.value?.value("text"), "a")
     }
 
@@ -134,7 +134,7 @@ final class ViewVariantTests: XCTestCase {
 
         text=time
         title=14:20
-        class=hidden bar:flex
+        class=hidden menubar:flex
 
         text=date
         title=Sunday
@@ -154,7 +154,7 @@ final class ViewVariantTests: XCTestCase {
     }
 
     func testAClassThatNamesTheBarOnAnyBlockDrawsTheMenuBar() {
-        let output = Frame(text: "number=battery\nvalue=84\nmax=100\nclass=bar:flex\n\ntext=a\ntitle=A\n")
+        let output = Frame(text: "number=battery\nvalue=84\nmax=100\nclass=menubar:flex\n\ntext=a\ntitle=A\n")
 
         XCTAssertFalse(output.tree.isWritten)
         XCTAssertTrue(output.hasBar)

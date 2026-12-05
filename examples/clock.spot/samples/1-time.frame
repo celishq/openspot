@@ -2,6 +2,6 @@ frame=
 class=gap-inner
 
 text=time
-class=bar:flex
+class=menubar:flex
 title=21:45
 detail=Tokyo

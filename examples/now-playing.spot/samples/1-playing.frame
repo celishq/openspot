@@ -10,7 +10,7 @@ class=self-stretch gap-inner small:hidden card:grow strip:flex-row strip:items-c
 
 text=song
 parent=side
-class=text-center sheet:font-title card:text-left strip:grow bar:flex truncate
+class=text-center sheet:font-title card:text-left strip:grow menubar:flex truncate
 title=Midnight Drive
 detail=Neon Coast
 

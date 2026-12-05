@@ -8,11 +8,11 @@ printf '127.0.0.1:%s' "$port" > "$state/peer"
 sheet() {
   printf 'frame=\nclass=grid grid-cols-3 gap-inner\n\n'
   if [ -s "$state/last" ]; then
-    printf 'text=last\nclass=col-span-3 row-span-2 bar:flex\n'
+    printf 'text=last\nclass=col-span-3 row-span-2 menubar:flex\n'
     openspot_kv title "$(cat "$state/last")"
     printf 'detail=From a peer\n\n'
   else
-    printf 'text=last\nclass=col-span-3 row-span-2 bar:flex\ntitle=No message yet\ndetail=Listening on 127.0.0.1:%s\n\n' "$port"
+    printf 'text=last\nclass=col-span-3 row-span-2 menubar:flex\ntitle=No message yet\ndetail=Listening on 127.0.0.1:%s\n\n' "$port"
   fi
   printf 'field=peer\nclass=col-span-3\ntitle=To\n'
   openspot_kv value "$(cat "$state/peer")"

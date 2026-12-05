@@ -6,7 +6,7 @@ public struct ThingHead: Hashable, Sendable {
     static let reading = "Reading…"
 
     static let kinds: [BlockKind] = [.text, .number, .series, .picture]
-    public static let variants: Set<Style.Variant> = [.details]
+    public static let variants: Set<Style.Variant> = [.attachments]
 
     let blocks: [TextBlock]
     public let tree: ViewTree

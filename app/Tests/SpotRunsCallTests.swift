@@ -71,7 +71,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try script(toml: "[on]\nevery = 5", """
         [ -f '\(path("second"))' ] && exit 1
         touch '\(path("second"))'
-        printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=bar:flex\\ntitle=3\\n'
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=menubar:flex\\ntitle=3\\n'
         """)
         let sheet = try sheet()
         var failures: [String] = []
@@ -217,7 +217,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAReadStopsWhenThePanelThatWantedItCloses() async throws {
-        try script(toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the first frame") { sheet.list.shown.count == 1 }
@@ -230,7 +230,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testClosingASheetLeavesAReadThatThePanelWants() async throws {
-        try script(toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

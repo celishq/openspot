@@ -7,17 +7,17 @@ final class CardFaceTests: XCTestCase {
     class=gap-inner
 
     box=top
-    class=hidden wide:flex large:flex bar:flex flex-row gap-inner
+    class=hidden wide:flex large:flex menubar:flex flex-row gap-inner
 
     text=time
     parent=top
-    class=bar:flex
+    class=menubar:flex
     title=14:20
 
     field=power
     type=bool
     parent=top
-    class=bar:hidden
+    class=menubar:hidden
     title=Alarm
     value=false
 

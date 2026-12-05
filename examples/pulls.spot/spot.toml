@@ -2,7 +2,7 @@ main = "pulls.sh"
 title = "Pull requests"
 icon = "arrow.triangle.pull"
 detail = "On GitHub"
-places = ["panel", "menubar"]
+places = ["card", "menubar"]
 
 [uses]
 network = "Reads your pull requests on GitHub."

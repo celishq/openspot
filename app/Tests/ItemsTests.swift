@@ -73,7 +73,7 @@ final class ItemsTests: PanelCase {
         number=count
         value=5
         title=Pull requests
-        class=hidden bar:flex
+        class=hidden menubar:flex
 
         box=items
         role=list

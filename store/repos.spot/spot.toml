@@ -1,7 +1,7 @@
 main = "repos.sh"
 icon = "arrow.triangle.branch"
 detail = "Open a git repo"
-places = ["panel", "window"]
+places = ["card"]
 
 [uses]
 clipboard = "Copies the path of a repo."

@@ -39,7 +39,7 @@ public struct Frame: Equatable, Sendable {
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
     private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items"), .init(key: BlockKind.roleKey, value: "list")])
     static let searchType = "search"
-    static let sheetPlaces: [Set<Style.Variant>] = [Style.Variant.sheet, .float, .window].flatMap { place in [[place, .dark], [place, .light]] }
+    static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light]]
 
     static func grouping(_ blocks: [TextBlock]) -> [TextBlock] {
         var grouped: [TextBlock] = []
@@ -152,7 +152,7 @@ public struct Frame: Equatable, Sendable {
         value = held?.block
         valueKind = held?.kind
         valuePart = held?.block.fields.first.flatMap { tree.node($0.value)?.part }
-        let barred = tree.drawsOnBar ? tree.shown(in: [.bar]) : []
+        let barred = tree.drawsOnBar ? tree.shown(in: [.menubar]) : []
         let shown = barred.lazy.compactMap { id in values.first { $0.block.fields.first?.value == id } }.first
         barValue = shown?.block
         barKind = shown?.kind

@@ -22,7 +22,7 @@ final class ViewVariantRunTests: SpotRunsCase {
 
     func testTheMenuBarReadsTheValueThatShowsOnTheBar() async throws {
         try script(toml: "[on]\n'openspot.panel.open' = true", """
-        [ "$1" = show ] && printf 'frame=\\nclass=gap-2\\n\\ntext=time\\ntitle=14:20\\nclass=hidden bar:flex\\n\\ntext=date\\ntitle=Sunday\\n'
+        [ "$1" = show ] && printf 'frame=\\nclass=gap-2\\n\\ntext=time\\ntitle=14:20\\nclass=hidden menubar:flex\\n\\ntext=date\\ntitle=Sunday\\n'
         exit 0
         """)
         let sheet = try sheet()

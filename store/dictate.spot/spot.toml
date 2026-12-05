@@ -4,7 +4,7 @@ title = "Dictate"
 icon = "mic"
 detail = "Convert speech to text"
 stay = true
-places = ["panel", "window"]
+places = ["card"]
 
 [uses]
 clipboard = "Copies what you said."

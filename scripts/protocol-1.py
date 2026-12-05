@@ -242,6 +242,24 @@ def routes(text, suffix, path):
 routes.wants_path = True
 
 
+PREFIXES = {"bar": "menubar", "toast": "notification", "details": "attachments"}
+
+
+def places(text, suffix, path):
+    def listed(m):
+        inside = m.group(2)
+        inside = re.sub(r"""(\\?["'])panel\1""", lambda q: q.group(1) + "card" + q.group(1), inside)
+        inside = re.sub(r"""(?:,\s*)?(\\?["'])window\1(?:\s*,\s*)?""", lambda q: ", " if q.group(0).startswith(",") and q.group(0).rstrip().endswith(",") else "", inside)
+        return m.group(1) + inside + "]"
+    text = re.sub(r"(places\s*=\s*\[)([^\]\n]*)\]", listed, text)
+    if suffix != ".md":
+        text = re.sub(r"(?<=[\s=\"'])(" + "|".join(PREFIXES) + r"):(?=[a-z0-9\[-])", lambda m: PREFIXES[m.group(1)] + ":", text)
+    return text
+
+
+places.wants_path = True
+
+
 def kind(new, *extra):
     return lambda value: [(new, value)] + list(extra)
 
@@ -253,6 +271,7 @@ def typed(table):
 RULES = {
     "classes": words(CLASSES),
     "routes": routes,
+    "places": places,
     "tone": keys({"tone": "color"}),
     "options": options,
     "pictures": pictures,

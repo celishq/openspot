@@ -36,7 +36,7 @@ case "$1" in
     fi
     list=$(pulls) || exit 1
     count=$(printf '%s' "$list" | jq length)
-    [ "$count" -eq 0 ] || printf 'frame=\nclass=gap-inner\n\nnumber=count\nclass=hidden bar:flex\nvalue=%s\ntitle=Pull requests\n\nbox=items\nrole=list\n\n' "$count"
+    [ "$count" -eq 0 ] || printf 'frame=\nclass=gap-inner\n\nnumber=count\nclass=hidden menubar:flex\nvalue=%s\ntitle=Pull requests\n\nbox=items\nrole=list\n\n' "$count"
     printf 'button=copy\nparent=items\ntitle=Copy link\nshortcut=cmd+return\n\n'
     printf '%s' "$list" | jq -r "$defs"'.[] | "item=\(.url | esc)\nparent=items\ntitle=\(.title | esc)\ndetail=\(about)\nicon=\({good: "checkmark.circle", bad: "xmark.circle", warn: "clock"}[tone // ""] // "arrow.triangle.pull")"
       + (tone | if . then "\ncolor=\(.)" else "" end) + "\n"'

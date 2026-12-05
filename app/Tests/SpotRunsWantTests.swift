@@ -38,7 +38,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testTheMenuBarDrawsTheBarLayoutOfTheFrame() async throws {
         menuBar.insert("pulls")
-        try script("pulls", toml: "title = 'Pull requests'\n[on]\nevery = 120", "printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=bar:flex\\ntitle=2\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n'")
+        try script("pulls", toml: "title = 'Pull requests'\n[on]\nevery = 120", "printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=menubar:flex\\ntitle=2\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n'")
         let sheet = try sheet("pulls")
 
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.content == .text("2") }
@@ -48,7 +48,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testASpotShowsInTheMenuBarWhenThePersonPutsItThereWithItsBarLayoutOrElseItsIcon() async throws {
-        try script("cups", toml: "title = 'Cups'\n[on]\nevery = 5", log: "cups", "printf 'frame=\\nclass=gap-inner\\n\\ntext=t\\nclass=bar:flex\\ntitle=3\\n'")
+        try script("cups", toml: "title = 'Cups'\n[on]\nevery = 5", log: "cups", "printf 'frame=\\nclass=gap-inner\\n\\ntext=t\\nclass=menubar:flex\\ntitle=3\\n'")
         try script("notes", toml: "title = 'Notes'\nicon = 'note.text'\n[on]\nevery = 5", log: "notes", "printf 'text=t\\ntitle=4\\n'")
         _ = try scanned()
         XCTAssertTrue(runs.menuBarMarks.isEmpty)
@@ -66,7 +66,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         changed.assertForOverFulfill = false
         withObservationTracking { _ = runs.menuBarMarks } onChange: { changed.fulfill() }
         menuBar.insert("agents")
-        try script("agents", toml: "[on]\nevery = 5", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nclass=bar:flex\\n\\nbox=list\\nrole=list\\n\\ntext=b\\nparent=list\\n'")
+        try script("agents", toml: "[on]\nevery = 5", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nclass=menubar:flex\\n\\nbox=list\\nrole=list\\n\\ntext=b\\nparent=list\\n'")
 
         _ = try scanned()
 

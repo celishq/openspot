@@ -93,10 +93,10 @@ final class ToastNoteTests: XCTestCase {
     }
 
     func testAToastClassTakesTheToastPlace() throws {
-        let note = try ToastNote(.init(frame: "frame=\n\ntext=a\ntitle=A\nclass=hidden toast:flex\n"))
+        let note = try ToastNote(.init(frame: "frame=\n\ntext=a\ntitle=A\nclass=hidden notification:flex\n"))
 
         guard case .view(let tree) = note.face else { return XCTFail("a notification with blocks draws a view") }
         let node = try XCTUnwrap(tree.node("a"))
-        XCTAssertEqual(node.style.resolved(for: [.toast]).isHidden, false)
+        XCTAssertEqual(node.style.resolved(for: [.notification]).isHidden, false)
     }
 }

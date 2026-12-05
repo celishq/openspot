@@ -5,7 +5,7 @@ icon = "scribble.variable"
 detail = "Sketch on a board"
 size = "small"
 stay = true
-places = ["panel", "window"]
+places = ["card"]
 
 [actions.delete]
 

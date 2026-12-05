@@ -10,7 +10,7 @@ task2=working|Rewrite the README|claude|openspot
 task3=working|Add a pricing page|claude|website
 
 number=count
-class=hidden bar:flex
+class=hidden menubar:flex
 value=3
 title=Sessions
 

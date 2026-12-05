@@ -2,7 +2,7 @@ frame=
 class=gap-inner
 
 number=count
-class=hidden bar:flex
+class=hidden menubar:flex
 value=5
 title=Pull requests
 

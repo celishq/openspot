@@ -64,7 +64,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
         let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
-        let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
+        let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places).taking(actions)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
@@ -123,18 +123,15 @@ public struct SpotFile: Equatable, Sendable {
         command.events = manifest.events
         command.isDraft = isDraft
         command.places = places
-        if places.contains(.window), !command.hasSheet {
-            throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"openspot.sheet.open\" = true.")
-        }
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
         self.init(id: id, spots: [command])
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {
-        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.key)\"" }
+        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.word)\"" }
         let list = authored.dropLast().joined(separator: ", ") + " and " + (authored.last ?? "")
-        return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.key == word } }.map {
+        return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.word == word } }.map {
             "places takes \(list), so Openspot leaves out \"\($0)\"."
         }
     }

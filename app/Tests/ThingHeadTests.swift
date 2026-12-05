@@ -68,7 +68,7 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
-        let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\ntitle=A\nclass=details:hidden\n\ntext=b\ntitle=B\nclass=strip:hidden\n")
+        let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\ntitle=A\nclass=attachments:hidden\n\ntext=b\ntitle=B\nclass=strip:hidden\n")
         let details = ThingHead(Thing(.url("https://example.com"), details: blocks))
 
         XCTAssertEqual(details.tree.node("a")?.style.resolved(for: ThingHead.variants).isHidden, true)

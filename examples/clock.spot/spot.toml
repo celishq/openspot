@@ -2,7 +2,7 @@ main = "clock.sh"
 title = "World clock"
 icon = "globe"
 stay = true
-places = ["panel", "menubar"]
+places = ["card", "menubar"]
 
 [on]
 "openspot.app.launch" = true

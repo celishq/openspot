@@ -2,7 +2,7 @@ main = "shortcuts.sh"
 icon = "/System/Applications/Shortcuts.app"
 detail = "Run a shortcut"
 size = "small"
-places = ["panel", "search", "window"]
+places = ["card", "search"]
 
 [uses]
 clipboard = "Copies the output of a shortcut."

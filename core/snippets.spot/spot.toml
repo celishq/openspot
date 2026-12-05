@@ -2,7 +2,7 @@ main = "snippets.sh"
 icon = "text.quote"
 detail = "Copy text"
 size = "small"
-places = ["panel", "search"]
+places = ["card", "search"]
 
 [uses]
 clipboard = "Copies a snippet."

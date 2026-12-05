@@ -62,7 +62,7 @@ final class FilesOutTests: XCTestCase {
           drag) items=$(sed -n 's/^input.openspot.item=//p' | tr '\\n' ' '); \(TestSpot.notify) "Took ${items% }" ;;
         esac
         """
-        try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['panel', 'window']")
+        try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['card']")
         await model.reload()
         model.press(GlobalKey(spot: "shelf", act: .float, trigger: .shake))
         try await wait("the rows") { model.sheets["shelf"]?.list.shown.count == 3 }

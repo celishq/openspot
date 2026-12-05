@@ -159,7 +159,7 @@ final class FlowMoveTests: PanelCase {
     }
 
     func testAnActionOnASearchRowThatPushesAPageOpensItsSpotAtThatPageAndTheRowStaysInTheSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", """
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", """
         os='\(client.path)'
         stdin=$(cat)
         page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.route=//p')

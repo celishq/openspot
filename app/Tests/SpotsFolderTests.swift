@@ -306,7 +306,7 @@ final class SpotsFolderTests: XCTestCase {
     func testReadSaysWhatKindOfSpotItIsBeforeAnyRun() throws {
         try write("a.sh", toml: "")
         try write("b.sh", toml: "[on]\n\"openspot.panel.open\" = true")
-        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
+        try write("c.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
         let commands = try scan.spots
 
@@ -373,14 +373,14 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchAndCardHasACard() throws {
-        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
+        try write("a.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.headerState.isOnPanel), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
-        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
-        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\nevery = 30")
+        try write("a.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
+        try write("c.sh", toml: "places = ['card', 'search']\n[on]\nevery = 30")
 
         XCTAssertEqual(try scan.refused, [])
         XCTAssertEqual(try scan.spots.map { $0.places.contains(.search) }, [true, true])

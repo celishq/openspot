@@ -66,7 +66,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "move")
 
-        XCTAssertEqual(rows.map(\.key), ["place", "open"])
+        XCTAssertEqual(rows.map(\.key), ["place", "open", "float", "window"])
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\ntitle=Other")
     }
 
@@ -75,7 +75,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "list")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open", "float", "window"])
         XCTAssertEqual(rows.map(\.icon).prefix(3), ["folder", "key", "slider.horizontal.3"])
     }
 
@@ -91,7 +91,7 @@ final class SpotRowsTests: XCTestCase {
         let toml = """
         title = 'Shelf'
         icon = 'tray.full'
-        places = ['panel', 'menubar', 'window']
+        places = ['card', 'menubar']
 
         [settings]
         folder = { type = 'text' }

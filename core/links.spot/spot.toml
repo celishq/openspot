@@ -1,7 +1,7 @@
 main = "links.sh"
 icon = "link"
 detail = "Open a link"
-places = ["panel", "search"]
+places = ["card", "search"]
 
 [uses]
 network = "Reads the title of each link you add."

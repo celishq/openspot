@@ -12,13 +12,13 @@ gauge() {
   /usr/bin/awk -v ring="$1" -v bar="$2" '
     NF { lines[++count] = $0 }
     END {
-      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "variant=ring"; print "class=" ring " bar:hidden" } }
+      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "variant=ring"; print "class=" ring " menubar:hidden" } }
       print ""
       for (i = 1; i <= count; i++) {
         line = lines[i]
         if (i == 1) sub(/$/, "-bar", line)
         print line
-        if (i == 1) { print "parent=gauges"; print "variant=bar"; print "class=" bar " bar:hidden" }
+        if (i == 1) { print "parent=gauges"; print "variant=bar"; print "class=" bar " menubar:hidden" }
       }
     }'
 }
@@ -59,7 +59,7 @@ bar() {
     END {
       title = sprintf("CPU %d%%  Mem %d%%", value["cpu"], value["memory"])
       if (shown["battery"] != "–") title = title sprintf("  Bat %d%%", value["battery"])
-      printf "text=bar\nclass=hidden bar:flex\ntitle=%s\ncolor=%s\n", title, tone
+      printf "text=bar\nclass=hidden menubar:flex\ntitle=%s\ncolor=%s\n", title, tone
     }'
 }
 
@@ -77,7 +77,7 @@ device_rows() {
     return "headphones"
   }
   NF {
-    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\ttype=ring\tunit=%%\topen.title=Bluetooth Settings\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "color=bad" : "")
+    printf "device-%d\t%s%s\t\t%s\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\topen.title=Bluetooth Settings\tparent=bluetooth\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), $3, ($3 <= 20 ? "color=bad" : "")
   }' | openspot_items number
 }
 

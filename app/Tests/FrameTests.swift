@@ -301,7 +301,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testTheFirstValueOfTheFrameLeadsWhenTheCardShowsMoreThanOne() {
-        let blocks = "number=memory\nvalue=40\nclass=card:flex bar:flex\n\nnumber=cpu\nvalue=12\nclass=card:flex bar:flex\n"
+        let blocks = "number=memory\nvalue=40\nclass=card:flex menubar:flex\n\nnumber=cpu\nvalue=12\nclass=card:flex menubar:flex\n"
         let check = FrameCheck(text: "frame=\n\n" + blocks)
 
         XCTAssertEqual(check.output.value?.value("number"), "memory")

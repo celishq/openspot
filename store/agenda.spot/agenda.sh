@@ -123,7 +123,7 @@ $(printf '%s\n' "$day" | awk -F '\t' -v today="$today" -v now="$now" -v next1="$
   }')
 NEXT
   printf 'frame=\nclass=gap-inner\n\nbox=items\nrole=list\nrecents=false\nclass=card:hidden\n\n'
-  printf 'box=head\nclass=hidden bar:flex flex-row gap-inner grow\n\n'
+  printf 'box=head\nclass=hidden menubar:flex flex-row gap-inner grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
   printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner\n\n'
   printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"

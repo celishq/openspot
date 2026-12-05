@@ -55,7 +55,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testAFrameWhoseOnlyClassIsOneVariantOnOneBlockHasNoLayout() {
-        let frame = Frame(text: "number=cpu\nclass=bar:flex\nvalue=12\nmax=100\n\nitem=note\ntitle=Busy\n")
+        let frame = Frame(text: "number=cpu\nclass=menubar:flex\nvalue=12\nmax=100\n\nitem=note\ntitle=Busy\n")
 
         XCTAssertFalse(frame.tree.isWritten)
         XCTAssertEqual(frame.items.map(\.run), ["cpu", "note"])
