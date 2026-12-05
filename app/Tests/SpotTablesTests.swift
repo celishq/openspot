@@ -96,7 +96,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['.png']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot, a file ending such as png, or *.")
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
