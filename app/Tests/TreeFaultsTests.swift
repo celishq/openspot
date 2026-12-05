@@ -37,6 +37,12 @@ final class TreeFaultsTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\n" + switches).partFaults, [])
     }
 
+    func testASymbolSmallerThanAListIconFitsTheSizeItsClassGives() {
+        let text = "frame=\nclass=flex-row gap-inner\n\npicture=icon\nclass=size-4 shrink-0 text-accent\nvalue=magnifyingglass\n\ntext=a\nclass=grow\nvalue=Find\n"
+
+        XCTAssertEqual(FrameCheck(text: text).partFaults, [])
+    }
+
     func testATextThatTruncatesOrClampsAcceptsItsCut() {
         let title = "A text with a very long title that runs on"
         func faults(_ classes: String) -> [String] {

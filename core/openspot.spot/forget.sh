@@ -3,7 +3,7 @@
 # Prints one thing that goes: its symbol, then its words.
 gone() {
   printf '\nbox=%s\nparent=gone\nclass=flex-row items-center gap-3\n' "$1"
-  printf '\npicture=%s-icon\nparent=%s\nclass=size-6 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
+  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
   printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
 }
 

@@ -18,7 +18,7 @@ class=flex-row items-center gap-3
 
 picture=find-icon
 parent=find
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=magnifyingglass
 
 box=find-words
@@ -40,7 +40,7 @@ class=flex-row items-center gap-3
 
 picture=use-icon
 parent=use
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=return
 
 box=use-words
@@ -62,7 +62,7 @@ class=flex-row items-center gap-3
 
 picture=menu-icon
 parent=menu
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=command
 
 box=menu-words
@@ -84,7 +84,7 @@ class=flex-row items-center gap-3
 
 picture=hand-icon
 parent=hand
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=arrow.right.to.line
 
 box=hand-words
@@ -106,7 +106,7 @@ class=flex-row items-center gap-3
 
 picture=make-icon
 parent=make
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=plus
 
 box=make-words
@@ -128,7 +128,7 @@ class=flex-row items-center gap-3
 
 picture=done-icon
 parent=done
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=minus.circle
 
 box=done-words
