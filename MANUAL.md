@@ -68,9 +68,10 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
    the name of a spot or what you want to do, such as "keep my Mac awake", and when nothing in it matches, it names
    each other store that has a match.
 2. Click a spot. Its page shows its card, drawn from its first sample, its readme, and what it uses, runs by itself and
-   can also do, before you install it. Try shows each of its samples at each size, from 1×1 to 4×2, beside its open
-   sheet. Samples hold made-up data, and showing them runs none of the spot's code. Show Files lists its files, and a
-   click on one shows it in Finder.
+   can also do, before you install it. Above the card, the size switch shows it at each size it draws, from 1×1 to 4×2,
+   and as its open sheet, which a click on the card also opens. The sample menu, or ‹ and ›, shows its other samples.
+   Samples hold made-up data, and showing them runs none of the spot's code. Show Files lists its files, and a click
+   on one shows it in Finder.
 3. Press Install on its page, and it is copied at once, since the page is its review. Install on its card, or a drag
    onto My spots, opens the review first, and nothing is copied until its Install. While you drag, My spots says
    Drop to install.

@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 enum SpotStorePicture {
-    static func run(path: String, place: String?, spot: String?, review: String?, isTrying: Bool, add: String?, link: String?, isLight: Bool) -> Never {
+    static func run(path: String, place: String?, spot: String?, review: String?, sample: String?, isSheet: Bool, add: String?, link: String?, isLight: Bool) -> Never {
         SpotPicture.start(isLight: isLight)
         let store = Store(places: .standard)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
@@ -18,7 +18,15 @@ enum SpotStorePicture {
             }
             if let spot {
                 await store.open(spot)
-                guard store.page != nil else { fail("\(name(of: store.place)) has no spot \(spot).") }
+                guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
+                if let sample {
+                    guard let index = page.samples.forms.firstIndex(where: { [sample, "\(sample).frame"].contains($0.sample.id) }) else { fail("\(spot) has no sample \(sample).") }
+                    store.show(sample: index)
+                }
+                if isSheet {
+                    store.show(form: .sheet)
+                    guard store.shown.form == .sheet else { fail("This sample of \(spot) has no sheet.") }
+                }
             }
             if let review {
                 await store.install(review)
@@ -27,9 +35,6 @@ enum SpotStorePicture {
             if let add {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
-            } else if isTrying {
-                guard let page = store.page, !page.samples.forms.isEmpty else { fail("\(spot ?? "") has no samples to try.") }
-                draw(StoreTry(model: model, spot: page.spot, forms: page.samples.forms) {}, to: path, isLight: isLight)
             } else {
                 draw(StoreView(store: store, model: model), to: path, isLight: isLight)
             }

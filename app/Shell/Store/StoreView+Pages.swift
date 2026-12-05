@@ -43,7 +43,7 @@ extension StoreView {
                 }
             }
         } else if source != nil {
-            tiles(note: "Drag a spot to My spots to install it.") {
+            tiles {
                 ForEach(store.cards) { card in StoreTile(store: store, card: card, drag: drag) }
             }
         } else {
@@ -97,18 +97,40 @@ extension StoreView {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
             }
-            if !page.samples.forms.isEmpty, model != nil {
-                Button("Try") { isTrying = true }
-                    .buttonStyle(.bordered)
-            }
             button(page)
         }
         Section {} header: {
-            StoreSizes(spot: page.spot, face: page.samples.face, sizes: [page.samples.size], width: SpotTokens.storeRowWidth)
-                .offset(x: -SpotTokens.pageTileBleed)
+            StorePreview(store: store, model: model, page: page)
+                .padding(.horizontal, -SpotTokens.pageTileBleed)
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .foregroundStyle(.primary)
                 .textCase(nil)
+        }
+        group("About") {
+            ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
+                .id(page.id)
+        }
+        if page.trust.contains(where: { !$0.isFiles }) {
+            group("What It Can Do") {
+                ForEach(page.trust.filter { !$0.isFiles }, id: \.title) { line in
+                    HStack(alignment: line.isUses ? .center : .firstTextBaseline, spacing: SpotTokens.settingsValueGap) {
+                        Text(line.title)
+                            .foregroundStyle(.secondary)
+                            .frame(width: SpotTokens.storeTrustTitleWidth, alignment: .leading)
+                        if line.isUses, !page.uses.isEmpty {
+                            WrapRow(spacing: SpotTokens.settingsChipGap) {
+                                ForEach(page.uses) { UseChip(use: $0) }
+                            }
+                        } else {
+                            MarkFill.text(line.words.joined(separator: "\n"))
+                                .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
         }
         if !page.runs.isEmpty {
             Section {} header: {
@@ -148,32 +170,6 @@ extension StoreView {
                 .textCase(nil)
             }
         }
-        group("About") {
-            ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
-                .id(page.id)
-        }
-        if page.trust.contains(where: { !$0.isFiles }) {
-            group("What It Can Do") {
-                ForEach(page.trust.filter { !$0.isFiles }, id: \.title) { line in
-                    HStack(alignment: line.isUses ? .center : .firstTextBaseline, spacing: SpotTokens.settingsValueGap) {
-                        Text(line.title)
-                            .foregroundStyle(.secondary)
-                            .frame(width: SpotTokens.storeTrustTitleWidth, alignment: .leading)
-                        if line.isUses, !page.uses.isEmpty {
-                            WrapRow(spacing: SpotTokens.settingsChipGap) {
-                                ForEach(page.uses) { UseChip(use: $0) }
-                            }
-                        } else {
-                            MarkFill.text(line.words.joined(separator: "\n"))
-                                .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .textSelection(.enabled)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
-        }
         if !page.files.isEmpty {
             folding("Files", page.files, isFolded: $areFilesFolded) { file in
                 row(action: { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }) {
@@ -192,7 +188,8 @@ extension StoreView {
 
     private func pageLine(_ page: StorePage) -> String {
         let state = page.button == .edited ? "Edited, updates paused" : page.updated
-        return ([page.from] + [state].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " · ")
+        let signer = page.runs.last.map { "Signed by \($0.author.name)" } ?? "Unsigned"
+        return ([page.from, signer] + [state].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -202,31 +199,31 @@ extension StoreView {
             Button { Task { await store.installPage() } } label: { action("Install") }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-        case .update, .edited, .installed, .locked:
-            if page.button == .update {
-                Button { Task { await store.update(page.id) } } label: { action("Update") }
-                    .buttonStyle(.borderedProminent)
-            } else if let model {
+        case .update:
+            Button { Task { await store.update(page.id) } } label: { action("Update") }
+                .buttonStyle(.borderedProminent)
+        case .edited, .installed, .locked:
+            if let model {
                 Button { model.openSpot(page.id) } label: { action("Open") }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
-            Menu {
-                StoreSpotMenu(store: store, model: model, id: page.id, spot: page.spot, isCore: page.button == .locked, opens: page.button == .update, link: page.link)
-                if page.button == .edited {
-                    Button("Revert…") { Task { await store.revert(page.id) } }
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .frame(width: SpotTokens.storeActionHeight, height: SpotTokens.storeActionHeight)
-            .background(SpotTheme.ink.opacity(SpotTheme.hover), in: Capsule())
-            .contentShape(Capsule())
-            .help("More")
         }
+        Menu {
+            StoreSpotMenu(store: store, model: page.button == .install ? nil : model, id: page.id, spot: page.spot, isCore: page.button == .locked, opens: page.button == .update, link: page.link)
+            if page.button == .edited {
+                Button("Revert…") { Task { await store.revert(page.id) } }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: SpotTokens.storeActionHeight, height: SpotTokens.storeActionHeight)
+        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: Capsule())
+        .contentShape(Capsule())
+        .help("More")
     }
 
     private func action(_ title: String) -> some View {
@@ -238,13 +235,6 @@ extension StoreView {
         switch button {
         case .edited: "Edited"
         case .install, .installed, .update, .locked: "Installed"
-        }
-    }
-
-    @ViewBuilder
-    var trySheet: some View {
-        if let model, let page = store.page {
-            StoreTry(model: model, spot: page.spot, forms: page.samples.forms) { isTrying = false }
         }
     }
 }
