@@ -150,7 +150,7 @@ public struct SpotItem: Equatable, Sendable {
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.children.first(where: Self.isPress)?.value(ItemKey.title),
             wait: block.value(ItemKey.wait),
-            after: AfterPress(close: block.flag(ItemKey.close)),
+            after: AfterPress(close: block.flag(ItemKey.close), else: kind.word == BlockKind.field.word ? .stay : .close),
             move: FlowMove(item: block),
             section: section,
             number: number,

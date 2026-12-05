@@ -54,13 +54,13 @@ final class ActionsSpotTests: BuiltInCase {
         let weather = [TextBlock.Field(key: "openspot.item", value: "weather")]
 
         let before = await ask("weather")
-        _ = try await acts.call("icon.draw", inputs: weather)
+        _ = try await acts.answer(to: Message("icon.draw", inputs: weather), key: "call:icon.draw")
         try await icon.perform("drawer", input: "input.openspot.value=0" + String(repeating: ".", count: 80) + "\n", timeout: 60)
         try await icon.perform("save", timeout: 60)
         let drawn = await ask("weather")
         _ = try await acts.call("icon.reset", inputs: weather)
         let after = await ask("weather")
-        _ = try await acts.call("icon.file", inputs: weather)
+        _ = try await acts.answer(to: Message("icon.file", inputs: weather), key: "call:icon.file")
 
         let opened = await app.opened
         XCTAssertEqual([before, drawn, after], [false, true, false])

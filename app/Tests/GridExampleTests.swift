@@ -47,7 +47,7 @@ final class GridExampleTests: RepoSpotsCase {
 
         XCTAssertEqual(grid.mode, .stay)
         XCTAssertEqual(grid.triggers.events, [EventName.panelOpen])
-        XCTAssertNil(grid.triggers.search)
+        XCTAssertFalse(grid.triggers.search)
         XCTAssertFalse(grid.triggers.searchesSheet)
         XCTAssertEqual(grid.triggers.filters, [:])
         XCTAssertEqual(grid.url.lastPathComponent, "grid")

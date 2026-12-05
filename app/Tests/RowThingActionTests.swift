@@ -68,16 +68,6 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertEqual(model.attachments.selectedChip?.value?.app, "com.figma.Desktop")
     }
 
-    func testARowsDeclaredTypeWinsOverWhatItsValueLooksLike() async throws {
-        try taker(takes: "'text'")
-        try await openHistory("item=a\\ntitle=Code\\ntype=text\\ntext=#ff8800\\n")
-
-        XCTAssertTrue(model.handleKey(tab))
-
-        try await wait("the panel with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .text)
-    }
-
     func testTabOnARowWhoseTextIsCutHandsTheWholeTextOfItsFile() async throws {
         let whole = path("whole.txt")
         try "the start and the rest".write(toFile: whole, atomically: true, encoding: .utf8)

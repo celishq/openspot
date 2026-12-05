@@ -84,7 +84,7 @@ public struct BlockKind: Sendable, Equatable {
     }
 
     static func dotted(_ word: String) -> BlockKind {
-        BlockKind(name: text.name, word: word, holdsValue: true, isReading: true, faults: { _ in [] })
+        BlockKind(name: text.name, word: word, isOpen: true, holdsValue: true, isReading: true, faults: { _ in [] })
     }
 
     static func holder(of block: TextBlock) -> BlockKind? {

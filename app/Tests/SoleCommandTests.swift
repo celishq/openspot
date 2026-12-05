@@ -341,7 +341,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testAKeyRecordedOnARowThatStaysOpenKeepsThePanelOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=shortcut\\nclose=false\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "")
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=shortcut\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "[actions.k]")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
