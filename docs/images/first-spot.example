@@ -7,7 +7,7 @@ case "$1" in
       done
     ;;
   press)
-    pid=$(sed -n 's/^input.item=//p')
+    pid=$(sed -n 's/^input.openspot.item=//p')
     kill "$pid"
     ;;
 esac
