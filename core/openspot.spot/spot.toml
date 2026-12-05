@@ -105,6 +105,8 @@ inputs.spot = { type = "text", required = true, description = "The spot whose ic
 [scripts.icon.actions.reset]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to take back" }
 
+[scripts.icon.actions.drawer]
+
 [scripts.new]
 main = "new.sh"
 title = "New spot"
