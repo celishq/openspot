@@ -4,14 +4,14 @@ import XCTest
 @MainActor
 final class SheetMoreTests: SpotRunsCase {
     private func paged() throws -> SpotRun {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n\"sheet.more\" = true", """
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true\n\"openspot.sheet.more\" = true", """
         input=$(cat)
         after=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.after=//p')
         words=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.value=//p')
         case "$1:$after" in
-          sheet.more:c) printf 'item=d\\ntitle=D %s\\n\\nitem=e\\ntitle=E\\n' "$words" ;;
-          sheet.more:*) ;;
-          sheet.text:*) printf 'item=a\\ntitle=A %s\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' "$words" ;;
+          openspot.sheet.more:c) printf 'item=d\\ntitle=D %s\\n\\nitem=e\\ntitle=E\\n' "$words" ;;
+          openspot.sheet.more:*) ;;
+          openspot.sheet.text:*) printf 'item=a\\ntitle=A %s\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' "$words" ;;
           *) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' ;;
         esac
         """)
@@ -31,7 +31,7 @@ final class SheetMoreTests: SpotRunsCase {
         sheet.more()
 
         try await wait("the end of each call") { !sheet.isShowing && sheet.running(SpotRun.moreKey) == nil }
-        XCTAssertEqual(log().filter { $0 == "sheet.more" }.count, 2)
+        XCTAssertEqual(log().filter { $0 == "openspot.sheet.more" }.count, 2)
     }
 
     func testMoreOfASearchCarriesItsWords() async throws {
@@ -46,7 +46,7 @@ final class SheetMoreTests: SpotRunsCase {
     }
 
     func testASheetThatOpensWithTextAsksItsSearchForTheTextAlone() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
         words=$(sed -n 's/^input.openspot.value=//p')
         printf 'item=a\\ntitle=A %s\\n' "$words"
         """)
@@ -57,11 +57,11 @@ final class SheetMoreTests: SpotRunsCase {
 
         try await wait("the searched rows") { sheet.list.shown.map(\.title) == ["A x"] && !sheet.isShowing }
         XCTAssertEqual(sheet.query, "x")
-        XCTAssertEqual(log(), ["sheet.text"])
+        XCTAssertEqual(log(), ["openspot.sheet.text"])
     }
 
     func testASpotThatDoesNotDeclareSheetMoreIsNeverAsked() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
         sheet.show(event: .sheet)
         try await wait("the rows") { sheet.list.shown.count == 1 }
@@ -69,6 +69,6 @@ final class SheetMoreTests: SpotRunsCase {
         sheet.more()
 
         try await wait("the end of the show") { !sheet.isShowing }
-        XCTAssertFalse(log().contains("sheet.more"))
+        XCTAssertFalse(log().contains("openspot.sheet.more"))
     }
 }

@@ -199,7 +199,7 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     private func readInMenuBar() async -> (SpotRun, FakeMode, Int) {
-        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "clipboard.change"]))
+        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "openspot.clipboard.change"]))
         for call in link.sent { await link.end(call) }
         sheet.show(need: .change, event: .panel)
         return (sheet, link, link.sent.count - 1)
@@ -209,12 +209,12 @@ final class SpotRunStateTests: XCTestCase {
         let (sheet, link, first) = await readInMenuBar()
 
         sheet.open {}
-        sheet.show(need: .clock, event: .event("clipboard.change", value: nil))
+        sheet.show(need: .clock, event: .event("openspot.clipboard.change", value: nil))
         await link.end(link.sent[first])
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open", "sheet.open"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
         await link.end(link.sent[first + 1])
 
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open", "sheet.open", "clipboard.change"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
     }
 
     func testASheetThatClosesDuringAReadGetsNoReadForItsOpen() async throws {
@@ -225,7 +225,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.end(link.sent[first])
 
         XCTAssertFalse(link.sent[first].made.isStopped)
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open"])
     }
 
     func testWorkShorterThanItsPauseTellsNoReaderOfTheWorkOrTheMenuBar() async throws {

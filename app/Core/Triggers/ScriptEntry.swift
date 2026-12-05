@@ -15,6 +15,7 @@ public struct ScriptEntry: Equatable, Sendable {
     static let drag = ScriptEntry(name: "drag", inputs: [.init(name: "openspot.item", type: ValueType(.text, isList: true))])
     static let sheetText = ScriptEntry(name: EventName.sheetText, inputs: [value, alt])
     static let sheetMore = ScriptEntry(name: EventName.sheetMore, inputs: [.init(name: "openspot.after", type: text), value])
+    static let settingChange = ScriptEntry(name: EventName.settingChange, inputs: [.init(name: "openspot.name", type: text)])
     static let all = [show, press, command, search, every, schedule, drop, drag]
 
     public let name: String

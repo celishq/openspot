@@ -231,7 +231,7 @@ final class StatsLogTests: SpotRunsCase {
         let count = try XCTUnwrap(runs.usage.counts["script"])
         XCTAssertEqual(count.acts, 1)
         XCTAssertNotNil(count.last)
-        XCTAssertEqual(count.reads, ["sheet.open": 1])
+        XCTAssertEqual(count.reads, ["openspot.sheet.open": 1])
         XCTAssertEqual(count.answers.total, 1)
     }
 

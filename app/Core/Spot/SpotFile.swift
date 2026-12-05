@@ -54,7 +54,7 @@ public struct SpotFile: Equatable, Sendable {
             return (use, text)
         })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
-            throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
+            throw SpotError.fault("\(name) uses attachment, so its [on] \"openspot.panel.open\" takes only true. Tie it to an app with \"openspot.attachment.pick\" = \"<regex>\"")
         }
         if manifest.settings.contains(where: \.writes) {
             if manifest.settings.filter({ $0.id == Manifest.writesKey }).count > 1 {
@@ -153,7 +153,7 @@ public struct SpotFile: Equatable, Sendable {
         command.isDraft = isDraft
         command.places = places
         if places.contains(.window), !command.hasSheet {
-            throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true.")
+            throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"openspot.sheet.open\" = true.")
         }
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys

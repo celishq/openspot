@@ -8,4 +8,4 @@ places = ["search"]
 sections = { type = "bool", title = "Sections", description = "Show the sections inside each pane in the search.", default = false }
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

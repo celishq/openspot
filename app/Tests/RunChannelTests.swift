@@ -133,8 +133,8 @@ final class RunChannelTests: SpotRunsCase {
     }
 
     func testEachRunIsKnownAsItsOwnSpot() async throws {
-        try script("one", toml: "[on]\n'panel.open' = true", "\(call("setting set tone one")); echo 0 >> '\(path("done"))'")
-        try script("two", toml: "[on]\n'panel.open' = true", "\(call("setting set tone two")); echo 0 >> '\(path("done"))'")
+        try script("one", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone one")); echo 0 >> '\(path("done"))'")
+        try script("two", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone two")); echo 0 >> '\(path("done"))'")
         _ = try scanned()
 
         runs.panelOpened()

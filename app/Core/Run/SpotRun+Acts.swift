@@ -196,9 +196,9 @@ extension SpotRun {
         if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { stop(pick) }
     }
 
-    public func change(_ action: CommandAction) async throws -> CallAnswer {
-        let call = action.callName
-        guard let key = freeKey(call), let output = try await answer(to: acting(action, item: nil), key: key) else { return .stopped }
+    public func change(setting name: String) async throws -> CallAnswer {
+        let message = ScriptEntry.settingChange.message([name])
+        guard let key = freeKey(EventName.settingChange, item: name), let output = try await answer(to: message, key: key) else { return .stopped }
         if let form = Self.form(in: output) { return .form(form) }
         show(need: .change)
         return .done

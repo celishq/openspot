@@ -19,4 +19,4 @@ tool ps 'case "$*" in
 esac'
 printf 'input.openspot.value=cpu=23 memory=61\n' |
   PATH="$work/bin:/usr/bin:/bin" OPENSPOT_SH="$root/app/Shell/openspot.sh" OPENSPOT_DATA="$work/data" \
-  sh "$root/store/system.spot/system.sh" system.load > "$out/1-a-busy-day.frame"
+  sh "$root/store/system.spot/system.sh" openspot.system.load > "$out/1-a-busy-day.frame"

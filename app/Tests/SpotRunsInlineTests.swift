@@ -37,10 +37,10 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     private func searching(after busy: Int = 0) throws -> SpotRun {
-        try inline(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
+        try inline(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
         export default {
           show() { return "item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n" },
-          "sheet.text"({ "openspot.value": value }) {
+          "openspot.sheet.text"({ "openspot.value": value }) {
             const end = Date.now() + \(busy); while (Date.now() < end) {}
             return `item=found\\ntitle=Found ${value}\\n`
           },
@@ -97,7 +97,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
         sheet.show(need: .change)
 
-        try await wait("the show") { sheet.list.all.first?.title == "spot.change Paris" }
+        try await wait("the show") { sheet.list.all.first?.title == "openspot.spot.change Paris" }
     }
 
     func testThreeSlowInlineSpotsShareOneWaitForTheirAnswers() async throws {
@@ -280,7 +280,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try inline(toml: "", """
         export default {
           show({ "openspot.event": event }) {
-            if (event === "sheet.open") while (true) {}
+            if (event === "openspot.sheet.open") while (true) {}
             return "item=a\\ntitle=A\\n"
           },
         }
@@ -340,7 +340,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try inline(toml: "", """
         export default {
           show({ "openspot.event": event }) {
-            if (event === "sheet.open") openspot.call(["version"])
+            if (event === "openspot.sheet.open") openspot.call(["version"])
             return "item=a\\ntitle=A\\n"
           },
         }

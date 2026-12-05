@@ -11,6 +11,6 @@ claude = { type = "text", title = "Claude command" }
 codex = { type = "text", title = "Codex command" }
 
 [on]
-"panel.open" = true
-"sheet.open" = true
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
 every = 5

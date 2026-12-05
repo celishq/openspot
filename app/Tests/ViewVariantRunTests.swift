@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ViewVariantRunTests: SpotRunsCase {
     func testAPressOnACardThatShowsOnlyOneSwitchChangesThatSwitch() async throws {
-        try script(toml: "[on]\n'panel.open' = true", """
+        try script(toml: "[on]\n'openspot.panel.open' = true", """
         . "$OPENSPOT_SH"
         [ "$1" = power ] && echo "$(value openspot.value)" > '\(path("power"))'
         [ "$1" = show ] && printf 'frame=\\nclass=gap-2\\n\\ntext=label\\ntitle=Lamp\\nclass=card:hidden\\n\\nswitch=power\\nvalue=%s\\n' "$(cat '\(path("power"))' 2>/dev/null || echo false)"
@@ -21,7 +21,7 @@ final class ViewVariantRunTests: SpotRunsCase {
     }
 
     func testTheMenuBarReadsTheValueThatShowsOnTheBar() async throws {
-        try script(toml: "[on]\n'panel.open' = true", """
+        try script(toml: "[on]\n'openspot.panel.open' = true", """
         [ "$1" = show ] && printf 'frame=\\nclass=gap-2\\n\\ntext=time\\ntitle=14:20\\nclass=hidden bar:flex\\n\\ntext=date\\ntitle=Sunday\\n'
         exit 0
         """)

@@ -83,7 +83,7 @@ final class AppsSpotTests: RepoSpotsCase {
             let page = "uninstall:\(app.path)"
 
             try await apps.handle("uninstall", [app.path], timeout: 60)
-            let list = try await apps.items(input: "input.openspot.event=spot.change\n", timeout: 60)
+            let list = try await apps.items(input: "input.openspot.event=openspot.spot.change\n", timeout: 60)
             let sheet = try await apps.items(page: page, timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")

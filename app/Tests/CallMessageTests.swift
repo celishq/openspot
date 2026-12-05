@@ -20,7 +20,7 @@ final class CallMessageTests: SpotRunsCase {
         sheet.answer("milk")
 
         try await wait("the answer") { self.text("calls").contains("search\n") && sheet.calls.isEmpty }
-        XCTAssertEqual(text("calls"), "show\ninput.openspot.event=spot.change\n\nsearch\ninput.openspot.query=milk\n\n")
+        XCTAssertEqual(text("calls"), "show\ninput.openspot.event=openspot.spot.change\n\nsearch\ninput.openspot.query=milk\n\n")
     }
 
     func testStdinHoldsTheInputsTheSettingsTheRouteAndThePickedItem() async throws {
@@ -83,6 +83,6 @@ final class CallMessageTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the call") { self.text("stdin").hasSuffix("\n\n") }
-        XCTAssertEqual(text("stdin"), "call=1\narg=show\ninput.openspot.event=sheet.open\nsetting.city=Paris\n\n")
+        XCTAssertEqual(text("stdin"), "call=1\narg=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris\n\n")
     }
 }

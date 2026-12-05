@@ -387,7 +387,7 @@ EOF
   rescan)
     scan
     ;;
-  cache.scan)
+  openspot.cache.scan)
     last=$(openspot cache get scan | awk -F '\t' '$1 == "at" { print $2 }')
     case "$(value setting.rescan)" in
       Week) due=604800 ;;

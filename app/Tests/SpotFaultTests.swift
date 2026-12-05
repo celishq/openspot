@@ -152,13 +152,13 @@ final class SpotFaultTests: XCTestCase {
     }
 
     func testAChangedScriptReadsAgainWhileTheOpenPanelShowsIt() async throws {
-        try script("cups", toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
+        try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
         try await wait("the first read") { entry("cups")?.state.title == "One cup" }
 
-        try script("cups", toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\ntitle=Two cups\\n'")
+        try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Two cups\\n'")
         await model.spotsChanged()
 
         try await wait("the read of the changed script") { entry("cups")?.state.title == "Two cups" }

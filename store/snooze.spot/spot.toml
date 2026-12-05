@@ -7,8 +7,8 @@ pages = ["date", "date/*", "waiting"]
 places = ["panel", "window"]
 
 [on]
-"sheet.open" = true
-"sheet.text" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
 
 [actions.snooze]
 title = "Snooze…"

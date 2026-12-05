@@ -37,15 +37,15 @@ if [ "$1" = add ]; then
 fi
 printf "button=add\ntitle=Add\nform=true\nscope=spot\n\nitem=a\ntitle=One\n\nitem=b\ntitle=Two\n"
 SPOT
-  spot cups Coffee cup.and.saucer.fill panel.open <<'SPOT'
+  spot cups Coffee cup.and.saucer.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
 printf "number=cups\ntitle=Cups today\nvalue=3\n"
 SPOT
-  spot focus Focus moon.fill panel.open <<'SPOT'
+  spot focus Focus moon.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
 printf "frame=\ndetail=Until 18:00\nactive=true\n\nswitch=focus\ntitle=Focus\ndetail=Until 18:00\nvalue=true\nclass=hidden strip:flex large:flex\n"
 SPOT
-  spot load Load cpu panel.open <<'SPOT'
+  spot load Load cpu openspot.panel.open <<'SPOT'
 #!/bin/sh
 printf "frame=\nclass=wide:flex-row wide:gap-part large:grid large:grid-cols-2 large:gap-part\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
 SPOT

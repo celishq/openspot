@@ -14,7 +14,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAReadTellsNoReaderOfTheWorkOfItsCard() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\ntitle=Same\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Same\\n'")
         let sheet = try sheet()
         sheet.show(need: .change)
         try await wait("the first read") { self.log().count == 1 && sheet.calls.isEmpty }
@@ -118,11 +118,11 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let frames = FrameLog(sheet)
         runs.panelOpened()
         sheet.open {}
-        try await wait("the frame") { self.blocks() == ["arg=show\ninput.openspot.event=sheet.open"] && frames.last != nil }
+        try await wait("the frame") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open"] && frames.last != nil }
         let before = sheet.state
 
         sheet.pick(SpotItem(title: "A", run: "a"))
-        try await wait("the call") { self.blocks() == ["arg=show\ninput.openspot.event=sheet.open", "arg=press\ninput.openspot.item=a"] }
+        try await wait("the call") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open", "arg=press\ninput.openspot.item=a"] }
         time += 5
         try await wait("the shown work") { sheet.acts.count == 1 }
         XCTAssertEqual(sheet.calls.count, 1)
@@ -410,7 +410,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAPressOfACardWithinOneSecondOfItsStartDoesNothing() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && { printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 0.3\ntouch '\(path("done"))'\nprintf 'switch=power\\nclass=card:flex\\nvalue=true\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 0.3\ntouch '\(path("done"))'\nprintf 'switch=power\\nclass=card:flex\\nvalue=true\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
@@ -476,14 +476,15 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "", """
         case "$1" in
           show) printf 'text=a\\ntitle=A\\n' ;;
-          editor) printf 'frame=\\ntype=form\\ntitle=Editor\\n\\nchoice=editor\\ntitle=Editor\\n\\noption=zed\\ntitle=Zed\\n' ;;
-          folder) touch "\(path("folder"))" ;;
+          openspot.setting.change)
+            [ "$(grep openspot.name)" = input.openspot.name=folder ] && { touch "\(path("folder"))"; exit 0; }
+            printf 'frame=\\ntype=form\\ntitle=Editor\\n\\nchoice=editor\\ntitle=Editor\\n\\noption=zed\\ntitle=Zed\\n' ;;
         esac
         """)
         let sheet = try sheet()
 
-        let asked = try await sheet.change(CommandAction(id: "editor", title: "Change editor"))
-        let done = try await sheet.change(CommandAction(id: "folder", title: "Change folder"))
+        let asked = try await sheet.change(setting: "editor")
+        let done = try await sheet.change(setting: "folder")
 
         guard case .form(let form) = asked else { return XCTFail("no form: \(String(describing: asked))") }
         XCTAssertEqual(form.fields.map(\.name), ["editor"])
@@ -554,7 +555,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAQuitStopsAToggleAndItGoesBack() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\n[ \"$1\" = power ] && sleep 30\nexit 0")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\n[ \"$1\" = power ] && sleep 30\nexit 0")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle && sheet.calls.isEmpty }
@@ -583,7 +584,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAQuitChangesNothingOnAStayingScriptThatFailsAsItEnds() async throws {
-        try script(toml: "stay = true\n[on]\n\"app.launch\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; esac
           [ -n "$line" ] || printf 'end=%s\\n\\ntext=n\\ntitle=A\\n---\\n' "$call"

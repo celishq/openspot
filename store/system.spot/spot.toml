@@ -7,8 +7,8 @@ places = ["panel", "menubar"]
 keywords = ["cpu", "battery", "memory", "ram", "disk", "storage", "space", "airpods", "bluetooth", "activity monitor"]
 
 [on]
-"panel.open" = true
-"system.load" = true
-"power.change" = true
-"device.connect" = true
-"disk.mount" = true
+"openspot.panel.open" = true
+"openspot.system.load" = true
+"openspot.power.change" = true
+"openspot.device.connect" = true
+"openspot.disk.mount" = true

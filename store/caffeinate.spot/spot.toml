@@ -8,8 +8,8 @@ pages = ["processes"]
 places = ["panel", "menubar"]
 
 [on]
-"panel.open" = true
-"sheet.text" = true
+"openspot.panel.open" = true
+"openspot.sheet.text" = true
 
 [actions.start]
 inputs.minutes = { type = "text", description = "45" }

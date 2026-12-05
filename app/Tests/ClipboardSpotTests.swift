@@ -16,7 +16,7 @@ final class ClipboardSpotTests: BuiltInCase {
         let place = SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots)
         let clipboard = try XCTUnwrap(try place.scan().scripts.first { $0.id == "clipboard" })
 
-        _ = try await clipboard.answer("clipboard.change", input: "setting.history=true\n", timeout: 60)
+        _ = try await clipboard.answer("openspot.clipboard.change", input: "setting.history=true\n", timeout: 60)
 
         let blocks = TextBlock.blocks(in: try String(contentsOf: log, encoding: .utf8))
         XCTAssertEqual(blocks.map(\.firstLine), ["text=#FF3B30", "peek=color", "text=hex"])

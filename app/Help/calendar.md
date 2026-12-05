@@ -9,7 +9,7 @@ icon = "calendar"
 uses = ["calendar"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 ```
 
 ```text

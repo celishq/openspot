@@ -24,7 +24,7 @@ final class SpotTomlTests: XCTestCase {
         city = { type = "text", title = "City" }
 
         [on]
-        "sheet.open" = true
+        "openspot.sheet.open" = true
         every = 300
         """
         let spots = try folder("weather", toml: toml, scripts: ["weather.sh": "#!/bin/sh\necho\n", "helper.sh": "#!/bin/sh\necho\n"])
@@ -52,7 +52,7 @@ final class SpotTomlTests: XCTestCase {
     }
 
     func testACommentHeaderIsOrdinaryTextAndTheFileNameIsTheTitle() throws {
-        let spots = try folder("brew", toml: nil, scripts: ["brew.sh": "#!/bin/sh\n# title=Coffee\n# on=sheet.open\necho\n"])
+        let spots = try folder("brew", toml: nil, scripts: ["brew.sh": "#!/bin/sh\n# title=Coffee\n# on=openspot.sheet.open\necho\n"])
 
         let scan = try SpotsFolder(url: spots).scan()
 

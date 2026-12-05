@@ -16,7 +16,7 @@ final class FilesTests: XCTestCase {
             disk.add("/Users/you/Downloads/\(hidden)", added: 5, before: now)
         }
 
-        let printed = try answer("show", "input.openspot.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Shots\nsetting.within=120")
+        let printed = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Shots\nsetting.within=120")
 
         XCTAssertEqual(printed, "")
         XCTAssertEqual(programs.said, ["openspot attachment add --for 20 file=/Users/you/Downloads/report.pdf", "openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
@@ -25,7 +25,7 @@ final class FilesTests: XCTestCase {
     func testAPanelOpenAddsMoreNewFilesThanTheChipsShowAsOneChipForTheTimeTheNewestHasLeft() throws {
         for second in 1...7 { disk.add("/Users/you/Downloads/\(second).png", added: TimeInterval(second * 10), before: now) }
 
-        _ = try answer("show", "input.openspot.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
+        _ = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
 
         XCTAssertEqual(programs.said, ["openspot attachment add --for 110 " + (1...7).map { "file=/Users/you/Downloads/\($0).png" }.joined(separator: " ")])
     }
@@ -33,7 +33,7 @@ final class FilesTests: XCTestCase {
     func testAPanelOpenAddsNothingWhenNoFileIsNew() throws {
         disk.add("/Users/you/Downloads/old.zip", added: 600, before: now)
 
-        _ = try answer("show", "input.openspot.event=panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
+        _ = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
 
         XCTAssertEqual(programs.said, [])
     }
@@ -41,7 +41,7 @@ final class FilesTests: XCTestCase {
     func testAPanelOpenBeforeTheFirstOpenOfFilesReadsNoFolder() throws {
         disk.add("/Users/you/Downloads/new.zip", added: 1, before: now)
 
-        _ = try answer("show", "input.openspot.event=panel.open")
+        _ = try answer("show", "input.openspot.event=openspot.panel.open")
 
         XCTAssertEqual(programs.said, [])
         XCTAssertEqual(index.asked, [])
@@ -53,7 +53,7 @@ final class FilesTests: XCTestCase {
         disk.add("/Users/you/Desktop/Recordings/Recording.mov", added: 10, before: now)
         disk.add("/Users/you/Downloads/new.zip", added: 1, before: now)
 
-        _ = try answer("show", "input.openspot.event=panel.open")
+        _ = try answer("show", "input.openspot.event=openspot.panel.open")
 
         XCTAssertEqual(programs.said, ["openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
     }
@@ -64,7 +64,7 @@ final class FilesTests: XCTestCase {
         let data = try folder()
         FileManager.default.createFile(atPath: data.appendingPathComponent("opened").path, contents: Data())
 
-        _ = try answer("show", "input.openspot.event=panel.open", data: data)
+        _ = try answer("show", "input.openspot.event=openspot.panel.open", data: data)
 
         XCTAssertEqual(programs.said, [])
     }
@@ -77,8 +77,8 @@ final class FilesTests: XCTestCase {
         }
         let data = try folder()
 
-        let first = try answer("show", "input.openspot.event=sheet.open", data: data)
-        let again = try answer("show", "input.openspot.event=sheet.open", data: data)
+        let first = try answer("show", "input.openspot.event=openspot.sheet.open", data: data)
+        let again = try answer("show", "input.openspot.event=openspot.sheet.open", data: data)
 
         XCTAssertEqual(programs.said, ["openspot setting set folders /Users/you/Downloads\n/Users/you/Desktop\n/Users/you/Shots\n/Users/you/Videos"])
         XCTAssertEqual(lines("title", in: first), ["a.zip", "b.txt", "c.png", "d.mov"])
@@ -123,8 +123,8 @@ final class FilesTests: XCTestCase {
         hidden.forEach { disk.add($0, added: 1, before: now) }
         index.found = ["Q3 Report.pdf", "Report Q3.pdf", "report.txt", "Passport.pdf"].map { "/Users/you/Documents/" + $0 } + hidden
 
-        let listed = try answer("sheet.text", "input.openspot.value=Report")
-        _ = try answer("sheet.text", "input.openspot.value=q3 \"rep*")
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=Report")
+        _ = try answer("openspot.sheet.text", "input.openspot.value=q3 \"rep*")
 
         XCTAssertEqual(lines("title", in: listed), ["report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
         XCTAssertEqual(index.asked, [["report"], ["q3", "rep*"]])
@@ -135,8 +135,8 @@ final class FilesTests: XCTestCase {
         names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
         index.found = names.map { "/Users/you/Documents/" + $0 }
 
-        let starred = try answer("sheet.text", "input.openspot.value=inv*2026")
-        let marked = try answer("sheet.text", "input.openspot.value=draft v?")
+        let starred = try answer("openspot.sheet.text", "input.openspot.value=inv*2026")
+        let marked = try answer("openspot.sheet.text", "input.openspot.value=draft v?")
 
         XCTAssertEqual(Set(lines("title", in: starred)), ["Invoice 2026.pdf", "invoice-march-2026.txt", "My inv 2026.md"])
         XCTAssertEqual(lines("title", in: marked), ["draft-v1.key"])
@@ -148,7 +148,7 @@ final class FilesTests: XCTestCase {
         names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
         index.found = names.map { "/Users/you/Documents/" + $0 }
 
-        let listed = try answer("sheet.text", "input.openspot.value=\"q3 report\"")
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=\"q3 report\"")
 
         XCTAssertEqual(lines("title", in: listed), ["Q3 Report.pdf", "q3-report final.txt"])
         XCTAssertEqual(index.asked, [["q3 report"]])
@@ -159,8 +159,8 @@ final class FilesTests: XCTestCase {
         names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
         index.found = names.map { "/Users/you/Documents/" + $0 }
 
-        let cyrillic = try answer("sheet.text", "input.openspot.value=звіт")
-        let accented = try answer("sheet.text", "input.openspot.value=cafe")
+        let cyrillic = try answer("openspot.sheet.text", "input.openspot.value=звіт")
+        let accented = try answer("openspot.sheet.text", "input.openspot.value=cafe")
 
         XCTAssertEqual(lines("title", in: cyrillic), ["Звіт за рік.pdf"])
         XCTAssertEqual(lines("title", in: accented), ["Café menu.pdf"])
@@ -179,10 +179,10 @@ final class FilesTests: XCTestCase {
         index.found = ["/Users/you/Downloads/chat.pdf", "/Users/you/Downloads/page.pdf"]
         let watched = "setting.folders=/Users/you/Downloads"
 
-        let telegram = try answer("sheet.text", "input.openspot.value=from:telegram\n" + watched)
-        let airdrop = try answer("sheet.text", "input.openspot.value=FROM:AirDrop\n" + watched)
-        let safari = try answer("sheet.text", "input.openspot.value=from:safari\n" + watched)
-        let named = try answer("sheet.text", "input.openspot.value=from:telegram pdf\n" + watched)
+        let telegram = try answer("openspot.sheet.text", "input.openspot.value=from:telegram\n" + watched)
+        let airdrop = try answer("openspot.sheet.text", "input.openspot.value=FROM:AirDrop\n" + watched)
+        let safari = try answer("openspot.sheet.text", "input.openspot.value=from:safari\n" + watched)
+        let named = try answer("openspot.sheet.text", "input.openspot.value=from:telegram pdf\n" + watched)
 
         XCTAssertEqual(lines("title", in: telegram), ["chat.pdf"])
         XCTAssertEqual(lines("title", in: airdrop), ["photo.heic"])
@@ -206,7 +206,7 @@ final class FilesTests: XCTestCase {
         disk.add("/Users/you/Downloads/Q3 Report.pdf", added: 60, before: now)
         disk.add("/Users/you/Downloads/Passport.pdf", added: 60, before: now)
 
-        let listed = try answer("sheet.text", "input.openspot.value=rep\nsetting.folders=/Users/you/Downloads")
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=rep\nsetting.folders=/Users/you/Downloads")
 
         XCTAssertEqual(lines("title", in: listed), ["Spotlight indexing is off", "Q3 Report.pdf"])
     }

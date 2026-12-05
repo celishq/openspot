@@ -49,18 +49,18 @@ final class OnTableTests: XCTestCase {
     }
 
     func testACalendarOrAReminderChangeTakesNoValue() throws {
-        for event in ["calendar.change", "reminders.change"] {
+        for event in ["openspot.calendar.change", "openspot.reminders.change"] {
             XCTAssertEqual(try load("[on]\n\"\(event)\" = true").spot?.triggers.events, [event], event)
             XCTAssertNil(try load("[on]\n\"\(event)\" = \"^a$\"").spot, event)
         }
     }
 
     func testAnEventWithAValueTakesARegularExpressionOfIt() throws {
-        let spot = try XCTUnwrap(try load("[on]\n\"power.change\" = \"^ac$\"").spot)
+        let spot = try XCTUnwrap(try load("[on]\n\"openspot.power.change\" = \"^ac$\"").spot)
 
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "ac"), true)
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "battery"), false)
-        for event in ["system.load", "disk.mount", "device.connect"] {
+        for event in ["openspot.system.load", "openspot.disk.mount", "openspot.device.connect"] {
             let other = try XCTUnwrap(try load("[on]\n\"\(event)\" = \"^a$\"").spot, event)
             XCTAssertEqual(other.triggers.admits(event, value: "a"), true, event)
             XCTAssertEqual(other.triggers.admits(event, value: "b"), false, event)
@@ -68,22 +68,22 @@ final class OnTableTests: XCTestCase {
     }
 
     func testACalendarOrRemindersChangeTakesTheDaysAheadItReaches() throws {
-        let calendar = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }").spot)
-        let reminders = try XCTUnwrap(try load("[on]\n\"reminders.change\" = { days = 7 }").spot)
-        let plain = try XCTUnwrap(try load("[on]\n\"calendar.change\" = true").spot)
+        let calendar = try XCTUnwrap(try load("[on]\n\"openspot.calendar.change\" = { days = 30 }").spot)
+        let reminders = try XCTUnwrap(try load("[on]\n\"openspot.reminders.change\" = { days = 7 }").spot)
+        let plain = try XCTUnwrap(try load("[on]\n\"openspot.calendar.change\" = true").spot)
 
         XCTAssertEqual(calendar.triggers.events, [EventName.calendarChange])
         XCTAssertEqual(calendar.triggers.days, [EventName.calendarChange: 30])
         XCTAssertEqual(reminders.triggers.days, [EventName.remindersChange: 7])
         XCTAssertEqual(plain.triggers.days, [:])
         for wrong in ["30", "{ days = 0 }", "{ days = \"30\" }", "{ weeks = 2 }", "{ days = 3, hide = 1 }"] {
-            XCTAssertTrue(try refusal("[on]\n\"calendar.change\" = \(wrong)").contains("\"calendar.change\" = { days = 30 }"), wrong)
+            XCTAssertTrue(try refusal("[on]\n\"openspot.calendar.change\" = \(wrong)").contains("\"openspot.calendar.change\" = { days = 30 }"), wrong)
         }
-        XCTAssertTrue(try refusal("[on]\n\"power.change\" = { days = 3 }").contains("power.change"))
+        XCTAssertTrue(try refusal("[on]\n\"openspot.power.change\" = { days = 3 }").contains("openspot.power.change"))
     }
 
     func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
-        let on = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }\nsearch = \"^a\"").spot).triggers
+        let on = try XCTUnwrap(try load("[on]\n\"openspot.calendar.change\" = { days = 30 }\nsearch = \"^a\"").spot).triggers
 
         XCTAssertEqual(on.answering("last", places: [.search]).days, [EventName.calendarChange: 30])
         XCTAssertEqual(on.answering("last", places: [.search]).lists, true)
@@ -93,16 +93,16 @@ final class OnTableTests: XCTestCase {
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {
         let cases = [
             ("search = \"([\"", "search"),
-            ("\"app.front\" = \"([\"", "app.front"),
+            ("\"openspot.app.front\" = \"([\"", "openspot.app.front"),
             ("schedule = [\"61 * * * *\"]", "schedule"),
             ("schedule = [\"0 9 * *\"]", "schedule"),
             ("every = 0", "every"),
             ("command = [\"/snooze\"]", "command"),
             ("drop = \"png\"", "drop"),
-            ("\"clipboard.change\" = \"^http\"", "clipboard.change"),
-            ("\"panel.open\" = \"([\"", "panel.open"),
-            ("\"sheet.open\" = \"^x\"", "sheet.open"),
-            ("\"screen.wake\" = \"^x\"", "screen.wake"),
+            ("\"openspot.clipboard.change\" = \"^http\"", "openspot.clipboard.change"),
+            ("\"openspot.panel.open\" = \"([\"", "openspot.panel.open"),
+            ("\"openspot.sheet.open\" = \"^x\"", "openspot.sheet.open"),
+            ("\"openspot.screen.wake\" = \"^x\"", "openspot.screen.wake"),
             ("every = 1.5", "every"),
             ("\"picker.picked\" = 1", "picker.picked")
         ]
@@ -158,7 +158,7 @@ final class OnTableTests: XCTestCase {
     }
 
     func testAnUnknownEventAndAnOldTriggerAreUnknownKeysThatTheLoadSkips() throws {
-        XCTAssertEqual(try load("[on]\n\"power.chnage\" = true\nlater = true").spot?.unknownKeys, ["[on] power.chnage", "[on] later"])
+        XCTAssertEqual(try load("[on]\n\"openspot.power.chnage\" = true\nlater = true").spot?.unknownKeys, ["[on] openspot.power.chnage", "[on] later"])
         XCTAssertEqual(try load("drop = \"png\"\n\n[on]\nevery = 60").spot?.unknownKeys, ["drop"])
     }
 

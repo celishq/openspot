@@ -95,7 +95,7 @@ final class SpotTests: XCTestCase {
 
         let lines = try await command.items(query: "rep", timeout: 60)
 
-        XCTAssertEqual(lines.items, [SpotItem(title: "rep", run: "sheet.text")])
+        XCTAssertEqual(lines.items, [SpotItem(title: "rep", run: "openspot.sheet.text")])
     }
 
     func testAFormIsTheCallOfItsActionWithEmptyStdin() async throws {

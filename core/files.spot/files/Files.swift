@@ -19,10 +19,10 @@ struct Files {
     func answer(_ call: Call) -> String {
         switch call.word {
         case "show":
-            if call.value("openspot.event") == "panel.open" { offer(call); return "" }
+            if call.value("openspot.event") == "openspot.panel.open" { offer(call); return "" }
             let folders = begin(call)
             return list(Search(""), folders: folders)
-        case "sheet.text": return list(Search(call.value("openspot.value") ?? ""), folders: call.values("setting.folders"))
+        case "openspot.sheet.text": return list(Search(call.value("openspot.value") ?? ""), folders: call.values("setting.folders"))
         case "press":
             let item = call.value("openspot.item") ?? ""
             programs.run("open", [item == "spotlight" ? "x-apple.systempreferences:com.apple.Spotlight-Settings.extension" : item], input: nil)

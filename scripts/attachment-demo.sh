@@ -19,10 +19,10 @@ demo() {
   rm -rf "$folder"
   mkdir -p "$folder"
   if [ -n "$5" ]; then
-    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"attachment.pick" = "%s"\n' "$2" "$3" "$5" > "$folder/spot.toml"
-    printf '#!/bin/sh\ncase "$1" in\n  attachment.pick) openspot attachment add %s ;;\nesac\n' "$4" > "$folder/$1.sh"
+    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"openspot.attachment.pick" = "%s"\n' "$2" "$3" "$5" > "$folder/spot.toml"
+    printf '#!/bin/sh\ncase "$1" in\n  openspot.attachment.pick) openspot attachment add %s ;;\nesac\n' "$4" > "$folder/$1.sh"
   else
-    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' "$2" "$3" > "$folder/spot.toml"
+    printf 'title = "%s"\nicon = "%s"\nuses = ["attachment"]\n\n[on]\n"openspot.panel.open" = true\n' "$2" "$3" > "$folder/spot.toml"
     printf '#!/bin/sh\ncase "$1" in\n  show) openspot attachment add %s ;;\nesac\n' "$4" > "$folder/$1.sh"
   fi
   chmod +x "$folder/$1.sh"
@@ -39,7 +39,7 @@ demo demo-voice "Demo Voice" "waveform" "file=$files/Voice.aiff app=com.apple.fi
 folder="$state/spots/demo-face.spot"
 rm -rf "$folder"
 mkdir -p "$folder"
-printf 'title = "Demo Face"\nicon = "chart.bar"\nuses = ["attachment"]\n\n[on]\n"panel.open" = true\n' > "$folder/spot.toml"
+printf 'title = "Demo Face"\nicon = "chart.bar"\nuses = ["attachment"]\n\n[on]\n"openspot.panel.open" = true\n' > "$folder/spot.toml"
 printf '#!/bin/sh\ncase "$1" in\n  show) printf "url=https://example.com/sales\\\\ntitle=Sales\\\\n\\\\nframe=\\\\nclass=flex-row gap-part\\\\n\\\\nnumber=week\\\\ntitle=This week\\\\nvalue=42\\\\nunit=k\\\\n\\\\nseries=days\\\\nvalue=3,5,4,8,6,9,7\\\\ngrow=true\\\\n" | openspot attachment add ;;\nesac\n' > "$folder/demo-face.sh"
 chmod +x "$folder/demo-face.sh"
 folder="$state/spots/show-me.spot"

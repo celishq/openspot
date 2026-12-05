@@ -12,8 +12,8 @@ extension Manifest {
         static let keys = [command, search, schedule, every, drop, pick]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
-        static let cache = "cache"
-        private static let spaces = Set(events.compactMap { $0.split(separator: ".").first.map(String.init) } + ["clock", "timer", cache])
+        static let cache = ReservedWord.prefix + ".cache"
+        private static let spaces: Set<String> = [ReservedWord.prefix, "clock", "timer"]
         private static let ages: [Character: TimeInterval] = ["s": 1, "m": 60, "h": 3_600, "d": 86_400]
 
         public let commands: [String]
@@ -100,7 +100,7 @@ extension Manifest {
                     }
                     drop = DropKinds(kinds)
                 case Self.pick:
-                    guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
+                    guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"openspot.attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
                 case let event where Self.events.contains(event) && SpotEvent.named(event)?.days != nil:
@@ -130,7 +130,7 @@ extension Manifest {
                 case let fill where fill.hasPrefix(Self.cache + "."):
                     let cache = String(fill.dropFirst(Self.cache.count + 1))
                     guard SpotCache.isName(cache), case .string(let text)? = value, let age = Self.age(text) else {
-                        throw fault(name, "takes the age after which a read runs it, such as \"cache.rates\" = \"1d\". Use s, m, h or d.")
+                        throw fault(name, "takes the age after which a read runs it, such as \"openspot.cache.rates\" = \"1d\". Use s, m, h or d.")
                     }
                     fills[cache] = age
                 case let event where EventName.isName(event) && !Self.spaces.contains(String(event.prefix { $0 != "." })):

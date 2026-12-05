@@ -21,7 +21,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASpotWithNoPlacesStartsOnThePanel() throws {
-        let search = try spot("places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        let search = try spot("places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
         let plain = try spot("")
         let clock = try spot("[on]\nevery = 60")
 
@@ -96,7 +96,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchWithNoReadingEventReadsAtEachOpenOfItsSheet() throws {
-        for toml in ["places = ['panel', 'search']", "places = ['panel', 'search']\n[on]\n\"clipboard.change\" = true"] {
+        for toml in ["places = ['panel', 'search']", "places = ['panel', 'search']\n[on]\n\"openspot.clipboard.change\" = true"] {
             let spot = try spot(toml)
 
             XCTAssertEqual(spot.showsInSheet, true, toml)
@@ -105,7 +105,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASearchThatListsShowsItsListInASheetOnlyWithNoPanelOpenAndNoEvery() throws {
-        for toml in ["places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "places = ['panel', 'search']\n[on]\nevery = 60"] {
+        for toml in ["places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "places = ['panel', 'search']\n[on]\nevery = 60"] {
             let spot = try spot(toml)
 
             XCTAssertFalse(spot.showsOfferedItems, toml)

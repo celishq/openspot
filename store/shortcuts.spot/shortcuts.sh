@@ -75,11 +75,11 @@ run() {
 
 case "$1" in
   show)
-    [ "$(value openspot.event)" = panel.open ] && rm -f "$input"
+    [ "$(value openspot.event)" = openspot.panel.open ] && rm -f "$input"
     head_of_list
     if [ -s "$kept" ]; then
       cat "$kept"
-      [ "$(value openspot.event)" = panel.open ] && exit 0
+      [ "$(value openspot.event)" = openspot.panel.open ] && exit 0
       echo ---
       fresh=$(all_rows) || exit 0
       [ "$fresh" = "$(cat "$kept")" ] && exit 0

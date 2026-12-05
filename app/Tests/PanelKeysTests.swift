@@ -16,7 +16,7 @@ final class PanelKeysTests: PanelCase {
     private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
         _ = try model.files.config.change {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
             $0.arrangement.set(isOnPanel: true, of: "weather")
@@ -881,7 +881,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
-        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
+        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

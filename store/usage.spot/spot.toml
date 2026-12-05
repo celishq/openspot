@@ -10,4 +10,4 @@ uses = ["spots", "clipboard"]
 places = ["panel", "window"]
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true

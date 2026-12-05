@@ -26,7 +26,7 @@ lowest() {
 # reads them again, and so does a show after 5 minutes, since the Bluetooth report takes a second.
 devices() {
   again=
-  if [ "$event" = device.connect ] || [ ! -f "$data/devices.number" ]; then again=1
+  if [ "$event" = openspot.device.connect ] || [ ! -f "$data/devices.number" ]; then again=1
   elif [ "$event" = show ] && [ $(($(/bin/date +%s) - $(/usr/bin/stat -f %m "$data/devices.number"))) -ge 300 ]; then again=1
   fi
   if [ -n "$again" ]; then

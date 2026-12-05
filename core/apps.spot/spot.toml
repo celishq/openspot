@@ -5,4 +5,4 @@ places = ["panel", "search"]
 pages = ["uninstall:*"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

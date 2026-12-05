@@ -50,7 +50,7 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.url, "https://a.com", at: now.addingTimeInterval(-60))
         try add(.text, "fresh", at: now)
 
-        let rows = try await timeline.answer("sheet.text", input: "input.openspot.value=sort:newest\n", timeout: 60).items
+        let rows = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=sort:newest\n", timeout: 60).items
 
         XCTAssertEqual(rows.map(\.title), ["fresh", "https://a.com", "old"])
         XCTAssertEqual(rows.prefix(2).map(\.section), ["Today", "Today"])
@@ -97,9 +97,9 @@ final class TimelineSpotTests: BuiltInCase {
         for minute in 2..<6 { try add(.text, "cake \(minute)", at: week.at.addingTimeInterval(Double(minute) * 60)) }
         try add(.text, "fresh")
 
-        let folded = try await timeline.answer("sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
-        let searched = try await timeline.answer("sheet.text", input: "input.openspot.value=tea\n", timeout: 60).items
-        let span = try await timeline.answer("sheet.text", input: "input.openspot.value=on:\(week.word) \n", timeout: 60).items
+        let folded = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
+        let searched = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=tea\n", timeout: 60).items
+        let span = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=on:\(week.word) \n", timeout: 60).items
 
         XCTAssertEqual(folded.map(\.title), ["fresh", week.title])
         XCTAssertEqual(searched.map(\.title), ["tea 1", "tea 0"])
@@ -125,7 +125,7 @@ final class TimelineSpotTests: BuiltInCase {
         let now = Date()
         for days in 2...5 { try add(.text, "day \(days)", at: now.addingTimeInterval(Double(-days) * 86_400)) }
 
-        let rows = try await timeline.answer("sheet.text", input: "input.openspot.value=sort:newest\n", timeout: 60).items
+        let rows = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=sort:newest\n", timeout: 60).items
 
         XCTAssertEqual(Set(rows.compactMap(\.section)).count, 4)
         XCTAssertEqual(((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").count, 0)
@@ -198,7 +198,7 @@ final class TimelineSpotTests: BuiltInCase {
     func testTheSpotIsTitledTimelineAndNotByItsNewestEntry() async throws {
         try add(.text, "newest")
 
-        let shown = try await timeline.items(input: "input.openspot.event=panel.open\n" + keptDays, timeout: 60)
+        let shown = try await timeline.items(input: "input.openspot.event=openspot.panel.open\n" + keptDays, timeout: 60)
 
         XCTAssertEqual(shown.root?.value("title"), "Timeline")
         XCTAssertFalse(try timeline.triggers.events.contains(EventName.panelOpen))
@@ -240,7 +240,7 @@ final class TimelineSpotTests: BuiltInCase {
         for index in 0..<70 { try add(.text, "filler \(index)", at: now.addingTimeInterval(Double(index))) }
 
         let shown = try await rows()
-        let found = try await timeline.answer("sheet.text", input: "input.openspot.value=needle\n", timeout: 60).items
+        let found = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=needle\n", timeout: 60).items
 
         XCTAssertEqual(shown.count, 60)
         XCTAssertFalse(shown.contains { $0.title == "needle" })
@@ -252,8 +252,8 @@ final class TimelineSpotTests: BuiltInCase {
         for index in 0..<70 { try add(.text, "filler \(index)", at: now.addingTimeInterval(Double(index))) }
         let shown = try await rows()
 
-        let next = try await timeline.answer("sheet.more", input: "input.openspot.after=\(shown.last?.run ?? "")\n", timeout: 60).items
-        let past = try await timeline.answer("sheet.more", input: "input.openspot.after=\(next.last?.run ?? "")\n", timeout: 60).items
+        let next = try await timeline.answer("openspot.sheet.more", input: "input.openspot.after=\(shown.last?.run ?? "")\n", timeout: 60).items
+        let past = try await timeline.answer("openspot.sheet.more", input: "input.openspot.after=\(next.last?.run ?? "")\n", timeout: 60).items
 
         XCTAssertEqual(next.map(\.title), (0..<10).reversed().map { "filler \($0)" })
         XCTAssertEqual(past, [])
@@ -262,7 +262,7 @@ final class TimelineSpotTests: BuiltInCase {
     func testAWordThatNoEntryHoldsSaysSo() async throws {
         try add(.text, "hello")
 
-        let found = try await timeline.answer("sheet.text", input: "input.openspot.value=zebra\n", timeout: 60).items
+        let found = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=zebra\n", timeout: 60).items
 
         XCTAssertEqual(found.map(\.title), ["Nothing in the timeline matches “zebra”."])
     }
@@ -274,11 +274,11 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.text, "coffee", at: now)
         try session(of: "weather")
 
-        let spot = try await timeline.answer("sheet.text", input: "input.openspot.value=spot:weather is:session \n", timeout: 60).items
-        let since = try await timeline.answer("sheet.text", input: "input.openspot.value=since:1d tea\n", timeout: 60).items
-        let today = try await timeline.answer("sheet.text", input: "input.openspot.value=since:today sort:oldest\n", timeout: 60).items
-        let oldest = try await timeline.answer("sheet.text", input: "input.openspot.value=tea sort:oldest\n", timeout: 60).items
-        let none = try await timeline.answer("sheet.text", input: "input.openspot.value=spot:nothing\n", timeout: 60).items
+        let spot = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:weather is:session \n", timeout: 60).items
+        let since = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=since:1d tea\n", timeout: 60).items
+        let today = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=since:today sort:oldest\n", timeout: 60).items
+        let oldest = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=tea sort:oldest\n", timeout: 60).items
+        let none = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:nothing\n", timeout: 60).items
 
         XCTAssertEqual(spot.map(\.title), ["Weather"])
         XCTAssertEqual(since.map(\.title), ["tea"])
@@ -290,7 +290,7 @@ final class TimelineSpotTests: BuiltInCase {
     func testAWordWithAValueItDoesNotTakeSaysTheValuesItTakes() async throws {
         for (text, said) in [("sort:best ", "sort: takes newest or oldest."), ("since:soon ", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
             do {
-                _ = try await timeline.answer("sheet.text", input: "input.openspot.value=\(text)\n", timeout: 60)
+                _ = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=\(text)\n", timeout: 60)
                 XCTFail("expected a failure for \(text)")
             } catch let error as SpotError {
                 XCTAssertEqual(error.reason, said)
@@ -302,9 +302,9 @@ final class TimelineSpotTests: BuiltInCase {
         try add(.text, "tea")
         _ = try runs.timeline.add(Timeline.Draft(kind: .text, values: ["kept"], tags: ["work"]), of: "notes", at: Date())
 
-        let spots = try await timeline.answer("sheet.text", input: "input.openspot.value=tea spot:\n", timeout: 60).items
-        let sorts = try await timeline.answer("sheet.text", input: "input.openspot.value=sort:o\n", timeout: 60).items
-        let done = try await timeline.answer("sheet.text", input: "input.openspot.value=spot:notes \n", timeout: 60).items
+        let spots = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=tea spot:\n", timeout: 60).items
+        let sorts = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=sort:o\n", timeout: 60).items
+        let done = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:notes \n", timeout: 60).items
 
         XCTAssertEqual(spots.filter { $0.move != nil }.map(\.title), ["spot:clipboard", "spot:notes"])
         XCTAssertEqual(spots.first?.move, .query("tea spot:clipboard "))
@@ -360,7 +360,7 @@ final class TimelineSpotTests: BuiltInCase {
         try session(of: "weather")
 
         let plain = try await rows()
-        let sessions = try await timeline.answer("sheet.text", input: "input.openspot.value=is:session \n", timeout: 60).items
+        let sessions = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=is:session \n", timeout: 60).items
 
         XCTAssertEqual(plain.map(\.title), ["hello"])
         XCTAssertEqual(sessions.map(\.title), ["Weather"])
@@ -369,7 +369,7 @@ final class TimelineSpotTests: BuiltInCase {
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
         let id = try session(of: "weather")
 
-        let listed = try await timeline.answer("sheet.text", input: "input.openspot.value=is:session \n", timeout: 60).items
+        let listed = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=is:session \n", timeout: 60).items
         let row = try XCTUnwrap(listed.first)
 
         XCTAssertEqual(row.title, "Weather")
@@ -410,7 +410,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testAnOpenSetsTheDaysOfKeepForAndATypedWordSetsNone() async throws {
-        _ = try await timeline.answer("sheet.text", input: "input.openspot.value=cafe\nsetting.keep=7 days\n", timeout: 60)
+        _ = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=cafe\nsetting.keep=7 days\n", timeout: 60)
         XCTAssertEqual(runs.timeline.choices().keptDays, 30)
 
         _ = try await rows("setting.keep=7 days\n")
@@ -444,7 +444,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
-        let rows = try await timeline.answer("sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
+        let rows = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
 
         XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
     }

@@ -3,5 +3,5 @@ title = "Disk"
 icon = "internaldrive"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 300

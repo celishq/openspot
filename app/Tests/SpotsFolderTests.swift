@@ -305,8 +305,8 @@ final class SpotsFolderTests: XCTestCase {
 
     func testReadSaysWhatKindOfSpotItIsBeforeAnyRun() throws {
         try write("a.sh", toml: "")
-        try write("b.sh", toml: "[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        try write("b.sh", toml: "[on]\n\"openspot.panel.open\" = true")
+        try write("c.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
         let commands = try scan.spots
 
@@ -316,7 +316,7 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testReadIsAListOfPlacesBesideItsSeconds() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\n\"sheet.open\" = true\nevery = 30")
+        try write("a.sh", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true\nevery = 30")
 
         let read = try XCTUnwrap(try scan.spots.first?.triggers)
 
@@ -363,7 +363,7 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testANumberInAListOfMomentsMakesTheSpotAMetric() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\nevery = 30")
+        try write("a.sh", toml: "[on]\n\"openspot.panel.open\" = true\nevery = 30")
 
         let scan = try scan
 
@@ -372,13 +372,13 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchAndCardHasACard() throws {
-        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.headerState.isOnPanel), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
-        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        try write("a.sh", toml: "places = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true")
         try write("c.sh", toml: "places = ['panel', 'search']\n[on]\nevery = 30")
 
         XCTAssertEqual(try scan.refused, [])
@@ -431,7 +431,7 @@ final class SpotsFolderTests: XCTestCase {
     func testRefusesAnAnswersPatternThatIsNoneAndTakesOneThatStays() throws {
         try write("m.sh", toml: "[on]\nsearch = '[0-9'")
         try write("n.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'")
-        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'\n\"app.launch\" = true")
+        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'\n\"openspot.app.launch\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.id), ["n", "o"])
         XCTAssertEqual(try scan.refused, [
@@ -441,7 +441,7 @@ final class SpotsFolderTests: XCTestCase {
 
     func testASpotThatOnlyAnswersTheSearchHasNoCardAndIsNotFound() throws {
         try write("calc.sh", toml: "[on]\nsearch = '^[0-9]'")
-        try write("dict.sh", toml: "[on]\n\"sheet.open\" = true\nsearch = '^define '")
+        try write("dict.sh", toml: "[on]\n\"openspot.sheet.open\" = true\nsearch = '^define '")
 
         let commands = try scan.spots
         let calc = commands.first { $0.id == "calc" }
@@ -458,7 +458,7 @@ final class SpotsFolderTests: XCTestCase {
 
     func testAScanDoesNotRunAScript() throws {
         let marker = folder.appendingPathComponent("marker")
-        try write("one.sh", toml: "[on]\n\"panel.open\" = true", body: "touch '\(marker.path)'")
+        try write("one.sh", toml: "[on]\n\"openspot.panel.open\" = true", body: "touch '\(marker.path)'")
         try write("two.sh", body: "touch '\(marker.path)'")
 
         _ = try scan

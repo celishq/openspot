@@ -460,7 +460,7 @@ serve() {
       openspot toast 'Caffeinate is off'
       printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
       ;;
-    'sheet.text '*)
+    'openspot.sheet.text '*)
       text=$(given input.openspot.value)
       if [ "$page" = processes ]; then
         [ -n "$process_rows" ] || process_rows=$(processes)

@@ -6,6 +6,6 @@ uses = ["clipboard"]
 places = ["panel", "search", "window"]
 
 [on]
-"panel.open" = true
-"sheet.open" = true
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
 drop = ["*"]

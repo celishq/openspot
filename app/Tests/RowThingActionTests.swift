@@ -6,7 +6,7 @@ final class RowThingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {
-        try script("history", toml: "title = 'History'\n\n[on]\n\"sheet.open\" = true", "printf '\(rows)'")
+        try script("history", toml: "title = 'History'\n\n[on]\n\"openspot.sheet.open\" = true", "printf '\(rows)'")
         await open()
         model.press("history")
         try await wait("the open list") { self.model.transition.phase == .open && !self.titles.isEmpty }
@@ -152,7 +152,7 @@ final class RowThingActionTests: AttachmentCase {
     }
     private func searchLinks() async throws {
         try taker(takes: "'url'")
-        try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")
+        try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")
         await open()
         model.query = "apple"
         try await wait("the row") { self.model.visible.contains { $0.id == "links\na" } }

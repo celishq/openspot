@@ -763,7 +763,7 @@ export default {
   /** Fetches the rates from the first source that answers with a good file, and keeps them unless the kept ones are
    * newer or far fuller. A failure, or a file that loses to the kept one, is kept for a minute, so that the reads in it
    * fetch nothing. */
-  async "cache.rates"(_, env) {
+  async "openspot.cache.rates"(_, env) {
     const failed = env.cache.get("rates-failure")
     if (failed && failed.age < 60) return
     let cause = "unavailable"

@@ -9,7 +9,7 @@ final class WireTests: SpotRunsCase {
         try script(toml: "pages = ['photo']\n[settings]\ncity = 'text'\n\(toml)\n[on]\n\(on)", """
         in=$(cat)
         printf 'args=%s\\n%s\\n--\\n' "$*" "$in" >> '\(path("calls"))'
-        case "$1" in show|every|sheet.text) printf '\(Self.view)' ;; esac
+        case "$1" in show|every|openspot.sheet.text) printf '\(Self.view)' ;; esac
         """)
         runs.take(settings: [KeptSetting(spot: "script", key: "city", value: "Paris")])
         return try sheet()
@@ -34,9 +34,9 @@ final class WireTests: SpotRunsCase {
     }
 
     func testTheShowsOfASheetAndItsPartsSendTheirHandlerAndInputs() async throws {
-        let sheet = try spot("\"sheet.open\" = true")
+        let sheet = try spot("\"openspot.sheet.open\" = true")
         try await opened(sheet)
-        XCTAssertEqual(calls, ["args=show\ninput.openspot.event=sheet.open\nsetting.city=Paris"])
+        XCTAssertEqual(calls, ["args=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris"])
 
         let field = try await sent("search", by: sheet) { sheet.set(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "search" }), to: "milk") }
         let button = try await sent("go", by: sheet) { sheet.press(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "go" })) }
@@ -49,8 +49,8 @@ final class WireTests: SpotRunsCase {
         XCTAssertEqual(field, "args=search\ninput.search=milk\ninput.title=Groceries\ninput.openspot.value=milk\nsetting.city=Paris")
         XCTAssertEqual(button, "args=go\ninput.search=\ninput.title=Groceries\nsetting.city=Paris")
         XCTAssertEqual(pick, "args=press\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=42\nsetting.city=Paris")
-        XCTAssertEqual(change, "args=show\ninput.search=\ninput.title=Groceries\ninput.openspot.event=spot.change\nsetting.city=Paris")
-        XCTAssertEqual(page, "args=show\ninput.openspot.event=sheet.open\ninput.openspot.route=photo\nsetting.city=Paris")
+        XCTAssertEqual(change, "args=show\ninput.search=\ninput.title=Groceries\ninput.openspot.event=openspot.spot.change\nsetting.city=Paris")
+        XCTAssertEqual(page, "args=show\ninput.openspot.event=openspot.sheet.open\ninput.openspot.route=photo\nsetting.city=Paris")
         XCTAssertEqual(routed, "args=press\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=42\ninput.openspot.route=photo\nsetting.city=Paris")
     }
 
@@ -109,7 +109,7 @@ final class WireTests: SpotRunsCase {
     }
 
     func testADeclaredInputNamedItemStaysApartFromTheItemThatOpenspotAdds() async throws {
-        let sheet = try spot("\"sheet.open\" = true", toml: "[actions.keep]\ntitle = 'Keep'\ninputs.item = { type = 'text', required = true }")
+        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.keep]\ntitle = 'Keep'\ninputs.item = { type = 'text', required = true }")
         try await opened(sheet)
         let keep = CommandAction(id: "keep", title: "Keep", scope: .item)
         var draft = FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Keep\n\nfield=item\ntitle=Item\n"))))
@@ -121,60 +121,60 @@ final class WireTests: SpotRunsCase {
     }
 
     func testTheSearchesSendTheirTextAndEachFormOfIt() async throws {
-        let sheet = try spot("search = \".\"\n\"sheet.text\" = true")
+        let sheet = try spot("search = \".\"\n\"openspot.sheet.text\" = true")
 
         let main = try await sent("search", by: sheet) { runs.raise(.query("ыфа")) }
         try await opened(sheet)
-        let typed = try await sent("sheet.text", by: sheet) { sheet.search("ыфа") }
+        let typed = try await sent("openspot.sheet.text", by: sheet) { sheet.search("ыфа") }
 
         XCTAssertEqual(main, "args=search\ninput.openspot.query=ыфа\ninput.openspot.alt=yfa\nsetting.city=Paris")
-        XCTAssertEqual(typed, "args=sheet.text\ninput.search=\ninput.title=Groceries\ninput.openspot.value=ыфа\ninput.openspot.alt=yfa\nsetting.city=Paris")
+        XCTAssertEqual(typed, "args=openspot.sheet.text\ninput.search=\ninput.title=Groceries\ninput.openspot.value=ыфа\ninput.openspot.alt=yfa\nsetting.city=Paris")
     }
 
     func testTheClockSendsEveryAndTheTextOfASearchedSheet() async throws {
         menuBar.insert("script")
-        let sheet = try spot("every = 1\n\"sheet.text\" = true")
+        let sheet = try spot("every = 1\n\"openspot.sheet.text\" = true")
         try await wait("the first tick") { self.calls.count == 1 && sheet.calls.isEmpty }
         let tick = calls[0]
         try await opened(sheet)
-        _ = try await sent("sheet.text", by: sheet) { sheet.search("ab") }
+        _ = try await sent("openspot.sheet.text", by: sheet) { sheet.search("ab") }
 
-        let searched = try await sent("sheet.text", by: sheet) { time += 1 }
+        let searched = try await sent("openspot.sheet.text", by: sheet) { time += 1 }
 
         XCTAssertEqual(tick, "args=every\nsetting.city=Paris")
-        XCTAssertEqual(searched, "args=sheet.text\ninput.search=\ninput.title=Groceries\ninput.openspot.value=ab\nsetting.city=Paris")
+        XCTAssertEqual(searched, "args=openspot.sheet.text\ninput.search=\ninput.title=Groceries\ninput.openspot.value=ab\nsetting.city=Paris")
     }
 
     func testTheEventsOfTheMacSendTheirHandlerAndValue() async throws {
         menuBar.insert("script")
-        let sheet = try spot("\"panel.open\" = true\n\"power.change\" = true\n\"clipboard.change\" = true\n\"app.launch\" = true\n\"spot.want\" = true")
+        let sheet = try spot("\"openspot.panel.open\" = true\n\"openspot.power.change\" = true\n\"openspot.clipboard.change\" = true\n\"openspot.app.launch\" = true\n\"openspot.spot.want\" = true")
 
         let panel = try await sent("show", by: sheet) { runs.panelOpened() }
-        let power = try await sent("power.change", by: sheet) { runs.raise(.named(EventName.powerChange, value: "ac")) }
-        let clipboard = try await sent("clipboard.change", by: sheet) { runs.raise(.named(EventName.clipboard, value: nil)) }
-        let launch = try await sent("app.launch", by: sheet) { runs.launched() }
+        let power = try await sent("openspot.power.change", by: sheet) { runs.raise(.named(EventName.powerChange, value: "ac")) }
+        let clipboard = try await sent("openspot.clipboard.change", by: sheet) { runs.raise(.named(EventName.clipboard, value: nil)) }
+        let launch = try await sent("openspot.app.launch", by: sheet) { runs.launched() }
         let want = try await sent("show", by: sheet) { runs.want("script") }
 
-        XCTAssertEqual(panel, "args=show\ninput.openspot.event=panel.open\nsetting.city=Paris")
-        XCTAssertEqual(power, "args=power.change\ninput.openspot.value=ac\nsetting.city=Paris")
-        XCTAssertEqual(clipboard, "args=clipboard.change\nsetting.city=Paris")
-        XCTAssertEqual(launch, "args=app.launch\nsetting.city=Paris")
-        XCTAssertEqual(want, "args=show\ninput.openspot.event=spot.want\nsetting.city=Paris")
+        XCTAssertEqual(panel, "args=show\ninput.openspot.event=openspot.panel.open\nsetting.city=Paris")
+        XCTAssertEqual(power, "args=openspot.power.change\ninput.openspot.value=ac\nsetting.city=Paris")
+        XCTAssertEqual(clipboard, "args=openspot.clipboard.change\nsetting.city=Paris")
+        XCTAssertEqual(launch, "args=openspot.app.launch\nsetting.city=Paris")
+        XCTAssertEqual(want, "args=show\ninput.openspot.event=openspot.spot.want\nsetting.city=Paris")
     }
 
     func testARunFromTerminalAndACheckSendTheirHandler() async throws {
-        let sheet = try spot("\"sheet.open\" = true")
+        let sheet = try spot("\"openspot.sheet.open\" = true")
         let settings = [TextBlock.Field(key: "city", value: "Paris")]
 
         _ = await TerminalRun(spot: sheet.spot, handler: nil, input: nil, inputs: [], settings: settings, chosen: [:], callers: nil, environment: nil, folder: nil).start { _ in }
         _ = await TerminalRun(spot: sheet.spot, handler: "go", input: "x=2\n", inputs: [.init(key: "x", value: "1")], settings: settings, chosen: [:], callers: nil, environment: nil, folder: nil).start { _ in }
         _ = try await runs.answer(of: sheet.spot, ScriptEntry.show.name)
 
-        XCTAssertEqual(calls, ["args=show\ninput.openspot.event=sheet.open\nsetting.city=Paris", "args=go\ninput.x=1\nx=2\nsetting.city=Paris", "args=show\n"])
+        XCTAssertEqual(calls, ["args=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris", "args=go\ninput.x=1\nx=2\nsetting.city=Paris", "args=show\n"])
     }
 
     func testAStayingSpotGetsEachCallAsABlock() async throws {
-        try script(toml: "stay = true\n[settings]\ncity = 'text'\n[on]\n\"sheet.open\" = true", """
+        try script(toml: "stay = true\n[settings]\ncity = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("stdin"))'
           case $line in
@@ -195,7 +195,7 @@ final class WireTests: SpotRunsCase {
         XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8), """
         call=1
         arg=show
-        input.openspot.event=sheet.open
+        input.openspot.event=openspot.sheet.open
         setting.city=Paris
 
         call=2
@@ -208,6 +208,6 @@ final class WireTests: SpotRunsCase {
         """)
         let before = try String(contentsOfFile: path("stdin"), encoding: .utf8)
         _ = try await StayMode.answer(of: sheet.spot, ScriptEntry.show.name, input: "x=2\n", limit: 10, variables: [:], in: runs)
-        XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8).dropFirst(before.count), "call=1\narg=show\ninput.openspot.event=panel.open\nx=2\n\n")
+        XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8).dropFirst(before.count), "call=1\narg=show\ninput.openspot.event=openspot.panel.open\nx=2\n\n")
     }
 }

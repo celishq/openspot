@@ -135,7 +135,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testACommandWithConfirmAsksForASecondPressInTheMenu() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n[on]\n\"sheet.open\" = true")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n[on]\n\"openspot.sheet.open\" = true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -150,7 +150,7 @@ final class SoleCommandTests: XCTestCase {
 
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.toast) 'Ran dictate' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true\n\"app.update\" = true")
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.app.update\" = true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -205,7 +205,7 @@ final class SoleCommandTests: XCTestCase {
 
     func testASheetWithATreeAndNoSearchFieldShowsOnlyItsOwnItemsOnOpen() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true")
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

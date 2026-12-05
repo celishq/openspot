@@ -381,7 +381,7 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testAnItemWithAQueryPutsItInTheFieldOnTheSamePageAndRunsNoPress() async throws {
-        try script("words", toml: "title = 'Words'\n[on]\n\"sheet.text\" = true", """
+        try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         case "$1" in
           press) echo press >> '\(folder.appendingPathComponent("presses").path)' ;;
           *) text=$(sed -n 's/^input\\.openspot\\.value=//p'); printf 'item=a\\ntitle=A %s\\nquery=spot:clipboard \\n' "$text" ;;
@@ -401,7 +401,7 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testAnItemWithTheWordsOfItsRouteOpensThePageWithThemTypedAndBackKeepsNone() async throws {
-        try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"sheet.text\" = true", """
+        try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"openspot.sheet.text\" = true", """
         input=$(cat)
         page=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         text=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.value=//p')

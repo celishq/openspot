@@ -15,4 +15,4 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "https://example.com/feed.xml" }
 
 [on]
-"cache.items" = "30m"
+"openspot.cache.items" = "30m"

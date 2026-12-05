@@ -107,7 +107,7 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAnEventThatNoBindingNamesIsAFaultThatNamesTheFix() async throws {
-        try "#!/bin/sh\nprintf 'item=t\\ntitle=T\\n'\n".writeScript(to: folder.spotFile("song"), toml: "[on]\n\"music.track\" = true\n\"clipboard.change\" = true")
+        try "#!/bin/sh\nprintf 'item=t\\ntitle=T\\n'\n".writeScript(to: folder.spotFile("song"), toml: "[on]\n\"music.track\" = true\n\"openspot.clipboard.change\" = true")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

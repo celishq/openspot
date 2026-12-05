@@ -10,6 +10,6 @@ folders = { type = "[file]", title = "Folders", description = "Their new files s
 within = { type = "duration", title = "Offer new files for", description = "Seconds a new file stays beside the search field.", default = 120 }
 
 [on]
-"panel.open" = true
-"sheet.open" = true
-"sheet.text" = true
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true

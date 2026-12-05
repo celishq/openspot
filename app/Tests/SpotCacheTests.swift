@@ -21,13 +21,13 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     private func filling(_ age: String = "1d") throws -> SpotRun {
-        try inline(toml: "[on]\nsearch = '^[0-9]'\n\"cache.rates\" = '\(age)'", """
+        try inline(toml: "[on]\nsearch = '^[0-9]'\n\"openspot.cache.rates\" = '\(age)'", """
         export default {
           search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
             return `item=${text}\\ntitle=${rates ? rates.value : "loading"}\\n`
           },
-          "cache.rates"(_, env) {
+          "openspot.cache.rates"(_, env) {
             const fills = env.cache.get("fills")
             env.cache.set("fills", String(Number(fills ? fills.value : "0") + 1))
             env.cache.set("rates", "fresh")
@@ -99,7 +99,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testASetShowsTheOpenSheetAgain() async throws {
-        let sheet = try inline(toml: "[on]\n\"sheet.open\" = true", """
+        let sheet = try inline(toml: "[on]\n\"openspot.sheet.open\" = true", """
         export default {
           show(_, env) {
             const word = env.cache.get("word")
@@ -142,8 +142,8 @@ final class SpotCacheTests: SpotRunsCase {
     func testTheOnTableTakesAnAgeForEachCache() throws {
         let manifest = { (on: String) in try Manifest(text: "[on]\n\(on)", folder: "/spots/script.spot").script("script.js") }
 
-        XCTAssertEqual(try manifest("\"cache.rates\" = '1d'\n\"cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
-        XCTAssertThrowsError(try manifest("\"cache.rates\" = 'soon'\n"))
-        XCTAssertThrowsError(try manifest("\"cache.rates\" = true\n"))
+        XCTAssertEqual(try manifest("\"openspot.cache.rates\" = '1d'\n\"openspot.cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
+        XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = 'soon'\n"))
+        XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = true\n"))
     }
 }

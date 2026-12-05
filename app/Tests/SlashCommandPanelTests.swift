@@ -12,7 +12,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     private func writeNotes() throws {
-        try script("notes", toml: "title = 'Notes'\n[actions.add]\ninputs.text = { type = 'text', required = true }\n[actions.find]\ninputs.text = { type = 'text', required = true }\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        try script("notes", toml: "title = 'Notes'\n[actions.add]\ninputs.text = { type = 'text', required = true }\n[actions.find]\ninputs.text = { type = 'text', required = true }\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         stdin=$(cat)
         printf '%s\\n%s\\n' "$*" "$stdin" >> '\(input.path)'
         text=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.text=//p' | head -n 1)
@@ -177,7 +177,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     func testWhileACommandIsTypedItsSpotPreviewsTheTextInPlaceOfItsRowAndReturnRunsThePreview() async throws {
-        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = '/say'\n\"panel.open\" = true", """
+        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = '/say'\n\"openspot.panel.open\" = true", """
         stdin=$(cat)
         case "$1" in
           command) \(TestSpot.toast) Said ;;
@@ -208,7 +208,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     func testTheWordsAfterAButtonFillItsFirstInputAndItsDrawnFormAsksForTheRest() async throws {
-        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         . "$OPENSPOT_SH"
         case "$1" in
           new) \(TestSpot.toast) "Jotted $(value text)" ;;

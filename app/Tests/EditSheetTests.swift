@@ -12,7 +12,7 @@ final class EditSheetTests: PanelCase {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         let app = core.appendingPathComponent("openspot.spot")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
-        try "[scripts.new]\ntitle = 'New spot'\nedits = 'spots'\n\n[scripts.new.on]\n\"sheet.open\" = true\n".write(to: app.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try "[scripts.new]\ntitle = 'New spot'\nedits = 'spots'\n\n[scripts.new.on]\n\"openspot.sheet.open\" = true\n".write(to: app.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         try """
         #!/bin/sh
         case "$1" in

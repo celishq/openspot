@@ -71,7 +71,7 @@ final class TerminalRunTests: XCTestCase {
         _ = await TerminalRun(spot: reads, handler: nil, input: nil).start { said.append($0) }
         _ = await TerminalRun(spot: opens, handler: nil, input: nil).start { said.append($0) }
 
-        XCTAssertEqual(said, ["show sheet.open\n", "press\n"])
+        XCTAssertEqual(said, ["show openspot.sheet.open\n", "press\n"])
     }
 
     func testARunWithNoCallOfASpotWithNoSheetCallsPressWithNoItem() async throws {

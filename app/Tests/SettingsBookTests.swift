@@ -45,7 +45,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASourceShowsBesideTheSearchFieldAmongItsPlacesAndNamesTheAccessItsReadNeeds() async throws {
-        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = ['attachment', 'read', 'clipboard']\n\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = ['attachment', 'read', 'clipboard']\n\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
 
         await read()
 
@@ -103,7 +103,7 @@ final class SettingsBookTests: PanelCase {
 
     func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
         try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
         await model.reload()
         model.openSettings()
         try await wait("the spots show") { book.spots.standing("tab") != nil }

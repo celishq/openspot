@@ -80,10 +80,10 @@ final class CommandNounTests: XCTestCase {
 
     func testTheRuleOfAVerbRefusesItInARead() {
         XCTAssertEqual(
-            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "panel.open", nouns: nouns)?.value as? CallFault,
+            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "openspot.panel.open", nouns: nouns)?.value as? CallFault,
             .refused("`openspot bell ring` rings a bell, so it cannot run in a show. Run it from a pick or an action.")
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "panel.open", nouns: nouns)?.value as? BellCall, .count)
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCall, .count)
     }
 
     func testADeclaredUseOfAVerbIsAdmittedAndCountedAndAnUndeclaredOneIsRefused() async throws {

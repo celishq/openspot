@@ -49,7 +49,7 @@ final class SpotAPITests: XCTestCase {
     }
 
     func testTheListHoldsEachScriptWithItsCommandsSettingsAndKeys() async throws {
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nicon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\n[settings]\nfolder = 'text'\n[on]\n'sheet.open' = true")
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nicon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\n[settings]\nfolder = 'text'\n[on]\n'openspot.sheet.open' = true")
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("cups"), toml: "title = 'Cups'\nplaces = ['panel', 'menubar']\n[on]\nevery = 60")
         try file.write(keys: [
             GlobalKey(spot: "move", act: .command("left"), trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+left")))),

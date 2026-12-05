@@ -108,7 +108,7 @@ final class MetricSpotsTests: SpotRunsCase {
         let script = folder.appendingPathComponent("system.spot/system.sh")
         var frames: [String] = []
 
-        for (handler, input) in [("show", ""), ("system.load", "input.openspot.value=cpu=12 memory=40\n")] {
+        for (handler, input) in [("show", ""), ("openspot.system.load", "input.openspot.value=cpu=12 memory=40\n")] {
             var frame = ""
             for try await text in ScriptProcess(url: script, arguments: [handler], mode: .once(input: input), limit: 60, dataName: "system", base: runs.environment).start() { frame += text }
             frames.append(frame)
@@ -155,10 +155,10 @@ final class MetricSpotsTests: SpotRunsCase {
             return text
         }
 
-        _ = try await run("show", input: "input.openspot.event=panel.open\n")
-        _ = try await run("system.load", input: "input.openspot.value=cpu=100 memory=40\n")
+        _ = try await run("show", input: "input.openspot.event=openspot.panel.open\n")
+        _ = try await run("openspot.system.load", input: "input.openspot.value=cpu=100 memory=40\n")
         try "#!/bin/sh\nprintf '%s\\n' ' -InternalBattery-0 (id=1)\t60%; discharging; 1:30 remaining present: true'\n".writeScript(to: tools.appendingPathComponent("pmset"))
-        let frame = try await run("show", input: "input.openspot.event=panel.open\n")
+        let frame = try await run("show", input: "input.openspot.event=openspot.panel.open\n")
 
         XCTAssertTrue(frame.contains("title=Battery\nvalue=60\n"), frame)
         XCTAssertTrue(frame.contains("title=CPU\nmax=100\nunit=%\nvalue=0\n"), frame)

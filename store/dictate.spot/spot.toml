@@ -12,7 +12,7 @@ title = "Dictate"
 icon = "mic"
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [settings]
 history = { type = "bool", title = "Keep history", default = true }

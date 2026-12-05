@@ -76,7 +76,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     func testEachMomentReadsOnlyTheScriptsThatListIt() async throws {
         try script("onsheet", toml: "", log: "onsheet", "printf 'text=s\\ntitle=S\\n'")
         try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "printf 'text=t\\ntitle=T\\n'")
-        try script("onpanel", toml: "[on]\n\"panel.open\" = true", log: "onpanel", "printf 'text=m\\ntitle=P\\n'")
+        try script("onpanel", toml: "[on]\n\"openspot.panel.open\" = true", log: "onpanel", "printf 'text=m\\ntitle=P\\n'")
         _ = try scanned()
         try await pause(0.1)
         XCTAssertEqual(log("onsheet") + log("ontimer") + log("onpanel"), [])
@@ -131,7 +131,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testTheSheetOfASpotThatUsesTheTimelineStopsWhenThePanelCloses() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "uses = ['timeline']\n\n[on]\n\"openspot.clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -144,12 +144,12 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testAnEventThatWaitsOnTheSheetOfASpotThatUsesTheTimelineRunsOnceThePanelClosesItsShow() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "[ \"$1\" = clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
+        try script(toml: "uses = ['timeline']\n\n[on]\n\"openspot.clipboard.change\" = true", "[ \"$1\" = openspot.clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
         try await wait("the show") { self.runs.isShowing }
-        runs.raise(.named("clipboard.change", value: nil))
+        runs.raise(.named("openspot.clipboard.change", value: nil))
 
         runs.panelClosed()
 
@@ -234,7 +234,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testSearchTextReachesTheScriptAfterAPause() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the first answer") { sheet.list.shown.map(\.title) == ["none"] }
@@ -245,11 +245,11 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show"])
 
         try await wait("the answer") { sheet.list.shown.map(\.title) == ["rep"] }
-        XCTAssertEqual(log(), ["show", "sheet.text"])
+        XCTAssertEqual(log(), ["show", "openspot.sheet.text"])
     }
 
     func testANewKeyStopsTheOlderSearch() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
         \(TestSpot.event)
         [ "$val" = slow ] && { sleep 5; touch '\(path("went-on"))'; }
         printf 'item=a\\ntitle=%s\\n' "${val:-none}"
@@ -269,7 +269,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testATimedSpotPlacedOnlyInTheSearchJoinsItWithNoKeyAndHasNoCard() throws {
         try script("a", toml: "places = ['search']\n[on]\nevery = 30")
-        try script("b", toml: "places = ['search']\n[on]\n\"panel.open\" = true\nevery = 30")
+        try script("b", toml: "places = ['search']\n[on]\n\"openspot.panel.open\" = true\nevery = 30")
 
         let scan = try SpotsFolder(url: folder).scan()
 

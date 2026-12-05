@@ -6,4 +6,4 @@ views = ["screen.swift"]
 uses = ["network"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

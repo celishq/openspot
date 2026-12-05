@@ -85,7 +85,7 @@ final class SpotTypesTests: SpotRunsCase {
 
     func testTheDeclarationsGiveShowTheEventThatAskedForIt() async throws {
         guard let tsc else { throw XCTSkip("tsc is not installed on this Mac.") }
-        try write("[on]\n\"panel.open\" = true\nsearch = \".\"", to: folder.appendingPathComponent("warm.spot/spot.toml"))
+        try write("[on]\n\"openspot.panel.open\" = true\nsearch = \".\"", to: folder.appendingPathComponent("warm.spot/spot.toml"))
         let spot = folder.appendingPathComponent("warm.spot/warm.js")
         try write("export default {}", to: spot)
 
@@ -94,7 +94,7 @@ final class SpotTypesTests: SpotRunsCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
         try write("""
         export default /** @satisfies {import("./openspot").Handlers} */ ({
-          show({ "openspot.event": event }) { return event === "panel.open" ? "text=warm\\n" : "text=cold\\n" },
+          show({ "openspot.event": event }) { return event === "openspot.panel.open" ? "text=warm\\n" : "text=cold\\n" },
           search({ "openspot.query": text, "openspot.alt": alt }) { return [text, ...(alt ?? [])].map((word) => ({ title: word })) },
         })
         """, to: spot)

@@ -7,7 +7,7 @@ final class TriggerCallsTests: SpotRunsCase {
         Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path
     }
 
-    private func spot(_ on: String, toml: String = "", view: String = "show|every|search|power.change") throws -> SpotRun {
+    private func spot(_ on: String, toml: String = "", view: String = "show|every|search|openspot.power.change") throws -> SpotRun {
         try script(toml: "\(toml)\n[on]\n\(on)", """
         in=$(cat)
         printf '%s|%s\\n' "$*" "$(printf '%s\\n' "$in" | grep -E '^(input\\.|event|item\\.|search)' | grep -v '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
@@ -30,7 +30,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
     func testAShowGetsTheEventThatAskedForItAsAnInput() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\n\"panel.open\" = true", """
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
         printf 'text=a\\ntitle=A\\n'
         """)
@@ -38,13 +38,13 @@ final class TriggerCallsTests: SpotRunsCase {
 
         runs.panelOpened()
 
-        try await wait("the show of the open") { self.calls.contains("show|input.openspot.event=panel.open ") }
+        try await wait("the show of the open") { self.calls.contains("show|input.openspot.event=openspot.panel.open ") }
     }
 
     func testASpotReadsItsOwnSecretWithSettingGet() async throws {
         takeCalls()
         try AppPlaces.test(["OPENSPOT_CONFIG": folder.path]).secrets.keep("MARKER-5b1e", key: "token", of: "script")
-        try script(toml: "[settings]\ntoken = { type = 'secret' }\n[on]\n\"sheet.open\" = true", """
+        try script(toml: "[settings]\ntoken = { type = 'secret' }\n[on]\n\"openspot.sheet.open\" = true", """
         '\(client)' setting get token > '\(path("read"))'
         printf 'text=a\\ntitle=A\\n'
         """)
@@ -86,7 +86,7 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testWordsTypedAfterAButtonFillTheTextInputOfItsActionAndNoWordsAskWithItsForm() async throws {
-        let sheet = try spot("\"sheet.open\" = true", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }")
+        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }")
         let start = CommandAction(id: "start", title: "Keep awake for…", scope: .spot)
 
         let empty = try await sheet.launch(start, search: SearchQuery(text: "", layouts: []))
@@ -98,7 +98,7 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testWordsTypedAfterAButtonFillItsFirstTextInputAndAskForTheOtherRequiredInputs() async throws {
-        let sheet = try spot("\"sheet.open\" = true", toml: "[actions.new]\ninputs.url = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }")
+        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.new]\ninputs.url = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }")
         let new = CommandAction(id: "new", title: "New link", scope: .spot)
 
         let answer = try await sheet.launch(new, search: SearchQuery(text: "example.com", layouts: []))
@@ -130,43 +130,43 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testATextTypedInTheSheetGetsEachFormOfItAsAlt() async throws {
-        let sheet = try spot("\"sheet.text\" = true", view: "show|sheet.text")
+        let sheet = try spot("\"openspot.sheet.text\" = true", view: "show|openspot.sheet.text")
         sheet.open {}
         try await wait("the show") { self.calls == ["show|"] }
 
         sheet.search("ыфа")
 
         try await wait("the text") { self.calls.count == 2 }
-        XCTAssertTrue(calls[1].hasPrefix("sheet.text|input.openspot.value=ыфа "), calls[1])
+        XCTAssertTrue(calls[1].hasPrefix("openspot.sheet.text|input.openspot.value=ыфа "), calls[1])
         XCTAssertTrue(calls[1].contains("input.openspot.alt=yfa "), calls[1])
     }
 
     func testASystemEventCallsTheHandlerOfItsNameWithItsValue() async throws {
         menuBar.insert("script")
-        _ = try spot("\"power.change\" = true")
+        _ = try spot("\"openspot.power.change\" = true")
         try await wait("the first show") { self.calls == ["show|"] && !self.runs.isShowing }
 
         runs.raise(.named(EventName.powerChange, value: "ac"))
 
-        try await wait("the event") { self.calls == ["show|", "power.change|input.openspot.value=ac "] }
+        try await wait("the event") { self.calls == ["show|", "openspot.power.change|input.openspot.value=ac "] }
     }
 
     func testAClipboardCopyCallsClipboardChange() async throws {
         menuBar.insert("script")
-        _ = try spot("\"clipboard.change\" = true", view: "show|clipboard.change")
+        _ = try spot("\"openspot.clipboard.change\" = true", view: "show|openspot.clipboard.change")
         try await wait("the first show") { self.calls == ["show|"] && !self.runs.isShowing }
 
         runs.raise(.named(EventName.clipboard, value: nil))
 
-        try await wait("the event") { self.calls == ["show|", "clipboard.change|"] }
+        try await wait("the event") { self.calls == ["show|", "openspot.clipboard.change|"] }
     }
 
     func testAnEventHandlerIsARead() async throws {
         takeCalls()
         menuBar.insert("script")
-        try script(toml: "[on]\n\"power.change\" = true", """
+        try script(toml: "[on]\n\"openspot.power.change\" = true", """
         case "$1" in
-          power.change) '\(client)' spot open other 2>> '\(path("errors"))' ;;
+          openspot.power.change) '\(client)' spot open other 2>> '\(path("errors"))' ;;
           *) printf 'text=a\\ntitle=A\\n' ;;
         esac
         """)

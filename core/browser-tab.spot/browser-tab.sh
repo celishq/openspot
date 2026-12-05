@@ -3,5 +3,5 @@
 # takes a link. It reads the tab only when Tab picks its chip over a browser, whose bundle ID comes as input.openspot.value.
 . "$OPENSPOT_SH"
 case "$1" in
-  attachment.pick) tab=$(openspot browser tab "$(value openspot.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
+  openspot.attachment.pick) tab=$(openspot browser tab "$(value openspot.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
 esac

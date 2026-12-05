@@ -6,4 +6,4 @@ places = ["panel", "search"]
 keywords = ["help", "basics", "keys", "how"]
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true

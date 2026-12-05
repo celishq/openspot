@@ -174,7 +174,7 @@ final class GridExampleTests: RepoSpotsCase {
         script.send(text: "call=1\narg=show\n\n")
         try await wait("the end of the plain read") { frames.ends == ["1"] }
         XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\narg=show\ninput.openspot.event=panel.open\n\n")
+        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
         try await wait("the end of the read") { frames.ends == ["1", "2"] }
 
         XCTAssertEqual(notes(in: folder), "warm\n")

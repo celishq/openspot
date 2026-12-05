@@ -303,10 +303,10 @@ export default {
     if (days) run(["timeline", "keep", days])
     return list("", limit, "", env.settings)
   },
-  "sheet.text"(input, env) {
+  "openspot.sheet.text"(input, env) {
     return list(input["openspot.value"] || "", input.limit, "", env.settings)
   },
-  "sheet.more"(input, env) {
+  "openspot.sheet.more"(input, env) {
     return list(input["openspot.value"] || "", limit, input["openspot.after"], env.settings)
   },
   command() {

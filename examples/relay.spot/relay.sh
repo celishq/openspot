@@ -38,7 +38,7 @@ listen() {
 
 main() {
   case "$1" in
-    show | app.launch) sheet ;;
+    show | openspot.app.launch) sheet ;;
     send)
       peer=$(value peer)
       printf '%s' "$peer" > "$state/peer.new" && mv "$state/peer.new" "$state/peer"

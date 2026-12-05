@@ -125,5 +125,5 @@ case "$1" in
     keep_feed "$url"
     openspot toast "Added the feed"
     ;;
-  cache.items) gather ;;
+  openspot.cache.items) gather ;;
 esac

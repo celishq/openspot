@@ -7,5 +7,5 @@ uses = ["network"]
 places = ["panel", "menubar"]
 
 [on]
-"app.launch" = true
-"panel.open" = true
+"openspot.app.launch" = true
+"openspot.panel.open" = true

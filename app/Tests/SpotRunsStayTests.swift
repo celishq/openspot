@@ -118,7 +118,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
-        try await wait("the call") { self.blocks(ids: true) == ["call=1\narg=show\ninput.openspot.event=sheet.open", "call=2\narg=press\ninput.openspot.item=a"] }
+        try await wait("the call") { self.blocks(ids: true) == ["call=1\narg=show\ninput.openspot.event=openspot.sheet.open", "call=2\narg=press\ninput.openspot.item=a"] }
     }
 
     func testACallRunsUntilItsEndOnceTheScriptPrintsEnds() async throws {
@@ -346,7 +346,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testASearchReachesTheRunningStayingScript() async throws {
-        try staying(toml: "stay = true\n[on]\n\"sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
+        try staying(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -354,7 +354,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.search("rep")
 
-        try await wait("the search") { self.reads() == ["arg=show", "arg=sheet.text\ninput.openspot.value=rep"] }
+        try await wait("the search") { self.reads() == ["arg=show", "arg=openspot.sheet.text\ninput.openspot.value=rep"] }
         try await wait("the answer") { !sheet.list.isWaiting }
         XCTAssertEqual(log().count, 1)
     }
@@ -362,7 +362,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     func testASearchReachesAStayingScriptWithNoPause() async throws {
         runs.quit()
         runs = SpotRuns(clock: FakeClock().value, stopPause: 0.2)
-        try staying(toml: "stay = true\n[on]\n\"sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
+        try staying(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -370,15 +370,15 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.search("rep")
 
-        try await wait("the search") { self.reads() == ["arg=show", "arg=sheet.text\ninput.openspot.value=rep"] }
+        try await wait("the search") { self.reads() == ["arg=show", "arg=openspot.sheet.text\ninput.openspot.value=rep"] }
     }
 
     func testAStayingScriptsRowsStayAsTheyAreUntilItsSearchAnswers() async throws {
-        try script(toml: "stay = true\n[on]\n\"sheet.text\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in call=*) call=${line#call=}; word= ;; arg=*) word=${line#arg=} ;; esac
-          [ -n "$line" ] || [ "$word" = sheet.text ] || printf 'end=%s\\n\\nitem=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n---\\n' "$call"
+          [ -n "$line" ] || [ "$word" = openspot.sheet.text ] || printf 'end=%s\\n\\nitem=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n---\\n' "$call"
         done
         """)
         let sheet = try sheet()
@@ -388,7 +388,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.search("ban")
 
-        try await wait("the search") { self.reads().contains("arg=sheet.text\ninput.openspot.value=ban") }
+        try await wait("the search") { self.reads().contains("arg=openspot.sheet.text\ninput.openspot.value=ban") }
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a", "b"])
     }
 
@@ -436,7 +436,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testThePictureOfAStayingScriptIsNoAnswerOfTheSearch() async throws {
-        try script(toml: "stay = true\n[on]\n\"app.launch\" = true\nsearch = '^[0-9]'\n\"panel.open\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true\nsearch = '^[0-9]'\n\"openspot.panel.open\" = true", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; input.openspot.query=12) printf 'item=clock\\ntitle=Clock\\n---\\n' ;; esac
           [ -n "$line" ] || printf 'end=%s\\n---\\n' "$call"
@@ -462,7 +462,7 @@ final class SpotRunsStayTests: SpotRunsCase {
           esac
         }
         openspot_serve main "$@"
-        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"sheet.open\" = true\nsearch = '^[0-9]'")
+        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = '^[0-9]'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -679,7 +679,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAStayingScriptIsWantedByThePanelOnlyWhileItIsOpen() async throws {
-        try staying(toml: "stay = true\n[on]\n\"panel.open\" = true")
+        try staying(toml: "stay = true\n[on]\n\"openspot.panel.open\" = true")
         let sheet = try sheet()
         try await pause(0.1)
         XCTAssertEqual(log(), [])
@@ -694,11 +694,11 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAStayingScriptThatListensToTheLaunchRunsFromTheStartWithNothingThatWantsIt() async throws {
-        try staying(toml: "stay = true\n[on]\n\"app.launch\" = true")
+        try staying(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true")
         let sheet = try sheet()
 
         try await wait("the frame") { sheet.list.shown.count == 1 }
-        XCTAssertEqual(blocks(ids: true), ["call=1\narg=show\ninput.openspot.event=panel.open"])
+        XCTAssertEqual(blocks(ids: true), ["call=1\narg=show\ninput.openspot.event=openspot.panel.open"])
 
         runs.panelOpened()
         runs.panelClosed()
@@ -903,7 +903,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testANewerSearchStopsTheOlderOneOfAStayingScriptAndItsLateAnswerChangesNothing() async throws {
         takeCalls()
-        try script(toml: "stay = true\n[on]\n\"sheet.text\" = true", """
+        try script(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in
@@ -913,8 +913,8 @@ final class SpotRunsStayTests: SpotRunsCase {
             stop=*) touch '\(path("stopped"))'; args=stop ;;
             '')
               case "$args" in
-                ' sheet.text a') ( \(untilRelease); printf 'end=%s\\n\\nitem=o\\ntitle=Old\\n---\\n' "$call"; \(TestSpot.toast) Done ) & ;;
-                ' sheet.text ab') printf 'end=%s\\n\\nitem=n\\ntitle=New\\n---\\n' "$call" ;;
+                ' openspot.sheet.text a') ( \(untilRelease); printf 'end=%s\\n\\nitem=o\\ntitle=Old\\n---\\n' "$call"; \(TestSpot.toast) Done ) & ;;
+                ' openspot.sheet.text ab') printf 'end=%s\\n\\nitem=n\\ntitle=New\\n---\\n' "$call" ;;
                 ' show') printf 'end=%s\\n\\nitem=x\\ntitle=X\\n---\\n' "$call" ;;
               esac ;;
           esac
@@ -927,7 +927,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         sheet.open {}
         try await wait("the first rows") { sheet.list.search == .script && sheet.list.shown.count == 1 }
         sheet.search("a")
-        try await wait("the older search") { self.reads().contains("arg=sheet.text\ninput.openspot.value=a") }
+        try await wait("the older search") { self.reads().contains("arg=openspot.sheet.text\ninput.openspot.value=a") }
 
         sheet.search("ab")
 
@@ -1063,7 +1063,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testStoppedSearchesOfAStayingScriptLeaveNoCallBehind() async throws {
-        try script(toml: "stay = true\n[on]\n\"sheet.text\" = true", #"""
+        try script(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", #"""
         n=0
         while IFS= read -r line; do
           case "$line" in
@@ -1093,7 +1093,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testALateAnswerToACallPastTheLimitOfStoppedCallsChangesNothing() async throws {
         let last = StayMode.droppedLimit + 3
-        try script(toml: "stay = true\n[on]\n\"sheet.text\" = true", #"""
+        try script(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", #"""
         while IFS= read -r line; do
           case "$line" in
             call=*) id=${line#call=} ;;

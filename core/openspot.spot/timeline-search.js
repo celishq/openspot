@@ -29,7 +29,7 @@ function entries(text) {
 export default {
   search({ "openspot.query": text }) {
     if (!isOn()) return []
-    const sheet = openspot.call(["spot", "run", "openspot/timeline", "sheet.text", `openspot.value=${text}`, "limit=3"])
+    const sheet = openspot.call(["spot", "run", "openspot/timeline", "openspot.sheet.text", `openspot.value=${text}`, "limit=3"])
     if (sheet.code !== 0) return []
     return entries(sheet.stdout)
       .filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-"))

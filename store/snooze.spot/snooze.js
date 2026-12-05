@@ -377,7 +377,7 @@ export default {
     const now = new Date()
     return page(input["openspot.route"] || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input)
   },
-  async "sheet.text"(input, env) {
+  async "openspot.sheet.text"(input, env) {
     const now = new Date()
     return page(input["openspot.route"] || "", now, choices(env.settings)) ?? sheet(now, choices(env.settings), input, input["openspot.value"] || "")
   },

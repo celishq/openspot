@@ -54,20 +54,20 @@ final class CallLogTests: SpotRunsCase {
     }
 
     func testATimedReadThatEndsWellLeavesNoRecordAndAPanelReadDoes() async throws {
-        try script(toml: "[on]\n'panel.open' = true", "\(TestSpot.event)\necho \"title=$ev\"")
+        try script(toml: "[on]\n'openspot.panel.open' = true", "\(TestSpot.event)\necho \"title=$ev\"")
         let sheet = try sheet()
 
         sheet.show(event: .clock)
         try await wait("the end of the timed read") { self.log().count == 1 && sheet.calls.isEmpty }
         time += 10
         sheet.show(event: .panel)
-        try await wait("the record of the panel read") { self.log.text(of: "script").contains("title=panel.open") }
+        try await wait("the record of the panel read") { self.log.text(of: "script").contains("title=openspot.panel.open") }
 
         XCTAssertFalse(log.text(of: "script").contains("title=every"))
     }
 
     func testATimedReadThatFailsLeavesARecord() async throws {
-        try script(toml: "[on]\n'panel.open' = true", "echo 'The sensor is gone.' >&2; exit 2")
+        try script(toml: "[on]\n'openspot.panel.open' = true", "echo 'The sensor is gone.' >&2; exit 2")
         let sheet = try sheet()
 
         sheet.show(event: .clock)

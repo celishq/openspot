@@ -15,4 +15,4 @@ inputs.url = { type = "url", required = true, description = "The link to keep" }
 inputs.title = "text"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

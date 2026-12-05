@@ -7,10 +7,10 @@ places = ["panel", "menubar", "window"]
 pages = ["move/*"]
 
 [on]
-"panel.open" = true
-"sheet.text" = true
-"calendar.change" = { days = 3 }
-"reminders.change" = { days = 3 }
+"openspot.panel.open" = true
+"openspot.sheet.text" = true
+"openspot.calendar.change" = { days = 3 }
+"openspot.reminders.change" = { days = 3 }
 command = ["remind"]
 search = '(^|\s)/remind(\s|$)'
 

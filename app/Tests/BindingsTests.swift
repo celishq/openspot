@@ -114,7 +114,7 @@ final class BindingsTests: SpotRunsCase {
         runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; fi")
-        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'panel.open' = true", log: "asker-log", """
+        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
         printf 'text=v\\ntitle=%s\\n' "$v"
         """)

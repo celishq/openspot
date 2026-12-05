@@ -90,7 +90,7 @@ final class PlacesTests: PanelCase {
 
         let scan = try SpotsFolder(url: spots).scan()
 
-        XCTAssertEqual(scan.refused.map(\.reason), ["Move has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true."])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Move has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"openspot.sheet.open\" = true."])
     }
 
     func testAnOldPlaceInOffersIsAnUnknownKeyThatTheLoadSkips() throws {
@@ -119,7 +119,7 @@ final class PlacesTests: PanelCase {
 
     func testReturnOnASpotWithNoCommandOpensItsSheetWhichAsksShowThoughItListsNoSheetOpen() async throws {
         try script("plain", toml: "title = 'Plain'", logged("plain"))
-        try script("counted", toml: "title = 'Counted'\n[on]\n\"panel.open\" = true", "\(logged("counted"))\nexit 0")
+        try script("counted", toml: "title = 'Counted'\n[on]\n\"openspot.panel.open\" = true", "\(logged("counted"))\nexit 0")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -136,7 +136,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testACardPressTheOpenKeyAndABareSlashCommandAllRunTheOneCommand() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\ntitle=A\\n'; exit 0; }\n\(logged("wipe"))")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"openspot.sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\ntitle=A\\n'; exit 0; }\n\(logged("wipe"))")
         _ = try model.files.config.change {
             $0.assign(.tap(.option), to: "wipe", act: .command("wipe"))
             $0.arrangement.set(isOnPanel: true, of: "wipe")
@@ -176,7 +176,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testAClickOnAMenuBarItemOpensTheSheetUnderIt() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
 
@@ -188,7 +188,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testASecondClickOnAMenuBarItemClosesWhatItHung() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
         model.openFromMenuBar("cups")

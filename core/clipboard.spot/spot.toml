@@ -9,5 +9,5 @@ places = ["panel", "window"]
 history = { type = "bool", title = "Keep history", default = true }
 
 [on]
-"panel.open" = true
-"clipboard.change" = true
+"openspot.panel.open" = true
+"openspot.clipboard.change" = true

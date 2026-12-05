@@ -249,9 +249,9 @@ final class ReadUseCallTests: XCTestCase {
     func testAReadOfAShowNeverAsksAndAPersonsRunOrTheTerminalMayAsk() async throws {
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .unasked], trust: .unasked, answers: ["com.apple.Safari": ["https://a.com/", "A"]], selected: "word")
 
-        let show = try await call(["browser", "tab", "com.apple.Safari"], from: spot(), reason: "panel.open")
-        let shownTabs = try await call(["browser", "tabs", "com.apple.Safari"], from: spot(), reason: "panel.open")
-        let shownSelection = try await call(["selection", "read", "com.apple.Safari"], from: spot(), reason: "panel.open")
+        let show = try await call(["browser", "tab", "com.apple.Safari"], from: spot(), reason: "openspot.panel.open")
+        let shownTabs = try await call(["browser", "tabs", "com.apple.Safari"], from: spot(), reason: "openspot.panel.open")
+        let shownSelection = try await call(["selection", "read", "com.apple.Safari"], from: spot(), reason: "openspot.panel.open")
         let press = try await call(["browser", "tab", "com.apple.Safari"], from: spot())
         let terminal = try await call(["selection", "read", "com.apple.Safari"])
 
@@ -301,7 +301,7 @@ final class ReadUseCallTests: XCTestCase {
     func testAskAsksForOneAppOrAccessibilityInAPersonsRunAndFailsInAShow() async throws {
         reads.set(installed: ["com.apple.Safari", "com.google.Chrome"], access: ["com.google.Chrome": .unasked], trust: .unasked)
 
-        let shown = try await call(["access", "ask", "com.google.Chrome"], from: spot(), reason: "sheet.open")
+        let shown = try await call(["access", "ask", "com.google.Chrome"], from: spot(), reason: "openspot.sheet.open")
         let press = try await call(["access", "ask", "com.google.Chrome"], from: spot())
         let trust = try await call(["access", "ask", "accessibility"], from: spot())
 

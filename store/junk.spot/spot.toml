@@ -5,8 +5,8 @@ detail = "Dev caches to remove"
 writes = ["~/Library/Developer/Xcode/DerivedData", "~/Library/Developer/Xcode/iOS DeviceSupport", "~/Library/Developer/Xcode/watchOS DeviceSupport", "~/Library/Developer/Xcode/macOS DeviceSupport", "~/Library/Developer/CoreSimulator/Caches", "~/Library/Caches/com.apple.dt.Xcode", "~/Library/Caches/org.swift.swiftpm", "~/.npm/_cacache", "~/Library/Caches/Yarn", "~/Library/pnpm/store", "~/.bun/install/cache", "~/Library/Caches/Homebrew", "~/Library/Caches/pip", "~/.gradle/caches", "~/Library/Caches/CocoaPods", "~/.cargo/registry/cache", "~/Library/Caches/go-build"]
 
 [on]
-"cache.scan" = "1h"
-"panel.open" = true
+"openspot.cache.scan" = "1h"
+"openspot.panel.open" = true
 
 [settings]
 keep_days = { type = "number", title = "Keep Xcode builds used in the last days", icon = "hammer", default = 7 }

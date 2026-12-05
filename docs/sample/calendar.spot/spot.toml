@@ -3,4 +3,4 @@ icon = "calendar"
 views = ["calendar.swift"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

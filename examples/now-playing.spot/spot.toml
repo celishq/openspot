@@ -5,5 +5,5 @@ detail = "The song in Music, with its controls"
 places = ["panel", "menubar"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 5

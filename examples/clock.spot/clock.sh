@@ -17,7 +17,7 @@ tick() {
 
 main() {
   case "$1" in
-    show | app.launch) now ;;
+    show | openspot.app.launch) now ;;
   esac
 }
 

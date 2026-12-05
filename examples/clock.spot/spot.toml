@@ -5,4 +5,4 @@ stay = true
 places = ["panel", "menubar"]
 
 [on]
-"app.launch" = true
+"openspot.app.launch" = true

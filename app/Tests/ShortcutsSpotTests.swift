@@ -88,7 +88,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             try FileManager.default.removeItem(at: calls)
             try Self.fakeShortcuts(in: folder, loose: "echo 'Make a GIF'")
 
-            let opened = try await Self.frames(of: shortcuts, event: "panel.open")
+            let opened = try await Self.frames(of: shortcuts, event: "openspot.panel.open")
 
             XCTAssertEqual(opened, first)
             XCTAssertFalse(FileManager.default.fileExists(atPath: calls.path))
@@ -212,7 +212,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
             try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
             let dropped = try await shortcuts.items(timeout: 60)
-            let reopened = try await shortcuts.items(input: "input.openspot.event=panel.open\n", timeout: 60)
+            let reopened = try await shortcuts.items(input: "input.openspot.event=openspot.panel.open\n", timeout: 60)
             try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
             try await shortcuts.handle("cancel", timeout: 60)
             let cancelled = try await shortcuts.items(timeout: 60)

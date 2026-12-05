@@ -8,7 +8,7 @@ fetch-limit = "16MB"
 pages = ["add", "edit/*", "types"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 search = "^https?://"
 
 [settings]

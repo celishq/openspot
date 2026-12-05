@@ -3,4 +3,4 @@ icon = "cloud.sun.fill"
 views = ["weather.swift"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

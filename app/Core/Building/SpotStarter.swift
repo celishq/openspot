@@ -53,7 +53,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
             manifest.set("detail", to: .string("Press to run it"))
             manifest.sections.append(ConfigDocument.Table("actions.run", [("title", .string(title))]))
         case .list, .form: break
-        case .number: manifest.sections.append(ConfigDocument.Table("on", [("\"panel.open\"", .boolean(true))]))
+        case .number: manifest.sections.append(ConfigDocument.Table("on", [("\"openspot.panel.open\"", .boolean(true))]))
         }
         return manifest
     }

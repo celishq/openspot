@@ -111,11 +111,11 @@ final class BoundViewTests: PanelCase {
     }
 
     func testEachCallOfAViewThatAnswersARunNamesTheSpotItAnswersFor() async throws {
-        try script("picker", toml: "title = 'Picker'\n[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
+        try script("picker", toml: "title = 'Picker'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
         printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.openspot.for=//p')" >> '\(path("calls"))'
         case "$1" in
-          pick|sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
+          pick|openspot.sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
           show) printf 'text=s\\ntitle=Show\\n' ;;
           press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
@@ -124,12 +124,12 @@ final class BoundViewTests: PanelCase {
         try await runPick()
         let picker = try XCTUnwrap(model.sheets["picker"])
         picker.search("mor")
-        try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("sheet.text") } }
+        try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("openspot.sheet.text") } }
         picker.list.select(run: "morning")
         model.runSelectedItem()
         try await wait("the end of the run") { self.log("done").count == 1 }
 
-        XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "sheet.text asker", "press asker"])
+        XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "openspot.sheet.text asker", "press asker"])
     }
 
     private func runPickInAWindow() async throws -> SpotRun {

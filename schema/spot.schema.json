@@ -78,9 +78,6 @@
         ]
       },
       "properties" : {
-        "attachment.pick" : {
-          "type" : "string"
-        },
         "command" : {
           "items" : {
             "type" : "string"
@@ -96,6 +93,9 @@
         "every" : {
           "minimum" : 1,
           "type" : "integer"
+        },
+        "openspot.attachment.pick" : {
+          "type" : "string"
         },
         "schedule" : {
           "items" : {

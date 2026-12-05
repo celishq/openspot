@@ -100,7 +100,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
-        XCTAssertEqual(fault(of: "title = 'T'\non sheet.open"), "Probe cannot load: spot.toml, line 2: expected a key and a value")
+        XCTAssertEqual(fault(of: "title = 'T'\non openspot.sheet.open"), "Probe cannot load: spot.toml, line 2: expected a key and a value")
     }
 
     func testASettingThatAsksForAHotkeyIsAFault() {

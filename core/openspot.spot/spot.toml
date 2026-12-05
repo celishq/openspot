@@ -7,7 +7,7 @@ starts = "access"
 uses = ["app", "spots"]
 
 [scripts.access.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.actions]
 main = "actions.js"
@@ -79,7 +79,7 @@ keywords = ["reset", "erase", "start over", "delete my data"]
 uses = ["app", "account"]
 
 [scripts.forget.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.icon]
 main = "icon.sh"
@@ -90,7 +90,7 @@ views = ["board.swift"]
 uses = ["spots"]
 
 [scripts.icon.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 drop = ["image", "svg", "pdf", "icns"]
 
 [scripts.icon.actions.draw]
@@ -113,7 +113,7 @@ edits = "spots"
 pages = ["build/*", "builds"]
 
 [scripts.new.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 search = "\\S"
 "new.build" = true
 
@@ -205,7 +205,7 @@ uses = ["app", "clipboard"]
 pages = ["prompt:*"]
 
 [scripts.themes.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.updates]
 main = "updates.sh"
@@ -214,8 +214,8 @@ icon = "arrow.triangle.2.circlepath"
 uses = ["app"]
 
 [scripts.updates.on]
-"app.launch" = true
-"app.update" = true
+"openspot.app.launch" = true
+"openspot.app.update" = true
 
 [scripts.updates.actions.update]
 title = "Update"
@@ -229,7 +229,7 @@ starts = "first-launch"
 pages = ["key", "agent"]
 
 [scripts.welcome.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.things]
 main = "things.js"
@@ -321,9 +321,9 @@ pages = ["span"]
 uses = ["timeline", "read", "clipboard", "paste"]
 
 [scripts.timeline.on]
-"sheet.open" = true
-"sheet.text" = true
-"sheet.more" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true
 command = ["timeline"]
 
 [scripts.timeline.actions.copies]

@@ -35,10 +35,10 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenItsRowsFirstShowInEachPanelOpen() async throws {
         let log = folder.appendingPathComponent("wants")
-        try script("tabs", toml: "title = 'Tabs'\nplaces = ['panel', 'search']\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['panel', 'search']\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
         try script("other", toml: "title = 'Other'\nplaces = ['panel', 'search']", "printf 'item=x\\ntitle=Snore\\n'")
         await model.reload()
-        let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "spot.want" }.count }
+        let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "openspot.spot.want" }.count }
         model.isShown = true
         model.panelWillShow()
 
@@ -57,7 +57,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotPlacedOnlyInTheSearchIsNotFoundByItsNameButItsRowsAre() async throws {
-        try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
+        try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -70,7 +70,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASourceAheadInTheOrderLeadsASpotFoundByItsName() async throws {
         try script("windows", toml: "title = 'Windows'", "true")
-        try script("links", toml: "title = 'Links'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=dl\\ntitle=Downloads\\n'")
+        try script("links", toml: "title = 'Links'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=dl\\ntitle=Downloads\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -91,8 +91,8 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testTheSearchOrderPutsTheRowsOfAnEarlierSourceAboveABetterTitleMatchOfALaterOne() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
-        try script("links", toml: "title = 'Links'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=link\\ntitle=Openspot: github\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("links", toml: "title = 'Links'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=link\\ntitle=Openspot: github\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -131,7 +131,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testTheSearchCommandHidesListsAndUnhidesARow() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
         takeCalls()
         let call = { (arguments: [String]) async throws -> CommandAnswer in
@@ -159,7 +159,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotSwitchedOutOfTheSearchShowsNoRow() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -173,7 +173,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotWithItsItemsOutOfTheSearchIsFoundByItsNameButShowsNoItem() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
         takeCalls()
         model.isShown = true
@@ -191,7 +191,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testTheSearchRowOfASpotsSettingsTakesItsRowsOutOfAnOpenSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
         takeCalls()
         model.isShown = true
@@ -221,7 +221,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotThatOnlyAnswersHasASwitchInTheSearchButItsRowsStayOut() async throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'\n\"panel.open\" = true", #"[ "$1" = search ] && printf 'item=ans\ntitle=Answer\n' || printf 'item=row\ntitle=Openspot row\n'"#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = '.'\n\"openspot.panel.open\" = true", #"[ "$1" = search ] && printf 'item=ans\ntitle=Answer\n' || printf 'item=row\ntitle=Openspot row\n'"#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -234,7 +234,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAHiddenRowLeavesTheSearchStaysInItsSpotAndComesBackWhenShown() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n\\nitem=other\\ntitle=Openspot Nightly\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n\\nitem=other\\ntitle=Openspot Nightly\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
         await model.reload()
         model.isShown = true
@@ -267,7 +267,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testTheMenuOfARowOfTheSearchHidesItAndItsToastUndoesTheHide() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
         try script("make", toml: "title = 'Make'\nanswers = 'last'\n[on]\nsearch = '.'", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
@@ -295,7 +295,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testARowOfAnOpenSheetOffersNoHide() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -309,7 +309,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
-        try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
+        try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -322,9 +322,9 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
-        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"sheet.open\" = true\n\"spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
         await model.reload()
-        let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "spot.want" }.count }
+        let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "openspot.spot.want" }.count }
 
         model.isShown = true
         model.panelWillShow()

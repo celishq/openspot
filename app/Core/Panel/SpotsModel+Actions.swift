@@ -249,7 +249,7 @@ extension SpotsModel {
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
-        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(action) }
+        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(setting: key) }
         return true
     }
 

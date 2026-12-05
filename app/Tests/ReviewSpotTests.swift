@@ -60,7 +60,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAnInlineSpotShowsItsTextAndRunsOnlyWhenItIsUsed() throws {
-        let review = try ReviewSpot(spot: spot([("sum.spot/sum.js", "export default { async show() { return '' } }\n", false), ("sum.spot/spot.toml", "title = 'Sum'\n\n[on]\n\"panel.open\" = true", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("sum.spot/sum.js", "export default { async show() { return '' } }\n", false), ("sum.spot/spot.toml", "title = 'Sum'\n\n[on]\n\"openspot.panel.open\" = true", false)]), folder: folder)
 
         let text = try shown(review)
 
@@ -169,7 +169,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItSaysWhatRunsByItself() throws {
-        let review = try review("title = 'Weather'\n\n[on]\n\"panel.open\" = true\nevery = 30")
+        let review = try review("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30")
 
         XCTAssertEqual(review.subtitle, "Runs by itself")
         let text = try shown(review)
@@ -177,7 +177,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItNamesEachEventInPlainWords() throws {
-        let review = try review("title = 'Clock'\n\n[on]\n\"app.launch\" = true\n\"clipboard.change\" = true")
+        let review = try review("title = 'Clock'\n\n[on]\n\"openspot.app.launch\" = true\n\"openspot.clipboard.change\" = true")
 
         XCTAssertEqual(review.lines.first { $0.title == "Runs by itself" }?.words, ["When Openspot starts, when you copy"])
     }
@@ -322,7 +322,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAScriptThatAlwaysStaysSaysSo() throws {
-        let review = try review("title = 'Relay'\nstay = true\n\n[on]\n\"app.launch\" = true")
+        let review = try review("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true")
 
         let text = try shown(review)
         XCTAssertTrue(text.contains("Runs by itself\nKeeps running while Openspot runs\n"), text)
@@ -376,7 +376,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testNoScriptRunsForAReview() async throws {
         let mark = folder.appendingPathComponent("ran")
-        let review = try filed("[on]\n\"panel.open\" = true", body: "touch \"\(mark.path)\"\n")
+        let review = try filed("[on]\n\"openspot.panel.open\" = true", body: "touch \"\(mark.path)\"\n")
         _ = try review.answer(["show"])
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: mark.path))

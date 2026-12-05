@@ -368,9 +368,9 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            let reminderOnly = try await agenda.answer("sheet.text", input: "input.openspot.value=call\n", timeout: 30)
+            let reminderOnly = try await agenda.answer("openspot.sheet.text", input: "input.openspot.value=call\n", timeout: 30)
             try "item=event:new\ntitle=Call Ana\ndetail=Tomorrow 09:00–10:00 · Work\n".write(to: folder.appendingPathComponent("dry-event"), atomically: true, encoding: .utf8)
-            let both = try await agenda.answer("sheet.text", input: "input.openspot.value=call\n", timeout: 30)
+            let both = try await agenda.answer("openspot.sheet.text", input: "input.openspot.value=call\n", timeout: 30)
 
             XCTAssertEqual(reminderOnly.items.map(\.run), ["add-reminder", "reminder:R1"])
             XCTAssertEqual(reminderOnly.items.first?.title, "Add reminder")
@@ -387,8 +387,8 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            let work = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "sheet.text", input: "input.openspot.value=WORK\n", limit: 30)
-            let family = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "sheet.text", input: "input.openspot.value=ауфьшдн\ninput.openspot.alt=family\n", limit: 30)
+            let work = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=WORK\n", limit: 30)
+            let family = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=ауфьшдн\ninput.openspot.alt=family\n", limit: 30)
 
             XCTAssertEqual(Frame(text: work).items.map(\.run), ["add-reminder", "event:B/2", "event:C/3"])
             XCTAssertEqual(Frame(text: family).items.map(\.run), ["add-reminder", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4"])
@@ -400,7 +400,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            let output = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "sheet.text", input: "input.openspot.value=qqq\ninput.openspot.alt=mom call\ninput.openspot.alt=standup\n", limit: 30)
+            let output = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=qqq\ninput.openspot.alt=mom call\ninput.openspot.alt=standup\n", limit: 30)
 
             XCTAssertEqual(Frame(text: output).items.map(\.run).filter { $0.contains(":") }, ["event:B/2"])
         }
@@ -503,8 +503,8 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             try await agenda.perform("move", input: "input.openspot.item=reminder:R1\ninput.openspot.item.title=Call mom\n", timeout: 30)
             let page = try await agenda.answer("show", input: "input.openspot.route=move/reminder:R1\n", timeout: 30)
-            let typed = try await agenda.answer("sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=fri 9:00\n", timeout: 30)
-            let unread = try await agenda.answer("sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=banana\n", timeout: 30)
+            let typed = try await agenda.answer("openspot.sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=fri 9:00\n", timeout: 30)
+            let unread = try await agenda.answer("openspot.sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=banana\n", timeout: 30)
             try await agenda.perform("press", input: "input.openspot.route=move/reminder:R1\ninput.openspot.item=to-evening\ninput.openspot.item.words=evening\n", timeout: 30)
 
             let calls = try self.calls(in: folder)

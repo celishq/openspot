@@ -26,7 +26,7 @@ battery_number() {
 
 # Prints the battery. Each read but a load reads it again, since a change while the panel is hidden reaches no spot.
 battery() {
-  if [ "$event" != system.load ] || [ ! -f "$data/battery.number" ]; then
+  if [ "$event" != openspot.system.load ] || [ ! -f "$data/battery.number" ]; then
     battery_number | openspot_keep "$data/battery.number"
   fi
   kept battery.number

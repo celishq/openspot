@@ -5,4 +5,4 @@ detail = "Each day of this year as a square"
 views = ["year.swift"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

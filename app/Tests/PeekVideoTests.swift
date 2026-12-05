@@ -6,7 +6,7 @@ final class PeekVideoTests: PanelCase {
     private let peekKey = ActionKey(name: "p", isCommand: true)
 
     private func openVideos() async throws {
-        try script("clips", toml: "title = 'Clips'\n\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=A\\nfile=/tmp/a.mov\\n\\nitem=b\\ntitle=B\\nfile=/tmp/b.mp4\\n\\nitem=c\\ntitle=C\\ntext=words\\n'")
+        try script("clips", toml: "title = 'Clips'\n\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=A\\nfile=/tmp/a.mov\\n\\nitem=b\\ntitle=B\\nfile=/tmp/b.mp4\\n\\nitem=c\\ntitle=C\\ntext=words\\n'")
         await model.reload()
         model.press("clips")
         try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }

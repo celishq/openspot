@@ -9,7 +9,7 @@ final class AttachmentActionTests: AttachmentCase {
 
     private func actionSpot(_ name: String, title: String, actions: [(id: String, title: String, extra: String)], drop: Bool = false, sheet: Bool = false) throws {
         let tables = actions.map { "[actions.\($0.id)]\ntitle = '\($0.title)'\n\($0.extra)" }.joined(separator: "\n")
-        let on = drop ? "\n[on]\ndrop = ['mov']" : sheet ? "\n[on]\n\"sheet.open\" = true" : ""
+        let on = drop ? "\n[on]\ndrop = ['mov']" : sheet ? "\n[on]\n\"openspot.sheet.open\" = true" : ""
         try script(name, toml: "title = '\(title)'\n\(tables)\(on)", """
         case "$1" in
           drop) grep '^input\\.' | sed 's/^/drop /' >> '\(path("\(name)-log"))' ;;
@@ -224,7 +224,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
           show) { echo show; grep '^input\\.value\\.url\\|^input\\.openspot\\.title'; } >> '\(path("later-log"))'; printf 'text=x\\ntitle=Later\\n' ;;
           *) echo "$1" >> '\(path("later-log"))' ;;
@@ -244,7 +244,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetInOneMotionAndLeavesTheChipOnceItLands() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
           show) printf 'text=x\\ntitle=Later\\n' ;;
         esac
@@ -260,13 +260,13 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"sheet.open\" = true", """
+        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
           show) url=$(sed -n 's/^input.value.url=//p'); printf 'text=x\\ntitle=%s\\n' "${url:-none}" ;;
         esac
         """)
         let first = "https://example.com/first", second = "https://example.com/second"
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add url="$(cat '\(path("url"))')" title=Tab ;;
         esac

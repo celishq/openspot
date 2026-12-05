@@ -105,7 +105,7 @@ main() {
   event=$1
   load=$(value openspot.value)
   case $event in
-    show | system.load | power.change | device.connect | disk.mount) ;;
+    show | openspot.system.load | openspot.power.change | openspot.device.connect | openspot.disk.mount) ;;
     press)
       case $(value openspot.item) in
         device-*) open "x-apple.systempreferences:com.apple.BluetoothSettings" ;;

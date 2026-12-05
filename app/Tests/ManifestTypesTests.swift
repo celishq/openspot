@@ -155,7 +155,7 @@ final class ManifestTypesTests: XCTestCase {
 
     func testEachKeyOfTheOldFormLoadsAsAnUnknownKey() throws {
         let cases = [
-            "mode = \"stay\"": "mode", "on = [\"panel.open\"]": "on", "offers = [\"search\"]": "offers", "placeholder = \"Text\"": "placeholder",
+            "mode = \"stay\"": "mode", "on = [\"openspot.panel.open\"]": "on", "offers = [\"search\"]": "offers", "placeholder = \"Text\"": "placeholder",
             "drop = \"png\"": "drop", "emits = [\"music.track\"]": "emits", "[commands.go]\ntitle = \"Go\"": "commands",
             "[settings.city]\ntitle = \"City\"": "settings", "[scripts.other]\ntitle = \"Other\"": "scripts"
         ]

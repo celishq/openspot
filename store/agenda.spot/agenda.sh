@@ -243,7 +243,7 @@ picked=$(value setting.calendars)
 route=$(value openspot.route)
 
 case "$1" in
-  show | sheet.text | calendar.change | reminders.change)
+  show | openspot.sheet.text | openspot.calendar.change | openspot.reminders.change)
     case "$route" in move/*) dates "${route#move/}" "$(value openspot.value)"; exit 0 ;; esac
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }

@@ -8,7 +8,7 @@ final class ListHotkeyPressTests: PanelCase {
     private func openList(hotkeys: Bool) async throws {
         let head = "button=forget\\ntitle=Forget\\nscope=item\\n\\n" + (hotkeys ? "frame=\\nhotkeys=true\\n\\nitems=list\\n\\n" : "items=list\\n\\n")
         let rows = (1...4).map { "item=r\($0)\\nparent=list\\ntitle=R\($0)\\n" }.joined(separator: "\\n")
-        try script("list", toml: "title = 'List'\n\n[on]\n\"sheet.open\" = true", """
+        try script("list", toml: "title = 'List'\n\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
           press) sed -n 's/^input.openspot.item=//p' >> '\(calls.path)' ;;
           *) printf '\(head)\(rows)' ;;

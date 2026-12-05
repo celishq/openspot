@@ -19,7 +19,7 @@ final class AccessGrantTests: XCTestCase {
         try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']\n\n[descriptions]\ncalendar = 'Reads the meeting you are in.'")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = ['calendar']")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
-        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"openspot.sheet.open\" = true")
         accesses = FakeAccesses([.calendars: .denied, .screen: .denied])
         try await start()
     }
@@ -145,25 +145,25 @@ final class AccessGrantTests: XCTestCase {
 
     func testAChangeOfAnAccessTellsEachSpotThatListens() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
         await model.reload()
         _ = try await call(["access", "grant", "standup"])
 
         try await turn(.calendars)
 
-        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change calendars") == true }
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.access.change calendars") == true }
     }
 
     func testAChangeOfAnAccessSeenWithNoWalkTellsEachSpotThatListens() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
         await model.reload()
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         accesses.set(.screen, to: .allowed)
         model.readLocks()
 
-        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change screen") == true }
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.access.change screen") == true }
     }
 
     func testTheLastAccessEndsTheGrantAndTheWatch() async throws {
@@ -355,7 +355,7 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the first ask") { self.model.sheets[self.ask]?.lastAnswer != nil }
         model.closeSheet(moving: false)
         try await wait("the walk ends") { self.model.grant == nil }
-        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"openspot.sheet.open\" = true")
         await model.reload()
 
         model.press("agenda")

@@ -104,7 +104,7 @@ final class SpotPackageTests: XCTestCase {
 
     func testASpotTravelsWithItsManifestAndLoadsWithItAtTheOtherEnd() throws {
         try script("weather.spot/weather.sh", "#!/bin/sh\necho 'text=t'\n")
-        try manifest("weather.spot", "title = \"Weather\"\n\n[on]\n\"sheet.open\" = true\n")
+        try manifest("weather.spot", "title = \"Weather\"\n\n[on]\n\"openspot.sheet.open\" = true\n")
 
         let read = try sent(sharing("weather"))
         try read.add(to: target)

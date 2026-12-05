@@ -160,7 +160,7 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testThePanelSearchAndAPressCallTheHandlersOfAnInlineSpot() async throws {
-        try inline("finder", toml: "[on]\nsearch = \".\"\n\"sheet.open\" = true", """
+        try inline("finder", toml: "[on]\nsearch = \".\"\n\"openspot.sheet.open\" = true", """
         export default {
           search({ "openspot.query": text }) { return `item=${text}\\ntitle=Found ${text}\\n` },
           show() { return "item=a\\ntitle=A\\n" },
