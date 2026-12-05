@@ -181,7 +181,7 @@ extension PageView {
                 Text(line)
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

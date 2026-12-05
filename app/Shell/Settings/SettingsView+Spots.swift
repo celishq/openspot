@@ -72,7 +72,7 @@ extension SettingsView {
                     .font(caps.isEmpty || isRecording ? SpotType.settingsLine : SpotType.settingsCap)
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .frame(width: SpotTokens.settingsRecordWidth, height: SpotTokens.settingsRecordHeight)
+                    .frame(maxWidth: SpotTokens.settingsRecordWidth, minHeight: SpotTokens.settingsRecordHeight, maxHeight: SpotTokens.settingsRecordHeight)
                     .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: field)
                     .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.settingsRecordRing : SpotTokens.settingsRim))
                     .contentShape(field)

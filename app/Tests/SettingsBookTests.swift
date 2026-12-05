@@ -486,8 +486,8 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAChoiceOfAFewOptionsIsSegmentedAndALoneOrALongerOneIsAMenu() {
-        let few = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d"])
-        let many = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d", "e"])
+        let few = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c"])
+        let many = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d"])
         let one = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a"])
 
         XCTAssertTrue(few.isSegmented)
