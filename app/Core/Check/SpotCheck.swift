@@ -180,7 +180,7 @@ public struct SpotCheck: Sendable {
     static func sampleFaults(of text: String, named name: String, in script: Spot) -> [String] {
         let check = FrameCheck(text: text, kinds: script.kinds, isApp: script.isBuiltIn)
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
-        let drawsNothing = SampleForms(SpotSample(id: name, title: "", text: text, frame: check.output)).isEmpty
+        let drawsNothing = SpotSample(id: name, title: "", text: text, frame: check.output).sizes.isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
     }
 

@@ -13,7 +13,7 @@ public final class Store {
     public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage?
     public private(set) var ask: StoreAsk?
-    public private(set) var shown = SampleChoice(sample: 0, form: .sheet)
+    public private(set) var shown = SampleChoice(sample: 0, size: .sheet)
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -149,26 +149,26 @@ public final class Store {
         let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
         guard opening == id else { return }
         opening = nil
-        let choice = next.map { page?.id == $0.id ? $0.samples.choice(of: min(shown.sample, max($0.samples.forms.count - 1, 0)), keeping: shown.form) : $0.samples.first }
+        let choice = next.map { page?.id == $0.id ? $0.samples.choice(of: min(shown.sample, max($0.samples.all.count - 1, 0)), keeping: shown.size) : $0.samples.first }
         page = next
         if let choice, choice != shown { shown = choice }
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }
 
-    public func show(form: SampleForm) {
+    public func show(size: SampleSize) {
         guard let page else { return }
-        let next = page.samples.choice(of: shown.sample, keeping: form)
+        let next = page.samples.choice(of: shown.sample, keeping: size)
         if next != shown { shown = next }
     }
 
     public func show(sample: Int) {
-        guard let page, page.samples.forms.indices.contains(sample) else { return }
-        let next = page.samples.choice(of: sample, keeping: shown.form)
+        guard let page, page.samples.all.indices.contains(sample) else { return }
+        let next = page.samples.choice(of: sample, keeping: shown.size)
         if next != shown { shown = next }
     }
 
     public func step(samples: Int) {
-        guard let count = page?.samples.forms.count, count > 0 else { return }
+        guard let count = page?.samples.all.count, count > 0 else { return }
         show(sample: ((shown.sample + samples) % count + count) % count)
     }
 
