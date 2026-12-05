@@ -44,7 +44,7 @@ private struct AttachmentHide: ViewModifier {
 
     func body(content: Content) -> some View {
         content.animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
-            $0.opacity(model.isAttachmentHidden ? MotionTokens.hiddenOpacity : 1)
+            $0.spotShown(!model.isAttachmentHidden)
         }
     }
 }
@@ -73,7 +73,7 @@ private struct SpotAttachmentDot: View {
             .fill(SpotTheme.accent)
             .frame(width: SpotTokens.attachmentDot, height: SpotTokens.attachmentDot)
             .offset(y: SpotTokens.attachmentDot + SpotTokens.attachmentDotGap)
-            .opacity(isOn ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(isOn)
             .transaction { $0.animation = nil }
             .allowsHitTesting(false)
     }

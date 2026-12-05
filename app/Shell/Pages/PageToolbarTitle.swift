@@ -9,7 +9,7 @@ struct PageToolbarTitle: View {
         Text(title)
             .font(SpotType.settingsPageTitle)
             .lineLimit(1)
-            .opacity(scroll.isTitleShown ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(scroll.isTitleShown)
             .allowsHitTesting(scroll.isTitleShown)
     }
 }

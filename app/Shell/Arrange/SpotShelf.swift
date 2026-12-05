@@ -63,7 +63,7 @@ private struct ShelfHandle: View {
     var body: some View {
         let showsHandle = isPointed || model.resizedShelfCard == id
         SpotResizeHandle(size: size)
-            .opacity(showsHandle ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(showsHandle)
             .animation(SpotMotion.fade(isShown: showsHandle), value: showsHandle)
             .background(SpotHandleArea(model: model, id: id, size: size, sizes: sizes))
     }
@@ -74,7 +74,7 @@ private struct ShelfCarry: ViewModifier {
     let id: String
 
     func body(content: Content) -> some View {
-        content.opacity(model.pin?.id == id || model.landing == id ? MotionTokens.hiddenOpacity : 1)
+        content.spotShown(!(model.pin?.id == id || model.landing == id))
     }
 }
 

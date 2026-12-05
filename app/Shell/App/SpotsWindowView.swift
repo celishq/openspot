@@ -14,6 +14,7 @@ struct SpotsWindowView: View {
             }
             SpotsView(model: model)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
+                .offset(model.arranging == .full ? .zero : place.home)
             SpotCarriedCard(model: model, windowOrigin: origin)
                 .environment(\.spotIsShown, model.isShown)
             SpotTipView(model: model, windowOrigin: origin)

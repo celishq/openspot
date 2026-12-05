@@ -256,7 +256,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   field's copy, give way to the real views when its animation is removed, so the page and the field land where they
   moved to. A press may start the next step once the step is logically complete (`SpotsHost.change(_:_:completion:removal:)`).
   A stand-in draws with the same views as what it stands in for (`SpotFieldPrompt`), so the hand-off shows no change.
-- Hide a view that comes back with a mask or with opacity 0.001, not with opacity 0, which drops its drawing.
+- Hide a view that comes back with a mask or with `spotShown`, which keeps it at opacity 0.001, not with opacity 0, which drops its drawing.
 
 ### Drawing
 

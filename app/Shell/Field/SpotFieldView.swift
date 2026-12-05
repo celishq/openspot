@@ -30,10 +30,10 @@ struct SpotFieldView: View {
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
-                    .opacity(model.isArranging ? MotionTokens.hiddenOpacity : 1)
+                    .spotShown(!model.isArranging)
                 SpotArrangeHeader(model: model)
                     .modifier(SpotFaded())
-                    .opacity(model.isArranging ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(model.isArranging)
                     .allowsHitTesting(model.isArranging)
             }
         }
@@ -63,7 +63,7 @@ struct SpotFieldView: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
                 .clipShape(SpotSurfaceShape(rect: place, radius: fieldRadius))
                 .contentShape(SpotSurfaceShape(rect: place, radius: fieldRadius))
-                .opacity(isInSheet ? 1 : MotionTokens.hiddenOpacity)
+                .spotShown(isInSheet)
                 .mask { insideSheet }
             ZStack(alignment: .topLeading) {
                 SpotFieldPrompt.glyph
@@ -92,7 +92,7 @@ struct SpotFieldView: View {
             }
             .morph(progress, opacity: crossing)
             .modifier(SpotFaded())
-            .opacity(model.showsFieldDrop || model.isArranging ? MotionTokens.hiddenOpacity : 1)
+            .spotShown(!(model.showsFieldDrop || model.isArranging))
             .allowsHitTesting(!model.showsFieldDrop)
             .modifier(SpotShownFade(isShown: model.isShown))
             if let drop = model.fieldDrop {
@@ -100,7 +100,7 @@ struct SpotFieldView: View {
                     .padding(.horizontal, SpotTokens.padding)
                     .frame(width: Self.rect.width, height: Self.rect.height)
                     .offset(x: Self.rect.minX, y: Self.rect.minY)
-                    .opacity(model.showsFieldDrop ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(model.showsFieldDrop)
                     .allowsHitTesting(model.showsFieldDrop)
             }
         }

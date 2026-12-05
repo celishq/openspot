@@ -21,7 +21,7 @@ struct ToastSurface: View {
         }
         .frame(width: room, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+        .spotShown(isShown)
         .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         .contentShape(shape)
         .onTapGesture { toasts.press(front.id) }
