@@ -11,19 +11,32 @@ class=card:hidden
 
 text=top
 class=hidden card:flex
-title=Shortcuts
-detail=1.4 s CPU a day
+value=Shortcuts
+
+text=top-detail
+class=hidden card:flex font-detail text-secondary
+value=1.4 s CPU a day
+
+text=used-head
+parent=spots
+class=font-section
+value=Used · last 14 days
 
 box=used
 parent=spots
-title=Used · last 14 days
 
-number=apps
-variant=series
+item=apps
 parent=used
 title=Apps
 detail=13.1 a day · 1.2 s CPU
 action=route push spot:apps
+data.acts=13.07
+data.cpu=1.229
+data.state=used
+
+number=apps-acts
+parent=apps
+variant=series
 value=9
 value=14
 value=11
@@ -38,16 +51,19 @@ value=14
 value=11
 value=16
 value=13
-acts=13.07
-cpu=1.229
-state=used
 
-number=links
-variant=series
+item=links
 parent=used
 title=Links
 detail=4.8 a day · 343 ms CPU
 action=route push spot:links
+data.acts=4.82
+data.cpu=0.343
+data.state=used
+
+number=links-acts
+parent=links
+variant=series
 value=-
 value=-
 value=-
@@ -62,20 +78,27 @@ value=3
 value=2
 value=1
 value=2
-acts=4.82
-cpu=0.343
-state=used
+
+text=failing-head
+parent=spots
+class=font-section
+value=Failing
 
 box=failing
 parent=spots
-title=Failing
 
-number=paste
-variant=series
+item=paste
 parent=failing
 title=Paste screenshot
 detail=4 of 19 failed · stopped with an error
 action=route push spot:paste
+data.acts=1.36
+data.cpu=0.221
+data.state=bad
+
+number=paste-acts
+parent=paste
+variant=series
 color=bad
 value=0
 value=1
@@ -91,20 +114,27 @@ value=0
 value=2
 value=3
 value=1
-acts=1.36
-cpu=0.221
-state=bad
+
+text=slow-head
+parent=spots
+class=font-section
+value=Slow to answer
 
 box=slow
 parent=spots
-title=Slow to answer
 
-number=shortcuts
-variant=series
+item=shortcuts
 parent=slow
 title=Shortcuts
 detail=95 in 100 answer within 1.6 s · half within 400 ms
 action=route push spot:shortcuts
+data.acts=1.57
+data.cpu=1.421
+data.state=warn
+
+number=shortcuts-acts
+parent=shortcuts
+variant=series
 color=warn
 value=2
 value=1
@@ -120,20 +150,27 @@ value=2
 value=1
 value=0
 value=2
-acts=1.57
-cpu=1.421
-state=warn
+
+text=unused-head
+parent=spots
+class=font-section
+value=Unused for 14 days
 
 box=unused
 parent=spots
-title=Unused for 14 days
 
-number=devices
-variant=series
+item=devices
 parent=unused
 title=Devices
 detail=1.1 s CPU a day, 857 ms while hidden
 action=route push spot:devices
+data.acts=0.00
+data.cpu=1.093
+data.state=unused
+
+number=devices-acts
+parent=devices
+variant=series
 value=0
 value=0
 value=0
@@ -148,7 +185,4 @@ value=0
 value=0
 value=0
 value=0
-acts=0.00
-cpu=1.093
-state=unused
 

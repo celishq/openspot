@@ -8,11 +8,19 @@ value=music.note
 box=side
 class=self-stretch gap-inner small:hidden card:grow strip:flex-row strip:items-center large:justify-between
 
-text=song
+box=words
 parent=side
-class=text-center sheet:font-title card:text-left strip:grow menubar:flex truncate
-title=Midnight Drive
-detail=Neon Coast
+class=strip:grow
+
+text=song
+parent=words
+class=text-center sheet:font-title card:text-left menubar:flex truncate
+value=Midnight Drive
+
+text=artist
+parent=words
+class=text-center card:text-left font-detail text-secondary truncate
+value=Neon Coast
 
 number=time
 parent=side

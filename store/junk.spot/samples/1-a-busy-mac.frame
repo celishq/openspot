@@ -46,8 +46,12 @@ class=small:hidden card:grow gap-inner justify-center
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=37.7 GB
-detail=to free · 2 h ago
+value=37.7 GB
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=to free · 2 h ago
 
 number=bar
 parent=words

@@ -31,15 +31,15 @@ END {
   printf "number=memory\nparent=stats\nvalue=%s\ndisplay=%s\ntitle=Peak memory\n\n", v["memory"] + 0, (v["memory"] == "" ? "–" : bytes(v["memory"]))
   if (change != "") {
     split(change, part, "\t")
-    printf "text=change\ntitle=Failed since %s\ndetail=%s\n\n", part[1], part[2]
-    printf "text=changecpu\ntitle=CPU a call since\ndetail=%s\n\n", part[3]
+    printf "text=change\nvalue=Failed since %s\n\ntext=change-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", part[1], part[2]
+    printf "text=changecpu\nvalue=CPU a call since\n\ntext=changecpu-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", part[3]
   }
-  if (by != "") printf "text=by\ntitle=Started by\ndetail=%s\n\n", by
-  if (ran != "") printf "text=ran\ntitle=Starts\ndetail=%s\n\n", ran
-  printf "text=hidden\ntitle=While hidden\ndetail=%s CPU a day · %d wakeups\n\n", seconds(v["hidden.cpu"] / d), v["hidden.wakeups"] / d
-  if (v["failures"] > 0) printf "text=failures\ntitle=Failures\ndetail=%s of %s calls · %s\ncolor=bad\n\n", v["failures"], v["runs"], kinds
-  else printf "text=failures\ntitle=Failures\ndetail=None of %s calls\n\n", v["runs"] + 0
-  printf "text=reads\ntitle=Reads\ndetail=%s\n\n", (reads == "" ? "None" : reads)
-  printf "text=uses\ntitle=Uses\ndetail=%s\n\n", (calls == "" ? "None" : calls)
+  if (by != "") printf "text=by\nvalue=Started by\n\ntext=by-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", by
+  if (ran != "") printf "text=ran\nvalue=Starts\n\ntext=ran-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", ran
+  printf "text=hidden\nvalue=While hidden\n\ntext=hidden-detail\nclass=font-detail text-secondary\nvalue=%s CPU a day · %d wakeups\n\n", seconds(v["hidden.cpu"] / d), v["hidden.wakeups"] / d
+  if (v["failures"] > 0) printf "text=failures\nvalue=Failures\n\ntext=failures-detail\nclass=font-detail\nvalue=%s of %s calls · %s\ncolor=bad\n\n", v["failures"], v["runs"], kinds
+  else printf "text=failures\nvalue=Failures\n\ntext=failures-detail\nclass=font-detail text-secondary\nvalue=None of %s calls\n\n", v["runs"] + 0
+  printf "text=reads\nvalue=Reads\n\ntext=reads-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", (reads == "" ? "None" : reads)
+  printf "text=uses\nvalue=Uses\n\ntext=uses-detail\nclass=font-detail text-secondary\nvalue=%s\n\n", (calls == "" ? "None" : calls)
   buttons(improves(), state() == "unused")
 }

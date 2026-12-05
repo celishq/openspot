@@ -7,8 +7,11 @@ title=Heating
 value=true
 
 text=room
-title=Room
-detail=21°
+value=Room
+
+text=temperature
+class=font-detail text-secondary
+value=21°
 
 field=target
 type=number

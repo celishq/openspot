@@ -21,8 +21,12 @@ class=small:hidden card:grow gap-inner justify-center
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=Removing
-detail=Xcode builds · 5 of 14
+value=Removing
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=Xcode builds · 5 of 14
 
 number=bar
 parent=words

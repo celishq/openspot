@@ -24,20 +24,26 @@ title=Until turned off
 item=process
 title=While a process runs…
 
-field=display
-type=bool
+item=display-row
 title=Keep the display on
 detail=Off lets the screen lock
 icon=display
 pin=bottom
-value=true
 close=false
 
-field=lid
+field=display
+parent=display-row
 type=bool
+value=true
+
+item=lid-row
 title=Work with the lid closed
 detail=Can grow hot in a bag
 icon=laptopcomputer
 pin=bottom
-value=false
 close=false
+
+field=lid
+parent=lid-row
+type=bool
+value=false

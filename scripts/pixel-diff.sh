@@ -25,9 +25,9 @@ SPOT
 printf "%s\n" "frame=" "class=gap-inner" "" "box=top" "class=grid grid-cols-2 gap-inner" "" \
   "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "variant=bar" "unit=%" "" \
   "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "variant=bar" "unit=%" "color=warn" "" \
-  "field=s" "type=bool" "class=large:hidden" "title=Focus" "detail=Until 18:00" "value=true" "" "field=f" "class=large:hidden" "type=number" "variant=slider" "title=Volume" "value=40" "" \
+  "field=s" "type=bool" "class=large:hidden" "title=Focus" "value=true" "" "field=f" "class=large:hidden" "type=number" "variant=slider" "title=Volume" "value=40" "" \
   "box=line" "class=h-px bg-tile large:hidden" "" "box=bottom" "class=grid grid-cols-2 gap-inner large:hidden" "" \
-  "button=b" "parent=bottom" "title=Go" "look=strong" "" "field=c" "type=choice" "parent=bottom" "title=Mode" "value=x" "" "option=x" "parent=c" "title=One" "" "option=y" "parent=c" "title=Two"
+  "button=b" "parent=bottom" "title=Go" "class=bg-accent" "" "field=c" "type=choice" "parent=bottom" "title=Mode" "value=x" "" "option=x" "parent=c" "title=One" "" "option=y" "parent=c" "title=Two"
 SPOT
   spot asks Asks plus.circle "" <<'SPOT'
 #!/bin/sh
@@ -43,7 +43,7 @@ printf "number=cups\ntitle=Cups today\nvalue=3\n"
 SPOT
   spot focus Focus moon.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
-printf "frame=\ndetail=Until 18:00\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\ndetail=Until 18:00\nvalue=true\nclass=hidden strip:flex large:flex\n"
+printf "frame=\ndetail=Until 18:00\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=hidden strip:flex large:flex\n"
 SPOT
   spot load Load cpu openspot.panel.open <<'SPOT'
 #!/bin/sh

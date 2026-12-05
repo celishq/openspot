@@ -5,22 +5,20 @@ battery_number() {
     !first && /[0-9]+%/ { first = $0 }
     END {
       if (line == "") line = first
-      if (line == "") { printf "number=battery\ntitle=Battery\ndisplay=–\ndetail=No battery\nicon=powerplug.fill\nvalue=0\nmax=100\n"; exit }
+      if (line == "") { printf "number=battery\ntitle=Battery\ndisplay=–\ndetail=No battery\nvalue=0\nmax=100\n"; exit }
       $0 = line
       match($0, /[0-9]+%/)
       percent = substr($0, RSTART, RLENGTH - 1) + 0
-      symbol = "battery." int((percent + 12) / 25) * 25
       detail = match($0, /[0-9]+:[0-9]+/) ? substr($0, RSTART, RLENGTH) " left" : ""
       tone = ""
       if ($0 ~ /discharging/) {
         if (percent <= 20) tone = "bad"
       } else if ($0 ~ /charging|charged/) {
-        symbol = "battery.100.bolt"
         detail = "Charging"
         tone = "good"
       }
       if (percent == 100) detail = "Full"
-      printf "number=battery\ntitle=Battery\nvalue=%d\nmax=100\nunit=%%\ndetail=%s\nicon=%s\ncolor=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, tone
+      printf "number=battery\ntitle=Battery\nvalue=%d\nmax=100\nunit=%%\ndetail=%s\ncolor=%s\n", percent, (detail == "" ? "On battery" : detail), tone
     }'
 }
 

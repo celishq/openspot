@@ -181,10 +181,10 @@ function summary(group, parent, now) {
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
   const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, `action=route push span --title ${JSON.stringify(title)} --query ${JSON.stringify(`on:${group.group} `)}`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=${id}`, "title=Show"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
-  const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
+  const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\nvalue=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
-  if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\ntitle=and ${more} more`)
-  return [head, `box=${id}-peek\nrole=peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
+  if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\nvalue=and ${more} more`)
+  return [head, `box=${id}-peek\nrole=peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\nvalue=${title} · ${group.count} entries\nclass=font-title`, ...shown]
 }
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest

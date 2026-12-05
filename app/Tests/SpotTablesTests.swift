@@ -147,8 +147,8 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(fault(of: "title = 'T'\nuses = { files = '' }"), "T has an unknown use in its uses: files. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline")
     }
 
-    func testARowHoldsKeysOfItsOwnWhichACheckDoesNotReport() async throws {
-        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=A\\nruns=38\\n\\nitem=b\\ntitle=B\\npush.replace=true\\n'\n", toml: "")
+    func testARowHoldsKeysOfItsOwnUnderDataWhichACheckDoesNotReport() async throws {
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=A\\ndata.runs=38\\n\\nitem=b\\ntitle=B\\ndata.push.replace=true\\n'\n", toml: "")
 
         XCTAssertEqual(faults, [])
     }
@@ -178,7 +178,7 @@ final class SpotTablesTests: XCTestCase {
     func testANewKindOfBlockIsOneValueOfTheTable() {
         let meter = BlockKind(
             name: "meter",
-            keys: ["steps"],
+            keys: ["title", "value", "steps"],
             holdsValue: true,
             isReading: true,
             control: { .number(NumberReading(block: $0)) },
@@ -339,7 +339,7 @@ final class SpotTablesTests: XCTestCase {
         try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
         try "item=a\ntitle=Fine\n".write(to: samples.appendingPathComponent("1-fine.frame"), atomically: true, encoding: .utf8)
         try "frame=\n".write(to: samples.appendingPathComponent("2-empty.frame"), atomically: true, encoding: .utf8)
-        try "frame=\nclass=gap-inner\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
+        try "frame=\nclass=gap-inner\n\ntext=a\nvalue=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
 
         let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
 

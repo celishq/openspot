@@ -4,14 +4,16 @@
 fact() {
   printf '\nbox=%s\nparent=facts\nclass=flex-row items-center gap-3\n' "$1"
   printf '\npicture=%s-icon\nparent=%s\nclass=size-6 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-words\nparent=%s\nclass=grow\ntitle=%s\ndetail=%s\n' "$1" "$1" "$3" "$4"
+  printf '\nbox=%s-words\nparent=%s\nclass=grow\n' "$1" "$1"
+  printf '\ntext=%s-title\nparent=%s-words\nvalue=%s\n' "$1" "$1" "$3"
+  printf '\ntext=%s-detail\nparent=%s-words\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$4"
 }
 
 case "$1" in
   show)
     printf 'frame=\nclass=gap-0\n'
     printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-    printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=A few keys work on every spot\n'
+    printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=A few keys work on every spot\n'
     printf '\nbox=facts\nclass=gap-4 px-1.5 pt-4\n'
     fact find magnifyingglass 'Type to find anything' 'Such as an app, a file or a setting.'
     fact use return 'Press Return to use a card' 'Each spot does its main thing.'

@@ -62,7 +62,7 @@ newest entries, as the Timeline folds them.
 
 `openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:
 
-```ini
+```text
 item=3f9a2c1b
 title=good
 spot=moods

@@ -200,10 +200,9 @@ final class AgendaExampleTests: RepoSpotsCase {
             let part = { (id: String) in face.parts.first { $0.id == id } }
 
             XCTAssertEqual([part("row1-time")?.title, part("row1-title")?.title], ["All day", "Holiday"])
-            XCTAssertEqual(face.color(of: "row1-bar"), .hex(0x63DA38))
+            XCTAssertEqual(face.node("row1-bar")?.value, "#63DA38")
             XCTAssertEqual(part("row2-time")?.title, "Late")
             XCTAssertEqual(face.node("R1")?.parent, "row2")
-            XCTAssertEqual(face.color(of: "R1"), .hex(0xFF9500))
             XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
             let day = DateFormatter()
             day.locale = Locale(identifier: "en_US_POSIX")

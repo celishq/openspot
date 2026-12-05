@@ -31,7 +31,6 @@ value=84
 max=100
 unit=%
 detail=3:12 left
-icon=battery.75
 color=
 
 number=battery-bar
@@ -43,7 +42,6 @@ value=84
 max=100
 unit=%
 detail=3:12 left
-icon=battery.75
 color=
 
 number=memory
@@ -74,7 +72,6 @@ variant=ring
 class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
 title=Devices
 detail=AirPods Pro
-icon=airpods
 value=72
 max=100
 unit=%
@@ -86,7 +83,6 @@ variant=bar
 class=hidden large:flex menubar:hidden
 title=Devices
 detail=AirPods Pro
-icon=airpods
 value=72
 max=100
 unit=%
@@ -114,43 +110,56 @@ detail=412 GB free
 
 text=bar
 class=hidden menubar:flex
-title=CPU 23%  Mem 61%  Bat 84%
+value=CPU 23%  Mem 61%  Bat 84%
 color=
 
 box=list
 role=list
 class=wide:hidden square:hidden strip:hidden large:hidden
 
+text=bluetooth-head
+parent=list
+class=font-section
+value=Devices
+
 box=bluetooth
 parent=list
-title=Devices
 
-number=device-1
+item=device-1
 title=AirPods Pro, left
 icon=airpodpro.left
+parent=bluetooth
+
+number=device-1-level
+parent=device-1
 value=72
 max=100
 variant=ring
 unit=%
-parent=bluetooth
 
-number=device-2
+item=device-2
 title=AirPods Pro, right
 icon=airpodpro.right
+parent=bluetooth
+
+number=device-2-level
+parent=device-2
 value=75
 max=100
 variant=ring
 unit=%
-parent=bluetooth
 
-number=device-3
+item=device-3
 title=AirPods Pro, case
 icon=airpodspro.chargingcase.wireless
+parent=bluetooth
+
+number=device-3-level
+parent=device-3
 value=40
 max=100
 variant=ring
 unit=%
-parent=bluetooth
 
 button=press
 parent=device-1
@@ -164,9 +173,13 @@ button=press
 parent=device-3
 title=Bluetooth Settings
 
+text=top-cpu-head
+parent=list
+class=font-section
+value=CPU
+
 box=top-cpu
 parent=list
-title=CPU
 
 number=cpu-1
 title=Xcode
@@ -198,9 +211,13 @@ button=press
 parent=cpu-3
 title=Activity Monitor
 
+text=top-memory-head
+parent=list
+class=font-section
+value=Memory
+
 box=top-memory
 parent=list
-title=Memory
 
 number=swap
 parent=top-memory

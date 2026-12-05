@@ -748,7 +748,7 @@ function card(solved) {
   return [
     { frame: "" },
     { number: "answer", class: "large:flex grow", value: solved.item, display: solved.title, unit: solved.unit },
-    { text: "sum", class: "large:flex text-secondary", title: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
+    { text: "sum", class: "large:flex text-secondary", value: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
     { button: "press", title: "Copy", scope: "spot" },
   ]
 }

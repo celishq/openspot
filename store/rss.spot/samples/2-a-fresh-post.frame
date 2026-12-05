@@ -21,14 +21,18 @@ class=flex-col gap-inner
 
 text=i1-head
 parent=i1-peek
-title=Moon photos from the night sky club
-detail=Night Sky Club · 5m ago
 class=font-title
+value=Moon photos from the night sky club
+
+text=i1-head-meta
+parent=i1-peek
+class=font-detail text-secondary
+value=Night Sky Club · 5m ago
 
 text=i1-body
 parent=i1-peek
-title=Twelve members shot the full moon from three towns. The sharpest came from a phone on a fence post.
 class=line-clamp-12
+value=Twelve members shot the full moon from three towns. The sharpest came from a phone on a fence post.
 
 item=i2
 title=Ten soups for a cold week
@@ -44,12 +48,16 @@ class=flex-col gap-inner
 
 text=i2-head
 parent=i2-peek
-title=Ten soups for a cold week
-detail=Kitchen Table · 2h ago
 class=font-title
+value=Ten soups for a cold week
+
+text=i2-head-meta
+parent=i2-peek
+class=font-detail text-secondary
+value=Kitchen Table · 2h ago
 
 text=i2-body
 parent=i2-peek
-title=From a plain leek soup to a spiced lentil pot, each takes under an hour and keeps for three days.
 class=line-clamp-12
+value=From a plain leek soup to a spiced lentil pot, each takes under an hour and keeps for three days.
 

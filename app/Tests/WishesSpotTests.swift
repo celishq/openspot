@@ -96,7 +96,7 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Books", "Plants", "Other"])
+        XCTAssertEqual(blocks.compactMap { $0.value("class") == "font-section" ? $0.value("value") : nil }, ["Books", "Plants", "Other"])
         XCTAssertEqual(blocks.compactMap { $0.value("item") == nil ? nil : $0.value("title") }, ["The Design of Everyday Things", "Fern", "Red scarf", "Your types", "Share list"])
         let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" })
         XCTAssertEqual(fern.value("detail"), "€12 · plants.example · in a pot")
@@ -119,7 +119,7 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Under €25", "Under $25", "No price"])
+        XCTAssertEqual(blocks.compactMap { $0.value("class") == "font-section" ? $0.value("value") : nil }, ["Under €25", "Under $25", "No price"])
     }
 
     func testALinkOpensAFormFilledFromThePageAndSaveKeepsItWithNoTrackingWords() throws {

@@ -341,9 +341,9 @@ form() {
     dim=
     [ -z "${looking-}" ] || dim=' opacity-40'
     printf '\nbox=with\nparent=top\nclass=flex-col gap-0\n'
-    printf '\nfield=agent\ntype=choice\nparent=with\nclass=h-8\ntitle=Agent\nicon=sparkles\nvalue=%s\n' "$me"
+    printf '\nfield=agent\ntype=choice\nparent=with\nclass=h-8\ntitle=Agent\nvalue=%s\n' "$me"
     [ -n "${looking-}" ] || agent_options
-    printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nicon=macwindow\nvalue=%s\n' "$at"
+    printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nvalue=%s\n' "$at"
     [ -n "${looking-}" ] || place_options "$me"
     [ -z "${live-}" ] || builds_section
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
@@ -375,9 +375,11 @@ settle() {
 working() {
   printf '\nbox=run-%s\nparent=%s\nclass=flex-row items-center gap-2 py-1\n' "$1" "$2"
   printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
-  printf '\ntext=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
-  openspot_kv title "$(title_of "$1")"
-  openspot_kv detail "$(step_line "$1")"
+  printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
+  printf '\ntext=run-%s-title\nparent=run-%s-words\n' "$1" "$1"
+  openspot_kv value "$(title_of "$1")"
+  printf '\ntext=run-%s-step\nparent=run-%s-words\nclass=font-detail text-secondary\n' "$1" "$1"
+  openspot_kv value "$(step_line "$1")"
   printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$1" "$1"
   [ -z "$3" ] || printf 'shortcut=%s\n' "$3"
 }
@@ -386,7 +388,7 @@ working() {
 # does, and then its rows scroll under its head.
 builds_section() {
   printf '\nbox=runs\nparent=form\nclass=flex-col gap-0\n'
-  printf '\ntext=runs-head\nparent=runs\nclass=font-detail font-medium text-secondary shrink-0 pt-2 pb-1\ntitle=Building\n'
+  printf '\ntext=runs-head\nparent=runs\nclass=font-detail font-medium text-secondary shrink-0 pt-2 pb-1\nvalue=Building\n'
   printf '\nbox=runs-list\nparent=runs\nclass=flex-col gap-0 overflow-y-auto\n'
   printf '%s\n' "$live" | while IFS= read -r id; do working "$id" runs-list; done
 }
@@ -429,14 +431,14 @@ build_sheet() {
     printf '\nbox=made\nclass=flex-row items-center gap-2\n'
     printf '\npicture=made-icon\nparent=made\nvalue=exclamationmark.triangle.fill\nclass=text-bad\n'
     printf '\ntext=made-name\nparent=made\nclass=grow line-clamp-2\n'
-    openspot_kv title "$(get "$build" said)"
+    openspot_kv value "$(get "$build" said)"
     [ -n "$edit" ] || delete_button 'parent=made
 class=rounded-full'
   elif [ -n "$spot" ] && [ -z "$edit" ] && [ "$state" != stopped ]; then
     printf '\nbox=made\nclass=flex-row items-center gap-2\n'
     printf '\npicture=made-icon\nparent=made\nvalue=checkmark.circle.fill\nclass=text-good\n'
     printf '\ntext=made-name\nparent=made\nclass=grow truncate\n'
-    openspot_kv title "$spot"
+    openspot_kv value "$spot"
     printf '\nbutton=open\nparent=made\ntitle=Open\nclass=rounded-full\nshortcut=cmd+o\nclose=false\n'
   fi
   form "$1" "$2"
@@ -452,7 +454,7 @@ builds_page() {
     [ -s "$builds/$id/asked" ] || continue
     if [ "$(get "$id" state)" = running ]; then printf '0 %s\n' "$id"; else printf '1 %s\n' "$id"; fi
   done | sort -s -k 1,1 | cut -d ' ' -f 2)
-  [ -n "$list" ] || { printf '\ntext=empty\ntitle=No builds yet\n'; return; }
+  [ -n "$list" ] || { printf '\ntext=empty\nvalue=No builds yet\n'; return; }
   printf '%s\n' "$list" | while IFS= read -r id; do
     state=$(get "$id" state)
     case $state in

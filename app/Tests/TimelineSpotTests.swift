@@ -81,7 +81,7 @@ final class TimelineSpotTests: BuiltInCase {
 
         let rows = try await rows()
         let fold = try XCTUnwrap(rows.last)
-        let peek = fold.peek.compactMap { $0.value("title") }
+        let peek = fold.peek.compactMap { $0.value("value") }
 
         XCTAssertEqual(rows.map(\.title), ["fresh", week.title])
         XCTAssertEqual(rows.map(\.section), ["Today", "Earlier"])

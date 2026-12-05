@@ -17,8 +17,7 @@ lowest() {
   $2 != "Case" && (low == "" || $3 + 0 < low + 0) { low = $3; name = $1 }
   END {
     if (low == "") { printf "number=devices\ntitle=Devices\ndetail=No devices\ndisplay=–\nvalue=0\nmax=100\n"; exit }
-    symbol = name ~ /AirPods/ ? "airpods" : name ~ /Keyboard/ ? "keyboard" : name ~ /Mouse/ ? "magicmouse" : "headphones"
-    printf "number=devices\ntitle=Devices\ndetail=%s\nicon=%s\nvalue=%d\nmax=100\nunit=%%\ncolor=%s\n", name, symbol, low, (low <= 20 ? "bad" : "")
+    printf "number=devices\ntitle=Devices\ndetail=%s\nvalue=%d\nmax=100\nunit=%%\ncolor=%s\n", name, low, (low <= 20 ? "bad" : "")
   }'
 }
 

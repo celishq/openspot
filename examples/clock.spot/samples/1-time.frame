@@ -3,5 +3,8 @@ class=gap-inner
 
 text=time
 class=menubar:flex
-title=21:45
-detail=Tokyo
+value=21:45
+
+text=city
+class=font-detail text-secondary
+value=Tokyo

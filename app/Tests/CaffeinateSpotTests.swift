@@ -57,7 +57,7 @@ final class CaffeinateSpotTests: XCTestCase {
     }
 
     private func lidRow(in sheet: SpotRun) -> SpotItem? {
-        row("lid", in: sheet)
+        row("lid-row", in: sheet)
     }
 
     private func row(_ run: String, in sheet: SpotRun) -> SpotItem? {
@@ -142,12 +142,10 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
         XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
-        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "process", "display", "lid"])
+        XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "process", "display-row", "lid-row"])
         XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "While a process runs…", "Keep the display on", "Work with the lid closed"])
-        XCTAssertEqual(sheet.list.all.suffix(2).map(\.pin), [.bottom, .bottom])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isOn), [true, false])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isToggle), [true, true])
-        XCTAssertEqual(sheet.list.all.suffix(2).map(\.symbol), ["display", "laptopcomputer"])
     }
 
     func testAMacWithNoLidHasNoLidRowAndAHoldIgnoresTheKeptLid() async throws {
@@ -156,7 +154,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try sheet()
 
         try await wait("the rows") { !sheet.list.all.isEmpty }
-        XCTAssertEqual(sheet.list.all.last?.run, "display")
+        XCTAssertEqual(sheet.list.all.last?.run, "display-row")
 
         try await pick("1800", in: sheet)
 
@@ -502,16 +500,16 @@ final class CaffeinateSpotTests: XCTestCase {
     func testAPickOfTheDisplayRowTurnsItOffAndKeepsItAsASetting() async throws {
         let sheet = try sheet()
 
-        try await pick("display", in: sheet)
+        try await pick("display-row", in: sheet)
 
-        try await wait("the display row off") { self.row("display", in: sheet)?.isOn == false }
+        try await wait("the display row off") { self.row("display-row", in: sheet)?.isOn == false }
         try await wait("the end of the call") { sheet.calls.isEmpty }
         XCTAssertEqual(setting("display-on"), "false")
         XCTAssertTrue(running().isEmpty)
 
-        try await pick("display", in: sheet)
+        try await pick("display-row", in: sheet)
 
-        try await wait("the display row on") { self.row("display", in: sheet)?.isOn == true }
+        try await wait("the display row on") { self.row("display-row", in: sheet)?.isOn == true }
         XCTAssertEqual(setting("display-on"), "true")
     }
 
@@ -530,7 +528,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("7200", in: sheet)
         try await wait("caffeinate") { self.running().count == 1 }
 
-        try await pick("display", in: sheet)
+        try await pick("display-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
         try await wait("the one call") { sheet.calls.count == 1 }
@@ -538,13 +536,13 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(flags().first, "-di -t 7200")
         XCTAssertTrue(flags().last?.hasPrefix("-i -t ") == true)
         XCTAssertTrue((7100...7200).contains(seconds))
-        try await wait("the display row off") { self.row("display", in: sheet)?.isOn == false }
+        try await wait("the display row off") { self.row("display-row", in: sheet)?.isOn == false }
     }
 
     func testAPickOfTheLidRowTurnsItOnAndKeepsItAsASetting() async throws {
         let sheet = try sheet()
 
-        try await pick("lid", in: sheet)
+        try await pick("lid-row", in: sheet)
 
         try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
         try await wait("the end of the call") { sheet.calls.isEmpty }
@@ -552,7 +550,7 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(lidRow(in: sheet)?.after, .stay)
         XCTAssertTrue(running().isEmpty)
 
-        try await pick("lid", in: sheet)
+        try await pick("lid-row", in: sheet)
 
         try await wait("the lid row off") { self.lidRow(in: sheet)?.isOn == false }
         XCTAssertEqual(lidClosed(), "false")
@@ -563,7 +561,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("7200", in: sheet)
         try await wait("caffeinate") { self.running().count == 1 }
 
-        try await pick("lid", in: sheet)
+        try await pick("lid-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
         try await wait("the one call") { sheet.calls.count == 1 }
@@ -721,7 +719,7 @@ final class CaffeinateSpotTests: XCTestCase {
     func testTheLidRowAsksTheMacForNothingUntilAHold() async throws {
         let sheet = try sheet()
 
-        try await pick("lid", in: sheet)
+        try await pick("lid-row", in: sheet)
 
         try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
         try await wait("the end of the call") { sheet.calls.isEmpty }

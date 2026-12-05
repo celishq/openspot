@@ -192,7 +192,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testATintIsAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=m\ntitle=1\ntint=green\n").partFaults, ["the part m has an unknown key: tint"])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=m\nvalue=1\ntint=green\n").partFaults, ["the part m has an unknown key: tint"])
     }
 
     func testPrintingNothingHidesAMetric() {

@@ -20,6 +20,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var valuePart: SpotPart?
     private(set) var searchField: TextBlock?
     public private(set) var errors: [String] = []
+    public private(set) var unknownKeys: [String] = []
     public private(set) var value: TextBlock?
     private(set) var valueKind: BlockKind?
     private var barValue: TextBlock?
@@ -87,6 +88,12 @@ public struct Frame: Equatable, Sendable {
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {
         let blocks = TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }
+        var unknown: [String] = []
+        for block in blocks.flatMap({ [$0] + $0.children }) {
+            let word = block.fields.first?.key ?? ""
+            unknown += BlockKind.unknownKeys(of: block, kinds: kinds, isApp: true).map { "\($0) on a \(word)" }.filter { !unknown.contains($0) }
+        }
+        unknownKeys = unknown
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture
         isMark = frame.isMark

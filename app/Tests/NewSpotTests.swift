@@ -668,16 +668,16 @@ final class NewSpotTests: BuiltInCase {
 
     func testTheGuideAndThePartsTakeTheSameKeys() {
         let blocks = guideText.components(separatedBy: "## Kinds of block").dropFirst().first?.components(separatedBy: "\n## Items").first ?? ""
-        for key in BlockKind.commonKeys {
+        for key in BlockKind.sharedKeys {
             XCTAssertTrue(blocks.contains("`\(key)"), key)
         }
         for line in blocks.split(separator: "\n") where line.hasPrefix("| `") {
             let cells = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
             let kind = cells[0].trimmingCharacters(in: CharacterSet(charactersIn: "`"))
-            guard cells.count > 2, let known = BlockKind.all.first(where: { $0.word == kind }) else { continue }
+            guard cells.count > 2, let known = BlockKind.all.first(where: { $0.word == kind })?.keys.union(BlockKind.sharedKeys) else { continue }
             for item in cells[2].components(separatedBy: "; ") {
                 guard let word = item.split(separator: "`", omittingEmptySubsequences: false).dropFirst().first else { continue }
-                XCTAssertTrue(BlockKind.commonKeys.union(known.keys).contains(String(word.split(separator: "=").first ?? word)), "\(kind): \(word)")
+                XCTAssertTrue(known.contains(String(word.split(separator: "=").first ?? word)), "\(kind): \(word)")
             }
         }
     }

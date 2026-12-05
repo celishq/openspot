@@ -100,14 +100,20 @@ public actor ShareSetup {
         [
             RootKey.block([.init(key: "class", value: "gap-0")]),
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", title)]),
-            TextBlock("text", "lead", [("parent", "head"), ("class", "font-subheading text-secondary"), ("title", lead)]),
+            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", title)]),
+            TextBlock("text", "lead", [("parent", "head"), ("class", "font-subheading text-secondary"), ("value", lead)]),
             TextBlock("box", "steps", [("class", "gap-inner pt-5")])
         ]
     }
 
     private var problemBlocks: [TextBlock] {
-        problem.map { [TextBlock("text", "problem", [("parent", "steps"), ("title", $0), ("icon", "exclamationmark.triangle"), ("color", "bad")])] } ?? []
+        problem.map {
+            [
+                TextBlock("box", "problem", [("parent", "steps"), ("class", "flex-row items-center gap-2")]),
+                TextBlock("picture", "problem-icon", [("parent", "problem"), ("class", "size-4 shrink-0 text-bad"), ("value", "exclamationmark.triangle")]),
+                TextBlock("text", "problem-words", [("parent", "problem"), ("class", "grow"), ("value", $0), ("color", "bad")])
+            ]
+        } ?? []
     }
 
     private var frame: String {
@@ -132,7 +138,8 @@ public actor ShareSetup {
         let found: [TextBlock] = AccountPhrase(phrase).remark(isSignedIn: false).map { remark in
             let words = [remark.text, remark.detail].compactMap { $0 }.joined(separator: " ")
             let tone = remark.tone == .quiet ? [] : [("color", remark.tone.rawValue)]
-            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + (remark.symbol.map { [("icon", $0)] } ?? []) + tone)]
+            let icon = remark.symbol.map { [TextBlock("picture", "found-icon", [("parent", "found"), ("class", "size-4 shrink-0 text-secondary"), ("value", $0)])] } ?? []
+            return [TextBlock("box", "found", [("parent", "key-step"), ("class", "flex-row items-center gap-2")])] + icon + [TextBlock("text", "found-words", [("parent", "found"), ("class", "grow"), ("value", words)] + tone)]
         } ?? []
         let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [
             TextBlock("box", "key-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),

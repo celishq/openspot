@@ -9,7 +9,7 @@ public final class UnknownKeyLog: Sendable {
     private let told = Mutex<[String: [String]]>([:])
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "spots")
 
-    func tell(_ keys: [String], of spot: String) {
+    func tell(_ keys: [String], of spot: String, in place: String = "its spot.toml") {
         let new = told.withLock { told -> [String] in
             let known = told[spot] ?? []
             let new = keys.filter { !known.contains($0) }
@@ -18,7 +18,7 @@ public final class UnknownKeyLog: Sendable {
             return new
         }
         for key in new {
-            logger.notice("\(spot, privacy: .public) has an unknown key in its spot.toml: \(key, privacy: .public). Openspot skips it.")
+            logger.notice("\(spot, privacy: .public) has an unknown key in \(place, privacy: .public): \(key, privacy: .public). Openspot skips it.")
         }
     }
 

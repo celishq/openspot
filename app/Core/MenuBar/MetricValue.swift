@@ -63,7 +63,7 @@ public struct MetricValue: Equatable, Sendable {
             return
         }
         let number = output.valueKind == .number || output.valueKind == .series ? NumberReading(block: block) : nil
-        let shown = number?.text ?? block.value("title")
+        let shown = number?.text ?? block.value("title") ?? block.value("value")
         guard let title = shown.flatMap({ $0.isEmpty ? nil : $0 }) ?? (rows.isEmpty ? nil : String(rows.count)) else { return nil }
         self.init(
             title: title,
