@@ -33,9 +33,8 @@ extension SpotsModel {
         attachmentEnd = nil
         guard !isPanelHidden, let end = attachments.end else { return }
         let clock = runs.clock
-        let wait = max(0, end.timeIntervalSince(clock.now()))
         attachmentEnd = Task { [weak self] in
-            try? await clock.sleep(.seconds(wait), .seconds(1))
+            try? await clock.sleep(until: end, leeway: .seconds(1))
             guard !Task.isCancelled else { return }
             self?.endAttachments()
         }

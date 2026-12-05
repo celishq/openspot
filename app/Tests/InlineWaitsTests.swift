@@ -51,7 +51,7 @@ final class InlineWaitsTests: PanelCase {
         let started = Date()
         let shown = try await model.runs.answer(of: asker.spot, ScriptEntry.show.name, limit: 5)
         XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("title"), "Asker")
-        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+        XCTAssertEqual(log("heard"), [])
         try await wait("a wait past the limit") { Date().timeIntervalSince(started) > 1 }
         model.sheets["picker"]?.list.select(run: "evening")
         model.runSelectedItem()

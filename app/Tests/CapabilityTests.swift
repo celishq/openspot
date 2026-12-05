@@ -47,6 +47,10 @@ final class CapabilityTests: XCTestCase {
         try XCTUnwrap(TextBlock.blocks(in: answer).first?.number(key).map { Int($0) })
     }
 
+    private var idles: Int {
+        ((try? String(contentsOf: folder.appendingPathComponent("idles"), encoding: .utf8)) ?? "").split(separator: "\n").count
+    }
+
     private func isAlive(_ id: pid_t) -> Bool {
         kill(id, 0) == 0
     }
@@ -109,10 +113,11 @@ final class CapabilityTests: XCTestCase {
     }
 
     func testAHelperWithWorkOutlivesItsIdleTimeAndEndsAfterTheWork() async throws {
-        environment["STANDIN_IDLE"] = "1"
+        environment["STANDIN_IDLE"] = "0.2"
         let id = pid_t(try field("pid", in: try await call("hold")))
 
-        try await Task.sleep(for: .seconds(3))
+        let idled = await wait(seconds: 60) { self.idles >= 3 }
+        XCTAssertTrue(idled)
         XCTAssertTrue(isAlive(id))
         let freed = try await call("free")
         XCTAssertEqual(pid_t(try field("pid", in: freed)), id)

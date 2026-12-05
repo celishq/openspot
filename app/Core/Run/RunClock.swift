@@ -14,4 +14,10 @@ public struct RunClock: Sendable {
         self.sleep = sleep
         self.after = after
     }
+
+    @MainActor public func sleep(until due: Date, leeway: Duration? = nil) async throws {
+        let wait = Duration.seconds(due.timeIntervalSince(now()))
+        guard wait > .zero else { return }
+        try await sleep(wait, leeway.map { min(wait / 10, $0) } ?? wait / 10)
+    }
 }

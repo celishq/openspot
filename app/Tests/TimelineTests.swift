@@ -238,6 +238,23 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(session.code, 2)
     }
 
+    func testAWriteOfAPausedTimeStaysOutWhenThePauseEndsBeforeTheWriteRuns() async throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        for n in 0..<50 { timeline.add(Timeline.Draft(kind: .text, values: ["busy \(n)"]), of: "notes", at: now) { _ in } }
+        timeline.pause(until: now.addingTimeInterval(3600), at: now)
+        timeline.add(Timeline.Draft(kind: .text, values: ["paused"]), of: "notes", at: now) { _ in }
+        timeline.pause(until: nil, at: now)
+        let written = expectation(description: "the write after the pause")
+        timeline.add(Timeline.Draft(kind: .text, values: ["after"]), of: "notes", at: now) { _ in written.fulfill() }
+        await fulfillment(of: [written], timeout: 30)
+
+        let values = timeline.list(Timeline.Query(), at: now)?.map(\.value) ?? []
+
+        XCTAssertFalse(values.contains("paused"))
+        XCTAssertTrue(values.contains("after"))
+    }
+
     func testTheByteLimitDropsTheOldestEntries() throws {
         let timeline = Timeline(folder: store, byteLimit: 10)
         let now = Date()

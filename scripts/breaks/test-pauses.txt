@@ -5,7 +5,6 @@ app/Tests/BigPasteTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
-app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CommandClientTests.swift	Task.sleep
 app/Tests/CommandSocketTests.swift	Task.sleep
 app/Tests/DoomExampleTests.swift	Task.sleep

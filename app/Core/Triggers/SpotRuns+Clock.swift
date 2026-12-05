@@ -38,6 +38,6 @@ extension SpotRuns {
 
     private func schedule(_ due: Date?) {
         guard due != clockWatch.due || !clockWatch.isWaiting && due != nil else { return }
-        clockWatch.wait(until: hasQuit ? nil : due, from: now()) { [weak self] in self?.updateClock() }
+        clockWatch.wait(until: hasQuit ? nil : due) { [weak self] in self?.updateClock() }
     }
 }

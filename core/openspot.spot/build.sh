@@ -106,12 +106,16 @@ begin() {
 }
 
 # Shows the build's step and time while the command $1 says the agent works: each second while the panel shows, and
-# every few seconds while it is hidden. With a log, the step is the last action of the agent's stream.
+# every few seconds while it is hidden. It notices the agent's end within a tenth of a second, so the build ends with it.
+# With a log, the step is the last action of the agent's stream.
 watch() {
   shown=$(get "$build" step)
   ticks=0
+  polls=0
   while "$1"; do
-    sleep 1
+    sleep 0.1
+    polls=$((polls + 1))
+    [ $((polls % 10)) -eq 0 ] || continue
     ticks=$((ticks + 1))
     now=
     [ -z "${log-}" ] || now=$(action "$log")

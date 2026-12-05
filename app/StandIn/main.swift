@@ -36,7 +36,18 @@ func run() -> Never {
     )
     if arguments[1] == "helper" {
         let tally = Tally()
-        capability.serve(isBusy: { await tally.isHeld }) { await answer($0, tally: tally) }
+        let idles = URL(fileURLWithPath: folder, isDirectory: true).appendingPathComponent("idles")
+        capability.serve(isBusy: {
+            let line = Data("idle\n".utf8)
+            if let file = try? FileHandle(forWritingTo: idles) {
+                file.seekToEndOfFile()
+                file.write(line)
+                try? file.close()
+            } else {
+                try? line.write(to: idles)
+            }
+            return await tally.isHeld
+        }) { await answer($0, tally: tally) }
     }
     do {
         let result = try capability.call(FileHandle.standardInput.readDataToEndOfFile())

@@ -10,7 +10,7 @@ final class NewSpotTests: BuiltInCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        guideText = try protocolGuide()
+        guideText = try Self.guideBuild.get()
         try guideText.write(to: guide, atomically: true, encoding: .utf8)
         try fake("pbcopy", "cat > '\(root.path)/direct'")
         let real = tools.appendingPathComponent("openspot-real")
@@ -660,14 +660,19 @@ final class NewSpotTests: BuiltInCase {
         }
     }
 
-    private func protocolGuide() throws -> String {
-        let out = root.appendingPathComponent("built.md")
+    private static let guideBuild = Result { try builtGuide() }
+
+    private static func builtGuide() throws -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-guide-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let out = folder.appendingPathComponent("built.md")
         let script = Process()
         script.executableURL = URL(fileURLWithPath: "/bin/sh")
-        script.arguments = [repo.appendingPathComponent("scripts/guide.sh").path, out.path]
+        script.arguments = [Repo.root.appendingPathComponent("scripts/guide.sh").path, out.path]
         try script.run()
         script.waitUntilExit()
-        XCTAssertEqual(script.terminationStatus, 0)
+        guard script.terminationStatus == 0 else { throw NSError(domain: "scripts/guide.sh", code: Int(script.terminationStatus)) }
         return try String(contentsOf: out, encoding: .utf8)
     }
 
