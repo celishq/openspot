@@ -143,21 +143,24 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertTrue(answer.output.contains("\nwhy=Reads the meeting you are in.\n"), answer.output)
     }
 
-    func testAChangeOfAnAccessTellsEachSpotThatListens() async throws {
+    func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"ear $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"keeper $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("keeper"), toml: "title = 'Keeper'\nuses = ['timeline']\n\n[on]\n\"openspot.access.change\" = true")
         await model.reload()
         _ = try await call(["access", "grant", "standup"])
 
         try await turn(.calendars)
 
-        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.access.change calendars") == true }
+        try await wait("the event of the keeper") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("keeper openspot.access.change calendars") == true }
+        XCTAssertFalse(try String(contentsOf: heard, encoding: .utf8).contains("ear openspot.access.change"))
     }
 
     func testAChangeOfAnAccessSeenWithNoWalkTellsEachSpotThatListens() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true\n\"openspot.panel.open\" = true")
         await model.reload()
+        model.runs.panelOpened()
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         accesses.set(.screen, to: .allowed)

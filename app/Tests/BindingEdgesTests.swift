@@ -36,7 +36,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["bell"]).pressCard()
+        try XCTUnwrap(runs.sheets["bell"]).trigger(Message("ring"), key: "timer")
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])

@@ -88,7 +88,7 @@ public final class SpotRuns {
             api?.system.onChange { [weak self] accesses in
                 Task { @MainActor in
                     for access in MacAccess.allCases where accesses.contains(access) {
-                        self?.raise(.named(EventName.accessChange, value: access.rawValue, showsEachSpot: true))
+                        self?.raise(.named(EventName.accessChange, value: access.rawValue))
                     }
                 }
             }
