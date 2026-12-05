@@ -10,7 +10,7 @@ extension SpotRun {
     @discardableResult
     public func show(_ next: FlowSheet) -> Bool {
         let shown = page
-        if next.title != shown.title || next.source != shown.source { page = next }
+        if next.title != shown.title || next.source != shown.source || next.query != shown.query { page = next }
         guard next.route != shown.route else {
             if let query = next.query { take(query: query) }
             return true
@@ -35,6 +35,7 @@ extension SpotRun {
     }
 
     private static let routeInput = "openspot.route"
+    static let queryInput = "openspot.query"
     private static let forInput = "openspot.for"
 
     func holdPageMotion(start: @escaping () -> Void) {

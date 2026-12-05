@@ -24,7 +24,10 @@ extension SpotRun {
         let query = list.search == .script && !script.keepsState ? list.query : ""
         let typed = query.isEmpty && event != .sheet ? typed ?? "" : query
         let search = typed.isEmpty ? nil : SearchQuery(text: typed)
-        let message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
+        var message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
+        if event == .sheet, message.handler == ScriptEntry.show.name, let opened = page.query, !opened.isEmpty {
+            message.inputs.append(.init(key: Self.queryInput, value: opened))
+        }
         let isSent = send(Call(
             message: message,
             key: Self.showKey,

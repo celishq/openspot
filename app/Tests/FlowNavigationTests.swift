@@ -88,6 +88,19 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "list"), FlowSheet(spot: "list", route: "a")])
     }
 
+    func testTheTextOfAnOpenerFillsTheFieldAndComesToShowAsTheQuery() async throws {
+        try script("notes", toml: "title = 'Notes'\n\n[on]\n\"openspot.sheet.open\" = true", """
+        query=$(sed -n 's/^input\\.openspot\\.query=//p')
+        printf 'item=a\\ntitle=%s\\n' "${query:-none}"
+        """)
+        await model.reload()
+
+        XCTAssertTrue(model.open(FlowSheet(spot: "notes", query: "milk")))
+
+        try await wait("the sheet of the query") { self.model.openSheetID == "notes" && self.model.sheets["notes"]?.list.all.map(\.title) == ["milk"] }
+        XCTAssertEqual(model.searchText, "milk")
+    }
+
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
         try script("info", toml: "pages = ['a']", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')

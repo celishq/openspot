@@ -77,7 +77,7 @@ An input you declare comes as `input.<name>=`. Each input that Openspot adds com
 
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
-| `show`               | `openspot.event`: `openspot.panel.open`, `openspot.sheet.open`, `openspot.spot.want` or `openspot.spot.change`; `openspot.value`, the bundle ID of the front app on `openspot.panel.open`; `openspot.route`, the page, empty for the first. |
+| `show`               | `openspot.event`: `openspot.panel.open`, `openspot.sheet.open`, `openspot.spot.want` or `openspot.spot.change`; `openspot.value`, the bundle ID of the front app on `openspot.panel.open`; `openspot.route`, the page, empty for the first; `openspot.query`, on `openspot.sheet.open`, the text that the opener typed in the sheet's field, such as `openspot spot open <id> --query <text>`. |
 | `search`             | `openspot.query`, the text; `openspot.alt`, once for each query people may have meant, such as in another keyboard layout. Print rows, or nothing. |
 | `every`              | none                                                                                   |
 | `openspot.sheet.text` | `openspot.value`, the text; `openspot.alt`.                                           |
