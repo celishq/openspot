@@ -354,6 +354,10 @@ public struct Spot: Equatable, Sendable {
         self.triggers.drop.takes(value)
     }
 
+    func dropActions(_ value: Thing) -> [Manifest.Action] {
+        self.actions.filter { $0.files?.takes(value) == true }
+    }
+
     var thingActions: [ThingAction] {
         self.isMenuHidden ? [] : header.thingActions
     }

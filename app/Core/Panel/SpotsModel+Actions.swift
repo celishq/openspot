@@ -124,6 +124,8 @@ extension SpotsModel {
             return
         } else if action == .hide {
             hideSelectedRow()
+        } else if case .take(let spot, let name) = action.kind, let files = target.files {
+            if sheets[spot]?.drop(files, as: name) == true { settleGive(on: spot) }
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,

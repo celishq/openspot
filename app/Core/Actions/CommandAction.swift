@@ -58,6 +58,10 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
     }
 
+    static func drop(_ action: Manifest.Action, by spot: String) -> CommandAction {
+        CommandAction(kind: .take(spot: spot, action: action.id), title: action.title ?? action.id, scope: .item, after: action.after)
+    }
+
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
 
     static func fix(_ title: String) -> CommandAction {
