@@ -46,7 +46,7 @@ case "$1" in
     printf 'button=rename\nparent=red-peek\ntitle=Rename\n'
     ;;
   rename)
-    openspot notify "Renamed $(sed -n 's/^input.os.item=//p')."
+    openspot notify "Renamed $(sed -n 's/^input.openspot.item=//p')."
     ;;
 esac
 ```
@@ -64,8 +64,10 @@ the line into words by the quotes and backslashes of a shell, and starts no shel
 - The first line that fails stops the rest and shows its failure.
 - Each line runs under the uses of your spot, such as `clipboard` and `paste`, and your spot itself doesn't run.
 - A button with no `action=` runs the action of its id with the row, as a button of the sheet does: Rename runs
-  `swatches.sh rename` with `input.os.item=red`. `[actions.rename]` declares it, since a press runs only a declared
+  `swatches.sh rename` with `input.openspot.item=red`. `[actions.rename]` declares it, since a press runs only a declared
   action. `action=run <binding>.<action>` runs an action of a spot you bind.
+- A button whose `parent` names another button of the peek is a row of that button's submenu. A button with children
+  opens its submenu and runs nothing itself.
 
 ## How it works
 

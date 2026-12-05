@@ -120,7 +120,7 @@ dry-run = true
 log="$OPENSPOT_DATA/glasses"
 case "$1" in
   reset)
-    if [ "$(sed -n 's/^input.os.dry-run=//p')" = true ]; then
+    if [ "$(sed -n 's/^input.openspot.dry-run=//p')" = true ]; then
       printf 'frame=\n\ntext=plan\nvalue=Removes %s glasses\n' "$(wc -l < "$log" | tr -d ' ')"
     else
       rm -f "$log"
@@ -129,7 +129,7 @@ case "$1" in
 esac
 ```
 
-Return on Reset water first runs `water.sh reset` with `input.os.dry-run=true`. That run is a read: it prints what the
+Return on Reset water first runs `water.sh reset` with `input.openspot.dry-run=true`. That run is a read: it prints what the
 action would do and changes nothing. The person sees Removes 3 glasses, and Return runs it for real.
 
 An agent asks for the same preview:

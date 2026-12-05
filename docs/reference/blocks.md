@@ -98,7 +98,6 @@ The head of a frame or a form also takes these keys:
 | `icon`       | An icon of the card and of the sheet's header in place of the spot's, while the action that prints it runs. It breathes. |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `lead`       | The id of the block that the card and the menu bar show, when there's more than one. |
-| `level`      | How much the frame needs the person: `quiet`, `info` (the default), `needs-you`, or `now`, which needs the use `interrupt`. Openspot decides when the person sees it. It clears when the next frame drops it. |
 | `active`     | `true` when your spot's thing is on, such as a timer that runs.                      |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
 | `wait`       | In a form, what Save says while the form is sent, such as Reading the page.          |
@@ -114,10 +113,10 @@ a view, which your spot draws.
 | `box`     | A box that lays out the blocks whose `parent` names it. | `role`, `list` for the list of rows or `peek` for the [peek](../show/peek.md) of the row its `parent` names; `recents`, on a list, `false` keeps the order you print instead of the rows pressed last first; `hotkeys`, on a list, `true` presses each of the first nine rows with ⌘1 to ⌘9, which show while ⌘ is held, and keeps the order you print, so a number stays on its row. A row that hides `press` takes no number. |
 | `item`    | A row. A press runs `press`, or its `action`. | See [Items](#items).                                                 |
 | `text`    | Words.                                 | `value`, the value on a card.                                        |
-| `number`  | One value, or the sum of the numbers whose `parent` names it. | `value`, one `value=` for each point of a series, `-` for a gap; `max`, the top of its range, a full ring or bar; `unit`, as in `84%`; `display`, words in place of the value, and none when it's empty; `type`, `ring`, `bar`, `list`, its parts as rows of their colour, title and value, or `series`, a bar for each point; `add`, the points that a series adds after its last; `keep`, the most points a series holds, 60 by default and 600 at most by default. |
+| `number`  | One value, or the sum of the numbers whose `parent` names it. | `value`, one `value=` for each point of a series, `-` for a gap; `max`, the top of its range, a full ring or bar; `unit`, as in `84%`; `display`, words in place of the value, and none when it's empty; `variant`, its look: `ring`, `bar`, `list`, its parts as rows of their colour, title and value, or `series`, a bar for each point; `add`, the points that a series adds after its last; `keep`, the most points a series holds, 60 by default and 600 at most by default. |
 | `picture` | An image that fills its room. With a colour class, such as `text-accent`, it fits its room at its left, and an SVG paints each `currentColor` in that colour and keeps its other colours; any other image shows only its shape, in that colour. | `value`, the image: an SF Symbol, an emoji, an image file, a web image or a colour as `#rrggbb`. |
 | `button`  | A verb people press.                   | `action`, as a row's; `wait`, as a row's; `close`, as a row's; `scope`, `item` or `spot` in the ⌘K menu; `shortcut`, such as `cmd+r`; `confirm`, words that ask for a second press. |
-| `field`   | A parameter people set, drawn live.    | `value`; `type`, the type of its value, which [Fields](#fields) lists; `min` and `max`, the range of a slider, 0 and 100 by default; `placeholder`; `required`; `readonly`; `action`, as a row's; `recording`, while a `shortcut` field records. |
+| `field`   | A parameter people set, drawn live.    | `value`; `type`, the type of its value, which [Fields](#fields) lists; `variant`, its look; `min` and `max`, the range of a slider, 0 and 100 by default; `placeholder`; `required`; `readonly`; `action`, as a row's. |
 | `option`  | One choice of the field its `parent` names. | `value`, what the field takes when people choose it, its id by default. |
 | A view    | A block your SwiftUI file draws, named by the file, such as `week=`. Its name has no dot. | Any key; see [Draw your own view](../further/views.md). |
 
@@ -135,8 +134,8 @@ which [`[actions]`](spot-toml.md#actionsid) declares. More words run an `openspo
 such as `action=route push detail/a --title Report`. Each `action=` line runs in order, and the first that fails stops
 the rest. With no `action=`, a button or a field runs its id, which is a declared action too, and a row runs `press`.
 
-A field runs with its new value as `input.os.value`. A text field sends as people type, and a slider as they drag. A
-field of class `search` searches the rows, and its `placeholder`, such as `Search or type minutes`, names what the
+A field runs with its new value as `input.openspot.value`. A text field sends as people type, and a slider as they drag. A
+field of variant `search` searches the rows, and its `placeholder`, such as `Search or type minutes`, names what the
 sheet's field searches.
 
 ## A frame of each kind
@@ -228,11 +227,11 @@ title=Battery
 value=68
 max=100
 unit=%
-type=ring
+variant=ring
 
 number=disk
 title=Disk
-type=bar
+variant=bar
 max=500
 unit=GB
 
@@ -250,7 +249,7 @@ color=good
 
 number=load
 title=Load
-type=series
+variant=series
 unit=%
 value=3
 value=5
@@ -306,7 +305,7 @@ placeholder=Type a name
 field=volume
 title=Volume
 type=number
-class=slider
+variant=slider
 value=40
 
 field=awake
@@ -335,8 +334,9 @@ frame=
 class=gap-part
 
 field=folder
-class=h-32 list
+class=h-32
 type=choice
+variant=list
 value=documents
 
 option=documents
@@ -359,7 +359,7 @@ icon=arrow.down.circle
 | `title`  | The first line of its words.                                          |
 | `detail` | The line under the title.                                             |
 | `icon`   | An SF Symbol, an emoji, an image file or a web image beside its words. |
-| `color`  | Its own colour, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. Its words, the ring of a switch and [`bg-current`](classes.md#fills-edges-and-corners) take it, and so does each block inside it that has none. A number draws it as a bar at its edge, and a field of class `swatches` draws each option in the option's colour. |
+| `color`  | Its own colour, as `#rrggbb` or `accent`, `good`, `warn` or `bad`. Its words, the ring of a switch and [`bg-current`](classes.md#fills-edges-and-corners) take it, and so does each block inside it that has none. A number draws it as a bar at its edge, a row as a dot on its icon, and a field of variant `swatches` draws each option in the option's colour. |
 
 ## Items
 
@@ -369,20 +369,18 @@ icon=arrow.down.circle
 | `checked`       | `true` shows a checkmark.                                                 |
 | `badge`         | An SF Symbol in the corner of the icon, such as the kind of the row.      |
 | `keywords`      | A word that finds the row but doesn't show. Repeat it for each word.      |
-| `place`         | Where the row sits in your spot, which the panel's search shows.          |
 | `pin`           | `top` or `bottom`: the edge the row stays at while the rest scroll.       |
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. Openspot works out what the value is, such as an image or a colour. |
-| `text.file`     | A file that holds the whole `text`, when the row shows only its start. Tab hands the whole text. |
 | `app`           | The bundle ID of the app the value came from. Tab hands it with the value. |
 | `action`        | What a press runs in place of `press`; see [Kinds of block](#kinds-of-block). `action=route push apple` opens the page `apple`. |
 | `wait`          | What the row says under its title while its press waits, such as Reading the page. |
 | `close`         | `false` keeps the panel open after a press.                               |
-| `data.<key>`    | A key of your own, such as `data.path=`, which comes back as `input.os.item.data.path=` when people press the row. |
+| `data.<key>`    | A key of your own, such as `data.path=`, which comes back as `input.openspot.item.data.path=` when people press the row. |
 
 Openspot never names a key `data.<key>`, so your own keys never meet one of its own. A press sends back only the row's
-id, as `input.os.item`, and `input.os.item.data.<key>` for each `data.*` key. Nothing else of the row comes back: its
+id, as `input.openspot.item`, and `input.openspot.item.data.<key>` for each `data.*` key. Nothing else of the row comes back: its
 title is for display.
 
 ## Fields
@@ -404,15 +402,16 @@ is `text`.
 | `secret`    | A text that doesn't show.                                 |
 | `shortcut`  | A key that people record.                                 |
 
-A class gives a field its look:
+`variant` gives a field its look:
 
-| Class       | Look                                                      |
+| `variant`   | Look                                                      |
 | ----------- | --------------------------------------------------------- |
 | `multiline` | Text of many lines.                                       |
 | `slider`    | A number between `min` and `max`.                         |
 | `search`    | Text that searches the rows.                              |
 | `list`      | The options of a `choice` as rows, one chosen.            |
 | `swatches`  | The options of a `choice` as colours, one chosen.         |
+| `tick`      | A `bool` as a checkbox, in place of a switch.             |
 
 ## What each word gets
 
@@ -420,31 +419,31 @@ Openspot runs your script with a word, such as `ports.sh press`, and sends its i
 `setting.<name>=` lines. [Words Openspot calls](spot-toml.md#words-openspot-calls) says when each word comes and its
 mode.
 
-An input you declare comes as `input.<name>=`. Each input that Openspot adds comes under `input.os.`, such as
-`input.os.query=`. You never name an input `os`, and Openspot names no other, as with `data.` on a row.
+An input you declare comes as `input.<name>=`. Each input that Openspot adds comes under `input.openspot.`, such as
+`input.openspot.query=`. You never name an input `openspot`, and Openspot names no other, as with `data.` on a row.
 
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
-| `show`               | `os.event`: `panel.open`, `sheet.open`, `spot.want` or `spot.change`; `os.value`, the bundle ID of the front app on `panel.open`; `os.route`, the page, empty for the first. |
-| `search`             | `os.query`, the text; `os.alt`, once for each text people may have meant, such as in another keyboard layout. Print rows, or nothing. |
+| `show`               | `openspot.event`: `panel.open`, `sheet.open`, `spot.want` or `spot.change`; `openspot.value`, the bundle ID of the front app on `panel.open`; `openspot.route`, the page, empty for the first. |
+| `search`             | `openspot.query`, the text; `openspot.alt`, once for each text people may have meant, such as in another keyboard layout. Print rows, or nothing. |
 | `every`              | none                                                                                   |
-| `sheet.text`         | `os.value`, the text; `os.alt`.                                                        |
-| `sheet.more`         | `os.after`, the id of the last row; `os.value`, the search text. Print the next rows, or nothing at the end. |
+| `sheet.text`         | `openspot.value`, the text; `openspot.alt`.                                                        |
+| `sheet.more`         | `openspot.after`, the id of the last row; `openspot.value`, the search text. Print the next rows, or nothing at the end. |
 | `cache.<name>`       | none                                                                                   |
 | `attachment.pick`    | none                                                                                   |
-| `press`              | `os.item`, and `os.item.data.<key>` for each `data.*` key of the row.                 |
-| `drag`               | `os.item`, once for each row.                                                          |
-| `command`            | `os.name`, the word; `os.text`, the rest of the line.                                  |
-| `schedule`           | `os.cron`, the line; `os.late`, the seconds since it was due.                          |
-| `<action>`           | Its inputs. From a row, `os.item`; from a field, `os.value`, its new value; in a dry-run, `os.dry-run=true`. Files that people drop, pick or hand on with Tab come to an input of type `[file]`; see [the actions of spot.toml](spot-toml.md#actionsid). |
-| `setting.change`     | `os.name`, the setting.                                                                |
-| `app.front`          | `os.value`, its bundle ID.                                                             |
-| `app.update`         | `os.value`, its version.                                                               |
-| `access.change`      | `os.value`, the access, such as `screen`.                                              |
-| `system.load`        | `os.cpu` and `os.memory`, each a percent.                                              |
-| `power.change`       | `os.value`: `ac`, `battery` or `ups`.                                                  |
-| `disk.mount`         | `os.value`, its path.                                                                  |
-| `device.connect`     | `os.value`, its name.                                                                  |
+| `press`              | `openspot.item`, and `openspot.item.data.<key>` for each `data.*` key of the row.                 |
+| `drag`               | `openspot.item`, once for each row.                                                          |
+| `command`            | `openspot.name`, the word; `openspot.text`, the rest of the line.                                  |
+| `schedule`           | `openspot.cron`, the line; `openspot.late`, the seconds since it was due.                          |
+| `<action>`           | Its inputs. From a row, `openspot.item`; from a field, `openspot.value`, its new value; in a dry-run, `openspot.dry-run=true`, which comes only then. Files that people drop, pick or hand on with Tab come to an input of type `[file]`; see [the actions of spot.toml](spot-toml.md#actionsid). |
+| `setting.change`     | `openspot.name`, the setting.                                                                |
+| `app.front`          | `openspot.value`, its bundle ID.                                                             |
+| `app.update`         | `openspot.value`, its version.                                                               |
+| `access.change`      | `openspot.value`, the access, such as `screen`.                                              |
+| `system.load`        | `openspot.cpu` and `openspot.memory`, each a percent.                                              |
+| `power.change`       | `openspot.value`: `ac`, `battery` or `ups`.                                                  |
+| `disk.mount`         | `openspot.value`, its path.                                                                  |
+| `device.connect`     | `openspot.value`, its name.                                                                  |
 | Another event of Openspot | none                                                                              |
 | `<binding>.<event>`  | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 
@@ -456,8 +455,8 @@ A spot with [`stay = true`](spot-toml.md#keys) runs once and gets each word on s
 ```text
 call=7
 arg=system.load
-input.os.cpu=12
-input.os.memory=40
+input.openspot.cpu=12
+input.openspot.memory=40
 ```
 
 The program answers in frames, each ended by `---`. A frame that starts with `call=7` belongs to that call, and so does
@@ -498,7 +497,7 @@ end the program, with each program it started.
 
 | Function                                     | Does                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `value <name>`                               | Prints each value of an input, such as `value os.item.data.path`, or of a line, such as `value setting.city`. |
+| `value <name>`                               | Prints each value of an input, such as `value openspot.item.data.path`, or of a line, such as `value setting.city`. |
 | `openspot_input`                             | Prints stdin as it came.                                                      |
 | `openspot_has <name>`                        | Succeeds when stdin holds the input or the line, even empty, as each field of a form comes. |
 | `esc <text>`                                 | Prints a text as one value, with `\n` and `\\`.                               |

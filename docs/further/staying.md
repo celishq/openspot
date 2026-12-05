@@ -25,9 +25,9 @@ stay = true
 points=
 main() {
   if [ "$1" = system.load ]; then
-    points="${points}value=$(value os.cpu)\n"
+    points="${points}value=$(value openspot.cpu)\n"
   fi
-  printf 'frame=\nclass=gap-part\n\nnumber=cpu\ntype=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
+  printf 'frame=\nclass=gap-part\n\nnumber=cpu\nvariant=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
   printf "$points"
 }
 openspot_serve main "$@"
@@ -51,8 +51,8 @@ spot that remembers something, such as these points, keeps it in memory instead 
 openspot spot run cpu-trend show
 ```
 
-`system.load` comes every 5 seconds with two inputs, such as `input.os.cpu=12` and `input.os.memory=40`. The script
-keeps `os.cpu` as one more `value=` line of the series.
+`system.load` comes every 5 seconds with two inputs, such as `input.openspot.cpu=12` and `input.openspot.memory=40`. The script
+keeps `openspot.cpu` as one more `value=` line of the series.
 
 ## When it runs
 
@@ -70,8 +70,8 @@ with the word, then the inputs, and a blank line.
 ```ini
 call=7
 arg=system.load
-input.os.cpu=12
-input.os.memory=40
+input.openspot.cpu=12
+input.openspot.memory=40
 ```
 
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to stop

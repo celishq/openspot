@@ -38,7 +38,7 @@ case "$1" in
       done
     ;;
   press)
-    pid=$(sed -n 's/^input.os.item=//p')
+    pid=$(sed -n 's/^input.openspot.item=//p')
     kill "$pid"
     ;;
 esac
@@ -76,10 +76,10 @@ Each block is a few `key=value` lines, and a blank line ends it. `item=` starts 
 When you press a row, Openspot runs `ports.sh press` and sends the row's id on stdin:
 
 ```ini
-input.os.item=4120
+input.openspot.item=4120
 ```
 
-A line that Openspot adds starts with `input.os.`. An input that your spot declares comes as `input.<name>`.
+A line that Openspot adds starts with `input.openspot.`. An input that your spot declares comes as `input.<name>`.
 
 `press` is an act: it may change the Mac, and the Timeline keeps it. That's the whole idea. Every other page adds one
 more [word Openspot calls](reference/spot-toml.md#words-openspot-calls), or one more thing your spot can print.

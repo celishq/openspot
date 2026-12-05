@@ -22,7 +22,7 @@ search = true
 ```text
 export default {
   search(input, env) {
-    if (input["os.query"] !== "quote") return
+    if (input["openspot.query"] !== "quote") return
     const line = env.cache.get("line")
     return { item: "quote", title: line ? line.value : "Getting a quote" }
   },

@@ -101,7 +101,7 @@ openspot spot actions snooze
 ```
 
 An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
-view, such as a press, its typed text or one of its pages, has `input.os.for` with your spot's id. So Snooze tells a time
+view, such as a press, its typed text or one of its pages, has `input.openspot.for` with your spot's id. So Snooze tells a time
 for Focus from a press on its own card.
 
 In JavaScript, `env.picker.pick()` runs the same action, and `env.emit()` sends an event.

@@ -40,13 +40,13 @@ A command that changes the Mac, waits for people or opens a window fails in a re
 | `openspot playground open [<page>]`                 | Opens the Playground, where you change a frame of each block and see what it draws. |
 | `openspot spot actions [id]`                        | Prints each action of a spot and each command of its uses, with their inputs and outputs. |
 | `openspot schema`                                   | Prints the JSON Schema of `spot.toml`.                                   |
-| `openspot types [id]`                               | Writes `openspot.d.ts` beside a `.js` spot, or `Openspot.swift` beside a `.swift` spot. |
+| `openspot types [id]`                               | Writes `openspot.d.ts` beside a `.js` spot, and `Openspot.swift` beside the views of a spot. |
 
 ## While your spot runs
 
 | Command                                             | Does                                                                     |
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `notify [--id <id>] [--level <level>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Sends a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](#a-notification) has the rest. It works in `show`. |
+| `notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Sends a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](#a-notification) has the rest. It works in `show`. |
 | `notify --remove <id>`                              | Takes your notification with the id away.                                |
 | `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what [`icon`](spot-toml.md#keys) in spot.toml takes. On stdin, blocks after the value draw its [details](../connect/attachments.md#give-a-value). It works in `show` and `attachment.pick`, and needs `attachment` in `uses`. |
@@ -135,21 +135,10 @@ The listener runs with the word `notes.saved` and `input.path`. A reaction may a
 
 ## A notification
 
-One key, `--level`, says how much a notification needs people. Openspot decides when they see it.
+The `notify` command shows a notification, even when the panel is closed. A notification about a card people can see
+doesn't show.
 
-| Level            | Means                      | Outside Focus                                      | During Focus                                  |
-| ---------------- | -------------------------- | -------------------------------------------------- | --------------------------------------------- |
-| `quiet`          | Done; nobody needs to look. | The timeline only.                                | The timeline only.                            |
-| `info`, the default | Good to know.           | A notification.                                    | Held, then one grouped notification when Focus ends or the panel opens. |
-| `needs-you`      | People must act.           | A notification that stays, a mark on the card, and a count in the menu bar. | Held, and first in line when the panel opens. |
-| `now`            | It can't wait.             | A notification that stays.                         | Shows, even in Focus. It needs the use `interrupt`. |
-
-Focus means macOS Focus, a screen share or full screen. A spot sends 6 `info` notifications an hour by default; after them, the
-rest go to `quiet`, and one line says how many Openspot held, such as "Held 4 from Mail". People can set the highest
-level your spot may use, in its Settings. A notification about a card people can see doesn't show. `level` on the head
-of a frame is the same key for a state that lasts, and it clears when the next frame drops it.
-
-By default, up to twenty notifications wait in line, and an `info` notification leaves 5 seconds after it shows. The
+By default, up to twenty notifications wait in line, and a notification leaves 5 seconds after it shows. The
 newest shows, and the next steps in when it leaves. While the pointer is on it, it stays, and its time starts again when the pointer
 leaves. A click on a notification closes it.
 
@@ -159,7 +148,7 @@ A notification is words, or a frame on stdin, with the same lines as `show` prin
 openspot notify Saved.
 openspot notify --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
 openspot notify --id upload --icon tray Uploaded 2 of 3 files.
-openspot notify --level needs-you --action review "Two files couldn't upload."
+openspot notify --action review "Two files couldn't upload."
 openspot notify --id backup < backup.frame
 openspot notify --remove upload
 ```
@@ -167,7 +156,6 @@ openspot notify --remove upload
 | Option             | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.       |
-| `--level <level>`  | `quiet`, `info`, `needs-you` or `now`, as the table above says. `info` by default.    |
 | `--work`           | Work that runs: a spinner in place of the icon, and no time limit. It stays until `--remove` or your spot's next notification. |
 | `--action <name>`  | The action of your spot that a click runs. With none, a click opens your spot.        |
 | `--detail <words>` | A second, quieter line under the title.                                               |
@@ -177,7 +165,7 @@ Options come before the words, which are the title. With no `--detail`, the firs
 the detail. A failure shows a warning sign in place of your spot's icon.
 
 A frame draws its blocks in place of the words, and may use your spot's own [views](../further/views.md). Its head
-takes `title`, `detail`, `icon`, `class` and `level`, as any frame's head, and an option wins over its key. The whole
+takes `title`, `detail`, `icon` and `class`, as any frame's head, and an option wins over its key. The whole
 notification is one click, so a button in it does nothing. A `notification:` class shows a part only in a notification,
 as `card:` does on a card. `backup.frame` above holds a ring and a line of words:
 
@@ -190,7 +178,7 @@ number=done
 value=72
 max=100
 unit=%
-type=ring
+variant=ring
 
 text=words
 title=Backup
@@ -198,8 +186,7 @@ detail=72% of 40 GB
 ```
 
 In JavaScript, `env.notify()` takes words or blocks: `env.notify("Uploading 3 files.", { id: "upload", action:
-"open-uploads", level: "info" })` takes the same options, and an array of blocks, as a function returns them, draws a
-frame.
+"open-uploads" })` takes the same options, and the array of blocks that a handler returns draws a frame.
 
 ## Write a message
 

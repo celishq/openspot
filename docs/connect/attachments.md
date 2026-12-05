@@ -29,8 +29,8 @@ inputs.url = { type = "url", required = true }
 . "$OPENSPOT_SH"
 case "$1" in
   copy-title)
-    printf '%s' "$(value os.title)" | openspot clipboard copy
-    openspot notify --level quiet "Copied the title."
+    printf '%s' "$(value openspot.title)" | openspot clipboard copy
+    openspot notify "Copied the title."
     ;;
 esac
 ```
@@ -50,13 +50,13 @@ under it. When people pick it, Openspot runs the action with the value and the c
 
 ```ini
 input.url=https://example.com/a
-input.os.title=Example
+input.openspot.title=Example
 ```
 
 The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts. A row of the panel's search
 works the same, and Tab on it hands its value. `⌘K` on the chip lists every action that takes its value.
 
-`input.url` is the input your action declares, and `input.os.title` is the chip's title, which Openspot adds. Openspot closes the panel first, so a paste or a key that
+`input.url` is the input your action declares, and `input.openspot.title` is the chip's title, which Openspot adds. Openspot closes the panel first, so a paste or a key that
 the action sends goes to the app in front.
 
 Files reach your spot in one way: an action whose input has type `[file]`. A chip, a Tab and a drop of files on your
@@ -106,7 +106,7 @@ inputs.url = { type = "url", required = true, pattern = "^https://github\\.com/.
 case "$1" in
   approve)
     gh pr review --approve "$(value input.url)"
-    openspot notify "Approved $(value os.title)."
+    openspot notify "Approved $(value openspot.title)."
     ;;
 esac
 ```
@@ -123,7 +123,7 @@ Openspot's own actions for the value's type come first, such as Open and Copy UR
 
 An input of type `attachment` takes a link, a text or files, so one action shows for every chip. An input named `page`
 comes as one line of the chip's kind, `input.page.url=` or `input.page.text=`, or `input.page.file=` once for each
-file, with the chip's title as `input.os.title=`:
+file, with the chip's title as `input.openspot.title=`:
 
 ```toml
 [actions.keep]
@@ -138,7 +138,7 @@ A timer of such an action takes the same lines, such as `openspot timer add <tim
 
 With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
 action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
-action would, with `input.os.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
+action would, with `input.openspot.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
 The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
 list, Return calls the action the form names with its values and the chip's value, and Esc closes the sheet. With
 `send=true` in the form's first block, it sends itself at once, and Save shows the form's `wait`, such as
@@ -208,10 +208,10 @@ esac
   of the app in front when the value is of that app, else the spot's symbol.
 - `openspot browser tab` and `openspot selection read` read what people work on inside Openspot. A source needs
   `read` in its `uses`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
-  which `attachment.pick` gets as `input.os.value`:
+  which `attachment.pick` gets as `input.openspot.value`:
 
   ```text
-  attachment.pick) tab=$(openspot browser tab "$(value os.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
+  attachment.pick) tab=$(openspot browser tab "$(value openspot.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
   ```
 
   `openspot browser tabs <app>` prints each tab of each window. [Commands](../reference/commands.md) lists what each

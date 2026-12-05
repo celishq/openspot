@@ -9,7 +9,7 @@ how long your Mac has been on, such as "Up for 52 hours". It's written in Swift,
 
 ```text
 main = "uptime"
-build = "swiftc -O uptime.swift -o uptime"
+build = "swiftc -O -target arm64-apple-macos15 uptime.swift -o uptime.arm64 && swiftc -O -target x86_64-apple-macos15 uptime.swift -o uptime.x86_64 && lipo -create uptime.arm64 uptime.x86_64 -output uptime"
 title = "Uptime"
 icon = "clock.arrow.circlepath"
 ```
@@ -40,11 +40,12 @@ Openspot runs a program as it runs a script. It runs `uptime show`, so the word 
 the inputs come on stdin as `key=value` lines. The program prints what to show.
 
 Openspot builds no language itself. `build` is the command line that makes your program, and `main` names the program it
-makes. The command runs in the spot's folder:
+makes. `/bin/sh` runs it in the spot's folder. A share ships a universal binary, for Apple and Intel Macs, so the
+line builds for each and joins them with `lipo`. A longer build reads better in a Makefile, with `build = "make"`:
 
 ```text
 uptime.spot/
-  spot.toml      build = "swiftc -O uptime.swift -o uptime"
+  spot.toml      build = "swiftc … && lipo -create … -output uptime"
   uptime.swift   ──── build ───▶  uptime   ◀── main, which Openspot runs
 ```
 
@@ -62,11 +63,11 @@ edit uptime.swift  ─▶  openspot spot build uptime  ─▶  openspot spot run
 
 ## The same spot in Rust
 
-Only `spot.toml` and the source change. Cargo makes the program in `target/release`:
+Only `spot.toml` and the source change. Cargo builds for each CPU, and `lipo` joins them:
 
 ```text
-main = "target/release/uptime"
-build = "cargo build --release"
+main = "uptime"
+build = "cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin && lipo -create target/aarch64-apple-darwin/release/uptime target/x86_64-apple-darwin/release/uptime -output uptime"
 title = "Uptime"
 icon = "clock.arrow.circlepath"
 ```
@@ -90,24 +91,16 @@ fn main() {
 
 ## Share and fork it
 
-A share sends the built program with its sources, so a Mac with no developer tools runs it. When someone changes a spot
-you shared, their fork runs the same `build`, so it needs the same tools.
+A share sends the built program with its sources, so a Mac with no developer tools runs it. The program must be a
+universal binary, for Apple and Intel: a share of a program built for one CPU type fails, and `openspot check` fails on a
+program whose source is missing. When someone changes a spot you shared, their fork runs the same `build`, so it needs
+the same tools.
 [Share your spot](share.md) has the rest.
 
 ## Call openspot from a program
 
 The link that tells Openspot which spot is asking is fd 11. Some process tools close it, such as Swift's `Process`, so an
 `openspot` command that such a tool starts finds your spot by the token in `OPENSPOT_LINK` instead.
-
-## Let Swift check it
-
-```text
-openspot types uptime
-```
-
-This writes `Openspot.swift` beside your source. It has a type for each input, setting and output of your spot, a
-`Handlers` protocol with a function for each word, and a method for each `openspot` command your spot can use. Add it to
-your `build` line, and it starts each command for you.
 
 ## Views
 

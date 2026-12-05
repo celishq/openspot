@@ -46,7 +46,7 @@ Openspot asks for a `choice` itself, with a menu of its `options`, and for a `se
 switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another. Any other list, such as `[url]`, is a list of values, with a field that adds one and a button that removes the selected one. Your spot gets one line for each value of a list. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
 
 `openspot setting change <name>` runs your script with the word `setting.change` and the setting's name as
-`input.os.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
+`input.openspot.name`, for a setting that isn't a `secret` and has no `options`. Ask there with a form of your own, and keep the
 answer:
 
 ```text
@@ -75,7 +75,7 @@ title = "Team clock"
 
 ```text
 #!/bin/sh
-route=$(sed -n 's/^input.os.route=//p')
+route=$(sed -n 's/^input.openspot.route=//p')
 case "$1" in
   spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
   show)

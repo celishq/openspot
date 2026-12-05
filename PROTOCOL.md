@@ -58,20 +58,20 @@ spot to them. Another spot is reached through `[bindings]`, and hearing its even
 
 The program is one of two things. A `.js` file runs inside the app. Any other program runs as the Mac runs it: a script
 with `#!`, or a binary. Openspot builds no language. A compiled spot names the command that makes its program in
-[`build`](docs/reference/spot-toml.md#keys), and `main` names the program it makes. A share ships the built program, so
-a Mac with no developer tools runs it.
+[`build`](docs/reference/spot-toml.md#keys), and `main` names the program it makes. A share ships the built program, a
+universal binary for Apple and Intel, so a Mac with no developer tools runs it. It ships the program's source too.
 
 ```text
   ports.spot/
     spot.toml        main = "ports"
-                     build = "swiftc -O ports.swift -o ports"
+                     build = "make"           (a Makefile beside it)
     ports.swift      the source, which build reads
     ports            the program, which build makes and Openspot runs
 ```
 
 A reaction to an event may act: it may call actions and write its own data. It opens a sheet or a form only when a
 person's act started its chain, such as an install or a press in another spot. A reaction to the Mac, a timer or a
-schedule never opens one; it sends a notification with a level instead.
+schedule never opens one; it sends a notification instead.
 
 ## One press
 
@@ -130,7 +130,7 @@ class only there; see [Variants](docs/reference/classes.md#variants). The map sh
 | `menubar`      | The spot in the menu bar.                   | The person turns it on.               | `menubar:`      | yes         |
 | `window`       | The sheet in a window of its own.           | The person turns it on.               | `window:`       | yes         |
 | `float`        | The sheet in a small window at the pointer. | A key or a shake.                     | `float:`        | no          |
-| `notification` | A notification.                             | The `notify` command, or `level`.     | `notification:` | no          |
+| `notification` | A notification.                             | The `notify` command.                 | `notification:` | no          |
 | `peek`         | The whole of a row, beside the sheet.       | `⌘P` on a row.                        | `peek:`         | no          |
 | `details`      | The details of a chip in the field.         | Tab, which picks the chip.            | `details:`      | no          |
 
@@ -210,8 +210,8 @@ Three rules let the protocol hold still:
    such as `sheet.more`, and so does each new kind of block, such as `chart.line`. The words of 1.0 without one, such as
    `show`, `press` and `search`, keep their names. A spot's own ids and views never have a dot.
 2. Each name has one owner. A spot's own keys on a row live under `data.`: `data.path=` comes back as
-   `input.os.item.data.path`. Each input that Openspot adds lives under `input.os.`. Openspot never names a key `data.*`,
-   and a spot never names an input `os`.
+   `input.openspot.item.data.path`. Each input that Openspot adds lives under `input.openspot.`. Openspot never names a key `data.*`,
+   and a spot never names an input `openspot`.
 3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
 
 Protocol 1.0 freezes only what the reference specifies: the wire (the word in argv, the lines on stdin, the process link
@@ -221,8 +221,7 @@ these three rules, and the [stay framing](docs/reference/blocks.md#stay-framing)
 grow by adding and never change a word, but they are not frozen whole. The commands for tests, `panel press`,
 `panel key` and `panel type`, are not part of the protocol and may change.
 
-Numbers are defaults, not protocol: the time limits, the pause in typing, each size limit, the limit of notifications and
-the size of a peek. Each may change in any version.
+Numbers are defaults, not protocol: the time limits, the pause in typing, each size limit and the size of a peek. Each may change in any version.
 
 An older Openspot meets words of a newer minor version, and a newer one meets mistakes. Each word it doesn't know is
 handled so:

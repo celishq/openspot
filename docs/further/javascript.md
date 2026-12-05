@@ -22,7 +22,7 @@ search = true
 ```text
 export default {
   search(input) {
-    const query = input["os.query"]
+    const query = input["openspot.query"]
     if (!/^tip [0-9.]+$/.test(query)) return
     const bill = Number(query.slice(4))
     return [15, 20, 25].map((share) => {
@@ -31,7 +31,7 @@ export default {
     })
   },
   press(input) {
-    openspot.call(["clipboard", "copy"], input["os.item"])
+    openspot.call(["clipboard", "copy"], input["openspot.item"])
   },
 }
 ```
@@ -47,13 +47,13 @@ Openspot runs a `.js` spot inside the app, so it answers at once, and asks it at
 change the Mac, such as the clipboard.
 
 Each function gets two things. The first is the inputs, by name. An input your spot declares comes by its name, and an
-input Openspot adds has `os.` before it: `input["os.query"]` here, `input["os.item"]` in `press`. `search` returns
+input Openspot adds has `openspot.` before it: `input["openspot.query"]` here, `input["openspot.item"]` in `press`. `search` returns
 nothing for a text that isn't a tip, so Tip answers only `tip <amount>`. A number, a `bool` or a list in your
 `spot.toml` comes as a number, a boolean or an array. A key of your own on the pressed row, such as `data.path=`, comes
-as `input["os.item.data.path"]`.
+as `input["openspot.item.data.path"]`.
 
 The second, `env`, calls Openspot's actions, which are its commands. `env.notify("Copied")` runs the `notify` command,
-and `env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
+which also takes the array of blocks that a handler returns, and `env.timer.add(time, "remind")` is `openspot timer add <time> remind`. Each one waits, gives back what the command
 printed, and throws when the command fails. A command needs its use in `uses`, as in a script.
 
 `openspot.call(words, stdin)` runs a command too, but it answers before the function goes on, with

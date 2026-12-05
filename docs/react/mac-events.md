@@ -22,7 +22,7 @@ icon = "bolt"
 #!/bin/sh
 case "$1" in
   show) pmset -g batt | grep -q "'AC Power'" && power=ac || power=battery ;;
-  power.change) power=$(sed -n 's/^input.os.value=//p') ;;
+  power.change) power=$(sed -n 's/^input.openspot.value=//p') ;;
   *) exit 0 ;;
 esac
 if [ "$power" = ac ]; then
@@ -39,7 +39,7 @@ Open Power. It shows On power. Pull the cable while it's open, and it shows On b
 When the power changes, Openspot runs `power.sh power.change` and sends what changed on stdin:
 
 ```ini
-input.os.value=battery
+input.openspot.value=battery
 ```
 
 Your script prints what to show, as `show` does.
@@ -47,7 +47,7 @@ Your script prints what to show, as `show` does.
 spots, such as one that keeps a [timeline](../remember/timeline.md), get it at all times.
 
 `"panel.open" = true` runs `show` each time the panel opens, so Power is right even after a change it missed.
-That run gets `input.os.event=panel.open` on stdin.
+That run gets `input.openspot.event=panel.open` on stdin.
 
 When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds ago or more.
 `"sheet.open" = true` runs it each time the sheet opens.
@@ -66,8 +66,8 @@ A run for an event is a reaction, and it may act. It may change the Mac with the
 reaction in the timeline.
 
 A reaction to the Mac, a timer or a schedule never opens a view, a form or a sheet, since nobody pressed anything. A
-command that would open one fails in it. Tell the person with the `notify` command and a
-[level](../connect/the-mac.md#tell-the-person) instead.
+command that would open one fails in it. Tell the person with the
+[`notify` command](../connect/the-mac.md#tell-the-person) instead.
 
 A reaction may open a sheet or a form only when a person's act started its chain:
 
@@ -84,7 +84,7 @@ A file dropped on your card is no event. It reaches an action whose input has ty
 
 Each event is heard in `[on]` by its name. An event of another spot is heard the same way, as `<binding>.<event>`,
 once your spot binds that spot ([Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened)).
-A value comes as `input.os.value`, except the two of `system.load`.
+A value comes as `input.openspot.value`, except the two of `system.load`.
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each event and when it comes.
 
 | Event              | Values                          | Comes                                                  |
@@ -99,7 +99,7 @@ A value comes as `input.os.value`, except the two of `system.load`.
 | `device.connect`   | its name                        | When a USB device connects.                            |
 | `calendar.change`  | none                            | When an event of your calendars, from yesterday through the days your spot names, changes. |
 | `reminders.change` | none                            | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
-| `system.load`      | `input.os.cpu`, `input.os.memory`, each a percent | Every 5 seconds.                 |
+| `system.load`      | `input.openspot.cpu`, `input.openspot.memory`, each a percent | Every 5 seconds.                 |
 
 macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel shows,
 each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at once when

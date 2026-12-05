@@ -77,7 +77,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 
 ## Fields
 
-`multiline`, `slider`, `search`, `list` and `swatches` give a [field](blocks.md#fields) its look.
+A field's look, such as `slider`, is its [`variant`](blocks.md#fields), not a class.
 
 ## Variants
 

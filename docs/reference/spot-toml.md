@@ -17,8 +17,8 @@ so a spot written for a later version of protocol 1 still runs.
 
 ## The folder
 
-A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. Its id is the folder's name without `.spot`,
-and it holds 64 MB at most by default. A spot you share holds 25 MB at most by default; see
+A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. Its id is the [`id`](#keys) key, or the folder's name without `.spot` when
+it has none. The folder holds 64 MB at most by default. A spot you share holds 25 MB at most by default; see
 [Share your spot](../further/share.md).
 
 | File             | Is                                                                                  |
@@ -38,7 +38,7 @@ Each key of the top level, before the first table.
 | ---------- | ------ | ------------------------------------------------------------------------------------------ |
 | `protocol` | number | The version of the protocol the spot is written for: `1`, which is also the value when the key is missing. Openspot refuses a spot of a newer major version and asks people to update Openspot. |
 | `main`     | text   | The program that runs, such as `"ports.sh"`; see [The program](#the-program). Required, with no default. |
-| `build`    | text   | The command line that makes the program `main` names, such as `"cargo build --release"`; see [The program](#the-program). |
+| `build`    | text   | The command line that makes the program `main` names, run by `/bin/sh` in the spot's folder, such as `"make"`. A shared program must be a universal binary; see [The program](#the-program). |
 | `title`    | text   | The name of the spot. The folder's name by default.                                        |
 | `icon`     | text   | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`, which shows as a square of it. |
 | `detail`   | text   | The line under the title.                                                                  |
@@ -51,7 +51,7 @@ Each key of the top level, before the first table.
 | `files`    | [text] | The only folders it writes to outside its data folder, such as `["~/.npm/_cacache"]`, or `["~"]` for anywhere. People change the list in its Settings, and the spot gets each folder as a `setting.files=` line. See [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
 | `state`    | text   | `"draft"` while the spot is built: it loads for `openspot check`, `openspot render` and `openspot spot run`, but shows nowhere, runs nothing by itself, and `spot open` refuses it. Remove it when the spot works. |
 | `views`    | [text] | The SwiftUI files that draw its own kinds of block. `["week.swift"]` makes the kind `week`. A view's name has no dot. Openspot builds each, since it draws inside the app. |
-| `id`       | text   | The lasting id of the spot, which Openspot writes on its first share. Keep it when you rename the folder; see [The .spot file](spot-file.md). |
+| `id`       | text   | The id of the spot, which people never see. Openspot writes it on the spot's first share. With no `id`, the id is the folder's name. A spot keeps its id when its folder is renamed; see [The .spot file](spot-file.md). |
 | `share`    | [text] | The files and folders that a share sends, such as `["ports.sh", "readme.md"]`. `spot.toml` always goes. With no `share`, every file goes but the hidden ones and `tests`. |
 
 A name your spot gives, such as the id of an action, a binding or an event, holds no dot and is none of the
@@ -67,7 +67,7 @@ A compiled spot names the command that makes its program in `build`, and `main` 
 
 ```text
 main = "ports"
-build = "swiftc -O ports.swift -o ports"
+build = "make"
 ```
 
 The `spot build` command and `openspot check spots` run `build` when a file of the folder is newer than the program. A
@@ -77,7 +77,9 @@ load never runs it, so run the build after each change:
 openspot spot build ports
 ```
 
-A share ships the built program, so a Mac with no developer tools runs it. A fork runs the same `build`.
+A share ships the built program, so a Mac with no developer tools runs it. The program is a universal binary, for Apple
+and Intel, and a share of a program built for one CPU type fails. A share also holds the source of the program and of
+each view, and `openspot check spots` fails on a program whose source is missing. A fork runs the same `build`.
 
 ## Uses
 
@@ -103,7 +105,6 @@ on a use it doesn't know, and the app refuses a spot that lists one.
 | `read`      | Read what people work on: the front tab, the files selected in Finder and the selected text. |
 | `browser`   | Open a page in a browser, and close the front tab of a browser.                      |
 | `network`   | Reach the network, such as with `env.fetch`, which reads 32 MB at most by default.   |
-| `interrupt` | Send a notification of the level `now`, which shows even during Focus; see [A notification](commands.md#a-notification). |
 
 A program of the Mac, such as `open <url>`, isn't an `openspot` command, so it needs no use. [Uses](../../TRUST.md#uses)
 lists each command that needs one, [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) the access of
@@ -178,7 +179,7 @@ in it as a chip, and Return runs the first. A chip of a link goes to an input of
 
 ### Dry-run
 
-An action with `dry-run = true` runs first with `input.os.dry-run=true`. That run is a read: it changes nothing and prints
+An action with `dry-run = true` runs first with `input.openspot.dry-run=true`. That run is a read: it changes nothing and prints
 what the action would do. People see it, and Return runs the action for real. An agent runs it with `--dry-run`:
 
 ```text
@@ -242,7 +243,7 @@ When Openspot runs your spot by itself.
 | `"attachment.pick"`   | regex or `"browsers"` | `attachment.pick`           | In a source, when Tab first picks its chip in an open of the panel over an app whose bundle ID matches, or with `"browsers"` over any browser that Openspot reads; see [Attach what people work on](../connect/attachments.md). |
 | `"cache.<name>"`      | an age          | `cache.<name>`                    | When a read of the cache `<name>` finds it missing or older than the age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md). |
 
-`search = true` says that your spot answers what people type. It gets `input.os.query` and decides itself: it prints
+`search = true` says that your spot answers what people type. It gets `input.openspot.query` and decides itself: it prints
 rows, or exits with nothing. Openspot calls a `.js` spot at each key, and sends each query over the link to a spot that
 [stays](../further/staying.md). Any other program runs once typing pauses, for about 100 ms by default, with only the latest query,
 and Openspot ends the run before it. So a spot that answers as people type is best a `.js` spot or one that stays, and
@@ -302,8 +303,8 @@ spot you bind are heard the same way, in `[on]`.
 
 A reaction to an event may call the actions of a spot it binds, run the commands its uses allow and write its own data.
 It opens a sheet or a form only when a person's act started its chain, such as an install (`spot.install`) or a press in
-another spot. A reaction to the Mac, a timer or a schedule never opens one; it runs the `notify` command with a
-[level](commands.md#a-notification).
+another spot. A reaction to the Mac, a timer or a schedule never opens one; it runs the
+[`notify` command](commands.md#a-notification).
 
 ## Reserved words
 
@@ -313,8 +314,8 @@ Openspot keeps these words. Your spot's actions, bindings, events and settings t
 | Kind              | Words                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------- |
 | Handler words     | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`                       |
-| Prefixes          | `access`, `app`, `attachment`, `cache`, `calendar`, `clipboard`, `device`, `disk`, `os`, `panel`, `power`, `reminders`, `screen`, `setting`, `sheet`, `spot`, `system`, `timeline` |
-| Keys              | `os`, which holds each input Openspot adds, and `data`, which holds your keys on a row |
+| Prefixes          | `access`, `app`, `attachment`, `cache`, `calendar`, `clipboard`, `device`, `disk`, `openspot`, `panel`, `power`, `reminders`, `screen`, `setting`, `sheet`, `spot`, `system`, `timeline` |
+| Keys              | `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on a row |
 | Setting names     | `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`, `files`, any `key.<action>`, and each name of Openspot's own settings, such as `slow` |
 
 Each word Openspot calls with a dot starts with one of the prefixes. A later

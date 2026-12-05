@@ -100,7 +100,7 @@ title=Green
 `[actions.rename]` declares the three inputs, and each field's `type` is the type of its input.
 
 The form opens with the values filled in. When you press Return, Openspot calls `rename`, with each value as
-`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.os.item`. When `rename` also
+`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.openspot.item`. When `rename` also
 printed the form, check whether `input.name` is there to tell the two runs apart.
 
 If a value is wrong, print `error=` and a message. The form stays open and shows it. When the person closes the form
@@ -108,15 +108,15 @@ instead, the action ends with exit 4, and its caller gets nothing.
 
 The form takes the place of the list. To open it as a page of its own, which slides in, give the row
 `action=route push rename` (see [Open another list](../show/a-list.md#open-another-list)) and print the form when
-`input.os.route` is `rename`. Return still calls the action the form names, and Esc goes back to the list.
+`input.openspot.route` is `rename`. Return still calls the action the form names, and Esc goes back to the list.
 
-A field's `type` is one of the [types](../reference/spot-toml.md#types). With none, it is `text`. Its look is a class.
+A field's `type` is one of the [types](../reference/spot-toml.md#types). With none, it is `text`. Its look is its `variant`.
 
-| `type`     | The field is                                       | Classes that change its look              |
+| `type`     | The field is                                       | A `variant` that changes its look         |
 | ---------- | -------------------------------------------------- | ----------------------------------------- |
 | `text`     | A line of text.                                    | `multiline` for more lines, `search`.     |
 | `number`   | A number.                                          | `slider`, between its `min` and `max`.    |
-| `bool`     | A switch, `true` or `false`.                       |                                           |
+| `bool`     | A switch, `true` or `false`.                       | `tick`, a checkbox.                       |
 | `choice`   | A menu of its `option` children.                   | `list`, `swatches` to show them as colours. |
 | `[choice]` | Its `option` children, where people pick several.  | `list`, `swatches`.                       |
 | `shortcut` | A key people press, such as a hotkey.              |                                           |

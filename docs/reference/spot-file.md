@@ -21,7 +21,9 @@ Cups.spot
 
 Openspot reads the files outside `.openspot/`. They include the program that the spot's
 [`build`](spot-toml.md#the-program) made and the `.view` file of each view, so the release names them as any other file,
-and the spot runs on a Mac with no developer tools.
+and the spot runs on a Mac with no developer tools. A program is a universal binary, for Apple and Intel. The files also
+hold the source of the program and of each view. Openspot clears the quarantine of each program of a `.spot` it
+installs.
 
 ## Proof events
 

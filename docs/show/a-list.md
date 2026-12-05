@@ -31,13 +31,13 @@ case "$1" in
     printf 'button=trash\ntitle=Move to Trash\nicon=trash\nshortcut=cmd+backspace\nclose=false\n'
     ;;
   press)
-    open "$(sed -n 's/^input.os.item.data.path=//p')"
+    open "$(sed -n 's/^input.openspot.item.data.path=//p')"
     ;;
   reveal)
-    open -R "$(sed -n 's/^input.os.item.data.path=//p')"
+    open -R "$(sed -n 's/^input.openspot.item.data.path=//p')"
     ;;
   trash)
-    mv "$(sed -n 's/^input.os.item.data.path=//p')" "$HOME/.Trash/"
+    mv "$(sed -n 's/^input.openspot.item.data.path=//p')" "$HOME/.Trash/"
     ;;
 esac
 ```
@@ -60,8 +60,8 @@ data.path=/Users/you/Downloads/Report.pdf
 row:
 
 ```ini
-input.os.item=Report.pdf
-input.os.item.data.path=/Users/you/Downloads/Report.pdf
+input.openspot.item=Report.pdf
+input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
 That way the script doesn't have to look the file up again. Add as many `data.` keys as you need. Nothing else of the
@@ -89,13 +89,13 @@ gone from the list.
 
 | Key      | Is                                                              |
 | -------- | --------------------------------------------------------------- |
-| `item`   | The row's id, which comes back as `input.os.item`.              |
+| `item`   | The row's id, which comes back as `input.openspot.item`.              |
 | `title`  | The first line, the id if you leave it out.                     |
 | `detail` | The line under the title.                                       |
 | `icon`   | An SF Symbol or an emoji.                                       |
 | `color`  | A dot on the icon: `good`, `warn` or `bad`.                     |
 | `close`  | `false` keeps the panel open after a press.                     |
-| `data.<key>` | The row's own, which comes back as `input.os.item.data.<key>`. |
+| `data.<key>` | The row's own, which comes back as `input.openspot.item.data.<key>`. |
 
 ## Open another list
 
@@ -114,7 +114,7 @@ icon = "leaf"
 
 ```text
 #!/bin/sh
-route=$(sed -n 's/^input.os.route=//p')
+route=$(sed -n 's/^input.openspot.route=//p')
 case "$route" in
   '') printf 'item=apple\ntitle=Apple\naction=route push apple\n\nitem=pear\ntitle=Pear\naction=route push pear\n' ;;
   apple) printf 'item=color\ntitle=Color\ndetail=Red\n' ;;
@@ -124,7 +124,7 @@ esac
 
 Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back.
 
-Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.os.route`. The first list has no route. Any
+Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.openspot.route`. The first list has no route. Any
 route opens.
 
 ## Next

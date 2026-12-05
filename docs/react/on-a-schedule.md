@@ -30,12 +30,12 @@ case "$1" in
       printf 'frame=\ndetail=Done for today\n'
     fi
     ;;
-  schedule) openspot notify --level needs-you "Stand-up in 5 minutes" ;;
+  schedule) openspot notify "Stand-up in 5 minutes" ;;
 esac
 ```
 
 A new spot's card starts off the panel, so add Stand-up's card in Arrange, or run `openspot panel top standup`. At 8:05, the card shows Stand-up, with in 85 min under
-it. At 9:25 on a weekday, a notification says Stand-up in 5 minutes, and it stays until you close it.
+it. At 9:25 on a weekday, a notification says Stand-up in 5 minutes.
 
 ## How it works
 
@@ -50,14 +50,13 @@ Each line of `schedule` is cron: minute, hour, day, month and weekday. `"25 9 * 
 A spot can have several lines, and the run gets the line that came due on stdin:
 
 ```ini
-input.os.cron=25 9 * * 1-5
-input.os.late=0
+input.openspot.cron=25 9 * * 1-5
+input.openspot.late=0
 ```
 
-`os.late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
+`openspot.late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
 
-`--level needs-you` says that the person must act, so the notification stays. A notification is `info` by default, and
-[A notification](../reference/commands.md#a-notification) has its other options.
+[A notification](../reference/commands.md#a-notification) has the options of the `notify` command.
 
 A spot that you put in your spots folder yourself, not by an install, had no review. At its first due time Openspot
 asks you to allow its schedule, and the run waits for your click. Openspot keeps the yes.

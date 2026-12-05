@@ -76,7 +76,7 @@ Only Swift draws a view, since the view runs inside Openspot. So a crash in it q
 | Member                                                 | Is                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `spot["key"]`, `spot.all("key")`                       | The last value of a key of the view's block, and each value.          |
-| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.os.value`. `[actions]` declares it. |
+| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.openspot.value`. `[actions]` declares it. |
 | `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
 | `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
 | `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |

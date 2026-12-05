@@ -24,7 +24,7 @@ case "$1" in
     openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
     ;;
   press)
-    mood=$(sed -n 's/^input.os.item=//p')
+    mood=$(sed -n 's/^input.openspot.item=//p')
     case "$mood" in past-*) exit 0 ;; esac
     openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
     ;;
