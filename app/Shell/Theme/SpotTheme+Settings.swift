@@ -19,7 +19,7 @@ extension SpotTheme {
     static let settingsAccountTile = Color.gray
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
-    static let settingsLookWall = 0.5
+    static let settingsLookWall = 0.35
     static let settingsLookCards = ["plus.forwardslash.minus", "face.smiling", "party.popper", "doc.on.clipboard"]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]

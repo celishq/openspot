@@ -9,36 +9,25 @@ struct LookPanel: View {
     private var faces: SpotType.Faces { SpotType.Faces(layout.type) }
     private var padding: CGFloat { CGFloat(layout.space.padding) }
     private var rowGap: CGFloat { CGFloat(layout.space.rowGap) }
-    private var halo: CGFloat { CGFloat(layout.space.padding) * SpotTokens.settingsLookHalo }
 
     var size: CGSize {
         let width = layout.width(columns: SpotTokens.columns)
         let height = layout.fieldHeight + rowGap + layout.height(rows: 1) + rowGap + layout.height(rows: 1)
-        return CGSize(width: width + 2 * halo, height: height + 2 * halo)
+        return CGSize(width: width, height: height)
     }
 
     var body: some View {
         let faces = faces
-        ZStack {
-            backdrop
-            VStack(alignment: .leading, spacing: rowGap) {
-                field(faces)
-                HStack(spacing: CGFloat(layout.space.columnGap)) {
-                    ForEach(0..<2, id: \.self) { card(at: $0, size: .wide, faces: faces) }
-                }
-                HStack(spacing: CGFloat(layout.space.columnGap)) {
-                    ForEach(2..<6, id: \.self) { card(at: $0, size: .small, faces: faces) }
-                }
+        VStack(alignment: .leading, spacing: rowGap) {
+            field(faces)
+            HStack(spacing: CGFloat(layout.space.columnGap)) {
+                ForEach(0..<2, id: \.self) { card(at: $0, size: .wide, faces: faces) }
+            }
+            HStack(spacing: CGFloat(layout.space.columnGap)) {
+                ForEach(2..<6, id: \.self) { card(at: $0, size: .small, faces: faces) }
             }
         }
         .frame(width: size.width, height: size.height)
-    }
-
-    private var backdrop: some View {
-        ZStack {
-            if layout.backdrop.style != .blur { swatch.backdropTint.color }
-        }
-        .mask(SpotRoundShape(radius: CGFloat(layout.radius.card) + halo / 2).padding(halo / 2).blur(radius: halo * SpotTokens.settingsLookFade))
     }
 
     private func glass(_ shape: SpotRoundShape) -> some View {

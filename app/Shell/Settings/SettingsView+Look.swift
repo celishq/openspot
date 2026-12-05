@@ -9,7 +9,7 @@ extension SettingsView {
         let shown = spots.isEmpty ? SpotTheme.settingsLookCards.map { LookSpot(symbol: $0, name: "") } : Array(spots)
         return Group {
             title(of: .look)
-            tiles {
+            tiles(columns: SpotTokens.settingsLookColumns) {
                 ForEach(book.looks) { tile($0, spots: shown) }
                 makeTile
             }
@@ -26,7 +26,9 @@ extension SettingsView {
                         .help("Yours")
                 }
                 Text(look.id)
+                    .font(SpotType.settingsLine)
                     .fontWeight(look.isUsed ? .semibold : .regular)
+                    .foregroundStyle(look.isUsed ? .primary : .secondary)
                     .lineLimit(1)
             }
         }
@@ -55,6 +57,8 @@ extension SettingsView {
                 .frame(height: SpotTokens.settingsLookHeight)
                 .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash)))
             Text("Make a Theme")
+                .font(SpotType.settingsLine)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .contentShape(Rectangle())
@@ -104,17 +108,31 @@ extension SettingsView {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         let isDark = colorScheme == .dark
         let swatch = isDark ? look.colours.dark : look.colours.light
-        return ZStack {
-            swatch.background.color
-            LinearGradient(colors: [swatch.accent.color.opacity(SpotTheme.settingsLookWall), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-            LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
-                .resizable()
-                .scaledToFit()
-                .frame(height: SpotTokens.settingsLookHeight * SpotTokens.settingsLookFill)
-        }
-        .frame(height: SpotTokens.settingsLookHeight)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(look.isUsed ? Color.accentColor : Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: look.isUsed ? SpotTokens.settingsLookRing : SpotTokens.settingsRim))
+        let ring = SpotRoundShape(radius: SpotTokens.pageTileRadius + SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap)
+        return Color.clear
+            .frame(height: SpotTokens.settingsLookHeight)
+            .frame(maxWidth: .infinity)
+            .background {
+                ZStack {
+                    swatch.background.color
+                    if look.layout.backdrop.style != .blur { swatch.backdropTint.color }
+                    LinearGradient(colors: [swatch.accent.color.opacity(SpotTheme.settingsLookWall), .clear], startPoint: .top, endPoint: .bottom)
+                }
+            }
+            .overlay {
+                LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
+                    .resizable()
+                    .scaledToFit()
+                    .padding(SpotTokens.settingsLookHeight * (1 - SpotTokens.settingsLookFill) / 2)
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
+            .overlay {
+                if look.isUsed {
+                    ring.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
+                        .padding(-(SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap))
+                }
+            }
         .task(id: LookPictures.Key(colours: look.colours, layout: look.layout, isDark: isDark, spots: spots)) { LookPictures.shared.draw(look, isDark: isDark, spots: spots) }
     }
 }
