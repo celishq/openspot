@@ -19,8 +19,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
-        control.controlSize = .large
+        let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         control.borderShape = .capsule
         if #available(macOS 27.0, *) {
             control.role = .tabs
