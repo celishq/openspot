@@ -130,9 +130,15 @@ final class SpotsPanel: NSPanel {
         guard place.desktop?.screen != screen.frame else { return }
         desktopRead?.cancel()
         desktopRead = Task { @MainActor [weak self] in
-            guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
-            withAnimation(SpotMotion.coverFade) { place.desktop = picture }
+            let sharp = Task { @MainActor in await DesktopPicture.read(for: screen, in: area) }
+            if let glimpse = await DesktopPicture.glimpse(for: screen, in: area) { self?.show(glimpse, as: \.glimpse) }
+            if let picture = await sharp.value { self?.show(picture, as: \.desktop) }
         }
+    }
+
+    private func show(_ picture: DesktopPicture, as part: ReferenceWritableKeyPath<SpotsWindowPlace, DesktopPicture?>) {
+        guard !Task.isCancelled, restFrame != nil else { return }
+        withAnimation(SpotMotion.coverFade) { place[keyPath: part] = picture }
     }
 
     func showsDrop(at point: NSPoint) -> Bool {
@@ -210,6 +216,7 @@ final class SpotsPanel: NSPanel {
             place.home = .zero
             desktopRead?.cancel()
             desktopRead = nil
+            place.glimpse = nil
             place.desktop = nil
             resize(to: rest.offsetBy(dx: home.width, dy: -home.height))
         }
