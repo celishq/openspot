@@ -65,7 +65,7 @@ public struct SpotFile: Equatable, Sendable {
         }
         let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
-        let triggers = manifest.triggers.listing(places).taking(actions)
+        let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }

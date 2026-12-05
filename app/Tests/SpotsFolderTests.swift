@@ -360,7 +360,7 @@ final class SpotsFolderTests: XCTestCase {
         try write("a.sh", toml: "[actions.drop]\ntakes = [\"mov\", \"mkv\", \"folder\"]\ninputs.file = { type = '[file]', required = true }")
         try write("b.sh")
 
-        XCTAssertEqual(try scan.spots.map(\.triggers.drop), [DropKinds(["mov", "mkv", "folder"]), DropKinds()])
+        XCTAssertEqual(try scan.spots.map { $0.actions.compactMap(\.files) }, [[DropKinds(["mov", "mkv", "folder"])], []])
     }
 
     func testANumberInAListOfMomentsMakesTheSpotAMetric() throws {

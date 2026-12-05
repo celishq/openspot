@@ -11,16 +11,16 @@ struct ThingAction: Equatable, Sendable {
     private let input: Manifest.Parameter
     private let types: [Thing.ContentType]
     private let takesTitle: Bool
-    private let drop: DropKinds?
+    let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
         let required = action.inputs.filter(\.isRequired)
-        guard let title = action.title, required.count == 1, let input = required.first else { return nil }
+        guard required.count == 1, let input = required.first else { return nil }
         let types = (action.takes ?? Self.types(of: input.type)).filter { Self.type(input.type, takes: $0.kind) }
         guard !types.isEmpty else { return nil }
         self.types = types
         name = action.id
-        self.title = title
+        title = action.title ?? action.id
         detail = spot
         icon = action.icon
         confirm = action.confirm

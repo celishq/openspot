@@ -5,10 +5,8 @@ public struct DropKinds: Equatable, Sendable {
     public let folders: Bool
     public let anyFile: Bool
     public let isDeclared: Bool
-    let words: [String]
 
     public init(_ words: [String] = []) {
-        self.words = words
         let words = Set(words.map { $0.lowercased() })
         anyFile = words.contains("*")
         folders = words.contains("folder")

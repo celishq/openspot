@@ -6,13 +6,14 @@ public struct Spot: Equatable, Sendable {
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
         let thingActions: [ThingAction]
+        let drops: [ThingAction]
         let needs: [AccessNeed]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
             needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, descriptions: facts.descriptions)
-            let actions = facts.actions.compactMap { ThingAction($0, of: facts.name) }
-            thingActions = actions
+            thingActions = facts.actions.filter { $0.title != nil }.compactMap { ThingAction($0, of: facts.name) }
+            drops = facts.actions.filter { $0.files != nil }.compactMap { ThingAction($0, of: facts.name) }
         }
     }
 
@@ -326,15 +327,15 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var takesFiles: Bool {
-        self.triggers.drop.files
+        header.drops.contains { $0.drop?.files == true }
     }
 
     public var takesFolders: Bool {
-        self.triggers.drop.takesFolders
+        header.drops.contains { $0.drop?.takesFolders == true }
     }
 
     public var takesDrops: Bool {
-        self.triggers.drop.takesAny
+        !header.drops.isEmpty
     }
 
     public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
@@ -350,11 +351,11 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func takes(_ value: Thing) -> Bool {
-        self.triggers.drop.takes(value)
+        header.drops.contains { $0.fits(value) }
     }
 
-    func dropActions(_ value: Thing) -> [Manifest.Action] {
-        self.actions.filter { $0.files?.takes(value) == true }
+    func dropActions(_ value: Thing) -> [ThingAction] {
+        header.drops.filter { $0.fits(value) }
     }
 
     var thingActions: [ThingAction] {

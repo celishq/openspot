@@ -81,9 +81,8 @@ extension SpotRun {
 
     @discardableResult
     public func drop(_ value: Thing, as name: String? = nil) -> Bool {
-        guard case .files(let files) = value.payload, let action = spot.dropActions(value).first(where: { name == nil || $0.id == name }),
-              let input = action.inputs.first(where: { $0.type.kind == .file && $0.type.isList }) else { return false }
-        waitingFiles.append(Message(action.id, inputs: files.paths.map { .init(key: input.name, value: $0) }))
+        guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
+        waitingFiles.append(offer.message(for: value))
         startWaitingFiles()
         return true
     }
