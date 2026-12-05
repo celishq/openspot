@@ -19,7 +19,7 @@ schedule = ["25 9 * * 1-5"]
 
 `standup.spot/standup.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show | every)

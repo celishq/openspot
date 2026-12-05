@@ -28,7 +28,7 @@ The icon is the name of any [SF Symbol](https://developer.apple.com/sf-symbols/)
 
 `ports.sh` does the work:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)

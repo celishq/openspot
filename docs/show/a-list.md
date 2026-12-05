@@ -18,7 +18,7 @@ icon = "arrow.down.circle"
 
 `downloads.spot/downloads.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   show)
@@ -112,7 +112,7 @@ icon = "leaf"
 
 `fruit.spot/fruit.sh`:
 
-```text
+```sh
 #!/bin/sh
 route=$(sed -n 's/^input.openspot.route=//p')
 case "$route" in

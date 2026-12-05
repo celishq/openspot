@@ -102,7 +102,7 @@ inputs.url = { type = "url", required = true, pattern = "^https://github\\.com/.
 
 `review.spot/review.sh`:
 
-```text
+```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
 case "$1" in

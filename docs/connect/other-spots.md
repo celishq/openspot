@@ -138,7 +138,7 @@ focus = { spot = "focus" }
 
 `streak.spot/streak.sh`:
 
-```text
+```sh
 #!/bin/sh
 case "$1" in
   focus.finished) openspot notify "Nice: $(sed -n 's/^input.minutes=//p') minutes of focus" ;;
