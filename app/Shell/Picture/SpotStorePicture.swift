@@ -4,39 +4,39 @@ import SwiftUI
 
 @MainActor
 enum SpotStorePicture {
-    static func run(path: String, place: String?, spot: String?, review: String?, sample: String?, isSheet: Bool, add: String?, link: String?, isLight: Bool) -> Never {
-        SpotPicture.start(isLight: isLight)
+    static func run(path: String, scene: StoreScene) -> Never {
+        SpotPicture.start(isLight: scene.isLight)
         let store = Store(places: .standard)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         Task { @MainActor in
             await store.read()
-            if let place {
+            if let place = scene.place {
                 guard let chosen = store.placesInOrder.first(where: { name(of: $0) == place }) else {
                     fail("The Store has no place \(place). Name My spots or a source, such as Openspot.")
                 }
                 store.choose(chosen)
             }
-            if let spot {
+            if let spot = scene.spot {
                 await store.open(spot)
                 guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
-                if let sample {
+                if let sample = scene.sample {
                     guard let index = page.samples.forms.firstIndex(where: { $0.sample.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
                     store.show(sample: index)
                 }
-                if isSheet {
+                if scene.isSheet {
                     store.show(form: .sheet)
                     guard store.shown.form == .sheet else { fail("This sample of \(spot) has no sheet.") }
                 }
             }
-            if let review {
+            if let review = scene.review {
                 await store.install(review)
                 guard store.ask != nil else { fail("Openspot has no review of \(review) to show.") }
             }
-            if let add {
+            if let add = scene.add {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
-                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: link ?? ""), to: path, isLight: isLight)
+                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: scene.link ?? ""), to: path, isLight: scene.isLight)
             } else {
-                draw(StoreView(store: store, model: model), to: path, isLight: isLight)
+                draw(StoreView(store: store, model: model), to: path, isLight: scene.isLight)
             }
         }
         NSApplication.shared.run()

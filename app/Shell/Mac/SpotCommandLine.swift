@@ -47,8 +47,8 @@ enum SpotCommandLine {
             SpotArrangePicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
-        case RenderCall.store(let path, let place, let spot, let review, let sample, let isSheet, let add, let link, let isLight) as RenderCall:
-            SpotStorePicture.run(path: path, place: place, spot: spot, review: review, sample: sample, isSheet: isSheet, add: add, link: link, isLight: isLight)
+        case RenderCall.store(let path, let scene) as RenderCall:
+            SpotStorePicture.run(path: path, scene: scene)
         case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:
             SettingsPicture.run(path: path, at: at, isLight: isLight, isSmallest: isSmallest)
         case RenderCall.playground(let at, let path, let isLight) as RenderCall:
