@@ -23,7 +23,7 @@ struct SpotSheetFrame: ViewModifier {
                 content
                     .frame(width: sheetRect.width, height: sheetRect.height, alignment: .topLeading)
                     .offset(x: sheetRect.minX + shift.width, y: sheetRect.minY + shift.height)
-                    .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isShown)
                     .animation(SpotMotion.fade(isShown: isShown), value: isShown)
                     .allowsHitTesting(isShown)
                 if let field = step.field {

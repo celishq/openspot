@@ -39,7 +39,7 @@ struct SpotSelectionRing<Edge: InsettableShape>: ViewModifier {
         if let progress {
             stroke.morph(progress, opacity: { [isSelected] in isSelected ? SheetMorph.cardOpacity(at: $0) : 0 })
         } else {
-            stroke.opacity(isSelected ? 1 : MotionTokens.hiddenOpacity)
+            stroke.spotShown(isSelected)
         }
     }
 }

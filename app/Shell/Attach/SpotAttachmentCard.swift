@@ -21,9 +21,9 @@ struct SpotAttachmentCard: View, Equatable {
             shape.fill(SpotTheme.attachmentFace)
                 .shadow(color: SpotTheme.attachmentFarShadow.color, radius: SpotTokens.attachmentFarShadowRadius, y: SpotTokens.attachmentFarShadowDrop)
                 .shadow(color: SpotTheme.attachmentNearShadow.color, radius: SpotTokens.attachmentNearShadowRadius, y: SpotTokens.attachmentNearShadowDrop)
-                .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
+                .spotShown(!isQuiet)
         }
-        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).opacity(isQuiet ? MotionTokens.hiddenOpacity : 1))
+        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).spotShown(!isQuiet))
         .overlay(alignment: .bottomTrailing) { kindMark }
     }
 
@@ -57,10 +57,10 @@ struct SpotAttachmentCard: View, Equatable {
             ZStack {
                 tile.fill(LinearGradient(colors: [SpotTheme.attachmentTileTop.color, SpotTheme.attachmentTileBottom.color], startPoint: .top, endPoint: .bottom))
                     .overlay(Image(systemName: symbol).font(SpotType.attachmentTile).foregroundStyle(SpotTheme.attachmentTileInk))
-                    .opacity(isQuiet ? MotionTokens.hiddenOpacity : 1)
+                    .spotShown(!isQuiet)
                 tile.fill(SpotTheme.attachmentQuietFill)
                     .overlay(Image(systemName: symbol).font(SpotType.attachmentTile).modifier(SpotSecondaryText()))
-                    .opacity(isQuiet ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(isQuiet)
             }
             .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
         }

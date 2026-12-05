@@ -71,8 +71,8 @@ struct SpotPanelView: View {
                 .modifier(SpotMenuDim(model: model, index: placement.index))
                 .modifier(SpotCardPlace(motion: card.motion, lift: card.isLifted ? model.lift : nil))
                 .zIndex(card.isHeld ? 1 : 0)
-                .opacity(entry.id == openID ? MotionTokens.hiddenOpacity : 1)
-                .animation(nil) { $0.opacity(model.carry?.entry.id == entry.id ? MotionTokens.hiddenOpacity : 1) }
+                .spotShown(entry.id != openID)
+                .animation(nil) { $0.spotShown(model.carry?.entry.id != entry.id) }
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
             }
@@ -106,7 +106,7 @@ struct SpotPanelView: View {
         let placement = placements.first { $0.index == (drag?.index ?? model.selected) }
         return SpotSurfaceShape(rect: placement?.rect ?? .zero, radius: SurfaceEdge(card: placement?.size ?? .small).radius)
             .fill(SpotTheme.ink.opacity(SpotTheme.fill))
-            .opacity(drag == nil ? MotionTokens.hiddenOpacity : 1)
+            .spotShown(drag != nil)
             .allowsHitTesting(false)
     }
 

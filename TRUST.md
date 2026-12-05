@@ -205,7 +205,8 @@ Its id is the id of its first event, so the same words always give the same acco
   honour the mark keep no copy, and Universal Clipboard keeps them off your other devices. Openspot clears them after
   1 minute, or when it quits, unless you copied something since.
 - The first share makes the key in the panel. The page shows the stamp of the new account with the first six signs of
-  its id, asks for a handle, and keeps the key only when you press Create Account and Share.
+  its id, asks for a handle, and keeps the key only when you press Create Account and Share and the handle is claimed.
+- Sign-in takes only the 12 recovery words. An nsec signs no one in.
 - Replace Key in Settings › Account takes your 12 words and moves the account to its next key. Each account event names
   the hash of the next key, so someone who copied your key but not your words cannot replace it. Your id, your handle and
   your spots stay. The new event vouches for the last release of each spot of yours that this Mac knows, and Settings
@@ -219,9 +220,11 @@ Its id is the id of its first event, so the same words always give the same acco
   confirms the handle when the answer names the current key of the signer's account and carries that account's events.
   A confirmed signer reads `@alice`, with `✓ openspot.sh` under it on the stamp, and any other reads `@alice·k3j9ab`,
   with the first six signs of the id. Openspot keeps the last answer, so it works the same when a registry is out of reach.
-- Making an account, signing in and changing your handle send nothing. Reserve on openspot.sh in Settings › Account
-  sends your handle, your account events and a profile that your key signs, and `openspot.sh` keeps each handle for the
-  first account that reserves it. Signing in asks each registry of the list for the handle and the newest key of the
-  account, by its id.
+- While you type a handle, Settings › Account asks the registry whether another account holds it, by its name. Create
+  Account claims the handle before it keeps the account: it sends your handle, your account events and a profile that
+  your key signs, and `openspot.sh` keeps each handle for the first account that claims it. A handle that another account
+  holds keeps no account. When the registry gives no answer, Openspot keeps the account with its handle marked not
+  claimed yet, and claims it at each launch until the registry answers. Signing in and changing your handle send
+  nothing, but signing in asks each registry of the list for the handle and the newest key of the account, by its id.
 - Only a spot of `core/openspot.spot` that names `account` in its uses can reach the key. Openspot removes `account` from the uses of any other spot, and
   `openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.

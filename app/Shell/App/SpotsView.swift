@@ -180,7 +180,7 @@ private struct FlowFieldHide: ViewModifier {
     let isInSheet: Bool
 
     func body(content: Content) -> some View {
-        content.opacity(isInSheet && model.flowEdges.coming != nil ? MotionTokens.hiddenOpacity : 1)
+        content.spotShown(!(isInSheet && model.flowEdges.coming != nil))
     }
 }
 

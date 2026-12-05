@@ -131,7 +131,7 @@ final class SpotsPanel: NSPanel {
         desktopRead?.cancel()
         desktopRead = Task { @MainActor [weak self] in
             guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
-            withAnimation(SpotMotion.fade(isShown: true)) { place.desktop = picture }
+            withAnimation(SpotMotion.coverFade) { place.desktop = picture }
         }
     }
 
@@ -202,15 +202,16 @@ final class SpotsPanel: NSPanel {
             reachFrame = nil
             cover()
         } else if let rest = restFrame {
+            let home = place.home
             restFrame = nil
             place.left = 0
             place.top = 0
             place.screen = nil
+            place.home = .zero
             desktopRead?.cancel()
             desktopRead = nil
             place.desktop = nil
-            let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: NSEvent.mouseLocation)
-            resize(to: NSRect(origin: origin ?? rest.origin, size: rest.size))
+            resize(to: rest.offsetBy(dx: home.width, dy: -home.height))
         }
     }
 
@@ -223,6 +224,8 @@ final class SpotsPanel: NSPanel {
         place.left = rest.minX - area.minX
         place.top = area.maxY - rest.maxY
         place.screen = area.size
+        let home = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: NSEvent.mouseLocation) ?? rest.origin
+        place.home = CGSize(width: home.x - rest.minX, height: rest.minY - home.y)
         model?.shelf.place(screen: area.size, windowOrigin: CGPoint(x: place.left, y: place.top))
         resize(to: area)
     }

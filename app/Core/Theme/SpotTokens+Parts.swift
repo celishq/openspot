@@ -407,7 +407,10 @@ extension SpotTokens {
     public static let chopLabelRoom: CGFloat = 16
     public static let accountChopSide: CGFloat = 100
     public static let accountChopGap: CGFloat = 12
-    public static let accountChopWidth: CGFloat = 360
+    public static let accountCardCorner: CGFloat = 16
+    public static let accountCardRing: CGFloat = 1.5
+    public static let accountCardWidth: CGFloat = 320
+    public static let accountCheckPause: Duration = .milliseconds(300)
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2
     public static let chopRowGap: CGFloat = 14
