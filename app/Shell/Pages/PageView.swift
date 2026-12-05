@@ -87,6 +87,7 @@ extension PageView {
         }
         return words
             .foregroundStyle(.secondary)
+            .tint(Color.accentColor)
             .fixedSize(horizontal: false, vertical: true)
             .environment(\.openURL, OpenURLAction { _ in
                 link?.action()
@@ -136,7 +137,7 @@ extension PageView {
                         withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
                     }
                     .buttonStyle(.link)
-                    .foregroundStyle(SpotTheme.accent)
+                    .foregroundStyle(Color.accentColor)
                 }
             }
         }

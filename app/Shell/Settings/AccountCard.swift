@@ -28,7 +28,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
         .frame(maxWidth: .infinity)
         .padding(SpotTokens.settingsSheetPadding)
         .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: shape)
-        .overlay { shape.strokeBorder(isFocused ? SpotTheme.accent : .clear, lineWidth: SpotTokens.accountCardRing) }
+        .overlay { shape.strokeBorder(isFocused ? Color.accentColor : .clear, lineWidth: SpotTokens.accountCardRing) }
         .overlay(alignment: .topTrailing) {
             actions().padding(SpotTokens.settingsValueGap)
         }

@@ -76,7 +76,7 @@ extension SettingsView {
         } else if account.claimed == false {
             HStack(spacing: SpotTokens.settingsUseGap) {
                 Text("Not claimed yet").foregroundStyle(SpotTheme.settingsLate)
-                Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(SpotTheme.accent)
+                Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(Color.accentColor)
             }
             .help("Openspot claims your handle again each time it starts.")
         } else if let domain = account.handle.flatMap({ AccountHandle($0)?.domain }) {

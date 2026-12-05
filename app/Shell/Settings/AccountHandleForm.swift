@@ -63,7 +63,7 @@ struct AccountHandleForm: View {
                 .disabled(!draft.canCreate)
                 Button("Sign in with your recovery words", action: signIn)
                     .buttonStyle(.link)
-                    .foregroundStyle(SpotTheme.accent)
+                    .foregroundStyle(Color.accentColor)
                     .font(SpotType.settingsLine)
             }
         }

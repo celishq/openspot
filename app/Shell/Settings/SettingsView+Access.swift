@@ -81,9 +81,10 @@ extension SettingsView {
             Text(access.id.title)
                 .lineLimit(1)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            SettingsAccessMark(status: access.status)
             if !access.isAllowed, access.status != .unread {
                 Button("Allow") { act { await $0.allow(access: access.id) } }
+            } else {
+                SettingsAccessMark(status: access.status)
             }
             chevron
         }
