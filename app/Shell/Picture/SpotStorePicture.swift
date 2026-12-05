@@ -20,7 +20,7 @@ enum SpotStorePicture {
                 await store.open(spot)
                 guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
                 if let sample {
-                    guard let index = page.samples.forms.firstIndex(where: { [sample, "\(sample).frame"].contains($0.sample.id) }) else { fail("\(spot) has no sample \(sample).") }
+                    guard let index = page.samples.forms.firstIndex(where: { $0.sample.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
                     store.show(sample: index)
                 }
                 if isSheet {

@@ -17,7 +17,11 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
     }
 
     public static func named(_ name: String, of spot: Spot) -> SpotSample? {
-        read(in: spot.folder, kinds: spot.kinds).first { $0.id == name || $0.id == "\(name).\(fileExtension)" }
+        read(in: spot.folder, kinds: spot.kinds).first { $0.isNamed(name) }
+    }
+
+    public func isNamed(_ name: String) -> Bool {
+        id == name || id == "\(name).\(Self.fileExtension)"
     }
 
     public static func missing(_ name: String, of spot: Spot) -> String {
