@@ -109,6 +109,17 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertNotEqual(tone, "stolen")
     }
 
+    func testAChildWithTheLinkClosedInAGroupOfItsOwnReachesTheAppThroughTheToken() async throws {
+        let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
+        defer { socket.close() }
+        try script(toml: TestSpot.command, "perl -e 'setpgrp(0, 0); exec @ARGV' /bin/sh -c \"OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting set tone linked 11>&-\" 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(tone, "linked")
+    }
+
     func testTheChannelEndsWithTheRun() async throws {
         try script(toml: TestSpot.command, "( \(untilRelease); \(call("setting set tone late")); echo $? >> '\(path("late"))' ) > /dev/null 2>&1 & echo 0 >> '\(path("done"))'")
         try await press()

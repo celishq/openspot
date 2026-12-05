@@ -17,13 +17,33 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(failures, [])
     }
 
-    func testAReadHasTenSecondsAndAnyOtherNameHasNoLimit() async throws {
+    func testAnActPastItsLimitEndsThoughItPrintedABlock() async throws {
+        runs = SpotRuns(runLimit: 0.5)
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) echo $$ > '\(path("pid"))'; printf 'out=\\n\\n'; sleep 30 ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the start of the act") { !self.log("pid").isEmpty }
+        let pid = try XCTUnwrap(Int32(log("pid")[0]))
+        try await wait("the end of the act") { kill(pid, 0) != 0 }
+    }
+
+    func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
+        XCTAssertEqual(SpotRuns().runLimit, 60)
         runs = SpotRuns(showLimit: 1.5)
         try script(toml: "", """
         case "$1" in
           show) [ -f '\(path("slow"))' ] && sleep 30; touch '\(path("slow"))'; printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
-          press) sed -n 's/^input\\.item=//p' > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
+          press) sed -n 's/^input\\.openspot\\.item=//p' > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
         esac
         """)
         let sheet = try sheet()
@@ -344,7 +364,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testANewValueStopsTheOlderCallOfThatPartAndNoOther() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
           show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=false\\n\\ntext=out\\ntitle=none\\n' ;;
           a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n\\ntext=out\\ntitle=new\\n' ;;
@@ -372,7 +392,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testAnOlderCallOfAnotherPartLeavesAPartThatChangedSince() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
           show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
           a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=true\\n\\nswitch=b\\nvalue=false\\n' ;;

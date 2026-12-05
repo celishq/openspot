@@ -57,6 +57,8 @@ public final class ScriptProcess: @unchecked Sendable {
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
     var channel: RunChannel?
+    var link: String?
+    var limitsWhole = false
 
     public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), build: (@Sendable () async throws -> URL)? = nil) {
         self.name = name
@@ -78,6 +80,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
+    static let linkVariable = "OPENSPOT_LINK"
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()
@@ -148,7 +151,8 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        environment[Self.linkVariable] = link
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
@@ -186,7 +190,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
         guard let end else { return }
         clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ !hasFrame && limitHolds == 0 && limitTurn == turn }) else { return }
+            guard let self, lock.withLock({ (limitsWhole || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
             stop(because: SpotError.timedOut)
         }
     }

@@ -3,6 +3,7 @@ import Foundation
 public final class SpotCallers: @unchecked Sendable {
     private let lock = NSLock()
     private var groups: [pid_t: SpotCaller] = [:]
+    private var links: [String: SpotCaller] = [:]
     private weak var api: CommandAPI?
 
     private static let sandboxCheck: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32)? =
@@ -32,6 +33,8 @@ public final class SpotCallers: @unchecked Sendable {
 
     func attach(_ process: ScriptProcess, to caller: SpotCaller) {
         process.channel = channel(for: caller)
+        process.link = caller.link
+        lock.withLock { links[caller.link] = caller }
         caller.process = process
         process.onStart { [self] group in enter(group, caller: caller) }
         process.onExit { [self] _ in release(caller) }
@@ -52,6 +55,7 @@ public final class SpotCallers: @unchecked Sendable {
     func release(_ caller: SpotCaller) {
         caller.end()
         lock.withLock {
+            links[caller.link] = nil
             guard let group = caller.group?.id, kill(-group, 0) != 0 else { return }
             if groups[group] === caller { groups[group] = nil }
         }
@@ -68,6 +72,22 @@ public final class SpotCallers: @unchecked Sendable {
             }
             return caller
         }
+    }
+
+    public func caller(linked link: String, peer: pid_t) -> SpotCaller? {
+        guard let caller = lock.withLock({ links[link] }), !caller.hasEnded, let group = caller.group?.id, Self.descends(peer, from: group) else { return nil }
+        return caller
+    }
+
+    private static func descends(_ process: pid_t, from ancestor: pid_t) -> Bool {
+        var current = process
+        for _ in 0..<64 {
+            if current == ancestor { return true }
+            var info = proc_bsdinfo()
+            guard current > 1, proc_pidinfo(current, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) == Int32(MemoryLayout<proc_bsdinfo>.size) else { return false }
+            current = pid_t(info.pbi_ppid)
+        }
+        return false
     }
 
     private static func start(of id: pid_t) -> UInt64 {

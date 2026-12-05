@@ -24,6 +24,7 @@ public final class SpotRuns {
     @ObservationIgnored public var partsArrival: (_ id: String, _ movesLayout: Bool, _ bring: () -> Void) -> Void = { _, _, bring in bring() }
     @ObservationIgnored public let opening: SheetOpening
     public let showLimit: TimeInterval
+    public let runLimit: TimeInterval
     let attachLimit: TimeInterval
     let inlineIdle: TimeInterval
     let frameWait: DispatchTimeInterval
@@ -115,6 +116,7 @@ public final class SpotRuns {
     public init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         showLimit: TimeInterval = 10,
+        runLimit: TimeInterval = 60,
         attachLimit: TimeInterval = 3,
         opening: SheetOpening = SheetOpening(),
         clock: RunClock = RunClock(),
@@ -146,6 +148,7 @@ public final class SpotRuns {
         self.inlineIdle = inlineIdle
         self.frameWait = frameWait
         self.showLimit = showLimit
+        self.runLimit = runLimit
         self.attachLimit = attachLimit
         self.opening = opening
         self.clock = clock
@@ -412,12 +415,17 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.call = call
-        let process = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: message, limit: limit, stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        let process = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
         keep(process)
         return (stream, { process.stop() }, process)
+    }
+
+    func limit(of handler: String, given: TimeInterval?) -> TimeInterval {
+        given ?? (handler == ScriptEntry.show.name ? showLimit : runLimit)
     }
 
     func variables(of spot: Spot, given: [String: String]) -> [String: String] {

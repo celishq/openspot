@@ -30,8 +30,9 @@ public final class CommandAPI: @unchecked Sendable {
     public func request(_ request: CommandRequest, from peer: pid_t, caller: SpotCaller? = nil) -> CommandRequest {
         guard let runs else { return request }
         var request = request
-        request.caller = caller ?? runs.callers.caller(of: peer)
-        request.isFromGroup = caller == nil
+        let linked = caller ?? request.link.flatMap { runs.callers.caller(linked: $0, peer: peer) }
+        request.caller = linked ?? runs.callers.caller(of: peer)
+        request.isFromGroup = linked == nil
         return request
     }
 
