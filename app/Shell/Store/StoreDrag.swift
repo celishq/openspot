@@ -31,7 +31,7 @@ final class StoreDrag {
 
     func drop(_ store: Store) {
         guard let carry else { return }
-        if carry.lands(on: target) { Task { await store.install(carry.id) } }
+        if carry.lands(on: target) { Task { await store.open(carry.id) } }
         withAnimation(SpotMotion.fade(isShown: false)) {
             self.carry = nil
             isOverTarget = false

@@ -73,7 +73,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
    Samples hold made-up data, and showing them runs none of the spot's code. Show Files lists its files, and a click
    on one shows it in Finder.
 3. Press Install on its page, and it is copied at once, since the page is its review. Install on its card, or a drag
-   onto My spots, opens the review first, and nothing is copied until its Install. While you drag, My spots says
+   onto My spots, opens its page, and nothing is copied until you press Install there. While you drag, My spots says
    Drop to install.
 
 - Once the spot is yours, its page says Installed, or Comes with Openspot, and offers Open, which opens its sheet, and

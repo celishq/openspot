@@ -28,10 +28,6 @@ enum SpotStorePicture {
                     guard store.shown?.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
                 }
             }
-            if let review = scene.review {
-                await store.install(review)
-                guard store.ask != nil else { fail("Openspot has no review of \(review) to show.") }
-            }
             if let add = scene.add {
                 let kind = StoreAddKind.allCases.first { "\($0)" == add }
                 draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: scene.link ?? ""), to: path, isLight: scene.isLight)

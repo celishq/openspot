@@ -182,20 +182,16 @@ public final class Store {
         arrive()
     }
 
-    public func install(_ id: String) async {
-        await install(id, shown: nil)
-    }
-
     public func installPage() async {
         guard let page else { return }
-        await install(page.id, shown: page.trust)
-    }
-
-    private func install(_ id: String, shown: [ReviewLine]?) async {
+        let id = page.id
         switch await Self.review(id, at: place, places, opened: opened, swift: swift, now: clock.now()) {
-        case .success(let review?) where !review.clashes && review.lines == shown:
+        case .success(let review?) where review.lines != page.trust:
+            await load(id)
+            toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
+        case .success(let review?) where review.clashes: ask = .clash(review)
+        case .success(let review?):
             await act(landing: review.install.landing(nil)) { try await review.install.run(nil, isConfirmed: true) }
-        case .success(let review?): ask = review.clashes ? .clash(review) : .install(review)
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -223,10 +219,8 @@ public final class Store {
         switch ask {
         case .clash(let review):
             guard let clash else { return }
-            self.ask = .install(review.choosing(clash))
-        case .install(let review):
             self.ask = nil
-            await act(landing: review.install.landing(review.clash)) { try await review.install.run(review.clash, isConfirmed: true) }
+            await act(landing: review.install.landing(clash)) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
             await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -358,7 +352,7 @@ public final class Store {
             let source = chosen ?? sources.first { $0.fetch(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
-                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, clash: nil, install: install,
+                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, install: install,
                 clashes: install.clashes()
             )
         }

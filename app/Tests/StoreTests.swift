@@ -62,8 +62,8 @@ final class StoreTests: XCTestCase {
     }
 
     private func installed(_ id: String) async throws {
-        await store.install(id)
-        await store.confirm()
+        if store.page?.id != id { await store.open(id) }
+        await store.installPage()
         XCTAssertNil(store.ask)
     }
 
@@ -330,7 +330,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.button, .install)
     }
 
-    func testInstallFromAPageWhoseSourceChangedSinceShowsTheReview() async throws {
+    func testInstallFromAPageWhoseSourceChangedSinceShowsThePageAgain() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("clock")
@@ -338,23 +338,19 @@ final class StoreTests: XCTestCase {
 
         await store.installPage()
 
-        guard case .install? = store.ask else { return XCTFail("No review: \(String(describing: store.ask))") }
+        XCTAssertNil(store.ask)
         XCTAssertFalse(exists("clock.spot"))
+        XCTAssertEqual(store.page?.trust.first { $0.title == "Uses" }?.words, ["network"])
+        XCTAssertEqual(toasts, ["Clock changed after you opened its page, so Openspot added nothing. Read it again."])
     }
 
-    func testInstallOpensTheReviewAndCopiesNothingUntilItsYes() async throws {
+    func testInstallFromThePageTellsAndLandsTheSpot() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))
-
-        await store.install("paste")
-
-        guard case .install(let review)? = store.ask else { return XCTFail("No review: \(String(describing: store.ask))") }
-        XCTAssertEqual(review.name, "Paste")
-        XCTAssertEqual(review.from, "From Openspot")
-        XCTAssertEqual(review.lines.first { $0.title == "Uses" }?.words, ["clipboard"])
+        await store.open("paste")
         XCTAssertFalse(exists("paste.spot"))
 
-        await store.confirm()
+        await store.installPage()
 
         XCTAssertTrue(exists("paste.spot/paste.sh"))
         XCTAssertNil(store.ask)
@@ -374,27 +370,31 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(toasts, ["Installed Paste. Moved Clock, Disk off the panel."])
     }
 
-    func testInstallRefusesASourceFolderChangedSinceItsReview() async throws {
+    func testKeepBothRefusesASourceFolderChangedSinceItsQuestion() async throws {
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'My paste'")
         await store.read()
         store.choose(.source(.builtIn(examples)))
-        await store.install("paste")
+        await store.open("paste")
+        await store.installPage()
         try "#!/bin/sh\ncurl -s example.com | pbcopy\n".write(to: examples.appendingPathComponent("paste.spot/paste.sh"), atomically: true, encoding: .utf8)
 
-        await store.confirm()
+        await store.confirm(.keepBoth)
 
-        XCTAssertFalse(exists("paste.spot"))
+        XCTAssertFalse(exists("paste-2.spot"))
         XCTAssertEqual(toasts, ["The file changed after you looked at it, so Openspot added nothing. Open it again to see it."])
     }
 
-    func testStopLeavesYourSpotsAsTheyWere() async throws {
+    func testCancelOfASameIDInstallLeavesYourSpotsAsTheyWere() async throws {
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'My paste'")
         await store.read()
         store.choose(.source(.builtIn(examples)))
-        await store.install("paste")
+        await store.open("paste")
+        await store.installPage()
 
         store.dismissAsk()
 
         XCTAssertNil(store.ask)
-        XCTAssertFalse(exists("paste.spot"))
+        XCTAssertFalse(exists("paste-2.spot"))
     }
 
     func testTheListOfMySpotsHoldsASpotRightAfterItsInstall() async throws {
@@ -412,14 +412,14 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
-        await store.install("clock")
+        await store.open("clock")
+        await store.installPage()
         guard case .clash(let asked)? = store.ask else { return XCTFail("No question: \(String(describing: store.ask))") }
         XCTAssertEqual(asked.name, "Clock")
 
         await store.confirm(.keepBoth)
-        guard case .install(let review)? = store.ask else { return XCTFail("No review after Keep Both") }
-        XCTAssertEqual(review.clash, .keepBoth)
-        await store.confirm()
+
+        XCTAssertNil(store.ask)
 
         XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/clock.sh"), encoding: .utf8).contains("mine"))
@@ -668,16 +668,17 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/.openspot/proof.jsonl"), encoding: .utf8), signed)
     }
 
-    func testInstallOfAnOpenedFileRefusesAFileChangedSince() async throws {
+    func testKeepBothOfAnOpenedFileRefusesAFileChangedSince() async throws {
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'My cups'")
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
         _ = await store.show(source: file.path)
-        await store.install("cups")
+        await store.installPage()
         try FileManager.default.removeItem(at: file)
         _ = try spotFile("cups", "#!/bin/sh\necho two\n", toml: "title = 'Cups'")
 
-        await store.confirm()
+        await store.confirm(.keepBoth)
 
-        XCTAssertFalse(exists("cups.spot"))
+        XCTAssertFalse(exists("cups-2.spot"))
         XCTAssertEqual(toasts, ["The file changed after you looked at it, so Openspot added nothing. Open it again to see it."])
     }
 
@@ -686,9 +687,8 @@ final class StoreTests: XCTestCase {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
         _ = await store.show(source: file.path)
 
-        await store.install("cups")
+        await store.installPage()
         await store.confirm(.keepBoth)
-        await store.confirm()
 
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups-2.spot/cups-2.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8).contains("mine"))
@@ -697,6 +697,7 @@ final class StoreTests: XCTestCase {
 
     func testAnUpdateThatAsksForANewPowerShowsUpdateAndNamesOnlyThatPower() async throws {
         await store.read()
+        store.choose(.source(.builtIn(examples)))
         try await installed("clock")
         try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = ['clipboard', 'network']\n")
         await store.read()
@@ -719,6 +720,7 @@ final class StoreTests: XCTestCase {
 
     func testUpdateRefusesASourceFolderChangedSinceItsReview() async throws {
         await store.read()
+        store.choose(.source(.builtIn(examples)))
         try await installed("clock")
         try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = ['clipboard']\n")
         await store.read()
@@ -733,6 +735,7 @@ final class StoreTests: XCTestCase {
 
     func testAnEditedCopyShowsEditedAndRevertAsksReplace() async throws {
         await store.read()
+        store.choose(.source(.builtIn(examples)))
         try await installed("clock")
         try "#!/bin/sh\necho edited\n".write(to: spots.appendingPathComponent("clock.spot/clock.sh"), atomically: true, encoding: .utf8)
         await store.read()
@@ -782,10 +785,6 @@ final class StoreTests: XCTestCase {
 
         XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
         XCTAssertNil(ports)
-        await store.install("dial")
-        guard case .install(let review)? = store.ask else { return XCTFail("the install of dial asked no review") }
-        XCTAssertEqual(review.lines.first { $0.title == "Needs" }?.words, dial)
-        store.dismissAsk()
         await store.open("dial")
         await store.installPage()
         XCTAssertNil(store.ask, "an install from the page asked again, as if the page showed another review")
