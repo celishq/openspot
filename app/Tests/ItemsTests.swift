@@ -283,9 +283,10 @@ final class ItemsTests: PanelCase {
     }
 
     func testAHotkeyFieldItemRecordsAKeyIntoItsValue() async throws {
-        try await open("field=key\ntype=shortcut\ntitle=Open\nclose=false\n")
+        try await open("field=key\ntype=shortcut\ntitle=Open\nshake=true\nclose=false\n")
 
         XCTAssertTrue(try item("key").records)
+        XCTAssertTrue(try item("key").takesShake)
         XCTAssertEqual(try item("key").shortcut, Trigger.unset)
         model.toggleRecording(id: "key")
         model.record(code: 0, modifiers: [.control, .option])

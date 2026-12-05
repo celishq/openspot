@@ -8,6 +8,12 @@ final class TreeFaultsTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part head has an unknown key: glow"])
     }
 
+    func testAShortcutFieldTakesShake() {
+        let text = "frame=\nclass=gap-inner\n\nfield=float\ntype=shortcut\ntitle=Float\nshake=true\n"
+
+        XCTAssertEqual(FrameCheck(text: text).partFaults, [])
+    }
+
     func testAKeyThatOpenspotReadsTwiceOnAViewIsReportedAndAKeyOfTheViewMayRepeat() {
         let kinds = BlockKind.kinds(views: ["meter": "/spot/meter.swift"])
         let text = "frame=\n\nmeter=level\nvalue=1\nvalue=2\nday=1\nday=2\ntitle=A\ntitle=B\n"

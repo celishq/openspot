@@ -185,6 +185,7 @@ public struct BlockKind: Sendable, Equatable {
         name: "hotkey",
         word: "field",
         picks: { $0.value(typeKey) == "shortcut" },
+        keys: [ItemKey.shake.rawValue],
         control: { .shortcut($0.value("value") ?? "") },
         faults: { block in
             guard let shortcut = block.value("value"), Shortcut(text: shortcut) == nil else { return [] }

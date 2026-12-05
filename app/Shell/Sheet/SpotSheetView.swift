@@ -94,6 +94,7 @@ private struct SheetContentView: View {
                             list: list,
                             host: SheetHost(model: model, id: entry.id, content: content, isHeld: isHeld),
                             recording: content.recording,
+                            recordingWords: model.recordingWords,
                             keys: content.keys,
                             onPick: { model.runItem($0) },
                             onPoint: { model.point(at: .item($0)) },

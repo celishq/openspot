@@ -7,6 +7,7 @@ final class SpotsPanel: NSPanel {
     private var model: SpotsModel?
     let place = SpotsWindowPlace()
     private var pressWatch: Task<Void, Never>?
+    private var tap = ModifierTap()
     private var swipe = FlowSwipe()
     private var pressStage = 0
     private var isForceDragging = false
@@ -349,9 +350,13 @@ final class SpotsPanel: NSPanel {
 
     private func takeFlags(_ event: NSEvent) {
         model?.hold(event.keyModifiers)
+        if let modifier = tap.take(event.keyModifiers, at: event.timestamp), model?.recording != nil {
+            model?.recordTap(modifier)
+        }
     }
 
     private func takeKey(_ event: NSEvent) -> Bool {
+        tap.spoil()
         guard let model else { return false }
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.control, .option, .command], event.charactersIgnoringModifiers == "m" {
             model.toggleSlowMotion()

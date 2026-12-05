@@ -350,6 +350,7 @@ A `field` draws a parameter, live. With no `action=`, a change runs the action o
 | `placeholder` | The words it shows while it's empty.                                 |
 | `required`    | `true` keeps Return from sending a form while it's empty.            |
 | `readonly`    | `true` shows the value and takes no change.                          |
+| `shake`       | `true` lets a `shortcut` field record a shake of the mouse too.      |
 | `action`      | What a change runs, as on an [item](#items).                         |
 | `selectable`  | `true` lets people [select](#selected-blocks) it.                    |
 
