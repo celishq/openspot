@@ -199,6 +199,21 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.files.config.read().arrangement.isOnPanel(of: "zeta"), true)
     }
 
+    func testAPinThatMovesToAnotherCellTellsNoReaderOfTheShelfCardsAway() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a"])
+        model.dragShelfSpot("zeta", by: CGSize(width: 10, height: 10))
+        XCTAssertEqual(model.heldShelfCards, ["zeta"])
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.heldShelfCards } onChange: { changed = true }
+
+        model.dragShelfSpot("zeta", by: toward(PanelCell(row: 0, column: 3)))
+
+        XCTAssertNotNil(model.pin?.target)
+        XCTAssertFalse(changed)
+        model.dropShelfSpot(by: toward(PanelCell(row: 0, column: 3)))
+        XCTAssertEqual(model.heldShelfCards, model.landing.map { [$0] } ?? [])
+    }
+
     func testASpotOverTheShelfKeepsItsOwnSizeAndADropThereLeavesItOff() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
 
