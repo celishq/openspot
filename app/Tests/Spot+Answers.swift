@@ -20,7 +20,7 @@ extension Spot {
     }
 
     func items(query: String = "", input: String? = nil, page: String? = nil, timeout: TimeInterval) async throws -> Frame {
-        var message = query.isEmpty ? Message(ScriptEntry.show.name) : ShowEvent.typed(query, inSheet: self.triggers.search == nil).message()
+        var message = query.isEmpty ? Message(ScriptEntry.show.name) : ShowEvent.typed(query, inSheet: !self.triggers.search).message()
         if let page { message.inputs.append(.init(key: "openspot.route", value: page)) }
         message.given = input
         let text = message.text
