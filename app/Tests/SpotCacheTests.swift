@@ -14,9 +14,7 @@ final class SpotCacheTests: SpotRunsCase {
 
     private func inline(toml: String, _ body: String) throws -> SpotRun {
         let url = folder.spotFile("script", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.writeManifest(for: url)
+        try "\(body)\n".writeInline(to: url, toml: toml)
         return try sheet()
     }
 
@@ -99,7 +97,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testASetShowsTheOpenSheetAgain() async throws {
-        let sheet = try inline(toml: "[on]\n\"openspot.sheet.open\" = true", """
+        let sheet = try inline(toml: "\(TestSpot.sheet)", """
         export default {
           show(_, env) {
             const word = env.cache.get("word")
@@ -140,7 +138,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testTheOnTableTakesAnAgeForEachCache() throws {
-        let manifest = { (on: String) in try Manifest(text: "[on]\n\(on)".naming(main: "script.js"), folder: "/spots/script.spot").script("script.js") }
+        let manifest = { (on: String) in try Manifest.test("[on]\n\(on)", main: "script.js") }
 
         XCTAssertEqual(try manifest("\"openspot.cache.rates\" = '1d'\n\"openspot.cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
         XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = 'soon'\n"))

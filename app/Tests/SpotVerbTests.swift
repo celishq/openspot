@@ -224,7 +224,7 @@ final class SpotVerbTests: XCTestCase {
         let app = core.appendingPathComponent("openspot.spot")
         let real = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/openspot.spot/icon.sh")
         try String(contentsOf: real, encoding: .utf8).writeScript(
-            to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nuses = { spots = '' }\n[on]\n\"openspot.sheet.open\" = true\n[actions.draw]\ninputs.spot = { type = 'text', required = true }"
+            to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nuses = { spots = '' }\n\(TestSpot.sheet)\n[actions.draw]\ninputs.spot = { type = 'text', required = true }"
         )
         let actions = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/openspot.spot/actions.js")
         try String(contentsOf: actions, encoding: .utf8).writeInline(to: app.appendingPathComponent("actions.js"), toml: actionsToml + "\n[bindings]\nicon = { spot = 'openspot/icon' }")
@@ -257,7 +257,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnActionThatASpotOffersShowsInEachCardsMenuAndRunsThatSpotWithTheCardsID() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")
-        try "#!/bin/sh\necho \"$1 $(sed -n 's/^input\\.openspot\\.item=//p')\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']")
+        try "#!/bin/sh\necho \"$1 $(\(TestSpot.input("item")))\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']")
         _ = try await select("weather")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -294,7 +294,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnOfferedActionClosesThePanelUnlessItHasCloseFalse() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")
-        try "#!/bin/sh\necho \"$1 $(sed -n 's/^input\\.openspot\\.item=//p')\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\nclose = false\noffers = ['actions']\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']")
+        try "#!/bin/sh\necho \"$1 $(\(TestSpot.input("item")))\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\nclose = false\noffers = ['actions']\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']")
         _ = try await select("weather")
 
         for title in ["Star", "Mark"] {

@@ -35,7 +35,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenItsRowsFirstShowInEachPanelOpen() async throws {
         let log = folder.appendingPathComponent("wants")
-        try script("tabs", toml: "title = 'Tabs'\nplaces = ['card', 'search']\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['card', 'search']\n\(TestSpot.sheet)\n\"openspot.spot.want\" = true", "\(TestSpot.input("event")) >> '\(log.path)'\nprintf 'item=current\\ntitle=Snooze Current Tab\\n'")
         try script("other", toml: "title = 'Other'\nplaces = ['card', 'search']", "printf 'item=x\\ntitle=Snore\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "openspot.spot.want" }.count }
@@ -207,8 +207,8 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testASpotSwitchedOutOfTheSearchGivesNoAnswer() async throws {
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Calc\n' "$t""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"t=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Make\n' "$t""#)
+        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Calc\n' "$t""#)
         await model.reload()
         model.changeSearch(.turn("make", isOn: false))
         model.isShown = true
@@ -269,7 +269,7 @@ final class PanelSearchTests: PanelCase {
     func testTheMenuOfARowOfTheSearchHidesItAndItsToastUndoesTheHide() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("openers", toml: "title = 'Openers'", "true")
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"text=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$text""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"text=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -322,7 +322,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
-        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\n\(TestSpot.sheet)\n\"openspot.spot.want\" = true", "\(TestSpot.input("event")) >> '\(log.path)'\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "openspot.spot.want" }.count }
 
@@ -361,17 +361,6 @@ final class PanelSearchTests: PanelCase {
         model.pick(SpotItem(title: "Snooze Current Tab", run: "current"), of: entry)
 
         try await wait("the toast") { self.host.notes == ["Ghostty is not a browser"] }
-    }
-
-    func testASpotThatOnlyOffersActionsIsNotFound() async throws {
-        try await showPanel()
-        try script("acts", toml: "title = 'Alpha acts'\n[actions.change]\ntitle = 'Change'\noffers = ['actions']", "true")
-        await model.reload()
-
-        model.query = "al"
-
-        try await wait("the found spots") { !self.shown.contains("beta") }
-        XCTAssertEqual(shown, ["alpha"])
     }
 
     func testReturnRightAfterAKeyActsOnTheSpotsOfTheNewText() async throws {

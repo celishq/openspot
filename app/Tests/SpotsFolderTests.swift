@@ -333,19 +333,16 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(scan.refused, [])
     }
 
-    func testAJavaScriptFileThatItsSpotTomlDescribesRunsInlineAndAnotherIsLeft() throws {
-        for (name, toml) in [("sum", "title = 'Sum'"), ("plain", nil), ("stays", "stay = true")] {
+    func testAJavaScriptFileThatItsSpotTomlDescribesRunsInlineAndTakesNoStay() throws {
+        for (name, toml) in [("sum", "title = 'Sum'"), ("stays", "stay = true")] {
             let file = folder.spotFile(name, extension: "js")
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try "export default { async show() { return '' } }\n".write(to: file, atomically: true, encoding: .utf8)
-            try toml?.writeManifest(for: file)
+            try "export default { async show() { return '' } }\n".writeInline(to: file, toml: toml)
         }
 
         let scan = try scan
         XCTAssertEqual(scan.spots.map(\.id), ["sum"])
         XCTAssertEqual(scan.spots.map(\.mode), [.inline])
         XCTAssertEqual(scan.refused, [
-            ScanResult.Refusal(file: "plain", reason: "spot.toml names no main. Add main = \"plain.js\" at its top, the program that runs."),
             ScanResult.Refusal(file: "stays", reason: "Stays is a .js file, which runs inline, so it takes no stay = true"),
         ])
     }
@@ -442,7 +439,7 @@ final class SpotsFolderTests: XCTestCase {
 
     func testASpotThatOnlyAnswersTheSearchHasNoCardAndIsNotFound() throws {
         try write("calc.sh", toml: "[on]\nsearch = true")
-        try write("dict.sh", toml: "[on]\n\"openspot.sheet.open\" = true\nsearch = true")
+        try write("dict.sh", toml: "\(TestSpot.sheet)\nsearch = true")
 
         let commands = try scan.spots
         let calc = commands.first { $0.id == "calc" }

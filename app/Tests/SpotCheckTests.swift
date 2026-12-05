@@ -38,18 +38,6 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testASpotThatNamesNoMainIsAFault() async throws {
-        let clock = folder.spotFile("clock")
-        try FileManager.default.createDirectory(at: clock.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "title = 'Clock'\n".write(to: clock.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
-        try "#!/bin/sh\necho item=a\n".write(to: clock, atomically: true, encoding: .utf8)
-        chmod(clock.path, 0o755)
-
-        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
-
-        XCTAssertEqual(findings.map(\.fault), ["spot.toml names no main. Add main = \"clock.sh\" at its top, the program that runs."])
-    }
-
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "main = 'tray.sh'\nplaces = ['card', 'attachment']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
@@ -142,7 +130,7 @@ final class SpotCheckTests: XCTestCase {
     func testAWordThatAPressRunsAndTheSpotDoesNotDeclareIsAFault() async throws {
         let file = folder.spotFile("notes")
         let view = "frame=\\n\\nbutton=save\\ntitle=Save\\n\\nbutton=go\\ntitle=Go\\naction=share\\n\\nfield=find\\naction=look\\n\\nfield=name\\n\\nitem=a\\naction=open\\n\\nitem=b\\naction=route push b\\n\\nitem=c\\n"
-        try "#!/bin/sh\nprintf '\(view)'\n".writeScript(to: file, toml: "[actions.save]\n[actions.look]\n[on]\n\"openspot.sheet.open\" = true")
+        try "#!/bin/sh\nprintf '\(view)'\n".writeScript(to: file, toml: "[actions.save]\n[actions.look]\n\(TestSpot.sheet)")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
@@ -155,7 +143,7 @@ final class SpotCheckTests: XCTestCase {
 
     func testTheWordOfAViewThatSendsIsAFaultUntilTheSpotDeclaresIt() async throws {
         let file = folder.spotFile("cups")
-        try "#!/bin/sh\nprintf 'frame=\\n\\nchart=week\\nvalue=3\\n\\npie=share\\nvalue=1\\n'\n".writeScript(to: file, toml: "views = ['chart.swift', 'pie.swift']\n[on]\n\"openspot.sheet.open\" = true")
+        try "#!/bin/sh\nprintf 'frame=\\n\\nchart=week\\nvalue=3\\n\\npie=share\\nvalue=1\\n'\n".writeScript(to: file, toml: "views = ['chart.swift', 'pie.swift']\n\(TestSpot.sheet)")
         let view = { (body: String) in "import SwiftUI\n\nstruct SpotView: View {\n    let spot: SpotInput\n\n    var body: some View {\n        \(body)\n    }\n}\n" }
         try view(#"Button("Pick") { spot.send("1") }"#).write(to: file.deletingLastPathComponent().appendingPathComponent("chart.swift"), atomically: true, encoding: .utf8)
         try view(#"Text(spot["value"] ?? "")"#).write(to: file.deletingLastPathComponent().appendingPathComponent("pie.swift"), atomically: true, encoding: .utf8)

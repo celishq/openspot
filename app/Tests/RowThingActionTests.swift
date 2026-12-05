@@ -6,7 +6,7 @@ final class RowThingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {
-        try script("history", toml: "title = 'History'\n\n[on]\n\"openspot.sheet.open\" = true", "printf '\(rows)'")
+        try script("history", toml: "title = 'History'\n\n\(TestSpot.sheet)", "printf '\(rows)'")
         await open()
         model.press("history")
         try await wait("the open list") { self.model.transition.phase == .open && !self.titles.isEmpty }

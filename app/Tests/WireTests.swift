@@ -192,7 +192,7 @@ final class WireTests: SpotRunsCase {
     }
 
     func testAStayingSpotGetsEachCallAsABlock() async throws {
-        try script(toml: "stay = true\n[settings]\ncity = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
+        try script(toml: "stay = true\n[settings]\ncity = 'text'\n\(TestSpot.sheet)", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("stdin"))'
           case $line in

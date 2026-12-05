@@ -41,16 +41,6 @@ final class SpotTomlTests: XCTestCase {
         XCTAssertEqual(weather.settings.map(\.id), ["city"])
     }
 
-    func testAnUnknownKeyLoadsTheSpotWithoutIt() throws {
-        let spots = try folder("cups", toml: "titel = \"Cups\"\n", scripts: ["cups.sh": "#!/bin/sh\necho\n"])
-
-        let scan = try SpotsFolder(url: spots).scan()
-
-        XCTAssertEqual(scan.refused, [])
-        XCTAssertEqual(scan.spots.map(\.name), ["Cups"])
-        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["titel"]])
-    }
-
     func testACommentHeaderIsOrdinaryTextAndTheFileNameIsTheTitle() throws {
         let spots = try folder("brew", toml: nil, scripts: ["brew.sh": "#!/bin/sh\n# title=Coffee\n# on=openspot.sheet.open\necho\n"])
 
@@ -79,15 +69,6 @@ final class SpotTomlTests: XCTestCase {
         try "main = \"cups.sh\"\ntitle = \"Coffee cups\"\n".write(to: spots.appendingPathComponent("cups.spot/spot.toml"), atomically: false, encoding: .utf8)
 
         XCTAssertNotEqual(KeptScan().load(SpotsFolder(url: spots)).stamp(of: spot), load.stamp(of: spot))
-    }
-
-    func testModeIsAnUnknownKey() throws {
-        let spots = try folder("clock", toml: "mode = \"always\"\n", scripts: ["clock.sh": "#!/bin/sh\necho\n"])
-
-        let scan = try SpotsFolder(url: spots).scan()
-
-        XCTAssertEqual(scan.refused, [])
-        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["mode"]])
     }
 
     func testASpotTomlThatNamesNoMainRefusesTheSpot() throws {

@@ -46,7 +46,7 @@ final class SettingListTests: XCTestCase {
     }
 
     private func writeWeather() throws {
-        let toml = "title = 'Weather'\nplaces = ['card', 'menubar']\n[on]\n\"openspot.sheet.open\" = true\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
+        let toml = "title = 'Weather'\nplaces = ['card', 'menubar']\n\(TestSpot.sheet)\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
         try TestSpot(toml: toml, body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("weather"))
         try places.config.change {
             $0.assign(Trigger(text: "ctrl+option+w"), to: "weather", act: .open)

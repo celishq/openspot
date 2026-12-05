@@ -5,9 +5,7 @@ import XCTest
 final class SpotRunsInlineTests: SpotRunsCase {
     private func inline(_ name: String = "script", toml: String, _ body: String) throws {
         let url = folder.spotFile(name, extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.writeManifest(for: url)
+        try "\(body)\n".writeInline(to: url, toml: toml)
     }
 
     private func answering() throws {
@@ -37,7 +35,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     private func searching(after busy: Int = 0) throws -> SpotRun {
-        try inline(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
+        try inline(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
         export default {
           show() { return "item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n" },
           "openspot.sheet.text"({ "openspot.value": value }) {

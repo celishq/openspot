@@ -69,7 +69,7 @@ final class PressTests: PanelCase {
     }
 
     func testAReturnThatMakesARowFromTheSearchWorksTheHintOutOnceByTheEndOfThePress() async throws {
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
         case "$1" in
           start) : ;;
           *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -90,7 +90,7 @@ final class PressTests: PanelCase {
     }
 
     func testAKeystrokeInTheActionsMenuWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         await model.reload()
         model.isShown = true

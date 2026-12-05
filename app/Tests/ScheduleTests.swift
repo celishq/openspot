@@ -32,9 +32,7 @@ final class ScheduleTests: SpotRunsCase {
         openspot_serve main "$@"
         """)
         let url = folder.spotFile("inline", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.writeManifest(for: url)
+        try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".writeInline(to: url, toml: toml)
     }
 
     private func load() throws -> ScanResult {

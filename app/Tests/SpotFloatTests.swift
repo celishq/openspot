@@ -46,7 +46,7 @@ final class SpotFloatTests: XCTestCase {
     private func floatList() async throws {
         try script("list", toml: "[actions.rename]\ninputs.name = { type = 'text', required = true }", """
         \(TestSpot.event)
-        item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.openspot\\.item=//p')
+        item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
           press) \(TestSpot.notify) "Opened $item" ;;
@@ -100,7 +100,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testAButtonOfAFloatWithADryRunShowsWhatItWouldDoInTheFloatAndReturnRunsIt() async throws {
-        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n\(TestSpot.sheet)", """
         \(TestSpot.event)
         if [ "$1" = show ]; then
           printf 'item=a\\ntitle=Three glasses\\n\\nbutton=wipe\\ntitle=Wipe\\n'
@@ -280,7 +280,7 @@ final class SpotFloatTests: XCTestCase {
         try script("keys", toml: "title = 'Keys'", """
         case "$1" in
           show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\nshake=true\\n' ;;
-          *) printf '%s %s' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')" > '\(given)' ;;
+          *) printf '%s %s' "$1" "$(\(TestSpot.input("value")))" > '\(given)' ;;
         esac
         """)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)

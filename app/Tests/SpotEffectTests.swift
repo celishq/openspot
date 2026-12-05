@@ -31,7 +31,7 @@ final class SpotEffectTests: PanelCase {
         os='\(client.path)'
         codes='\(path("codes"))'
         in=$(cat)
-        route=$(printf '%s\\n' "$in" | sed -n 's/^input\\.openspot\\.route=//p')
+        route=$(printf '%s\\n' "$in" | \(TestSpot.input("route")))
         case "$1" in
           show) echo "${route:-first}" >> '\(path("routes"))'; \(show) printf '\(buttons)item=a\\ntitle=Page %s\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' "${route:-first}" ;;
           next) "$os" route push "n${#route}" --title "Next page" ;;

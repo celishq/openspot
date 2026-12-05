@@ -510,7 +510,7 @@ final class SpotRunsStayTests: SpotRunsCase {
           esac
         }
         openspot_serve main "$@"
-        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n[on]\n\"openspot.sheet.open\" = true\nsearch = true")
+        """.writeScript(to: folder.spotFile("script"), toml: "stay = true\n\(TestSpot.sheet)\nsearch = true")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}

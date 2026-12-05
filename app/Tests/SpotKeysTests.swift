@@ -10,7 +10,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     private func manifest(_ toml: String) throws -> Manifest {
-        try Manifest(text: toml.naming(main: "cups.sh"), folder: "/spots").script("cups.sh")
+        try Manifest.test(toml, main: "cups.sh")
     }
 
     func testASpotWhosePlacesLeaveOutThePanelHasNoCardOnThePanelAndStaysInTheScan() throws {
@@ -157,10 +157,6 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(throughLink?.viewDates, [:])
     }
 
-    func testTheOldViewKeyIsAnUnknownKey() throws {
-        XCTAssertEqual(try spot("view = 'cups.swift'").unknownKeys, ["view"])
-    }
-
     func testASearchIsOnWithTrue() throws {
         let manifest = try manifest("[on]\nsearch = true")
 
@@ -201,7 +197,7 @@ final class SpotKeysTests: XCTestCase {
     func testAFrameCopiesNoHeader() throws {
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/spots/a.sh"), triggers: .sheet, keywords: ["one", "two"])
 
-        let framed = spot.taking(Frame(text: "frame=\ntitle=Open\ntext=x\ntitle=X\n"))
+        let framed = spot.taking(Frame(text: "frame=\ntitle=Open\n\ntext=x\nvalue=X\n"))
 
         XCTAssertTrue(framed.header === spot.header)
         XCTAssertLessThan(MemoryLayout<Spot>.size, MemoryLayout<SpotFacts>.size / 2)

@@ -86,7 +86,7 @@ final class SoleCommandTests: XCTestCase {
         let log = folder.appendingPathComponent("log")
         try """
         #!/bin/sh
-        if [ "$(sed -n 's/^input\\.openspot\\.dry-run=//p')" = true ]; then
+        if [ "$(\(TestSpot.input("dry-run")))" = true ]; then
           echo dry >> '\(log.path)'
           printf 'item=plan\\ntitle=Removes 3 glasses\\n'
         else
@@ -115,13 +115,13 @@ final class SoleCommandTests: XCTestCase {
         #!/bin/sh
         if [ "$1" = show ]; then
           printf 'item=a\\ntitle=Three glasses\\n'
-        elif [ "$(sed -n 's/^input\\.openspot\\.dry-run=//p')" = true ]; then
+        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
           echo dry >> '\(log.path)'
           printf 'item=plan\\ntitle=Removes 3 glasses\\n'
         else
           echo "$1" >> '\(log.path)'
         fi
-        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n[on]\n\"openspot.sheet.open\" = true")
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
         let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         await model.reload()
         model.isShown = true
@@ -146,13 +146,13 @@ final class SoleCommandTests: XCTestCase {
         #!/bin/sh
         if [ "$1" = show ]; then
           printf 'item=a\\ntitle=Three glasses\\n\\nbutton=reset\\ntitle=Reset water\\nscope=spot\\n'
-        elif [ "$(sed -n 's/^input\\.openspot\\.dry-run=//p')" = true ]; then
+        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
           echo dry >> '\(log.path)'
           printf 'item=plan\\ntitle=Removes 3 glasses\\n'
         else
           echo "$1" >> '\(log.path)'
         fi
-        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n[on]\n\"openspot.sheet.open\" = true")
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
     }
 
     func testAButtonOfASheetWithADryRunShowsWhatItWouldDoAndReturnRunsIt() async throws {
@@ -245,7 +245,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testACommandWithConfirmAsksForASecondPressInTheMenu() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n[on]\n\"openspot.sheet.open\" = true")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -260,7 +260,7 @@ final class SoleCommandTests: XCTestCase {
 
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.notify) 'Ran dictate' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.app.update\" = true")
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)\n\"openspot.app.update\" = true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -315,7 +315,7 @@ final class SoleCommandTests: XCTestCase {
 
     func testASheetWithATreeAndNoSearchFieldShowsOnlyItsOwnItemsOnOpen() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true")
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

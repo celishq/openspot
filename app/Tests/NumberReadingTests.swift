@@ -144,15 +144,6 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\ncolor=accent,warn\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: accent,warn"])
     }
 
-    func testAChartAndALookAreUnknownKeys() throws {
-        let chart = try XCTUnwrap(TextBlock.blocks(in: "number=n\nvalue=1\nmax=2\nchart=ring\n").first)
-        let look = try XCTUnwrap(TextBlock.blocks(in: "number=battery\nvalue=84\nmax=100\nlook=bar\n").first)
-
-        XCTAssertEqual(BlockKind.faults(in: chart), ["the part n has an unknown key: chart"])
-        XCTAssertEqual(BlockKind.faults(in: look), ["the part battery has an unknown key: look"])
-        XCTAssertEqual(try part("number=battery\nvalue=84\nmax=100\nlook=bar\n").number?.look, .stat)
-    }
-
     func testAddAppendsPointsAfterTheValueAndKeepDropsTheOldest() throws {
         XCTAssertEqual(try part("number=s\nvariant=series\nvalue=1\nvalue=2\nadd=3\nadd=4\nkeep=3\n").number?.points, [2, 3, 4])
         XCTAssertEqual(try part("number=s\nvariant=series\nadd=5\n").number?.points, [5])

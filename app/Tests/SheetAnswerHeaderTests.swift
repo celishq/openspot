@@ -4,8 +4,8 @@ import XCTest
 @MainActor
 final class SheetAnswerHeaderTests: SpotRunsCase {
     func testTheTitleAndDetailOfASheetsAnswerNameItsHeaderAndATypedAnswerChangesThem() async throws {
-        try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
-        words=$(sed -n 's/^input.openspot.value=//p')
+        try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
+        words=$(\(TestSpot.input("value")))
         case "$1" in
           openspot.sheet.text) printf 'frame=\\ntitle=%s\\ndetail=A note\\n\\nitem=a\\ntitle=A\\n' "$words" ;;
           *) printf 'frame=\\ntitle=Swift\\ndetail=Link · from Safari\\n\\nitem=a\\ntitle=A\\n' ;;
@@ -22,7 +22,7 @@ final class SheetAnswerHeaderTests: SpotRunsCase {
     }
 
     func testASheetWhoseAnswerNamesNoTitleKeepsTheTitleOfItsSpot() async throws {
-        try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
 
         sheet.show(event: .sheet)

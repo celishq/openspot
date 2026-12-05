@@ -35,22 +35,15 @@ final class ManifestTypesTests: XCTestCase {
     title = "Go"
     """
 
-    private func spot(_ toml: String) throws -> (spot: Spot?, refused: [String]) {
-        let spots = try temporaryFolder()
-        try "#!/bin/sh\necho\n".writeScript(to: spots.appendingPathComponent("snooze.spot/snooze.sh"), toml: toml)
-        let scan = try SpotsFolder(url: spots).scan()
-        return (scan.spots.first, scan.refused.map(\.reason))
-    }
-
     func testADryRunThatIsNotTrueOrFalseRefusesTheSpot() throws {
-        let loaded = try spot("title = 'Snooze'\n\n[actions.wake]\ndry-run = 'yes'\n")
+        let loaded = try self.loaded(toml: "title = 'Snooze'\n\n[actions.wake]\ndry-run = 'yes'\n")
 
         XCTAssertNil(loaded.spot)
         XCTAssertTrue(loaded.refused.first?.contains("dry-run") == true, loaded.refused.joined())
     }
 
     func testActionsAndSettingsReadEachType() throws {
-        let manifest = try Manifest(text: Self.toml.naming(main: "snooze.sh"), folder: "/spots/snooze.spot").script("snooze.sh")
+        let manifest = try Manifest.test(Self.toml, main: "snooze.sh")
 
         let snooze = try XCTUnwrap(manifest.actions.first)
         XCTAssertEqual(manifest.actions.map(\.id), ["snooze", "wake", "go"])
@@ -74,7 +67,7 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testAnActionRefusesAnInputItDoesNotDeclareAsAnEventRefusesAValue() throws {
-        let manifest = try Manifest(text: "[actions.take]\ninputs.code = 'number'\n\n[events.picked]\nnote = 'text'".naming(main: "picker.sh"), folder: "/spots/picker.spot").script("picker.sh")
+        let manifest = try Manifest.test("[actions.take]\ninputs.code = 'number'\n\n[events.picked]\nnote = 'text'", main: "picker.sh")
         let given = [TextBlock.Field(key: "colour", value: "red")]
 
         let reasons = [try XCTUnwrap(manifest.actions.first).check, try XCTUnwrap(manifest.events.first).check].map { check in
@@ -89,13 +82,13 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testATypedSettingTakesAnIcon() throws {
-        let manifest = try Manifest(text: "[settings]\nmorning = { type = \"choice\", icon = \"sunrise\", options = [\"8:00\"] }".naming(main: "snooze.sh"), folder: "/spots/snooze.spot").script("snooze.sh")
+        let manifest = try Manifest.test("[settings]\nmorning = { type = \"choice\", icon = \"sunrise\", options = [\"8:00\"] }", main: "snooze.sh")
 
         XCTAssertEqual(manifest.settings.first?.icon, "sunrise")
     }
 
     func testASpotStaysAndOffersEachTitledActionWithItsCommands() throws {
-        let spot = try XCTUnwrap(spot(Self.toml).spot)
+        let spot = try XCTUnwrap(loaded(toml: Self.toml).spot)
 
         XCTAssertEqual(spot.mode, .stay)
         XCTAssertEqual(spot.actions.map(\.id), ["snooze", "wake", "go"])
@@ -115,7 +108,7 @@ final class ManifestTypesTests: XCTestCase {
             "stay = \"yes\"": "stay"
         ]
         for (toml, key) in cases {
-            let refused = try spot(toml).refused
+            let refused = try loaded(toml: toml).refused
 
             XCTAssertEqual(refused.count, 1, toml)
             XCTAssertTrue(refused.first?.contains(key) == true, "\(toml): \(refused)")
@@ -123,16 +116,16 @@ final class ManifestTypesTests: XCTestCase {
     }
 
     func testAPatternThatIsNoRegexOrIsOnATypeOtherThanUrlOrTextFailsTheLoad() throws {
-        XCTAssertEqual(try spot("[actions.wake]\ninputs.url = { type = \"url\", pattern = \"(\" }").refused, [
+        XCTAssertEqual(try loaded(toml: "[actions.wake]\ninputs.url = { type = \"url\", pattern = \"(\" }").refused, [
             "Snooze cannot load: spot.toml: [actions.wake] inputs.url has a pattern that is not a regular expression: (."
         ])
-        XCTAssertEqual(try spot("[actions.wake]\ninputs.count = { type = \"number\", pattern = \"^1\" }").refused, [
+        XCTAssertEqual(try loaded(toml: "[actions.wake]\ninputs.count = { type = \"number\", pattern = \"^1\" }").refused, [
             "Snooze cannot load: spot.toml: [actions.wake] inputs.count has a pattern, which only a url or a text takes."
         ])
     }
 
     func testAValueThatDoesNotMatchThePatternOfItsInputFailsTheCheck() throws {
-        let manifest = try Manifest(text: "[actions.approve]\ninputs.url = { type = \"url\", pattern = \"^https://github\\\\.com/\" }".naming(main: "review.sh"), folder: "/spots/review.spot").script("review.sh")
+        let manifest = try Manifest.test("[actions.approve]\ninputs.url = { type = \"url\", pattern = \"^https://github\\\\.com/\" }", main: "review.sh")
         let check = try XCTUnwrap(manifest.actions.first).check
 
         XCTAssertEqual(try check.checked([.init(key: "url", value: "https://github.com/a")]).map(\.value), ["https://github.com/a"])
@@ -141,36 +134,53 @@ final class ManifestTypesTests: XCTestCase {
         }
     }
 
-    func testAnUnknownKeyLoadsAndNamesTheKeyItSkips() throws {
-        let cases = [
-            "[actions.wake]\ntitel = \"Wake\"": "titel",
-            "[actions.wake]\ninputs.url = { type = \"url\", requird = true }": "requird",
-            "[settings]\ncity = { type = \"text\", required = true }": "required",
-            "[actions.wake]\nresults.url = \"url\"": "results.url"
+    func testEachUnknownKeyLoadsTheSpotAndIsNamedOnce() throws {
+        let cases: [(toml: String, keys: [String])] = [
+            ("titel = \"Cups\"", ["titel"]),
+            ("title = 'T'\nTitle = 'U'", ["Title"]),
+            ("title = 'T'\n[look]\ncolour = 'red'", ["look"]),
+            ("title = 'Coffee'\n# Set CITY=Paris to change it", []),
+            ("[actions.wake]\ntitel = \"Wake\"", ["[actions.wake] titel"]),
+            ("[actions.wake]\ninputs.url = { type = \"url\", requird = true }", ["[actions.wake] inputs.url requird"]),
+            ("[actions.wake]\nresults.url = \"url\"", ["[actions.wake] results.url"]),
+            ("[actions.go]\ntitle = 'Go'\ncolour = 'red'", ["[actions.go] colour"]),
+            ("[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'", ["[actions.go] shortcut"]),
+            ("[settings]\ncity = { type = \"text\", required = true }", ["[settings] city required"]),
+            ("[settings]\nlook = { type = 'text', titel = 'Look' }", ["[settings] look titel"]),
+            ("[on]\nsunrise = true", ["[on] sunrise"]),
+            ("[on]\n\"openspot.power.chnage\" = true\nlater = true", ["[on] openspot.power.chnage", "[on] later"]),
+            ("[on]\nattach = '^com\\.apple\\.Safari$'", ["[on] attach"]),
+            ("answers = \"card\"\n\n[on]\nsearch = true", ["answers"]),
+            ("[uses]\nscreen = 'Takes the picture you send.'\n\n[descriptions]\nscreen = 'Old words.'", ["descriptions"]),
+            ("view = 'cups.swift'", ["view"]),
+            ("window = 'settings'", ["window"]),
+            ("mode = \"stay\"", ["mode"]),
+            ("mode = \"always\"", ["mode"]),
+            ("on = [\"openspot.panel.open\"]", ["on"]),
+            ("offers = [\"search\"]", ["offers"]),
+            ("offers = ['card']", ["offers"]),
+            ("offers = ['menubar']", ["offers"]),
+            ("offers = ['float']", ["offers"]),
+            ("offers = ['window']", ["offers"]),
+            ("offers = ['none']", ["offers"]),
+            ("places = ['card', 'search']", []),
+            ("placeholder = \"Text\"", ["placeholder"]),
+            ("drop = \"png\"", ["drop"]),
+            ("drop = \"png\"\n\n[on]\nevery = 60", ["drop"]),
+            ("emits = [\"music.track\"]", ["emits"]),
+            ("[commands.go]\ntitle = \"Go\"", ["commands"]),
+            ("[settings.city]\ntitle = \"City\"", ["settings"]),
+            ("[scripts.other]\ntitle = \"Other\"", ["scripts"])
         ]
-        for (toml, key) in cases {
-            let loaded = try spot(toml)
+        for (toml, keys) in cases {
+            let loaded = try self.loaded(toml: toml)
 
             XCTAssertEqual(loaded.refused, [], toml)
-            XCTAssertTrue(loaded.spot?.unknownKeys.first?.hasSuffix(key) == true, "\(toml): \(loaded.spot?.unknownKeys ?? [])")
-        }
-    }
-
-    func testEachKeyOfTheOldFormLoadsAsAnUnknownKey() throws {
-        let cases = [
-            "mode = \"stay\"": "mode", "on = [\"openspot.panel.open\"]": "on", "offers = [\"search\"]": "offers", "placeholder = \"Text\"": "placeholder",
-            "drop = \"png\"": "drop", "emits = [\"music.track\"]": "emits", "[commands.go]\ntitle = \"Go\"": "commands",
-            "[settings.city]\ntitle = \"City\"": "settings", "[scripts.other]\ntitle = \"Other\"": "scripts"
-        ]
-        for (toml, key) in cases {
-            let loaded = try spot(toml)
-
-            XCTAssertEqual(loaded.refused, [], toml)
-            XCTAssertEqual(loaded.spot?.unknownKeys, [key], toml)
+            XCTAssertEqual(loaded.spot?.unknownKeys, keys, toml)
         }
     }
 
     func testStayFalseRunsAProcessPerCall() throws {
-        XCTAssertEqual(try spot("stay = false").spot?.mode, .once)
+        XCTAssertEqual(try loaded(toml: "stay = false").spot?.mode, .once)
     }
 }

@@ -6,7 +6,7 @@ final class PeekTests: PanelCase {
     private let peekKey = ActionKey(name: "p", isCommand: true)
 
     private func openHistory(_ rows: String) async throws {
-        try script("history", toml: "title = 'History'\n\n[on]\n\"openspot.sheet.open\" = true", rows)
+        try script("history", toml: "title = 'History'\n\n\(TestSpot.sheet)", rows)
         await model.reload()
         model.press("history")
         try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }

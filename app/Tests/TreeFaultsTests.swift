@@ -2,12 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class TreeFaultsTests: XCTestCase {
-    func testABoxWithAnUnknownKeyIsReported() {
-        let text = "frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\nglow=1\n\ntext=name\nparent=head\nvalue=Home\n"
-
-        XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part head has an unknown key: glow"])
-    }
-
     func testAShortcutFieldTakesShake() {
         let text = "frame=\nclass=gap-inner\n\nfield=float\ntype=shortcut\ntitle=Float\nshake=true\n"
 

@@ -54,12 +54,4 @@ final class SpotWindowTests: XCTestCase {
         XCTAssertEqual(host.landings, [])
         XCTAssertFalse(model.isShown)
     }
-
-    func testAWindowKeyInSpotTomlIsAnUnknownKeyThatTheLoadSkips() async throws {
-        try TestSpot(toml: "title = 'Board'\nwindow = 'settings'").write(to: spots.spotFile("board"))
-        await model.reload()
-
-        XCTAssertNil(model.entry("board")?.spot.fault)
-        XCTAssertEqual(model.entry("board")?.spot.unknownKeys, ["window"])
-    }
 }

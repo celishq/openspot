@@ -90,7 +90,7 @@ final class SpotTests: XCTestCase {
 
     func testPassesTheSearchToAList() async throws {
         let command = try writeCommand(kind: .list, """
-        printf 'item=%s\\ntitle=%s\\n' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')"
+        printf 'item=%s\\ntitle=%s\\n' "$1" "$(\(TestSpot.input("value")))"
         """)
 
         let lines = try await command.items(query: "rep", timeout: 60)

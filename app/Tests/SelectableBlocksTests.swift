@@ -125,7 +125,7 @@ final class SelectableBlocksTests: XCTestCase {
     }
 
     func testATextRightBeforeAGroupIsTheGroupsHeadingAndNoRow() {
-        let text = "box=list\nrole=list\n\ntext=fruit\nparent=list\nvalue=Fruit\n\nbox=fruits\nparent=list\n\nitem=apple\nparent=fruits\n\nbox=nuts\nparent=list\ntitle=Nuts\n\nitem=walnut\nparent=nuts\n"
+        let text = "box=list\nrole=list\n\ntext=fruit\nparent=list\nvalue=Fruit\n\nbox=fruits\nparent=list\n\nitem=apple\nparent=fruits\n\nbox=nuts\nparent=list\n\nitem=walnut\nparent=nuts\n"
         let frame = Frame(text: text)
         let list = ItemList(items: frame.items)
 

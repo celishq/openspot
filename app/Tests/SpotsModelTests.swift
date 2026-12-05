@@ -254,7 +254,7 @@ final class SpotsModelTests: XCTestCase {
         let late = spots.spotFile("late")
         try FileManager.default.createDirectory(at: late.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "#!/bin/sh\necho late\n".write(to: late, atomically: false, encoding: .utf8)
-        try "".writeManifest(for: late)
+        try "".naming(main: late.lastPathComponent).write(to: late.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
         try await model.reloadOnPanel()
         XCTAssertFalse(model.entries.contains { $0.id == "late" })
 
@@ -402,7 +402,7 @@ final class SpotsModelTests: XCTestCase {
         try script("list", toml: "", """
         case "$1" in
           show) printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n' ;;
-          *) echo "$1 $(sed -n 's/^input\\.openspot\\.item=//p')" >> '\(picks)' ;;
+          *) echo "$1 $(\(TestSpot.input("item")))" >> '\(picks)' ;;
         esac
         """)
         try await model.reloadOnPanel()
@@ -446,7 +446,7 @@ final class SpotsModelTests: XCTestCase {
         let given = folder.appendingPathComponent("given").path
         try script("list", toml: "", """
         input=$(cat)
-        case "$1 $(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.item=//p')" in
+        case "$1 $(printf '%s\\n' "$input" | \(TestSpot.input("item")))" in
           'press custom')
             case $input in
               *input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
@@ -474,7 +474,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testReturnOnASearchThatFindsNothingOpensTheFormOfTheActionThatTakesTextWithTheWordsInIt() async throws {
         let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
         case "$1" in
           start) sed -n 's/^input.minutes=//p' > '\(given)' ;;
           *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -498,7 +498,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testReturnOnASearchThatFindsNothingCallsAnActionWhoseTextIsOptionalWithTheWordsAndOpensTheFormItAnswers() async throws {
         let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "[actions.new]\ninputs.url = 'text'\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.new]\ninputs.url = 'text'\ninputs.title = 'text'\n\(TestSpot.sheet)", """
         input=$(cat)
         case "$1" in
           new)
@@ -529,7 +529,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAnEmptySearchStartsTheListWithTheNewActionSelectedAndReturnOpensItsForm() async throws {
-        try script("list", toml: "[actions.new]\ninputs.url = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.new]\ninputs.url = 'text'\n\(TestSpot.sheet)", """
         case "$1" in
           new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
           *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -560,7 +560,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testReturnOnASearchThatFindsNothingTakesTheNewActionBeforeAnotherThatTakesText() async throws {
-        try script("list", toml: "[actions.rename]\ninputs.name = 'text'\n[actions.new]\ninputs.url = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.rename]\ninputs.name = 'text'\n[actions.new]\ninputs.url = 'text'\n\(TestSpot.sheet)", """
         printf 'button=rename\\ntitle=Rename\\nscope=spot\\n\\nbutton=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\n\\nitem=a\\ntitle=Apple\\n'
         """)
         try await model.reloadOnPanel()
@@ -577,7 +577,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
         let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "\(TestSpot.sheet)", """
         input=$(cat)
         case "$1" in
           press)
@@ -607,7 +607,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAButtonOfAnItemThatAnswersWithAFormAsksForItsValuesAndCallsItsActionWithThemAndTheItem() async throws {
         let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "\(TestSpot.sheet)", """
         input=$(cat)
         case "$1" in
           rename)
@@ -636,7 +636,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAButtonThatClosesButAnswersWithAFormKeepsThePanelAndAsks() async throws {
-        try script("list", toml: "[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "\(TestSpot.sheet)", """
         case "$1" in
           editor) printf 'form=\\ntitle=Editor\\n\\nfield=name\\ntitle=Name\\n' ;;
           *) printf 'button=editor\\ntitle=Change editor\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -656,7 +656,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAButtonWhoseActionLacksARequiredInputOpensItsDrawnFormTitledByTheButton() async throws {
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
         printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n'
         """)
         try await model.reloadOnPanel()
@@ -1553,8 +1553,8 @@ final class SpotsModelTests: XCTestCase {
 
     func testASpotFoundByItsNameShowsNoRowOfItsOwnUnderTheResults() async throws {
         try await showAnswers()
-        try script("new", toml: "title = 'New spot'\n[on]\nsearch = true\n[actions.open]\ntitle = 'Open'", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make a spot\n' "$t""#)
-        try script("store", toml: "title = 'Store'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Look in the Store\n' "$t""#)
+        try script("new", toml: "title = 'New spot'\n[on]\nsearch = true\n[actions.open]\ntitle = 'Open'", #"t=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Make a spot\n' "$t""#)
+        try script("store", toml: "title = 'Store'\n[on]\nsearch = true", #"t=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Look in the Store\n' "$t""#)
         try await model.reloadOnPanel()
         model.changeSearch(.order(["*", "new", "store"]))
 
@@ -1623,7 +1623,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAMoveInTheActionsMenuTellsNoReaderOfACardsFocus() async throws {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true
@@ -1638,7 +1638,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAMoveInTheActionsMenuTellsNoReaderThatTheMenuIsOpen() async throws {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true
@@ -1726,7 +1726,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     private func openWeatherMenu() async throws -> ActionMenuFrame {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"openspot.sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true
@@ -2241,7 +2241,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     private func showAnswers(slow: String = "none") async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$t" in \#(slow)) sleep 0.5 ;; esac; case "$1" in search) case "$t" in [0-9]*) printf 'item=%s\ntitle=Is %s\ndetail=Read %s\n' "$t" "$t" "$t" ;; esac ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); it=$(printf '%s\n' "$in" | \#(TestSpot.input("item"))); case "$t" in \#(slow)) sleep 0.5 ;; esac; case "$1" in search) case "$t" in [0-9]*) printf 'item=%s\ntitle=Is %s\ndetail=Read %s\n' "$t" "$t" "$t" ;; esac ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
@@ -2279,7 +2279,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testASpotAfterTheOtherSourcesInTheSearchOrderAnswersUnderTheResults() async throws {
         try await showAnswers()
-        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); printf 'item=%s\ntitle=Make\n' "$t""#)
+        try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); printf 'item=%s\ntitle=Make\n' "$t""#)
         try await model.reloadOnPanel()
         model.changeSearch(.order(["*", "make"]))
 
@@ -2291,7 +2291,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAnAnswerThatDrawsALargeCardTakesTwoFullRowsAndAPressSendsItsValue() async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); it=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p'); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); it=$(printf '%s\n' "$in" | \#(TestSpot.input("item"))); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
@@ -2309,7 +2309,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testReturnOnAnAnswerSendsThePressWithinThePress() async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; esac"#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         try await model.reloadOnPanel()
         model.isShown = true
@@ -2324,7 +2324,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAProgramIsAskedOnceTypingPausesWithTheNewestQuery() async throws {
         let asked = folder.appendingPathComponent("asked").path
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(sed -n 's/^input\.openspot\.query=//p'); echo "$t" >> '\#(asked)'; printf 'item=%s\ntitle=%s\n' "$t" "$t""#)
+        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(\#(TestSpot.input("query"))); echo "$t" >> '\#(asked)'; printf 'item=%s\ntitle=%s\n' "$t" "$t""#)
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
@@ -2359,7 +2359,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAnAnswerIsAskedAgainWhenThePanelShowsAgain() async throws {
         let calls = folder.appendingPathComponent("calls").path
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); [ "$1" = search ] && [ -n "$t" ] && echo x >> '\#(calls)' && printf 'item=%s\ntitle=Call %s\n' "$t" "$(wc -l < '\#(calls)' | tr -d ' ')""#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ "$1" = search ] && [ -n "$t" ] && echo x >> '\#(calls)' && printf 'item=%s\ntitle=Call %s\n' "$t" "$(wc -l < '\#(calls)' | tr -d ' ')""#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try await model.reloadOnPanel()
@@ -2414,7 +2414,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAClosingPickClosesOnTheSheetItHadAndShowsTheSpotsNewSheetAfter() async throws {
-        try script("cup", toml: "title = 'Cup'\nstay = true\n[on]\n\"openspot.sheet.open\" = true", """
+        try script("cup", toml: "title = 'Cup'\nstay = true\n\(TestSpot.sheet)", """
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=}; set -- ;;
@@ -2465,7 +2465,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAnAnswerLeavesTheFailureOfTheSpotsRead() async throws {
-        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.query=//p'); [ -n "$t" ] || { echo 'Openspot cannot read.' >&2; exit 1; }; printf 'item=%s\ntitle=%s\n' "$t" "$t""#
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ -n "$t" ] || { echo 'Openspot cannot read.' >&2; exit 1; }; printf 'item=%s\ntitle=%s\n' "$t" "$t""#
         try script("calc", toml: "title = 'Calc'\n[on]\n\"openspot.panel.open\" = true\nsearch = true", body)
         try await model.reloadOnPanel()
         model.isShown = true

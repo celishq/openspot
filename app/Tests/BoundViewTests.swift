@@ -15,7 +15,7 @@ final class BoundViewTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\nvalue=Show\\n' ;;
           pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
-          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("item")))" ;;
         esac
         """)
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }", """
@@ -58,7 +58,7 @@ final class BoundViewTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\nvalue=Show\\n' ;;
           pick) printf 'frame=\\n\\ndial=time\\nvalue=morning\\n' ;;
-          time) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.value=//p')" ;;
+          time) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("value")))" ;;
         esac
         """)
         try "import SwiftUI\n".write(to: spots.spotFile("dial").deletingLastPathComponent().appendingPathComponent("dial.swift"), atomically: true, encoding: .utf8)
@@ -108,12 +108,12 @@ final class BoundViewTests: PanelCase {
     func testThePushedViewTakesTheTitleOfItsRootAndARouteInItShowsItsPage() async throws {
         try script("days", toml: "title = 'Days'\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        route=$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.route=//p')
+        route=$(printf '%s\\n' "$in" | \(TestSpot.input("route")))
         case "$1:$route" in
           show:date) printf 'item=monday\\ntitle=Monday\\n' ;;
           show:*) printf 'text=s\\nvalue=Show\\n' ;;
           pick:*) printf 'frame=\\ntitle=For the tab\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=pick\\ntitle=Pick Date\\naction=route push date\\n' ;;
-          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
+          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | \(TestSpot.input("item")))" ;;
         esac
         """)
         try script("dater", toml: "title = 'Dater'\n[bindings]\ndays = { spot = 'days' }", """
@@ -138,13 +138,13 @@ final class BoundViewTests: PanelCase {
     }
 
     func testEachCallOfAViewThatAnswersARunNamesTheSpotItAnswersFor() async throws {
-        try script("picker", toml: "title = 'Picker'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
+        try script("picker", toml: "title = 'Picker'\n\(TestSpot.sheet)\n\"openspot.sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.openspot.for=//p')" >> '\(path("calls"))'
+        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | \(TestSpot.input("for")))" >> '\(path("calls"))'
         case "$1" in
           pick|openspot.sheet.text) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
           show) printf 'text=s\\nvalue=Show\\n' ;;
-          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | \(TestSpot.input("item")))" ;;
         esac
         """)
         await model.reload()

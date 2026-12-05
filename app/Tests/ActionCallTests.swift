@@ -51,7 +51,6 @@ final class ActionCallTests: SpotRunsCase {
             """)
         case .inline:
             let url = folder.spotFile("\(mode)", extension: "js")
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try """
             export default {
               make() { return { code: 42 } },
@@ -59,8 +58,7 @@ final class ActionCallTests: SpotRunsCase {
               wrong() { return { code: "many" } },
               broken() { return "error=The disk is full\\n" },
             }
-            """.write(to: url, atomically: true, encoding: .utf8)
-            try Self.toml.writeManifest(for: url)
+            """.writeInline(to: url, toml: Self.toml)
         }
         return try sheet("\(mode)")
     }

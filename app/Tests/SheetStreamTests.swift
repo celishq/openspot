@@ -63,7 +63,7 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAScriptWithNoMarkGivesOneFrameWhenItEnds() async throws {
-        let url = try script("printf 'text=a\\nvalue=A\\n'")
+        let url = try script("\(TestSpot.frame)")
         var frames: [String] = []
 
         for try await frame in ScriptProcess(url: url, limit: 60).start() { frames.append(frame) }

@@ -107,7 +107,7 @@ final class SpotPackageTests: XCTestCase {
 
     func testASpotTravelsWithItsManifestAndLoadsWithItAtTheOtherEnd() throws {
         try script("weather.spot/weather.sh", "#!/bin/sh\necho 'text=t'\n")
-        try manifest("weather.spot", "title = \"Weather\"\n\n[on]\n\"openspot.sheet.open\" = true\n")
+        try manifest("weather.spot", "title = \"Weather\"\n\n\(TestSpot.sheet)\n")
 
         let read = try sent(sharing("weather"))
         try read.add(to: target)
@@ -133,7 +133,7 @@ final class SpotPackageTests: XCTestCase {
         let program = spots.appendingPathComponent("tool.spot/tool")
         try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: program)
-        try "".writeManifest(for: program)
+        try "".naming(main: program.lastPathComponent).write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
 
         let read = try sent(sharing("tool"))
         try read.add(to: target)

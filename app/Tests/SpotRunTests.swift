@@ -20,7 +20,7 @@ final class SpotRunTests: XCTestCase {
 
     private func make(name: String = "script", searches: Bool = false, _ body: String, mode: SpotMode = .once, triggers: Manifest.Triggers? = nil) throws -> SpotRun {
         let url = folder.spotFile(name)
-        let typed = searches ? "[ \"$1\" = openspot.sheet.text ] && in=$(cat); t=$(printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.value=//p'); f=$(printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.alt=//p' | head -1)\n" : ""
+        let typed = searches ? "[ \"$1\" = openspot.sheet.text ] && in=$(cat); t=$(printf '%s\\n' \"$in\" | \(TestSpot.input("value"))); f=$(printf '%s\\n' \"$in\" | \(TestSpot.input("alt")) | head -1)\n" : ""
         try "#!/bin/sh\n\(typed)\(body)\n".writeScript(to: url, toml: mode.stays ? "stay = true" : "")
         let made = SpotRuns()
         runs.append(made)

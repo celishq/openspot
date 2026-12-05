@@ -3,7 +3,7 @@ import XCTest
 
 final class GlobalKeyTests: XCTestCase {
     private func command(toml: String) throws -> Spot {
-        let manifest = try Manifest(text: toml.naming(main: "move.sh"), folder: "/spots").script("move.sh")
+        let manifest = try Manifest.test(toml, main: "move.sh")
         let spot = try SpotFile(script: URL(fileURLWithPath: "/spots/move.sh"), manifest: manifest, id: "move")
         return try XCTUnwrap(spot.spots.first)
     }

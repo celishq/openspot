@@ -62,7 +62,7 @@ final class InstallEventTests: PanelCase {
     }
 
     func testAnInstallHandlerCanOpenAnotherSpot() async throws {
-        try spot("other", toml: "[on]\n\"openspot.sheet.open\" = true", "printf 'item=o\\ntitle=O\\n'")
+        try spot("other", toml: "\(TestSpot.sheet)", "printf 'item=o\\ntitle=O\\n'")
         try spot("guide", toml: "[on]\n\"openspot.spot.install\" = true", """
         case "$1" in
           openspot.spot.install) '\(client.path)' spot open other ;;

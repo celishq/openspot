@@ -94,7 +94,7 @@ final class PanelCallTests: PanelCase {
 
     func testPressPressesAPartOfTheOpenSheet() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"openspot.sheet.open\" = true", """
+        try script("frame", toml: "\(TestSpot.sheet)", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
           *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;

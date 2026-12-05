@@ -156,7 +156,7 @@ final class SheetTreeInputsTests: PanelCase {
     field=name\\ntitle=Name\\nclass=focus:bg-accent\\n\\n\
     field=mail\\ntitle=Mail\\nclass=bg-tile\\n\\n\
     button=save\\ntitle=Save\\nclose=false\\n\\n\
-    text=words\\nparent=save\\ntitle=Save now\\nclass=selected:font-bold\\n
+    text=words\\nparent=save\\nvalue=Save now\\nclass=selected:font-bold\\n
     """
 
     private let rows = """

@@ -4,10 +4,10 @@ import XCTest
 @MainActor
 final class SheetMoreTests: SpotRunsCase {
     private func paged() throws -> SpotRun {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true\n\"openspot.sheet.more\" = true", """
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true\n\"openspot.sheet.more\" = true", """
         input=$(cat)
-        after=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.after=//p')
-        words=$(printf '%s\\n' "$input" | sed -n 's/^input.openspot.value=//p')
+        after=$(printf '%s\\n' "$input" | \(TestSpot.input("after")))
+        words=$(printf '%s\\n' "$input" | \(TestSpot.input("value")))
         case "$1:$after" in
           openspot.sheet.more:c) printf 'item=d\\ntitle=D %s\\n\\nitem=e\\ntitle=E\\n' "$words" ;;
           openspot.sheet.more:*) ;;
@@ -46,8 +46,8 @@ final class SheetMoreTests: SpotRunsCase {
     }
 
     func testASheetThatOpensWithTextAsksItsSearchForTheTextAlone() async throws {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", """
-        words=$(sed -n 's/^input.openspot.value=//p')
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
+        words=$(\(TestSpot.input("value")))
         printf 'item=a\\ntitle=A %s\\n' "$words"
         """)
         let sheet = try sheet()
@@ -61,7 +61,7 @@ final class SheetMoreTests: SpotRunsCase {
     }
 
     func testASpotThatDoesNotDeclareSheetMoreIsNeverAsked() async throws {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try script(toml: "\(TestSpot.sheet)", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
         sheet.show(event: .sheet)
         try await wait("the rows") { sheet.list.shown.count == 1 }

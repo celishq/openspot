@@ -14,14 +14,13 @@ final class InlineWaitsTests: PanelCase {
         case "$1" in
           show) printf 'text=s\\nvalue=Show\\n' ;;
           pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
-          press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.item=//p')" ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("item")))" ;;
         esac
         """)
         try script("logger", toml: "title = 'Logger'\n[actions.write]\ninputs.line = 'text'", """
         case "$1" in write) sed -n 's/^input.line=//p' >> '\(path("heard"))' ;; esac
         """)
         let url = spots.spotFile("asker", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         export default {
           async show() { return "text=x\\nvalue=Asker\\n" },
@@ -30,8 +29,7 @@ final class InlineWaitsTests: PanelCase {
             await env.logger.write({ line: picked ? picked.until : "none" })
           },
         }
-        """.write(to: url, atomically: true, encoding: .utf8)
-        try "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }".writeManifest(for: url)
+        """.writeInline(to: url, toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }")
         await model.reload()
     }
 
