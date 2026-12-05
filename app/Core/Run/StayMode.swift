@@ -104,22 +104,22 @@ final class StayMode: ScriptMode {
                 start(event: call.request.event)
                 return self.script != nil
             }
-            open(call, on: script, isTimed: true)
+            open(call, on: script, limit: runs.showLimit)
         case .ask(.search):
             stop { if case .search = $0 { true } else { false } }
-            _ = post(call, isTimed: true)
+            _ = post(call, limit: runs.showLimit)
         case .ask(.more):
-            _ = post(call, isTimed: true)
+            _ = post(call, limit: runs.showLimit)
         case .ask(.answer(let text)):
             stop(\.isAnswer)
-            if !post(call, isTimed: true) { run?.takeAnswers([], to: text) }
+            if !post(call, limit: runs.showLimit) { run?.takeAnswers([], to: text) }
         case .act(var act):
             act.showsAfter = false
             act.generation = nil
             call.request.purpose = .act(act)
-            if post(call, isTimed: false) { run?.track(call.made) }
+            if post(call, limit: runs.runLimit) { run?.track(call.made) }
         case .form:
-            guard !records.values.contains(where: \.isForm), post(call, isTimed: call.request.chain.isEmpty) else { return false }
+            guard !records.values.contains(where: \.isForm), post(call, limit: call.request.chain.isEmpty ? runs.showLimit : nil) else { return false }
             run?.track(call.made)
         }
         settle()
@@ -183,21 +183,21 @@ final class StayMode: ScriptMode {
         slowAsks = 0
         let event = event ?? startEvent
         let show = SpotRun.Call(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true)))
-        open(OpenCall(show, started: runs.now()), on: script, isTimed: false)
+        open(OpenCall(show, started: runs.now()), on: script, limit: nil)
         Task { await follow(script, frames) }
     }
 
-    private func post(_ call: OpenCall, isTimed: Bool) -> Bool {
+    private func post(_ call: OpenCall, limit: TimeInterval?) -> Bool {
         if script == nil { start() }
         guard let script else {
             settle()
             return false
         }
-        open(call, on: script, isTimed: isTimed)
+        open(call, on: script, limit: limit)
         return true
     }
 
-    private func open(_ call: OpenCall, on script: ScriptProcess, isTimed: Bool) {
+    private func open(_ call: OpenCall, on script: ScriptProcess, limit: TimeInterval?) {
         count += 1
         let id = count
         let record = Record(call)
@@ -208,11 +208,11 @@ final class StayMode: ScriptMode {
         caller?.call = call
         noteReason()
         script.send(run.map { $0.message(of: request, values: $0.fieldValues) } ?? request.message, id: id)
-        guard isTimed else { return }
+        guard let limit else { return }
         if isHeld {
-            record.left = runs.showLimit
+            record.left = limit
         } else {
-            arm(id, record, for: runs.showLimit, on: script)
+            arm(id, record, for: limit, on: script)
         }
     }
 

@@ -77,7 +77,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         let child = try await pid("children")
         sheet.close()
         runs.panelClosed()
-        time += 60
+        time += 30
         try await pause()
 
         XCTAssertEqual(sheet.calls.map(\.key), ["call:press\nhold"])
@@ -132,6 +132,20 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the running call") { sheet.calls.count == 1 }
         try "".write(toFile: path("done"), atomically: true, encoding: .utf8)
 
+        try await wait("the end") { sheet.calls.isEmpty }
+    }
+
+    func testAnActOfAStayingScriptPastItsRunLimitIsStopped() async throws {
+        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 0.5, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        try script(toml: "stay = true", String(format: Self.ends, path("blocks"), path("done"), path("done")))
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the action") { sheet.spot.frameActions.count == 1 }
+
+        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first), item: nil)
+
+        try await wait("the stop of the limit") { self.blocks(ids: true).last == "stop=2" }
         try await wait("the end") { sheet.calls.isEmpty }
     }
 
