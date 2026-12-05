@@ -58,10 +58,6 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
     }
 
-    static func drop(_ action: Manifest.Action, by spot: String) -> CommandAction {
-        CommandAction(kind: .take(spot: spot, action: action.id), title: action.title ?? action.id, scope: .item, after: action.after)
-    }
-
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
 
     static func fix(_ title: String) -> CommandAction {
@@ -167,7 +163,10 @@ public struct CommandAction: Equatable, Sendable {
             placeholder: block.value("placeholder"),
             wait: block.value("wait")
         )
-        guard let act = PeekAct(block: block) else { return }
-        if let word = act.word { call = word } else { self = .act(act, name: id, title: title) }
+        switch PeekAct(block: block) {
+        case .handler(let word)?: call = word
+        case let act?: self = .act(act, name: id, title: title)
+        case nil: break
+        }
     }
 }

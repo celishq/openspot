@@ -20,7 +20,6 @@ extension Manifest {
         public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
-        public private(set) var drop: DropKinds
         public let pick: AttachmentPick?
         public let events: [String]
         public let filters: [String: AnswerPattern]
@@ -33,7 +32,7 @@ extension Manifest {
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
-            events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
+            events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
         ) {
             self.commands = commands
@@ -41,7 +40,6 @@ extension Manifest {
             self.lists = lists
             self.schedule = schedule
             self.every = every
-            self.drop = drop
             self.pick = pick
             self.events = events
             self.filters = filters
@@ -196,13 +194,6 @@ extension Manifest {
 
         var answersOnly: Bool {
             search && events.isEmpty && every == nil
-        }
-
-        func taking(_ actions: [Action]) -> Triggers {
-            var copy = self
-            let words = actions.compactMap(\.files).flatMap(\.words)
-            copy.drop = DropKinds(words)
-            return copy
         }
 
         func listing(_ places: Set<SpotPlace>) -> Triggers {

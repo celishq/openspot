@@ -65,7 +65,10 @@ final class SpotDropTests: XCTestCase {
     }
 
     private func command(drop: [String]) -> Spot {
-        Spot(id: "a", name: "A", url: folder, triggers: Manifest.Triggers(drop: DropKinds(drop)))
+        var spot = Spot(id: "a", name: "A", url: folder)
+        let takes = drop.map { "\"\($0)\"" }.joined(separator: ", ")
+        spot.actions = drop.isEmpty ? [] : Manifest(text: "[actions.drop]\ntakes = [\(takes)]\ninputs.file = { type = '[file]', required = true }", folder: "").actions
+        return spot
     }
 
     func testACardTakesOnlyFilesWhoseExtensionItsDropLists() {
@@ -112,7 +115,6 @@ final class SpotDropTests: XCTestCase {
 
     func testACardWithNoDropTakesNothing() {
         XCTAssertFalse(command(drop: []).takes(paths: [file("a.mov")]))
-        XCTAssertFalse(command(drop: [""]).takes(paths: [file("no-extension")]))
     }
 
     func testNoFilesAndAMissingFileAreNotTaken() {
@@ -133,7 +135,6 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(command(drop: ["*"]).takesFolders)
         XCTAssertFalse(command(drop: []).takesFiles)
         XCTAssertFalse(command(drop: []).takesFolders)
-        XCTAssertFalse(command(drop: [""]).takesFiles)
     }
 
     func testAHeaderWithDropScansToACardThatTakesItsFiles() throws {

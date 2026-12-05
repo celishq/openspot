@@ -120,7 +120,8 @@ extension SpotsModel {
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
-            perform(act, by: target.entry.spot)
+            if isShown { host.dismiss() }
+            act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
         } else if action == .hide {

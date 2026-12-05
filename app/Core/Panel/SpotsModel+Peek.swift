@@ -155,13 +155,4 @@ extension SpotsModel {
         if peekSource != nil { peekSource = nil }
         host.reach(nil)
     }
-
-    func perform(_ act: PeekAct, by spot: Spot) {
-        if isShown { host.dismiss() }
-        guard let api = runs.api else { return }
-        let caller = SpotCaller(spot: spot)
-        Task { [weak self] in
-            if let failure = await act.failure(on: api, by: caller) { self?.toast(.failure(failure)) }
-        }
-    }
 }

@@ -10,24 +10,22 @@ struct ThingAction: Equatable, Sendable {
     let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Thing.ContentType]
-    private let takesTitle: Bool
-    private let drop: DropKinds?
+    let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
         let required = action.inputs.filter(\.isRequired)
-        guard let title = action.title, required.count == 1, let input = required.first else { return nil }
+        guard required.count == 1, let input = required.first else { return nil }
         let types = (action.takes ?? Self.types(of: input.type)).filter { Self.type(input.type, takes: $0.kind) }
         guard !types.isEmpty else { return nil }
         self.types = types
         name = action.id
-        self.title = title
+        title = action.title ?? action.id
         detail = spot
         icon = action.icon
         confirm = action.confirm
         key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
-        takesTitle = true
         drop = action.files
     }
 
@@ -49,7 +47,7 @@ struct ThingAction: Equatable, Sendable {
     }
 
     func message(for value: Thing) -> Message {
-        let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
+        let title = value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? []
         let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }
