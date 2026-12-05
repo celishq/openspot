@@ -156,6 +156,29 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.selected, start)
     }
 
+    func testInArrangeCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+        let names = (1...12).map { "card\($0)" }
+        try await spots(names)
+        _ = try model.files.config.change { $0.arrangement.arrange(names) }
+        await model.reload()
+        model.arrange()
+        XCTAssertGreaterThan(model.visible.count, 8)
+        for start in [0, model.visible.count - 1] {
+            for name in ["right", "down", "left", "up"] {
+                model.selected = start
+                var far: Int
+                repeat {
+                    far = model.selected
+                    _ = model.handleKey(ActionKey(name: name))
+                } while model.selected != far
+                model.selected = start
+
+                XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))
+                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
+            }
+        }
+    }
+
     func testASpotDraggedOntoAFreeSlotIsPinnedThereInTheSizeOfTheSlot() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
         let slot = PanelCell(row: 0, column: 3)

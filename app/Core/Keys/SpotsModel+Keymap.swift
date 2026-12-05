@@ -125,13 +125,18 @@ extension SpotsModel {
                 return true
             }
         }
-        let shifted = { [self] (name: String, dx: Int, dy: Int, glyph: String?) in
-            KeyRow(name, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, act: always { self.moveSelectedSpot(dx: dx, dy: dy) })
+        let arrows = [("left", -1, 0), ("up", 0, -1), ("right", 1, 0), ("down", 0, 1)]
+        let moves = arrows.enumerated().map { [self] index, arrow in
+            let glyph = index == 0 ? "⇧ Arrows" : nil
+            return KeyRow(arrow.0, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, act: always { self.moveSelectedSpot(dx: arrow.1, dy: arrow.2) })
         }
-        let plain = { [self] (name: String, dx: Int, dy: Int) in
-            KeyRow(name, command: nil, shift: false, act: always { self.moveSelection(dx: dx, dy: dy) })
+        let steps = arrows.filter { [self] in $0.1 == 0 || shelf.query.isEmpty }.map { [self] arrow in
+            KeyRow(arrow.0, command: nil, shift: false) { key in
+                self.moveSelection(dx: arrow.1, dy: arrow.2, toEdge: key.isCommand)
+                return true
+            }
         }
-        let rows: [KeyRow?] = [
+        let rows: [KeyRow] = [
             .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {
@@ -142,18 +147,10 @@ extension SpotsModel {
                 return true
             },
             .any { [self] key in openSheet(on: key) ? true : nil },
-            shifted("left", -1, 0, "⇧ Arrows"),
-            shifted("up", 0, -1, nil),
-            shifted("right", 1, 0, nil),
-            shifted("down", 0, 1, nil),
+        ] + moves + [
             KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
-            plain("up", 0, -1),
-            plain("down", 0, 1),
-            shelf.query.isEmpty ? plain("left", -1, 0) : nil,
-            shelf.query.isEmpty ? plain("right", 1, 0) : nil,
-            arranging == .full ? nil : .any { _ in true },
-        ]
-        return rows.compactMap { $0 }
+        ] + steps
+        return arranging == .full ? rows : rows + [.any { _ in true }]
     }
 
     var formRows: [KeyRow] {
