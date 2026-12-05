@@ -29,7 +29,7 @@ struct SettingsPlacePicture: View {
     }
 
     private var shown: Double {
-        isOn ? 1 : MotionTokens.hiddenOpacity
+        isOn ? 1 : SpotTheme.settingsPlaceOff
     }
 
     private func fieldStrip(@ViewBuilder _ end: () -> some View) -> some View {

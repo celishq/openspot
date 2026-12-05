@@ -23,11 +23,13 @@ extension PageView {
                 .textCase(nil)
             }
         case .lead:
-            Section {} header: {
-                lineText(line, link)
-                    .font(SpotType.settingsPageLine)
-                    .textCase(nil)
-                    .padding(.bottom, SpotTokens.settingsTrailingGap)
+            if !line.isEmpty || link != nil {
+                Section {} header: {
+                    lineText(line, link)
+                        .font(SpotType.settingsPageLine)
+                        .textCase(nil)
+                        .padding(.bottom, SpotTokens.settingsTrailingGap)
+                }
             }
         case .header:
             Section {} header: {

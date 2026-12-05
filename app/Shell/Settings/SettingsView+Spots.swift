@@ -12,7 +12,7 @@ extension SettingsView {
                 if rows.id == SettingRows.placesGroup {
                     placesGroup(standing, rows)
                 } else {
-                    group(rows.id) { lines(rows.rows) { settingLine($0) } }
+                    group(rows.id == SettingRows.ownGroup ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
                 }
             }
             if !standing.accesses.isEmpty {

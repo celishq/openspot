@@ -42,12 +42,13 @@ public struct SettingRows: Equatable, Sendable {
     }
 
     public static let placesGroup = "Where It Shows"
+    public static let ownGroup = "Settings"
 
     public func groups(of spot: String) -> [Group] {
         let all = rows(of: spot)
         let rows = all.filter { place in !SpotPlace.tiles.contains { $0.key == place.key } }
         let places = SpotPlace.tiles.compactMap { place in all.first { $0.key == place.key } }
-        let kinds: [(String, Set<SettingRow.Kind>)] = [("Shortcuts", [.key]), ("Settings", [.field, .text, .secret, .choice, .toggle, .files, .list])]
+        let kinds: [(String, Set<SettingRow.Kind>)] = [("Shortcuts", [.key]), (Self.ownGroup, [.field, .text, .secret, .choice, .toggle, .files, .list])]
         let groups = kinds.map { title, kinds in Group(id: title, rows: rows.filter { kinds.contains($0.kind) }) }.filter { !$0.rows.isEmpty }
         let ordered = groups.sorted { first, second in rows.firstIndex { $0.key == first.rows[0].key } ?? 0 < rows.firstIndex { $0.key == second.rows[0].key } ?? 0 }
         return (ordered + [Group(id: Self.placesGroup, rows: places)]).filter { !$0.rows.isEmpty }

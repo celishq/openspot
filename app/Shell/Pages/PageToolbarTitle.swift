@@ -10,6 +10,7 @@ struct PageToolbarTitle: View {
         Text(title)
             .font(SpotType.settingsPageTitle)
             .lineLimit(1)
+            .padding(.leading, SpotTokens.pageToolbarTitleGap)
             .spotShown(isFixed || scroll.isTitleShown)
             .allowsHitTesting(isFixed || scroll.isTitleShown)
     }

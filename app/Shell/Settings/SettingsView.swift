@@ -121,7 +121,7 @@ struct SettingsView: PageView {
         } else {
             switch book.page {
             case .top(.access): accessPage
-            case .top(.general): sectionPage(.general, rowsTitle: "Openspot") { needsYou }
+            case .top(.general): sectionPage(.general) { needsYou }
             case .top(.look): lookPage
             case .top(.search): searchPage
             case .top(.contextMenu): contextMenuPage
