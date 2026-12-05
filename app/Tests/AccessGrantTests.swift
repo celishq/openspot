@@ -16,9 +16,10 @@ final class AccessGrantTests: XCTestCase {
         suite = "openspot-grant-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']")
+        try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = ['calendar', 'screen']\n\n[descriptions]\ncalendar = 'Reads the meeting you are in.'")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = ['calendar']")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
+        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
         accesses = FakeAccesses([.calendars: .denied, .screen: .denied])
         try await start()
     }
@@ -56,6 +57,16 @@ final class AccessGrantTests: XCTestCase {
         model.settingsBook.page == .spotOf("standup")
     }
 
+    private let ask = "openspot/access"
+
+    private var waiting: Set<String> {
+        Set(model.locks.filter(\.value.waits).keys)
+    }
+
+    private var ran: Bool {
+        FileManager.default.fileExists(atPath: folder.appendingPathComponent("runs").path)
+    }
+
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
         let request = CommandRequest(arguments: arguments, folder: folder.path)
@@ -65,19 +76,30 @@ final class AccessGrantTests: XCTestCase {
     }
 
     private func turn(_ access: MacAccess) async throws {
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
         accesses.set(access, to: .allowed)
         clock.advance(by: 1)
     }
 
-    func testAGrantOfASpotOpensSettingsAtItAndAsksForTheFirstAccess() async throws {
+    func testAGrantOfASpotOpensTheAskInThePanelAndAsksMacOSNothingYet() async throws {
         let answer = try await call(["access", "grant", "standup"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(answer.output, "Settings walks you through Calendars and Screen Recording.\n")
+        XCTAssertEqual(answer.output, "Openspot asks you for Calendars and Screen Recording.\n")
         XCTAssertEqual(model.grant?.steps, [.calendars, .screen])
         XCTAssertEqual(model.grant?.step, .calendars)
-        try await wait("the window at the spot") { self.host.settingsOpens == 1 && self.isAtStandup }
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertEqual(accesses.asks, [])
+    }
+
+    func testTheButtonOfTheAskAsksMacOSForItsStep() async throws {
+        _ = try await call(["access", "grant", "standup"])
+
+        let answer = try await call(["access", "grant", "--next"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
         try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
     }
 
@@ -89,14 +111,17 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(host.settingsOpens, 0)
     }
 
-    func testAStepMovesOnWhenItsAccessTurnsOnAndTheWindowTakesItsFocusBack() async throws {
+    func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToTakeTheNext() async throws {
         _ = try await call(["access", "grant", "standup"])
+        ModelApp.restarts = 0
 
         try await turn(.calendars)
 
         try await wait("the next step") { self.model.grant?.step == .screen }
-        XCTAssertEqual(host.settingsFocuses, 1)
-        try await wait("the ask for the screen") { self.accesses.asks == [.calendars, .screen] }
+        XCTAssertEqual(ModelApp.restarts, 0)
+        _ = try await call(["access", "grant", "--next"])
+        try await wait("the restart for the screen") { ModelApp.restarts == 1 }
+        XCTAssertEqual(accesses.asks, [])
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
 
@@ -107,7 +132,38 @@ final class AccessGrantTests: XCTestCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\nsteps=calendars,screen\nstep=screen\ndone=calendars\nplace=Privacy & Security › Screen & System Audio Recording\nrestart=true\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
+    }
+
+    func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
+        _ = try await call(["access", "grant", "standup"])
+
+        let answer = try await call(["access", "grant"])
+
+        XCTAssertTrue(answer.output.contains("\nwhy=Reads the meeting you are in.\n"), answer.output)
+    }
+
+    func testAChangeOfAnAccessTellsEachSpotThatListens() async throws {
+        let heard = folder.appendingPathComponent("heard")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        await model.reload()
+        _ = try await call(["access", "grant", "standup"])
+
+        try await turn(.calendars)
+
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change calendars") == true }
+    }
+
+    func testAChangeOfAnAccessSeenWithNoWalkTellsEachSpotThatListens() async throws {
+        let heard = folder.appendingPathComponent("heard")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"$ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"access.change\" = true")
+        await model.reload()
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+
+        accesses.set(.screen, to: .allowed)
+        model.readLocks()
+
+        try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("access.change screen") == true }
     }
 
     func testTheLastAccessEndsTheGrantAndTheWatch() async throws {
@@ -118,8 +174,8 @@ final class AccessGrantTests: XCTestCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        XCTAssertEqual(host.settingsFocuses, 1)
-        try await wait("the marks go") { self.model.waiting.isEmpty }
+        XCTAssertEqual(host.confirms, ["Standup is ready"])
+        try await wait("the marks go") { self.waiting.isEmpty }
         let answer = try await call(["access", "grant"])
         XCTAssertEqual(answer.output, "")
         let reads = accesses.reads.count
@@ -128,8 +184,31 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(accesses.reads.count, reads)
     }
 
+    func testTheWatchRunsOnlyWhileSystemSettingsIsInFront() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        XCTAssertNil(model.grantWatch)
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertNotNil(model.grantWatch)
+
+        model.frontAppChanged(to: "com.apple.Safari")
+        XCTAssertNil(model.grantWatch)
+    }
+
+    func testLeavingSystemSettingsReadsTheStepOnce() async throws {
+        accesses.set(.screen, to: .allowed)
+        _ = try await call(["access", "grant", "standup"])
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        accesses.set(.calendars, to: .allowed)
+
+        model.frontAppChanged(to: "com.apple.Safari")
+
+        try await wait("the end of the grant") { self.model.grant == nil }
+    }
+
     func testEndStopsTheWatch() async throws {
         _ = try await call(["access", "grant", "standup"])
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
 
         let answer = try await call(["access", "grant", "--end"])
@@ -140,7 +219,7 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertNil(defaults.stringArray(forKey: SpotsModel.grantKey))
     }
 
-    func testAStepThatNeedsARestartIsKeptAndSettingsOpensAgainAtItAfterTheStart() async throws {
+    func testAStepThatNeedsARestartIsKeptAndTheAskOpensAgainAtItAfterTheStart() async throws {
         _ = try await call(["access", "grant", "standup"])
         XCTAssertNil(defaults.stringArray(forKey: SpotsModel.grantKey))
         try await turn(.calendars)
@@ -152,7 +231,8 @@ final class AccessGrantTests: XCTestCase {
         await model.resumeGrant()
 
         XCTAssertEqual(model.grant?.step, .screen)
-        try await wait("the window at the spot") { self.host.settingsOpens == 1 && self.isAtStandup }
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        model.frontAppChanged(to: SpotsModel.settingsApp)
         try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
         accesses.set(.screen, to: .allowed)
         clock.advance(by: 1)
@@ -160,32 +240,359 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertNil(defaults.stringArray(forKey: SpotsModel.grantKey))
     }
 
-    func testACardWhoseSpotNeedsAccessIsMarkedAndItsPressOpensSettingsAtItInsteadOfARun() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+    func testACardWhoseSpotNeedsAccessIsMarkedAndItsPressOpensTheAskInsteadOfARun() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         model.press("standup")
 
-        try await wait("the window at the spot") { self.host.settingsOpens == 1 && self.isAtStandup }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("runs").path))
+        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
+        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertFalse(ran)
     }
 
-    func testThePressOfAMarkedCardAndItsSettingsActionOpenTheSameWindowAtTheSpot() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+    func testThePressOfAMarkedCardReadsNoAccessOfMacOS() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        let reads = accesses.reads.count
 
         model.press("standup")
-        XCTAssertEqual(host.settingsOpens, 1)
-        model.settingsBook.go(.look)
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        XCTAssertEqual(accesses.reads.count, reads)
+    }
+
+    func testThePressOfAMarkedCardOpensTheAskAndItsSettingsActionOpensSettingsAtTheSpot() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+
+        model.press("standup")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
         XCTAssertTrue(model.openSettings(at: .spotOf("standup")))
 
         XCTAssertTrue(isAtStandup)
-        XCTAssertEqual(host.settingsOpens, 2)
+        XCTAssertEqual(host.settingsOpens, 1)
+    }
+
+    func testWhenTheLastAccessOfAPressedCardWithNoViewTurnsOnOnlyAToastSaysSo() async throws {
+        accesses.set(.screen, to: .allowed)
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the ask") { self.model.grant?.spot == "standup" }
+
+        try await turn(.calendars)
+
+        try await wait("the end of the grant") { self.model.grant == nil }
+        XCTAssertEqual(host.confirms, ["Standup is ready"])
+        XCTAssertNil(model.openSheetID)
+        XCTAssertFalse(ran)
+    }
+
+    func testWhenTheLastAccessOfAPressedKeysOnlySpotTurnsOnOnlySettingsOpensAtItsKeys() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\nuses = ['calendar']\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
+        await model.reload()
+        try await wait("the mark") { self.waiting.contains("shift") }
+        model.press("shift")
+        try await wait("the ask") { self.model.grant?.spot == "shift" }
+        let opens = host.settingsOpens
+
+        try await turn(.calendars)
+
+        try await wait("the end of the grant") { self.model.grant == nil }
+        XCTAssertEqual(host.settingsOpens, opens + 1)
+        XCTAssertTrue(model.isPanelHidden)
+    }
+
+    func testAPressOfAKeysOnlySpotFromAHiddenPanelOpensOnlySettings() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
+        await model.reload()
+        host.dismiss()
+        let shows = host.shows
+        let opens = host.settingsOpens
+
+        model.press("shift")
+
+        XCTAssertEqual(host.settingsOpens, opens + 1)
+        XCTAssertEqual(host.shows, shows)
+        XCTAssertTrue(model.isPanelHidden)
+    }
+
+    func testWhenTheLastAccessOfAPressedListTurnsOnItsSheetOpens() async throws {
+        try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        await model.reload()
+        try await wait("a list") { self.model.entry("events")?.kind == .list && self.waiting.contains("events") }
+        model.press("events")
+        try await wait("the ask") { self.model.grant?.spot == "events" }
+
+        try await turn(.calendars)
+
+        try await wait("the sheet") { self.model.openSheetID == "events" }
+    }
+
+    func testTheSheetOpenedAfterAGrantShowsLoadingAndNotItsFrameFromBefore() async throws {
+        let slow = folder.appendingPathComponent("slow").path
+        try "#!/bin/sh\nif [ -f '\(slow)' ]; then sleep 30; printf 'item=new\\ntitle=New\\n'; else printf 'item=old\\ntitle=Old\\n'; fi\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
+        accesses.set(.calendars, to: .allowed)
+        await model.reload()
+        model.press("events")
+        try await wait("the old rows") { self.model.openItems?.shown.map(\.title) == ["Old"] }
+        model.closeSheet(moving: false)
+        accesses.set(.calendars, to: .unasked)
+        await model.reload()
+        try await wait("the lock") { self.waiting.contains("events") }
+        model.press("events")
+        try await wait("the ask") { self.model.grant?.spot == "events" }
+        FileManager.default.createFile(atPath: slow, contents: nil)
+
+        try await turn(.calendars)
+
+        try await wait("the sheet") { self.model.openSheetID == "events" }
+        XCTAssertEqual(model.openItems?.shown.map(\.title), [])
+        XCTAssertEqual(model.openItems?.isLoading, true)
+        model.closeSheet(moving: false)
+    }
+
+    func testTheAskOpensWithNoFrameKeptFromTheLastWalk() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the first ask") { self.model.sheets[self.ask]?.lastAnswer != nil }
+        model.closeSheet(moving: false)
+        try await wait("the walk ends") { self.model.grant == nil }
+        try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = ['spots']\n\n[on]\n\"sheet.open\" = true")
+        await model.reload()
+
+        model.press("agenda")
+
+        try await wait("the ask") { self.model.grant?.spot == "agenda" }
+        XCTAssertNil(model.sheets[ask]?.lastAnswer)
+        XCTAssertNil(model.sheets[ask]?.panel)
+        model.closeSheet(moving: false)
+    }
+
+    func testTheGrantAsksInTheWordsOfMacOSsOwnQuestion() {
+        XCTAssertEqual(MacAccess.wish([.calendars, .reminders]), "access your calendars and reminders")
+        XCTAssertEqual(MacAccess.wish([.calendars, .screen]), "access your calendars and record your screen")
+        XCTAssertEqual(MacAccess.wish([.accessibility]), "control your Mac")
+        XCTAssertEqual(MacAccess.wish([.camera, .microphone, .screen]), "use your camera and microphone, and record your screen")
+    }
+
+    func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
+        model.openSettings()
+
+        await model.settingsBook.allow("standup")
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        XCTAssertEqual(host.alerts.map(\.title), ["Standup would like to access your calendars and record your screen"])
+        XCTAssertEqual(host.windows, [])
+        XCTAssertNotEqual(model.openSheetID, ask)
+    }
+
+    func testTheAlertSaysWhyItsStepIsNeededAndWhereItsSwitchIs() async throws {
+        model.openSettings()
+
+        await model.settingsBook.allow("standup")
+
+        let alert = try XCTUnwrap(host.alerts.last)
+        XCTAssertEqual(alert.allow, "Allow")
+        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nYou’ll be asked for Calendars, then Screen Recording.")
+    }
+
+    func testAllowOfTheAlertAsksMacOSForItsStep() async throws {
+        model.openSettings()
+        await model.settingsBook.allow("standup")
+
+        model.nextGrantStep()
+
+        try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
+    }
+
+    func testARefusedQuestionFromSettingsShowsTheAlertAgainAndNotThePanel() async throws {
+        accesses.set(.calendars, to: .unasked)
+        accesses.answer(.calendars, with: .denied)
+        model.openSettings()
+        await model.settingsBook.allow("agenda")
+        let shows = host.shows
+
+        model.nextGrantStep()
+
+        try await wait("the alert again") { self.host.alerts.count == 2 }
+        XCTAssertEqual(host.shows, shows)
+        XCTAssertNotEqual(model.openSheetID, ask)
+    }
+
+    func testAnAskWithNoSpotIsTitledByItsAccess() async throws {
+        _ = try await call(["access", "grant", "screen"])
+
+        let answer = try await call(["access", "grant"])
+
+        XCTAssertTrue(answer.output.hasPrefix("item=grant\ntitle=Screen Recording\n"), answer.output)
+    }
+
+    func testAnAnsweredQuestionBringsTheAskBackAtTheNextStepAndWaitsForThePress() async throws {
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
+        accesses.set(.calendars, to: .unasked)
+        accesses.set(.reminders, to: .unasked)
+        accesses.answer(.calendars, with: .allowed)
+        accesses.answer(.reminders, with: .allowed)
+        await model.reload()
+        try await wait("the marks") { self.waiting.contains("plan") }
+        model.press("plan")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        let dismissals = host.dismissals
+
+        _ = try await call(["access", "grant", "--next"])
+
+        try await wait("the next step") { self.model.grant?.step == .reminders && !self.model.isPanelHidden && self.model.openSheetID == self.ask }
+        XCTAssertEqual(accesses.asks, [.calendars])
+        XCTAssertEqual(host.dismissals, dismissals + 1)
+        XCTAssertEqual(model.openSheetID, ask)
+
+        _ = try await call(["access", "grant", "--next"])
+
+        try await wait("the walk ends") { self.model.grant == nil }
+        XCTAssertEqual(accesses.asks, [.calendars, .reminders])
+    }
+
+    func testAnAnswerOfMacOSsQuestionCountsWhileMacOSStillReadsTheAccessAsNeverAsked() async throws {
+        try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("plan"), toml: "title = 'Plan'\nuses = ['calendar', 'reminders']")
+        accesses.set(.calendars, to: .unasked)
+        accesses.set(.reminders, to: .unasked)
+        accesses.answer(.calendars, with: .allowed, lags: true)
+        accesses.answer(.reminders, with: .allowed, lags: true)
+        await model.reload()
+        try await wait("the marks") { self.waiting.contains("plan") }
+        model.press("plan")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+
+        _ = try await call(["access", "grant", "--next"])
+        try await wait("the next step") { self.model.grant?.step == .reminders }
+        _ = try await call(["access", "grant", "--next"])
+
+        try await wait("the walk ends") { self.model.grant == nil }
+        XCTAssertEqual(accesses.asks, [.calendars, .reminders])
+        try await wait("the lock goes") { !self.waiting.contains("plan") }
+    }
+
+    func testARefusedQuestionOfMacOSBringsTheAskBackAtItsStep() async throws {
+        accesses.set(.calendars, to: .unasked)
+        accesses.answer(.calendars, with: .denied)
+        _ = try await call(["access", "grant", "agenda"])
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        let dismissals = host.dismissals
+
+        _ = try await call(["access", "grant", "--next"])
+
+        try await wait("the panel back") { self.host.dismissals == dismissals + 1 && !self.model.isPanelHidden }
+        XCTAssertEqual(model.grant?.step, .calendars)
+        XCTAssertEqual(model.openSheetID, ask)
+    }
+
+    func testSystemSettingsInFrontDuringAWalkHidesThePanel() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        let before = host.dismissals
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+
+        XCTAssertEqual(host.dismissals, before + 1)
+    }
+
+    func testALockedRowOfTheMenuOpensTheAskForItsOwnAccessAndRunsNothing() async throws {
+        let shot = folder.appendingPathComponent("shot")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
+        await model.reload()
+        model.readLocks()
+        try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
+        model.openMenu(on: SpotsModel.Target(entry: try XCTUnwrap(model.entry("snap")), item: nil))
+
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Shoot" })
+        XCTAssertEqual(model.menu?.shown[row].icon, .symbol("lock.fill"))
+
+        model.pressMenu(row: row)
+
+        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.steps == [.screen] }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
+    }
+
+    func testThePressOfACardWhoseOneActionIsLockedOpensTheAskAndTheActionDoesNotRunAfterIt() async throws {
+        let shot = folder.appendingPathComponent("shot")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = ['screen']")
+        await model.reload()
+        model.readLocks()
+        try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
+
+        model.press("snap")
+        try await wait("the ask") { self.model.grant?.steps == [.screen] }
+        try await turn(.screen)
+
+        try await wait("the end") { self.model.grant == nil }
+        XCTAssertEqual(host.confirms, ["Snap is ready"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
+    }
+
+    func testAnInstallOfASpotThatLacksAnAccessOpensItsAsk() async throws {
+        model.showInstalled("agenda")
+
+        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "agenda" }
+    }
+
+    func testAnInstallOfASpotThatLacksNothingAsksNothing() async throws {
+        model.showInstalled("plain")
+        model.showInstalled("standup")
+        try await wait("the ask of the second") { self.model.grant?.spot == "standup" }
+
+        XCTAssertEqual(host.settingsOpens, 0)
+    }
+
+    func testAWalkSurvivesThePanelStartingCleanAndTheAskShowsAgain() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+        model.restoreTime = 0
+
+        model.panelWillHide()
+        clock.advance(by: 1)
+        model.panelWillShow()
+
+        XCTAssertEqual(model.grant?.spot, "standup")
+        try await wait("the ask again") { self.model.openSheetID == self.ask }
+    }
+
+    func testClosingTheAskEndsTheGrant() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("standup")
+        try await wait("the ask") { self.model.openSheetID == self.ask }
+
+        model.closeSheet(moving: false)
+
+        XCTAssertNil(model.grant)
+        try await wait("the watch ends") { self.clock.sleepCount == 0 }
+    }
+
+    func testALockThatChangesWhileThePanelShowsFades() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.isShown = true
+        accesses.set(.calendars, to: .allowed)
+
+        model.readLocks()
+
+        try await wait("the mark leaves") { self.waiting == ["standup"] }
+        XCTAssertEqual(host.motions.last, .fade)
+    }
+
+    func testALockThatChangesWhileThePanelIsHiddenCuts() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.isShown = false
+        let motions = host.motions.count
+        accesses.set(.calendars, to: .allowed)
+
+        model.readLocks()
+
+        try await wait("the mark leaves") { self.waiting == ["standup"] }
+        XCTAssertFalse(host.motions.dropFirst(motions).contains(.fade))
     }
 
     func testAReadySpotIsNotMarkedAndItsPressRunsIt() async throws {
         accesses.set(.calendars, to: .allowed)
         accesses.set(.screen, to: .allowed)
-        model.readWaiting()
-        try await wait("no marks") { self.model.waiting.isEmpty }
+        model.readLocks()
+        try await wait("no marks") { self.waiting.isEmpty }
 
         model.press("standup")
 
@@ -194,10 +601,10 @@ final class AccessGrantTests: XCTestCase {
     }
 
     func testTheMarksOfThePanelAreTheSpotsThatSettingsSaysNeedYou() async throws {
-        try await wait("the marks") { self.model.waiting == ["standup", "agenda"] }
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
 
         await model.settingsBook.read()
 
-        XCTAssertEqual(Set(model.settingsBook.spots.waiting.map(\.id)), model.waiting)
+        XCTAssertEqual(Set(model.settingsBook.spots.waiting.map(\.id)), waiting)
     }
 }

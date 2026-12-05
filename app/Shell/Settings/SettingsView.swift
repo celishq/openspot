@@ -35,7 +35,6 @@ struct SettingsView: PageView {
         }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
-        .overlay { book.grant.map { SettingsGrantSheet(book: book, grant: $0) } }
         .sheet(isPresented: $isAboutShown) { about }
         .sheet(isPresented: $isThemeAsked) { themeForm }
         .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }

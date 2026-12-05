@@ -171,6 +171,69 @@
           },
           "type" : "object"
         },
+        "descriptions" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "account" : {
+              "type" : "string"
+            },
+            "agent" : {
+              "type" : "string"
+            },
+            "app" : {
+              "type" : "string"
+            },
+            "attachment" : {
+              "type" : "string"
+            },
+            "browser" : {
+              "type" : "string"
+            },
+            "calendar" : {
+              "type" : "string"
+            },
+            "clipboard" : {
+              "type" : "string"
+            },
+            "color" : {
+              "type" : "string"
+            },
+            "files" : {
+              "type" : "string"
+            },
+            "network" : {
+              "type" : "string"
+            },
+            "paste" : {
+              "type" : "string"
+            },
+            "power" : {
+              "type" : "string"
+            },
+            "read" : {
+              "type" : "string"
+            },
+            "reminders" : {
+              "type" : "string"
+            },
+            "screen" : {
+              "type" : "string"
+            },
+            "spots" : {
+              "type" : "string"
+            },
+            "timeline" : {
+              "type" : "string"
+            },
+            "timer" : {
+              "type" : "string"
+            },
+            "windows" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        },
         "detail" : {
           "$ref" : "#/$defs/texts"
         },
@@ -357,6 +420,69 @@
     "bindings" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/binding"
+      },
+      "type" : "object"
+    },
+    "descriptions" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "account" : {
+          "type" : "string"
+        },
+        "agent" : {
+          "type" : "string"
+        },
+        "app" : {
+          "type" : "string"
+        },
+        "attachment" : {
+          "type" : "string"
+        },
+        "browser" : {
+          "type" : "string"
+        },
+        "calendar" : {
+          "type" : "string"
+        },
+        "clipboard" : {
+          "type" : "string"
+        },
+        "color" : {
+          "type" : "string"
+        },
+        "files" : {
+          "type" : "string"
+        },
+        "network" : {
+          "type" : "string"
+        },
+        "paste" : {
+          "type" : "string"
+        },
+        "power" : {
+          "type" : "string"
+        },
+        "read" : {
+          "type" : "string"
+        },
+        "reminders" : {
+          "type" : "string"
+        },
+        "screen" : {
+          "type" : "string"
+        },
+        "spots" : {
+          "type" : "string"
+        },
+        "timeline" : {
+          "type" : "string"
+        },
+        "timer" : {
+          "type" : "string"
+        },
+        "windows" : {
+          "type" : "string"
+        }
       },
       "type" : "object"
     },

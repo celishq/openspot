@@ -11,8 +11,7 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
 
     public var word: String {
         switch self {
-        case .access: "Needs access"
-        case .review: "Needs review"
+        case .access, .review: "Needs permission"
         case .ready: "Ready"
         case .unread: "Checking"
         }
@@ -20,10 +19,14 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
 
     public var line: String {
         switch self {
-        case .ready: "Openspot has every access it needs."
-        case .access: "It waits for an access you allow."
-        case .review: "It tried something it didn’t declare."
-        case .unread: "Openspot is checking what it needs."
+        case .ready: "Has every permission it needs."
+        case .access: "Waits for a permission you give in macOS."
+        case .review: "Tried something it didn’t declare, which you can allow."
+        case .unread: "Checking what it needs."
         }
+    }
+
+    public var fix: String? {
+        lacks ? "Allow…" : nil
     }
 }

@@ -488,13 +488,15 @@ final class SpotsPanel: NSPanel {
     private func watchFrontApp(model: SpotsModel) {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak model] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-                  let name = app.localizedName else { return }
+                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
             MainActor.assumeIsolated {
-                guard let model, model.recording != nil else { return }
+                guard let model else { return }
+                model.frontAppChanged(to: app.bundleIdentifier)
+                guard model.recording != nil, let name = app.localizedName else { return }
                 model.appCameToFront(name)
             }
         }
+        model.frontAppChanged(to: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
     private func watchInputSource(model: SpotsModel) {

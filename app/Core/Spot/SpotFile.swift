@@ -44,6 +44,12 @@ public struct SpotFile: Equatable, Sendable {
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(manifest.actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
+        let descriptions = try Dictionary(uniqueKeysWithValues: manifest.descriptions.map { word, text in
+            guard let use = SpotUse(rawValue: word), uses.contains(use) else {
+                throw SpotError.fault("\(name) has [\(Manifest.descriptionsTable)] \(word), which is not one of its uses. Describe only a use it names in uses.")
+            }
+            return (use, text)
+        })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
         }
@@ -95,7 +101,7 @@ public struct SpotFile: Equatable, Sendable {
         guard manifest.edits == nil || manifest.edits == Self.editsSpots else { throw SpotError.fault("\(name) has an unknown edits: \(manifest.edits ?? ""). Use edits = \"spots\".") }
         let starts = manifest.starts.flatMap(SpotStart.init(rawValue:))
         guard manifest.starts == nil || starts != nil else {
-            throw SpotError.fault("\(name) has an unknown starts: \(manifest.starts ?? ""). Use starts = \"first-launch\".")
+            throw SpotError.fault("\(name) has an unknown starts: \(manifest.starts ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
         }
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
@@ -134,6 +140,7 @@ public struct SpotFile: Equatable, Sendable {
         )
         command.actions = isDraft ? [] : manifest.actions
         command.actionUses = actionUses
+        command.descriptions = descriptions
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.query = manifest.query

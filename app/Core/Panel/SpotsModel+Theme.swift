@@ -15,7 +15,7 @@ extension SpotsModel {
     }
 
     func widen() {
-        guard apply(laidOut) else { return }
+        guard apply(laidOut ?? Theme.Layout()) else { return }
         showVisible()
         takePlacements()
         host.widen()
@@ -23,7 +23,7 @@ extension SpotsModel {
 
     func lay(_ layout: Theme.Layout) {
         heldLayout = nil
-        guard apply(layout) else { return }
+        guard apply(layout), let laidOut else { return }
         takePlacements()
         host.layOut(laidOut)
     }

@@ -5,7 +5,8 @@ public struct Manifest: Equatable, Sendable {
     public static let keys: Set<String> = [
         "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, descriptionsTable]
+    static let descriptionsTable = "descriptions"
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
@@ -21,6 +22,7 @@ public struct Manifest: Equatable, Sendable {
         var bindings: [Binding] = []
         var events: [Event] = []
         var triggers = Triggers()
+        var descriptions: [String: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -66,6 +68,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
+    public let descriptions: [String: String]
     public let main: String?
     private let written: [String]
     let hasScripts: Bool
@@ -128,6 +131,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
+        descriptions = script.descriptions
         main = text(Self.mainKey)
         written = script.written
         hasScripts = !scripts.isEmpty
@@ -193,12 +197,17 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
+            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path == [descriptionsTable] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
+                }
+            } else if path == [descriptionsTable] {
+                for key in section.keys {
+                    guard case .string(let text)? = section[key] else { throw SpotError.fault("\(fileName): \(heading) \(key) takes a text, such as \(key) = \"Types the emoji into your app.\"") }
+                    script.descriptions[key] = text
                 }
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }

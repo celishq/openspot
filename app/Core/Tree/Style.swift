@@ -59,7 +59,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Corner: Equatable, Sendable {
-        case card, inner, full, none
+        case card, inner, tile, full, none
     }
 
     public enum Variant: String, CaseIterable, Hashable, Sendable {

@@ -10,7 +10,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
-        let shape = SpotRoundShape(radius: SpotTokens.settingsGrantCorner)
+        let shape = SpotRoundShape(radius: SpotTokens.accountCardCorner)
         VStack(spacing: SpotTokens.accountChopGap) {
             if let key {
                 ChopTile(key: key, chop: chop, side: SpotTokens.accountChopSide, isOwn: true)
@@ -28,7 +28,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
         .frame(maxWidth: .infinity)
         .padding(SpotTokens.settingsSheetPadding)
         .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: shape)
-        .overlay { shape.strokeBorder(isFocused ? SpotTheme.accent : .clear, lineWidth: SpotTokens.settingsSwitchRing) }
+        .overlay { shape.strokeBorder(isFocused ? SpotTheme.accent : .clear, lineWidth: SpotTokens.accountCardRing) }
         .overlay(alignment: .topTrailing) {
             actions().padding(SpotTokens.settingsValueGap)
         }

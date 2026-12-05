@@ -70,6 +70,7 @@ people's theme. A class that isn't here, such as `w-[120px]`, is skipped, and `o
 | `overflow-hidden`                                         | the same     | Cuts what reaches past its edge.                       |
 | `overflow-y-auto`                                         | the same     | On a box: its blocks scroll up and down when its box gives it less height than they need. |
 | `rounded-card`, `rounded-inner`                           | none         | The corner of a card, and of a part inside it.         |
+| `rounded-tile`                                            | none         | The corner of an icon tile, as in Settings: a rounded square at any size. |
 | `rounded-full`, `rounded-none`                            | the same     | A round end, and a square corner.                      |
 
 `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`.

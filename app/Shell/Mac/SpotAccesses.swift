@@ -22,32 +22,55 @@ struct SpotAccesses: MacAccesses {
         }
     }
 
-    func ask(for access: MacAccess) async {
+    func ask(for access: MacAccess) async -> AccessStatus? {
         let isUnasked = await status(of: access) == .unasked
         switch access {
-        case .accessibility:
-            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         case .screen:
             _ = CGRequestScreenCaptureAccess()
             await Self.open(access)
         case .calendars where isUnasked:
-            _ = try? await EKEventStore().requestFullAccessToEvents()
+            await Self.activate()
+            let store = EKEventStore()
+            let granted = try? await store.requestFullAccessToEvents()
+            return await answer(of: access, granted: granted, holding: store)
         case .reminders where isUnasked:
-            _ = try? await EKEventStore().requestFullAccessToReminders()
+            await Self.activate()
+            let store = EKEventStore()
+            let granted = try? await store.requestFullAccessToReminders()
+            return await answer(of: access, granted: granted, holding: store)
         case .camera where isUnasked:
-            _ = await AVCaptureDevice.requestAccess(for: .video)
+            return await AVCaptureDevice.requestAccess(for: .video) ? .allowed : .denied
         case .microphone where isUnasked:
-            _ = await AVCaptureDevice.requestAccess(for: .audio)
+            return await AVCaptureDevice.requestAccess(for: .audio) ? .allowed : .denied
         case .input where isUnasked:
             _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         default:
             await Self.open(access)
         }
+        return nil
+    }
+
+    private func answer(of access: MacAccess, granted: Bool?, holding store: EKEventStore) async -> AccessStatus? {
+        if granted == true { return .allowed }
+        let entity: EKEntityType = access == .calendars ? .event : .reminder
+        let status = withExtendedLifetime(store) { Self.status(of: entity) }
+        guard status == .unasked else { return status }
+        await Self.open(access)
+        return nil
     }
 
     @MainActor
-    private static func open(_ access: MacAccess) {
-        if let pane = access.pane { NSWorkspace.shared.open(pane) }
+    private static func activate() {
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @MainActor
+    private static func open(_ access: MacAccess) async {
+        guard let pane = access.pane else { return }
+        activate()
+        let front = NSWorkspace.OpenConfiguration()
+        front.activates = true
+        _ = try? await NSWorkspace.shared.open(pane, configuration: front)
     }
 
     private static func status(of entity: EKEntityType) -> AccessStatus {

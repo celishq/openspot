@@ -22,6 +22,6 @@ final class PasteUseTests: XCTestCase {
         let standing = SpotStanding(emoji, statuses: [.accessibility: .denied], last: [:], refused: [:])
 
         XCTAssertEqual(standing.readiness, .ready)
-        XCTAssertEqual(standing.lockedActions, ["paste": [.accessibility]])
+        XCTAssertEqual(standing.lock.actions, ["paste": [.accessibility]])
     }
 }

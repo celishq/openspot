@@ -69,8 +69,8 @@ final class AccessListTests: XCTestCase {
         let allowed = SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:])
 
         XCTAssertEqual(denied.readiness, .ready)
-        XCTAssertEqual(denied.lockedActions, ["paste": [.accessibility]])
-        XCTAssertEqual(allowed.lockedActions, [:])
+        XCTAssertEqual(denied.lock.actions, ["paste": [.accessibility]])
+        XCTAssertEqual(allowed.lock.actions, [:])
         XCTAssertEqual(spot.uses, [.clipboard, .paste])
         XCTAssertEqual(denied.uses.map(\.id), [.clipboard, .paste])
     }
@@ -84,6 +84,17 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: nil).readiness, .unread)
         XCTAssertEqual(SpotStanding(spot, statuses: [:], last: [:], refused: [:]).readiness, .unread)
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:]).readiness, .ready)
+    }
+
+    func testTheBannerOfASpotThatLacksAnAccessSpeaksInTheWordsOfTheAsk() throws {
+        let script = spots.spotFile("typist")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste']")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
+
+        let banner = try XCTUnwrap(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:]).banner)
+
+        XCTAssertEqual(banner.title, "Typist needs permission")
+        XCTAssertEqual(banner.line, "It would like to control your Mac.")
     }
 
     func testAccessListPrintsEachOfTheNineAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
@@ -212,7 +223,11 @@ final class AccessListTests: XCTestCase {
     func testAboutAccessSaysEachFactWithASymbolAndEachStateInAWordAndALine() {
         XCTAssertEqual(MacAccess.about.map(\.symbol), ["plus.app", "checklist", "hand.raised", "power", "gearshape"])
         XCTAssertFalse(MacAccess.about.contains { $0.text.isEmpty })
-        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs access", "Needs review"])
+        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs permission", "Needs permission"])
         XCTAssertFalse(SpotReadiness.explained.contains { $0.line.isEmpty })
+    }
+
+    func testEachWaitingStateAsksWithOneButton() {
+        XCTAssertEqual(SpotReadiness.allCases.map(\.fix), [nil, "Allow…", "Allow…", nil])
     }
 }

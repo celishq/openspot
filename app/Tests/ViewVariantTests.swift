@@ -16,6 +16,10 @@ final class ViewVariantTests: XCTestCase {
     class=card:hidden
     """
 
+    func testRoundedTileTakesTheCornerOfASettingsTile() {
+        XCTAssertEqual(Style(classes: "rounded-tile").corner, .tile)
+    }
+
     func testRoundedNoneInAStateSquaresTheCornerThatItsBaseRounds() {
         let style = Style(classes: "rounded-card hover:rounded-none")
 

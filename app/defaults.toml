@@ -20,21 +20,25 @@ size = "wide"
 panel = true
 
 [[spots]]
+id = "system"
+
+[[spots]]
 id = "apps"
+panel = false
 
 [[spots]]
 id = "files"
+panel = false
 
 [[spots]]
 id = "openspot/timeline"
 size = "wide"
 key = "cmd+shift+y"
+panel = false
 
 [[spots]]
 id = "links"
-
-[[spots]]
-id = "system"
+panel = false
 
 [[spots]]
 id = "emoji"

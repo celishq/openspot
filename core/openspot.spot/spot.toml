@@ -1,3 +1,14 @@
+[scripts.access]
+title = "Allow"
+icon = "checkmark.shield"
+detail = "Openspot"
+places = []
+starts = "access"
+uses = ["app", "spots"]
+
+[scripts.access.on]
+"sheet.open" = true
+
 [scripts.actions]
 main = "actions.js"
 title = "Card actions"

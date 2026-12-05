@@ -70,7 +70,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.access.access(.screen)?.status, .denied)
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .access)
-        XCTAssertEqual(book.spots.standing("cups")?.missing, [.screen])
+        XCTAssertEqual(book.spots.standing("cups")?.lock.own, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
         XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") })
@@ -139,7 +139,7 @@ final class SettingsBookTests: PanelCase {
 
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         let before = accesses.reads.filter { $0 == .screen }.count
         model.openSettings()
         book.refresh(.outside)
@@ -171,7 +171,7 @@ final class SettingsBookTests: PanelCase {
     func testTheOpensReadLeavesThePageThePersonWentTo() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         model.openSettings(at: .page(.spotOf("cups")))
         try await wait("the spots show") { book.spots.standing("cups") != nil }
         book.go(.top(.look))
@@ -553,33 +553,30 @@ final class SettingsBookTests: PanelCase {
         XCTAssertFalse(book.looks.isEmpty)
     }
 
-    func testAllowStartsTheGuidedGrantAndEndGrantEndsIt() async throws {
+    func testAllowStartsTheGuidedGrantOfTheSpot() async throws {
         try script("agenda", toml: "title = 'Agenda'\nuses = ['calendar']", "openspot calendar events")
         accesses.set(.calendars, to: .denied)
         await read()
 
         await book.allow("agenda")
 
-        XCTAssertEqual(book.grant?.spot, "agenda")
-        XCTAssertEqual(book.grant?.step, .calendars)
-        XCTAssertEqual(book.grant?.step?.place, "Privacy & Security › Calendars")
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertEqual(model.grant?.spot, "agenda")
+        XCTAssertEqual(model.grant?.step, .calendars)
+        XCTAssertEqual(model.grant?.step?.place, "Privacy & Security › Calendars")
+        model.endGrant()
     }
 
-    func testAllowOfAnAccessStartsTheSameGuidedGrantAtItsPage() async throws {
+    func testAllowOfAnAccessStartsTheSameGuidedGrantAndKeepsThePage() async throws {
         accesses.set(.screen, to: .denied)
         await read()
         book.land(.access)
 
         await book.allow(access: .screen)
 
-        XCTAssertNil(book.grant?.spot)
-        XCTAssertEqual(book.grant?.steps, [.screen])
-        XCTAssertEqual(book.grant?.title(of: nil), "Allow Screen Recording")
-        XCTAssertEqual(book.page, .accessOf(.screen))
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertNil(model.grant?.spot)
+        XCTAssertEqual(model.grant?.steps, [.screen])
+        XCTAssertEqual(book.page, .access)
+        model.endGrant()
     }
 
     func testNewMakesTheAccountAndTheFactsShowIt() async throws {
@@ -652,14 +649,13 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Shortcuts", "Where It Shows"])
         XCTAssertEqual(book.rows.groups(of: "cups")[0].rows.map(\.key), ["city", "keep"])
         XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar"])
-        XCTAssertEqual(cups.banner?.title, "Cups can’t run yet")
-        XCTAssertEqual(cups.banner?.line, "It needs Screen Recording from macOS.")
+        XCTAssertEqual(cups.banner?.title, "Cups needs permission")
+        XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])
         XCTAssertFalse(book.access.unneeded.contains { $0.id == .screen })
         XCTAssertEqual(book.spots.waiting.map(\.id), ["cups"])
         XCTAssertTrue(book.looks.allSatisfy(\.isBuiltIn))
-        XCTAssertEqual(AccessGrant(spot: "cups", steps: [.screen]).title(of: "Cups"), "Cups needs Screen Recording")
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
     }
 }

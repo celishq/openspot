@@ -23,6 +23,15 @@ extension SpotRun {
         runs.updateClock()
     }
 
+    public func forgetAnswer() {
+        answered = nil
+        lastAnswer = nil
+        shownFrame = nil
+        panel = nil
+        list = ItemList(recent: list.recent, search: list.search, prompt: list.prompt)
+        list.beginLoading()
+    }
+
     private func sayBuilding() {
         guard isOpen, answered == nil, runs.isBuilding(spot) else { return }
         list.beginLoading(saying: "Openspot is building \(spot.name). This takes about half a minute, once.")

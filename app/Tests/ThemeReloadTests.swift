@@ -9,6 +9,14 @@ final class ThemeReloadTests: PanelCase {
         try await super.tearDown()
     }
 
+    func testTheFirstThemeReachesTheHostEvenWhenItsLayoutIsTheDefault() {
+        host.layOuts = []
+
+        model.take(Theme())
+
+        XCTAssertEqual(host.layOuts.count, 1)
+    }
+
     func testAReloadWhileHiddenLaysThePanelAndTheSheetsOutAgain() async throws {
         try await openList()
         let sheet = try XCTUnwrap(model.sheets["list"]?.sheetRect)
@@ -50,6 +58,8 @@ final class ThemeReloadTests: PanelCase {
     func testAReloadThatKeepsTheSizesLaysNothingOut() async throws {
         try await openList()
         host.dismiss()
+        model.take(Theme())
+        host.layOuts = []
 
         model.take(Theme(text: "[dark]\nfill = 0.2\n"))
 
@@ -59,6 +69,8 @@ final class ThemeReloadTests: PanelCase {
     func testALookChangePaintsAndTellsNoReaderOfTheLayout() async throws {
         try await openList()
         host.dismiss()
+        model.take(Theme())
+        host.layOuts = []
         let hover = Theme(text: "[dark]\nfill = 0.2\n")
         nonisolated(unsafe) var told = false
         withObservationTracking { _ = (model.panelHeight, model.placements, model.sheets["list"]?.sheetRect) } onChange: { told = true }

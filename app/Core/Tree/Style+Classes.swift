@@ -90,6 +90,7 @@ extension Style {
         case "backdrop-blur": blursBackdrop = true
         case "rounded-card": corner = .card
         case "rounded-inner": corner = .inner
+        case "rounded-tile": corner = .tile
         case "rounded-full": corner = .full
         case "rounded-none": corner = Corner.none
         case "border": hasBorder = true

@@ -114,6 +114,13 @@ public struct CommandAction: Equatable, Sendable {
         self.wait = wait
     }
 
+    public var ownID: String? {
+        switch kind {
+        case .frame(let id), .command(let id): id
+        default: nil
+        }
+    }
+
     public var id: String {
         switch kind {
         case .frame(let id): id

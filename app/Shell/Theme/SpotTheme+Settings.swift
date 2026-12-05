@@ -10,8 +10,6 @@ extension SpotTheme {
     static let settingsStepFill = 0.12
     static let settingsTarget = 0.15
     static let settingsChipFill = 0.16
-    static let settingsDim = Color.black.opacity(0.18)
-    static let settingsSheetShadow = Color.black.opacity(0.25)
     static let settingsBadge = Color.red
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
@@ -57,17 +55,7 @@ extension SpotTheme {
     }
 
     static func settings(_ access: MacAccess) -> Color {
-        switch access {
-        case .accessibility: Color(red: 0.10, green: 0.49, blue: 0.96)
-        case .automation: Color(red: 0.56, green: 0.56, blue: 0.58)
-        case .screen: Color(red: 0.65, green: 0.31, blue: 0.94)
-        case .calendars: Color(red: 1, green: 0.23, blue: 0.19)
-        case .reminders: Color(red: 1, green: 0.58, blue: 0)
-        case .camera: Color(red: 0.19, green: 0.64, blue: 0.42)
-        case .microphone: Color(red: 1, green: 0.18, blue: 0.33)
-        case .input: Color(red: 0.39, green: 0.39, blue: 0.40)
-        case .helper: Color(red: 0.96, green: 0.71, blue: 0)
-        }
+        Color(rgb: access.tint)
     }
 
     static func settings(_ status: AccessStatus) -> Color {

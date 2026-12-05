@@ -6,15 +6,21 @@ public struct Spot: Equatable, Sendable {
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
         let thingActions: [ThingAction]
+        let needs: [AccessNeed]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
+            needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, descriptions: facts.descriptions)
             let actions = facts.actions.compactMap { ThingAction($0, of: facts.name) }
             thingActions = actions + [ThingAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
         }
     }
 
     @usableFromInline private(set) var header: Header
+
+    public var needs: [AccessNeed] {
+        header.needs
+    }
     public private(set) var kind: SpotKind
     public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true

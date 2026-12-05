@@ -2,7 +2,13 @@ import Foundation
 @testable import OpenspotCore
 
 struct ModelApp: RunningApp {
+    nonisolated(unsafe) static var restarts = 0
     let model: SpotsModel
+
+    func restart() async -> Bool {
+        Self.restarts += 1
+        return true
+    }
 
     func act(_ act: CardAct, on id: String) async -> Bool { await model.act(act, on: id) }
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async { await model.configChanged(change, to: config) }
@@ -44,5 +50,6 @@ struct ModelApp: RunningApp {
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool { await model.grant(id, needs: needs) }
     func grant() async -> AccessGrant? { await model.grant }
     func endGrant() async { await model.endGrant() }
+    func nextGrantStep() async { await model.nextGrantStep() }
     func openSettings(at place: SettingsPlace?) async { await model.openSettings(at: place) }
 }
