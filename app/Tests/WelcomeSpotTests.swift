@@ -58,7 +58,6 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(spot.name, "Welcome spot")
         XCTAssertNil(spot.subtitle)
         XCTAssertEqual(spot.symbol, "hand.wave")
-        XCTAssertEqual(spot.pages, ["key", "agent"])
         XCTAssertEqual(spot.views, [:])
     }
 

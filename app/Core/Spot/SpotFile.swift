@@ -129,7 +129,6 @@ public struct SpotFile: Equatable, Sendable {
             views: Dictionary(manifest.views.map { (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent, Self.path($0, beside: url)) }) { first, _ in first },
             viewDates: Dictionary(manifest.views.map { Self.path($0, beside: url) }.compactMap { view in Self.viewDate(of: view, script: url).map { (view, $0) } }) { first, _ in first },
             sources: sources,
-            pages: manifest.pages,
             uses: uses,
             ownUses: ownUses,
             keywords: manifest.keywords,
@@ -141,8 +140,6 @@ public struct SpotFile: Equatable, Sendable {
         command.descriptions = descriptions
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
-        command.query = manifest.query
-        command.fetchLimit = try Self.fetchLimit(of: manifest, name: name)
         command.isDraft = isDraft
         command.places = places
         if places.contains(.window), !command.hasSheet {
@@ -151,14 +148,6 @@ public struct SpotFile: Equatable, Sendable {
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
         self.init(id: id, spots: [command])
-    }
-
-    private static func fetchLimit(of manifest: Manifest, name: String) throws -> Int {
-        guard let text = manifest.fetchLimit else { return Fetch.byteLimit }
-        guard let megabytes = text.wholeMatch(of: /([0-9]+)MB/).flatMap({ Int($0.1) }), (1...Fetch.mostLimit >> 20).contains(megabytes) else {
-            throw SpotError.fault("\(name) has fetch-limit = \"\(text)\". Name up to \(Fetch.mostLimit >> 20)MB, such as fetch-limit = \"16MB\".")
-        }
-        return megabytes << 20
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {

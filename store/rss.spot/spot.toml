@@ -2,7 +2,6 @@ main = "rss.sh"
 title = "RSS"
 icon = "dot.radiowaves.up.forward"
 detail = "Read your feeds"
-pages = ["new"]
 
 [uses]
 network = "Reads your feeds."

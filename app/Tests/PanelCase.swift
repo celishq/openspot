@@ -67,7 +67,7 @@ class PanelCase: XCTestCase {
     }
 
     func openList() async throws {
-        try script("list", toml: "title = 'List'\npages = ['*']", """
+        try script("list", toml: "title = 'List'", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\nroute=a\\n'; fi
         """)

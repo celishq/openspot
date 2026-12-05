@@ -92,7 +92,6 @@ public struct SpotCheck: Sendable {
                 findings += output.errors.map { found("cannot read the item \($0)") }
                 findings += Self.brokenBlocks(in: text, kinds: script.kinds).map(found)
                 findings += check.partFaults.map(found)
-                findings += Self.moveFaults(of: output, in: script).map(found)
             } catch {
                 findings.append(found(Self.reason(error)))
             }
@@ -181,16 +180,6 @@ public struct SpotCheck: Sendable {
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
         let drawsNothing = SpotSample(id: name, title: "", text: text, frame: check.output).sizes.isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
-    }
-
-    static func moveFaults(of output: Frame, in script: Spot) -> [String] {
-        var faults: [String] = []
-        for item in output.items {
-            guard case .push(_, let page?, _, _, _)? = item.move, !script.takes(route: page) else { continue }
-            let pattern = page.firstIndex(of: ":").map { "\(page[..<$0]):*" } ?? page
-            faults.append("the row \(item.run) pushes the page \(page) of \(script.id), which takes no such page. Add pages = [\"\(pattern)\"] to \(script.id)")
-        }
-        return faults
     }
 
     public static func json(_ findings: [Finding]) -> String {

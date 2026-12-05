@@ -56,7 +56,6 @@ public struct Spot: Equatable, Sendable {
         views: [String: String] = [:],
         viewDates: [String: Date] = [:],
         sources: [String] = [],
-        pages: [String] = [],
         uses: Set<SpotUse> = [],
         ownUses: Set<SpotUse>? = nil,
         keywords: [String] = [],
@@ -70,7 +69,7 @@ public struct Spot: Equatable, Sendable {
             hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
+            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, sources: sources, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
@@ -402,8 +401,5 @@ public struct Spot: Equatable, Sendable {
         }
     }
 
-    public func takes(route: String) -> Bool {
-        self.pages.contains { fnmatch($0, route, 0) == 0 }
-    }
 
 }

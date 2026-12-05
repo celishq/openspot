@@ -110,7 +110,6 @@ detail = "Make your own"
 answers = "last"
 uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", agent = "Runs the agent you pick." }
 edits = "spots"
-pages = ["build/*", "builds"]
 
 [scripts.new.on]
 "sheet.open" = true
@@ -202,7 +201,6 @@ icon = "paintpalette"
 detail = "Change the look"
 keywords = ["theme", "look"]
 uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
-pages = ["prompt:*"]
 
 [scripts.themes.on]
 "sheet.open" = true
@@ -226,7 +224,6 @@ title = "Welcome spot"
 icon = "hand.wave"
 uses = { app = "Sets up Openspot." }
 starts = "first-launch"
-pages = ["key", "agent"]
 
 [scripts.welcome.on]
 "sheet.open" = true
@@ -317,7 +314,6 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
-pages = ["span"]
 uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
 
 [scripts.timeline.on]

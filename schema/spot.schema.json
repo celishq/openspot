@@ -192,10 +192,6 @@
           },
           "type" : "object"
         },
-        "fetch-limit" : {
-          "pattern" : "^[0-9]+MB$",
-          "type" : "string"
-        },
         "files" : {
           "items" : {
             "type" : "string"
@@ -217,18 +213,12 @@
         "on" : {
           "$ref" : "#/$defs/on"
         },
-        "pages" : {
-          "$ref" : "#/$defs/texts"
-        },
         "places" : {
           "$ref" : "#/$defs/texts"
         },
         "protocol" : {
           "minimum" : 1,
           "type" : "number"
-        },
-        "query" : {
-          "$ref" : "#/$defs/texts"
         },
         "settings" : {
           "additionalProperties" : {
@@ -242,9 +232,6 @@
             ]
           },
           "type" : "object"
-        },
-        "share" : {
-          "$ref" : "#/$defs/texts"
         },
         "size" : {
           "enum" : [
@@ -445,10 +432,6 @@
       },
       "type" : "object"
     },
-    "fetch-limit" : {
-      "pattern" : "^[0-9]+MB$",
-      "type" : "string"
-    },
     "files" : {
       "items" : {
         "type" : "string"
@@ -470,18 +453,12 @@
     "on" : {
       "$ref" : "#/$defs/on"
     },
-    "pages" : {
-      "$ref" : "#/$defs/texts"
-    },
     "places" : {
       "$ref" : "#/$defs/texts"
     },
     "protocol" : {
       "minimum" : 1,
       "type" : "number"
-    },
-    "query" : {
-      "$ref" : "#/$defs/texts"
     },
     "scripts" : {
       "additionalProperties" : {
@@ -501,9 +478,6 @@
         ]
       },
       "type" : "object"
-    },
-    "share" : {
-      "$ref" : "#/$defs/texts"
     },
     "size" : {
       "enum" : [

@@ -28,7 +28,6 @@ public enum ManifestSchema {
         properties[Manifest.mainKey] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
-        properties["fetch-limit"] = ["type": "string", "pattern": "^[0-9]+MB$"]
         properties["state"] = ["enum": [SpotFile.draft]]
         properties["size"] = ["enum": SpotSize.all.map(\.name)]
         properties[Manifest.Triggers.table] = reference("on")

@@ -2,7 +2,6 @@ main = "snooze.js"
 title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
-pages = ["date", "date/*", "waiting"]
 places = ["panel", "window"]
 
 [uses]

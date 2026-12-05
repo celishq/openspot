@@ -438,7 +438,6 @@ final class TimelineSpotTests: BuiltInCase {
         try await timeline.perform("copies", input: "input.name=copies\n", timeout: 60)
         try await timeline.perform("sessions", input: "input.name=sessions\n", timeout: 60)
 
-        XCTAssertNil(try timeline.query)
         XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Clipboard History", "Recent Sessions"])
         XCTAssertEqual(effects, ["spot open openspot/timeline --query spot:clipboard ", "spot open openspot/timeline --query is:session "])
     }

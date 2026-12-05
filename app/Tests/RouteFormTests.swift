@@ -8,7 +8,7 @@ final class RouteFormTests: PanelCase {
     }
 
     private func openAsks() async throws {
-        try script("asks", toml: "title = 'Asks'\npages = ['custom']", """
+        try script("asks", toml: "title = 'Asks'", """
         input=$(cat)
         route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         case "$1 $route" in

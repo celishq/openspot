@@ -3,7 +3,6 @@ title = "Agenda"
 icon = "calendar"
 detail = "Today and the next two days, with your reminders"
 places = ["panel", "menubar", "window"]
-pages = ["move/*"]
 
 [uses]
 calendar = "Reads your events."

@@ -3,7 +3,6 @@ icon = "cup.and.saucer.fill"
 detail = "Keep the Mac awake"
 size = "small"
 stay = true
-pages = ["processes"]
 places = ["panel", "menubar"]
 
 [uses]

@@ -39,3 +39,11 @@
 - A second own folder with the same id is refused: "<folder>.spot has the id <id> of another spot. Give it an id of its
   own in its spot.toml."
 - Keep-both rewrites the copy's top-level `id` line to its new folder's name, so the copy loads beside the first.
+
+## The cut keys
+
+- `pages`, `query`, `fetch-limit` and `share` are gone with no alias: each is now an unknown key, skipped and named by
+  `openspot check`. Any route opens, so the toast "takes no page" and the check of a pushed page go. A fetch reads
+  32 MB at most for every spot. A share sends every file but hidden ones and `tests/`.
+- The spot vector of `SpotProofVectorTests` keeps its `share = [...]` line: its bytes are signed, and no manifest reads
+  them.

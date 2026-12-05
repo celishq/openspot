@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "files"
+        "protocol", "main", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "source", "uses", "places", "answers", "stay", "state", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
     static let usesKey = "uses"
@@ -67,19 +67,15 @@ public struct Manifest: Equatable, Sendable {
     public let detail: String?
     public let keywords: [String]
     public let size: String?
-    public let query: String?
     public let edits: String?
     public let starts: String?
     public let views: [String]
     public let source: [String]
     public let uses: [String]
-    public let pages: [String]
     public let places: [String]?
     public let answers: String?
     public let state: String?
-    public let fetchLimit: String?
     public let id: String?
-    public let share: [String]?
     public let settings: [Setting]
     public let actions: [Action]
     public let bindings: [Binding]
@@ -130,20 +126,16 @@ public struct Manifest: Equatable, Sendable {
         icon = text("icon")
         detail = text("detail")
         keywords = list("keywords").flatMap { $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty }
-        query = text("query")
         size = text("size")
         edits = text("edits")
         starts = text("starts")
         views = list("views")
         source = list("source")
         uses = list(Self.usesKey)
-        pages = list("pages")
         places = script.written.contains("places") ? list("places") : nil
         answers = text("answers")
         state = text("state")
-        fetchLimit = text("fetch-limit")
         id = text("id")
-        share = script.written.contains("share") ? list("share") : nil
         settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
         bindings = script.bindings

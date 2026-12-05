@@ -39,7 +39,7 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), ["[actions.go] colour"])
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), ["[settings] look titel"])
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[on]\nsunrise = true"), ["[on] sunrise"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"), [])
+        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\n# Set CITY=Paris to change it"), [])
     }
 
     func testANameThatOpenspotKeepsRefusesTheSpot() {
