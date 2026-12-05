@@ -11,9 +11,11 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
-    public private(set) var page: StorePage?
+    public private(set) var page: StorePage? {
+        didSet { if page == nil, shown != nil { shown = nil } }
+    }
     public private(set) var ask: StoreAsk?
-    public private(set) var shown = SampleChoice(sample: 0, size: .sheet)
+    public private(set) var shown: SampleChoice?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -149,27 +151,29 @@ public final class Store {
         let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
         guard opening == id else { return }
         opening = nil
-        let choice = next.map { page?.id == $0.id ? $0.samples.choice(of: min(shown.sample, max($0.samples.all.count - 1, 0)), keeping: shown.size) : $0.samples.first }
+        let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
         page = next
-        if let choice, choice != shown { shown = choice }
+        show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }
 
     public func show(size: SampleSize) {
-        guard let page else { return }
-        let next = page.samples.choice(of: shown.sample, keeping: size)
-        if next != shown { shown = next }
+        guard let samples = page?.samples, let shown, let sample = samples.sample(shown.sample) else { return }
+        show(samples.choice(of: sample, keeping: size))
     }
 
-    public func show(sample: Int) {
-        guard let page, page.samples.all.indices.contains(sample) else { return }
-        let next = page.samples.choice(of: sample, keeping: shown.size)
-        if next != shown { shown = next }
+    public func show(sample id: String) {
+        guard let samples = page?.samples, let sample = samples.sample(id) else { return }
+        show(samples.choice(of: sample, keeping: shown?.size ?? .card(samples.size)))
     }
 
-    public func step(samples: Int) {
-        guard let count = page?.samples.all.count, count > 0 else { return }
-        show(sample: ((shown.sample + samples) % count + count) % count)
+    public func step(samples step: Int) {
+        guard let shown, let next = page?.samples.sample(after: shown.sample, by: step) else { return }
+        show(sample: next.id)
+    }
+
+    private func show(_ choice: SampleChoice?) {
+        if choice != shown { shown = choice }
     }
 
     public func closePage() {

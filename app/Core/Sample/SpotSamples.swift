@@ -13,22 +13,33 @@ public struct SpotSamples: Equatable, Sendable {
         drawsCard = SpotSize.all.contains(where: face.draws)
     }
 
-    public var first: SampleChoice {
-        choice(of: 0, keeping: .card(size))
+    public var first: SampleChoice? {
+        all.first.map { choice(of: $0, keeping: .card(size)) }
     }
 
-    public func sizes(of sample: Int) -> [SampleSize] {
-        guard all.indices.contains(sample), !all[sample].sizes.isEmpty else { return [.card(size)] }
-        return all[sample].sizes
+    public func sample(_ id: String) -> SpotSample? {
+        all.first { $0.id == id }
     }
 
-    public func face(of sample: Int) -> ViewTree {
-        all.indices.contains(sample) ? all[sample].frame.face : face
+    public func sizes(of id: String) -> [SampleSize] {
+        sample(id)?.sizes ?? []
     }
 
-    func choice(of sample: Int, keeping size: SampleSize) -> SampleChoice {
-        let sizes = sizes(of: sample)
-        return SampleChoice(sample: sample, size: sizes.contains(size) ? size : sizes[0])
+    public func face(of id: String) -> ViewTree {
+        sample(id)?.frame.face ?? face
+    }
+
+    func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {
+        SampleChoice(sample: sample.id, size: sample.sizes.contains(size) ? size : sample.sizes.first ?? .card(self.size))
+    }
+
+    func kept(_ choice: SampleChoice?) -> SampleChoice? {
+        choice.flatMap { choice in sample(choice.sample).map { self.choice(of: $0, keeping: choice.size) } } ?? first
+    }
+
+    func sample(after id: String, by step: Int) -> SpotSample? {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
+        return all[((index + step) % all.count + all.count) % all.count]
     }
 
     static func read(of spot: Spot, count: Int = .max) -> SpotSamples {

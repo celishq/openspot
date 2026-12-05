@@ -20,12 +20,12 @@ enum SpotStorePicture {
                 await store.open(spot)
                 guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
                 if let sample = scene.sample {
-                    guard let index = page.samples.all.firstIndex(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
-                    store.show(sample: index)
+                    guard let found = page.samples.all.first(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
+                    store.show(sample: found.id)
                 }
                 if scene.isSheet {
                     store.show(size: .sheet)
-                    guard store.shown.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
+                    guard store.shown?.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
                 }
             }
             if let review = scene.review {

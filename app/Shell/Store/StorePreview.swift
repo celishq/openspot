@@ -7,23 +7,23 @@ struct StorePreview: View {
     let page: StorePage
 
     var body: some View {
-        let shown = store.shown
         let samples = page.samples
-        let sizes = samples.sizes(of: shown.sample).filter { $0 != .sheet || model != nil }
+        let shown = store.shown
+        let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || model != nil } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
-            if sizes.count > 1 || samples.all.count > 1 {
+            if let shown, sizes.count > 1 || samples.all.count > 1 {
                 HStack(spacing: SpotTokens.settingsValueGap) {
                     if sizes.count > 1 {
                         SpotSegments("Size", selection: Binding(get: { shown.size }, set: { store.show(size: $0) }), options: sizes.map { (title($0), $0) })
                     }
                     Spacer(minLength: 0)
                     if samples.all.count > 1 {
-                        sampleSwitch(samples)
+                        sampleSwitch(samples, shown: shown)
                     }
                 }
             }
             stage(shown, samples: samples, sizes: sizes)
-            if !samples.all.isEmpty {
+            if shown != nil {
                 Text("Sample data. Clicks here run nothing and change nothing on your Mac.")
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
@@ -31,13 +31,13 @@ struct StorePreview: View {
         }
     }
 
-    private func sampleSwitch(_ samples: SpotSamples) -> some View {
+    private func sampleSwitch(_ samples: SpotSamples, shown: SampleChoice) -> some View {
         HStack(spacing: SpotTokens.storeMarkGap) {
             Button { store.step(samples: -1) } label: { Image(systemName: "chevron.left") }
                 .help("Previous Sample")
-            Picker("Sample", selection: Binding(get: { store.shown.sample }, set: { store.show(sample: $0) })) {
-                ForEach(samples.all.indices, id: \.self) { index in
-                    Text(samples.all[index].title).tag(index)
+            Picker("Sample", selection: Binding(get: { shown.sample }, set: { store.show(sample: $0) })) {
+                ForEach(samples.all) { sample in
+                    Text(sample.title).tag(sample.id)
                 }
             }
             .pickerStyle(.menu)
@@ -50,16 +50,16 @@ struct StorePreview: View {
     }
 
     @ViewBuilder
-    private func stage(_ shown: SampleChoice, samples: SpotSamples, sizes: [SampleSize]) -> some View {
+    private func stage(_ shown: SampleChoice?, samples: SpotSamples, sizes: [SampleSize]) -> some View {
         Group {
-            switch shown.size {
+            switch shown?.size ?? .card(samples.size) {
             case .card(let size):
-                StoreCardPreview(spot: page.spot, face: samples.face(of: shown.sample), size: size, scale: 1)
+                StoreCardPreview(spot: page.spot, face: shown.map { samples.face(of: $0.sample) } ?? samples.face, size: size, scale: 1)
                     .contentShape(Rectangle())
                     .onTapGesture { if sizes.contains(.sheet) { store.show(size: .sheet) } }
             case .sheet:
-                if let model, samples.all.indices.contains(shown.sample) {
-                    StoreSheetPreview(model: model, spot: page.spot, output: samples.all[shown.sample].frame)
+                if let model, let sample = shown.flatMap({ samples.sample($0.sample) }) {
+                    StoreSheetPreview(model: model, spot: page.spot, output: sample.frame)
                 }
             }
         }

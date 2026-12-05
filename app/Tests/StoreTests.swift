@@ -473,9 +473,9 @@ final class StoreTests: XCTestCase {
         await store.open("clock")
         let samples = try XCTUnwrap(store.page?.samples)
 
-        XCTAssertEqual(store.shown, SampleChoice(sample: 0, size: .card(samples.size)))
-        XCTAssertEqual(samples.sizes(of: 0), SpotSize.all.map(SampleSize.card))
-        XCTAssertEqual(samples.sizes(of: 1), [.sheet])
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(samples.size)))
+        XCTAssertEqual(samples.sizes(of: "1-evening.frame"), SpotSize.all.map(SampleSize.card))
+        XCTAssertEqual(samples.sizes(of: "2-meetings.frame"), [.sheet])
     }
 
     func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
@@ -487,31 +487,33 @@ final class StoreTests: XCTestCase {
 
         store.show(size: .card(.large))
         store.step(samples: 1)
-        XCTAssertEqual(store.shown, SampleChoice(sample: 1, size: .sheet))
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
         store.step(samples: 1)
-        XCTAssertEqual(store.shown, SampleChoice(sample: 0, size: .card(.small)))
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.small)))
         store.step(samples: -1)
-        XCTAssertEqual(store.shown, SampleChoice(sample: 1, size: .sheet))
-        store.show(sample: 0)
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
+        store.show(sample: "1-evening.frame")
         store.show(size: .card(.wide))
-        XCTAssertEqual(store.shown, SampleChoice(sample: 0, size: .card(.wide)))
+        XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.wide)))
     }
 
-    func testTheShownSampleHoldsWhenThePageReadsAgainAndStartsOverOnAnotherPage() async throws {
+    func testTheShownSampleHoldsWhenThePageReadsAgainAndAPageWithNoSampleOrNoPageShowsNone() async throws {
         try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("clock")
 
-        store.show(sample: 1)
+        store.show(sample: "2-meetings.frame")
+        try sample("item=b\ntitle=Early\n", to: "clock.spot/samples/0-early.frame")
         await store.read()
-        XCTAssertEqual(store.shown, SampleChoice(sample: 1, size: .sheet))
+        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
 
         await store.open("paste")
-        let paste = try XCTUnwrap(store.page?.samples)
-        XCTAssertEqual(store.shown, SampleChoice(sample: 0, size: .card(paste.size)))
-        XCTAssertEqual(paste.sizes(of: 0), [.card(paste.size)])
+        XCTAssertNil(store.shown)
+        await store.open("clock")
+        store.closePage()
+        XCTAssertNil(store.shown)
     }
 
     private func sample(_ text: String, to path: String) throws {
