@@ -10,7 +10,6 @@ struct ThingAction: Equatable, Sendable {
     let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Thing.ContentType]
-    private let takesTitle: Bool
     let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
@@ -27,7 +26,6 @@ struct ThingAction: Equatable, Sendable {
         key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
-        takesTitle = true
         drop = action.files
     }
 
@@ -49,7 +47,7 @@ struct ThingAction: Equatable, Sendable {
     }
 
     func message(for value: Thing) -> Message {
-        let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
+        let title = value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? []
         let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }
