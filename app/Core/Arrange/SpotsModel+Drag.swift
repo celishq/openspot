@@ -18,7 +18,6 @@ extension SpotsModel {
         pointerMove = translation
         guard let drag else { return }
         let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
-        if lift.offset != moved { lift.offset = moved }
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
@@ -99,7 +98,6 @@ extension SpotsModel {
     func endLanding(of id: String) {
         if landing == id { landing = nil }
         if drag == nil, carry?.entry.id == id { carry = nil }
-        if drag == nil, lift.offset != .zero { lift.offset = .zero }
         endQuickArranging()
     }
 
@@ -139,7 +137,6 @@ extension SpotsModel {
         if gesture != nil { gesture = nil }
         if carry != nil { carry = nil }
         if landing != nil { landing = nil }
-        if lift.offset != .zero { lift.offset = .zero }
     }
 
     func stopDragWait() {

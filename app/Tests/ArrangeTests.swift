@@ -304,9 +304,11 @@ final class ArrangeTests: PanelCase {
     func testACardDraggedOffThePanelInArrangeGoesOffThePanel() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let away = CGSize(width: -900, height: 40)
+        let home = try XCTUnwrap(place(of: "a")).rect.origin
+        let panel = SpotTokens.panelOrigin()
 
         model.dragSpot("a", by: away)
-        XCTAssertEqual(model.lift.offset, away)
+        XCTAssertEqual(model.lift.origin, CGPoint(x: panel.x + home.x + away.width, y: panel.y + home.y + away.height))
         model.dropSpot(by: away)
 
         XCTAssertEqual(order, ["b"])
