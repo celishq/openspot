@@ -110,13 +110,13 @@ main() {
       ;;
     *) return 0 ;;
   esac
-  printf 'frame=\nclass=gap-inner\nvalue=cpu\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
+  printf 'frame=\nclass=gap-inner\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
   charge=$(battery)
   use=$(cpu)
   held=$(memory)
-  printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
-  printf '\n'
   printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex'
+  printf '\n'
+  printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
   printf '\n'
   printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   printf '\n'

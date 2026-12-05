@@ -40,8 +40,8 @@ final class CalculatorSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(answers.map(\.run), ["1234"])
             XCTAssertEqual(answers.first?.card?.face.answerSize, .large)
-            XCTAssertEqual(answers.first?.card?.face.parts.map(\.id), ["sum", "answer"])
-            XCTAssertEqual(answers.first?.card?.face.parts.map(\.title), ["1000 + 234", nil])
+            XCTAssertEqual(answers.first?.card?.face.parts.map(\.id), ["answer", "sum"])
+            XCTAssertEqual(answers.first?.card?.face.parts.map(\.title), [nil, "1000 + 234"])
             XCTAssertEqual(answers.first?.card?.face.node("answer")?.style.grows, true)
             XCTAssertEqual(answers.first?.openTitle, "Copy")
         }
@@ -59,8 +59,8 @@ final class CalculatorSpotTests: RepoSpotsCase {
             let answers = try await self.calculator.search("15 usd in eur", timeout: 60).answers
 
             XCTAssertEqual(answers.map(\.run), ["13.46"])
-            XCTAssertEqual(answers.first?.card?.face.parts.first?.title.map { $0.hasPrefix("15 USD in EUR · rates of") }, true)
-            XCTAssertEqual(answers.first?.card?.face.parts.last?.numberPieces.contains(where: \.isUnit), true)
+            XCTAssertEqual(answers.first?.card?.face.parts.last?.title.map { $0.hasPrefix("15 USD in EUR · rates of") }, true)
+            XCTAssertEqual(answers.first?.card?.face.parts.first?.numberPieces.contains(where: \.isUnit), true)
         }
     }
 
@@ -68,7 +68,7 @@ final class CalculatorSpotTests: RepoSpotsCase {
         try await withPrivateHome { _ in
             let answers = try await self.calculator.search("3pm tokyo in berlin", timeout: 60).answers
 
-            XCTAssertEqual(answers.first?.card?.face.parts.first?.title.map { $0.hasSuffix("· Tokyo") }, true)
+            XCTAssertEqual(answers.first?.card?.face.parts.last?.title.map { $0.hasSuffix("· Tokyo") }, true)
         }
     }
 

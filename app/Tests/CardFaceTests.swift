@@ -41,7 +41,7 @@ final class CardFaceTests: XCTestCase {
 
         XCTAssertTrue(output.hasBar)
         XCTAssertEqual(MetricValue(output: output.barred)?.title, "14:20")
-        XCTAssertNil(output.value)
+        XCTAssertEqual(output.value?.value("text"), "time")
     }
 
     func testWithNoNameTheOnlyValueStandsForTheSpotAndTwoStandForNone() {
@@ -131,13 +131,13 @@ final class CardFaceTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "number=a\nvalue=1\nunit=kg\n").partFaults, [])
     }
 
-    func testAnAnswerWithNoMainValueOrNoFullWidthDrawingIsItsRows() {
+    func testTheFirstValueLeadsAnAnswerAndOnlyAFullWidthDrawingGivesItASize() {
         let noMain = Frame(text: "frame=\n\nnumber=a\nclass=strip:flex\nvalue=1\n\nnumber=b\nclass=strip:flex\nvalue=2\n\nbox=list\nrole=list\n\nitem=r\nparent=list\ntitle=R\n")
         let wide = Frame(text: "frame=\n\nnumber=a\nclass=wide:flex\nvalue=1\n\nbox=list\nrole=list\n\nitem=r\nparent=list\ntitle=R\n")
         let strip = Frame(text: "frame=\n\nnumber=a\nclass=strip:flex\nvalue=1\n")
 
-        XCTAssertEqual(noMain.answers.map(\.run), ["r"])
-        XCTAssertEqual(wide.answers.map(\.run), ["r"])
+        XCTAssertEqual(noMain.answers.map(\.run), ["1"])
+        XCTAssertNil(wide.answers.first?.card?.face.answerSize)
         XCTAssertEqual(strip.answers.first?.card?.face.answerSize, .strip)
     }
 }

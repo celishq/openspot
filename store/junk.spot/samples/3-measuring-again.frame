@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-value=ring
 detail=Scanning ~/.npm/_cacache
 progress=0.412
 

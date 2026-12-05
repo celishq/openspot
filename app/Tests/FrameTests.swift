@@ -300,17 +300,13 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(output.items.map(\.showsWords), [true, false])
     }
 
-    func testTheRootNamesTheValueWhenTheCardShowsMoreThanOne() {
-        let blocks = "number=cpu\nvalue=12\nclass=card:flex bar:flex\n\nnumber=memory\nvalue=40\nclass=card:flex bar:flex\n"
-        let named = Frame(text: "frame=\nvalue=memory\n\n" + blocks)
+    func testTheFirstValueOfTheFrameLeadsWhenTheCardShowsMoreThanOne() {
+        let blocks = "number=memory\nvalue=40\nclass=card:flex bar:flex\n\nnumber=cpu\nvalue=12\nclass=card:flex bar:flex\n"
         let check = FrameCheck(text: "frame=\n\n" + blocks)
 
-        XCTAssertEqual(named.value?.value("number"), "memory")
-        XCTAssertEqual(named.barred.value?.value("number"), "memory")
-        XCTAssertNil(check.output.value)
-        XCTAssertEqual(check.output.barred.value?.value("number"), "cpu")
-        XCTAssertEqual(check.partFaults, ["the card shows more than one value: cpu, memory. Name the one it stands for with value= in the root"])
-        XCTAssertEqual(FrameCheck(text: "frame=\nvalue=memory\n\n" + blocks).partFaults, [])
+        XCTAssertEqual(check.output.value?.value("number"), "memory")
+        XCTAssertEqual(check.output.barred.value?.value("number"), "memory")
+        XCTAssertEqual(check.partFaults, [])
     }
 
     func testASecondButtonWithTheIdOfAScopedButtonChangesIt() {

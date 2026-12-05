@@ -742,13 +742,13 @@ const noRates = {
 /** The start of a query that the calculator may answer: a number, a sign, a currency, or a word of a date or a sum. */
 const answerable = /^\s*([-+(.$€£¥₴₿₹₩₺₪π0-9]|(the|today|tomorrow|yesterday|now|time|next|last|in|days|weeks|months|years|hours|minutes|sqrt|sin|cos|tan|ln|log|abs|round|pi|noon|midnight)\b)/i
 
-/** The card of an answer: the sum as it was read, faint, over the big answer with its unit faint, which fills the rest
- * of the card. The sum names the day of old rates. A pick copies the plain value. */
+/** The card of an answer: the big answer with its unit faint, which fills the card, over the sum as it was read, faint.
+ * The sum names the day of old rates. A pick copies the plain value. */
 function card(solved) {
   return [
-    { frame: "", value: "answer" },
-    { text: "sum", class: "large:flex text-secondary", title: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
+    { frame: "" },
     { number: "answer", class: "large:flex", grow: true, value: solved.item, display: solved.title, unit: solved.unit },
+    { text: "sum", class: "large:flex text-secondary", title: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
     { button: "press", title: "Copy", scope: "spot" },
   ]
 }

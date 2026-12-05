@@ -1,9 +1,4 @@
 frame=
-value=answer
-
-text=sum
-class=large:flex text-secondary
-title=5 km in miles
 
 number=answer
 class=large:flex
@@ -11,6 +6,10 @@ grow=true
 value=3.10686
 display=3.10686 mi
 unit=mi
+
+text=sum
+class=large:flex text-secondary
+title=5 km in miles
 
 button=press
 title=Copy

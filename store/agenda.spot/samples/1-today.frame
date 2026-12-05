@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-value=next
 
 box=items
 role=list
