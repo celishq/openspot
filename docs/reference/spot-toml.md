@@ -196,7 +196,7 @@ in it as a chip, and Return runs the first. A chip of a link goes to an input of
 An action with `dry-run = true` runs first with `input.openspot.dry-run=true`. That run is a read: it changes nothing and prints
 what the action would do. People see it, and Return runs the action for real. An agent runs it with `--dry-run`:
 
-```text
+```sh
 openspot spot run cleanup purge --dry-run
 ```
 

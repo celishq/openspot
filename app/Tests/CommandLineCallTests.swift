@@ -133,6 +133,7 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "new", "Weather", "--from", "tree"])?.value as? CallFault, .unknown(["spot", "new", "Weather", "--from", "tree"]))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather"])?.value as? SpotCall, .run(id: "weather", arguments: []))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather", "open", "today"])?.value as? SpotCall, .run(id: "weather", arguments: ["open", "today"]))
+        XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather", "clear", "--dry-run"])?.value as? SpotCall, .run(id: "weather", arguments: ["clear"], isDryRun: true))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "open", "weather", "--select"])?.value as? SpotCall, .show("weather"))
         XCTAssertNil(CommandLineCall(arguments: ["spot", "open", "settings", "--at", "spot/notes"])?.value as? SpotCall)
         XCTAssertNil(CommandLineCall(arguments: ["spot", "settings", "weather"])?.value as? SpotCall)

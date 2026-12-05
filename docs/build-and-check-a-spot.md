@@ -52,7 +52,7 @@ inputs the panel would give it. A spot with `[actions]` or `[on]` takes the name
 
 An action with `dry-run = true` can run as a read, which prints what it would do and changes nothing:
 
-```text
+```sh
 openspot spot run weather clear-history --dry-run
 ```
 

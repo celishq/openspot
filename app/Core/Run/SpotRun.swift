@@ -256,6 +256,7 @@ public final class SpotRun {
     }
     @ObservationIgnored var lastAnswer: Frame?
     @ObservationIgnored var isParked = false
+    @ObservationIgnored var dryRun: String?
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var shownFrame: String?

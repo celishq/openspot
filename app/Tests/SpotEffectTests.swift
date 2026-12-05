@@ -296,6 +296,27 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(tree.node("chart")?.kind.name, "week")
     }
 
+    func testADryRunIsAReadInWhichACommandThatChangesTheMacFails() async throws {
+        try script("water", toml: "title = 'Water'\n\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n\n[actions.drink]\ntitle = 'Drink'", """
+        in=$(cat)
+        '\(client.path)' session back
+        echo "$1 $?" >> '\(path("codes"))'
+        printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$' && printf 'frame=\\n\\ntext=plan\\ntitle=Removes 3 glasses\\n'
+        exit 0
+        """)
+        await model.reload()
+
+        let preview = try await call(["spot", "run", "water", "reset", "--dry-run"])
+        let refused = try await call(["spot", "run", "water", "drink", "--dry-run"])
+
+        XCTAssertEqual(preview.code, 0, preview.errors)
+        XCTAssertTrue(preview.output.contains("title=Removes 3 glasses"), preview.output)
+        XCTAssertEqual(log("codes").count, 1)
+        XCTAssertNotEqual(log("codes").first, "reset 0")
+        XCTAssertEqual(refused.code, 2)
+        XCTAssertTrue(refused.errors.contains("has no dry-run"), refused.errors)
+    }
+
     func testAToastTakesADetailAndAnIconFromItsFlags() async throws {
         try await openFlow()
 

@@ -138,7 +138,7 @@ action would do and changes nothing. The person sees Removes 3 glasses, and Retu
 
 An agent asks for the same preview:
 
-```text
+```sh
 openspot spot run water reset --dry-run
 ```
 

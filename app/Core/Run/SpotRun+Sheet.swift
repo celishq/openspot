@@ -103,6 +103,10 @@ extension SpotRun {
 
     func leftPlace(keepsAnswer: Bool = false) {
         showHeld()
+        if dryRun != nil {
+            dryRun = nil
+            answered = nil
+        }
         let keepsState = script.keepsState
         if !isInView, panel?.holdsParts == true || keepsState {
             let wasOpen = isOpen

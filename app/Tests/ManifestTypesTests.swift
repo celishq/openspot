@@ -29,6 +29,7 @@ final class ManifestTypesTests: XCTestCase {
 
     [actions.wake]
     inputs.url = "url"
+    dry-run = true
 
     [actions.go]
     title = "Go"
@@ -41,6 +42,13 @@ final class ManifestTypesTests: XCTestCase {
         return (scan.spots.first, scan.refused.map(\.reason))
     }
 
+    func testADryRunThatIsNotTrueOrFalseRefusesTheSpot() throws {
+        let loaded = try spot("title = 'Snooze'\n\n[actions.wake]\ndry-run = 'yes'\n")
+
+        XCTAssertNil(loaded.spot)
+        XCTAssertTrue(loaded.refused.first?.contains("dry-run") == true, loaded.refused.joined())
+    }
+
     func testActionsAndSettingsReadEachType() throws {
         let manifest = try Manifest(text: Self.toml, folder: "/spots/snooze.spot").script("snooze.sh")
 
@@ -49,6 +57,7 @@ final class ManifestTypesTests: XCTestCase {
         XCTAssertEqual(snooze.title, "Snooze Tab")
         XCTAssertEqual(snooze.icon, "moon")
         XCTAssertEqual(snooze.confirm, "Snooze again")
+        XCTAssertEqual(manifest.actions.map(\.dryRun), [false, true, false])
         XCTAssertEqual(snooze.inputs.map(\.name), ["url", "text", "count", "loud", "at", "wait", "file", "key", "tags", "size"])
         XCTAssertEqual(snooze.inputs.map(\.type.name), ["url", "text", "number", "bool", "date", "duration", "file", "secret", "[text]", "choice"])
         XCTAssertEqual(snooze.inputs.first?.isRequired, true)

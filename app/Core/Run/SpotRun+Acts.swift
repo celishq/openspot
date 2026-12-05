@@ -93,7 +93,20 @@ extension SpotRun {
         act(waitingFiles.removeFirst(), key: Self.cardKey)
     }
 
+    public func showDryRun(of call: String) {
+        dryRun = call
+        answered = nil
+        send(Call(
+            message: Message(call, inputs: [Message.dryRun]),
+            key: Self.showKey,
+            limit: runs.showLimit,
+            event: .sheet,
+            purpose: .ask(.show(generation: partsGeneration, reports: true, query: ""))
+        ))
+    }
+
     public func pressKey(_ call: String) {
+        dryRun = nil
         let held = script.keepsState ? calls.count { $0.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
             waitingKeys.append(call)

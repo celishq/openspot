@@ -5,6 +5,7 @@ extension SpotsModel {
         asOnePress {
             use(key.spot)
             if confirming == key, runConfirmed() { return }
+            if dryRunTitle(of: key) != nil { return showDryRun(of: key) }
             if confirmWords(of: key) != nil, showCard(key.spot) {
                 confirming = key
                 return
@@ -18,7 +19,22 @@ extension SpotsModel {
         return sheets[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
+    func dryRunTitle(of key: GlobalKey) -> String? {
+        guard case .command(let command) = key.act, let action = try? sheets[key.spot]?.spot.action(command), action.dryRun else { return nil }
+        return action.title ?? command
+    }
+
+    func showDryRun(of key: GlobalKey) {
+        guard case .command(let command) = key.act, let sheet = sheets[key.spot] else { return }
+        closeMenu()
+        confirming = key
+        sheet.showDryRun(of: command)
+        if openSheetID != key.spot { pushFirst(key.spot, moving: isShown, isDryRun: true) }
+        if !isShown { showWindow() }
+    }
+
     var waitingWords: String? {
+        if let key = confirming, let title = dryRunTitle(of: key) { return openSheetID == key.spot ? title : nil }
         guard openSheetID == nil, let key = confirming, let entry = selectedEntry, entry.id == key.spot || confirmKey(of: entry) == key else { return nil }
         return confirmWords(of: key)
     }
@@ -199,6 +215,10 @@ extension SpotsModel {
     private func runSole(_ command: String, of entry: Entry) {
         let key = assignedKeys.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
+        if dryRunTitle(of: key) != nil {
+            if confirming != key || !runConfirmed() { showDryRun(of: key) }
+            return
+        }
         if confirmWords(of: key) != nil {
             guard isShown else { return press(key) }
             if confirming != key || !runConfirmed() { confirming = key }
