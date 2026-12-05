@@ -37,7 +37,7 @@ extension SpotRuns {
         }
         if sheets.values.contains(where: { !$0.spot.isBuiltIn && $0.spot.host == nil }), schedule.keep(only: kept) { isChanged = true }
         if isChanged { schedule.write() }
-        scheduleWatch.wait(until: next, from: time) { [weak self] in self?.runSchedule() }
+        scheduleWatch.wait(until: next) { [weak self] in self?.runSchedule() }
     }
 
     public func allowSchedule(of id: String) {

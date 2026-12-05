@@ -34,6 +34,6 @@ extension SpotRuns {
         for timer in due {
             sheets[timer.spot]?.trigger(Message(timer.action, inputs: timer.inputs.map { .init(key: $0.name, value: $0.value) }), key: "\(SpotTimer.call).\(timer.id)")
         }
-        timerWatch.wait(until: timers.next, from: time) { [weak self] in self?.scheduleTimers() }
+        timerWatch.wait(until: timers.next) { [weak self] in self?.scheduleTimers() }
     }
 }
