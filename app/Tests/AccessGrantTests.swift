@@ -300,6 +300,20 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertTrue(model.isPanelHidden)
     }
 
+    func testAPressOfAKeysOnlySpotFromAHiddenPanelOpensOnlySettings() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
+        await model.reload()
+        host.dismiss()
+        let shows = host.shows
+        let opens = host.settingsOpens
+
+        model.press("shift")
+
+        XCTAssertEqual(host.settingsOpens, opens + 1)
+        XCTAssertEqual(host.shows, shows)
+        XCTAssertTrue(model.isPanelHidden)
+    }
+
     func testWhenTheLastAccessOfAPressedListTurnsOnItsSheetOpens() async throws {
         try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: spots.spotFile("events"), toml: "title = 'Events'\nuses = ['calendar']")
         await model.reload()

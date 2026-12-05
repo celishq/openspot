@@ -92,12 +92,9 @@ extension SpotsModel {
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
-        if entry.spot.opensToKeys {
-            openSettings(at: .spotOf(entry.spot.id))
-        } else if entry.kind.opensSheet {
-            sheets[press]?.forgetAnswer()
-            self.press(press)
-        }
+        guard entry.kind.opensSheet else { return }
+        sheets[press]?.forgetAnswer()
+        self.press(press)
     }
 
     func take(_ statuses: [MacAccess: AccessStatus]) {

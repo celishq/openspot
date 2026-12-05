@@ -139,6 +139,10 @@ extension SpotsModel {
                 run(entry)
                 return
             }
+            guard !entry.spot.opensToKeys else {
+                openSettings(at: .spotOf(id))
+                return
+            }
             presentSheet(of: id) { showWindow() }
         }
     }
