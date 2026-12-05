@@ -8,25 +8,9 @@ extension SettingsView {
         if let account = book.account, account.signedIn {
             signedIn(account)
         } else {
-            signedOut
-        }
-    }
-
-    @ViewBuilder
-    private var signedOut: some View {
-        title(.hero, AccountChop(account: nil, author: nil, name: {}, claim: {}), "Publish as Yourself", "Your handle names you on every spot you share. No email, no password.") {}
-        group(nil) {
-            AccountHandleForm(book: book)
-        }
-        Section {} header: {
-            HStack(spacing: SpotTokens.settingsValueGap) {
-                Button("I Already Have an Account…") { step = .signIn }
-                Text("·").foregroundStyle(.tertiary)
-                Button("How It Works…") { step = .how }
+            title(.hero, AccountChop(account: nil, author: nil, name: {}, claim: {}), "Publish as Yourself", "Your handle names you on every spot you share. No email, no password.") {
+                AccountHandleForm(book: book, signIn: { step = .signIn }, how: { step = .how })
             }
-            .buttonStyle(.link)
-            .frame(maxWidth: .infinity)
-            .textCase(nil)
         }
     }
 
@@ -46,7 +30,7 @@ extension SettingsView {
             }
             if account.sync == true || account.backedUp == true {
                 HStack {
-                    titled("Recovery words", "12 words bring your account back if iCloud can't.")
+                    titled("Recovery words", "They bring your account back if iCloud can't.")
                     Spacer(minLength: SpotTokens.settingsValueGap)
                     Button("Show…") { step = .words }
                 }
@@ -59,18 +43,15 @@ extension SettingsView {
                 }
             }
         }
-        Section {
+        Section {} header: {
             HStack {
-                titled("Sign out", "Removes your account from this Mac.")
-                Spacer(minLength: SpotTokens.settingsValueGap)
                 Button("Sign Out…") { step = .leave }
+                Spacer(minLength: SpotTokens.settingsValueGap)
+                Button("Key Details…") { step = .key }
             }
+            .controlSize(.large)
+            .textCase(nil)
+            .foregroundStyle(.primary)
         }
-        AccountKeySection(npub: account.shortNpub ?? "", copy: { copy(account.npub ?? "") }, replace: { step = .replace })
-    }
-
-    private func copy(_ npub: String) {
-        try? SpotClipboard().copy(text: npub)
-        book.say("Copied your public key")
     }
 }

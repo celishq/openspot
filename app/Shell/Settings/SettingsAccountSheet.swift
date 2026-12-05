@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsAccountSheet: View {
     enum Step: String, Identifiable {
-        case how, handle, signIn, words, check, leave, replace
+        case how, handle, signIn, words, check, leave, replace, key
 
         var id: Self {
             self
@@ -43,6 +43,7 @@ struct SettingsAccountSheet: View {
             case .check: checkStep
             case .leave: leave
             case .replace: replace
+            case .key: keyStep
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -169,6 +170,33 @@ struct SettingsAccountSheet: View {
                 step = nil
                 book.say("Signed in")
             }
+        }
+    }
+
+    private var keyStep: some View {
+        Group {
+            title("Your key", "It signs each spot you share. Others check your spots against its public half.")
+            HStack {
+                Text(account?.shortNpub ?? "")
+                    .font(.body.monospaced())
+                    .textSelection(.enabled)
+                Spacer(minLength: SpotTokens.settingsValueGap)
+                Button("Copy") {
+                    try? SpotClipboard().copy(text: account?.npub ?? "")
+                    book.say("Copied your public key")
+                }
+            }
+            .padding(SpotTokens.settingsPhrasePadding)
+            .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
+            HStack(spacing: SpotTokens.settingsRowGap) {
+                Button("Replace Key…") { step = .replace }
+                Spacer()
+                Button("Done") { step = nil }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .controlSize(.large)
+            .padding(.top, SpotTokens.settingsSheetTop)
         }
     }
 

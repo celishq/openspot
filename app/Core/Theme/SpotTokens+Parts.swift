@@ -423,6 +423,13 @@ extension SpotTokens {
     public static let accountChopSide: CGFloat = 100
     public static let accountChopGap: CGFloat = 12
     public static let accountChopWidth: CGFloat = 360
+    public static let accountFormWidth: CGFloat = 320
+    public static let accountFormGap: CGFloat = 14
+    public static let accountFormTop: CGFloat = 12
+    public static let accountFieldHeight: CGFloat = 40
+    public static let accountFieldPadding: CGFloat = 12
+    public static let accountFieldCorner: CGFloat = 10
+    public static let accountStatusHeight: CGFloat = 18
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2
     public static let chopRowGap: CGFloat = 14
