@@ -10,7 +10,6 @@ final class Draw: NSObject, NSApplicationDelegate {
     static let busy = "Another Draw has these boards open, so nothing changed. Close it, then try again."
 
     private let shelf: Shelf
-    private let home: URL
     private let host: Host
     private let ends: () -> Void
     /// Whether a board shows in a window. A test sends the call `windowless` first, and then none does.
@@ -24,9 +23,8 @@ final class Draw: NSObject, NSApplicationDelegate {
     private var turn = 0
 
     /// Draw over the boards in a folder. `ends` is what ends the process.
-    init(boards: URL, home: URL, host: Host = Host(), ends: @escaping () -> Void = { exit(0) }) {
+    init(boards: URL, host: Host = Host(), ends: @escaping () -> Void = { exit(0) }) {
         shelf = Shelf(folder: boards)
-        self.home = home
         self.host = host
         self.ends = ends
     }
@@ -144,12 +142,10 @@ final class Draw: NSObject, NSApplicationDelegate {
         guard let file = name.flatMap(sheet.file(named:)) else { return end(call, saying: "This board is gone.") }
         let title = Titles.shared.title(of: file)
         desk?.close(boardsAt: [file])
-        let trash = home.appendingPathComponent(".Trash", isDirectory: true)
-        let stem = "\(title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-"))-\(Int(Date().timeIntervalSince1970))"
         do {
-            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
             try shelf.discard(file) { part in
-                try FileManager.default.moveItem(at: part, to: trash.appendingPathComponent(stem).appendingPathExtension(part.pathExtension))
+                host.call(["file", "remove", part.path])
+                if FileManager.default.fileExists(atPath: part.path) { throw CocoaError(.fileWriteNoPermission) }
             }
         } catch {
             host.call(["toast", "Draw cannot move \(title) to the Trash, so it stays."])

@@ -194,7 +194,7 @@ final class SpotUsesTests: SpotRunsCase {
         try script(toml: "uses = { camera = '' }")
 
         XCTAssertEqual(try SpotsFolder(url: folder).scan().refused.map(\.reason), [
-            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, context, browser or timeline"
+            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline"
         ])
     }
 

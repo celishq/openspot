@@ -53,14 +53,11 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"panel.open\" takes only true. Tie it to an app with \"attachment.pick\" = \"<regex>\"")
         }
         if manifest.settings.contains(where: \.writes) {
-            if manifest.settings.filter({ $0.id == Manifest.writesKey }).count > 1 {
-                throw SpotError.fault("\(name) has writes = [...] and [settings] writes. Give the setting another name.")
-            }
-            if uses.contains(.files) {
-                throw SpotError.fault("\(name) has writes = [...] and files in its uses, which lets it write anywhere. Remove one.")
+            if manifest.settings.filter({ $0.id == Manifest.filesKey }).count > 1 {
+                throw SpotError.fault("\(name) has files = [...] and [settings] files. Give the setting another name.")
             }
             if manifest.stay == true {
-                throw SpotError.fault("\(name) has writes = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
+                throw SpotError.fault("\(name) has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
             }
         }
         let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
@@ -77,7 +74,7 @@ public struct SpotFile: Equatable, Sendable {
         }
         let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.answering(order, places: places)
-        if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
+        if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
         let titled = actions.filter { $0.title != nil && !$0.isChipOnly }

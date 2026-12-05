@@ -18,3 +18,14 @@
 - An action's `detail` is the second line of its row in search, in place of the spot's title, and `description` in
   `openspot spot actions`.
 - The use `read` is now `context`, with no alias.
+
+## files
+
+- `files = [...]` replaces `writes` and the use `files`, with no alias. The use `files` is now an unknown use, which
+  refuses the spot. The setting is `files`, which `[settings]` may not take.
+- `"~"` alone stays `~`, unexpanded, and means no write fence; any other `~/…` expands to the home folder.
+- Draw had the use `files` and `stay = true`, and the doc says a spot with `files` doesn't take `stay`. Draw only wrote
+  outside its data folder to move a deleted board to the Trash, so it now calls `openspot file remove` and has no
+  `files`. A deleted board keeps its own file name in the Trash in place of `<title>-<time>`.
+- Wishes keeps its list in any folder people pick, so it has `files = ["~"]`.
+- `AppPlaces.test` takes a trash, so DrawSpotTests trashes into its own home and never into the person's Trash.

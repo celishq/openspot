@@ -5,11 +5,11 @@ detail = "Things you want"
 keywords = ["wishlist", "gifts", "shopping"]
 fetch-limit = "16MB"
 pages = ["add", "edit/*", "types"]
+files = ["~"]
 
 [uses]
 network = "Reads the title and the price of a page."
 clipboard = "Copies a link."
-files = "Saves a picture of a wish where you pick."
 context = "Reads the front tab to add it."
 browser = "Opens a wish in your browser."
 

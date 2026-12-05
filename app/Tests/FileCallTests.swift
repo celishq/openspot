@@ -52,7 +52,7 @@ final class FileCallTests: XCTestCase {
         let folder = try temporaryFolder()
         let runs = SpotRuns()
         let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
-        let free = runs.callers.issue(for: Spot(id: "notes", name: "Notes", url: folder.appendingPathComponent("notes.js"), dataName: "notes", uses: [.files]))
+        let free = runs.callers.issue(for: Spot(id: "notes", name: "Notes", url: folder.appendingPathComponent("notes.js"), dataName: "notes", settings: [Manifest.Setting(Manifest.Parameter(files: ["~"]))]))
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs)
         let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
         let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "list")["OPENSPOT_DATA"]), isDirectory: true).standardizedFileURL
@@ -80,7 +80,7 @@ final class FileCallTests: XCTestCase {
 
         XCTAssertEqual(kept.code, 0, kept.errors)
         XCTAssertEqual(read.output, "# Wishes\n")
-        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(away). Name a file in its data folder or a temp folder, or add `files` to `uses` in its spot.toml.\n")
+        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(away). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
         XCTAssertEqual(readAway.output, "# Notes\n")
         XCTAssertNotEqual(missing.code, 0)
@@ -131,7 +131,7 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(missing.errors, "Openspot cannot find \(shelf)/none.md. Check the path, or copy the file again.\n")
         XCTAssertEqual(whole.errors, "Openspot removes only a file, and \(place.path) is a folder. Name a file in it.\n")
         XCTAssertTrue(FileManager.default.fileExists(atPath: place.path))
-        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(outside.path). Name a file in its data folder or a temp folder, or add `files` to `uses` in its spot.toml.\n")
+        XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(outside.path). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n")
         XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
     }
 }

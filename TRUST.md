@@ -163,12 +163,12 @@ one that does shows None declared. It warns, and never blocks the add. A bound s
 
 ## The sandbox
 
-Each process of a spot runs in a sandbox, which holds `network` and `files` to what `uses` declares.
+Each process of a spot runs in a sandbox, which holds the network to its `[uses]` and its writes to its `files`.
 
-- A spot reaches no network unless `uses` names `network`.
-- A spot writes only to its data folder and the temp folders unless `uses` names `files`. With `screen`, it can also
-  write to the Desktop, Movies and the screenshots folder. `writes` adds the folders that its Settings list, and the
-  Trash while the list holds one.
+- A spot reaches no network unless `[uses]` names `network`.
+- A spot writes only to its data folder and the temp folders, and to the folders of its `files`, which its Settings
+  list, with the Trash while the list holds one. `files = ["~"]` lets it write anywhere. With `screen`, it can also
+  write to the Desktop, Movies and the screenshots folder.
 - The sandbox stops nothing else. A spot still reads your files, starts programs and sends Apple events.
 
 ## Signed releases

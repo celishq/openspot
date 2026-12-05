@@ -147,7 +147,7 @@ public struct Spot: Equatable, Sendable {
 
     func writes(in settings: [String: [String: String]]) -> [String]? {
         guard let field = self.settings.first(where: \.writes) else { return nil }
-        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") }
+        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") || $0 == Sandbox.anywhere }
     }
 
     public var fault: FaultSpot? {

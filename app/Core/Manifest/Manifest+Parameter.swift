@@ -95,8 +95,8 @@ extension Manifest {
             writes = false
         }
 
-        init(writes folders: [String]) {
-            name = Manifest.writesKey
+        init(files folders: [String]) {
+            name = Manifest.filesKey
             type = ValueType(.file, isList: true)
             isRequired = false
             defaultValue = folders.joined(separator: "\n")

@@ -29,7 +29,7 @@ now=$(date +%s)
 
 # Prints each folder of the list that exists, as id, title, icon and path, named as its tool calls it when Junk knows it.
 targets() {
-  { value setting.writes; echo; } | while IFS= read -r t_path; do
+  { value setting.files; echo; } | while IFS= read -r t_path; do
     [ -n "$t_path" ] && [ -d "$t_path" ] || continue
     t_known=$(places | awk -F '\t' -v rel="${t_path#"$HOME"/}" '$4 == rel { print $1 "\t" $2 "\t" $3; exit }')
     if [ -n "$t_known" ]; then

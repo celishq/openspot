@@ -18,6 +18,7 @@ final class DrawSpotTests: XCTestCase {
         home = try temporaryFolder()
         boards = home.appendingPathComponent(".config/openspot/data/draw/boards")
         try FileManager.default.createDirectory(at: boards, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
         try "#!/bin/sh\necho \"$1\" > '\(home.path)/opened'\n".writeScript(to: home.appendingPathComponent("tools/open"))
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: home.appendingPathComponent("tools/openspot"))
     }
@@ -63,7 +64,7 @@ final class DrawSpotTests: XCTestCase {
     private func opened(_ spot: Spot) async throws -> SpotRun {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path]), app: FakeRunningApp(), runs: runs)
+        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
         let count = records.count
         runs.onCall = { [unowned self] record in records.append(record) }
         let sheet = runs.sheet(for: spot)
@@ -149,10 +150,7 @@ final class DrawSpotTests: XCTestCase {
         try await wait("the sheet with no board") { sheet.list.shown.map(\.title) == ["New board"] }
         XCTAssertEqual(toasts, ["Moved Flows to the Trash."])
         XCTAssertEqual(try shownFiles(), [])
-        let trash = try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted()
-        XCTAssertEqual(trash.count, 2)
-        XCTAssertTrue(trash[0].hasPrefix("Flows-") && trash[0].hasSuffix(".json"))
-        XCTAssertTrue(trash[1].hasPrefix("Flows-") && trash[1].hasSuffix(".png"))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted(), ["flows.json", "flows.png"])
     }
 
     func testShowBoardsInFinderOpensTheFolderOfTheBoards() async throws {

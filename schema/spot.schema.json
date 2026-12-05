@@ -196,6 +196,12 @@
           "pattern" : "^[0-9]+MB$",
           "type" : "string"
         },
+        "files" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
         "icon" : {
           "$ref" : "#/$defs/texts"
         },
@@ -271,12 +277,6 @@
         },
         "views" : {
           "$ref" : "#/$defs/texts"
-        },
-        "writes" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
         }
       },
       "type" : "object"
@@ -381,9 +381,6 @@
         "context" : {
           "type" : "string"
         },
-        "files" : {
-          "type" : "string"
-        },
         "network" : {
           "type" : "string"
         },
@@ -451,6 +448,12 @@
     "fetch-limit" : {
       "pattern" : "^[0-9]+MB$",
       "type" : "string"
+    },
+    "files" : {
+      "items" : {
+        "type" : "string"
+      },
+      "type" : "array"
     },
     "icon" : {
       "$ref" : "#/$defs/texts"
@@ -533,12 +536,6 @@
     },
     "views" : {
       "$ref" : "#/$defs/texts"
-    },
-    "writes" : {
-      "items" : {
-        "type" : "string"
-      },
-      "type" : "array"
     }
   },
   "title" : "spot.toml",

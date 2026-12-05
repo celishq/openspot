@@ -111,40 +111,40 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
 
-    func testWritesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['/a', '/b']", folder: "/none")
+    func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)
 
-        XCTAssertEqual(row.id, "writes")
+        XCTAssertEqual(row.id, "files")
         XCTAssertEqual(row.title, "Folders it writes to")
         XCTAssertEqual(row.parameter.type, ValueType(.file, isList: true))
         XCTAssertEqual(row.defaultValue, "/a\n/b")
         XCTAssertTrue(row.writes)
     }
 
-    func testWritesTakesFullPathsAndTheHomeFolderForATilde() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['~/b']", folder: "/none")
+    func testFilesTakesFullPathsTheHomeFolderForATildeAndTheTildeAloneForAnywhere() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['~/b', '~']", folder: "/none")
 
-        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath)
+        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath + "\n~")
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['b']"),
-            "Probe cannot load: spot.toml: writes takes folders that start with / or ~, such as writes = [\"~/Library/Caches\"], and got b."
+            fault(of: "title = 'T'\nfiles = ['b']"),
+            "Probe cannot load: spot.toml: files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got b."
         )
     }
 
-    func testWritesTakesNeitherASettingOfTheSameNameNorFilesNorStay() {
+    func testFilesTakesNeitherASettingOfTheSameNameNorStay() {
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['/a']\n[settings]\nwrites = 'text'"),
-            "T has writes = [...] and [settings] writes. Give the setting another name."
+            fault(of: "title = 'T'\nfiles = ['/a']\n[settings]\nfiles = 'text'"),
+            "T has files = [...] and [settings] files. Give the setting another name."
         )
         XCTAssertEqual(
-            fault(of: "title = 'T'\nuses = { files = '' }\nwrites = ['/a']"),
-            "T has writes = [...] and files in its uses, which lets it write anywhere. Remove one."
+            fault(of: "title = 'T'\nstay = true\nfiles = ['/a']"),
+            "T has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
         )
-        XCTAssertEqual(
-            fault(of: "title = 'T'\nstay = true\nwrites = ['/a']"),
-            "T has writes = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
-        )
+    }
+
+    func testFilesIsNoUse() {
+        XCTAssertEqual(fault(of: "title = 'T'\nuses = { files = '' }"), "T has an unknown use in its uses: files. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline")
     }
 
     func testARowHoldsKeysOfItsOwnWhichACheckDoesNotReport() async throws {

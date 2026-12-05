@@ -377,16 +377,16 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
-        try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
+        try script("junk", toml: "title = 'Junk'\nfiles = ['/a/one', '/a/two']", "")
         await read()
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
-        await book.remove("/a/one", from: try row("junk/writes"))
-        await book.remove("/a/two", from: try row("junk/writes"))
+        XCTAssertEqual(book.items(of: try row("junk/files")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/files").detail, "Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/files"))
+        await book.remove("/a/two", from: try row("junk/files"))
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), [])
-        XCTAssertEqual(try row("junk/writes").value, "")
+        XCTAssertEqual(book.items(of: try row("junk/files")), [])
+        XCTAssertEqual(try row("junk/files").value, "")
     }
 
     func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {

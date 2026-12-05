@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, context, browser, timeline
+    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -44,7 +44,6 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .browser: "Browser"
         case .timeline: "Timeline"
         case .network: "Network"
-        case .files: "Files"
         case .account: "Account Key"
         case .agent: "Your Agent"
         }
@@ -68,7 +67,6 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .browser: "Open a page in a browser, and close the front tab of a browser."
         case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
         case .network: "Reach the network, such as with env.fetch."
-        case .files: "Write outside its data folder. No command needs it."
         case .account: "Sign what you publish with the account key."
         case .agent: "Run the agent you pick outside the sandbox, with its own account, the network and your files, and open it in a terminal."
         }

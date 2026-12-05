@@ -6,6 +6,3 @@ size = "small"
 stay = true
 source = ["model", "app"]
 places = ["panel", "window"]
-
-[uses]
-files = "Saves a board where you pick."
