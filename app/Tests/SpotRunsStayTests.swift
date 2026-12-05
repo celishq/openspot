@@ -16,7 +16,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         ?*) filled=1 ;;
         '')
           if [ "$name" = new ] && [ -z "$filled" ]; then
-            printf 'frame=\\ntype=form\\ntitle=New\\nend=%%s\\n\\nfield=a\\ntitle=A\\n---\\n' "$call"
+            printf 'form=\\ntitle=New\\nend=%%s\\n\\nfield=a\\ntitle=A\\n---\\n' "$call"
           else
             printf 'end=%%s\\n\\nbutton=new\\ntitle=New\\nscope=spot\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
           fi
@@ -297,7 +297,7 @@ final class SpotRunsStayTests: SpotRunsCase {
             try script("once", toml: "", """
             case "$1" in
               show) printf 'button=add\\ntitle=Add\\nscope=spot\\n\\nitem=a\\ntitle=A\\n' ;;
-              add) case "$(cat)" in *name=*) printf 'frame=\\ntitle=Saved\\n' ;; *) printf 'frame=\\ntype=form\\ntitle=Name\\n\\nfield=name\\ntitle=Name\\n' ;; esac ;;
+              add) case "$(cat)" in *name=*) printf 'frame=\\ntitle=Saved\\n' ;; *) printf 'form=\\ntitle=Name\\n\\nfield=name\\ntitle=Name\\n' ;; esac ;;
             esac
             """)
             let stay = try sheet("stay")

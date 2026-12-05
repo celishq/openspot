@@ -8,5 +8,8 @@ source = ["confetti"]
 [actions.play]
 title = "Play"
 
+[actions.look]
+inputs.look = "text"
+
 [settings]
 look = { type = "choice", title = "Look", options = ["Colorful", "Gold", "Metallic"], default = "Colorful" }

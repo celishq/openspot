@@ -21,9 +21,9 @@ content() {
   }
 }
 
-# Prints the form with this title and these values.
+# Prints the form of this action, with this title and these values.
 form() {
-  jq -nr --arg title "$1" --argjson v "$2" "$esc"'"frame=\ntype=form\ntitle=\($title)
+  jq -nr --arg action "$1" --arg title "$2" --argjson v "$3" "$esc"'"form=\($action)\ntitle=\($title)
 
 field=content
 title=Text
@@ -66,7 +66,7 @@ case "$1" in
     text=$(value input.content; printf x)
     # Asks with its own form, filled with what the call gave, until the form sends a text.
     if ! openspot_has title || [ -z "${text%x}" ]; then
-      form "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
+      form new "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")
@@ -83,7 +83,7 @@ case "$1" in
     title=$(value input.title)
     text=$(value input.content; printf x)
     if [ -z "$title${text%x}" ]; then
-      form "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
+      form edit "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")

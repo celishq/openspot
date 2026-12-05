@@ -16,3 +16,11 @@ inputs.title = "text"
 
 [on]
 "openspot.panel.open" = true
+
+[actions.copy]
+
+[actions.delete]
+
+[actions.edit]
+
+[actions.reveal]

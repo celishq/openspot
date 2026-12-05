@@ -21,7 +21,7 @@ final class FormBackTests: PanelCase {
         case "$1" in
           show)
             if [ "$page" = new ]; then
-              printf 'frame=new\\ntype=form\\ntitle=New feed\\n\\nfield=url\\ntitle=Link\\nrequired=true\\n'
+              printf 'form=follow\\ntitle=New feed\\n\\nfield=url\\ntitle=Link\\nrequired=true\\n'
             else
               printf 'frame=\\ndetail=No feeds yet\\n\\nbutton=new\\ntitle=New feed\\nshortcut=cmd+n\\nscope=spot\\nclose=false\\n'
             fi

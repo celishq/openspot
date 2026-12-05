@@ -349,7 +349,7 @@ form() {
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
     # A build in Openspot keeps the panel, which shows its progress. One in an app or a terminal hides it, since the work
     # goes on there.
-    printf '\nbutton=%s\nparent=go\ntitle=Build\nclass=bg-accent%s\nshortcut=cmd+return\n' "$(next_key)" "$dim"
+    printf '\nbutton=%s\nparent=go\naction=make\ntitle=Build\nclass=bg-accent%s\nshortcut=cmd+return\n' "$(next_key)" "$dim"
     [ "$at" != openspot ] && [ -z "${looking-}" ] || printf 'close=false\n'
     printf '\nbutton=copy\nparent=go\ntitle=%s\nshortcut=cmd+shift+return\nclose=false\n' "${2:-Copy prompt}"
     [ -z "$dim" ] || printf 'class=%s\n' "${dim# }"
@@ -610,7 +610,7 @@ case "$1" in
     sleep 1.5
     sheet "$typed"
     ;;
-  make-* | change-*) go "$1" ;;
+  make) go ;;
   builds | history) openspot route push builds --title Builds > /dev/null ;;
   stop-*)
     # The row goes at once, and the run stops after the sheet shows without it, so that Stop never waits.

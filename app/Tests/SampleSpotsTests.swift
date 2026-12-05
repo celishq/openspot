@@ -49,7 +49,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let views = ViewLibrary(cache: folder.appendingPathComponent("views"))
             let places = [
-                "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("spots")),
+                "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("core")),
                 "store": SpotsFolder(url: root.appendingPathComponent("store")),
                 "examples": SpotsFolder(url: root.appendingPathComponent("examples"))
             ]

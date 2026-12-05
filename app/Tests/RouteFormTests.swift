@@ -12,9 +12,9 @@ final class RouteFormTests: PanelCase {
         input=$(cat)
         route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         case "$1 $route" in
-          'show custom') printf 'frame=\\ntype=form\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          'show custom') printf 'form=wait\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           'show ') printf 'item=custom\\ntitle=Custom\\nroute=custom\\n' ;;
-          press*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
+          wait*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
         esac
         """)
         await model.reload()
@@ -33,13 +33,13 @@ final class RouteFormTests: PanelCase {
         XCTAssertNotNil(model.flow.behind)
     }
 
-    func testReturnOnAFormPageSendsPressWithItsValuesAndItsRoute() async throws {
+    func testReturnOnAFormPageCallsItsActionWithItsValuesAndItsRoute() async throws {
         try await openAsks()
 
         model.setFormValue("45", for: "minutes")
         model.submitForm()
 
-        try await wait("the press") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
+        try await wait("the action") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
         XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.openspot.route=custom ")
     }
 

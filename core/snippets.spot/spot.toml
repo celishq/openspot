@@ -19,3 +19,7 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 
 [actions.paste]
 uses = ["paste"]
+
+[actions.delete]
+
+[actions.edit]

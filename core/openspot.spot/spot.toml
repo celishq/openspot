@@ -362,3 +362,33 @@ uses = ["spots", "timeline", "read", "clipboard"]
 
 [scripts.timeline-search.on]
 search = "\\S"
+
+[scripts.forget.actions.forget]
+
+[scripts.forget.actions.keep]
+
+[scripts.new.actions.builds]
+
+[scripts.new.actions.clear]
+
+[scripts.new.actions.copy]
+
+[scripts.new.actions.describe]
+
+[scripts.new.actions.folder]
+
+[scripts.new.actions.guide]
+
+[scripts.new.actions.make]
+
+[scripts.themes.actions.delete]
+
+[scripts.themes.actions.duplicate]
+
+[scripts.themes.actions.file]
+
+[scripts.themes.actions.prompt]
+
+[scripts.themes.actions.rename]
+
+[scripts.welcome.actions.next]

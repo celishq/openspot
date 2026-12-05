@@ -31,7 +31,7 @@ toggle() {
 calendars_form() {
   calendars=$(openspot calendar calendars </dev/null) || { printf '%s\n' "$calendars"; exit 1; }
   lists=$(openspot reminders lists </dev/null) || { printf '%s\n' "$lists"; exit 1; }
-  printf 'frame=\ntype=form\ntitle=Calendars\nclass=gap-part\n\nchoice=calendars\ntitle=Calendars\ntype=multiple\n'
+  printf 'form=calendars\ntitle=Calendars\nclass=gap-part\n\nchoice=calendars\ntitle=Calendars\ntype=multiple\n'
   { printf '%s\n' "$calendars" | sed 's/^item=/item=calendar /'; printf '\n'; printf '%s\n' "$lists" | sed 's/^item=/item=list.bullet /'; } |
     awk -v hidden=" $hidden " 'BEGIN { RS = ""; FS = "\n" }
       /^item=/ {
@@ -241,6 +241,8 @@ allow() {
 
 picked=$(value setting.calendars)
 route=$(value openspot.route)
+
+[ "$1" != openspot.setting.change ] || set -- "$(value openspot.name)"
 
 case "$1" in
   show | openspot.sheet.text | openspot.calendar.change | openspot.reminders.change)

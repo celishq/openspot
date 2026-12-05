@@ -411,7 +411,7 @@ async function readPage(link, env) {
 /** The form of a wish, for a new one and an edit alike. */
 function wishForm(title, wish, env, page = {}) {
   const type = wish.type || "Other"
-  const blocks = [{ frame: "", type: "form", title }]
+  const blocks = [{ form: title === "New wish" ? "save" : "update", title }]
   blocks.push({ field: "link", title: "Link", placeholder: "A product link, if it has one", value: wish.link || "" })
   blocks.push({
     field: "name", title: "Name", required: "true", placeholder: "What it is", value: wish.title || undefined,
@@ -459,7 +459,7 @@ async function keep(id, input, env, pageCurrency) {
 async function retype(id, title, input, env) {
   if (input.type === "new") {
     env.cache.set("draft", JSON.stringify({ id, link: clean(input.link), name: clean(input.name), price: clean(input.price), picture: clean(input.picture), notes: clean(input.notes) }))
-    return [{ frame: "", type: "form", title: "New type" }, { field: "newtype", title: "Name", placeholder: "Such as Plants", required: "true" }]
+    return [{ form: id === "add" ? "save" : "update", title: "New type" }, { field: "newtype", title: "Name", placeholder: "Such as Plants", required: "true" }]
   }
   const added = clean(input.newtype)
   let draft = null
@@ -471,10 +471,10 @@ async function retype(id, title, input, env) {
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
 }
 
-/** New wish: one field for a link or a name. Given a link, such as a chip's, it sends itself at once to read the page. */
-function linkForm(link = "") {
-  const head = { frame: "", type: "form", title: "New wish", wait: "Reading the page", ...(link ? { send: "true" } : {}) }
-  return [head, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true", value: link || undefined }]
+/** New wish: one field for a link or a name. */
+function linkForm() {
+  const head = { form: "save", title: "New wish", wait: "Reading the page" }
+  return [head, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true" }]
 }
 
 /** After a save: the page of the form goes back to the list, and a sheet opened on a chip's link closes. */
@@ -575,14 +575,12 @@ export default {
     if (route === "types") return typesPage(env)
     if (route === "add") return linkForm()
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
-    if (input.url) return linkForm(clean(input.url))
+    if (input.url) return add(input, env)
     return list(env)
   },
 
   async press(input, env) {
-    const route = String(input["openspot.route"] ?? "")
-    if (route === "add" || input["openspot.item"] === "add" || (!input["openspot.item"] && input.url)) return add(input, env)
-    if (route.startsWith("edit/")) return edit(route.slice(5), input, env)
+    if (input["openspot.item"] === "add" || (!input["openspot.item"] && input.url)) return add(input, env)
     if (input["openspot.item"] === "share") return share(env)
     const link = input["openspot.item.data.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
     if (link) await env.browser.open(link)
@@ -598,6 +596,14 @@ export default {
 
   wish(input, env) {
     return add(input, env)
+  },
+
+  save(input, env) {
+    return add(input, env)
+  },
+
+  update(input, env) {
+    return edit(String(input["openspot.route"] ?? "").replace(/^edit\//, ""), input, env)
   },
 
   search(input) {
@@ -618,5 +624,9 @@ export default {
 
   folder(input, env) {
     return move(env)
+  },
+
+  "openspot.setting.change"(input, env) {
+    if (input["openspot.name"] === "folder") return move(env)
   },
 }

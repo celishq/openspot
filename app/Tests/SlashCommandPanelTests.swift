@@ -19,7 +19,7 @@ final class SlashCommandPanelTests: PanelCase {
         name=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.name=//p' | head -n 1)
         case "$1" in
           add)
-            if [ "$text" = ask ] && [ -z "$name" ]; then printf 'frame=\\ntype=form\\ntitle=Add a note\\n\\nfield=text\\ntitle=Text\\nvalue=ask\\n\\nfield=name\\ntitle=Name\\n'
+            if [ "$text" = ask ] && [ -z "$name" ]; then printf 'form=\\ntitle=Add a note\\n\\nfield=text\\ntitle=Text\\nvalue=ask\\n\\nfield=name\\ntitle=Name\\n'
             elif [ "$text" = page ]; then printf 'frame=\\ntitle=Add a note\\n\\nfield=name\\ntitle=Name\\n'
             elif [ -n "$name" ]; then \(TestSpot.toast) "Saved $name"; else \(TestSpot.toast) "Saved $text"; fi ;;
           find) printf 'text=Found %s\\n' "$text" ;;

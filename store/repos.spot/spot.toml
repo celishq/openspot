@@ -7,3 +7,6 @@ places = ["panel", "window"]
 [settings]
 folder = { type = "text" }
 editor = { type = "text", title = "Default app" }
+
+[actions.editor]
+inputs.editor = "text"

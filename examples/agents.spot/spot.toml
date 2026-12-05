@@ -15,6 +15,12 @@ codex = { type = "text", title = "Codex command" }
 "openspot.sheet.open" = true
 every = 5
 
+[actions.claude]
+inputs.claude = "text"
+
+[actions.codex]
+inputs.codex = "text"
+
 [actions."new-claude"]
 
 [actions."new-codex"]

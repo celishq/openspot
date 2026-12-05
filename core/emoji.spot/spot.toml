@@ -8,3 +8,15 @@ places = ["panel", "search"]
 
 [actions.paste]
 uses = ["paste"]
+
+[actions.tone-none]
+
+[actions.tone-light]
+
+[actions.tone-medium-light]
+
+[actions.tone-medium]
+
+[actions.tone-medium-dark]
+
+[actions.tone-dark]

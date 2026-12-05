@@ -449,7 +449,7 @@ final class SpotsModelTests: XCTestCase {
           'press custom')
             case $input in
               *input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
-              *) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+              *) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
             esac
             ;;
           *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\nclose=false\\n' ;;
@@ -503,7 +503,7 @@ final class SpotsModelTests: XCTestCase {
           new)
             case $input in
               *input.title=*) printf '%s\\n' "$input" > '\(given)' ;;
-              *) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=title\\ntitle=Name\\n\\nfield=url\\ntitle=Link\\nvalue=%s\\n' "$(printf '%s\\n' "$input" | sed -n 's/^input.url=//p')" ;;
+              *) printf 'form=\\ntitle=New link\\n\\nfield=title\\ntitle=Name\\n\\nfield=url\\ntitle=Link\\nvalue=%s\\n' "$(printf '%s\\n' "$input" | sed -n 's/^input.url=//p')" ;;
             esac
             ;;
           *) printf 'button=new\\ntitle=New link\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -530,7 +530,7 @@ final class SpotsModelTests: XCTestCase {
     func testAnEmptySearchStartsTheListWithTheNewActionSelectedAndReturnOpensItsForm() async throws {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
           *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
         esac
         """)
@@ -582,7 +582,7 @@ final class SpotsModelTests: XCTestCase {
           press)
             case $input in
               *input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
-              *) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+              *) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
             esac
             ;;
           *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\n' ;;
@@ -612,7 +612,7 @@ final class SpotsModelTests: XCTestCase {
           rename)
             case $input in
               *input.name=*) printf '%s\\n' "$input" | sed -nE 's/^input[.](openspot[.]item|name)=//p' | tr '\\n' ' ' > '\(given)' ;;
-              *) printf 'frame=\\ntype=form\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
+              *) printf 'form=\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
             esac
             ;;
           *) printf 'button=rename\\ntitle=Rename\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -637,7 +637,7 @@ final class SpotsModelTests: XCTestCase {
     func testAButtonThatClosesButAnswersWithAFormKeepsThePanelAndAsks() async throws {
         try script("list", toml: "[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          editor) printf 'frame=\\ntype=form\\ntitle=Editor\\n\\nfield=name\\ntitle=Name\\n' ;;
+          editor) printf 'form=\\ntitle=Editor\\n\\nfield=name\\ntitle=Name\\n' ;;
           *) printf 'button=editor\\ntitle=Change editor\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
         esac
         """)
@@ -854,11 +854,11 @@ final class SpotsModelTests: XCTestCase {
         case "$1" in
           new)
             input=$(cat)
-            if [ -z "$input" ]; then printf 'frame=\\ntype=form\\ntitle=New\\n\\nfield=a\\ntitle=A\\n'; exit 0; fi
+            if [ -z "$input" ]; then printf 'form=\\ntitle=New\\n\\nfield=a\\ntitle=A\\n'; exit 0; fi
             touch '\(folder.appendingPathComponent("saving").path)'
             n=0; while [ ! -f '\(gate)' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done
             printf 'b\\n' ;;
-          edit) printf 'frame=\\ntype=form\\ntitle=Edit\\n\\nfield=e\\ntitle=E\\n' ;;
+          edit) printf 'form=\\ntitle=Edit\\n\\nfield=e\\ntitle=E\\n' ;;
           *)
             echo read >> '\(reads)'
             printf 'button=new\\ntitle=New\\nscope=spot\\n\\nbutton=edit\\ntitle=Edit\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -955,7 +955,7 @@ final class SpotsModelTests: XCTestCase {
           pick)
             input=$(cat)
             [ -z "$input" ] || printf '%s\n' "$input" >> '\(sent)'
-            printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Cherry\n' ;;
+            printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Cherry\n' ;;
           *)
             echo read >> '\(reads)'
             printf 'button=pick\ntitle=Pick\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
@@ -995,7 +995,7 @@ final class SpotsModelTests: XCTestCase {
           pick)
             input=$(cat)
             [ -z "$input" ] || printf '%s\n' "$input" >> '\(sent)'
-            printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Blueberry\n' ;;
+            printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Blueberry\n' ;;
           *) printf 'button=pick\ntitle=Pick\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1035,9 +1035,9 @@ final class SpotsModelTests: XCTestCase {
             input=$(cat)
             if [ -n "$input" ]; then printf '%s %s\n' "$1" "$(printf '%s' "$input" | tr '\n' ' ')" >> '\(sent)'; exit 0; fi
             if [ "$1" = add ]; then
-              printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\n'
+              printf 'form=\\ntitle=Add\n\nfield=name\ntitle=Name\n'
             else
-              printf 'frame=\\ntype=form\\ntitle=Note\n\nfield=text\ntitle=Text\ntype=multiline\n'
+              printf 'form=\\ntitle=Note\n\nfield=text\ntitle=Text\ntype=multiline\n'
             fi ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\n\nbutton=note\ntitle=Note\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
@@ -1070,7 +1070,7 @@ final class SpotsModelTests: XCTestCase {
     func testTheArrowsWalkEachPartOfAFormWithSaveLastAndTurnAChoice() async throws {
         try script("list", toml: "", """
         case "$1" in
-          add) printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\nfield=name\ntitle=Name\n\nfield=note\ntitle=Note\ntype=multiline\n\nswitch=gift\ntitle=Gift\nvalue=false\n' ;;
+          add) printf 'form=\\ntitle=Add\n\nfield=link\ntitle=Link\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\nfield=name\ntitle=Name\n\nfield=note\ntitle=Note\ntype=multiline\n\nswitch=gift\ntitle=Gift\nvalue=false\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1116,7 +1116,7 @@ final class SpotsModelTests: XCTestCase {
           add)
             input=$(cat)
             [ -z "$input" ] || { printf '%s %s\n' "$1" "$input" | tr '\n' ' ' >> '\(sent)'; printf '\n' >> '\(sent)'; }
-            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=link\ntitle=Link\n\nfield=name\ntitle=Name\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n' ;;
+            printf 'form=\\ntitle=Add\n\nfield=link\ntitle=Link\n\nfield=name\ntitle=Name\n\nchoice=kind\ntitle=Kind\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\nclose=false\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1155,28 +1155,6 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(sends()[0].contains("input.kind=b"))
     }
 
-    func testAFormThatSendsItselfSaysItsWaitAndGivesWayToItsAnswer() async throws {
-        let gate = folder.appendingPathComponent("gate").path
-        try script("list", toml: "", """
-        case "$1" in
-          show) printf 'frame=\\ntype=form\\ntitle=Add\\nsend=true\\nwait=Reading the page\n\nfield=link\ntitle=Link\nvalue=https://a.example\n' ;;
-          press)
-            while [ ! -e '\(gate)' ]; do sleep 0.05; done
-            printf 'frame=\\ntype=form\\ntitle=New\n\nfield=name\ntitle=Name\nvalue=Lamp\n' ;;
-        esac
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-
-        try await wait("the form that sends itself") { model.formSaving != nil }
-        XCTAssertEqual(model.formSaving, "Reading the page…")
-        XCTAssertEqual(model.form?.draft.values["link"], "https://a.example")
-        FileManager.default.createFile(atPath: gate, contents: nil)
-        try await wait("the form of the answer") { model.form?.draft.values["name"] == "Lamp" && model.formSaving == nil }
-    }
-
     func testSaveSaysThatItSavesAtOnceAndTakesNoSecondPress() async throws {
         let gate = folder.appendingPathComponent("gate").path
         let sent = folder.appendingPathComponent("sent").path
@@ -1185,7 +1163,7 @@ final class SpotsModelTests: XCTestCase {
           add)
             input=$(cat)
             [ -z "$input" ] || { echo sent >> '\(sent)'; while [ ! -e '\(gate)' ]; do sleep 0.05; done; exit 0; }
-            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\nvalue=Fern\n' ;;
+            printf 'form=\\ntitle=Add\n\nfield=name\ntitle=Name\nvalue=Fern\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\nwait=Keeping the wish\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1216,9 +1194,9 @@ final class SpotsModelTests: XCTestCase {
         case "$1" in
           add)
             while [ ! -e '\(gate)' ]; do sleep 0.05; done
-            printf 'frame=\\ntype=form\\ntitle=Add\n\nfield=name\ntitle=Name\n' ;;
+            printf 'form=\\ntitle=Add\n\nfield=name\ntitle=Name\n' ;;
           read) while [ ! -e '\(gate).read' ]; do sleep 0.05; done
-            printf 'frame=\\ntype=form\\ntitle=Read\n\nfield=link\ntitle=Link\n' ;;
+            printf 'form=\\ntitle=Read\n\nfield=link\ntitle=Link\n' ;;
           *) printf 'button=add\ntitle=Add\nscope=spot\n\nbutton=read\ntitle=Read\nscope=spot\nwait=Reading the page\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1249,7 +1227,7 @@ final class SpotsModelTests: XCTestCase {
         case "$1" in
           press)
             while [ ! -e '\(gate)' ]; do sleep 0.05; done
-            printf 'frame=\\ntype=form\\ntitle=New\n\nfield=link\ntitle=Link\n' ;;
+            printf 'form=\\ntitle=New\n\nfield=link\ntitle=Link\n' ;;
           *) printf 'items=items\n\nitem=add\nparent=items\ntitle=Add\nclose=false\nwait=Reading the page\n' ;;
         esac
         """)
@@ -1268,7 +1246,7 @@ final class SpotsModelTests: XCTestCase {
     func testTheFormOfASettingMovesWithTheArrowsAndSearchesItsRows() async throws {
         try script("list", toml: "[settings]\npick = { type = 'text' }", """
         case "$1" in
-          openspot.setting.change) printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Cherry\n' ;;
+          openspot.setting.change) printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n\noption=c\ntitle=Cherry\n' ;;
           *) printf 'item=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1290,7 +1268,7 @@ final class SpotsModelTests: XCTestCase {
     func testAFormTakesThePlaceOfThePartsOfTheSheetItOpensOn() async throws {
         try script("agenda", toml: "[settings]\npick = { type = 'text' }", """
         case "$1" in
-          openspot.setting.change) printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
+          openspot.setting.change) printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
           *) printf 'frame=\\nclass=gap-part\n\nnumber=next\nvalue=09:30\nclass=wide:flex square:flex strip:flex large:flex\n\nitems=items\nclass=card:hidden\n\nitem=e\nparent=items\ntitle=Standup\n' ;;
         esac
         """)
@@ -1314,7 +1292,7 @@ final class SpotsModelTests: XCTestCase {
         case "$1" in
           new)
             n=0; while [ ! -f '\(gate)' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done
-            printf 'frame=\\ntype=form\\ntitle=New\\n\\nfield=a\\ntitle=A\\n' ;;
+            printf 'form=\\ntitle=New\\n\\nfield=a\\ntitle=A\\n' ;;
           *) printf 'button=new\\ntitle=New\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
         esac
         """)
@@ -1618,7 +1596,7 @@ final class SpotsModelTests: XCTestCase {
     func testAKeyInAFormOfOneChoiceTellsNoReaderOfTheFormsPlaceAndKind() async throws {
         try script("list", toml: "", """
         case "$1" in
-          pick) printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
+          pick) printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\ntype=multiple\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
           *) printf 'button=pick\ntitle=Pick\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
@@ -1690,7 +1668,7 @@ final class SpotsModelTests: XCTestCase {
     func testAKeyInAFormTellsNeitherThePanelNorTheField() async throws {
         try script("list", toml: "", """
         case "$1" in
-          pick) printf 'frame=\\ntype=form\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
+          pick) printf 'form=\\ntitle=Pick\n\nchoice=shown\ntitle=Shown\nvalue=a\n\noption=a\ntitle=Apple\n\noption=b\ntitle=Banana\n' ;;
           *) printf 'button=pick\ntitle=Pick\nscope=spot\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)

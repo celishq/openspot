@@ -55,13 +55,13 @@ public struct ItemForm: Equatable, Sendable {
     public let title: String
     public let fields: [Field]
     public let wait: String?
-    public let sends: Bool
+    public let action: String?
 
-    public init(title: String, fields: [Field], wait: String? = nil, sends: Bool = false) {
+    public init(title: String, fields: [Field], wait: String? = nil, action: String? = nil) {
         self.title = title
         self.fields = fields
         self.wait = wait
-        self.sends = sends
+        self.action = action
     }
 
     public var soleChoice: Field? {
@@ -72,6 +72,7 @@ public struct ItemForm: Equatable, Sendable {
         guard output.isForm, let title = output.root?.value(RootKey.title) else { return nil }
         let fields = output.fields.compactMap { $0.kind.formField(of: $0.block) }
         guard fields.count == output.fields.count else { return nil }
-        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), sends: output.root?.flag(RootKey.send.rawValue) == true)
+        let action = output.root?.value(RootKey.form).flatMap { $0.isEmpty ? nil : $0 }
+        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), action: action)
     }
 }

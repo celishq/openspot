@@ -32,7 +32,7 @@ SPOT
   spot asks Asks plus.circle "" <<'SPOT'
 #!/bin/sh
 if [ "$1" = add ]; then
-  printf "%s\n" "frame=" "type=form" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "type=multiline" "" "switch=on" "title=Keep it" "value=true"
+  printf "%s\n" "form=add" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "type=multiline" "" "switch=on" "title=Keep it" "value=true"
   exit 0
 fi
 printf "button=add\ntitle=Add\nform=true\nscope=spot\n\nitem=a\ntitle=One\n\nitem=b\ntitle=Two\n"

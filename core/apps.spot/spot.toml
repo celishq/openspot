@@ -6,3 +6,9 @@ pages = ["uninstall:*"]
 
 [on]
 "openspot.panel.open" = true
+
+[actions.quit]
+
+[actions.reveal]
+
+[actions.uninstall]

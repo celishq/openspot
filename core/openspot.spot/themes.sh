@@ -77,7 +77,7 @@ case "$route" in
         ;;
       rename)
         if [ -z "$(value input.name)" ]; then
-          printf 'frame=\ntype=form\nclass=gap-part\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
+          printf 'form=rename\nclass=gap-part\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
           openspot_kv value "$theme"
           exit 0
         fi

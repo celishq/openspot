@@ -25,6 +25,10 @@ inputs.title = "text"
 
 [actions.edit]
 
+[actions.save]
+
+[actions.update]
+
 [actions.new]
 
 [actions.remove]

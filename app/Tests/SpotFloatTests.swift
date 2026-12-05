@@ -158,7 +158,7 @@ final class SpotFloatTests: XCTestCase {
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
         try script("list", toml: "", """
         case "$1" in
-          press) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          press) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           *) printf 'item=custom\\ntitle=Custom…\\n' ;;
         esac
         """)
@@ -175,7 +175,7 @@ final class SpotFloatTests: XCTestCase {
     func testReturnOnTheNewRowOfAFloatOpensTheSpotInThePanelWithItsForm() async throws {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
         case "$1" in
-          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
           *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
         esac
         """)
@@ -334,7 +334,7 @@ final class SpotFloatTests: XCTestCase {
     func testAPickInAWindowThatAnswersWithAFormSaysItDoesNotShowYetAndOpensNoPanel() async throws {
         try script("store", toml: "places = ['panel', 'window']", """
         case "$1" in
-          press) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          press) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           *) printf 'item=custom\\ntitle=Custom…\\n' ;;
         esac
         """)

@@ -69,7 +69,7 @@ final class TriggerCallsTests: SpotRunsCase {
         printf '%s|%s\\n' "$*" "$(printf '%s\\n' "$in" | grep '^input\\.' | tr '\\n' ' ')" >> '\(path("calls"))'
         case "$in" in
           *input.until=*) ;;
-          *) printf 'frame=\\ntype=form\\ntitle=Snooze\\n\\nfield=until\\ntitle=Until\\n' ;;
+          *) printf 'form=\\ntitle=Snooze\\n\\nfield=until\\ntitle=Until\\n' ;;
         esac
         """)
         let sheet = try sheet()

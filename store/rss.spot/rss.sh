@@ -35,7 +35,7 @@ gather() {
 }
 
 form() {
-  printf 'frame=new\ntype=form\ntitle=New feed\n'
+  printf 'form=follow\ntitle=New feed\n'
   [ -z "$2" ] || openspot_kv error "$2"
   printf '\nfield=url\ntitle=Link\nplaceholder=https://example.com/feed.xml\nrequired=true\n'
   openspot_kv value "$1"
@@ -103,11 +103,8 @@ case "$1" in
       items
     fi
     ;;
-  press)
-    if [ "$route" != new ]; then
-      open "$(value openspot.item.data.link)"
-      exit 0
-    fi
+  press) open "$(value openspot.item.data.link)" ;;
+  follow)
     url=$(link)
     if [ -z "$url" ] || ! is_feed "$url"; then
       form "$url" "$bad"

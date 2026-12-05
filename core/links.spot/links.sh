@@ -128,9 +128,9 @@ fetch_missing() {
     done
 }
 
-# Prints the form with this title and these values.
+# Prints the form of this action, with this title and these values.
 form() {
-  jq -nr --arg title "$1" --argjson v "$2" "$esc"'"frame=\ntype=form\ntitle=\($title)
+  jq -nr --arg action "$1" --arg title "$2" --argjson v "$3" "$esc"'"form=\($action)\ntitle=\($title)
 
 field=url
 title=Link
@@ -182,14 +182,14 @@ case "$1" in
   new)
     # Asks with its own form, filled with what the call gave, until the form sends a link.
     if ! openspot_has title || [ -z "$(value input.url)" ]; then
-      form "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
+      form new "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
       exit 0
     fi
     keep_link
     ;;
   edit)
     if [ -z "$(value input.title)$(value input.url)" ]; then
-      form "Edit link" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
+      form edit "Edit link" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
       exit 0
     fi
     values=$(checked) || exit 1

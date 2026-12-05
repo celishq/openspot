@@ -192,7 +192,7 @@ public struct Frame: Equatable, Sendable {
     }
 
     public var isForm: Bool {
-        root?.fields.first?.key == RootKey.form || root?.value(RootKey.type) == RootKey.form
+        root?.fields.first?.key == RootKey.form
     }
 
     public var progress: Double? {

@@ -114,7 +114,7 @@ final class WireTests: SpotRunsCase {
         let sheet = try spot("command = [\"snooze\"]", toml: "[actions.start]\ntitle = 'Start'\ninputs.minutes = { type = 'text', required = true }")
         let word = CommandAction.word("snooze")
         let start = CommandAction(id: "start", title: "Start", scope: .spot)
-        var draft = FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Snooze\n\nfield=until\ntitle=Until\n"))))
+        var draft = FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Snooze\n\nfield=until\ntitle=Until\n"))))
         draft.set("noon", for: "until")
 
         let command = try await sent("command", by: sheet) { _ = try await sheet.launch(word, search: SearchQuery(text: "tomorrow")) }
@@ -130,7 +130,7 @@ final class WireTests: SpotRunsCase {
         let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.keep]\ntitle = 'Keep'\ninputs.item = { type = 'text', required = true }")
         try await opened(sheet)
         let keep = CommandAction(id: "keep", title: "Keep", scope: .item)
-        var draft = FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Keep\n\nfield=item\ntitle=Item\n"))))
+        var draft = FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Keep\n\nfield=item\ntitle=Item\n"))))
         draft.set("mine", for: "item")
 
         let kept = try await sent("keep", by: sheet) { _ = try await sheet.submit(keep, item: try XCTUnwrap(sheet.list.all.first), draft: draft) }

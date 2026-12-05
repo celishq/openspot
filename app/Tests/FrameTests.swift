@@ -217,8 +217,7 @@ final class FrameTests: XCTestCase {
 
     func testAFormHasOneBlockForEachField() {
         let form = ItemForm(output: Frame(text: """
-        frame=
-        type=form
+        form=
         title=New
 
         field=text
@@ -239,11 +238,11 @@ final class FrameTests: XCTestCase {
     }
 
     func testAFormNeedsTypeFormATitleAndALabelForEachField() {
-        XCTAssertNotNil(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\ntitle=A\n")))
+        XCTAssertNotNil(ItemForm(output: Frame(text: "form=\ntitle=New\n\nfield=a\ntitle=A\n")))
         XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntitle=New\n\nfield=a\ntitle=A\n")))
-        XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntype=form\n\nfield=a\ntitle=A\n")))
-        XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\n")))
-        XCTAssertEqual(Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\ntitle=A\n").errors, [])
+        XCTAssertNil(ItemForm(output: Frame(text: "form=\n\nfield=a\ntitle=A\n")))
+        XCTAssertNil(ItemForm(output: Frame(text: "form=\ntitle=New\n\nfield=a\n")))
+        XCTAssertEqual(Frame(text: "form=\ntitle=New\n\nfield=a\ntitle=A\n").errors, [])
     }
 
     func testARowReadsEachKeyword() {
@@ -272,10 +271,10 @@ final class FrameTests: XCTestCase {
     }
 
     func testARowDrawsItsOwnKeys() throws {
-        let output = Frame(text: "item=r\ntitle=R\nas=big\nname=Big\n")
+        let output = Frame(text: "item=r\ntitle=R\ndata.as=big\ndata.name=Big\n")
 
         let row = try XCTUnwrap(output.items.first)
-        XCTAssertEqual(row, SpotItem(title: "R", run: "r", fields: [.init(key: "item", value: "r"), .init(key: "title", value: "R"), .init(key: "as", value: "big"), .init(key: "name", value: "Big")]))
+        XCTAssertEqual(row, SpotItem(title: "R", run: "r", fields: [.init(key: "data.as", value: "big"), .init(key: "data.name", value: "Big")]))
     }
 
     func testANumberWithAMaxFillsAFieldTypeIsItsInputAndAnOldKindIsReported() throws {
