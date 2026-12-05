@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-recents=false
 value=ring
 detail=Measured 2 h ago
 
@@ -10,29 +9,33 @@ class=hidden card:flex card:grow gap-inner small:items-center small:justify-cent
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=37G
 max=39531313
 
-part=ring-xcode-builds
+number=ring-xcode-builds
+parent=ring
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=ring-ios-support
+number=ring-ios-support
+parent=ring
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=ring-npm
+number=ring-npm
+parent=ring
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-part=ring-homebrew
+number=ring-homebrew
+parent=ring
 title=Homebrew downloads
 value=1992294
 display=1.9 GB
@@ -50,58 +53,67 @@ detail=to free · 2 h ago
 number=bar
 parent=words
 class=hidden strip:flex square:flex large:flex h-2
-type=bar
+variant=bar
 display=
 max=39531313
 
-part=bar-xcode-builds
+number=bar-xcode-builds
+parent=bar
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=bar-ios-support
+number=bar-ios-support
+parent=bar
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=bar-npm
+number=bar-npm
+parent=bar
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-part=bar-homebrew
+number=bar-homebrew
+parent=bar
 title=Homebrew downloads
 value=1992294
 display=1.9 GB
 
 number=caches
 parent=words
-type=list
+variant=list
 class=hidden square:flex large:flex
 max=39531313
 
-part=caches-xcode-builds
+number=caches-xcode-builds
+parent=caches
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=caches-ios-support
+number=caches-ios-support
+parent=caches
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=caches-npm
+number=caches-npm
+parent=caches
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-items=list
+box=list
+role=list
+recents=false
 class=card:hidden
 
 item=xcode-builds

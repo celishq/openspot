@@ -54,15 +54,15 @@ lead() {
 
 # Prints a hand-drawn note of the heading, its shape in the accent colour, always at one height.
 drawing() {
-  printf '\npicture=note\nparent=head\nclass=h-8 text-accent\ngrow=false\nicon=%s/%s\n' "$here" "$1"
+  printf '\npicture=note\nparent=head\nclass=h-8 text-accent\ngrow=false\nvalue=%s/%s\n' "$here" "$1"
 }
 
 # Prints one thing to try on the last page, drawn like a spot's card: its icon in a circle with a hand-drawn number, then its title and detail.
 card() {
   printf '\nbox=%s\nparent=cards\nclass=flex-row items-center gap-2 h-16 px-3 bg-tile rounded-card\ngrow=false\n' "$1"
   printf '\nbox=%s-mark\nparent=%s\nclass=relative size-9 rounded-full bg-track\n' "$1" "$1"
-  printf '\nicon=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-primary font-semibold\nvalue=%s\n' "$1" "$1" "$4"
-  printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nicon=%s/%s\n' "$1" "$1" "$here" "$5"
+  printf '\npicture=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-primary font-semibold\nvalue=%s\n' "$1" "$1" "$4"
+  printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nvalue=%s/%s\n' "$1" "$1" "$here" "$5"
   printf '\ntext=%s-words\nparent=%s\nclass=font-title\ntitle=%s\ndetail=%s\n' "$1" "$1" "$2" "$3"
 }
 
@@ -88,7 +88,7 @@ keys() {
   heading 'Choose your key'
   lead 'It opens Openspot from any app.'
   printf '\nbox=body\nclass=pt-3\n'
-  printf '\nfield=key\nparent=body\nclass=h-32\ntype=hotkey\n'
+  printf '\nfield=key\nparent=body\nclass=h-32\ntype=shortcut\n'
   openspot_kv value "${shown:-$now}"
   if [ -n "${1-}" ]; then printf 'recording=true\n'; else printf 'recording=false\n'; fi
   buttons

@@ -353,7 +353,7 @@ final class SpotDropTests: XCTestCase {
 
     func testARunningReadDoesNotHoldADrop() async throws {
         let sheet = try sheet(toml: "[on]\n\"openspot.panel.open\" = true\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", """
-        [ "$1" = show ] && { printf 'switch=power\\nclass=card:flex\\nvalue=false\\n---\\n'; sleep 30; }
+        [ "$1" = show ] && { printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n---\\n'; sleep 30; }
         exit 0
         """)
         runs.panelOpened()
@@ -465,7 +465,7 @@ final class SpotDropTests: XCTestCase {
     }
 
     func testAToggleWithDropKeepsItsClick() async throws {
-        let sheet = try sheet(toml: "[on]\n\"openspot.panel.open\" = true\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "[ \"$1\" = show ] && printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\nexit 0")
+        let sheet = try sheet(toml: "[on]\n\"openspot.panel.open\" = true\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "[ \"$1\" = show ] && printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && printf '%s\\n' \"$in\" | sed -n 's/^input\\.openspot\\.value=//p' > '\(path("value"))'\nexit 0")
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
 

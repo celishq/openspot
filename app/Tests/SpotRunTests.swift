@@ -80,7 +80,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testASwitchThatTheCardPlacesFillsNoCardWhileItIsOn() async throws {
-        let sheet = try make("printf 'switch=power\\nclass=card:flex\\nvalue=true\\n'", triggers: .panel)
+        let sheet = try make("printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=true\\n'", triggers: .panel)
         sheet.show()
         try await wait("the switch on") { sheet.state.on == true }
 
@@ -188,7 +188,7 @@ final class SpotRunTests: XCTestCase {
         let url = folder.spotFile("script")
         try """
         #!/bin/sh
-        if [ "$(cat '\(path("n"))')" = 1 ]; then printf 'frame=\\nclass=gap-inner\\n\\nfield=find\\ntype=search\\n\\nnumber=a\\nvalue=1\\n\\nitems=list\\n\\nitem=b\\nparent=list\\ntitle=B\\n'
+        if [ "$(cat '\(path("n"))')" = 1 ]; then printf 'frame=\\nclass=gap-inner\\n\\nfield=find\\nvariant=search\\n\\nnumber=a\\nvalue=1\\n\\nbox=list\\nrole=list\\n\\nitem=b\\nparent=list\\ntitle=B\\n'
         else printf 'frame=\\nclass=gap-inner\\n\\nnumber=a\\nvalue=2\\n'; fi
         """.writeScript(to: url)
         let made = SpotRuns()
@@ -198,7 +198,7 @@ final class SpotRunTests: XCTestCase {
         try await wait("the parts and rows") { sheet.panel?.showsRows == true && !sheet.isShowing }
         XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
 
-        sheet.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\ntype=search\n\nnumber=a\nvalue=2\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n"))
+        sheet.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\nnumber=a\nvalue=2\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n"))
 
         XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
         XCTAssertEqual(sheet.panel?.top, sheet.top)
@@ -239,7 +239,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testACloseClearsTheSelectionOfTheParts() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=hotkey\\nvalue=ctrl+space\\n\\nswitch=w\\nvalue=true\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=shortcut\\nvalue=ctrl+space\\n\\nfield=w\\ntype=bool\\nvalue=true\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let first = sheet.panel?.selectedPart?.id
@@ -252,7 +252,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAMoveOfThePartSelectionTellsOnlyTheReadersOfTheSelectedPart() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=hotkey\\nvalue=ctrl+space\\n\\nswitch=w\\nvalue=true\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=shortcut\\nvalue=ctrl+space\\n\\nfield=w\\ntype=bool\\nvalue=true\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let first = sheet.selectedPart?.id
@@ -287,7 +287,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testTheFirstRowsOfASheetArriveWithItsParts() async throws {
-        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\nchoice=tone\\ntitle=Tone\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\nitems=list\\n\\nitem=x\\nparent=list\\ntitle=X\\n\\n'", pause: 0.02)
+        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\nfield=tone\\ntype=choice\\ntitle=Tone\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\nbox=list\\nrole=list\\n\\nitem=x\\nparent=list\\ntitle=X\\n\\n'", pause: 0.02)
         var rowsBeforeParts: Int?
         runs.last?.partsArrival = { _, _, bring in
             rowsBeforeParts = sheet.list.shown.count
@@ -534,7 +534,7 @@ final class SpotRunTests: XCTestCase {
     func testAReadWithNoTextGivesAScriptThatSearchesANewValue() async throws {
         let sheet = try make(searches: true, """
         echo x >> '\(path("reads"))'
-        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')"
+        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')"
         """)
         sheet.show(need: .change)
         try await wait("the first value") { !sheet.isShowing && sheet.reading.value?.title == "1" }
@@ -547,7 +547,7 @@ final class SpotRunTests: XCTestCase {
     func testAReadWithTextLeftInTheSearchGivesAScriptThatSearchesANewValueAndTheRowsOfTheText() async throws {
         let sheet = try make(searches: true, """
         echo "read $t" >> '\(path("reads"))'
-        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A%s\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')" "$t"
+        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A%s\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')" "$t"
         """)
         let reads = { ((try? String(contentsOfFile: self.path("reads"), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         sheet.open {}
@@ -728,7 +728,7 @@ final class SpotRunTests: XCTestCase {
         SheetHeader.shared = SheetHeader(width: { $0.count > 10 ? .infinity : 0 }, secondLine: 9)
         defer { SheetHeader.shared = kept }
         let url = folder.spotFile("script")
-        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-inner\\n\\nitems=list\\nclass=grid grid-cols-3\\n\\nfield=find\\ntype=search\\n\\nitem=a\\nparent=list\\ntitle=A\\n'\n".writeScript(to: url)
+        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\nclass=grid grid-cols-3\\n\\nfield=find\\nvariant=search\\n\\nitem=a\\nparent=list\\ntitle=A\\n'\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
         let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))

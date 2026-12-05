@@ -10,22 +10,31 @@ final class SheetPartsTests: XCTestCase {
     title=Lights
     class=font-section
 
-    switch=left
+    field=left
+    type=bool
     title=Left
     detail=Connecting…
     value=false
 
     field=brightness
-    type=slider
+    type=number
+    variant=slider
     value=80
     max=100
     icon=sun.max
 
-    choice=color
-    type=swatches
+    field=color
+    type=choice
+    variant=swatches
+    value=green
+
+    option=red
+    parent=color
     color=#ff0000
+
+    option=green
+    parent=color
     color=#00ff00
-    value=#00ff00
 
     text=battery
     title=Battery
@@ -69,14 +78,14 @@ final class SheetPartsTests: XCTestCase {
         try FileManager.default.setAttributes([.modificationDate: changed], ofItemAtPath: file.path)
         let missing = folder.appendingPathComponent("gone.png").path
 
-        let parts = try XCTUnwrap(SheetParts(output: Frame(text: "picture=cover\nicon=\(file.path)\n\npicture=gone\nicon=\(missing)\n".placed)))
+        let parts = try XCTUnwrap(SheetParts(output: Frame(text: "picture=cover\nvalue=\(file.path)\n\npicture=gone\nvalue=\(missing)\n".placed)))
 
         XCTAssertEqual(parts.pictureTimes[file.path], changed.timeIntervalSince1970)
         XCTAssertNil(parts.pictureTimes[missing])
     }
 
     func testASetValueAndReadsOfThePicturesReadNoFile() throws {
-        var parts = try XCTUnwrap(SheetParts(output: Frame(text: "picture=cover\nicon=/tmp/openspot-cover.png\n\nfield=note\nvalue=a\n".placed)))
+        var parts = try XCTUnwrap(SheetParts(output: Frame(text: "picture=cover\nvalue=/tmp/openspot-cover.png\n\nfield=note\nvalue=a\n".placed)))
         let reads = PictureFile.reads
 
         parts.set("b", of: "note")
@@ -86,7 +95,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAButtonThatOnlyTheCardShowsIsAPartOfTheCardAndNoAction() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner strip:flex-row\n\nnumber=next\nvalue=09:30\n\nbutton=join-now\ntitle=Join\nclass=hidden strip:flex\n\nitems=list\n\nbutton=tick\nparent=list\ntitle=Mark as done\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner strip:flex-row\n\nnumber=next\nvalue=09:30\n\nbutton=join-now\ntitle=Join\nclass=hidden strip:flex\n\nbox=list\nrole=list\n\nbutton=tick\nparent=list\ntitle=Mark as done\n")
         let output = outputCheck.output
 
         XCTAssertEqual(output.face.shown(in: Style.Variant.card(.strip)), ["next", "join-now", "list", "tick"])
@@ -96,7 +105,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testATextOrANumberTakesAColourForItsBarAndOtherPartsDoNot() {
-        let output = Frame(text: "number=next\nvalue=09:30\ncolor=#1BADF8\n\ntext=work\ncolor=#ff9500\n\nnumber=odd\nvalue=1\ncolor=blue\n\nswitch=disk\nvalue=true\ncolor=#1BADF8\n".placed)
+        let output = Frame(text: "number=next\nvalue=09:30\ncolor=#1BADF8\n\ntext=work\ncolor=#ff9500\n\nnumber=odd\nvalue=1\ncolor=blue\n\nfield=disk\ntype=bool\nvalue=true\ncolor=#1BADF8\n".placed)
 
         XCTAssertEqual(output.parts.map(\.color), [PartColor(text: "#1BADF8"), PartColor(text: "#ff9500"), nil, nil])
     }
@@ -114,7 +123,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockAlsoGetsEachRowOfItsFrameWithItsKeysInOrder() {
-        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n\nitems=list\n\nitem=a\ntitle=One\ntag=x\ntag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\ntitle=Hi\n", kinds: views("gallery"))
+        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n\nbox=list\nrole=list\n\nitem=a\ntitle=One\ntag=x\ntag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\ntitle=Hi\n", kinds: views("gallery"))
 
         XCTAssertEqual(output.rows, [["item", "a", "title", "One", "tag", "x", "tag", "y", "parent", "list"], ["item", "b", "detail", "two\nlines", "parent", "list"]])
         XCTAssertEqual(output.tree.node("gallery")?.values, ["gallery": ["gallery"], "mode": ["all"]])
@@ -172,7 +181,7 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(try panel(lights).tree.node("lights")?.style.font, .section)
         XCTAssertEqual(parts[1].control, .toggle(false))
         XCTAssertEqual(parts[2].control, .slider(level: 80, min: 0, max: 100))
-        XCTAssertEqual(parts[3].control, .swatches(["#ff0000", "#00ff00"], value: "#00ff00"))
+        XCTAssertEqual(parts[3].control, .swatches([.init(id: "red", title: "red", color: "#ff0000"), .init(id: "green", title: "green", color: "#00ff00")], value: "green"))
         XCTAssertEqual(parts[4].control, .none)
         XCTAssertEqual(parts[5].press, .line)
         XCTAssertEqual(parts[5].icon, .symbol("arrow.clockwise"))
@@ -181,7 +190,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testEachKindKeepsItsDataInValue() throws {
-        let parts = try panel("switch=wifi\nvalue=true\n\nfield=volume\ntype=slider\nvalue=40\nmax=100\n\nfield=name\nvalue=Ann\n\nseries=history\nvalue=2\nvalue=4\n").parts
+        let parts = try panel("field=wifi\ntype=bool\nvalue=true\n\nfield=volume\ntype=number\nvariant=slider\nvalue=40\nmax=100\n\nfield=name\nvalue=Ann\n\nnumber=history\nvariant=series\nvalue=2\nvalue=4\n").parts
 
         XCTAssertEqual(parts.dropLast().map(\.control), [
             .toggle(true), .slider(level: 40, min: 0, max: 100), .text("Ann", placeholder: nil, isReadOnly: false)
@@ -190,24 +199,27 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testOnLevelTextAndPointAreNoLongerTheDataOfAKind() throws {
-        let parts = try panel("switch=wifi\non=true\n\nfield=volume\ntype=slider\nlevel=40\n\nfield=name\ntext=Ann\n\nnumber=history\npoint=2\n").parts
+        let parts = try panel("field=wifi\ntype=bool\non=true\n\nfield=volume\ntype=number\nvariant=slider\nlevel=40\n\nfield=name\ntext=Ann\n\nnumber=history\npoint=2\n").parts
 
         XCTAssertEqual(parts.dropLast().map(\.control), [.toggle(false), .slider(level: 0, min: 0, max: 100), .text("", placeholder: nil, isReadOnly: false)])
         XCTAssertEqual(parts.last?.number?.points, [])
-        for (kind, key) in [("switch", "on"), ("field", "level"), ("field", "text"), ("number", "point")] {
+        for (kind, key) in [("field", "on"), ("field", "level"), ("field", "text"), ("number", "point")] {
             XCTAssertEqual(BlockKind.faults(in: TextBlock(fields: [.init(key: kind, value: "a"), .init(key: key, value: "1")])), ["the part a has an unknown key: \(key)"])
         }
     }
 
     func testAMenuAndATextAreaReadTheirOptions() throws {
         let parts = try panel("""
-        choice=source
+        field=source
+        type=choice
         value=en
 
         option=auto
+        parent=source
         title=Auto
 
         option=en
+        parent=source
         title=English
 
         field=output
@@ -220,12 +232,12 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(parts[1].control, .text("one\ntwo", placeholder: "Translation", isReadOnly: true))
     }
 
-    func testAChoiceTakesTheOptionBlocksAfterItWithEachTitleAndIconWhole() {
-        let output = Frame(text: "choice=c\nvalue=b\n\noption=a\ntitle=Team: 09:30\nicon=https://example.com/a.png\n\noption=b\n\nfield=f\n\noption=x\n".placed)
+    func testAChoiceTakesTheOptionsThatNameItAsParentWithEachTitleAndIconWhole() {
+        let output = Frame(text: "field=c\ntype=choice\nvalue=b\n\noption=a\nparent=c\ntitle=Team: 09:30\nicon=https://example.com/a.png\n\noption=b\nparent=c\n\nfield=f\n\noption=x\nparent=c\n".placed)
 
         XCTAssertEqual(output.parts.map(\.id), ["c", "f"])
-        XCTAssertEqual(output.parts.first?.control, .menu([.init(id: "a", title: "Team: 09:30", icon: "https://example.com/a.png"), .init(id: "b", title: "b")], value: "b"))
-        XCTAssertEqual(output.errors, ["option=x"])
+        XCTAssertEqual(output.parts.first?.control, .menu([.init(id: "a", title: "Team: 09:30", icon: "https://example.com/a.png"), .init(id: "b", title: "b"), .init(id: "x", title: "x")], value: "b"))
+        XCTAssertEqual(output.errors, [])
     }
 
     func testValuesGoToTheScriptAsOneBlock() throws {
@@ -238,7 +250,7 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertNil(block.value("input.lights"))
         XCTAssertEqual(block.value("input.left"), "true")
         XCTAssertEqual(block.value("input.brightness"), "20")
-        XCTAssertEqual(block.value("input.color"), "#00ff00")
+        XCTAssertEqual(block.value("input.color"), "green")
         XCTAssertNil(block.value("input.battery"))
     }
 
@@ -286,7 +298,7 @@ final class SheetPartsTests: XCTestCase {
 
     func testAButtonThatCannotBeAnActionIsAFaultThatSaysWhy() {
         let key = "the button b has shortcut=ctrl+k, which a button cannot take. Use cmd or shift with a letter, a digit, return, backspace or a comma, or escape"
-        let actionCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=t\n\nitems=list\n\nbutton=b\nparent=list\ntitle=B\nshortcut=ctrl+k\n\nbutton=c\nparent=list\nicon=trash\n\nitem=r\nparent=list\nshortcut=⌃⌥K\n")
+        let actionCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=t\n\nbox=list\nrole=list\n\nbutton=b\nparent=list\ntitle=B\nshortcut=ctrl+k\n\nbutton=c\nparent=list\nicon=trash\n\nitem=r\nparent=list\nshortcut=⌃⌥K\n")
         let action = actionCheck.output
 
         XCTAssertEqual(action.actions, [])
@@ -296,7 +308,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testASheetOfRowsDrawsKeysOnlyWhenItsDrawingPlacesAButtonWithAKey() throws {
-        let rows = "items=files\n\ntext=a\nparent=files\ntitle=A\n\n"
+        let rows = "box=files\nrole=list\n\ntext=a\nparent=files\ntitle=A\n\n"
         let drawn = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)button=cancel\nshortcut=escape\n")))
         let actions = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)text=t\n\nbutton=reveal\nparent=files\nshortcut=cmd+return\n"))
 
@@ -319,8 +331,8 @@ final class SheetPartsTests: XCTestCase {
     func testTheCatalogReportsWhatAPartCannotHold() {
         XCTAssertEqual(FrameCheck(text: lights.placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "text=a\ncolour=red\n".placed).partFaults, ["the part a has an unknown key: colour"])
-        XCTAssertEqual(FrameCheck(text: "choice=a\noption=en:English\n".placed).partFaults, ["the part a has an unknown key: option"])
-        XCTAssertEqual(FrameCheck(text: "choice=a\ntype=swatches\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
+        XCTAssertEqual(FrameCheck(text: "field=a\ntype=choice\noption=en:English\n".placed).partFaults, ["the part a has an unknown key: option"])
+        XCTAssertEqual(FrameCheck(text: "field=a\ntype=choice\nvariant=swatches\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
         XCTAssertEqual(FrameCheck(text: "text=a\nshortcut=nope+a\n".placed).partFaults, ["the part a has an unknown key combination: nope+a"])
         XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=bad\n".placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "text=a\ntitle=A\ndetail=9%\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
@@ -357,14 +369,15 @@ final class SheetPartsTests: XCTestCase {
         class=gap-inner
 
         field=key
-        type=hotkey
+        type=shortcut
         title=Key
         value=ctrl+space
 
         text=note
         title=Note
 
-        switch=wifi
+        field=wifi
+        type=bool
         title=Wi-Fi
         value=true
 
@@ -383,7 +396,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testASheetOpensWithItsFirstPartSelected() throws {
-        let sheet = try panel("text=note\ntitle=Note\n\nfield=key\ntype=hotkey\nvalue=ctrl+space\n\nswitch=wifi\nvalue=true\n")
+        let sheet = try panel("text=note\ntitle=Note\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n\nfield=wifi\ntype=bool\nvalue=true\n")
 
         XCTAssertEqual(sheet.selectedPart?.id, "key")
     }
@@ -391,7 +404,7 @@ final class SheetPartsTests: XCTestCase {
     func testALineWithNoIconKeepsTheIconColumnOnlyWhereALineHasOne() throws {
         let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\ntitle=All\nicon=cpu\n\ntext=top\ntitle=launchd\n")))
         let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=top\ntitle=launchd\n")))
-        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\npicture=art\nicon=/a.heic\n\ntext=top\ntitle=launchd\n")))
+        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\npicture=art\nvalue=/a.heic\n\ntext=top\ntitle=launchd\n")))
 
         XCTAssertEqual(list.parts.map(list.keepsIconColumn), [false, true])
         XCTAssertEqual(plain.parts.map(plain.keepsIconColumn), [false])
@@ -405,7 +418,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testPointsWithNoDetailStillDrawANumberSeries() throws {
-        let part = try XCTUnwrap(try panel("series=history\nvalue=2\nvalue=4\n").parts.first)
+        let part = try XCTUnwrap(try panel("number=history\nvariant=series\nvalue=2\nvalue=4\n").parts.first)
 
         XCTAssertEqual(part.number?.points, [2, 4])
     }
@@ -417,24 +430,24 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheArrowsDoNotScrollASheetWithAPartToSelect() throws {
-        let sheet = try panel("text=mac\ntitle=This Mac\n\nfield=key\ntype=hotkey\nvalue=ctrl+space\n")
+        let sheet = try panel("text=mac\ntitle=This Mac\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n")
 
         XCTAssertFalse(sheet.scrollsByArrows)
     }
 
     func testTheSelectionSurvivesANewAnswerAndMovesOnWhenThePartEnds() throws {
-        var sheet = try panel("field=key\ntype=hotkey\nvalue=ctrl+space\n")
+        var sheet = try panel("field=key\ntype=shortcut\nvalue=ctrl+space\n")
         sheet.moveLine(by: 1)
 
-        sheet.take(Frame(text: "field=key\ntype=hotkey\nvalue=option+space\n".placed), answering: sheet.generation)
+        sheet.take(Frame(text: "field=key\ntype=shortcut\nvalue=option+space\n".placed), answering: sheet.generation)
         XCTAssertEqual(sheet.selectedPart?.id, "key")
 
-        sheet.take(Frame(text: "switch=wifi\nvalue=true\n".placed), answering: sheet.generation)
+        sheet.take(Frame(text: "field=wifi\ntype=bool\nvalue=true\n".placed), answering: sheet.generation)
         XCTAssertEqual(sheet.selectedPart?.id, "wifi")
     }
 
     func testAClearedSelectionGoesBackToTheFirstPart() throws {
-        var sheet = try panel("field=key\ntype=hotkey\nvalue=ctrl+space\n\nswitch=wifi\nvalue=true\n")
+        var sheet = try panel("field=key\ntype=shortcut\nvalue=ctrl+space\n\nfield=wifi\ntype=bool\nvalue=true\n")
         sheet.moveLine(by: 1)
 
         sheet.clearSelection()
@@ -451,17 +464,16 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheTypeOfAChoicePicksItsFormAndColorLinesAloneDoNot() throws {
-        let options = "option=a\ntitle=A\n\noption=b\ntitle=B\n"
-        let list = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\n" + options).parts.first)
-        let colored = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ncolor=#ff0000\nvalue=a\n\n" + options).parts.first)
-        let swatches = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=swatches\ncolor=#ff0000\ncolor=#00ff00\nvalue=#ff0000\n").parts.first)
-        var sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\n" + options)))
+        let options = "option=a\nparent=c\ntitle=A\n\noption=b\nparent=c\ntitle=B\n"
+        let list = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nfield=c\ntype=choice\nvariant=list\nvalue=a\n\n" + options).parts.first)
+        let colored = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nfield=c\ntype=choice\ncolor=#ff0000\nvalue=a\n\n" + options).parts.first)
+        let swatches = try XCTUnwrap(Frame(text: "frame=\nclass=gap-inner\n\nfield=c\ntype=choice\nvariant=swatches\nvalue=red\n\noption=red\nparent=c\ncolor=#ff0000\n\noption=green\nparent=c\ncolor=#00ff00\n").parts.first)
+        var sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=c\ntype=choice\nvariant=list\nvalue=a\n\n" + options)))
 
         XCTAssertEqual(list.control, .list([.init(id: "a", title: "A"), .init(id: "b", title: "B")], value: "a"))
         XCTAssertEqual(colored.control, .menu([.init(id: "a", title: "A"), .init(id: "b", title: "B")], value: "a"))
-        XCTAssertEqual(swatches.control, .swatches(["#ff0000", "#00ff00"], value: "#ff0000"))
-        XCTAssertEqual(FrameCheck(text: "choice=c\ncolor=#ff0000\n".placed).partFaults, ["the choice c has color lines, which only a choice with type=swatches takes"])
-        sheet.take(Frame(text: "frame=\nclass=gap-inner\n\nchoice=c\ntype=list\nvalue=a\n\noption=a\ntitle=A\n"), answering: sheet.generation)
+        XCTAssertEqual(swatches.control, .swatches([.init(id: "red", title: "red", color: "#ff0000"), .init(id: "green", title: "green", color: "#00ff00")], value: "red"))
+        sheet.take(Frame(text: "frame=\nclass=gap-inner\n\nfield=c\ntype=choice\nvariant=list\nvalue=a\n\noption=a\nparent=c\ntitle=A\n"), answering: sheet.generation)
         XCTAssertEqual(sheet.parts.first?.control, .list([.init(id: "a", title: "A")], value: "a"))
     }
 
@@ -482,7 +494,8 @@ final class SheetPartsTests: XCTestCase {
         text=glyph
         icon=😀
 
-        switch=file
+        field=file
+        type=bool
         icon=~/Desktop
         """).parts
 
@@ -506,11 +519,11 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testASwitchWithATickLookKeepsItsValue() throws {
-        let part = try XCTUnwrap(Frame(text: "switch=done\ntitle=Call mom\nvalue=true\ntype=tick\n".placed).parts.first)
+        let part = try XCTUnwrap(Frame(text: "field=done\ntype=bool\ntitle=Call mom\nvalue=true\nvariant=tick\n".placed).parts.first)
 
         XCTAssertTrue(part.isTick)
         XCTAssertEqual(part.control, .toggle(true))
-        XCTAssertEqual(FrameCheck(text: "switch=done\nvalue=true\ntype=tick\n".placed).partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "field=done\ntype=bool\nvalue=true\nvariant=tick\n".placed).partFaults, [])
     }
 
 
@@ -525,16 +538,19 @@ final class SheetPartsTests: XCTestCase {
     box=foot
     class=flex-row gap-inner
 
-    switch=wifi
+    field=wifi
+    type=bool
     parent=foot
     title=Wi-Fi
     value=true
 
-    choice=look
+    field=look
+    type=choice
     parent=foot
     value=a
 
     option=a
+    parent=look
     title=A
 
     button=save
@@ -551,12 +567,13 @@ final class SheetPartsTests: XCTestCase {
     class=gap-inner
 
     field=find
-    type=search
+    variant=search
 
     button=top
     title=Top
 
-    items=list
+    box=list
+    role=list
 
     item=a
     parent=list
@@ -616,7 +633,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAFocusLineFollowsTheRowThatTheSheetResolves() throws {
-        let text = "frame=\nclass=gap-inner\n\nbox=foot\nclass=sheet:flex-row card:flex-col\n\nswitch=wifi\nparent=foot\nvalue=true\n\nbutton=save\nparent=foot\ntitle=Save\n"
+        let text = "frame=\nclass=gap-inner\n\nbox=foot\nclass=sheet:flex-row card:flex-col\n\nfield=wifi\ntype=bool\nparent=foot\nvalue=true\n\nbutton=save\nparent=foot\ntitle=Save\n"
         var sheet = try XCTUnwrap(SheetParts(output: Frame(text: text)))
 
         XCTAssertEqual(sheet.selectedPart?.id, "wifi")

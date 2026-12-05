@@ -16,7 +16,7 @@ class=col-span-3 h-px bg-tile
 
 field=message
 class=col-span-3 row-span-2 h-60
-type=multiline
+variant=multiline
 placeholder=Hello
 
 box=blank-1

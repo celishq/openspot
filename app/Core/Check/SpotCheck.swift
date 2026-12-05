@@ -196,7 +196,7 @@ public struct SpotCheck: Sendable {
         let isForm = Frame(text: text).isForm
         return blocks.compactMap { block in
             guard let head = block.fields.first else { return nil }
-            let changes = head.key == BlockKind.field.word && !isForm && block.value("type") != "search" && block.flag("readonly") != true
+            let changes = BlockKind.of(block, in: BlockKind.all) == .field && !isForm && block.value(BlockKind.variantKey) != "search" && block.flag("readonly") != true
             let presses = head.key == BlockKind.button.word || changes
             guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses ? head.value : nil), !declared.contains(word) else { return nil }
             return "the \(head.key) \(head.value) runs \(word), which \(script.id) does not declare. Add [actions.\(word)] to its \(Manifest.fileName)"

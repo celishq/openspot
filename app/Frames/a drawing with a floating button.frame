@@ -7,7 +7,7 @@ class=relative h-32
 field=note
 parent=page
 class=absolute inset-0
-type=multiline
+variant=multiline
 grow=false
 value=Buy milk\nCall the bank
 

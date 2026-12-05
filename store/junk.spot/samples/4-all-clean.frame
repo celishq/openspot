@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-recents=false
 value=ring
 detail=Measured 2 h ago
 
@@ -10,7 +9,7 @@ class=flex card:grow gap-inner small:items-center small:justify-center wide:flex
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=✓
 value=1
 max=1

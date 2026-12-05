@@ -143,7 +143,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASheetOfRowsSaysItsKindWhileItsFirstAnswerWaitsForTheOpenMotion() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nitems=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         runs.opening.moving = "script"
@@ -323,7 +323,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testAFrameOfAPickWithNoOpenSheetIsTheWholePicture() async throws {
         try script(toml: "[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\ndetail=Idle\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=bar\\ntitle=idle\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\ndetail=Idle\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=bar\\ntitle=idle\\n' ;;
           press) printf 'frame=\\nclass=gap-inner\\ntitle=Other\\nactive=true\\n\\ntext=bar\\ntitle=work\\n' ;;
         esac
         """)
@@ -366,9 +366,9 @@ final class SpotRunsCallTests: SpotRunsCase {
         try script(toml: "", """
         v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=false\\n\\ntext=out\\ntitle=none\\n' ;;
-          a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n\\ntext=out\\ntitle=new\\n' ;;
-          b) \(untilRelease); touch '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n\\ntext=out\\ntitle=b\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=false\\n\\ntext=out\\ntitle=none\\n' ;;
+          a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n\\ntext=out\\ntitle=new\\n' ;;
+          b) \(untilRelease); touch '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n\\ntext=out\\ntitle=b\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -394,9 +394,9 @@ final class SpotRunsCallTests: SpotRunsCase {
         try script(toml: "", """
         v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
-          a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=true\\n\\nswitch=b\\nvalue=false\\n' ;;
-          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
+          a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=true\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' ;;
+          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -457,7 +457,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAStoppedToggleGoesBack() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 5")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 5")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }

@@ -305,7 +305,7 @@ next_key() {
 agent_options() {
   case $(defaults read -g AppleInterfaceStyle 2>/dev/null) in Dark) ink=dark ;; *) ink=light ;; esac
   ways_here | awk -F '|' '!seen[$1]++ { print $1 "|" $2 }' | while IFS='|' read -r key name; do
-    printf '\noption=%s\n' "$key"
+    printf '\noption=%s\nparent=agent\n' "$key"
     openspot_kv title "$name"
     for mark in "$key" "$(way_of "$key" '' kind)"; do
       [ -f "${0%/*}/logos/$ink/$mark.png" ] && { openspot_kv icon "${0%/*}/logos/$ink/$mark.png"; break; }
@@ -316,7 +316,7 @@ agent_options() {
 # Prints an option of the place choice for each place of the agent $1, with the icon of the app it opens.
 place_options() {
   ways_here | awk -F '|' -v a="$1" '$1 == a { print $3 "|" $4 "|" $5 }' | while IFS='|' read -r id name opens; do
-    printf '\noption=%s\n' "$id"
+    printf '\noption=%s\nparent=place\n' "$id"
     openspot_kv title "$name"
     case $id in
       openspot) icon=$(command -v openspot) && icon=${icon%%.app/*}.app ;;
@@ -334,16 +334,16 @@ form() {
   at=$(chosen_place "$me")
   printf '\nbox=form\nclass=flex-col gap-4\n'
   printf '\nbox=top\nparent=form\nclass=flex-col gap-1\n'
-  printf '\nfield=describe\nparent=top\ntype=multiline\nclass=h-32\ngrow=false\n'
+  printf '\nfield=describe\nparent=top\nvariant=multiline\nclass=h-32\ngrow=false\n'
   openspot_kv placeholder "$placeholder"
   openspot_kv value "$1"
   if [ -n "${looking-}" ] || [ -n "$at" ]; then
     dim=
     [ -z "${looking-}" ] || dim=' opacity-40'
     printf '\nbox=with\nparent=top\nclass=flex-col gap-0\n'
-    printf '\nchoice=agent\nparent=with\nclass=h-8\ntitle=Agent\nicon=sparkles\nvalue=%s\n' "$me"
+    printf '\nfield=agent\ntype=choice\nparent=with\nclass=h-8\ntitle=Agent\nicon=sparkles\nvalue=%s\n' "$me"
     [ -n "${looking-}" ] || agent_options
-    printf '\nchoice=place\nparent=with\nclass=h-8\ntitle=App\nicon=macwindow\nvalue=%s\n' "$at"
+    printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nicon=macwindow\nvalue=%s\n' "$at"
     [ -n "${looking-}" ] || place_options "$me"
     [ -z "${live-}" ] || builds_section
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
@@ -374,7 +374,7 @@ settle() {
 # Stop, with the key $3 if any.
 working() {
   printf '\nbox=run-%s\nparent=%s\nclass=flex-row items-center gap-2 py-1\n' "$1" "$2"
-  printf '\nicon=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
+  printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
   printf '\ntext=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
   openspot_kv title "$(title_of "$1")"
   openspot_kv detail "$(step_line "$1")"
@@ -427,14 +427,14 @@ build_sheet() {
   edit=${OPENSPOT_EDIT-}
   if [ "$state" = failed ]; then
     printf '\nbox=made\nclass=flex-row items-center gap-2\n'
-    printf '\nicon=made-icon\nparent=made\nvalue=exclamationmark.triangle.fill\nclass=text-bad\n'
+    printf '\npicture=made-icon\nparent=made\nvalue=exclamationmark.triangle.fill\nclass=text-bad\n'
     printf '\ntext=made-name\nparent=made\nclass=grow line-clamp-2\n'
     openspot_kv title "$(get "$build" said)"
     [ -n "$edit" ] || delete_button 'parent=made
 class=rounded-full'
   elif [ -n "$spot" ] && [ -z "$edit" ] && [ "$state" != stopped ]; then
     printf '\nbox=made\nclass=flex-row items-center gap-2\n'
-    printf '\nicon=made-icon\nparent=made\nvalue=checkmark.circle.fill\nclass=text-good\n'
+    printf '\npicture=made-icon\nparent=made\nvalue=checkmark.circle.fill\nclass=text-good\n'
     printf '\ntext=made-name\nparent=made\nclass=grow truncate\n'
     openspot_kv title "$spot"
     printf '\nbutton=open\nparent=made\ntitle=Open\nclass=rounded-full\nshortcut=cmd+o\nclose=false\n'
@@ -446,7 +446,7 @@ class=rounded-full'
 # Prints the Builds page: a row for each build, the running ones first, then the newest first. A row opens the
 # build's page, and its menu opens the spot it made or deletes it.
 builds_page() {
-  printf 'frame=builds\nrecents=false\n'
+  printf 'frame=builds\n\nbox=list\nrole=list\nrecents=false\n'
   list=$(ls -1t "${builds:?}" 2>/dev/null | while IFS= read -r id; do
     settle "$id"
     [ -s "$builds/$id/asked" ] || continue

@@ -53,13 +53,15 @@ final class ViewNodeTests: XCTestCase {
         title=Lunch
         color=#63DA38
 
-        switch=tick
+        field=tick
+        type=bool
         title=Call mom
-        type=tick
+        variant=tick
         color=#FF9500
 
-        choice=swatch
-        type=swatches
+        field=swatch
+        type=choice
+        variant=swatches
         color=#e8c07d
         color=#e8edf7
 

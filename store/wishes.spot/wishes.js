@@ -214,9 +214,9 @@ function detail(wish, group) {
 function list(env) {
   const { wishes, types } = parse(readBook(env))
   const group = env.settings.group === "Price" ? "Price" : "Type"
-  const blocks = [{ frame: "", recents: "false", hotkeys: "true", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
-  blocks.push({ field: "search", type: "search", placeholder: "Search wishes" })
-  blocks.push({ items: "items" })
+  const blocks = [{ frame: "", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
+  blocks.push({ field: "search", variant: "search", placeholder: "Search wishes" })
+  blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true" })
   let section = null, sections = 0
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {
@@ -231,8 +231,8 @@ function list(env) {
       keywords: [shop(wish.link), type], "open.title": wish.link ? "Open in Browser" : undefined,
     })
     if (/^https:\/\//.test(wish.picture)) {
-      blocks.push({ peek: `p${wish.id}`, parent: wish.id, class: "flex-col gap-inner" })
-      blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, icon: wish.picture, class: "size-32 rounded-inner" })
+      blocks.push({ box: `p${wish.id}`, role: "peek", parent: wish.id, class: "flex-col gap-inner" })
+      blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" })
       blocks.push({ text: `n${wish.id}`, parent: `p${wish.id}`, title: wish.title, class: "font-title" })
       blocks.push({ text: `d${wish.id}`, parent: `p${wish.id}`, title: words })
     }
@@ -252,7 +252,7 @@ function list(env) {
 
 /** Your types, the page of the types you added, where ⌘⌫ deletes one. */
 function typesPage(env) {
-  const blocks = [{ frame: "", recents: "false" }, { items: "items" }]
+  const blocks = [{ frame: "" }, { box: "items", role: "list", recents: "false" }]
   for (const type of ownTypes(parse(readBook(env)).types)) blocks.push({ item: typeID(type), parent: "items", title: type, icon: "tag" })
   blocks.push({ button: "remove", parent: "items", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to delete this type", close: "false" })
   return blocks
@@ -427,10 +427,10 @@ function wishForm(title, wish, env, page = {}) {
   }
   blocks.push(price)
   blocks.push({ field: "notes", title: "Notes", placeholder: "Such as size M or a colour", value: wish.notes || undefined })
-  blocks.push({ choice: "type", title: "Type", value: typeID(type) })
+  blocks.push({ field: "type", type: "choice", title: "Type", value: typeID(type) })
   const { types } = parse(readBook(env))
-  for (const one of [...new Set([...builtin, ...ownTypes(types), type])]) blocks.push({ option: typeID(one), title: one })
-  blocks.push({ option: "new", title: "Add type…", icon: "plus" })
+  for (const one of [...new Set([...builtin, ...ownTypes(types), type])]) blocks.push({ option: typeID(one), parent: "type", title: one })
+  blocks.push({ option: "new", parent: "type", title: "Add type…", icon: "plus" })
   blocks.push({ field: "picture", title: "Picture", placeholder: "A link to an image", value: wish.picture || undefined })
   return blocks
 }

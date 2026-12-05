@@ -305,7 +305,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -351,7 +351,7 @@ final class PanelKeysTests: PanelCase {
         case "$1" in
           show|key|again)
             key=$(cat "$data/key" 2>/dev/null)
-            printf 'frame=\\ntitle=Choose your key\\nclass=gap-inner\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$key"
+            printf 'frame=\\ntitle=Choose your key\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$key"
             [ -n "$key" ] || printf 'recording=true\\n'
             printf '\\nbutton=keep\\ntitle=Keep\\nclose=false\\n\\nbutton=again\\ntitle=Try again\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -374,7 +374,7 @@ final class PanelKeysTests: PanelCase {
         [ "$1" = use ] && \(TestSpot.toast) Used
         case "$1" in
           show|key|record)
-            printf 'frame=\\nclass=gap-inner\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
+            printf 'frame=\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
             [ "$1" != record ] || printf 'recording=true\\n'
             printf '\\nbutton=use\\ntitle=Use\\nshortcut=return\\nclose=false\\n\\nbutton=record\\ntitle=Record\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -800,7 +800,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openKeyRow() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

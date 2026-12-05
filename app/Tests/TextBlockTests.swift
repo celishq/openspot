@@ -94,7 +94,8 @@ final class TextBlockTests: XCTestCase {
         icon=star
         color=warn
 
-        items=list
+        box=list
+        role=list
 
         item=Fix "tray"
         parent=list
@@ -129,8 +130,8 @@ final class TextBlockTests: XCTestCase {
     }
 
     func testASeriesItemDrawsABarForEachPointUpToItsMaxWithAGapForADash() throws {
-        let bars = try XCTUnwrap(Frame(text: "items=list\n\nbox=used\nparent=list\ntitle=Used\n\nseries=a\nparent=used\nvalue=2\nvalue=-\nvalue=4").items.first)
-        let capped = try XCTUnwrap(Frame(text: "series=a\nvalue=2\nvalue=4\nmax=8").items.first)
+        let bars = try XCTUnwrap(Frame(text: "box=list\nrole=list\n\nbox=used\nparent=list\ntitle=Used\n\nnumber=a\nvariant=series\nparent=used\nvalue=2\nvalue=-\nvalue=4").items.first)
+        let capped = try XCTUnwrap(Frame(text: "number=a\nvariant=series\nvalue=2\nvalue=4\nmax=8").items.first)
         let check = try XCTUnwrap(Frame(text: "item=a\nvalue=true").items.first)
 
         XCTAssertEqual(bars.number?.scaledPoints, [0.5, nil, 1])
@@ -139,7 +140,7 @@ final class TextBlockTests: XCTestCase {
         XCTAssertFalse(bars.isOn)
         XCTAssertEqual(capped.number?.scaledPoints, [0.25, 0.5])
         XCTAssertNil(check.number)
-        XCTAssertEqual(Frame(text: "series=a\nvalue=nan\nvalue=2").items.first?.number?.scaledPoints, [nil, 1])
+        XCTAssertEqual(Frame(text: "number=a\nvariant=series\nvalue=nan\nvalue=2").items.first?.number?.scaledPoints, [nil, 1])
         XCTAssertTrue(check.isOn)
     }
 

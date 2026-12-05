@@ -7,7 +7,7 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(plain.items.map(\.run), ["a", "b"])
         XCTAssertNil(plain.tree.node("a"))
 
-        let written = Frame(text: "frame=\n\nitems=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
+        let written = Frame(text: "frame=\n\nbox=list\nrole=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
         XCTAssertEqual(written.items.map(\.run), ["a", "b"])
         XCTAssertEqual(written.items.map(\.section), ["Recent", nil])
         XCTAssertEqual(written.tree.listed, ["recent", "a", "b"])
@@ -25,7 +25,7 @@ final class ViewTreeTests: XCTestCase {
 
     picture=wifi
     parent=head
-    icon=wifi
+    value=wifi
     class=text-accent
 
     text=name
@@ -120,7 +120,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testALaterBlockWithTheIdOfANodeAndAnotherKindReplacesItInItsPlace() throws {
-        for tree in [patched("switch=name\ntitle=Wi-Fi\n", after: wifi), Frame(text: wifi + "\n\nswitch=name\ntitle=Wi-Fi\n").tree] {
+        for tree in [patched("field=name\ntype=bool\ntitle=Wi-Fi\n", after: wifi), Frame(text: wifi + "\n\nfield=name\ntype=bool\ntitle=Wi-Fi\n").tree] {
             let name = try XCTUnwrap(tree.node("name"))
             XCTAssertEqual(name.kind, .toggle)
             XCTAssertEqual(name.title, "Wi-Fi")
@@ -207,7 +207,7 @@ final class ViewTreeTests: XCTestCase {
             "the card shows more than one value: name, n. Name the one it stands for with value= in the root"
         ])
         XCTAssertTrue(Frame(text: "frame=\nclass=gap-inner\n\ntext=a\n").tree.isWritten)
-        XCTAssertTrue(Frame(text: "items=list\n\nitem=a\nparent=list\n").tree.isWritten)
+        XCTAssertTrue(Frame(text: "box=list\nrole=list\n\nitem=a\nparent=list\n").tree.isWritten)
     }
 
     func testAWrittenTreeDrawsEachNodeInTheSheetAndNoneAsAnItem() throws {
@@ -221,7 +221,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testAFrameWithNoTreeWritesItsChoiceOverItsItemsAsATree() throws {
-        let output = Frame(text: "choice=a\nvalue=x\n\noption=x\ntitle=X\n\nitem=b\ntitle=B\n")
+        let output = Frame(text: "field=a\ntype=choice\nvalue=x\n\noption=x\nparent=a\ntitle=X\n\nitem=b\ntitle=B\n")
         let panel = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertFalse(output.tree.isWritten)
@@ -236,7 +236,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testAFrameWithNoTreeAndNoItemsWritesItsChoicesAsATreeOfTheirOwnHeight() throws {
-        let panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\ntitle=Look\n\nchoice=look\nvalue=x\n\noption=x\ntitle=X\n\nchoice=size\nvalue=s\n\noption=s\ntitle=S\n")))
+        let panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\ntitle=Look\n\nfield=look\ntype=choice\nvalue=x\n\noption=x\nparent=look\ntitle=X\n\nfield=size\ntype=choice\nvalue=s\n\noption=s\nparent=size\ntitle=S\n")))
 
         XCTAssertFalse(panel.tree.isWritten)
         XCTAssertEqual(panel.tree.children, ["look", "size"])
@@ -246,10 +246,10 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testANodeKeepsItsWordsAndItsIcon() {
-        let text = "frame=\nclass=gap-2\n\nicon=wifi\nvalue=wifi\n\nicon=cup\nvalue=cups.png\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nvalue=On\ncolor=good\n"
+        let text = "frame=\nclass=gap-2\n\npicture=wifi\nvalue=wifi\n\npicture=cup\nvalue=cups.png\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nvalue=On\ncolor=good\n"
         let tree = Frame(text: text).tree
 
-        XCTAssertEqual(tree.node("wifi")?.kind, .icon)
+        XCTAssertEqual(tree.node("wifi")?.kind, .picture)
         XCTAssertEqual(tree.node("wifi")?.icon, .symbol("wifi"))
         XCTAssertEqual(tree.node("cup")?.icon, .image("cups.png"))
         XCTAssertEqual(tree.node("name")?.title, "Home")
@@ -260,7 +260,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testEachLeafHasOneNaturalSize() {
-        let tree = Frame(text: "frame=\nclass=gap-inner\n\nicon=wifi\nvalue=wifi\n\npicture=cup\nicon=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=hotkey\nvalue=cmd+k\n\nitems=list\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\npicture=cup\nvalue=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=shortcut\nvalue=cmd+k\n\nbox=list\nrole=list\n").tree
         let icon = SpotTokens.listIconSize
         let cell = SpotTokens.cell
 
@@ -272,14 +272,14 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testTheClassesOfTheItemsLayOutEachItem() {
-        let text = "frame=\nclass=gap-inner\n\nitems=list\nclass=grid grid-cols-4 gap-inner\n\ntext=a\nparent=list\ntitle=A\nclass=bg-tile\n"
+        let text = "frame=\nclass=gap-inner\n\nbox=list\nrole=list\nclass=grid grid-cols-4 gap-inner\n\ntext=a\nparent=list\ntitle=A\nclass=bg-tile\n"
 
         XCTAssertEqual(Frame(text: text).columns, 4)
-        XCTAssertEqual(Frame(text: "frame=\n\nitems=list\nclass=gap-inner\n").columns, 1)
+        XCTAssertEqual(Frame(text: "frame=\n\nbox=list\nrole=list\nclass=gap-inner\n").columns, 1)
     }
 
     func testABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
-        let text = "frame=\n\nitems=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
+        let text = "frame=\n\nbox=list\nrole=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
         let frame = Frame(text: text)
 
         XCTAssertEqual(frame.items.map(\.run), ["a", "b"])
@@ -333,16 +333,16 @@ final class ViewTreeTests: XCTestCase {
 
 
     func testALaterFrameChangesABlockOfItsOwnKindAndAnOptionStaysWithItsChoice() {
-        let base = "frame=\nclass=gap-inner\n\nicon=wifi\nvalue=wifi\n\nchoice=net\nvalue=wifi\n\noption=wifi\ntitle=Wi-Fi\n\ntext=note\ntitle=Note\n"
-        let patch = "choice=net\nvalue=lan\n\noption=lan\ntitle=Ethernet\n\noption=wifi\ntitle=Wireless\n"
+        let base = "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\nfield=net\ntype=choice\nvalue=wifi\n\noption=wifi\nparent=net\ntitle=Wi-Fi\n\ntext=note\ntitle=Note\n"
+        let patch = "field=net\ntype=choice\nvalue=lan\n\noption=lan\nparent=net\ntitle=Ethernet\n\noption=wifi\nparent=net\ntitle=Wireless\n"
 
         let output = Frame(text: FrameStream(patch, after: FrameStream(base, after: nil).drawn).text)
 
         XCTAssertEqual(output.tree.children, ["wifi", "net", "note"])
-        XCTAssertEqual(output.tree.node("wifi")?.kind, .icon)
+        XCTAssertEqual(output.tree.node("wifi")?.kind, .picture)
         XCTAssertEqual(output.parts.first { $0.id == "net" }?.control, .menu([.init(id: "lan", title: "Ethernet"), .init(id: "wifi", title: "Wireless")], value: "lan"))
         XCTAssertEqual(output.errors, [])
-        let renamed = Frame(text: FrameStream("option=wifi\ntitle=Air\n", after: FrameStream(base, after: nil).drawn).text)
+        let renamed = Frame(text: FrameStream("option=wifi\nparent=net\ntitle=Air\n", after: FrameStream(base, after: nil).drawn).text)
         XCTAssertEqual(renamed.parts.first { $0.id == "net" }?.control, .menu([.init(id: "wifi", title: "Air")], value: "wifi"))
         XCTAssertEqual(renamed.errors, [])
     }

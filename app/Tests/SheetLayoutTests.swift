@@ -12,14 +12,14 @@ final class SheetLayoutTests: XCTestCase {
 
     func testOnlyAMultilineFieldTakesTheFreeHeight() {
         let line = output("frame=\nclass=gap-inner\n\nfield=a\ntitle=Name\n\nbutton=b\ntitle=Go\n")
-        let multiline = output("frame=\nclass=gap-inner\n\nfield=a\ntype=multiline\n\nbutton=b\ntitle=Go\n")
+        let multiline = output("frame=\nclass=gap-inner\n\nfield=a\nvariant=multiline\n\nbutton=b\ntitle=Go\n")
 
         XCTAssertNil(line.tree.node("a")?.style.grows)
         XCTAssertEqual(multiline.tree.node("a")?.style.grows, true)
     }
 
     func testTheCheckTakesGrowOnABlock() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=f\ntype=multiline\ngrow=false\n").partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=f\nvariant=multiline\ngrow=false\n").partFaults, [])
     }
 
     func testRowsFitTheRoomTheyAreGivenNotTheWholeSheet() {
@@ -32,9 +32,9 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {
-        let numbers = "series=cpu\nclass=h-20\nvalue=1\nvalue=2\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n"
+        let numbers = "number=cpu\nvariant=series\nclass=h-20\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n"
         let still = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\n" + numbers)))
-        let searched = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\nfield=find\ntype=search\n\n" + numbers)))
+        let searched = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\n" + numbers)))
 
         XCTAssertFalse(still.top.hasField)
         XCTAssertFalse(searched.top.hasField)
@@ -43,8 +43,8 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testABlockThatDoesNotGrowKeepsTheHeightOfItsLines() throws {
-        let grown = try placement("frame=\nclass=gap-inner\n\nfield=note\ntype=multiline\n\nbutton=go\ntitle=Go\n")
-        let kept = try placement("frame=\nclass=gap-inner\n\nfield=note\ntype=multiline\ngrow=false\n\nbutton=go\ntitle=Go\n")
+        let grown = try placement("frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\n\nbutton=go\ntitle=Go\n")
+        let kept = try placement("frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\ngrow=false\n\nbutton=go\ntitle=Go\n")
 
         XCTAssertEqual(grown.height, SpotTokens.partsMaxHeight)
         XCTAssertLessThan(kept.height, SpotTokens.partsMaxHeight)
@@ -54,14 +54,17 @@ final class SheetLayoutTests: XCTestCase {
     frame=
     class=gap-inner
 
-    choice=tone
+    field=tone
+    type=choice
     title=Tone
     value=x
 
     option=x
+    parent=tone
     title=X
 
-    items=a
+    box=a
+    role=list
     class=grid grid-cols-7
 
     item=1
@@ -87,7 +90,7 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testRowsAloneNeedNoLayout() {
-        let linesCheck = FrameCheck(text: "items=a\nclass=grid grid-cols-7\n\nitem=1\nparent=a\ntitle=one\nicon=😀\n")
+        let linesCheck = FrameCheck(text: "box=a\nrole=list\nclass=grid grid-cols-7\n\nitem=1\nparent=a\ntitle=one\nicon=😀\n")
         let lines = linesCheck.output
 
         XCTAssertEqual(lines.perLine, 7)
@@ -96,7 +99,7 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testAHotkeyFieldTakesTwoLinesOfTheFullWidth() throws {
-        let sheet = try placement("frame=\nclass=gap-inner\n\nfield=key\ntype=hotkey\n")
+        let sheet = try placement("frame=\nclass=gap-inner\n\nfield=key\ntype=shortcut\n")
 
         XCTAssertEqual(sheet.height, 2 * SpotTokens.listRow + SpotTokens.partGap)
     }
@@ -114,15 +117,15 @@ final class SheetLayoutTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n").sheetFaults, [])
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntitle=A\n\ntext=a\ntitle=A\n").sheetFaults, ["cannot read the block that starts: title=A"])
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n").sheetFaults, ["the sheet has no parts"])
-        XCTAssertEqual(FrameCheck(text: "item=home\ntitle=Home\n\nswitch=vpn\ntitle=VPN\nvalue=true\n\nbutton=forget\ntitle=Forget\n").sheetFaults, [])
+        XCTAssertEqual(FrameCheck(text: "item=home\ntitle=Home\n\nfield=vpn\ntype=bool\ntitle=VPN\nvalue=true\n\nbutton=forget\ntitle=Forget\n").sheetFaults, [])
         XCTAssertEqual(FrameCheck(text: "number=battery\ntitle=Battery\nvalue=84\nmax=100\nunit=%\n").sheetFaults, [])
     }
 
     func testTheLevelOfASliderIsAFaultOutsideItsRange() {
         func faults(_ text: String) -> [String] { FrameCheck(text: text).partFaults }
 
-        XCTAssertEqual(faults("frame=\nclass=gap-inner\n\nfield=a\ntype=slider\nvalue=255\n"), ["the part a has a level of 255, outside 0 to 100"])
-        XCTAssertEqual(faults("frame=\nclass=gap-inner\n\nfield=a\ntype=slider\nvalue=255\nmax=255\n"), [])
+        XCTAssertEqual(faults("frame=\nclass=gap-inner\n\nfield=a\ntype=number\nvariant=slider\nvalue=255\n"), ["the part a has a level of 255, outside 0 to 100"])
+        XCTAssertEqual(faults("frame=\nclass=gap-inner\n\nfield=a\ntype=number\nvariant=slider\nvalue=255\nmax=255\n"), [])
     }
 
     func testAViewNodeGrowsToShareTheFreeHeight() {

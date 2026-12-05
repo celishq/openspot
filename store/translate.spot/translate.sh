@@ -25,12 +25,12 @@ name() {
   [ -s "$known" ] && awk -v code="$1" -F= '$1 == "item" { found = $2 == code } $1 == "title" && found { print $2; exit }' "$known"
 }
 
-# Prints the options of a language menu, each as a block.
+# Prints the options of the language menu $1, each as a block.
 options() {
   if [ -s "$known" ]; then
-    awk -F= '$1 == "item" { code = $2 } $1 == "title" { print ""; print "option=" code; print "title=" $2 }' "$known"
+    awk -F= -v menu="$1" '$1 == "item" { code = $2 } $1 == "title" { print ""; print "option=" code; print "parent=" menu; print "title=" $2 }' "$known"
   else
-    printf '\noption=en\ntitle=English\n'
+    printf '\noption=en\nparent=%s\ntitle=English\n' "$1"
   fi
 }
 
@@ -93,12 +93,12 @@ show() {
 
   printf 'box=pair\nclass=relative grow gap-inner\n\nbox=top\nparent=pair\nclass=grow gap-inner\n\n'
 
-  printf 'choice=source\nparent=top\nclass=self-start\nvalue=%s\n\noption=auto\ntitle=%s\n' "$source" "$auto"
-  options
+  printf 'field=source\ntype=choice\nparent=top\nclass=self-start\nvalue=%s\n\noption=auto\nparent=source\ntitle=%s\n' "$source" "$auto"
+  options source
   printf '\n'
 
   printf 'box=text\nparent=top\nclass=relative grow\n\n'
-  printf 'field=input\nparent=text\nclass=absolute inset-0\ntype=multiline\nplaceholder=Type or paste text\n'
+  printf 'field=input\nparent=text\nclass=absolute inset-0\nvariant=multiline\nplaceholder=Type or paste text\n'
   openspot_kv value "$input"
   printf '\n'
 
@@ -107,12 +107,12 @@ show() {
 
   printf 'box=bottom\nparent=pair\nclass=grow gap-inner\n\n'
 
-  printf 'choice=target\nparent=bottom\nclass=self-start\nvalue=%s\n' "$target"
-  options
+  printf 'field=target\ntype=choice\nparent=bottom\nclass=self-start\nvalue=%s\n' "$target"
+  options target
   printf '\n'
 
   printf 'box=result\nparent=bottom\nclass=relative grow\n\n'
-  printf 'field=output\nparent=result\nclass=absolute inset-0\ntype=multiline\nvalue=%s\nplaceholder=Translation\nreadonly=true\n\n' "$output"
+  printf 'field=output\nparent=result\nclass=absolute inset-0\nvariant=multiline\nvalue=%s\nplaceholder=Translation\nreadonly=true\n\n' "$output"
   printf 'box=corner\nparent=result\nclass=absolute inset-0 justify-end items-end p-2\n\n'
 
   if [ "$corner" = settings ]; then

@@ -60,9 +60,9 @@ public struct BlockKind: Sendable, Equatable {
         first.name == second.name
     }
 
-    public static let all = [text, item, number, series, picture, icon, toggle, slider, hotkey, field, choice, button]
+    public static let all = [text, item, series, number, picture, toggle, slider, hotkey, choice, field, button]
 
-    static let lists = [items, option, part, box, peek]
+    static let lists = [items, peek, option, box]
 
     static let wordsKinds = [text, item]
 
@@ -72,9 +72,27 @@ public struct BlockKind: Sendable, Equatable {
         Set((all + lists).map(\.word))
     }
 
+    static let roleKey = "role"
+    static let recentsKey = "recents"
+    static let hotkeysKey = "hotkeys"
+    static let variantKey = "variant"
+    static let typeKey = "type"
+
     static func of(_ block: TextBlock, in kinds: [BlockKind]) -> BlockKind? {
         guard let word = block.fields.first?.key else { return nil }
-        return kinds.first { $0.word == word && $0.picks(block) }
+        return kinds.first { $0.word == word && $0.picks(block) } ?? (word.contains(".") ? dotted(word) : nil)
+    }
+
+    static func dotted(_ word: String) -> BlockKind {
+        BlockKind(name: text.name, word: word, holdsValue: true, isReading: true, faults: { _ in [] })
+    }
+
+    static func holder(of block: TextBlock) -> BlockKind? {
+        lists.first { $0.holds(block) }
+    }
+
+    func holds(_ block: TextBlock) -> Bool {
+        block.fields.first?.key == word && picks(block)
     }
 
     func formField(of block: TextBlock) -> ItemForm.Field? {
@@ -99,6 +117,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let number = BlockKind(
         name: "number",
+        picks: { $0.value(variantKey) != NumberLook.series },
         holdsValue: true,
         isReading: true,
         takesColor: true,
@@ -106,11 +125,11 @@ public struct BlockKind: Sendable, Equatable {
         faults: { block in
             let id = block.value("number") ?? ""
             var faults = BlockKind.keyFaults(in: block)
-            if let type = block.value("type") {
-                if NumberLook(type: type) == nil {
-                    faults.append("the part \(id) has an unknown type: \(type). Use ring, bar or list")
-                } else if block.number("max") == nil, type != "list", block.values("value").count < 2, block.children.count < 2 {
-                    faults.append("the number \(id) has type=\(type), which needs a max")
+            if let look = block.value(variantKey) {
+                if NumberLook(variant: look) == nil {
+                    faults.append("the number \(id) has an unknown variant: \(look). Use ring, bar, list or series")
+                } else if block.number("max") == nil, look != "list", block.values("value").count < 2, block.children.count < 2 {
+                    faults.append("the number \(id) has variant=\(look), which needs a max")
                 }
             }
             return faults
@@ -119,24 +138,20 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let series = BlockKind(
         name: "series",
+        word: "number",
+        picks: { $0.value(variantKey) == NumberLook.series },
         keys: ["add", "keep"],
         holdsValue: true,
         isReading: true,
-        control: { .number(NumberReading(block: $0)) },
-        faults: { block in
-            let id = block.value("series") ?? ""
-            var faults = BlockKind.keyFaults(in: block)
-            if let type = block.value("type") { faults.append("the part \(id) has an unknown type: \(type)") }
-            return faults
-        }
+        control: { .number(NumberReading(block: $0)) }
     )
 
-    public static let picture = BlockKind(name: "picture", control: { Icon(text: $0.value("icon"))?.image.map(SpotPart.Control.image) ?? .none })
-
-    public static let icon = BlockKind(name: "icon")
+    public static let picture = BlockKind(name: "picture", control: { Icon(text: $0.value("value"))?.image.map(SpotPart.Control.image) ?? .none })
 
     public static let toggle = BlockKind(
         name: "switch",
+        word: "field",
+        picks: { $0.value(typeKey) == "bool" },
         holdsValue: true,
         takesTick: true,
         control: { .toggle($0.flag("value") ?? false) },
@@ -146,7 +161,7 @@ public struct BlockKind: Sendable, Equatable {
     public static let slider = BlockKind(
         name: "slider",
         word: "field",
-        picks: { $0.value("type") == "slider" },
+        picks: { $0.value(variantKey) == "slider" },
         holdsValue: true,
         control: { block in
             let range = range(of: block)
@@ -169,7 +184,7 @@ public struct BlockKind: Sendable, Equatable {
     public static let hotkey = BlockKind(
         name: "hotkey",
         word: "field",
-        picks: { $0.value("type") == "hotkey" },
+        picks: { $0.value(typeKey) == "shortcut" },
         control: { .shortcut($0.value("value") ?? "") },
         faults: { block in
             guard let shortcut = block.value("value"), Shortcut(text: shortcut) == nil else { return [] }
@@ -181,27 +196,25 @@ public struct BlockKind: Sendable, Equatable {
         name: "field",
         control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
         field: { block, name, label in
-            let type: ItemForm.Field.Kind = block.value("type") == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
+            let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
             return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"))
         }
     )
 
     public static let choice = BlockKind(
         name: "choice",
+        word: "field",
+        picks: { ["choice", "[choice]"].contains($0.value(typeKey)) },
         control: { block in
-            switch block.value("type") {
-            case "swatches": .swatches(block.values("color"), value: block.value("value"))
+            switch block.value(variantKey) {
+            case "swatches": .swatches(SpotPart.options(of: block), value: block.value("value"))
             case "list": .list(SpotPart.options(of: block), value: block.value("value"))
             default: .menu(SpotPart.options(of: block), value: block.value("value"))
             }
         },
-        faults: { block in
-            guard block.value("type") != "swatches", !block.values("color").isEmpty else { return BlockKind.keyFaults(in: block) }
-            return ["the choice \(block.value("choice") ?? "") has color lines, which only a choice with type=swatches takes"] + BlockKind.keyFaults(in: block)
-        },
         field: { block, name, label in
             let options = SpotPart.options(of: block)
-            guard block.value("type") == "multiple" else {
+            guard block.value(typeKey) == "[choice]" else {
                 return ItemForm.Field(name: name, label: label, type: .choice, value: block.value("value") ?? options.first?.id, options: options)
             }
             return ItemForm.Field(name: name, label: label, type: .choice, value: options.first?.id, options: options, picks: Set(block.values("value")))
@@ -210,15 +223,13 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let button = BlockKind(name: "button", keys: [PeekAct.key, "wait"], presses: true)
 
-    public static let items = BlockKind(name: "items")
+    public static let items = BlockKind(name: "items", word: "box", picks: { $0.value(roleKey) == "list" }, keys: [roleKey, recentsKey, hotkeysKey])
 
     public static let option = BlockKind(name: "option")
 
-    public static let part = BlockKind(name: "part")
-
     public static let box = BlockKind(name: "box")
 
-    public static let peek = BlockKind(name: "peek")
+    public static let peek = BlockKind(name: "peek", word: "box", picks: { $0.value(roleKey) == "peek" }, keys: [roleKey])
 
     private static func range(of block: TextBlock) -> (low: Double, high: Double) {
         (block.number("min") ?? 0, block.number("max") ?? 100)

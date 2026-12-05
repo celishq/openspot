@@ -177,8 +177,8 @@ final class SoleCommandTests: XCTestCase {
 
     func testAKeyRowSaysSetUntilItHasAKeyAndChangeAfter() {
         let spot = Spot(id: "d", name: "d", url: URL(fileURLWithPath: "/d.sh"))
-        let unset = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=hotkey\n").items.first
-        let set = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=hotkey\nvalue=option\n").items.first
+        let unset = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\n").items.first
+        let set = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\nvalue=option\n").items.first
 
         XCTAssertEqual(ActionMenu(spot: spot, item: unset)?.rows.first?.title, "Set")
         XCTAssertEqual(ActionMenu(spot: spot, item: set)?.rows.first?.title, "Change")
@@ -204,7 +204,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testASheetWithATreeAndNoSearchFieldShowsOnlyItsOwnItemsOnOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\nitems=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
             .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"openspot.sheet.open\" = true")
         await model.reload()
         model.isShown = true
@@ -231,7 +231,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testAKeyRecordedOnARowThatStaysOpenKeepsThePanelOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=hotkey\\nclose=false\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "")
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=shortcut\\nclose=false\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

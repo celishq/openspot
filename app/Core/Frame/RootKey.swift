@@ -1,5 +1,5 @@
 public enum RootKey: String, CaseIterable, Sendable {
-    case frame, title, detail, active, recents, hotkeys, shown, progress, value, type, wait
+    case frame, title, detail, active, shown, progress, value, type, wait
     case end, call, error
     case classes = "class"
 

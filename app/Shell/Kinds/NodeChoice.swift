@@ -55,10 +55,10 @@ private struct ChoiceDrawing: View {
     @ViewBuilder
     private var sheet: some View {
         switch part.control {
-        case .swatches(let colors, let value) where colors.count > 1:
+        case .swatches(let options, let value) where options.count > 1:
             HStack(spacing: SpotTokens.partLineGap) {
                 mark
-                swatches(colors, value: value)
+                swatches(options, value: value)
             }
         case .list(let items, let value):
             list(items, value: value)
@@ -73,10 +73,10 @@ private struct ChoiceDrawing: View {
                 menu(options, value: value)
             }
             .modifier(NodeTile(isOn: look == .tile))
-        case .swatches(let colors, let value):
+        case .swatches(let options, let value):
             NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
-                if let color = colors.first {
-                    swatch(color, isChosen: color == value, size: SpotTokens.smallSwatch)
+                if let option = options.first {
+                    swatch(option, isChosen: option.id == value, size: SpotTokens.smallSwatch)
                 }
             }
             .modifier(NodeTile(isOn: look == .tile))
@@ -139,19 +139,19 @@ private struct ChoiceDrawing: View {
         SpotChoiceMenu.popUp(options: options, icons: icons, value: value, over: rect) { onSet($0) }
     }
 
-    private func swatches(_ colors: [String], value: String?) -> some View {
+    private func swatches(_ options: [SpotPart.Option], value: String?) -> some View {
         HStack(spacing: 0) {
-            ForEach(Array(colors.enumerated()), id: \.offset) { index, color in
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                 if index > 0 { Spacer(minLength: 0) }
-                swatch(color, isChosen: color == value, size: SpotTokens.swatchSize)
+                swatch(option, isChosen: option.id == value, size: SpotTokens.swatchSize)
             }
         }
     }
 
-    private func swatch(_ color: String, isChosen: Bool, size: CGFloat) -> some View {
-        Button { onSet(color) } label: {
+    private func swatch(_ option: SpotPart.Option, isChosen: Bool, size: CGFloat) -> some View {
+        Button { onSet(option.id) } label: {
             Circle()
-                .fill(PartColor(text: color)?.colour ?? SpotTheme.ink)
+                .fill(option.color?.colour ?? SpotTheme.ink)
                 .frame(width: size, height: size)
                 .overlay {
                     if isChosen { Circle().strokeBorder(SpotTheme.ink, lineWidth: SpotTokens.ring) }
@@ -159,7 +159,7 @@ private struct ChoiceDrawing: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(color)
+        .accessibilityLabel(option.title)
     }
 
     private func list(_ items: [SpotPart.Option], value: String?) -> some View {

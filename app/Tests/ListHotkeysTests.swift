@@ -3,7 +3,7 @@ import XCTest
 
 final class ListHotkeysTests: XCTestCase {
     private func text(hotkeys: String?, rows: [String]) -> String {
-        let head = (hotkeys.map { "frame=\nhotkeys=\($0)\n\n" } ?? "") + "items=list\n"
+        let head = "box=list\nrole=list\n" + (hotkeys.map { "hotkeys=\($0)\n" } ?? "")
         return ([head] + rows.map { "item=\($0)\nparent=list\ntitle=\($0)\n" + ($0 == "empty" ? "hides=press\n" : "") }).joined(separator: "\n")
     }
 
@@ -18,23 +18,23 @@ final class ListHotkeysTests: XCTestCase {
         XCTAssertFalse(Frame(text: text(hotkeys: nil, rows: ["a"])).hotkeys)
     }
 
-    func testAPlainListTakesHotkeysFromItsFrameAndKeepsItsSearchAndActions() {
-        let frame = Frame(text: "frame=\nhotkeys=true\n\nbutton=copy\ntitle=Copy\n\nitem=a\ntitle=A\n\nitem=b\ntitle=B\n")
+    func testAPlainListTakesHotkeysFromItsListBoxAndKeepsItsSearchAndActions() {
+        let frame = Frame(text: "box=list\nrole=list\nhotkeys=true\n\nbutton=copy\ntitle=Copy\n\nitem=a\ntitle=A\n\nitem=b\ntitle=B\n")
 
         XCTAssertTrue(frame.hotkeys)
         XCTAssertEqual(list(frame).item(numbered: 2)?.run, "b")
         XCTAssertEqual(frame.search, .local)
         XCTAssertEqual(frame.actions.map(\.id), ["copy"])
-        XCTAssertEqual(FrameCheck(text: "frame=\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "box=list\nrole=list\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, [])
     }
 
     func testHotkeysOtherThanTrueIsReported() {
-        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the root has hotkeys=yes, which takes only true"])
+        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the list has hotkeys=yes, which takes only true"])
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])
     }
 
-    func testHotkeysOnAListAreAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "items=list\nhotkeys=true\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: hotkeys"])
+    func testHotkeysOnTheRootAreAnUnknownKey() {
+        XCTAssertEqual(FrameCheck(text: "frame=\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, ["the root has an unknown key: hotkeys"])
     }
 
     func testAListWithHotkeysKeepsTheOrderItPrints() {
@@ -43,7 +43,7 @@ final class ListHotkeysTests: XCTestCase {
     }
 
     func testAnUnknownKeyOnAListIsReported() {
-        XCTAssertEqual(FrameCheck(text: "items=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: glow"])
+        XCTAssertEqual(FrameCheck(text: "box=list\nrole=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: glow"])
     }
 
     func testTheFirstNineRowsThatPressAreNumberedInTheirOrder() {

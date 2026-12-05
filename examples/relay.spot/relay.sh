@@ -18,7 +18,7 @@ sheet() {
   openspot_kv value "$(cat "$state/peer")"
   printf '\n'
   printf 'box=line\nclass=col-span-3 h-px bg-tile\n\n'
-  printf 'field=message\nclass=col-span-3 row-span-2 h-60\ntype=multiline\nplaceholder=Hello\n\n'
+  printf 'field=message\nclass=col-span-3 row-span-2 h-60\nvariant=multiline\nplaceholder=Hello\n\n'
   printf 'box=blank-1\n\nbox=blank-2\n\n'
   printf 'button=send\ntitle=Send\nshortcut=cmd+return\nclose=false\n'
 }

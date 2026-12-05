@@ -148,8 +148,8 @@ duration() {
 
 # Prints the items of the sheet, with Turn off first while the Mac is kept awake.
 sheet() {
-  printf 'frame=\nrecents=false\n\n'
-  printf 'field=search\ntype=search\nplaceholder=Search or type minutes\n\n'
+  printf 'box=list\nrole=list\nrecents=false\n\n'
+  printf 'field=search\nvariant=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
   printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
@@ -157,9 +157,9 @@ sheet() {
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
   printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
-  printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
+  printf 'field=display\ntype=bool\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
-  printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
+  printf '\nfield=lid\ntype=bool\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
 }
 
 # Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
@@ -167,7 +167,7 @@ sheet() {
 # row that keeps the Mac awake for that time.
 narrowed() {
   awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
-    !/^(item|switch)=/ { print; next }
+    !/^item=/ && !/^field=[^\n]*\ntype=bool\n/ { print; next }
     {
       words = ""
       n = split($0, line, "\n")
@@ -345,7 +345,7 @@ END {
     p = docked[i]
     if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
   }
-  printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
+  printf "field=search\nvariant=search\nplaceholder=Search processes\n\nbox=list\nrole=list\n\n"
   for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
   if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
 }'

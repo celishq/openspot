@@ -1,15 +1,19 @@
 form=look
 title=Look
 
-choice=look
+field=look
+type=choice
 title=Look
 value=colorful
 
 option=colorful
+parent=look
 title=Colorful
 
 option=gold
+parent=look
 title=Gold
 
 option=metallic
+parent=look
 title=Metallic

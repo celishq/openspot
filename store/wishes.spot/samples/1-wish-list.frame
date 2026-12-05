@@ -1,9 +1,10 @@
 frame=
-recents=false
-hotkeys=true
 detail=3 wishes
 
-items=items
+box=items
+role=list
+recents=false
+hotkeys=true
 
 button=new
 parent=items

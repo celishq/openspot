@@ -153,7 +153,7 @@ public struct SpotItem: Equatable, Sendable {
             section: section,
             number: number,
             showsWords: !style.hidesWords,
-            peek: kind == .item && block.children.first?.fields.first?.key == BlockKind.peek.word ? block.children : [],
+            peek: kind == .item && block.children.first.map(BlockKind.peek.holds) == true ? block.children : [],
             buttonIcons: Self.buttonIcons(of: block)
         )
     }

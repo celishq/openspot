@@ -5,17 +5,19 @@ final class SheetTreeInputsTests: PanelCase {
     private let form = """
     frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\n\
     box=foot\\nclass=flex-row gap-inner\\n\\n\
-    switch=wifi\\nparent=foot\\ntitle=Wi-Fi\\nvalue=true\\n\\n\
-    choice=look\\nparent=foot\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\noption=b\\ntitle=B\\n\\n\
-    field=level\\nparent=foot\\ntype=slider\\nvalue=50\\n\\n\
-    field=key\\ntype=hotkey\\nvalue=option+c\\n\\n\
+    field=wifi
+    type=bool\\nparent=foot\\ntitle=Wi-Fi\\nvalue=true\\n\\n\
+    field=look
+    type=choice\\nparent=foot\\nvalue=a\\n\\noption=a\\nparent=look\\ntitle=A\\n\\noption=b\\ntitle=B\\n\\n\
+    field=level\\nparent=foot\\ntype=number\\nvariant=slider\\nvalue=50\\n\\n\
+    field=key\\ntype=shortcut\\nvalue=option+c\\n\\n\
     button=save\\ntitle=Save\\nclose=false\\n\\n\
     box=card\\nparent=save\\n\\ntext=words\\nparent=card\\ntitle=Save now\\n\\n\
     number=battery\\nvalue=84\\nmax=100\\n
     """
 
     private let list = """
-    frame=\\nclass=gap-inner\\n\\nfield=find\\ntype=search\\n\\nitems=list\\n\\n\
+    frame=\\nclass=gap-inner\\n\\nfield=find\\nvariant=search\\n\\nbox=list\\nrole=list\\n\\n\
     item=a\\nparent=list\\ntitle=Apple\\nclose=false\\n\\nitem=b\\nparent=list\\ntitle=Banana\\n\\n\
     button=forget\\nparent=list\\ntitle=Forget\\nshortcut=cmd+f\\nclose=false\\n\\n\
     button=rename\\nparent=list\\ntitle=Rename\\n\\n\
@@ -137,7 +139,7 @@ final class SheetTreeInputsTests: PanelCase {
     }
 
     func testAnItemMenuOpensByKeyAndByClickEvenWithOnlyTheRowsOfTheFooter() async throws {
-        _ = try await open("frame=\\nclass=gap-inner\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nbutton=copy\\nparent=list\\ntitle=Copy\\nshortcut=cmd+return\\n")
         try await wait("the items") { self.titles == ["Apple"] }
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -158,7 +160,7 @@ final class SheetTreeInputsTests: PanelCase {
     """
 
     private let rows = """
-    frame=\\nclass=gap-inner\\n\\nitems=list\\nclass=focus:bg-tile\\n\\n\
+    frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\nclass=focus:bg-tile\\n\\n\
     item=a\\nparent=list\\ntitle=Apple\\n\\nbutton=add\\ntitle=Add\\nclose=false\\n
     """
 

@@ -63,7 +63,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
     }
 
     func testALaterFrameWithARootEmptiesWhatItDoesNotPrint() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nitems=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n\\ntext=a2\\ntitle=A\\n---\\n'\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=t\\ntitle=T\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n\\ntext=a2\\ntitle=A\\n---\\n'\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=t\\ntitle=T\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -130,7 +130,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
     func testAReadThatEndsWithOnlyAHeadShowsNothingAndKeepsItsHead() async throws {
         try script(toml: "", """
-        if [ -f '\(path("second"))' ]; then printf 'frame=\\nrecents=false\\n'; else touch '\(path("second"))'; printf 'item=a\\ntitle=A\\n'; fi
+        if [ -f '\(path("second"))' ]; then printf 'box=list\\nrole=list\\nrecents=false\\n'; else touch '\(path("second"))'; printf 'item=a\\ntitle=A\\n'; fi
         """)
         let sheet = try sheet()
         sheet.open {}
@@ -184,7 +184,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-inner\\n\\nseries=cpu\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nseries=cpu\\nadd=4\\n---\\nseries=cpu\\nadd=5\\nadd=6\\n---\\nend=%s\\n---\\n' "$call" ;;
+            arg=show) printf 'frame=\\nclass=gap-inner\\n\\nnumber=cpu\\nvariant=series\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=5\\nadd=6\\n---\\nend=%s\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -218,9 +218,9 @@ final class SpotRunsFrameTests: SpotRunsCase {
         try script(toml: "", """
         v=$(sed -n 's/^input\\.openspot\\.value=//p')
         case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
-          a) \(untilRelease); echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=false\\n' "$v" ;;
-          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=%s\\n' "$v" ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
+          a) \(untilRelease); echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' "$v" ;;
+          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$v" ;;
         esac
         """)
         let sheet = try sheet()

@@ -1,4 +1,5 @@
-frame=
+box=list
+role=list
 recents=false
 
 button=press

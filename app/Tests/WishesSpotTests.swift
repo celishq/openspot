@@ -102,7 +102,7 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(fern.value("detail"), "€12 · plants.example · in a pot")
         XCTAssertEqual(fern.value("url"), "https://plants.example/fern")
         let peek = try XCTUnwrap(blocks.first { $0.value("picture") != nil })
-        XCTAssertEqual(peek.value("icon"), "https://shop.example/b.jpg")
+        XCTAssertEqual(peek.value("value"), "https://shop.example/b.jpg")
         XCTAssertEqual(peek.value("class"), "size-32 rounded-inner")
     }
 
@@ -111,7 +111,7 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.first?.value("hotkeys"), "true")
+        XCTAssertEqual(blocks.first(where: { $0.value("role") == "list" })?.value("hotkeys"), "true")
     }
 
     func testTheListByPriceRangesTheWishesAndPutsTheOnesWithNoPriceLast() throws {
@@ -132,7 +132,7 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(form.first?.value("title"), "New wish")
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Wool sweater")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "89 EUR")
-        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Clothes"))
+        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Clothes"))
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Clothes\n\n- [Wool sweater](https://shop.example/p/1?size=m) — 89 EUR\n  ![](https://shop.example/a.jpg)\n"), value(context, "files['Wishes.md']"))
         XCTAssertTrue(value(context, "calls.join('|')").contains("select w"))
         XCTAssertTrue(value(context, "calls.join('|')").hasSuffix("route back"), value(context, "calls.join('|')"))
@@ -150,7 +150,7 @@ final class WishesSpotTests: XCTestCase {
         let context = try context(pages: pages)
 
         let types = try ["https://shop.example/p/10", "https://shop.example/p/11", "https://books.example/p/3", "https://shop.example/p/4", "https://sens.example/t/", "https://shop.example/p/12"].map { link in
-            try call(context, "wish", ["url": link]).first { $0.value("choice") == "type" }?.value("value")
+            try call(context, "wish", ["url": link]).first { $0.value("field") == "type" }?.value("value")
         }
 
         XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
@@ -211,7 +211,7 @@ final class WishesSpotTests: XCTestCase {
 
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
-        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Books"))
+        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Books"))
         XCTAssertTrue(value(context, "calls.join('|')").contains("browser page \(link) --html"))
     }
 
@@ -241,7 +241,7 @@ final class WishesSpotTests: XCTestCase {
 
         XCTAssertEqual(asked.first?.value("title"), "New type")
         XCTAssertEqual(back.first { $0.value("field") == "name" }?.value("value"), "Design")
-        XCTAssertEqual(back.first { $0.value("choice") == "type" }?.value("value"), hex("Garden"))
+        XCTAssertEqual(back.first { $0.value("field") == "type" }?.value("value"), hex("Garden"))
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Garden\n"))
     }
 

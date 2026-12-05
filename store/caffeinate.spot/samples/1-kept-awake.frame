@@ -1,6 +1,9 @@
 frame=
 detail=1h 24m left
 active=true
+
+box=list
+role=list
 recents=false
 
 button=press
@@ -21,7 +24,8 @@ title=Until turned off
 item=process
 title=While a process runs…
 
-switch=display
+field=display
+type=bool
 title=Keep the display on
 detail=Off lets the screen lock
 icon=display
@@ -29,7 +33,8 @@ pin=bottom
 value=true
 close=false
 
-switch=lid
+field=lid
+type=bool
 title=Work with the lid closed
 detail=Can grow hot in a bag
 icon=laptopcomputer

@@ -69,7 +69,7 @@ final class ClipboardReadTests: XCTestCase {
         let blocks = TextBlock.blocks(in: try await call(["--blocks"]).output)
 
         XCTAssertEqual(blocks.first?.fields, [.init(key: "text", value: "#FF3B30")])
-        XCTAssertEqual(blocks.dropFirst().first?.firstLine, "peek=color")
+        XCTAssertEqual(blocks.dropFirst().first?.firstLine, "box=color")
         XCTAssertTrue(blocks.contains { $0.value("action") == "clipboard copy --text 'rgb(255 59 48)'" })
     }
 

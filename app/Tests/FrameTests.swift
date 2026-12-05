@@ -4,7 +4,7 @@ import XCTest
 final class FrameTests: XCTestCase {
     func testAScriptPrintsWhetherRecentPicksMoveUp() {
         let plain = Frame(text: "text=a\ntitle=A\n")
-        let printed = Frame(text: "frame=\nrecents=false\n\ntext=a\ntitle=A\n")
+        let printed = Frame(text: "box=list\nrole=list\nrecents=false\n\ntext=a\ntitle=A\n")
 
         XCTAssertTrue(plain.keepsRecent)
         XCTAssertFalse(printed.keepsRecent)
@@ -80,8 +80,8 @@ final class FrameTests: XCTestCase {
     }
 
     func testTheRootIsTheBlockThatStartsWithFrameAtAnyPlaceAndItsRouteMayBeEmpty() {
-        let first = Frame(text: "frame=\ntitle=Mine\nrecents=false\n\nitem=a\ntitle=A\n")
-        let after = Frame(text: "item=a\ntitle=A\n\nframe=photo/12\nrecents=false\n")
+        let first = Frame(text: "frame=\ntitle=Mine\n\nbox=list\nrole=list\nrecents=false\n\nitem=a\nparent=list\ntitle=A\n")
+        let after = Frame(text: "item=a\nparent=list\ntitle=A\n\nframe=photo/12\n\nbox=list\nrole=list\nrecents=false\n")
 
         XCTAssertEqual(first.root?.value("title"), "Mine")
         XCTAssertFalse(first.keepsRecent)
@@ -151,11 +151,11 @@ final class FrameTests: XCTestCase {
     func testWhatItPrintsDecidesTheKindOfSpot() {
         XCTAssertEqual(Frame(text: "").kind, .list)
         XCTAssertEqual(Frame(text: "frame=\ntitle=Hi\n").kind, .list)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\n").kind, .list)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\nclass=card:flex\n").kind, .toggle)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\nclass=card:flex\n\nbutton=new\ntitle=New\n").kind, .toggle)
-        XCTAssertEqual(Frame(text: "field=volume\ntype=slider\nvalue=7\nclass=card:flex\n").kind, .slider)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\n\ntext=a\ntitle=A\n").kind, .list)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n").kind, .list)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n").kind, .toggle)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n\nbutton=new\ntitle=New\n").kind, .toggle)
+        XCTAssertEqual(Frame(text: "field=volume\ntype=number\nvariant=slider\nvalue=7\nclass=card:flex\n").kind, .slider)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n\ntext=a\ntitle=A\n").kind, .list)
         XCTAssertEqual(Frame(text: "button=new\ntitle=New\n").kind, .list)
     }
 
@@ -167,13 +167,13 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(try kind("item=m\ntitle=3\n"), .value)
         XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ncolor=good\n"), .value)
         XCTAssertEqual(try kind("item=m\ntitle=Up\ncolor=good\n"), .status)
-        XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\ntype=ring\n"), .gauge)
-        XCTAssertEqual(try kind("series=m\nvalue=1\nvalue=2\n"), .trend)
+        XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\nvariant=ring\n"), .gauge)
+        XCTAssertEqual(try kind("number=m\nvariant=series\nvalue=1\nvalue=2\n"), .trend)
         XCTAssertEqual(try kind("item=Build\n\nitem=Test\n"), .rows)
     }
 
     func testASeriesReadsItsBarsFromItsValue() throws {
-        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=m\nmax=10\nvalue=1\nvalue=2\n")))
+        let value = try XCTUnwrap(MetricValue(output: Frame(text: "number=m\nvariant=series\nmax=10\nvalue=1\nvalue=2\n")))
 
         XCTAssertEqual(value.kind, .trend)
         XCTAssertEqual(value.number?.points, [1, 2])
@@ -184,7 +184,7 @@ final class FrameTests: XCTestCase {
         let rows = "item=One\ndetail=2m\ncolor=bad\n\nitem=Two\n"
 
         let counted = try XCTUnwrap(MetricValue(output: Frame(text: rows)))
-        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\ntitle=Many\n\nitems=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
+        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\ntitle=Many\n\nbox=list\nrole=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
 
         XCTAssertEqual(counted.title, "2")
         XCTAssertEqual(counted.rows, [.init(title: "One", detail: "2m", tone: .bad), .init(title: "Two")])
@@ -222,7 +222,7 @@ final class FrameTests: XCTestCase {
 
         field=text
         title=Text
-        type=multiline
+        variant=multiline
         value=one\\ntwo
         required=true
         placeholder=Say it
@@ -278,7 +278,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testANumberWithAMaxFillsAFieldTypeIsItsInputAndAnOldKindIsReported() throws {
-        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=g\nvalue=50\nmax=100\n\nfield=s\ntype=slider\nvalue=40\n\nfield=k\ntype=hotkey\nvalue=ctrl+k\n\nswitch=t\ntype=tick\n\nswitch=w\nlook=tick\n\ngauge=old\nvalue=1\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=g\nvalue=50\nmax=100\n\nfield=s\ntype=number\nvariant=slider\nvalue=40\n\nfield=k\ntype=shortcut\nvalue=ctrl+k\n\nfield=t\ntype=bool\nvariant=tick\n\nfield=w\ntype=bool\nlook=tick\n\ngauge=old\nvalue=1\n")
 
         XCTAssertEqual(try XCTUnwrap(output.parts.first?.number).fill, 0.5)
         XCTAssertEqual(output.parts.dropFirst().map(\.control), [.slider(level: 40, min: 0, max: 100), .shortcut("ctrl+k"), .toggle(false), .toggle(false)])
@@ -287,7 +287,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testASwitchItemIsAToggleThatShowsWhetherItIsOn() {
-        let items = Frame(text: "switch=on\nvalue=true\n\nswitch=off\nvalue=false\n\nitem=picked\nvalue=true\n\nitem=plain\n").items
+        let items = Frame(text: "field=on\ntype=bool\nvalue=true\n\nfield=off\ntype=bool\nvalue=false\n\nitem=picked\nvalue=true\n\nitem=plain\n").items
 
         XCTAssertEqual(items.map(\.isToggle), [true, true, false, false])
         XCTAssertEqual(items.map(\.isOn), [true, false, true, false])
@@ -295,7 +295,7 @@ final class FrameTests: XCTestCase {
 
 
     func testAnItemInAGridShowsItsWordsUnlessItsClassHidesThem() {
-        let output = Frame(text: "items=list\nclass=grid grid-cols-3\n\nitem=a\nparent=list\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=sr-only\n")
+        let output = Frame(text: "box=list\nrole=list\nclass=grid grid-cols-3\n\nitem=a\nparent=list\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=sr-only\n")
 
         XCTAssertEqual(output.items.map(\.showsWords), [true, false])
     }

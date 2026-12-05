@@ -11,7 +11,7 @@ struct Sheet {
 
     /// The frame of the sheet, with these lines in its root.
     func frame(head: [String] = []) -> String {
-        var blocks = [(["frame=", "recents=false"] + head).joined(separator: "\n")]
+        var blocks = [(["frame="] + head).joined(separator: "\n"), "box=list\nrole=list\nrecents=false"]
         blocks.append("button=press\ntitle=Open")
         blocks.append("button=\(turn):new\naction=new\ntitle=New board\nshortcut=cmd+n\nscope=spot")
         blocks.append("button=rename\ntitle=Rename\nshortcut=cmd+r\nclose=false")

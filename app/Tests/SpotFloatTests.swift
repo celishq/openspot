@@ -252,7 +252,7 @@ final class SpotFloatTests: XCTestCase {
         let given = folder.appendingPathComponent("given").path
         try script("keys", toml: "title = 'Keys'", """
         case "$1" in
-          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=hotkey\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=hotkey\\ntitle=Float\\nshake=true\\n' ;;
+          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\nshake=true\\n' ;;
           *) printf '%s %s' "$1" "$(sed -n 's/^input\\.openspot\\.value=//p')" > '\(given)' ;;
         esac
         """)

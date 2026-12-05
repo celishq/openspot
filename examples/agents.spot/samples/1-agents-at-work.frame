@@ -14,7 +14,8 @@ class=hidden bar:flex
 value=3
 title=Sessions
 
-items=items
+box=items
+role=list
 class=card:hidden
 
 item=codex/702

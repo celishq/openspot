@@ -20,7 +20,7 @@ struct Board {
             card.append("task\(index + 1)=\(session.waits ? "waiting" : "working")|\(clean(title(session)))|\(session.agent.logo)|\(clean(session.project))")
         }
         let count = ordered.isEmpty ? [] : ["number=count\nclass=hidden bar:flex\nvalue=\(ordered.count)\ntitle=Sessions"]
-        var blocks = ["frame=\nclass=gap-inner", card.joined(separator: "\n")] + count + ["items=items\nclass=card:hidden"]
+        var blocks = ["frame=\nclass=gap-inner", card.joined(separator: "\n")] + count + ["box=items\nrole=list\nclass=card:hidden"]
         for session in ordered {
             var detail = [session.project, session.waits ? "waits for you" : "working"]
             if let context = session.context { detail.append("\(Int((context * 100).rounded()))% context") }

@@ -30,6 +30,6 @@ sleep 0.6
 sleep 0.6
 "$openspot" spot run toast-demo upload >/dev/null
 sleep 0.6
-view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\ntype=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
+view=$(printf 'number=done\nvalue=72\nmax=100\nunit=%%\nvariant=ring\n\ntext=words\ntitle=Backup\ndetail=72%% of 40 GB\n')
 "$openspot" toast --id backup --class "flex-row items-center gap-2" --view "$view" Backup at 72%
 echo "Toasts went to the Debug app, the last drawn from blocks. Hover over them to hold them, and click Uploaded to run its action. Quit it with $openspot app quit."

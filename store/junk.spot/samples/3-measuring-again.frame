@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-recents=false
 value=ring
 detail=Scanning ~/.npm/_cacache
 progress=0.412
@@ -11,7 +10,7 @@ class=hidden card:flex card:grow gap-inner small:items-center small:justify-cent
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=41%
 value=0.412
 max=1
@@ -36,7 +35,7 @@ detail=~/.npm/_cacache
 number=bar
 parent=words
 class=hidden strip:flex square:flex large:flex h-2
-type=bar
+variant=bar
 display=
 value=0.412
 max=1
@@ -44,21 +43,25 @@ color=accent
 
 number=caches
 parent=words
-type=list
+variant=list
 class=hidden square:flex large:flex opacity-50
 max=33973861
 
-part=caches-xcode-builds
+number=caches-xcode-builds
+parent=caches
 title=Xcode builds
 value=25480396
 display=24.3 GB
 
-part=caches-ios-support
+number=caches-ios-support
+parent=caches
 title=iOS device support
 value=8493465
 display=8.1 GB
 
-items=list
+box=list
+role=list
+recents=false
 class=card:hidden
 
 item=scanning

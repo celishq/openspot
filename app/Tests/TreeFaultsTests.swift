@@ -30,7 +30,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATitleThatMayNotFitItsPlaceInARowIsReported() {
-        let switches = (1...4).map { "switch=s\($0)\ntitle=A switch with a long title \($0)\nvalue=true\n" }.joined(separator: "\n")
+        let switches = (1...4).map { "field=s\($0)\ntype=bool\ntitle=A switch with a long title \($0)\nvalue=true\n" }.joined(separator: "\n")
         let text = "frame=\nclass=flex-row gap-inner\n\n" + switches
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, (1...4).map { "the title of the part s\($0) may not fit its cell" })
@@ -49,7 +49,7 @@ final class TreeFaultsTests: XCTestCase {
 
     func testATreeThatScrollsIsNeverTooTall() {
         let texts = (1...20).map { "text=t\($0)\ntitle=Line \($0)\n" }.joined(separator: "\n")
-        let text = "frame=\nclass=gap-inner\n\nfield=note\ntype=multiline\nvalue=Hi\n\n" + texts
+        let text = "frame=\nclass=gap-inner\n\nfield=note\nvariant=multiline\nvalue=Hi\n\n" + texts
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, [])
     }
@@ -64,7 +64,7 @@ final class TreeFaultsTests: XCTestCase {
 
 
     func testABoxInAGroupAndABlockInAnItemAreReported() {
-        let text = "frame=\n\nitems=list\n\nbox=group\nparent=list\ntitle=Group\n\nbox=inner\nparent=group\n\nitem=a\nparent=group\ntitle=A\n\ntext=b\nparent=a\ntitle=B\n"
+        let text = "frame=\n\nbox=list\nrole=list\n\nbox=group\nparent=list\ntitle=Group\n\nbox=inner\nparent=group\n\nitem=a\nparent=group\ntitle=A\n\ntext=b\nparent=a\ntitle=B\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, [
             "the box inner sits inside the group group, so it and the blocks inside it do not show. A group is one level deep",
@@ -73,7 +73,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testATextInsideItemsIsReportedAsAnItem() {
-        let text = "frame=\nclass=gap-inner\n\ntext=head\ntitle=Photos\n\nitems=list\n\ntext=beach\nparent=list\ntitle=Beach\n\nitem=sea\nparent=list\ntitle=Sea\nroute=sea\nopen.title=Show\n"
+        let text = "frame=\nclass=gap-inner\n\ntext=head\ntitle=Photos\n\nbox=list\nrole=list\n\ntext=beach\nparent=list\ntitle=Beach\n\nitem=sea\nparent=list\ntitle=Sea\nroute=sea\nopen.title=Show\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the text beach sits in a list, where each row is an item. Print it as item=beach"])
     }
@@ -85,7 +85,7 @@ final class TreeFaultsTests: XCTestCase {
     }
 
     func testAnItemOutsideAListIsReportedAsText() {
-        let text = "frame=\nclass=gap-inner\n\nitem=head\ntitle=Photos\n\nitems=list\n\nitem=sea\nparent=list\ntitle=Sea\n"
+        let text = "frame=\nclass=gap-inner\n\nitem=head\ntitle=Photos\n\nbox=list\nrole=list\n\nitem=sea\nparent=list\ntitle=Sea\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the item head sits outside a list, so it is no row. Print it as text=head"])
     }

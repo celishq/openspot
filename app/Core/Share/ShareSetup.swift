@@ -137,7 +137,7 @@ public actor ShareSetup {
         let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [
             TextBlock("box", "key-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("key", in: "key-step", icon: "list.number", "Your recovery words", "They stay on this Mac.", lines: 1),
-            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("grow", "false"), ("type", "multiline"), ("placeholder", "word1 word2 word3 …"), ("value", phrase)])
+            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("grow", "false"), ("variant", "multiline"), ("placeholder", "word1 word2 word3 …"), ("value", phrase)])
         ] + found + [
             TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot fills it in when it knows your account.", lines: 1),

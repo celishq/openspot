@@ -2,7 +2,8 @@ frame=
 title=The case for slow reading
 detail=Link
 
-items=list
+box=list
+role=list
 class=grid grid-cols-3
 
 button=waiting

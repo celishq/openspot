@@ -38,7 +38,7 @@ final class SpotTests: XCTestCase {
 
     func testReadsTheStateACommandPrintsForRead() async throws {
         let command = try writeCommand(kind: .toggle, triggers: .panel, """
-        [ "$1" = show ] && [ -z "$2" ] && printf 'switch=focus\\ntitle=Focus\\ndetail=On\\nvalue=true\\nclass=card:flex\\n'
+        [ "$1" = show ] && [ -z "$2" ] && printf 'field=focus\ntype=bool\\ntitle=Focus\\ndetail=On\\nvalue=true\\nclass=card:flex\\n'
         """)
 
         let state = try await command.state(timeout: 60)
@@ -48,7 +48,7 @@ final class SpotTests: XCTestCase {
     }
 
     func testAStateKeepsWhatItLeavesOutFromTheHeader() async throws {
-        let command = try writeCommand(kind: .toggle, subtitle: "Header", triggers: .panel, "printf 'switch=power\\nvalue=true\\nclass=card:flex\\n'")
+        let command = try writeCommand(kind: .toggle, subtitle: "Header", triggers: .panel, "printf 'field=power\ntype=bool\\nvalue=true\\nclass=card:flex\\n'")
 
         let state = try await command.state(timeout: 60)
 

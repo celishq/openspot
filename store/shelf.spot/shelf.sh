@@ -20,7 +20,7 @@ forget() {
 
 case "$1" in
   show)
-    printf 'frame=\nrecents=false\n\n'
+    printf 'box=list\nrole=list\nrecents=false\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
     printf 'button=remove\ntitle=Remove from Shelf\nshortcut=cmd+backspace\nclose=false\n\n'
     printf 'button=clear\ntitle=Clear Shelf\nscope=spot\nclose=false\n\n'

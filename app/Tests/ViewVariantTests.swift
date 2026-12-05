@@ -117,7 +117,8 @@ final class ViewVariantTests: XCTestCase {
         title=Lamp
         class=card:hidden
 
-        switch=power
+        field=power
+        type=bool
         value=true
         """)
 

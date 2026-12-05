@@ -11,7 +11,7 @@ public struct Peek: Equatable, Sendable {
         case blocks(ViewTree)
     }
 
-    static let kinds: [BlockKind] = [.text, .number, .series, .picture, .icon]
+    static let kinds: [BlockKind] = [.text, .number, .series, .picture]
     static let words = Set((kinds + [.box]).map(\.word))
     public static let variants: Set<Style.Variant> = [.peek]
     static let textLimit = 16 << 10
@@ -55,13 +55,13 @@ public struct Peek: Equatable, Sendable {
     }
 
     static func tree(of blocks: [TextBlock]) -> ViewTree? {
-        guard let peek = blocks.first, let id = peek.value(BlockKind.peek.word) else { return nil }
+        guard let peek = blocks.first, BlockKind.peek.holds(peek), let id = peek.value(BlockKind.peek.word) else { return nil }
         let root = RootKey.block([.init(key: ViewNode.classKey, value: peek.value(ViewNode.classKey) ?? "gap-inner")])
         let parts = blocks.dropFirst().filter { Self.words.contains($0.fields.first?.key ?? "") }.map { block in
             block.value(ViewNode.parentKey) == id ? TextBlock(fields: block.fields.filter { $0.key != ViewNode.parentKey }, firstLine: block.firstLine) : block
         }
         guard !parts.isEmpty else { return nil }
-        let frame = Frame(grouped: [root] + parts, kinds: kinds)
+        let frame = Frame(grouped: [root] + Frame.grouping(Array(parts)), kinds: kinds)
         return frame.errors.isEmpty && frame.tree.faults.isEmpty ? frame.tree : nil
     }
 }

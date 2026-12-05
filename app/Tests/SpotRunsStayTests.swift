@@ -638,7 +638,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
     func testAStayingMenuBarScriptGoesOnWhenItsSheetAndThePanelCloseAndAScanComes() async throws {
         menuBar.insert("script")
-        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-inner\\n\\ntext=n\\ntitle=3\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n")
+        try staying(toml: "stay = true", frame: "frame=\\nclass=gap-inner\\n\\ntext=n\\ntitle=3\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n")
         let sheet = try sheet()
         try await wait("the row") { sheet.list.shown.count == 1 }
         runs.panelOpened()

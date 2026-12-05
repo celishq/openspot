@@ -10,7 +10,8 @@ final class TimelinePeekTests: PanelCase {
     private let red = """
     text=#ff0000
 
-    peek=p
+    box=p
+    role=peek
     class=gap-inner
 
     text=hex
@@ -70,7 +71,7 @@ final class TimelinePeekTests: PanelCase {
 
         XCTAssertEqual(blocks.first?.value("text"), "#ff0000")
         XCTAssertNil(blocks.first?.value("peek.file"))
-        XCTAssertEqual(peek.map(\.firstLine), ["peek=peek-\(id)", "text=hex", "button=rgb"])
+        XCTAssertEqual(peek.map(\.firstLine), ["box=peek-\(id)", "text=hex", "button=rgb"])
         XCTAssertEqual(peek.first?.value("parent"), id)
         XCTAssertEqual(peek.first?.value("class"), "gap-inner")
         XCTAssertEqual(peek.dropFirst().map { $0.value("parent") }, ["peek-\(id)", "peek-\(id)"])
@@ -90,7 +91,7 @@ final class TimelinePeekTests: PanelCase {
     func testAPeekOverItsLimitKeepsTheEntryWithoutItAndSaysSo() async throws {
         let long = String(repeating: "a", count: Timeline.peekLimit)
 
-        let added = try await call(["add"], input: "text=big\n\npeek=p\n\ntext=t\nparent=p\ntitle=\(long)\n")
+        let added = try await call(["add"], input: "text=big\n\nbox=p\nrole=peek\n\ntext=t\nparent=p\ntitle=\(long)\n")
 
         XCTAssertEqual(added.code, 1)
         XCTAssertEqual(added.errors, "The peek is over 8 KB, so the timeline keeps the entry without it.\n")
@@ -103,11 +104,11 @@ final class TimelinePeekTests: PanelCase {
         let original = folder.appendingPathComponent("red.png")
         try Data([0x89, 0x50, 0x4E, 0x47]).write(to: original)
 
-        _ = try await call(["add"], input: "text=#ff0000\n\npeek=p\n\npicture=shot\nparent=p\nicon=\(original.path)\n")
+        _ = try await call(["add"], input: "text=#ff0000\n\nbox=p\nrole=peek\n\npicture=shot\nparent=p\nvalue=\(original.path)\n")
         try FileManager.default.removeItem(at: original)
 
         let blocks = try await listed()
-        let kept = try XCTUnwrap(peek(after: blocks).last?.value("icon"))
+        let kept = try XCTUnwrap(peek(after: blocks).last?.value("value"))
         XCTAssertNotEqual(kept, original.path)
         XCTAssertTrue(FileManager.default.fileExists(atPath: kept))
     }

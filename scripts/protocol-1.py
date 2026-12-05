@@ -78,7 +78,7 @@ def separator(text, m, real):
 
 def lines(mapping, first=False):
     names = "|".join(re.escape(k) for k in sorted(mapping, key=len, reverse=True))
-    line = re.compile(LINE + "(" + names + r")=([^\n\"'`\\]*)")
+    line = re.compile(LINE + "(" + names + r")=((?:[^\n\"'`\\]|\\\([^)]*\))*)")
     start = re.compile(r"(?m)^[ \t]*(" + names + ")=")
     js = re.compile(r"(" + ("{" if first else "[{,]") + r"\s*)([\"']?)(" + names + r")\2(\s*:\s*)([^,}\n]*[^,}\s])")
     swift = re.compile(r'((?<=[\[,] )|(?<=\[))\("(' + names + r')", ([^)]*)\)')
@@ -114,6 +114,9 @@ def lines(mapping, first=False):
             def js_key(m):
                 raw = m.group(5)
                 value = literal(raw)
+                if value is None and raw[:1] in "\"'`":
+                    SKIPPED.append(f"{path}: {m.group(0).strip()}")
+                    return m.group(0)
                 out = mapping[m.group(3)](value if value is not None else raw)
                 if out is None:
                     return m.group(0)
@@ -144,8 +147,8 @@ def lines(mapping, first=False):
 
 
 def options(text, suffix, path):
-    holders = [(m.start(), m.group(2)) for m in re.finditer(LINE + r"choice=([^\n\"'`\\]*)", text)]
-    found = list(re.finditer(LINE + r"option=([^\n\"'`\\]*)", text))
+    holders = [(m.start(), m.group(2)) for m in re.finditer(LINE + r"choice=((?:[^\n\"'`\\]|\\\([^)]*\))*)", text)]
+    found = list(re.finditer(LINE + r"option=((?:[^\n\"'`\\]|\\\([^)]*\))*)", text))
     for m in reversed(found):
         ahead = re.split(r"(?:\n|\\n)[ \t]*(?:\n|\\n)|option=", text[m.end():m.end() + 400])[0]
         if "parent=" in ahead:
@@ -173,6 +176,38 @@ def options(text, suffix, path):
 options.wants_path = True
 
 
+def single(rule):
+    pattern = re.compile(r"type=choice(\\n|\n[ \t]*)(title=[^\n\\\"']*)\1type=\[choice\]")
+
+    def move(text, suffix, path):
+        return pattern.sub(lambda m: "type=[choice]" + m.group(1) + m.group(2), rule(text, suffix, path))
+    move.wants_path = True
+    return move
+
+
+BLANK = r"(?:\n[ \t]*\n[ \t]*|\\n\\n|(?<=[\"'])\\n|(?<=[\"'])\n)"
+
+
+def pictures(text, suffix, path):
+    text = re.sub(r"(" + BLANK + r")icon=", r"\1picture=", text)
+    out = []
+    at = 0
+    for m in re.finditer(r"(?:(?<![\w.-])|(?<=\\n))picture=", text):
+        if m.start() < at:
+            continue
+        end = re.search(BLANK + r"|(?<!\\)[\"'`]", text[m.end():])
+        stop = m.end() + (end.start() if end else len(text) - m.end())
+        block = text[m.end():stop]
+        moved = re.sub(r"((?:\\n|\n)[ \t]*)icon=", r"\1value=", block, count=1)
+        out.append(text[at:m.end()] + moved)
+        at = stop
+    out.append(text[at:])
+    return "".join(out)
+
+
+pictures.wants_path = True
+
+
 def kind(new, *extra):
     return lambda value: [(new, value)] + list(extra)
 
@@ -185,6 +220,7 @@ RULES = {
     "classes": words(CLASSES),
     "tone": keys({"tone": "color"}),
     "options": options,
+    "pictures": pictures,
     "kinds": lines(first=True, mapping={
         "items": kind("box", ("role", "list")),
         "peek": kind("box", ("role", "peek")),
@@ -192,7 +228,7 @@ RULES = {
         "switch": kind("field", ("type", "bool")),
         "choice": kind("field", ("type", "choice")),
     }),
-    "types": lines({"type": typed({
+    "types": single(lines({"type": typed({
         "slider": [("type", "number"), ("variant", "slider")],
         "multiline": [("variant", "multiline")],
         "search": [("variant", "search")],
@@ -205,7 +241,7 @@ RULES = {
         "multiple": [("type", "[choice]")],
         "switch": [("type", "bool")],
         "menu": [("type", "choice")],
-    })}),
+    })})),
 }
 
 

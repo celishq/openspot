@@ -2,9 +2,10 @@ frame=
 class=gap-inner
 
 field=search
-type=search
+variant=search
 
-items=a
+box=a
+role=list
 class=grid grid-cols-7
 
 button=press

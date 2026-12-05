@@ -33,7 +33,8 @@ final class ItemsTests: PanelCase {
         text=head
         title=Photos
 
-        items=list
+        box=list
+        role=list
 
         item=beach
         parent=list
@@ -49,7 +50,8 @@ final class ItemsTests: PanelCase {
         parent=list
         title=Later
 
-        switch=sync
+        field=sync
+        type=bool
         parent=later
         title=Sync
         value=true
@@ -73,7 +75,8 @@ final class ItemsTests: PanelCase {
         title=Pull requests
         class=hidden bar:flex
 
-        items=items
+        box=items
+        role=list
 
         item=a
         parent=items
@@ -90,14 +93,17 @@ final class ItemsTests: PanelCase {
         frame=
         title=Look
 
-        choice=look
+        field=look
+        type=choice
         title=Look
         value=colorful
 
         option=colorful
+        parent=look
         title=Colorful
 
         option=plain
+        parent=look
         title=Plain
         """)
 
@@ -108,7 +114,7 @@ final class ItemsTests: PanelCase {
 
     func testASheetOfThreeLinesOfTilesFitsItsLines() async throws {
         let tiles = (1...9).map { "item=t\($0)\nparent=tiles\ntitle=T\($0)\ndetail=D\nicon=star\nclass=bg-tile\n" }.joined(separator: "\n")
-        try await open("frame=\nclass=gap-inner\n\nitems=tiles\nclass=grid grid-cols-3\n\n\(tiles)")
+        try await open("frame=\nclass=gap-inner\n\nbox=tiles\nrole=list\nclass=grid grid-cols-3\n\n\(tiles)")
 
         let sheet = try XCTUnwrap(model.sheets["items"]).sheetRect
         let lines = 3 * SpotTokens.square(perLine: 3) + 2 * SpotTokens.listRowGap
@@ -117,14 +123,14 @@ final class ItemsTests: PanelCase {
     }
 
     func testASheetOfItemsHoldsAShortLineForItsSectionTitle() async throws {
-        try await open("items=devices\n\nbox=nearby\nparent=devices\ntitle=Nearby\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
+        try await open("box=devices\nrole=list\n\nbox=nearby\nparent=devices\ntitle=Nearby\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
 
         let sheet = try XCTUnwrap(model.sheets["items"])
         XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: sheet.top))
     }
 
     func testAButtonInsideTheListIsAnActOfTheRowsAndNotAPartOfTheSheet() {
-        let output = Frame(text: "items=items\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\nshortcut=cmd+e\n\nbutton=new\ntitle=New\n")
+        let output = Frame(text: "box=items\nrole=list\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\nshortcut=cmd+e\n\nbutton=new\ntitle=New\n")
 
         XCTAssertEqual(output.actions.map(\.id), ["edit"])
         XCTAssertEqual(output.parts.map(\.id), ["new"])
@@ -146,7 +152,7 @@ final class ItemsTests: PanelCase {
 
     func testWithNoTreeTheSheetIsASearchFieldOverEachBlock() {
         let output = Frame(text: "item=a\ntitle=A\n\nfield=name\ntitle=Name\n")
-        let placed = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let placed = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(output.parts, [])
         XCTAssertEqual(output.items.map(\.run), ["a", "name"])
@@ -156,7 +162,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testASearchFieldFiltersInsideOpenspot() {
-        let local = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let local = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\ntext=a\ntitle=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(local.search, .local)
         XCTAssertEqual(local.items.map(\.run), ["b"])
@@ -164,7 +170,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testFilterOnASearchFieldIsAnUnknownKey() {
-        let text = "field=find\ntype=search\nfilter=spot\n\nitem=b\ntitle=B\n"
+        let text = "field=find\nvariant=search\nfilter=spot\n\nitem=b\ntitle=B\n"
 
         XCTAssertEqual(Frame(text: text).search, .local)
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the part find has an unknown key: filter"])
@@ -256,7 +262,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testASwitchItemSendsItsIDAndItsNextValue() async throws {
-        try await open("switch=sync\ntitle=Sync\nvalue=true\nclose=false\n\nswitch=wifi\ntitle=Wi-Fi\nclose=false\n")
+        try await open("field=sync\ntype=bool\ntitle=Sync\nvalue=true\nclose=false\n\nfield=wifi\ntype=bool\ntitle=Wi-Fi\nclose=false\n")
         let entry = try XCTUnwrap(model.openEntry)
 
         XCTAssertTrue(try item("sync").isToggle)
@@ -268,7 +274,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testAHotkeyFieldItemRecordsAKeyIntoItsValue() async throws {
-        try await open("field=key\ntype=hotkey\ntitle=Open\nshake=true\nclose=false\n")
+        try await open("field=key\ntype=shortcut\ntitle=Open\nshake=true\nclose=false\n")
 
         XCTAssertTrue(try item("key").records)
         XCTAssertTrue(try item("key").takesShake)

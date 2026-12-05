@@ -64,7 +64,7 @@ func sheet(downloading share: Double? = nil) -> String {
     if let share {
         root.append("progress=\(String(format: "%.3f", share))\ntitle=Downloading speech model\ndetail=\(percent(share))")
     }
-    var blocks = past.isEmpty ? ["items=items"] : []
+    var blocks = past.isEmpty ? ["box=items\nrole=list"] : []
     let place = past.isEmpty ? "parent=items\n" : ""
     if Tool.path(of: "whisper-server") == nil {
         blocks.append("item=engine\n\(place)title=Install speech engine\ndetail=\(install)\nicon=terminal\nopen.title=Copy\nclose=false\nhides=delete\npin=top")

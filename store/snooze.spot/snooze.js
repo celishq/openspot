@@ -245,7 +245,7 @@ function sheet(now, choices, input, text = "") {
   const parts = typedParts(text, moments, Boolean(subject.kind))
   return [
     header(subject, parts.note, text.trim() ? 0 : snoozed().length),
-    { items: "list", class: "grid grid-cols-3" },
+    { box: "list", role: "list", class: "grid grid-cols-3" },
     { button: "waiting", parent: "list", title: "Show Waiting", scope: "spot" },
     ...tileBlocks(now, moments, text, parts, "list", !subject.kind),
   ]
@@ -255,7 +255,7 @@ function sheet(now, choices, input, text = "") {
 function pickSheet(now, choices, title, text = "") {
   const moments = momentsOf([text.trim(), ...tileWords], now, choices)
   const parts = typedParts(text, moments, true)
-  return [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, parts, "tiles")]
+  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, parts, "tiles")]
 }
 
 /** The parts of the day that a picked day offers: title, icon, and its hour and minute, from the person's choices for
@@ -273,7 +273,7 @@ function dayParts(choices) {
 /** The Pick Date page: the next twelve days as tiles, each with its weekday and its date. A day is offered while one
  * of its parts is still to come. */
 function days(now, choices) {
-  const blocks = [{ frame: "" }, { items: "days", class: "grid grid-cols-3" }]
+  const blocks = [{ frame: "" }, { box: "days", role: "list", class: "grid grid-cols-3" }]
   const last = dayParts(choices).map(([, , hour]) => hour).reduce((a, b) => (a[0] * 60 + a[1] > b[0] * 60 + b[1] ? a : b))
   for (let offset = at(now, 0, last) > now ? 0 : 1, count = 0; count < 12; offset++, count++) {
     const day = at(now, offset, [0, 0])
@@ -287,7 +287,7 @@ function days(now, choices) {
 /** The page of one day: its parts still to come, each with the time it stands for. */
 function hours(route, now, choices) {
   const [year, month, date] = route.slice("date/".length).split("-").map(Number)
-  const blocks = [{ frame: "" }, { items: "hours", class: "grid grid-cols-3" }]
+  const blocks = [{ frame: "" }, { box: "hours", role: "list", class: "grid grid-cols-3" }]
   for (const [title, icon, [hour, minute]] of dayParts(choices)) {
     const moment = new Date(year, month - 1, date, hour, minute)
     if (moment <= now) continue

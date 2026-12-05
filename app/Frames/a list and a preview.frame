@@ -4,19 +4,23 @@ class=gap-inner
 box=top
 class=grid grid-cols-2 gap-inner
 
-choice=items
+field=items
+type=choice
 parent=top
 class=h-32
-type=list
+variant=list
 value=address
 
 option=address
+parent=items
 title=Address
 
 option=signature
+parent=items
 title=Signature
 
 option=link
+parent=items
 title=Meeting link
 
 box=side
@@ -26,7 +30,7 @@ class=relative
 field=preview
 parent=side
 class=absolute inset-0
-type=multiline
+variant=multiline
 grow=false
 value=Rosenthaler Str. 40\n10178 Berlin
 readonly=true

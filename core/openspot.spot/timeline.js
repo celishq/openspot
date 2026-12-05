@@ -184,7 +184,7 @@ function summary(group, parent, now) {
   const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
   if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\ntitle=and ${more} more`)
-  return [head, `peek=${id}-peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
+  return [head, `box=${id}-peek\nrole=peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
 }
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
@@ -197,18 +197,18 @@ function list(text, count, after, settings) {
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
-  const blocks = ["frame=\nrecents=false"]
+  const blocks = ["frame="]
   const boxes = new Set()
   const words = suggestions(text)
   const box = (id, title) => {
     if (blocks.length === 1) {
-      blocks[0] += "\ntitle=Timeline\nhotkeys=true"
+      blocks[0] += "\ntitle=Timeline"
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
       blocks.push("button=pin\ntitle=Pin\nscope=item\nclose=false")
       blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
-      blocks.push("items=list")
+      blocks.push("box=list\nrole=list\nrecents=false\nhotkeys=true")
     }
     if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
     boxes.add(id)

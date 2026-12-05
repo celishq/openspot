@@ -23,16 +23,16 @@ SPOT
   spot parts Parts square.grid.2x2 "" <<'SPOT'
 #!/bin/sh
 printf "%s\n" "frame=" "class=gap-inner" "" "box=top" "class=grid grid-cols-2 gap-inner" "" \
-  "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "type=bar" "unit=%" "" \
-  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "type=bar" "unit=%" "color=warn" "" \
-  "switch=s" "class=large:hidden" "title=Focus" "detail=Until 18:00" "value=true" "" "field=f" "class=large:hidden" "type=slider" "title=Volume" "value=40" "" \
+  "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "variant=bar" "unit=%" "" \
+  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "variant=bar" "unit=%" "color=warn" "" \
+  "field=s" "type=bool" "class=large:hidden" "title=Focus" "detail=Until 18:00" "value=true" "" "field=f" "class=large:hidden" "type=number" "variant=slider" "title=Volume" "value=40" "" \
   "box=line" "class=h-px bg-tile large:hidden" "" "box=bottom" "class=grid grid-cols-2 gap-inner large:hidden" "" \
-  "button=b" "parent=bottom" "title=Go" "look=strong" "" "choice=c" "parent=bottom" "title=Mode" "value=x" "" "option=x" "title=One" "" "option=y" "title=Two"
+  "button=b" "parent=bottom" "title=Go" "look=strong" "" "field=c" "type=choice" "parent=bottom" "title=Mode" "value=x" "" "option=x" "parent=c" "title=One" "" "option=y" "parent=c" "title=Two"
 SPOT
   spot asks Asks plus.circle "" <<'SPOT'
 #!/bin/sh
 if [ "$1" = add ]; then
-  printf "%s\n" "form=add" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "type=multiline" "" "switch=on" "title=Keep it" "value=true"
+  printf "%s\n" "form=add" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "variant=multiline" "" "field=on" "type=bool" "title=Keep it" "value=true"
   exit 0
 fi
 printf "button=add\ntitle=Add\nform=true\nscope=spot\n\nitem=a\ntitle=One\n\nitem=b\ntitle=Two\n"
@@ -43,11 +43,11 @@ printf "number=cups\ntitle=Cups today\nvalue=3\n"
 SPOT
   spot focus Focus moon.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
-printf "frame=\ndetail=Until 18:00\nactive=true\n\nswitch=focus\ntitle=Focus\ndetail=Until 18:00\nvalue=true\nclass=hidden strip:flex large:flex\n"
+printf "frame=\ndetail=Until 18:00\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\ndetail=Until 18:00\nvalue=true\nclass=hidden strip:flex large:flex\n"
 SPOT
   spot load Load cpu openspot.panel.open <<'SPOT'
 #!/bin/sh
-printf "frame=\nclass=wide:flex-row wide:gap-inner large:grid large:grid-cols-2 large:gap-inner\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
+printf "frame=\nclass=wide:flex-row wide:gap-inner large:grid large:grid-cols-2 large:gap-inner\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\nvariant=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\nvariant=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
 SPOT
   {
     for id in rows asks cups focus; do printf '[[spots]]\nid = "%s"\nsize = "small"\npanel = true\n\n' "$id"; done

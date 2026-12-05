@@ -6,7 +6,7 @@ final class ListHotkeyPressTests: PanelCase {
     private var calls: URL { folder.appendingPathComponent("calls") }
 
     private func openList(hotkeys: Bool) async throws {
-        let head = "button=forget\\ntitle=Forget\\nscope=item\\n\\n" + (hotkeys ? "frame=\\nhotkeys=true\\n\\nitems=list\\n\\n" : "items=list\\n\\n")
+        let head = "button=forget\\ntitle=Forget\\nscope=item\\n\\n" + (hotkeys ? "box=list\\nrole=list\\nhotkeys=true\\n\\n" : "box=list\\nrole=list\\n\\n")
         let rows = (1...4).map { "item=r\($0)\\nparent=list\\ntitle=R\($0)\\n" }.joined(separator: "\\n")
         try script("list", toml: "title = 'List'\n\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in

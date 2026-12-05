@@ -485,7 +485,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: spot([
             ("cups.spot/cups.sh", "#!/bin/sh\n", true),
             ("cups.spot/spot.toml", "title = 'Cups'\nviews = ['liquid.swift']", false),
-            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-inner\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
+            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-inner\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
         ]), folder: folder)
 
         let text = try shown(review)

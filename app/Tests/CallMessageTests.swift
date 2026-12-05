@@ -26,7 +26,7 @@ final class CallMessageTests: SpotRunsCase {
     func testStdinHoldsTheInputsTheSettingsTheRouteAndThePickedItem() async throws {
         try script(toml: "[settings]\ncity = 'text'\ntoken = 'secret'", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\ndata.meeting=42\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\ndata.meeting=42\\n' ;;
           *) \(keeps) ;;
         esac
         """)

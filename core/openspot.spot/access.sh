@@ -18,7 +18,7 @@ steps() {
 # Prints the tile of an access, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
 tile() {
   printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile bg-current items-center justify-center\ncolor=%s\n' "$1" "$2" "$4"
-  printf '\nicon=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
+  printf '\npicture=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
 }
 
 # Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is

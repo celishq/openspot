@@ -20,7 +20,7 @@ final class MenuBarMarkTests: XCTestCase {
 
     func testEachOtherKindShowsItsOwnMark() {
         XCTAssertEqual(mark(MetricValue(title: "3"))?.content, .text("3"))
-        XCTAssertEqual(mark(MetricValue(title: "50%", number: .of("value=50\nmax=100\ntype=ring")))?.content, .ring(fill: 0.5, title: "50%"))
+        XCTAssertEqual(mark(MetricValue(title: "50%", number: .of("value=50\nmax=100\nvariant=ring")))?.content, .ring(fill: 0.5, title: "50%"))
         XCTAssertEqual(mark(MetricValue(title: "Up", tone: .good))?.content, .status("Up"))
         XCTAssertEqual(mark(MetricValue(title: "Up", tone: .good))?.tone, .good)
     }

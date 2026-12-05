@@ -14,7 +14,8 @@ title=Memory
 box=chart
 class=col-span-2 relative h-32
 
-series=history
+number=history
+variant=series
 parent=chart
 class=absolute inset-0
 value=2

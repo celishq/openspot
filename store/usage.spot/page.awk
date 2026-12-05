@@ -24,7 +24,7 @@ END {
   d = v["seen"] > 0 ? v["seen"] : 1
   day = v["cpu"] / d
   printf "frame=spot:%s\nclass=gap-inner\n\n", want
-  printf "series=acts\nclass=grow\ntitle=Acts, last 14 days\n%s\nbox=stats\nclass=grid grid-cols-2 gap-inner\n\n", graph
+  printf "number=acts\nvariant=series\nclass=grow\ntitle=Acts, last 14 days\n%s\nbox=stats\nclass=grid grid-cols-2 gap-inner\n\n", graph
   printf "number=perday\nparent=stats\nvalue=%.1f\ntitle=acts a day\n\n", (counted ? v["acts"] / counted : 0)
   printf "number=cpu\nparent=stats\nvalue=%.3f\ndisplay=%s\ntitle=CPU a day\n\n", day, seconds(day)
   printf "number=answers\nparent=stats\nvalue=%s\ndisplay=%s\ntitle=Slow answers\n\n", v["p95"] + 0, (v["p95"] == "" ? "–" : seconds(v["p95"]))

@@ -7,7 +7,7 @@ class=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wid
 
 number=battery
 parent=gauges
-type=ring
+variant=ring
 class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden bar:hidden
 title=Battery
 value=84
@@ -19,7 +19,7 @@ color=
 
 number=battery-bar
 parent=gauges
-type=bar
+variant=bar
 class=hidden strip:flex bar:hidden
 title=Battery
 value=84
@@ -31,7 +31,7 @@ color=
 
 number=cpu
 parent=gauges
-type=ring
+variant=ring
 class=sheet:h-20 wide:aspect-square large:hidden strip:hidden bar:hidden
 title=CPU
 max=100
@@ -40,7 +40,7 @@ value=23
 
 number=cpu-bar
 parent=gauges
-type=bar
+variant=bar
 class=hidden large:flex strip:flex bar:hidden
 title=CPU
 max=100
@@ -49,7 +49,7 @@ value=23
 
 number=memory
 parent=gauges
-type=ring
+variant=ring
 class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
 title=Memory
 value=61
@@ -60,7 +60,7 @@ color=
 
 number=memory-bar
 parent=gauges
-type=bar
+variant=bar
 class=hidden large:flex bar:hidden
 title=Memory
 value=61
@@ -71,7 +71,7 @@ color=
 
 number=devices
 parent=gauges
-type=ring
+variant=ring
 class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
 title=Devices
 detail=AirPods Pro
@@ -83,7 +83,7 @@ color=
 
 number=devices-bar
 parent=gauges
-type=bar
+variant=bar
 class=hidden large:flex bar:hidden
 title=Devices
 detail=AirPods Pro
@@ -95,7 +95,7 @@ color=
 
 number=disk
 parent=gauges
-type=ring
+variant=ring
 class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
 title=Disk
 value=58
@@ -105,7 +105,7 @@ detail=412 GB free
 
 number=disk-bar
 parent=gauges
-type=bar
+variant=bar
 class=hidden large:flex bar:hidden
 title=Disk
 value=58
@@ -118,7 +118,8 @@ class=hidden bar:flex
 title=CPU 23%  Mem 61%  Bat 84%
 color=
 
-items=list
+box=list
+role=list
 class=wide:hidden square:hidden strip:hidden large:hidden
 
 box=bluetooth

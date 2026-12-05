@@ -6,7 +6,8 @@ class=hidden bar:flex
 value=5
 title=Pull requests
 
-items=items
+box=items
+role=list
 
 button=copy
 parent=items

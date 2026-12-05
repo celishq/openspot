@@ -30,6 +30,7 @@ public struct Frame: Equatable, Sendable {
     private var partIDs: [String] = []
     public private(set) var columns = 1
     public private(set) var hotkeys = false
+    public private(set) var recents = true
     public private(set) var ends: [String] = []
     public private(set) var start: String?
     public private(set) var select: String?
@@ -37,30 +38,36 @@ public struct Frame: Equatable, Sendable {
     public let isMark: Bool
 
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
-    private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items")])
+    private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items"), .init(key: BlockKind.roleKey, value: "list")])
     static let searchType = "search"
     static let sheetPlaces: [Set<Style.Variant>] = [Style.Variant.sheet, .float, .window].flatMap { place in [[place, .dark], [place, .light]] }
 
     static func grouping(_ blocks: [TextBlock]) -> [TextBlock] {
         var grouped: [TextBlock] = []
-        var holder: Int?
-        var rows: [String: Int] = [:]
+        var holders: [String: Int] = [:]
         var peeks: [String: Int] = [:]
         for block in blocks {
-            let kind = block.fields.first?.key
+            let id = block.fields.first.flatMap { $0.value.isEmpty ? nil : $0.value }
             let parent = block.value(ViewNode.parentKey)
-            if let index = holder, kind == (grouped[index].fields.first?.key == BlockKind.choice.word ? BlockKind.option : BlockKind.part).word {
+            let holder = parent.flatMap { holders[$0] }.map { (index: $0, block: grouped[$0]) }
+            if let holder, takes(block, in: holder.block) {
+                grouped[holder.index] = holder.block.adding(child: block)
+                if BlockKind.peek.holds(block), let id { peeks[id] = holder.index }
+            } else if let index = parent.flatMap({ peeks[$0] }) {
                 grouped[index] = grouped[index].adding(child: block)
-            } else if let index = parent.flatMap({ kind == BlockKind.peek.word ? rows[$0] : peeks[$0] }) {
-                grouped[index] = grouped[index].adding(child: block)
-                if let id = block.fields.first?.value, !id.isEmpty { peeks[id] = index }
+                if let id { peeks[id] = index }
             } else {
-                holder = kind == BlockKind.choice.word || kind == BlockKind.number.word ? grouped.count : nil
-                if kind == BlockKind.item.word, let id = block.fields.first?.value { rows[id] = grouped.count }
+                if let id, [BlockKind.item, .choice, .number].contains(where: { $0.holds(block) }) { holders[id] = grouped.count }
                 grouped.append(block)
             }
         }
         return grouped
+    }
+
+    private static func takes(_ child: TextBlock, in holder: TextBlock) -> Bool {
+        if BlockKind.option.holds(child) { return BlockKind.choice.holds(holder) }
+        if BlockKind.peek.holds(child) { return BlockKind.item.holds(holder) }
+        return BlockKind.number.holds(child) && BlockKind.number.holds(holder)
     }
 
     static func placed(in tree: ViewTree) -> Set<String> {
@@ -83,9 +90,10 @@ public struct Frame: Equatable, Sendable {
         isMark = frame.isMark
         let head = frame.block
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
-        let list = blocks.first { $0.fields.first?.key == BlockKind.items.word }
+        let list = blocks.first(where: BlockKind.items.holds)
         let repeated = list?.fields.first?.value
-        hotkeys = head?.flag(RootKey.hotkeys) == true
+        hotkeys = list?.flag(BlockKind.hotkeysKey) == true
+        recents = list?.flag(BlockKind.recentsKey) != false
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }
@@ -96,7 +104,10 @@ public struct Frame: Equatable, Sendable {
         var unplaced: [TextBlock] = []
         for (index, block) in blocks.enumerated() {
             let word = block.fields.first?.key
-            if [BlockKind.items.word, BlockKind.box.word].contains(word) { continue }
+            if word == BlockKind.box.word {
+                if BlockKind.peek.holds(block) { errors.append(block.firstLine) }
+                continue
+            }
             if let kind = BlockKind.of(block, in: kinds) {
                 let id = block.value(kind.word)
                 let isPlaced = id.map(placed.contains) ?? false
@@ -151,13 +162,13 @@ public struct Frame: Equatable, Sendable {
         barKind = shown?.kind
         hasBar = !barred.isEmpty
         if !tree.isWritten, !unplaced.isEmpty {
-            let itemsBlock = blocks.first { $0.fields.first?.key == BlockKind.items.word } ?? (items.isEmpty ? nil : Self.itemsBlock)
+            let itemsBlock = blocks.first(where: BlockKind.items.holds) ?? (items.isEmpty ? nil : Self.itemsBlock)
             tree = tree.unwritten(showing: unplaced + [itemsBlock].compactMap(\.self), root: Self.sheetRoot, kinds: kinds)
         }
     }
 
     private static func isSearch(_ block: TextBlock) -> Bool {
-        block.fields.first?.key == BlockKind.field.word && block.value("type") == searchType
+        block.fields.first?.key == BlockKind.field.word && block.value(BlockKind.variantKey) == searchType
     }
 
     public var parts: [SpotPart] {
@@ -236,11 +247,11 @@ public struct Frame: Equatable, Sendable {
     }
 
     public var search: ItemSearch {
-        !tree.isWritten || searchField != nil ? .local : .off
+        !tree.isWritten || searchField != nil || root?.value(ViewNode.classKey) == nil ? .local : .off
     }
 
     public var keepsRecent: Bool {
-        !hotkeys && root?.flag(RootKey.recents) != false
+        !hotkeys && recents
     }
 
     public var kind: SpotKind {

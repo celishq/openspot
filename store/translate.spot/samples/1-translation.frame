@@ -8,33 +8,42 @@ box=top
 parent=pair
 class=grow gap-inner
 
-choice=source
+field=source
+type=choice
 parent=top
 class=self-start
 value=auto
 
 option=auto
+parent=source
 title=Auto (English)
 
 option=en
+parent=source
 title=English
 
 option=fr
+parent=source
 title=French
 
 option=de
+parent=source
 title=German
 
 option=it
+parent=source
 title=Italian
 
 option=ja
+parent=source
 title=Japanese
 
 option=es
+parent=source
 title=Spanish
 
 option=uk
+parent=source
 title=Ukrainian
 
 box=text
@@ -44,7 +53,7 @@ class=relative grow
 field=input
 parent=text
 class=absolute inset-0
-type=multiline
+variant=multiline
 placeholder=Type or paste text
 value=Good morning! Shall we meet for lunch at noon?
 
@@ -63,30 +72,38 @@ box=bottom
 parent=pair
 class=grow gap-inner
 
-choice=target
+field=target
+type=choice
 parent=bottom
 class=self-start
 value=fr
 
 option=en
+parent=target
 title=English
 
 option=fr
+parent=target
 title=French
 
 option=de
+parent=target
 title=German
 
 option=it
+parent=target
 title=Italian
 
 option=ja
+parent=target
 title=Japanese
 
 option=es
+parent=target
 title=Spanish
 
 option=uk
+parent=target
 title=Ukrainian
 
 box=result
@@ -96,7 +113,7 @@ class=relative grow
 field=output
 parent=result
 class=absolute inset-0
-type=multiline
+variant=multiline
 value=Bonjour ! On se retrouve pour déjeuner à midi ?
 placeholder=Translation
 readonly=true

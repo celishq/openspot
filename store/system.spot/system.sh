@@ -12,13 +12,13 @@ gauge() {
   /usr/bin/awk -v ring="$1" -v bar="$2" '
     NF { lines[++count] = $0 }
     END {
-      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "type=ring"; print "class=" ring " bar:hidden" } }
+      for (i = 1; i <= count; i++) { print lines[i]; if (i == 1) { print "parent=gauges"; print "variant=ring"; print "class=" ring " bar:hidden" } }
       print ""
       for (i = 1; i <= count; i++) {
         line = lines[i]
         if (i == 1) sub(/$/, "-bar", line)
         print line
-        if (i == 1) { print "parent=gauges"; print "type=bar"; print "class=" bar " bar:hidden" }
+        if (i == 1) { print "parent=gauges"; print "variant=bar"; print "class=" bar " bar:hidden" }
       }
     }'
 }
@@ -125,7 +125,7 @@ main() {
   disk | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   printf '\n'
   printf '%s\n\n%s\n\n%s\n' "$charge" "$use" "$held" | bar
-  printf '\nitems=list\nclass=wide:hidden square:hidden strip:hidden large:hidden\n\n'
+  printf '\nbox=list\nrole=list\nclass=wide:hidden square:hidden strip:hidden large:hidden\n\n'
   device_rows
   process_rows
 }

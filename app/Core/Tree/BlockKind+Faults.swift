@@ -4,9 +4,9 @@ extension BlockKind {
     static let commonKeys: Set<String> = [
         "title", "detail", "icon", "min", "max", "color", "value", "display",
         "placeholder", "readonly", "required", "type", "close", "confirm", "scope",
-        "shortcut", "unit", "recording", "grow", "parent", "class"
+        "shortcut", "unit", "recording", "grow", "parent", "class", "variant"
     ]
-    private static let childKeys: [String: Set<String>] = ["option": ["option", "title", "icon"], "part": ["part", "title", "value", "display", "color"]]
+    private static let childKeys: [String: Set<String>] = ["option": ["option", "parent", "title", "value", "icon", "color"], "number": ["number", "parent", "title", "value", "display", "color"]]
 
     public static func faults(in block: TextBlock, kinds: [BlockKind] = BlockKind.all) -> [String] {
         BlockKind.of(block, in: kinds).map { faults(in: block, kind: $0) } ?? []

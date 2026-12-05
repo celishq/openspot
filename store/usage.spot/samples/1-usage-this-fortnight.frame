@@ -1,11 +1,12 @@
 frame=
 class=gap-inner
-recents=false
 
 chart=chart
 class=h-44 card:hidden
 
-items=spots
+box=spots
+role=list
+recents=false
 class=card:hidden
 
 text=top
@@ -17,7 +18,8 @@ box=used
 parent=spots
 title=Used · last 14 days
 
-series=apps
+number=apps
+variant=series
 parent=used
 title=Apps
 detail=13.1 a day · 1.2 s CPU
@@ -40,7 +42,8 @@ acts=13.07
 cpu=1.229
 state=used
 
-series=links
+number=links
+variant=series
 parent=used
 title=Links
 detail=4.8 a day · 343 ms CPU
@@ -67,7 +70,8 @@ box=failing
 parent=spots
 title=Failing
 
-series=paste
+number=paste
+variant=series
 parent=failing
 title=Paste screenshot
 detail=4 of 19 failed · stopped with an error
@@ -95,7 +99,8 @@ box=slow
 parent=spots
 title=Slow to answer
 
-series=shortcuts
+number=shortcuts
+variant=series
 parent=slow
 title=Shortcuts
 detail=95 in 100 answer within 1.6 s · half within 400 ms
@@ -123,7 +128,8 @@ box=unused
 parent=spots
 title=Unused for 14 days
 
-series=devices
+number=devices
+variant=series
 parent=unused
 title=Devices
 detail=1.1 s CPU a day, 857 ms while hidden

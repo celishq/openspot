@@ -17,11 +17,15 @@ public struct FrameCheck: Equatable, Sendable {
         let taken = Self.calls.filter { $0 != "drag" || listed.contains { $0.value(ItemKey.file) != nil } }
         var faults: [String] = []
         for block in blocks {
-            if let holder = [BlockKind.box, .items].first(where: { $0.word == block.fields.first?.key }) {
+            if let holder = BlockKind.holder(of: block) {
                 faults += BlockKind.faults(in: block, kind: holder)
                 continue
             }
             guard let kind = BlockKind.of(block, in: kinds), let id = block.value(kind.word) else { continue }
+            if !kinds.contains(where: { $0.word == kind.word }) {
+                faults.append("the block \(id) has the kind \(kind.word), which this Openspot doesn't know. It draws its title and detail")
+                continue
+            }
             if listed.contains(block) {
                 if taken.contains(id) { faults.append("an item cannot be called \(id)") }
                 if kind == .hotkey { faults += kind.faults(block) }
@@ -51,8 +55,8 @@ public struct FrameCheck: Equatable, Sendable {
         for field in output.isOut ? [] : root?.fields ?? [] where !RootKey.isKey(field.key, isApp: isApp) && told.insert(field.key).inserted {
             faults.append("the root has an unknown key: \(field.key)")
         }
-        if let hotkeys = root?.value(RootKey.hotkeys), hotkeys != "true" {
-            faults.append("the root has hotkeys=\(hotkeys), which takes only true")
+        if let list = blocks.first(where: BlockKind.items.holds), let hotkeys = list.value(BlockKind.hotkeysKey), hotkeys != "true" {
+            faults.append("the list has hotkeys=\(hotkeys), which takes only true")
         }
         self.output = output
         partFaults = faults

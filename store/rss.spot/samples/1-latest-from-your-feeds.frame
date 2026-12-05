@@ -15,7 +15,8 @@ icon=dot.radiowaves.up.forward
 url=https://fieldnotes.example.com/plan-your-week
 data.link=https://fieldnotes.example.com/plan-your-week
 
-peek=i1-peek
+box=i1-peek
+role=peek
 parent=i1
 class=flex-col gap-inner
 
@@ -37,7 +38,8 @@ icon=dot.radiowaves.up.forward
 url=https://smallshops.example.com/bakery
 data.link=https://smallshops.example.com/bakery
 
-peek=i2-peek
+box=i2-peek
+role=peek
 parent=i2
 class=flex-col gap-inner
 
@@ -59,7 +61,8 @@ icon=dot.radiowaves.up.forward
 url=https://tinker.example.com/release-4-2
 data.link=https://tinker.example.com/release-4-2
 
-peek=i3-peek
+box=i3-peek
+role=peek
 parent=i3
 class=flex-col gap-inner
 
@@ -81,7 +84,8 @@ icon=dot.radiowaves.up.forward
 url=https://raildesk.example.com/leaves
 data.link=https://raildesk.example.com/leaves
 
-peek=i4-peek
+box=i4-peek
+role=peek
 parent=i4
 class=flex-col gap-inner
 

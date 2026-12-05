@@ -10,18 +10,21 @@ final class SheetFocusTests: XCTestCase {
     frame=
     class=gap-inner
 
-    choice=look
+    field=look
+    type=choice
     title=Look
     value=gold
 
     option=colorful
+    parent=look
     title=Colorful
 
     option=gold
+    parent=look
     title=Gold
 
     field=key
-    type=hotkey
+    type=shortcut
     title=Shortcut
     value=option+c
 
@@ -71,7 +74,7 @@ final class SheetFocusTests: XCTestCase {
     }
 
     func testAFieldTakesTheFocusFirstAndTheArrowsLeaveIt() throws {
-        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=reload\ntitle=Reload\n\nfield=note\nvalue=Hello\n\nfield=level\ntype=slider\nvalue=50\n")
+        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=reload\ntitle=Reload\n\nfield=note\nvalue=Hello\n\nfield=level\ntype=number\nvariant=slider\nvalue=50\n")
 
         XCTAssertTrue(sheet.takesArrows)
         XCTAssertEqual(sheet.selectedPart?.id, "note")
@@ -82,7 +85,7 @@ final class SheetFocusTests: XCTestCase {
     }
 
     func testAPartWithNothingToUseTakesNoFocus() throws {
-        let sheet = try panel("frame=\nclass=gap-inner\n\ntext=mac\ntitle=This Mac\n\nfield=log\nvalue=Done\nreadonly=true\n\nswitch=wifi\nvalue=true\n")
+        let sheet = try panel("frame=\nclass=gap-inner\n\ntext=mac\ntitle=This Mac\n\nfield=log\nvalue=Done\nreadonly=true\n\nfield=wifi\ntype=bool\nvalue=true\n")
 
         XCTAssertEqual(sheet.focusOrder.map(\.id), ["wifi"])
     }
@@ -97,7 +100,7 @@ final class SheetFocusTests: XCTestCase {
     }
 
     func testTheRowsKeepTheArrowsUntilTheFocusLeavesThemForThePartsBelow() throws {
-        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=top\ntitle=Top\n\nitems=list\n\nbutton=add\ntitle=Add\n\ntext=a\nparent=list\ntitle=A\n")
+        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=top\ntitle=Top\n\nbox=list\nrole=list\n\nbutton=add\ntitle=Add\n\ntext=a\nparent=list\ntitle=A\n")
 
         XCTAssertFalse(sheet.takesArrows)
         XCTAssertNil(sheet.selectedPart)
@@ -109,7 +112,7 @@ final class SheetFocusTests: XCTestCase {
     }
 
     func testRowsWithNoPartBelowKeepTheFocus() throws {
-        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=top\ntitle=Top\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n")
+        var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=top\ntitle=Top\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n")
 
         XCTAssertFalse(sheet.leaveRows())
         XCTAssertNil(sheet.selectedPart)
@@ -146,7 +149,7 @@ final class SheetFocusTests: XCTestCase {
 
 
     func testThePartsAboveTheItemsTakeTheFocusInTheOrderOfTheTree() throws {
-        var sheet = try panel("frame=\nclass=gap-inner\n\nswitch=wifi\ntitle=Wi-Fi\nvalue=true\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n\nfield=note\ntitle=Note\n")
+        var sheet = try panel("frame=\nclass=gap-inner\n\nfield=wifi\ntype=bool\ntitle=Wi-Fi\nvalue=true\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n\nfield=note\ntitle=Note\n")
 
         XCTAssertEqual(sheet.focusOrder.map(\.id), ["wifi", "note"])
         XCTAssertNil(sheet.selectedPart)
@@ -162,7 +165,7 @@ final class SheetFocusTests: XCTestCase {
 
 
     func testASearchFieldInALayoutTakesItsPlaceInTheTreeAndTheSheetHasNoFieldRow() throws {
-        let text = "frame=\nclass=gap-inner\n\ntext=intro\ntitle=Saved\n\nfield=find\ntype=search\nclass=bg-tile\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n"
+        let text = "frame=\nclass=gap-inner\n\ntext=intro\ntitle=Saved\n\nfield=find\nvariant=search\nclass=bg-tile\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n"
         let sheet = try panel(text)
 
         XCTAssertTrue(sheet.placesSearch)

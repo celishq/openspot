@@ -26,13 +26,13 @@ case "$1" in
       for word in $picked; do toggle "$word"; done
       if [ -n "$kept" ]; then openspot setting set inputs "$kept"; else openspot setting set inputs; fi
     fi
-    printf 'form=inputs\ntitle=Sound and camera\nclass=gap-inner\n\nchoice=inputs\ntitle=Sound and camera\ntype=multiple\n'
+    printf 'form=inputs\ntitle=Sound and camera\nclass=gap-inner\n\nfield=inputs\ntype=[choice]\ntitle=Sound and camera\n'
     for word in $kept; do printf 'value=%s\n' "$word"; done
     openspot screen sources | awk 'BEGIN { RS = ""; FS = "\n" }
       $1 ~ /^item=(system|mic:.+|camera:.+)$/ {
         title = ""
         for (i = 2; i <= NF; i++) if ($i ~ /^title=/) title = substr($i, 7)
-        printf "\noption=%s\ntitle=%s\n", substr($1, 6), title
+        printf "\noption=%s\nparent=inputs\ntitle=%s\n", substr($1, 6), title
       }'
     exit 0
     ;;

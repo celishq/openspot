@@ -27,7 +27,7 @@ form() {
 
 field=content
 title=Text
-type=multiline
+variant=multiline
 value=\($v.content | esc)
 required=true
 
@@ -52,7 +52,7 @@ item=$(value openspot.item)
 
 case "$1" in
   show)
-    printf 'frame=\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\n\n'
     printf 'button=press\ntitle=Copy\n\n'
     printf 'button=paste\ntitle=Paste\nshortcut=cmd+return\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'

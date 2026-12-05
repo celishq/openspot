@@ -15,7 +15,8 @@ icon=dot.radiowaves.up.forward
 url=https://nightsky.example.com/moon-photos
 data.link=https://nightsky.example.com/moon-photos
 
-peek=i1-peek
+box=i1-peek
+role=peek
 parent=i1
 class=flex-col gap-inner
 
@@ -37,7 +38,8 @@ icon=dot.radiowaves.up.forward
 url=https://kitchen.example.com/ten-soups
 data.link=https://kitchen.example.com/ten-soups
 
-peek=i2-peek
+box=i2-peek
+role=peek
 parent=i2
 class=flex-col gap-inner
 

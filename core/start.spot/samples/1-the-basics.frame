@@ -16,7 +16,7 @@ box=find
 parent=facts
 class=flex-row items-center gap-3
 
-icon=find-icon
+picture=find-icon
 parent=find
 class=size-6 shrink-0 text-accent
 value=magnifyingglass
@@ -31,7 +31,7 @@ box=use
 parent=facts
 class=flex-row items-center gap-3
 
-icon=use-icon
+picture=use-icon
 parent=use
 class=size-6 shrink-0 text-accent
 value=return
@@ -46,7 +46,7 @@ box=menu
 parent=facts
 class=flex-row items-center gap-3
 
-icon=menu-icon
+picture=menu-icon
 parent=menu
 class=size-6 shrink-0 text-accent
 value=command
@@ -61,7 +61,7 @@ box=hand
 parent=facts
 class=flex-row items-center gap-3
 
-icon=hand-icon
+picture=hand-icon
 parent=hand
 class=size-6 shrink-0 text-accent
 value=arrow.right.to.line
@@ -76,7 +76,7 @@ box=make
 parent=facts
 class=flex-row items-center gap-3
 
-icon=make-icon
+picture=make-icon
 parent=make
 class=size-6 shrink-0 text-accent
 value=plus
@@ -91,7 +91,7 @@ box=done
 parent=facts
 class=flex-row items-center gap-3
 
-icon=done-icon
+picture=done-icon
 parent=done
 class=size-6 shrink-0 text-accent
 value=minus.circle

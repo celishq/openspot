@@ -199,7 +199,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testABlockIsReadByTheKindThatItsWordAndItsTypeName() {
-        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=one\nvalue=0.5\nmax=1\n\nseries=bars\nvalue=1\nvalue=2\n\nfield=level\ntype=slider\n\nfield=key\ntype=hotkey\n\nfield=name\n\nswitch=done\ntype=tick\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=one\nvalue=0.5\nmax=1\n\nnumber=bars\nvariant=series\nvalue=1\nvalue=2\n\nfield=level\ntype=number\nvariant=slider\n\nfield=key\ntype=shortcut\n\nfield=name\n\nfield=done\ntype=bool\nvariant=tick\n")
 
         XCTAssertEqual(output.parts.map(\.kind), ["number", "series", "slider", "hotkey", "field", "switch"])
         XCTAssertEqual(output.parts.last?.isTick, true)
@@ -217,17 +217,21 @@ final class SpotTablesTests: XCTestCase {
         frame=
         class=gap-inner
 
-        choice=tone
+        field=tone
+        type=choice
         title=Skin tone
         value=none
 
         option=none
+        parent=tone
         title=Yellow
 
         option=light
+        parent=tone
         title=Light
 
-        items=a
+        box=a
+        role=list
         class=grid grid-cols-7
 
         button=open

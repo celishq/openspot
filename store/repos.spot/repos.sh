@@ -73,11 +73,12 @@ branch() {
 form() {
   printf 'form=editor\nclass=gap-inner\n'
   openspot_kv title "$1"
-  printf '\nchoice=editor\ntitle=Default app\n'
+  printf '\nfield=editor\ntype=choice\ntitle=Default app\n'
   openspot_kv value "$editor"
   installed | while IFS= read -r app; do
     printf '\n'
     openspot_kv option "$app"
+    openspot_kv parent editor
     openspot_kv title "$(name "$app")"
   done
 }
@@ -169,7 +170,7 @@ case "$1" in
       repos="$repos$repo$tab$(page "$repo")
 "
     done
-    printf 'frame=\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\n\n'
     hosts=$(printf '%s' "$repos" | while IFS="$tab" read -r repo url; do [ -z "$url" ] || host "$url"; echo; done | sed '/^$/d' | sort -u)
     printf 'button=press\n'
     openspot_kv title "Open in $(name "$editor")"

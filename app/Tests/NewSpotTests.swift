@@ -49,7 +49,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertNotNil(output.tree.height(in: SpotTokens.partsWidth), "the sheet takes the height of its form")
         XCTAssertEqual(output.items, [])
         let field = try XCTUnwrap(output.parts.first)
-        XCTAssertEqual(output.fields.first?.block.value("type"), "multiline")
+        XCTAssertEqual(output.fields.first?.block.value("variant"), "multiline")
         XCTAssertEqual(field.control, .text("", placeholder: "Describe what you want to build", isReadOnly: false))
         let copy = try XCTUnwrap(output.parts.first { $0.id == "copy" })
         XCTAssertEqual(copy.title, "Copy prompt")
@@ -559,7 +559,7 @@ final class NewSpotTests: BuiltInCase {
 
         XCTAssertEqual(sheet.name, "Edit Weather")
         XCTAssertEqual(output.parts.prefix(3).map(\.id), ["describe", "agent", "place"])
-        XCTAssertEqual(output.fields.first?.block.value("type"), "multiline")
+        XCTAssertEqual(output.fields.first?.block.value("variant"), "multiline")
         XCTAssertEqual(output.parts.first?.control, .text("", placeholder: "Describe a change to weather", isReadOnly: false))
         XCTAssertEqual(output.parts.first { $0.id == "copy" }?.title, "Copy prompt")
         let change = try XCTUnwrap(output.parts.first { $0.id.hasPrefix("change-") })

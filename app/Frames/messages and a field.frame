@@ -3,13 +3,13 @@ class=gap-inner
 
 field=messages
 class=grow
-type=multiline
+variant=multiline
 value=Why do the checks fail?\n\nThe build step cannot find the module.
 readonly=true
 
 field=question
 class=h-20
-type=multiline
+variant=multiline
 grow=false
 value=
 placeholder=Ask
@@ -17,14 +17,17 @@ placeholder=Ask
 box=bottom
 class=flex-row items-center justify-between gap-inner
 
-choice=model
+field=model
+type=choice
 parent=bottom
 value=fast
 
 option=fast
+parent=model
 title=Fast
 
 option=deep
+parent=model
 title=Deep
 
 button=ask
