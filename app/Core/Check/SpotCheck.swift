@@ -109,6 +109,11 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts {
+            for key in script.unknownKeys {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
+            }
+        }
+        for script in scan.scripts {
             for command in script.commands where FrameCheck.calls.contains(command.id) {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "a command cannot be called \(command.id), since Openspot calls the spot with \(command.id)"))
             }

@@ -80,7 +80,6 @@ final class SpotKeysTests: XCTestCase {
 
     func testActionsIsAPlaceOfAnActionOfTheAppOnly() throws {
         let cases = [
-            ("offers = ['actions']", "unknown key in its spot.toml: offers"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin or off-panel"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
@@ -88,6 +87,7 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertThrowsError(try spot("[actions.go]\ntitle = 'Go'\noffers = ['actions']")) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "Script has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]")
         }
+        XCTAssertEqual(try spot("offers = ['actions']", isApp: true).unknownKeys, ["offers"])
         for (toml, hint) in cases {
             XCTAssertThrowsError(try spot(toml, isApp: true), toml) { error in
                 XCTAssertTrue((error as? SpotError)?.reason.contains(hint) == true, "\(toml): \(error)")
@@ -157,8 +157,8 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(throughLink?.viewDates, [:])
     }
 
-    func testTheOldViewKeyKeepsTheSpotFromLoading() {
-        XCTAssertThrowsError(try spot("view = 'cups.swift'"))
+    func testTheOldViewKeyIsAnUnknownKey() throws {
+        XCTAssertEqual(try spot("view = 'cups.swift'").unknownKeys, ["view"])
     }
 
     func testAnAnswersPatternIsTheWholeEvent() throws {

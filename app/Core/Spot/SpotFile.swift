@@ -17,24 +17,27 @@ public struct SpotFile: Equatable, Sendable {
         if SwiftProgram.isProgram(url) { return nil }
         let manifest = manifest ?? Manifest(beside: url)
         guard Self.runs(url, manifest: manifest) else { return nil }
-        if manifest.hasScripts, !isApp {
-            throw SpotError.fault("\(manifest.title ?? Self.name(of: url)) has an unknown key in its \(Manifest.fileName): \(Manifest.scriptsTable)")
-        }
+        if manifest.hasScripts, !isApp, !manifest.isTop(url.lastPathComponent) { return nil }
         try self.init(script: url, manifest: manifest.script(url), id: id, isApp: isApp)
     }
 
     public init(script url: URL, manifest: Manifest, id: String, isApp: Bool = false) throws {
         let name = manifest.title ?? Self.name(of: url)
-        if let key = manifest.unknownKey(isApp: isApp) {
-            throw SpotError.fault("\(name) has an unknown key in its \(Manifest.fileName): \(key)")
+        if let version = manifest.protocolVersion {
+            guard let number = Double(version), number >= 1 else {
+                throw SpotError.fault("\(name) has protocol = \(version). Write the number of the protocol, such as protocol = \(Manifest.protocolMajor).")
+            }
+            guard Int(number) <= Manifest.protocolMajor else {
+                throw SpotError.fault("\(name) is written for protocol \(version), and this Openspot runs protocol \(Manifest.protocolMajor). Update Openspot.")
+            }
         }
         if let action = manifest.actions.first(where: { !isApp && $0.appKey == "offers" }) {
             throw SpotError.fault("\(name) has offers = [\"\(action.offers.first ?? "")\"] in \(action.section). A spot offers only offers = [\"\(Manifest.Action.attachments)\"]")
         }
-        if let action = manifest.actions.first(where: { !isApp && $0.appKey != nil }) {
-            throw SpotError.fault("\(name) has an unknown key in \(action.section): \(action.appKey ?? "")")
-        }
-        for action in manifest.actions {
+        let unknownKeys = manifest.unknownKeys(isApp: isApp)
+        UnknownKeyLog.shared.tell(unknownKeys, of: id)
+        let actions = isApp ? manifest.actions : manifest.actions.map(\.withoutAppKeys)
+        for action in actions {
             if let key = action.shortcut.flatMap(ActionKey.init(text:)), let act = KeyMeaning.act(keeping: key, from: action.title) {
                 throw SpotError.fault("\(name) gives \(key.label) to \(action.section), and Openspot keeps \(key.label) for \(act). Pick another key.")
             }
@@ -42,7 +45,7 @@ public struct SpotFile: Equatable, Sendable {
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try SpotUse.set(manifest.uses, of: name)
-        let actionUses = try Dictionary(manifest.actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
+        let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
         let descriptions = try Dictionary(uniqueKeysWithValues: manifest.descriptions.map { word, text in
             guard let use = SpotUse(rawValue: word), uses.contains(use) else {
@@ -81,7 +84,7 @@ public struct SpotFile: Equatable, Sendable {
         if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
-        let titled = manifest.actions.filter { $0.title != nil && !$0.isChipOnly }
+        let titled = actions.filter { $0.title != nil && !$0.isChipOnly }
         let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
@@ -98,10 +101,12 @@ public struct SpotFile: Equatable, Sendable {
         if let source = sources.first(where: { $0.split(separator: "/", omittingEmptySubsequences: false).contains { $0.isEmpty || $0 == "." } }) {
             throw SpotError.fault("\(name) has `source = [\"\(source)\"]`, which is not a plain path. Write it with no `.`, no `..` and no `/` at its start or end, such as `source = [\"model\"]`.")
         }
-        guard manifest.edits == nil || manifest.edits == Self.editsSpots else { throw SpotError.fault("\(name) has an unknown edits: \(manifest.edits ?? ""). Use edits = \"spots\".") }
-        let starts = manifest.starts.flatMap(SpotStart.init(rawValue:))
-        guard manifest.starts == nil || starts != nil else {
-            throw SpotError.fault("\(name) has an unknown starts: \(manifest.starts ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
+        let edits = isApp ? manifest.edits : nil
+        guard edits == nil || edits == Self.editsSpots else { throw SpotError.fault("\(name) has an unknown edits: \(edits ?? ""). Use edits = \"spots\".") }
+        let startsWord = isApp ? manifest.starts : nil
+        let starts = startsWord.flatMap(SpotStart.init(rawValue:))
+        guard startsWord == nil || starts != nil else {
+            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
         }
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
@@ -135,10 +140,10 @@ public struct SpotFile: Equatable, Sendable {
             uses: uses,
             ownUses: ownUses,
             keywords: manifest.keywords,
-            editsSpots: manifest.edits == Self.editsSpots,
+            editsSpots: edits == Self.editsSpots,
             starts: starts
         )
-        command.actions = isDraft ? [] : manifest.actions
+        command.actions = isDraft ? [] : actions
         command.actionUses = actionUses
         command.descriptions = descriptions
         command.bindings = isDraft ? [] : manifest.bindings
@@ -151,6 +156,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true.")
         }
         command.manifestNotes = Self.manifestNotes(of: manifest)
+        command.unknownKeys = unknownKeys
         self.init(id: id, spots: [command])
     }
 

@@ -274,6 +274,10 @@
         "places" : {
           "$ref" : "#/$defs/texts"
         },
+        "protocol" : {
+          "minimum" : 1,
+          "type" : "number"
+        },
         "query" : {
           "$ref" : "#/$defs/texts"
         },
@@ -525,6 +529,10 @@
     },
     "places" : {
       "$ref" : "#/$defs/texts"
+    },
+    "protocol" : {
+      "minimum" : 1,
+      "type" : "number"
     },
     "query" : {
       "$ref" : "#/$defs/texts"

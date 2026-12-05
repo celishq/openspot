@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
+        "protocol", "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, descriptionsTable]
     static let descriptionsTable = "descriptions"
@@ -11,6 +11,8 @@ public struct Manifest: Equatable, Sendable {
     static let limit = 65_536
     static let scriptsTable = "scripts"
     static let mainKey = "main"
+    static let protocolKey = "protocol"
+    static let protocolMajor = 1
     private static let stayKey = "stay"
     static let writesKey = "writes"
 
@@ -70,6 +72,7 @@ public struct Manifest: Equatable, Sendable {
     public let triggers: Triggers
     public let descriptions: [String: String]
     public let main: String?
+    public let protocolVersion: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
@@ -133,6 +136,7 @@ public struct Manifest: Equatable, Sendable {
         triggers = script.triggers
         descriptions = script.descriptions
         main = text(Self.mainKey)
+        protocolVersion = text(Self.protocolKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
@@ -154,8 +158,15 @@ public struct Manifest: Equatable, Sendable {
         try self.script(script.lastPathComponent)
     }
 
-    func unknownKey(isApp: Bool) -> String? {
-        written.first { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) }
+    func unknownKeys(isApp: Bool) -> [String] {
+        let top = written.filter { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) } + (hasScripts && !isApp ? [Self.scriptsTable] : [])
+        let tables = settings.flatMap(\.parameter.skipped) + (isApp ? actions : actions.map(\.withoutAppKeys)).flatMap(\.skipped) + bindings.flatMap(\.skipped) + events.flatMap { $0.values.flatMap(\.skipped) } + triggers.skipped
+        var seen = Set<String>()
+        return (top + tables).filter { seen.insert($0).inserted }
+    }
+
+    func isTop(_ script: String) -> Bool {
+        key(of: script) == ""
     }
 
     func scriptName(of file: String) -> String? {

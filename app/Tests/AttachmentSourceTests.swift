@@ -33,13 +33,13 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(log("errors"), [])
     }
 
-    func testTheOldAttachKeyIsAnUnknownEvent() async throws {
+    func testTheOldAttachKeyIsAnUnknownKeyThatTheLoadSkips() async throws {
         try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\nattach = '^com\\.apple\\.Safari$'", "true")
 
         await model.reload()
 
-        let faults = try XCTUnwrap(model.entry("tab")?.spot.fault?.faults)
-        XCTAssertTrue(faults.contains { $0.contains("unknown event: attach.") && $0.contains("attachment.pick") }, "\(faults)")
+        XCTAssertEqual(model.entry("tab")?.spot.unknownKeys, ["[on] attach"])
+        XCTAssertNil(model.entry("tab")?.spot.triggers.pick)
     }
 
     func testPickBrowsersShowsTheChipOverEachBrowserOfOpenspotAndOfTheConfig() async throws {

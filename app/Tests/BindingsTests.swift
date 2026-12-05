@@ -41,7 +41,7 @@ final class BindingsTests: SpotRunsCase {
         let scan = try SpotsFolder(url: spots).scan()
 
         XCTAssertEqual(scan.spots.first { $0.id == "snooze" }?.bindings.map(\.line), ["picker: time-picker"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker has an unknown key: id. Use spot."])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker needs the ID of a spot, such as picker = { spot = \"time-picker\" }."])
     }
 
     func testARunThroughABindingThatTheSpotDoesNotDeclareExits2() async throws {

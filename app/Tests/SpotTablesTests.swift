@@ -28,11 +28,37 @@ final class SpotTablesTests: XCTestCase {
         return await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault)
     }
 
-    func testAKeyThatOpenspotDoesNotKnowIsAFault() {
-        XCTAssertEqual(fault(of: "titel = 'Coffee'"), "Probe has an unknown key in its spot.toml: titel")
-        XCTAssertEqual(fault(of: "title = 'T'\nTitle = 'U'"), "T has an unknown key in its spot.toml: Title")
-        XCTAssertEqual(fault(of: "title = 'T'\n[look]\ncolour = 'red'"), "T has an unknown key in its spot.toml: look")
-        XCTAssertNil(fault(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"))
+    private func unknownKeys(of toml: String) throws -> [String] {
+        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
+    }
+
+    func testAKeyThatOpenspotDoesNotKnowLoadsWithoutIt() throws {
+        XCTAssertEqual(try unknownKeys(of: "titel = 'Coffee'"), ["titel"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'T'\nTitle = 'U'"), ["Title"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[look]\ncolour = 'red'"), ["look"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), ["[actions.go] colour"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), ["[settings] look titel"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[on]\nsunrise = true"), ["[on] sunrise"])
+        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"), [])
+    }
+
+    func testASpotOfANewerMajorProtocolIsRefusedWithUpdateOpenspot() throws {
+        XCTAssertEqual(try unknownKeys(of: "protocol = 1"), [])
+        XCTAssertEqual(try unknownKeys(of: "protocol = 1.4"), [])
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 2"), "T is written for protocol 2, and this Openspot runs protocol 1. Update Openspot.")
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 'one'"), "T has protocol = one. Write the number of the protocol, such as protocol = 1.")
+    }
+
+    func testAnUnknownKeyIsLoggedOnceAndCheckFailsOnIt() async throws {
+        let id = "probe-\(UUID().uuidString.prefix(8).lowercased())"
+        try "#!/bin/sh\necho\n".writeScript(to: folder.appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = 'Probe'\ncolour = 'red'\n[actions.go]\nlater = 1")
+
+        let scans = try (0..<2).map { _ in try SpotsFolder(url: folder).scan() }
+        let faults = await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault)
+
+        XCTAssertEqual(scans.map { $0.spots.map(\.id) }, [[id], [id]])
+        XCTAssertEqual(UnknownKeyLog.shared.told(of: id), ["colour", "[actions.go] later"])
+        XCTAssertEqual(faults, ["Probe has an unknown key in its spot.toml: colour", "Probe has an unknown key in its spot.toml: [actions.go] later"])
     }
 
     private func appFault(of toml: String) -> String? {
@@ -51,14 +77,15 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'"))
     }
 
-    func testASpotThatGivesAnActionAShortcutHearsThatItIsAnUnknownKey() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T has an unknown key in [actions.go]: shortcut")
+    func testASpotThatGivesAnActionAShortcutLoadsWithoutIt() throws {
+        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'", folder: "/none").script("probe.sh"), id: "probe").spots.first
+
+        XCTAssertEqual(spot?.unknownKeys, ["[actions.go] shortcut"])
+        XCTAssertNil(spot?.actions.first?.shortcut)
     }
 
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
         XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, uses, inputs.<name> or outputs.<name>.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), "Probe cannot load: spot.toml: [settings] look has an unknown key: titel. Use default, description, icon, options, title, type.")
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {

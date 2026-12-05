@@ -28,6 +28,7 @@ extension Manifest {
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
+        var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
         public static let sheet = Triggers(events: [EventName.sheetOpen])
@@ -63,6 +64,7 @@ extension Manifest {
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
+            var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
                 let value = table[key]
@@ -135,11 +137,11 @@ extension Manifest {
                     guard value == .boolean(true) else { throw fault(name, "takes true.") }
                     bindings.append(BoundEvent(key: event))
                 default:
-                    let known = (Self.keys + Self.events).joined(separator: ", ")
-                    throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
+                    skipped.append("\(section) \(name)")
                 }
             }
             self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            self.skipped = skipped
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {

@@ -16,9 +16,9 @@ final class AppWordsTests: XCTestCase {
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/change"])
-        XCTAssertEqual(scan.spots.first?.editsSpots, true)
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in its spot.toml: edits"])
+        XCTAssertEqual(scan.spots.map(\.id), ["change", "openspot/change"])
+        XCTAssertEqual(scan.spots.map(\.editsSpots), [false, true])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["edits"], []])
     }
 
     func testOnlyASpotOfTheAppTakesTheKeyStarts() throws {
@@ -28,8 +28,9 @@ final class AppWordsTests: XCTestCase {
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/welcome"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in its spot.toml: starts"])
+        XCTAssertEqual(scan.spots.map(\.id), ["hello", "openspot/welcome"])
+        XCTAssertEqual(scan.spots.map(\.starts), [nil, .firstLaunch])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["starts"], []])
     }
 
     func testOnlyAnActionOfASpotOfTheAppIsOfferedToEveryCardWithItsKeyAndItsClose() throws {
@@ -39,15 +40,16 @@ final class AppWordsTests: XCTestCase {
         try write(folder.appendingPathComponent("mine/acts.spot/acts.sh"), toml: "title = 'Mine'\n\(action)")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
-        let acts = try XCTUnwrap(scan.spots.first)
+        let acts = try XCTUnwrap(scan.spots.last)
 
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/acts"])
+        XCTAssertEqual(scan.spots.map(\.id), ["acts", "openspot/acts"])
         XCTAssertEqual(acts.offeredActions.map(\.action.title), ["Share", "Copy Link"])
         XCTAssertEqual(acts.offeredActions.map { $0.action.key?.label ?? "" }, ["⇧⌘C", ""])
         XCTAssertEqual(acts.offeredActions.map(\.action.after), [.stay, .close])
         XCTAssertEqual(acts.offeredActions.map(\.origins), [[.mine, .core], [.mine, .core]])
         XCTAssertEqual(acts.commands.map(\.id), ["go"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in [actions.share]: shortcut"])
+        XCTAssertEqual(scan.spots.first?.offeredActions, [])
+        XCTAssertEqual(scan.spots.first?.unknownKeys, ["[actions.share] shortcut", "[actions.share] offers"])
     }
 
     func testEverySpotMayOfferAnActionOnlyToAttachments() throws {

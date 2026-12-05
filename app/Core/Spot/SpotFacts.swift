@@ -40,6 +40,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isBuiltIn = false
     public internal(set) var isDraft = false
     public internal(set) var manifestNotes: [String] = []
+    public internal(set) var unknownKeys: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.panel]
     public let keywords: [String]
     public let editsSpots: Bool

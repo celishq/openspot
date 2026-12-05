@@ -138,7 +138,7 @@ final class ManifestTypesTests: XCTestCase {
         }
     }
 
-    func testAnUnknownKeyFailsTheLoadWithALineThatNamesIt() throws {
+    func testAnUnknownKeyLoadsAndNamesTheKeyItSkips() throws {
         let cases = [
             "[actions.wake]\ntitel = \"Wake\"": "titel",
             "[actions.wake]\ninputs.url = { type = \"url\", requird = true }": "requird",
@@ -146,23 +146,24 @@ final class ManifestTypesTests: XCTestCase {
             "[actions.wake]\nresults.url = \"url\"": "results.url"
         ]
         for (toml, key) in cases {
-            let refused = try spot(toml).refused
+            let loaded = try spot(toml)
 
-            XCTAssertEqual(refused.count, 1, toml)
-            XCTAssertTrue(refused.first?.contains(key) == true, "\(toml): \(refused)")
+            XCTAssertEqual(loaded.refused, [], toml)
+            XCTAssertTrue(loaded.spot?.unknownKeys.first?.hasSuffix(key) == true, "\(toml): \(loaded.spot?.unknownKeys ?? [])")
         }
     }
 
-    func testEachKeyOfTheOldFormFailsAsAnUnknownKey() throws {
+    func testEachKeyOfTheOldFormLoadsAsAnUnknownKey() throws {
         let cases = [
             "mode = \"stay\"": "mode", "on = [\"panel.open\"]": "on", "offers = [\"search\"]": "offers", "placeholder = \"Text\"": "placeholder",
             "drop = \"png\"": "drop", "emits = [\"music.track\"]": "emits", "[commands.go]\ntitle = \"Go\"": "commands",
             "[settings.city]\ntitle = \"City\"": "settings", "[scripts.other]\ntitle = \"Other\"": "scripts"
         ]
         for (toml, key) in cases {
-            let refused = try spot(toml).refused
+            let loaded = try spot(toml)
 
-            XCTAssertEqual(refused, ["Snooze has an unknown key in its spot.toml: \(key)"], toml)
+            XCTAssertEqual(loaded.refused, [], toml)
+            XCTAssertEqual(loaded.spot?.unknownKeys, [key], toml)
         }
     }
 

@@ -17,14 +17,15 @@ extension Manifest {
         public let confirm: String?
         public let inputs: [Parameter]
         public let outputs: [Parameter]
-        public let offers: [String]
+        public private(set) var offers: [String]
         public let uses: [String]
         let takes: [Thing.ContentType]?
-        let shortcut: String?
+        private(set) var shortcut: String?
         let close: Bool?
-        let when: String?
+        private(set) var when: String?
         let section: String
-        let appKey: String?
+        private(set) var appKeys: [String]
+        var skipped: [String] = []
 
         init(id: String, section: String, table: ConfigDocument.Table) throws {
             let fault = { (reason: String) in SpotError.fault("\(Manifest.fileName): \(section) \(reason)") }
@@ -36,6 +37,7 @@ extension Manifest {
             var appOrder: [String] = []
             var takes: [Thing.ContentType]?
             var uses: [String] = []
+            var skipped: [String] = []
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -70,7 +72,7 @@ extension Manifest {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
                 } else {
-                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, uses, inputs.<name> or outputs.<name>.")
+                    skipped.append("\(section) \(key)")
                 }
             }
             self.id = id
@@ -87,7 +89,23 @@ extension Manifest {
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
             let isChipOnly = appValues["offers"] == [Self.attachments]
-            appKey = appOrder.first { key in key != "close" && !(isChipOnly && key == "offers") }
+            appKeys = appOrder.filter { key in key != "close" && !(isChipOnly && key == "offers") }
+            self.skipped = skipped + (inputs + outputs).flatMap(\.skipped)
+        }
+
+        var withoutAppKeys: Action {
+            guard !appKeys.isEmpty else { return self }
+            var action = self
+            action.skipped += appKeys.map { "\(section) \($0)" }
+            action.offers = isChipOnly ? offers : []
+            action.shortcut = nil
+            action.when = nil
+            action.appKeys = []
+            return action
+        }
+
+        var appKey: String? {
+            appKeys.first
         }
 
         public var isChipOnly: Bool {

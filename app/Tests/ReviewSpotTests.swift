@@ -354,12 +354,12 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFaultThatStopsAPartOfItShows() throws {
         let review = try ReviewSpot(
-            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "mode = 'never'", false)]),
+            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "stay = 'never'", false)]),
             folder: folder
         )
 
         let text = try shown(review)
-        XCTAssertTrue(text.contains("Will not load\nbad: Bad has an unknown key in its spot.toml: mode"), text)
+        XCTAssertTrue(text.contains("Will not load\nbad: Bad cannot load: spot.toml: stay takes true or false, such as stay = true."), text)
     }
 
     func testAClashWithAFolderIsRefusedBeforeTheReviewShows() throws {
