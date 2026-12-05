@@ -3,6 +3,7 @@ import Foundation
 struct SpotTypes: Sendable {
     static let scriptFile = "openspot.d.ts"
     static let swiftFile = "Openspot.swift"
+    static let views = "import AppKit\nimport SwiftUI\n\n" + ViewLibrary.prelude
     private static let reserved: Set<String> = [
         "break", "case", "catch", "class", "const", "continue", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally",
         "for", "func", "function", "if", "import", "in", "instanceof", "is", "let", "new", "null", "return", "self", "super", "switch", "this",
@@ -30,11 +31,6 @@ struct SpotTypes: Sendable {
     static func key(_ name: String) -> String {
         let key = CommandSlot.identifier([name])
         return reserved.contains(key) ? key + "Value" : key
-    }
-
-    static func typeName(_ name: String) -> String {
-        let key = CommandSlot.identifier([name])
-        return key.prefix(1).uppercased() + key.dropFirst()
     }
 
     static func isPresent(_ parameter: Manifest.Parameter) -> Bool {

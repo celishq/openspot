@@ -78,32 +78,6 @@ public struct ValueType: Equatable, Sendable {
         return kind == .choice ? "(\(one))[]" : "\(one)[]"
     }
 
-    func swift(present: Bool) -> String {
-        let one = switch kind {
-        case .number, .duration: "Double"
-        case .bool: "Bool"
-        default: "String"
-        }
-        if isList { return "[\(one)]" }
-        return present ? one : one + "?"
-    }
-
-    func swiftRead(_ field: String, present: Bool) -> String {
-        let convert = switch kind {
-        case .number, .duration: ".compactMap { Double($0) }"
-        case .bool: ".map { $0 == \"true\" }"
-        default: ""
-        }
-        if isList { return "(\(field) ?? [])\(convert)" }
-        let fallback = switch kind {
-        case .number, .duration: "0"
-        case .bool: "false"
-        default: "\"\""
-        }
-        let one = "(\(field) ?? [])\(convert).last"
-        return present ? "\(one) ?? \(fallback)" : one
-    }
-
     func script(_ text: String) -> Any {
         switch kind {
         case .number, .duration: Double(text) ?? text
