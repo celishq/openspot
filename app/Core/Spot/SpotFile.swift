@@ -14,7 +14,6 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     public init?(file url: URL, id: String, manifest: Manifest? = nil, isApp: Bool = false) throws {
-        if SwiftProgram.isProgram(url) { return nil }
         let manifest = manifest ?? Manifest(beside: url)
         guard Self.runs(url, manifest: manifest) else { return nil }
         if manifest.hasScripts, !isApp, !manifest.isTop(url.lastPathComponent) { return nil }
@@ -47,24 +46,17 @@ public struct SpotFile: Equatable, Sendable {
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
-        let descriptions = try Dictionary(uniqueKeysWithValues: manifest.descriptions.map { word, text in
-            guard let use = SpotUse(rawValue: word), uses.contains(use) else {
-                throw SpotError.fault("\(name) has [\(Manifest.descriptionsTable)] \(word), which is not one of its uses. Describe only a use it names in uses.")
-            }
-            return (use, text)
-        })
+        let reasons = actions.map(\.descriptions).reduce(manifest.descriptions) { $0.merging($1) { own, _ in own } }
+        let descriptions = Dictionary(uniqueKeysWithValues: reasons.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"openspot.panel.open\" takes only true. Tie it to an app with \"openspot.attachment.pick\" = \"<regex>\"")
         }
         if manifest.settings.contains(where: \.writes) {
-            if manifest.settings.filter({ $0.id == Manifest.writesKey }).count > 1 {
-                throw SpotError.fault("\(name) has writes = [...] and [settings] writes. Give the setting another name.")
-            }
-            if uses.contains(.files) {
-                throw SpotError.fault("\(name) has writes = [...] and files in its uses, which lets it write anywhere. Remove one.")
+            if manifest.settings.filter({ $0.id == Manifest.filesKey }).count > 1 {
+                throw SpotError.fault("\(name) has files = [...] and [settings] files. Give the setting another name.")
             }
             if manifest.stay == true {
-                throw SpotError.fault("\(name) has writes = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
+                throw SpotError.fault("\(name) has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
             }
         }
         let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
@@ -74,25 +66,15 @@ public struct SpotFile: Equatable, Sendable {
         let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.key]).compactMap(SpotPlace.init(rawValue:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places).taking(actions)
-        if let setting = manifest.settings.first(where: { ReservedSetting.isReserved($0.id) }) {
+        if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
         let titled = actions.filter { $0.title != nil && !$0.isChipOnly }
         let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
-        if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != SwiftProgram.sourceExtension }) {
+        if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != ViewLibrary.sourceExtension }) {
             throw SpotError.fault("\(name) needs a Swift file for each of its views, such as views = [\"liquid.swift\"]")
-        }
-        let sources = manifest.source
-        if !sources.isEmpty, url.pathExtension != SwiftProgram.sourceExtension {
-            throw SpotError.fault("\(name) has source = [\"\(sources[0])\"], which only a Swift spot takes. Remove it, or write the spot in a .swift file")
-        }
-        if let source = sources.first(where: { !SpotPackage.isSafe(entry: $0) || $0.isEmpty }) {
-            throw SpotError.fault("\(name) has source = [\"\(source)\"], which is outside its folder. Name a Swift file or a folder beside the spot, such as source = [\"model\"]")
-        }
-        if let source = sources.first(where: { $0.split(separator: "/", omittingEmptySubsequences: false).contains { $0.isEmpty || $0 == "." } }) {
-            throw SpotError.fault("\(name) has `source = [\"\(source)\"]`, which is not a plain path. Write it with no `.`, no `..` and no `/` at its start or end, such as `source = [\"model\"]`.")
         }
         let edits = isApp ? manifest.edits : nil
         guard edits == nil || edits == Self.editsSpots else { throw SpotError.fault("\(name) has an unknown edits: \(edits ?? ""). Use edits = \"spots\".") }
@@ -128,8 +110,6 @@ public struct SpotFile: Equatable, Sendable {
             settings: manifest.settings,
             views: Dictionary(manifest.views.map { (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent, Self.path($0, beside: url)) }) { first, _ in first },
             viewDates: Dictionary(manifest.views.map { Self.path($0, beside: url) }.compactMap { view in Self.viewDate(of: view, script: url).map { (view, $0) } }) { first, _ in first },
-            sources: sources,
-            pages: manifest.pages,
             uses: uses,
             ownUses: ownUses,
             keywords: manifest.keywords,
@@ -141,8 +121,6 @@ public struct SpotFile: Equatable, Sendable {
         command.descriptions = descriptions
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
-        command.query = manifest.query
-        command.fetchLimit = try Self.fetchLimit(of: manifest, name: name)
         command.isDraft = isDraft
         command.places = places
         if places.contains(.window), !command.hasSheet {
@@ -151,14 +129,6 @@ public struct SpotFile: Equatable, Sendable {
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
         self.init(id: id, spots: [command])
-    }
-
-    private static func fetchLimit(of manifest: Manifest, name: String) throws -> Int {
-        guard let text = manifest.fetchLimit else { return Fetch.byteLimit }
-        guard let megabytes = text.wholeMatch(of: /([0-9]+)MB/).flatMap({ Int($0.1) }), (1...Fetch.mostLimit >> 20).contains(megabytes) else {
-            throw SpotError.fault("\(name) has fetch-limit = \"\(text)\". Name up to \(Fetch.mostLimit >> 20)MB, such as fetch-limit = \"16MB\".")
-        }
-        return megabytes << 20
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {

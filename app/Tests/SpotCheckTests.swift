@@ -38,17 +38,16 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testASpotThatNamesNoMainGetsANoteWithTheLineToAddAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "title = 'Clock'")
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("named"), toml: "main = 'named.sh'")
-        let check = SpotCheck(folder: SpotsFolder(url: folder))
+    func testASpotThatNamesNoMainIsAFault() async throws {
+        let clock = folder.spotFile("clock")
+        try FileManager.default.createDirectory(at: clock.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "title = 'Clock'\n".write(to: clock.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\necho item=a\n".write(to: clock, atomically: true, encoding: .utf8)
+        chmod(clock.path, 0o755)
 
-        let findings = await check.findings()
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
-        XCTAssertEqual(findings, [])
-        XCTAssertEqual(try check.notes(), [
-            "clock: spot.toml names no main script, so Openspot runs the one named like its folder. Add main = \"clock.sh\" at its top."
-        ])
+        XCTAssertEqual(findings.map(\.fault), ["spot.toml names no main. Add main = \"clock.sh\" at its top, the program that runs."])
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
@@ -166,20 +165,9 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(findings.map(\.fault), ["the chart week runs week, which cups does not declare. Add [actions.week] to its spot.toml"])
     }
 
-    func testARowWithARouteThatTheSpotDoesNotTakeIsAFaultThatNamesThePagesLine() async throws {
-        let file = folder.spotFile("clips")
-        try "#!/bin/sh\nprintf 'item=a\\nroute=text:a\\n\\nitem=c\\nroute=c\\n'\n".writeScript(to: file, toml: "pages = ['text:*']")
-
-        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
-
-        XCTAssertEqual(findings.map(\.fault), [
-            "the row c pushes the page c of clips, which takes no such page. Add pages = [\"c\"] to clips",
-        ])
-    }
-
     func testAnEffectInTheRootIsAnUnknownKeyThatACheckReports() async throws {
         let root = "frame=\\ntoast=Saved\\nlink=https://a.b\\nselect=r\\npush=a\\npush.title=A\\npush.spot=b\\npush.replace=true\\npop=true\\n"
-        try "#!/bin/sh\nprintf '\(root)\\nitem=r\\n'\n".writeScript(to: folder.spotFile("old"), toml: "pages = ['*']")
+        try "#!/bin/sh\nprintf '\(root)\\nitem=r\\n'\n".writeScript(to: folder.spotFile("old"), toml: "")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

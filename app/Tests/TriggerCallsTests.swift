@@ -230,7 +230,7 @@ final class TriggerCallsTests: SpotRunsCase {
     }
 
     func testTheRouteOfThePageIsAnInput() async throws {
-        let sheet = try spot("every = 600", toml: "pages = [\"date\"]")
+        let sheet = try spot("every = 600", toml: "")
         sheet.open {}
         try await wait("the show") { self.calls == ["show|"] && !self.runs.isShowing }
 

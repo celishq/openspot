@@ -4,6 +4,7 @@ public enum SpotCall: NounCall {
     case new(name: String, starter: SpotStarter)
     case run(id: String, arguments: [String], isDryRun: Bool = false)
     case log(String)
+    case build(String)
     case actions(String?)
     case stats(days: Int, spot: String?, format: Stats.Form, byVersion: Bool = false)
     case show(String)
@@ -34,6 +35,7 @@ public enum SpotCall: NounCall {
             let rest = words.rest.filter { $0 != Self.dryRunWord }
             return rest.first.map { Self.run(id: $0, arguments: Array(rest.dropFirst()), isDryRun: rest.count < words.rest.count) }
         },
+        CommandVerb("build", "<id>", "Runs the build of a spot, the `build` of its spot.toml, when a file of its folder is newer than its program.", rule: CallRule(use: .spots, used: "built a spot")) { $0.one.map(Self.build) },
         CommandVerb("actions", "[id]", "Prints each action of a spot, or of every spot, and each command of its uses, with their inputs and outputs as JSON Schema.") { words in
             words.fit.flatMap { $0.rest.count <= 1 ? Self.actions($0.rest.first) : nil }
         },
@@ -67,7 +69,7 @@ public enum SpotCall: NounCall {
             return Self.allow(fit.rest[0], use: fit.rest[1])
         },
         CommandVerb("remove", "<id>", "Moves a spot that spot add or store get added to the Trash, and drops it from spots.lock. Its data stays.", rule: CallRule(use: .spots, used: "removed a spot", inShow: .changes(folder))) { $0.one.map(Self.remove) },
-        CommandVerb("open", "<id> [--select] [--query <text>]", "Opens the panel on a spot, as a new flow, or its window. --select only selects its card on the panel. --query types the text in the field of its sheet, in place of the `query` of its spot.toml.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { words in
+        CommandVerb("open", "<id> [--select] [--query <text>]", "Opens the panel on a spot, as a new flow, or its window. --select only selects its card on the panel. --query types the text in the field of its sheet.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return fit.has("--select") ? Self.show(fit.rest[0]) : Self.open(fit.rest[0], query: fit.value("--query"))
         },
@@ -116,6 +118,7 @@ public enum SpotCall: NounCall {
         case .new(let name, let starter): spots.new(name, from: starter)
         case .run(let id, let arguments, let isDryRun): spots.run(id, arguments, isDryRun: isDryRun, input: context.request.isPiped ? context.input : nil, output: context.output)
         case .log(let id): spots.log(id)
+        case .build(let id): spots.build(id)
         case .actions(let id): spots.actions(id)
         case .stats(let days, let spot, let format, let byVersion): spots.stats(days: days, spot: spot, format: format, byVersion: byVersion)
         case .show(let id): spots.show(id)

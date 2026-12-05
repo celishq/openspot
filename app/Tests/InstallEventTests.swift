@@ -21,7 +21,7 @@ final class InstallEventTests: PanelCase {
     }
 
     func testAnInstalledSpotThatOpensItselfOnTheEventCanPushAPageOnIt() async throws {
-        try spot("setup", toml: "pages = ['setup']\n[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", """
+        try spot("setup", toml: "[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", """
         case "$1" in
           openspot.spot.install) '\(client.path)' spot open setup && '\(client.path)' route push setup ;;
           *) printf 'item=a\\ntitle=A\\n' ;;

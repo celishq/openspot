@@ -1,3 +1,4 @@
+main = "calendar.sh"
 title = "Calendar"
 icon = "calendar"
 views = ["calendar.swift"]

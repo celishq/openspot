@@ -118,7 +118,8 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot playground open [<page>]`                | Opens the Playground, at a page such as block/text, example/<name> or mine/<name>.              |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |
 | `openspot spot log <id>`                           | Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.                |
-| `openspot check spots [--json] <folder>`           | Loads and runs each spot of the folder once, and prints a `fault` block for each error. On stderr, it notes each spot that takes a way past a shell script.         |
+| `openspot spot build <id>`                         | Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program.   |
+| `openspot check spots [--json] <folder>`           | Runs each `build` that is due, loads and runs each spot of the folder once, and prints a `fault` block for each error. On stderr, it notes each spot that takes a way past a shell script.         |
 | `openspot check sheet`                             | Reports the faults of a sheet on stdin.                                                         |
 | `openspot render sheet [--view <file>] <file.png>` | Draws the sheet on stdin to a picture, with its view from a Swift file.                         |
 | `openspot render card <size> <file.png>`           | Draws the card of the sheet on stdin at a size, such as `wide`, to a picture.                   |

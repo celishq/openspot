@@ -2,7 +2,6 @@ main = "apps.sh"
 icon = "/System/Applications/Apps.app"
 detail = "Open app"
 places = ["panel", "search"]
-pages = ["uninstall:*"]
 
 [on]
 "openspot.panel.open" = true

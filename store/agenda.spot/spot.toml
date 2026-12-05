@@ -2,9 +2,11 @@ main = "agenda.sh"
 title = "Agenda"
 icon = "calendar"
 detail = "Today and the next two days, with your reminders"
-uses = ["calendar", "reminders"]
 places = ["panel", "menubar", "window"]
-pages = ["move/*"]
+
+[uses]
+calendar = "Reads your events."
+reminders = "Reads and ticks your reminders."
 
 [on]
 "openspot.panel.open" = true

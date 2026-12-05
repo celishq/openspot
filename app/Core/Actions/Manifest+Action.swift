@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
-        static let keys: Set<String> = ["title", "icon", "confirm"]
+        static let keys: Set<String> = ["title", "detail", "icon", "confirm"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
         static let takesKey = "takes"
@@ -14,6 +14,7 @@ extension Manifest {
 
         public let id: String
         public let title: String?
+        public let detail: String?
         public let icon: String?
         public let confirm: String?
         public let dryRun: Bool
@@ -21,6 +22,7 @@ extension Manifest {
         public let outputs: [Parameter]
         public private(set) var offers: [String]
         public let uses: [String]
+        let descriptions: [String: String]
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -41,6 +43,7 @@ extension Manifest {
             var takes: [Thing.ContentType]?
             var takenWords: [String]?
             var uses: [String] = []
+            var descriptions: [String: String] = [:]
             var skipped: [String] = []
             var dryRun = false
             for key in table.keys {
@@ -64,11 +67,16 @@ extension Manifest {
                 } else if key == Self.dryRunKey {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
                     dryRun = isOn
-                } else if key == Self.usesKey {
-                    switch table[key] {
-                    case .string(let text): uses = [text]
-                    case .strings(let texts): uses = texts
-                    default: throw fault("takes a list of uses in uses, such as uses = [\"paste\"].")
+                } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
+                    let reasons: [(String, ConfigDocument.Value)] = switch table[key] {
+                    case .table(let reasons) where path.count == 1: reasons.sorted { $0.key < $1.key }
+                    case let reason? where path.count == 2: [(path[1], reason)]
+                    default: throw fault("takes a table of why it needs each use in uses, such as uses = { paste = \"Types the date into your app.\" }.")
+                    }
+                    for (use, reason) in reasons {
+                        guard case .string(let text) = reason else { throw fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }.") }
+                        uses.append(use)
+                        if !text.isEmpty { descriptions[use] = text }
                     }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
@@ -88,6 +96,7 @@ extension Manifest {
             self.id = id
             self.section = section
             title = texts["title"]
+            detail = texts["detail"]
             icon = texts["icon"]
             confirm = texts["confirm"]
             self.dryRun = dryRun
@@ -95,6 +104,7 @@ extension Manifest {
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.uses = uses
+            self.descriptions = descriptions
             self.takes = takes
             files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first

@@ -111,7 +111,11 @@ extension SpotsModel {
 
     @concurrent
     private nonisolated static func sharing(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) async -> Result<(String, SpotPackage, SpotProof?), Error> {
-        Result { try Publication.read(spot, in: folder, owner: owner, proofs: proofs) }
+        do {
+            return .success(try await Publication.read(spot, in: folder, owner: owner, proofs: proofs))
+        } catch {
+            return .failure(error)
+        }
     }
 
     @concurrent

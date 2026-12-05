@@ -106,7 +106,7 @@ final class BoundViewTests: PanelCase {
     }
 
     func testThePushedViewTakesTheTitleOfItsRootAndARouteInItShowsItsPage() async throws {
-        try script("days", toml: "title = 'Days'\npages = ['date']\n[actions.pick]\noutputs.until = 'text'", """
+        try script("days", toml: "title = 'Days'\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
         route=$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.route=//p')
         case "$1:$route" in

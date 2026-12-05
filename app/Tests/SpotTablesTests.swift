@@ -16,7 +16,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func fault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe")
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe")
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -29,7 +29,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     private func unknownKeys(of toml: String) throws -> [String] {
-        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
+        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
     }
 
     func testAKeyThatOpenspotDoesNotKnowLoadsWithoutIt() throws {
@@ -39,7 +39,7 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), ["[actions.go] colour"])
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), ["[settings] look titel"])
         XCTAssertEqual(try unknownKeys(of: "title = 'T'\n[on]\nsunrise = true"), ["[on] sunrise"])
-        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"), [])
+        XCTAssertEqual(try unknownKeys(of: "title = 'Coffee'\n# Set CITY=Paris to change it"), [])
     }
 
     func testANameThatOpenspotKeepsRefusesTheSpot() {
@@ -74,7 +74,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func appFault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml.naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe", isApp: true)
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -89,7 +89,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testASpotThatGivesAnActionAShortcutLoadsWithoutIt() throws {
-        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'", folder: "/none").script("probe.sh"), id: "probe").spots.first
+        let spot = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'".naming(main: "probe.sh"), folder: "/none").script("probe.sh"), id: "probe").spots.first
 
         XCTAssertEqual(spot?.unknownKeys, ["[actions.go] shortcut"])
         XCTAssertNil(spot?.actions.first?.shortcut)
@@ -100,7 +100,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
-        XCTAssertEqual(fault(of: "title = 'T'\non openspot.sheet.open"), "Probe cannot load: spot.toml, line 2: expected a key and a value")
+        XCTAssertEqual(fault(of: "title = 'T'\non openspot.sheet.open"), "Probe cannot load: spot.toml, line 3: expected a key and a value")
     }
 
     func testASettingThatAsksForAHotkeyIsAFault() {
@@ -111,40 +111,40 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
 
-    func testWritesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['/a', '/b']", folder: "/none")
+    func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)
 
-        XCTAssertEqual(row.id, "writes")
+        XCTAssertEqual(row.id, "files")
         XCTAssertEqual(row.title, "Folders it writes to")
         XCTAssertEqual(row.parameter.type, ValueType(.file, isList: true))
         XCTAssertEqual(row.defaultValue, "/a\n/b")
         XCTAssertTrue(row.writes)
     }
 
-    func testWritesTakesFullPathsAndTheHomeFolderForATilde() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['~/b']", folder: "/none")
+    func testFilesTakesFullPathsTheHomeFolderForATildeAndTheTildeAloneForAnywhere() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['~/b', '~']", folder: "/none")
 
-        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath)
+        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath + "\n~")
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['b']"),
-            "Probe cannot load: spot.toml: writes takes folders that start with / or ~, such as writes = [\"~/Library/Caches\"], and got b."
+            fault(of: "title = 'T'\nfiles = ['b']"),
+            "Probe cannot load: spot.toml: files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got b."
         )
     }
 
-    func testWritesTakesNeitherASettingOfTheSameNameNorFilesNorStay() {
+    func testFilesTakesNeitherASettingOfTheSameNameNorStay() {
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['/a']\n[settings]\nwrites = 'text'"),
-            "T has writes = [...] and [settings] writes. Give the setting another name."
+            fault(of: "title = 'T'\nfiles = ['/a']\n[settings]\nfiles = 'text'"),
+            "T has files = [...] and [settings] files. Give the setting another name."
         )
         XCTAssertEqual(
-            fault(of: "title = 'T'\nuses = ['files']\nwrites = ['/a']"),
-            "T has writes = [...] and files in its uses, which lets it write anywhere. Remove one."
+            fault(of: "title = 'T'\nstay = true\nfiles = ['/a']"),
+            "T has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
         )
-        XCTAssertEqual(
-            fault(of: "title = 'T'\nstay = true\nwrites = ['/a']"),
-            "T has writes = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
-        )
+    }
+
+    func testFilesIsNoUse() {
+        XCTAssertEqual(fault(of: "title = 'T'\nuses = { files = '' }"), "T has an unknown use in its uses: files. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline")
     }
 
     func testARowHoldsKeysOfItsOwnWhichACheckDoesNotReport() async throws {
@@ -364,13 +364,13 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { account = '', network = '' }")
 
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
     }
 
     func testTheAgentUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['agent']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { agent = '' }")
 
         XCTAssertEqual(faults, ["Mine has agent in its uses, which only a spot of Openspot takes. Remove it"])
     }

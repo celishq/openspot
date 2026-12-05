@@ -20,7 +20,6 @@ public struct AppData: Sendable {
         let found = [
             places.configFolder,
             AppCache.folder(environment: places.environment, home: places.home),
-            SwiftProgram.cache(of: places.configFolder, home: places.home),
             bundle.map { caches.appendingPathComponent($0, isDirectory: true) }
         ].compactMap { $0?.standardizedFileURL }
         let kept = [places.home, app].map { $0.resolvingSymlinksInPath().pathComponents }

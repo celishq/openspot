@@ -10,7 +10,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     private func manifest(_ toml: String) throws -> Manifest {
-        try Manifest(text: toml, folder: "/spots").script("cups.sh")
+        try Manifest(text: toml.naming(main: "cups.sh"), folder: "/spots").script("cups.sh")
     }
 
     func testASpotWhosePlacesLeaveOutThePanelHasNoCardOnThePanelAndStaysInTheScan() throws {
@@ -56,7 +56,7 @@ final class SpotKeysTests: XCTestCase {
         let folder = try temporaryFolder().appendingPathComponent("icon.spot")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let reset = "title = 'Reset Icon'\noffers = ['actions']"
-        let toml = "title = 'Icon'\n[actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.shell.actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.wrong.actions.reset]\n\(reset)\nwhen = 'has icon()'\n"
+        let toml = "main = 'icon.js'\ntitle = 'Icon'\n[actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.shell.actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.wrong.actions.reset]\n\(reset)\nwhen = 'has icon()'\n"
         try toml.write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let js = folder.appendingPathComponent("icon.js")
         try "export default { hasIcon() { return true } }\n".write(to: js, atomically: true, encoding: .utf8)

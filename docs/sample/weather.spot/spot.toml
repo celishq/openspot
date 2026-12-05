@@ -1,3 +1,4 @@
+main = "weather.sh"
 title = "Weather"
 icon = "cloud.sun.fill"
 views = ["weather.swift"]

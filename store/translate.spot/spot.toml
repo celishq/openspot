@@ -2,7 +2,9 @@ main = "translate.sh"
 icon = "translate"
 detail = "Between languages"
 size = "small"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies a translation."
 
 [on]
 command = ["translate"]

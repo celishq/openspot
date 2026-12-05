@@ -95,11 +95,9 @@ public struct SpotPackage: Equatable, Sendable {
         guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
         var total = 0
         let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit, shares: true)
-        let sources = files.filter { $0.path.hasSuffix(".\(SwiftProgram.sourceExtension)") }
-        let programs = Set(sources.filter(\.isExecutable).map { Self.program(of: $0, in: files).path })
+        let sources = files.filter { $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }
         try self.init(files: files.filter { file in
-            if SwiftProgram.isProgram(URL(fileURLWithPath: file.path)) { return programs.contains(file.path) }
-            return !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
+            !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
         })
     }
 
@@ -113,32 +111,16 @@ public struct SpotPackage: Equatable, Sendable {
     }
 
     public var needsCompile: Bool {
-        !uncompiled.isEmpty || !unbuiltViews.isEmpty
+        !unbuiltViews.isEmpty
     }
 
-    public func compiled(by program: SwiftProgram = SwiftProgram(), views: ViewLibrary = .standard()) async throws -> SpotPackage {
+    public func compiled(views: ViewLibrary = .standard()) async throws -> SpotPackage {
         var all = files
-        for (file, path, more) in uncompiled {
-            all.append(File(path: path, isExecutable: true, contents: try await program.build(source: file.contents, with: more)))
-        }
         for (file, path) in unbuiltViews {
             let name = URL(fileURLWithPath: file.path).lastPathComponent
             all.append(File(path: path, isExecutable: false, contents: try await views.build(source: file.contents, named: name, kinds: SwiftBuild.kinds)))
         }
         return try SpotPackage(files: all)
-    }
-
-    private var uncompiled: [(file: File, path: String, more: [SwiftBuild.File])] {
-        files.compactMap { file in
-            guard file.isExecutable, file.path.hasSuffix(".\(SwiftProgram.sourceExtension)") else { return nil }
-            let program = Self.program(of: file, in: files)
-            return files.contains { $0.path == program.path } ? nil : (file, program.path, program.more)
-        }
-    }
-
-    private static func program(of script: File, in files: [File]) -> (path: String, more: [SwiftBuild.File]) {
-        let more = SwiftProgram.sources(of: script, in: files)
-        return (SwiftProgram.path(beside: script.path, hash: SwiftProgram.name(of: script.contents, with: more)), more)
     }
 
     private var unbuiltViews: [(file: File, path: String)] {

@@ -102,7 +102,7 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
-        try script("info", toml: "pages = ['a']", """
+        try script("info", toml: "", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nroute=a\\n'; fi
         """)
@@ -367,7 +367,7 @@ final class FlowNavigationTests: PanelCase {
 
     func testAnItemWithARouteOpensItAtOnceWithNoCallAndOneThatReplacesTakesThePlaceOfThePage() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("routes", toml: "title = 'Routes'\npages = ['*']", """
+        try script("routes", toml: "title = 'Routes'", """
         echo "$1" >> '\(calls.path)'
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         case "$page" in
@@ -414,7 +414,7 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testAnItemWithTheWordsOfItsRouteOpensThePageWithThemTypedAndBackKeepsNone() async throws {
-        try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"openspot.sheet.text\" = true", """
+        try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         input=$(cat)
         page=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.route=//p')
         text=$(printf '%s' "$input" | sed -n 's/^input\\.openspot\\.value=//p')

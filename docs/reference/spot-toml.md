@@ -73,7 +73,7 @@ build = "make"
 The `spot build` command and `openspot check spots` run `build` when a file of the folder is newer than the program. A
 load never runs it, so run the build after each change:
 
-```text
+```sh
 openspot spot build ports
 ```
 

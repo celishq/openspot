@@ -10,5 +10,5 @@ platform=$(xcrun --sdk macosx --show-sdk-platform-path)
 mkdir -p "$out/Agents.xctest/Contents/MacOS" "$out/work"
 xcrun swiftc -module-name AgentsTests -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib" \
   -L "$platform/Developer/usr/lib" -emit-library -o "$out/Agents.xctest/Contents/MacOS/Agents" \
-  "$spot"/agents/*.swift "$spot"/tests/*.swift
+  "$spot"/sources/*.swift "$spot"/tests/*.swift
 AGENTS_TESTS="$out/work" xcrun xctest "$out/Agents.xctest"

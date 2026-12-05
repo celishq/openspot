@@ -31,7 +31,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openInfo() async throws {
-        try script("info", toml: "pages = ['a']", """
+        try script("info", toml: "", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n'; fi
         """)

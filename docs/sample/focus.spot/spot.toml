@@ -1,3 +1,4 @@
+main = "focus.sh"
 title = "Focus"
 icon = "moon.fill"
 

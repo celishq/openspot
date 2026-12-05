@@ -87,7 +87,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 - Add Store… takes a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
   The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
   names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
-  works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
+  works offline. A spot with a view that its store didn't build needs the Command Line Tools, and its page says so on a Mac without them.
 - A link opens the Store from any page: `openspot://store/<id>` opens the page of a spot, and
   `openspot://store?search=<words>` the Store with the words in its search. `openspot://spot/<id>` opens the panel on a
   spot of yours. `openspot://install?from=<link>` fetches one spot, from an https address of a `.spot` file or a GitHub

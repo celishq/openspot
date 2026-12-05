@@ -5,7 +5,7 @@ import XCTest
 final class PeekActTests: PanelCase {
     private let board = FakeClipboard()
 
-    private func openColors(uses: String = "[\"clipboard\", \"paste\"]") async throws {
+    private func openColors(uses: String = "{ clipboard = \"\", paste = \"\" }") async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
         try script("colors", toml: "title = 'Colors'\nuses = \(uses)\n\n[on]\n\"openspot.sheet.open\" = true", """
         [ -n "$1" ] && [ "$1" != show ] && printf '%s|%s\\n' "$1" "$(sed -n 's/^input.openspot.item=//p')" >> '\(folder.appendingPathComponent("runs").path)' && exit 0
@@ -73,7 +73,7 @@ final class PeekActTests: PanelCase {
     }
 
     func testACopyBySpotThatDoesNotUseTheClipboardIsRefused() async throws {
-        try await openColors(uses: "[]")
+        try await openColors(uses: "{}")
         let (copy, target) = try action("Copy RGB")
 
         model.run(copy, on: target)
@@ -84,7 +84,7 @@ final class PeekActTests: PanelCase {
 
     func testAButtonWhoseIdHoldsAnotherAsItsStartIsTheSubmenuOfIt() async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        try script("shades", toml: "title = 'Shades'\nuses = [\"clipboard\"]\n\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=red\\ntitle=Red\\ntext=#ff0000\\n\\nbox=p\\nrole=peek\\nparent=red\\n\\ntext=t\\nparent=p\\ntitle=Red\\n\\nbutton=as\\nparent=p\\ntitle=Copy as\\n\\nbutton=as.hex\\nparent=p\\ntitle=HEX\\naction=clipboard copy --text #FF0000\\n\\nbutton=as.rgb\\nparent=p\\ntitle=RGB\\naction=clipboard copy --text \"rgb(255 0 0)\"\\n'")
+        try script("shades", toml: "title = 'Shades'\nuses = { clipboard = \"\" }\n\n[on]\n\"openspot.sheet.open\" = true", "printf 'item=red\\ntitle=Red\\ntext=#ff0000\\n\\nbox=p\\nrole=peek\\nparent=red\\n\\ntext=t\\nparent=p\\ntitle=Red\\n\\nbutton=as\\nparent=p\\ntitle=Copy as\\n\\nbutton=as.hex\\nparent=p\\ntitle=HEX\\naction=clipboard copy --text #FF0000\\n\\nbutton=as.rgb\\nparent=p\\ntitle=RGB\\naction=clipboard copy --text \"rgb(255 0 0)\"\\n'")
         await model.reload()
         model.press("shades")
         try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }

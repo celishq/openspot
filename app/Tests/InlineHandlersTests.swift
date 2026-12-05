@@ -12,7 +12,7 @@ final class InlineHandlersTests: SpotRunsCase {
         let url = folder.spotFile(name, extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try toml.writeManifest(for: url)
     }
 
     private func spot(_ id: String) throws -> Spot {
@@ -94,7 +94,7 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testEnvWritesAnOptionWhereTheUsageOfItsCommandNamesIt() async throws {
-        try inline("setter", toml: "uses = ['spots']\n[actions.go]\noutputs.said = 'text'", """
+        try inline("setter", toml: "uses = { spots = '' }\n[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
             await env.setting.set("tone", "loud", { spot: "other" })

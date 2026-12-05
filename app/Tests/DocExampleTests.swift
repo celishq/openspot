@@ -40,7 +40,7 @@ final class DocExampleTests: RepoSpotsCase {
                     if fence.language == "swift", !fence.text.hasPrefix("#!") {
                         let spot = fences[..<index].lastIndex { runnable.contains($0.language) && ($0.language != "swift" || $0.text.hasPrefix("#!")) }
                         let named = spot.flatMap { $0 > 0 && fences[$0 - 1].language == "toml" ? try? described(fences[$0 - 1].text, of: fences[$0].language) : nil }
-                        XCTAssertNotNil(named?.views.first ?? named?.source.first, "\(place) is Swift that no view or source of the spot.toml before the example above it names. Make it a view or a source, or put it in a text fence.")
+                        XCTAssertNotNil(named?.views.first, "\(place) is Swift that no view of the spot.toml before the example above it names. Make it a view, or put it in a text fence.")
                         continue
                     }
                     let isSpot = fence.text.hasPrefix("#!") || fence.language == "js"
@@ -56,7 +56,7 @@ final class DocExampleTests: RepoSpotsCase {
                     let folder = home.appendingPathComponent("example-\(doc.path.replacingOccurrences(of: "/", with: "-"))-\(index)")
                     let file = folder.appendingPathComponent("example.spot/\(Self.main(of: Manifest(text: before, folder: "example.spot"), language: fence.language))")
                     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try before.write(to: file.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+                    try before.writeManifest(for: file)
                     if fence.language == "js" {
                         try fence.text.write(to: file, atomically: true, encoding: .utf8)
                     } else {
@@ -64,19 +64,13 @@ final class DocExampleTests: RepoSpotsCase {
                         if fence.language == "sh" { XCTAssertNil(try syntaxFault(of: file), place) }
                     }
                     let manifest = try described(before, of: fence.language)
-                    let named = manifest.source
-                    let sources = named.isEmpty ? [] : fences[(index + 1)...].prefix { $0.language == "swift" && !$0.text.hasPrefix("#!") }
-                    XCTAssertEqual(sources.count, named.count, "\(place) names \(named.count) sources, and \(sources.count) Swift examples follow it")
-                    for (name, source) in zip(named, sources) {
-                        try source.text.write(to: file.deletingLastPathComponent().appendingPathComponent(name), atomically: true, encoding: .utf8)
-                    }
                     if let view = manifest.views.first {
                         let source = fences[(index + 1)...].first { $0.language == "swift" }
                         XCTAssertNotNil(source, "\(place) names the view \(view), and no Swift example follows it")
                         try source?.text.write(to: file.deletingLastPathComponent().appendingPathComponent(view), atomically: true, encoding: .utf8)
                     }
 
-                    let faults = await SpotCheck(folder: SpotsFolder(url: folder), views: ViewLibrary(cache: home.appendingPathComponent("views")), programs: SwiftProgram(cache: home.appendingPathComponent("programs")), environment: TestEnvironment.values).faults()
+                    let faults = await SpotCheck(folder: SpotsFolder(url: folder), views: ViewLibrary(cache: home.appendingPathComponent("views")), environment: TestEnvironment.values).faults()
                     XCTAssertEqual(faults, [], place)
 
                     guard let spot = try SpotsFolder(url: folder).scan().spots.first(where: { $0.id == "example" }) else {

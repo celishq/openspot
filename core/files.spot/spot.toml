@@ -1,9 +1,11 @@
-main = "files.swift"
+main = "files"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output files; rm -f .arm64 .x86_64"
 icon = "doc.text.magnifyingglass"
 detail = "Find a file, or open a recent one"
-uses = ["attachment"]
-source = ["files"]
 places = ["panel", "window"]
+
+[uses]
+attachment = "Puts a file in the panel's field."
 
 [settings]
 folders = { type = "[file]", title = "Folders", description = "Their new files show beside the search field." }

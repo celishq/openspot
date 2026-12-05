@@ -31,7 +31,7 @@ final class InlineWaitsTests: PanelCase {
           },
         }
         """.write(to: url, atomically: true, encoding: .utf8)
-        try "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }".writeManifest(for: url)
         await model.reload()
     }
 

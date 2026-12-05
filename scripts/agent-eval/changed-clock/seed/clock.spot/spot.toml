@@ -1,2 +1,3 @@
+main = "clock.sh"
 title = "Clock"
 icon = "clock"

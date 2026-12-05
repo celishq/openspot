@@ -36,7 +36,7 @@ final class TimelinePeekTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause, timeline: store))
         host.model = model
         takeCalls()
-        try script("notes", toml: "title = 'Notes'\nuses = ['timeline']", "printf 'item=a\\ntitle=A\\n'")
+        try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
     }
 

@@ -16,7 +16,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private static let forcePause: TimeInterval = 0.1
 
     private var url: URL
-    private let build: (@Sendable () async throws -> URL)?
     private let name: String?
     private let arguments: [String]
     private let mode: Mode
@@ -38,7 +37,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private var continuation: AsyncThrowingStream<String, Error>.Continuation?
     private var hasFrame = false
     private var stopped = false
-    private var building: Bool
     private var ended = false
     private var lateKill: Int?
     private var limitEnd: Date?
@@ -60,11 +58,9 @@ public final class ScriptProcess: @unchecked Sendable {
     var link: String?
     var limitsWhole = false
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), build: (@Sendable () async throws -> URL)? = nil) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock()) {
         self.name = name
         self.clock = clock
-        self.build = build
-        building = build != nil
         self.base = base
         self.folder = folder
         self.sandbox = sandbox
@@ -123,24 +119,7 @@ public final class ScriptProcess: @unchecked Sendable {
         continuation.onTermination = { [self] reason in
             if case .cancelled = reason, case .once = mode { stop() }
         }
-        guard let build else {
-            DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
-            return stream
-        }
-        Task.detached(priority: .userInitiated) { [self] in
-            do {
-                let program = try await build()
-                lock.withLock {
-                    url = program
-                    building = false
-                }
-                DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
-            } catch {
-                lock.withLock { building = false }
-                abandon()
-                finish(throwing: error)
-            }
-        }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
         return stream
     }
 
@@ -250,10 +229,6 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public var isStopped: Bool {
         lock.withLock { stopped }
-    }
-
-    func isBuilding(_ name: String) -> Bool {
-        self.name == name && lock.withLock { building }
     }
 
     public var isRunning: Bool {

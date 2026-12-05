@@ -53,7 +53,7 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)
         ].compactMap { $0 }.joined()
-        let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
+        let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its views. Run `xcode-select --install`."] : []
         let switches = MacAccess.allCases.filter { access in scan.scripts.contains { $0.needs.contains { $0.access == access } } }
         let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [

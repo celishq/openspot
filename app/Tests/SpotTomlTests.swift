@@ -15,7 +15,7 @@ final class SpotTomlTests: XCTestCase {
     func testAFolderWithASpotTomlLoadsWithItsTitleEventsActionsAndSettings() throws {
         let toml = """
         title = "Weather"
-        uses = ["network", "clipboard"]
+        uses = { network = "", clipboard = "" }
 
         [actions.refresh]
         title = "Refresh"
@@ -76,7 +76,7 @@ final class SpotTomlTests: XCTestCase {
         let load = KeptScan().load(SpotsFolder(url: spots))
         let spot = try XCTUnwrap(try load.result(hosted: []).spots.first)
 
-        try "title = \"Coffee cups\"\n".write(to: spots.appendingPathComponent("cups.spot/spot.toml"), atomically: false, encoding: .utf8)
+        try "main = \"cups.sh\"\ntitle = \"Coffee cups\"\n".write(to: spots.appendingPathComponent("cups.spot/spot.toml"), atomically: false, encoding: .utf8)
 
         XCTAssertNotEqual(KeptScan().load(SpotsFolder(url: spots)).stamp(of: spot), load.stamp(of: spot))
     }
@@ -88,5 +88,31 @@ final class SpotTomlTests: XCTestCase {
 
         XCTAssertEqual(scan.refused, [])
         XCTAssertEqual(scan.spots.map(\.unknownKeys), [["mode"]])
+    }
+
+    func testASpotTomlThatNamesNoMainRefusesTheSpot() throws {
+        let spots = try temporaryFolder()
+        let folder = spots.appendingPathComponent("cups.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "title = \"Cups\"\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: false, encoding: .utf8)
+        try "#!/bin/sh\necho\n".write(to: folder.appendingPathComponent("cups.sh"), atomically: false, encoding: .utf8)
+        chmod(folder.appendingPathComponent("cups.sh").path, 0o755)
+
+        let scan = try SpotsFolder(url: spots).scan()
+
+        XCTAssertEqual(scan.spots, [])
+        XCTAssertEqual(scan.refused, [ScanResult.Refusal(file: "cups", reason: "spot.toml names no main. Add main = \"cups.sh\" at its top, the program that runs.")])
+    }
+
+    func testADraftThatNamesNoMainYetIsNoFault() throws {
+        let spots = try temporaryFolder()
+        let folder = spots.appendingPathComponent("cups.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "state = \"draft\"\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: false, encoding: .utf8)
+
+        let scan = try SpotsFolder(url: spots).scan()
+
+        XCTAssertEqual(scan.spots, [])
+        XCTAssertEqual(scan.refused, [])
     }
 }

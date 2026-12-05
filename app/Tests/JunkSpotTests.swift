@@ -24,7 +24,7 @@ final class JunkSpotTests: RepoSpotsCase {
             """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let npm = try cache(folder, ".npm/_cacache", megabytes: 3)
             let brew = try cache(folder, "Library/Caches/Homebrew", megabytes: 2)
-            try await TestSettings.with(["writes": "\(npm.path)\n\(brew.path)", "trash": "false", "smallest": "1 MB", "keep_days": "7"]) {
+            try await TestSettings.with(["files": "\(npm.path)\n\(brew.path)", "trash": "false", "smallest": "1 MB", "keep_days": "7"]) {
                 try await body(folder, junk)
             }
         }

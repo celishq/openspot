@@ -12,7 +12,7 @@ final class TimerActionTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try relaunch()
-        try script("snooze", toml: "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
+        try script("snooze", toml: "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.' | tr '\\n' ' ')" >> '\(folder.appendingPathComponent("calls").path)'
         """)
         await model.reload()
@@ -98,7 +98,7 @@ final class TimerActionTests: PanelCase {
     }
 
     func testADueTimerCallsTheActionOfAStayingSpotAndOfAnInlineSpot() async throws {
-        let toml = "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
+        let toml = "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
         try script("stay", toml: "stay = true\n\(toml)", """
         . "$OPENSPOT_SH"
         main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
@@ -107,7 +107,7 @@ final class TimerActionTests: PanelCase {
         let url = spots.spotFile("inline", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default {\n  wake({ url, size }) { return `text=a\\ntitle=${url} ${size}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try toml.writeManifest(for: url)
         await model.reload()
         for id in ["stay", "inline"] {
             let added = try await call(["timer", "add", time(in: 60), "wake", "url=https://a.com"], of: id)

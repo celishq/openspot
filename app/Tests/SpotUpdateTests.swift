@@ -10,7 +10,7 @@ final class SpotUpdateTests: XCTestCase {
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
         places = places(builtIn: source)
         try "#!/bin/sh\necho one\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
-        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
     }
 
     private func places(builtIn: URL) -> AppPlaces {
@@ -44,7 +44,7 @@ final class SpotUpdateTests: XCTestCase {
     private func release(_ id: String, _ body: String, toml: String, in store: URL? = nil) throws {
         let folder = (store ?? source).appendingPathComponent("\(id).spot")
         try write(body, to: folder.appendingPathComponent("\(id).sh"))
-        try toml.write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
         try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
     }
@@ -135,7 +135,7 @@ final class SpotUpdateTests: XCTestCase {
 
     func testAnUpdateThatAsksForANewUseWaitsForAYesAndNamesOnlyTheNewPower() async throws {
         try await installed("paste")
-        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = ['clipboard', 'network']\n")
+        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
 
         let row = try await listed("paste")
         XCTAssertEqual(row?.value("copy"), "update")
@@ -195,7 +195,7 @@ final class SpotUpdateTests: XCTestCase {
         let answer = try await call(["store", "update", "clock-2"])
 
         XCTAssertEqual(answer.output, "Updated Clock to its version of 25 Nov 2031.\n")
-        XCTAssertEqual(try text("clock-2.spot/clock-2.sh"), "#!/bin/sh\necho two\n")
+        XCTAssertEqual(try text("clock-2.spot/clock.sh"), "#!/bin/sh\necho two\n")
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho mine\n")
     }
 }

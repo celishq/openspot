@@ -6,7 +6,7 @@ final class WireTests: SpotRunsCase {
     private static let view = "frame=\\nclass=gap-inner\\n\\nfield=search\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nbutton=go\\ntitle=Go\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nurl=https://example.com\\ndata.meeting=42\\n"
 
     private func spot(_ on: String, toml: String = "") throws -> SpotRun {
-        try script(toml: "pages = ['photo']\n[settings]\ncity = 'text'\n\(toml)\n[on]\n\(on)", """
+        try script(toml: "[settings]\ncity = 'text'\n\(toml)\n[on]\n\(on)", """
         in=$(cat)
         printf 'args=%s\\n%s\\n--\\n' "$*" "$in" >> '\(path("calls"))'
         case "$1" in show|every|openspot.sheet.text) printf '\(Self.view)' ;; esac

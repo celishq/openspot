@@ -4,7 +4,7 @@ icon = "checkmark.shield"
 detail = "Openspot"
 places = []
 starts = "access"
-uses = ["app", "spots"]
+uses = { app = "Restarts Openspot when an access needs it.", spots = "Reads what each spot needs." }
 
 [scripts.access.on]
 "openspot.sheet.open" = true
@@ -14,7 +14,7 @@ main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
 detail = "Add to the panel, share, set, edit, arrange, change the icon of or remove a spot"
-uses = ["spots"]
+uses = { spots = "Changes and removes your spots." }
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
@@ -76,7 +76,7 @@ title = "Forget everything"
 icon = "heart.slash"
 detail = "Openspot"
 keywords = ["reset", "erase", "start over", "delete my data"]
-uses = ["app", "account"]
+uses = { app = "Quits Openspot.", account = "Removes the account." }
 
 [scripts.forget.on]
 "openspot.sheet.open" = true
@@ -87,7 +87,7 @@ title = "Icon"
 icon = "paintbrush.pointed"
 detail = "Draw the icon of a spot"
 views = ["board.swift"]
-uses = ["spots"]
+uses = { spots = "Changes the icon of a spot." }
 
 [scripts.icon.on]
 "openspot.sheet.open" = true
@@ -112,9 +112,8 @@ main = "new.sh"
 title = "New spot"
 icon = "plus"
 detail = "Make your own"
-uses = ["clipboard", "spots", "agent"]
+uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", agent = "Runs the agent you pick." }
 edits = "spots"
-pages = ["build/*", "builds"]
 
 [scripts.new.on]
 "openspot.sheet.open" = true
@@ -147,7 +146,7 @@ main = "quit.sh"
 title = "Quit"
 icon = "power"
 detail = "Openspot"
-uses = ["app"]
+uses = { app = "Quits Openspot." }
 
 [scripts.quit.actions.quit]
 title = "Quit"
@@ -158,7 +157,7 @@ title = "Reset Panel Position"
 icon = "arrow.down.forward.and.arrow.up.backward"
 detail = "Openspot"
 keywords = ["move", "middle", "centre", "center"]
-uses = ["app"]
+uses = { app = "Puts the panel back in its place." }
 
 [scripts.reset-place.actions.reset]
 title = "Reset"
@@ -184,7 +183,7 @@ title = "Store"
 icon = "bag"
 detail = "Get spots"
 keywords = ["store", "get spots"]
-uses = ["spots"]
+uses = { spots = "Adds the spots you pick." }
 
 [scripts.store.on]
 search = true
@@ -204,8 +203,7 @@ title = "Themes"
 icon = "paintpalette"
 detail = "Change the look"
 keywords = ["theme", "look"]
-uses = ["app", "clipboard"]
-pages = ["prompt:*"]
+uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
 
 [scripts.themes.on]
 "openspot.sheet.open" = true
@@ -214,7 +212,7 @@ pages = ["prompt:*"]
 main = "updates.sh"
 title = "Updates"
 icon = "arrow.triangle.2.circlepath"
-uses = ["app"]
+uses = { app = "Updates Openspot." }
 
 [scripts.updates.on]
 "openspot.app.launch" = true
@@ -227,9 +225,8 @@ title = "Update"
 main = "welcome.sh"
 title = "Welcome spot"
 icon = "hand.wave"
-uses = ["app"]
+uses = { app = "Sets up Openspot." }
 starts = "first-launch"
-pages = ["key", "agent"]
 
 [scripts.welcome.on]
 "openspot.sheet.open" = true
@@ -240,7 +237,7 @@ title = "Things"
 icon = "doc.on.doc"
 detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
 places = []
-uses = ["clipboard", "paste", "browser"]
+uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", browser = "Opens a link." }
 
 [scripts.things.actions.file]
 title = "Copy"
@@ -320,8 +317,7 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
-pages = ["span"]
-uses = ["timeline", "read", "clipboard", "paste"]
+uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
 
 [scripts.timeline.on]
 "openspot.sheet.open" = true
@@ -360,7 +356,7 @@ main = "timeline-search.js"
 title = "Timeline in search"
 icon = "clock.arrow.circlepath"
 detail = "The newest entries of the timeline that hold the words you type"
-uses = ["spots", "timeline", "read", "clipboard"]
+uses = { spots = "Runs the spot of an entry.", timeline = "Searches the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry." }
 
 [scripts.timeline-search.on]
 search = true

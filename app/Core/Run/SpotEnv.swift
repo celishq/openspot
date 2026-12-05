@@ -61,7 +61,7 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: spot.fetchLimit)
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

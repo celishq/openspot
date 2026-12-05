@@ -108,7 +108,7 @@ final class PanelDiskTests: PanelCase {
         await model.reload()
         model.isShown = true
         let file = folder.appendingPathComponent("Tea.spot")
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
+        try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
         host.pastedPaths = [file.path]
 
         XCTAssertTrue(model.pasteSpot())

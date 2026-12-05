@@ -2,7 +2,9 @@ main = "windows.sh"
 title = "Windows"
 icon = "macwindow"
 detail = "Give each command a key"
-uses = ["windows"]
+
+[uses]
+windows = "Moves the front window."
 
 [actions.full]
 title = "Full screen"

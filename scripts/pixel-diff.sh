@@ -6,7 +6,7 @@ usage="Usage: sh scripts/pixel-diff.sh shoot <name> | compare <name> <name>"
 
 spot() {
   mkdir -p "$work/state/spots/$1.spot"
-  printf 'title = "%s"\nicon = "%s"\n' "$2" "$3" > "$work/state/spots/$1.spot/spot.toml"
+  printf 'main = "%s.sh"\ntitle = "%s"\nicon = "%s"\n' "$1" "$2" "$3" > "$work/state/spots/$1.spot/spot.toml"
   [ -z "$4" ] || printf 'on = ["%s"]\n' "$4" >> "$work/state/spots/$1.spot/spot.toml"
   cat > "$work/state/spots/$1.spot/$1.sh"
   chmod +x "$work/state/spots/$1.spot/$1.sh"

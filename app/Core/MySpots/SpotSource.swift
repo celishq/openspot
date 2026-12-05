@@ -124,6 +124,7 @@ public enum SpotSource: Equatable, Sendable {
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: work.appendingPathComponent(path), to: target)
             if let date = added[path] { try? target.take(added: date) }
+            target.dropQuarantine()
         }
         for root in Set(paths.compactMap { $0.split(separator: "/").first.map(String.init) }) {
             let proof = work.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)
@@ -179,26 +180,10 @@ public enum SpotSource: Equatable, Sendable {
     private static func renaming(_ paths: [String], in work: URL, as naming: String?) throws -> [String] {
         guard let (old, new) = root(renaming: paths, as: naming) else { return paths }
         try FileManager.default.moveItem(at: work.appendingPathComponent(old), to: work.appendingPathComponent(new))
-        let before = SpotID(path: old).name
-        let after = SpotID(path: new).name
-        try rename(work.appendingPathComponent(new), from: before)
         return paths.map { path in
             var parts = path.split(separator: "/").map(String.init)
             parts[0] = new
-            if parts.count > 1, (parts[1] as NSString).deletingPathExtension == before {
-                let kind = (parts[1] as NSString).pathExtension
-                parts[1] = kind.isEmpty ? after : after + "." + kind
-            }
             return parts.joined(separator: "/")
-        }
-    }
-
-    static func rename(_ folder: URL, from old: String) throws {
-        let new = SpotID(path: folder.lastPathComponent).name
-        guard new != old else { return }
-        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where (name as NSString).deletingPathExtension == old {
-            let kind = (name as NSString).pathExtension
-            try FileManager.default.moveItem(at: folder.appendingPathComponent(name), to: folder.appendingPathComponent(kind.isEmpty ? new : new + "." + kind))
         }
     }
 

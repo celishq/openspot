@@ -23,7 +23,7 @@ final class FlowMoveTests: PanelCase {
     }
 
     private func writeFlow() throws {
-        try script("flow", toml: "title = 'Flow'\npages = ['n*', 'swapped']", """
+        try script("flow", toml: "title = 'Flow'", """
         os='\(client.path)'
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
         case "$1" in
@@ -159,7 +159,7 @@ final class FlowMoveTests: PanelCase {
     }
 
     func testAnActionOnASearchRowThatPushesAPageOpensItsSpotAtThatPageAndTheRowStaysInTheSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\npages = ['uninstall:*']\n[on]\n\"openspot.panel.open\" = true", """
+        try script("apps", toml: "title = 'Apps'\nplaces = ['panel', 'search']\n[on]\n\"openspot.panel.open\" = true", """
         os='\(client.path)'
         stdin=$(cat)
         page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.openspot\\.route=//p')
@@ -187,14 +187,13 @@ final class FlowMoveTests: PanelCase {
         try await wait("the row in the search again") { self.model.visible.contains { $0.id == "apps\nzed" } }
     }
 
-    func testAPushOfAPageThatTheSpotDoesNotTakeMovesNothingAndSaysSo() async throws {
+    func testAPushOfAnyRouteOpensItsPage() async throws {
         try await openList()
-        try script("narrow", toml: "title = 'Narrow'\npages = ['ok:*']", "printf 'item=n\\ntitle=N\\n'")
+        try script("narrow", toml: "title = 'Narrow'", "printf 'item=n\\ntitle=N\\n'")
         await model.reload()
 
-        XCTAssertTrue(model.push(FlowSheet(spot: "narrow", route: "bad")))
+        XCTAssertTrue(model.push(FlowSheet(spot: "narrow", route: "any")))
 
-        XCTAssertEqual(model.openSheetID, "list")
-        XCTAssertEqual(host.notes.last, "Narrow takes no page bad. Add bad to the pages of its spot.toml")
+        try await wait("the page of narrow") { self.model.openSheetID == "narrow" }
     }
 }

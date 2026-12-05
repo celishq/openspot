@@ -3,7 +3,9 @@ title = "Doom"
 icon = "gamecontroller"
 detail = "Play the first episode of Doom"
 views = ["screen.swift"]
-uses = ["network"]
+
+[uses]
+network = "Downloads the first episode once."
 
 [on]
 "openspot.panel.open" = true

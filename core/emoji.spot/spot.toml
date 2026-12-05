@@ -3,11 +3,13 @@ title = "Emojis & Symbols"
 icon = "face.smiling"
 detail = "Copy an emoji or a symbol"
 size = "small"
-uses = ["clipboard"]
 places = ["panel", "search"]
 
+[uses]
+clipboard = "Copies an emoji."
+
 [actions.paste]
-uses = ["paste"]
+uses = { paste = "Types the emoji into your app." }
 
 [actions.tone-none]
 

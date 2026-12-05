@@ -14,7 +14,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     private func spot(_ files: [(path: String, text: String, isExecutable: Bool)]) throws -> SpotPackage {
-        try SpotPackage(files: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
+        try SpotPackage(naming: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
     }
 
     private func review(_ toml: String, path: String = "weather.spot/weather.sh", body: String = "") throws -> ReviewSpot {
@@ -48,7 +48,7 @@ final class ReviewSpotTests: XCTestCase {
     func testTheReviewOfASharedInlineCoreSpotShowsItsText() throws {
         let core = try temporaryFolder()
         let sums = core.appendingPathComponent("sums.spot")
-        try "export default { async search() { return 'frame=\\nclass=gap-inner\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = true")
+        try "export default { async search() { return 'frame=\\nclass=gap-inner\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = { clipboard = '' }\n\n[on]\nsearch = true")
         try "# Sums\n\nAdds numbers.\n".write(to: sums.appendingPathComponent("readme.md"), atomically: true, encoding: .utf8)
         let scan = try SpotsFolder(url: folder, core: core).scan()
         let shared = try XCTUnwrap(scan.spots.first { SpotsFolder.coreID(of: $0) == "sums" })
@@ -75,7 +75,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "home.spot/icon.png", isExecutable: false, contents: Data([0xFF, 0x00, 0xFE]))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertTrue(text.contains("home.spot/icon.png\nNot text, so Openspot cannot show it. 3 bytes."), text)
         XCTAssertFalse(text.contains("Program"), text)
@@ -84,7 +84,7 @@ final class ReviewSpotTests: XCTestCase {
     func testAProgramSaysThatItCannotBeShown() throws {
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00]))]
 
-        let review = try ReviewSpot(spot: SpotPackage(files: files), folder: folder)
+        let review = try ReviewSpot(spot: SpotPackage(naming: files), folder: folder)
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let text = try shown(review)
@@ -98,7 +98,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "a.spot/notes.txt", isExecutable: false, contents: Data(long.utf8))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertFalse(text.contains(long.prefix(100)))
         XCTAssertTrue(text.contains("notes.txt\nToo long to show. \(ReviewSpot.textLimit + 1) bytes."), text)
@@ -119,7 +119,7 @@ final class ReviewSpotTests: XCTestCase {
         let long = "#!/bin/sh\necho nice\n" + String(repeating: "x", count: ReviewSpot.textLimit)
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data(long.utf8))]
 
-        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(files: files), folder: folder).subtitle, "Holds a program that you cannot read")
+        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(naming: files), folder: folder).subtitle, "Holds a program that you cannot read")
     }
 
     func testADragOfASpotSaysWhatADropOpens() throws {
@@ -156,14 +156,14 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItNamesEachSwitchOfMacOSThatItsUsesNeed() throws {
-        let review = try review("title = 'Standup'\nuses = ['calendar', 'clipboard']\n\n[actions.shot]\nuses = ['screen']")
+        let review = try review("title = 'Standup'\nuses = { calendar = '', clipboard = '' }\n\n[actions.shot]\nuses = { screen = '' }")
 
         XCTAssertEqual(review.lines.first { $0.title == "Permissions" }?.words, ["Screen Recording and Calendars"])
         XCTAssertTrue(try shown(review).contains("Permissions\nScreen Recording and Calendars\n"))
     }
 
     func testASpotWhoseUsesNeedNoSwitchNamesNone() throws {
-        let review = try review("title = 'Copy'\nuses = ['clipboard']")
+        let review = try review("title = 'Copy'\nuses = { clipboard = '' }")
 
         XCTAssertNil(review.lines.first { $0.title == "Permissions" })
     }
@@ -210,7 +210,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network', 'app']"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '', app = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Coffee\n\nUses\napp, network\n\n"), text)
         XCTAssertFalse(text.contains("Can also"), text)
@@ -218,7 +218,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testItListsEachBindingWithItsUsesAndShowsABoundSpotThatIsNotInstalledAsMissing() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("time-picker"))
-        let review = try review("title = 'Snooze'\nuses = ['timer']\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
+        let review = try review("title = 'Snooze'\nuses = { timer = '' }\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
 
         let text = try shown(review)
 
@@ -250,7 +250,7 @@ final class ReviewSpotTests: XCTestCase {
         openspot setting get tone
         openspot clipboard copy
         """
-        let review = try review("title = 'Coffee'\nuses = ['clipboard']", body: body)
+        let review = try review("title = 'Coffee'\nuses = { clipboard = '' }", body: body)
 
         let text = try shown(review)
 
@@ -278,7 +278,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testANamedNetworkIsNoCanAlso() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network']", body: "curl -s https://example.com\n"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '' }", body: "curl -s https://example.com\n"))
 
         XCTAssertFalse(text.contains("Can also"), text)
     }
@@ -290,26 +290,26 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAReviewOfANewVersionSaysWhatItAdds() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
-        let text = try shown(review("title = 'Weather'\nuses = ['app', 'network', 'screen']"))
+        let text = try shown(review("title = 'Weather'\nuses = { app = '', network = '', screen = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Weather\nThis version adds: screen, network\n\n"), text)
     }
 
     func testAReviewReadsTheUsesOfEachInstalledFileOfTheSpot() throws {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("home"), withIntermediateDirectories: true)
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = ['network']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = { network = '' }")
         try "#!/bin/sh\necho one\n".writeScript(to: folder.appendingPathComponent("home.spot/helper.sh"))
-        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = ['network']", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = { network = '' }", false)]), folder: folder)
 
         XCTAssertFalse(try shown(review).contains("This version adds"))
     }
 
     func testAReviewOfANewVersionThatAddsNothingSaysNothing() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
-        let text = try shown(review("title = 'Weather'\nuses = ['app']"))
+        let text = try shown(review("title = 'Weather'\nuses = { app = '' }"))
 
         XCTAssertFalse(text.contains("This version adds"), text)
     }
@@ -457,7 +457,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFileChangedAfterItsSignatureIsRefused() throws {
         let proven = try signed(weather("Weather"), by: alice)
-        let changed = try SpotPackage(files: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
+        let changed = try SpotPackage(naming: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
             .proving(try XCTUnwrap(proven.proof))
 
         XCTAssertThrowsError(try ReviewSpot(spot: changed, folder: folder)) { error in

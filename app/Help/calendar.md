@@ -4,9 +4,12 @@
 rules it names by their IDs.
 
 ```toml
+main = "today.sh"
 title = "Today"
 icon = "calendar"
-uses = ["calendar"]
+
+[uses]
+calendar = "Reads your events of today."
 
 [on]
 "openspot.panel.open" = true

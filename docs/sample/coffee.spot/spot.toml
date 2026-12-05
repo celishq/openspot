@@ -1,3 +1,4 @@
+main = "coffee.sh"
 title = "Coffee"
 icon = "cup.and.saucer.fill"
 

@@ -37,6 +37,7 @@ public struct SpotInstall: Equatable, Sendable {
             origin, to: spots, isConfirmed: isConfirmed, replaces: clash == .replace ? [folder] : [], expecting: expecting, reviewed: reviewed, naming: folder,
             asking: asking, needsProof: !origin.isBuiltIn, discard: trash
         )
+        if clash == .keepBoth { try Manifest.name(id: SpotID(path: folder).name, in: spots.appendingPathComponent(folder, isDirectory: true)) }
         try leaveOffPanel(folder)
         return clash == .keepBoth ? "Installed \(name) as \(SpotID(path: folder).name).\n" : "Installed \(name).\n"
     }

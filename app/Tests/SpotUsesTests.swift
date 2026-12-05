@@ -69,7 +69,7 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testADeclaredUseShowsNoToast() async throws {
-        try lister(toml: "uses = ['spots']")
+        try lister(toml: "uses = { spots = '' }")
         _ = try scanned()
 
         try await press()
@@ -103,7 +103,7 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testASpotCannotAllowAUse() async throws {
-        try caller(toml: "uses = ['spots']", "spot allow script clipboard")
+        try caller(toml: "uses = { spots = '' }", "spot allow script clipboard")
         _ = try scanned()
 
         let (code, errors) = try await pressed()
@@ -113,7 +113,7 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testASpotCannotRemoveASetting() async throws {
-        try caller(toml: "uses = ['spots']", "setting remove --spot script token")
+        try caller(toml: "uses = { spots = '' }", "setting remove --spot script token")
         _ = try scanned()
 
         let (code, errors) = try await pressed()
@@ -123,7 +123,7 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testASpotOfThePersonThatNamesTheAccountUseLosesIt() throws {
-        try caller(toml: "uses = ['account']", "true")
+        try caller(toml: "uses = { account = '' }", "true")
 
         XCTAssertEqual(try scanned().scripts.first?.uses, [])
     }
@@ -148,7 +148,7 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testADeclaredUseRuns() async throws {
-        try caller(toml: "uses = ['spots']", "setting list")
+        try caller(toml: "uses = { spots = '' }", "setting list")
         _ = try scanned()
 
         let (code, _) = try await pressed()
@@ -191,10 +191,10 @@ final class SpotUsesTests: SpotRunsCase {
     }
 
     func testAnUnknownUseRefusesTheSpot() throws {
-        try script(toml: "uses = ['camera']")
+        try script(toml: "uses = { camera = '' }")
 
         XCTAssertEqual(try SpotsFolder(url: folder).scan().refused.map(\.reason), [
-            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser or timeline"
+            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline"
         ])
     }
 

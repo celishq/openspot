@@ -9,6 +9,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "detail" : {
+          "type" : "string"
+        },
         "dry-run" : {
           "type" : "boolean"
         },
@@ -54,6 +57,9 @@
         },
         "title" : {
           "type" : "string"
+        },
+        "uses" : {
+          "$ref" : "#/$defs/uses"
         },
         "when" : {
           "type" : "string"
@@ -162,68 +168,8 @@
           },
           "type" : "object"
         },
-        "descriptions" : {
-          "additionalProperties" : false,
-          "properties" : {
-            "account" : {
-              "type" : "string"
-            },
-            "agent" : {
-              "type" : "string"
-            },
-            "app" : {
-              "type" : "string"
-            },
-            "attachment" : {
-              "type" : "string"
-            },
-            "browser" : {
-              "type" : "string"
-            },
-            "calendar" : {
-              "type" : "string"
-            },
-            "clipboard" : {
-              "type" : "string"
-            },
-            "color" : {
-              "type" : "string"
-            },
-            "files" : {
-              "type" : "string"
-            },
-            "network" : {
-              "type" : "string"
-            },
-            "paste" : {
-              "type" : "string"
-            },
-            "power" : {
-              "type" : "string"
-            },
-            "read" : {
-              "type" : "string"
-            },
-            "reminders" : {
-              "type" : "string"
-            },
-            "screen" : {
-              "type" : "string"
-            },
-            "spots" : {
-              "type" : "string"
-            },
-            "timeline" : {
-              "type" : "string"
-            },
-            "timer" : {
-              "type" : "string"
-            },
-            "windows" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
+        "build" : {
+          "type" : "string"
         },
         "detail" : {
           "$ref" : "#/$defs/texts"
@@ -240,9 +186,11 @@
           },
           "type" : "object"
         },
-        "fetch-limit" : {
-          "pattern" : "^[0-9]+MB$",
-          "type" : "string"
+        "files" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         },
         "icon" : {
           "$ref" : "#/$defs/texts"
@@ -259,18 +207,12 @@
         "on" : {
           "$ref" : "#/$defs/on"
         },
-        "pages" : {
-          "$ref" : "#/$defs/texts"
-        },
         "places" : {
           "$ref" : "#/$defs/texts"
         },
         "protocol" : {
           "minimum" : 1,
           "type" : "number"
-        },
-        "query" : {
-          "$ref" : "#/$defs/texts"
         },
         "settings" : {
           "additionalProperties" : {
@@ -285,9 +227,6 @@
           },
           "type" : "object"
         },
-        "share" : {
-          "$ref" : "#/$defs/texts"
-        },
         "size" : {
           "enum" : [
             "small",
@@ -296,9 +235,6 @@
             "strip",
             "large"
           ]
-        },
-        "source" : {
-          "$ref" : "#/$defs/texts"
         },
         "starts" : {
           "$ref" : "#/$defs/texts"
@@ -315,16 +251,10 @@
           "$ref" : "#/$defs/texts"
         },
         "uses" : {
-          "$ref" : "#/$defs/texts"
+          "$ref" : "#/$defs/uses"
         },
         "views" : {
           "$ref" : "#/$defs/texts"
-        },
-        "writes" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
         }
       },
       "type" : "object"
@@ -396,24 +326,8 @@
         "attachment",
         "[attachment]"
       ]
-    }
-  },
-  "$schema" : "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties" : false,
-  "properties" : {
-    "actions" : {
-      "additionalProperties" : {
-        "$ref" : "#/$defs/action"
-      },
-      "type" : "object"
     },
-    "bindings" : {
-      "additionalProperties" : {
-        "$ref" : "#/$defs/binding"
-      },
-      "type" : "object"
-    },
-    "descriptions" : {
+    "uses" : {
       "additionalProperties" : false,
       "properties" : {
         "account" : {
@@ -440,7 +354,7 @@
         "color" : {
           "type" : "string"
         },
-        "files" : {
+        "context" : {
           "type" : "string"
         },
         "network" : {
@@ -450,9 +364,6 @@
           "type" : "string"
         },
         "power" : {
-          "type" : "string"
-        },
-        "read" : {
           "type" : "string"
         },
         "reminders" : {
@@ -475,6 +386,25 @@
         }
       },
       "type" : "object"
+    }
+  },
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties" : false,
+  "properties" : {
+    "actions" : {
+      "additionalProperties" : {
+        "$ref" : "#/$defs/action"
+      },
+      "type" : "object"
+    },
+    "bindings" : {
+      "additionalProperties" : {
+        "$ref" : "#/$defs/binding"
+      },
+      "type" : "object"
+    },
+    "build" : {
+      "type" : "string"
     },
     "detail" : {
       "$ref" : "#/$defs/texts"
@@ -491,9 +421,11 @@
       },
       "type" : "object"
     },
-    "fetch-limit" : {
-      "pattern" : "^[0-9]+MB$",
-      "type" : "string"
+    "files" : {
+      "items" : {
+        "type" : "string"
+      },
+      "type" : "array"
     },
     "icon" : {
       "$ref" : "#/$defs/texts"
@@ -510,18 +442,12 @@
     "on" : {
       "$ref" : "#/$defs/on"
     },
-    "pages" : {
-      "$ref" : "#/$defs/texts"
-    },
     "places" : {
       "$ref" : "#/$defs/texts"
     },
     "protocol" : {
       "minimum" : 1,
       "type" : "number"
-    },
-    "query" : {
-      "$ref" : "#/$defs/texts"
     },
     "scripts" : {
       "additionalProperties" : {
@@ -542,9 +468,6 @@
       },
       "type" : "object"
     },
-    "share" : {
-      "$ref" : "#/$defs/texts"
-    },
     "size" : {
       "enum" : [
         "small",
@@ -553,9 +476,6 @@
         "strip",
         "large"
       ]
-    },
-    "source" : {
-      "$ref" : "#/$defs/texts"
     },
     "starts" : {
       "$ref" : "#/$defs/texts"
@@ -572,16 +492,10 @@
       "$ref" : "#/$defs/texts"
     },
     "uses" : {
-      "$ref" : "#/$defs/texts"
+      "$ref" : "#/$defs/uses"
     },
     "views" : {
       "$ref" : "#/$defs/texts"
-    },
-    "writes" : {
-      "items" : {
-        "type" : "string"
-      },
-      "type" : "array"
     }
   },
   "title" : "spot.toml",

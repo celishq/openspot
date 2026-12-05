@@ -14,7 +14,7 @@ final class FormBackTests: PanelCase {
     }
 
     func testEscOnAPushedFormLeavesFromTheFormAndNotFromAnEmptyList() async throws {
-        try script("feeds", toml: "title = 'Feeds'\npages = ['new']", """
+        try script("feeds", toml: "title = 'Feeds'", """
         os='\(client.path)'
         input=$(cat)
         page=$(printf '%s\\n' "$input" | sed -n 's/^input\\.openspot\\.route=//p')

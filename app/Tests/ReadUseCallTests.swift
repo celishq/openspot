@@ -20,7 +20,7 @@ final class ReadUseCallTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func spot(uses: Set<SpotUse> = [.read]) -> Spot {
+    private func spot(uses: Set<SpotUse> = [.context]) -> Spot {
         Spot(id: "reader", name: "Reader", url: folder.appendingPathComponent("reader.sh"), dataName: "reader", uses: uses)
     }
 
@@ -268,7 +268,7 @@ final class ReadUseCallTests: XCTestCase {
         let allowed = try await call(["selection", "read", "com.apple.Notes"], from: spot())
 
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "Openspot stopped Reader, because it read what the person works on without `read` in the `uses` of its spot.toml.\nAdd it there, or run `openspot spot allow reader read`.\n")
+        XCTAssertEqual(refused.errors, "Openspot stopped Reader, because it read what the person works on without `context` in the `uses` of its spot.toml.\nAdd it there, or run `openspot spot allow reader context`.\n")
         XCTAssertEqual(allowed.output, "text=words\napp=com.apple.Notes\n")
     }
 
@@ -313,7 +313,7 @@ final class ReadUseCallTests: XCTestCase {
 
     func testEachReadNeedsTheAppAndNamesItsUse() {
         for words in [["browser", "tab", "com.apple.Safari"], ["browser", "tabs", "com.apple.Safari"], ["selection", "read", "com.apple.finder"], ["selection", "read", "com.apple.Notes"], ["front", "app"], ["access", "list"], ["access", "ask", "accessibility"]] {
-            XCTAssertEqual(SpotUseCall(arguments: words, of: "reader")?.use, .read, words.joined(separator: " "))
+            XCTAssertEqual(SpotUseCall(arguments: words, of: "reader")?.use, .context, words.joined(separator: " "))
             XCTAssertTrue(CommandKind.needsApp(words), words.joined(separator: " "))
         }
         XCTAssertTrue(CommandLineCall(arguments: ["read", "tab"])?.value is CallFault)
@@ -353,7 +353,7 @@ final class ReadUseCallTests: XCTestCase {
     }
 
     func testOpenAndCloseNeedTheUseBrowserAndCannotRunInAShow() async throws {
-        let unused = try await call(["browser", "open", "https://a.com/"], from: spot(uses: [.read]))
+        let unused = try await call(["browser", "open", "https://a.com/"], from: spot(uses: [.context]))
         let shown = try await call(["browser", "close", "com.apple.Safari"], from: spot(uses: [.browser]), reason: "show")
 
         XCTAssertNotEqual(unused.code, 0)
