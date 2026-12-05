@@ -10,20 +10,16 @@ struct SpotArrangeHeader: View {
         let isFull = model.arranging == .full
         HStack {
             ZStack(alignment: .leading) {
-                Text("Arranging spots")
+                Text("Arranging")
                     .spotShown(isFull)
-                Text("Arrange spots")
+                Text("Arrange")
                     .spotShown(!isFull)
             }
             .font(SpotType.input)
+            .lineLimit(1)
             .foregroundStyle(SpotTheme.ink)
             Spacer()
-            Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
-                ForEach(OpenspotCore.PanelLayout.widths, id: \.self) { Text("\($0)").tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            SpotSegments("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) }), options: OpenspotCore.PanelLayout.widths.map { ("\($0)", $0) })
             ZStack {
                 SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endArranging() }
                     .spotShown(isFull)

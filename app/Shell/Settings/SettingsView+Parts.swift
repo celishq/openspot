@@ -93,8 +93,10 @@ extension SettingsView {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SpotTokens.settingsFieldWidth)
                 .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
+        case .choice where row.isSegmented:
+            SpotSegments(row.title, selection: choice(row), choices: row.choices)
         case .choice where !row.choices.isEmpty:
-            Picker("", selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) })) {
+            Picker("", selection: choice(row)) {
                 if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
                 ForEach(row.choices, id: \.self) { Text($0).tag($0) }
             }
@@ -114,6 +116,10 @@ extension SettingsView {
         default:
             Text(book.value(of: row).word).foregroundStyle(.secondary)
         }
+    }
+
+    private func choice(_ row: SettingRow) -> Binding<String> {
+        Binding(get: { book.value(of: row).text }, set: { submit(row, $0) })
     }
 
     private func draft(_ row: SettingRow, blank: Bool = false) -> Binding<String> {

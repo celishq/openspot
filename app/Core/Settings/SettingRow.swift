@@ -7,6 +7,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
 
     static let secretValue = "set"
     static let unreadValue = ""
+    static let segmentedChoices = 4
 
     public let item: String
     public let spot: String
@@ -42,6 +43,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
 
     public var choices: [String] {
         options?.split(separator: ",").map(String.init) ?? []
+    }
+
+    public var isSegmented: Bool {
+        (2...Self.segmentedChoices).contains(choices.count)
     }
 
     var blocks: [[(String, String?)]] {
