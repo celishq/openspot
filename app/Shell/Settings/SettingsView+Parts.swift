@@ -93,13 +93,16 @@ extension SettingsView {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SpotTokens.settingsFieldWidth)
                 .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
+        case .choice where row.isSegmented:
+            SpotSegments(row.title, selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) }), options: row.choices.map { ($0, $0) })
+                .fixedSize()
         case .choice where !row.choices.isEmpty:
             Picker("", selection: Binding(get: { book.value(of: row).text }, set: { value in submit(row, value) })) {
                 if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
                 ForEach(row.choices, id: \.self) { Text($0).tag($0) }
             }
             .labelsHidden()
-            .spotPickerStyle(segmented: row.isSegmented)
+            .pickerStyle(.menu)
             .fixedSize()
         case .secret:
             SecureField(book.value(of: row).word, text: draft(row, blank: true))

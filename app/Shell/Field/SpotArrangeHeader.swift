@@ -12,12 +12,8 @@ struct SpotArrangeHeader: View {
                 .font(SpotType.input)
                 .foregroundStyle(SpotTheme.ink)
             Spacer()
-            Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
-                ForEach(OpenspotCore.PanelLayout.widths, id: \.self) { Text("\($0)").tag($0) }
-            }
-            .spotPickerStyle(segmented: true)
-            .labelsHidden()
-            .fixedSize()
+            SpotSegments("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) }), options: OpenspotCore.PanelLayout.widths.map { ("\($0)", $0) })
+                .fixedSize()
             if model.arranging == .full {
                 SpotRoundButton(icon: .symbol("checkmark"), label: "Done", look: .strong) { model.endArranging() }
             } else {

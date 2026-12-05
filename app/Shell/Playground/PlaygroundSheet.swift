@@ -24,13 +24,8 @@ struct PlaygroundSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.colorScheme, look ?? scheme)
         .overlay(alignment: .topTrailing) {
-            Picker("Look", selection: Binding(get: { look ?? scheme }, set: { look = $0 })) {
-                Text("Dark").tag(ColorScheme.dark)
-                Text("Light").tag(ColorScheme.light)
-            }
-            .spotPickerStyle(segmented: true)
-            .labelsHidden()
-            .fixedSize()
+            SpotSegments("Look", selection: Binding(get: { look ?? scheme }, set: { look = $0 }), options: [("Dark", ColorScheme.dark), ("Light", ColorScheme.light)])
+                .fixedSize()
             .padding(SpotTokens.padding)
         }
         .onChange(of: output, initial: true) {
