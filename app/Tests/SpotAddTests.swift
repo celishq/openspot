@@ -116,6 +116,22 @@ final class SpotAddTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("tea.sh").path))
     }
 
+    func testAnAddedProgramHasNoQuarantine() async throws {
+        let program = root.appendingPathComponent("sources/tea/tea.sh")
+        try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "main = 'tea.sh'\n".write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".write(to: program, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+        let mark = "0083;00000000;Safari;"
+        XCTAssertEqual(setxattr(program.path, "com.apple.quarantine", mark, mark.utf8.count, 0, 0), 0)
+
+        let answer = try await answer(["spot", "add", "sources/tea"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(getxattr(spots.appendingPathComponent("tea.spot/tea.sh").path, "com.apple.quarantine", nil, 0, 0, 0), -1)
+        XCTAssertGreaterThan(getxattr(program.path, "com.apple.quarantine", nil, 0, 0, 0), 0)
+    }
+
     func testASpotFileIsAdded() async throws {
         let file = root.appendingPathComponent("Cups.spot")
         try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)

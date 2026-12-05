@@ -61,3 +61,15 @@
 - `scripts/spot-build.sh` holds the same rule for the app's build and `make store`/`make examples`: the app's build runs
   it before it copies `core/` and `store/`, also in Debug, and a Release build signs each program with `-o runtime`.
 - A review asks for the Command Line Tools only for views that a spot has not built.
+
+## Shared programs
+
+- A share, from the panel or `spot publish`, first runs the spot's `build` when it is due, and always when the spot is
+  a fork: its installed proof names another account than the one that signs.
+- A share and `openspot check` read the head of `main`. A Mach-O program with no `build` fails both: "<Name> holds the
+  program <main> and no build that makes it from its source. Name the command that builds it in build of its
+  spot.toml." A Mach-O program without both arm64 and x86_64 fails a share: "The program <main> of <Name> runs only on
+  Macs with Apple chips. Build it for arm64 and x86_64, and join the two with lipo." A script `main` is never checked.
+- Each add of a spot (`spot add`, `store get`, Install, a `.spot` file) clears `com.apple.quarantine` from each
+  executable file it puts in place.
+- The stay framing in the code already is the one of `docs/reference/protocol.md`; nothing changed.

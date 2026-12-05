@@ -514,6 +514,7 @@
 		5429A293313FCB8C702E14CD /* SpotFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E5692730EDCCA9103713E6 /* SpotFiles.swift */; };
 		5433A344D0A4FE2B30CE92D3 /* SpotRun+Shows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0843DF3B9791E3F590A483E2 /* SpotRun+Shows.swift */; };
 		544E1F1B3D30AE038E9C31D4 /* SpotAttachmentCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D0182554A2848E1D547BFB /* SpotAttachmentCover.swift */; };
+		548D23151457570889C41A18 /* MachProgram.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036AE53D00D5803D1DBFE7E0 /* MachProgram.swift */; };
 		549DB7DA5F3CFA012C677BA4 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 906DB6D154A3163E39180C24 /* main.swift */; };
 		54C997449C51D363A11AD8C2 /* SpotCornerButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DD18EAEDB36BA3E2FC41FD /* SpotCornerButton.swift */; };
 		54DD2CB83A09C5AC0741845A /* SizeChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86381D29203EF70BC7EBE37F /* SizeChoiceTests.swift */; };
@@ -1060,6 +1061,7 @@
 		AEE92CE5DA405A257DABB919 /* SpotFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4958C896F9317151F9D988A2 /* SpotFill.swift */; };
 		AF1ACB7BCB6D1BB38BD4A115 /* FakeClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D0AE349E0ABD0FA373E4359 /* FakeClock.swift */; };
 		AF6985B63B489E576BDFF04C /* SpotsModel+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4281AC711DFF7B636D8EE7F1 /* SpotsModel+Menu.swift */; };
+		AFA1CFF4A598A9F9F4E7A199 /* URL+Quarantine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23DC2D49FC1F8DFFCECC4FB2 /* URL+Quarantine.swift */; };
 		AFB220E986BE26D372CA92D7 /* SpotFileChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8432BCA1B2C4A049D23563DA /* SpotFileChooser.swift */; };
 		AFB8DEC5D16DCB1BB4A40582 /* CalendarReach.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E263366F710C9C4900F424 /* CalendarReach.swift */; };
 		B05CD31D9D646B7929AEB84D /* SurfaceEdgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D630B5F7C53CB261F8ED2521 /* SurfaceEdgeTests.swift */; };
@@ -1704,6 +1706,7 @@
 		02EA5845400A20B8D1E9839C /* SpotSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSamples.swift; sourceTree = "<group>"; };
 		0344D30DF4D5FAD7AC93DE4D /* SpotToneWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotToneWords.swift; sourceTree = "<group>"; };
 		0351605D1BDE815F126BF3DC /* SheetOpening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetOpening.swift; sourceTree = "<group>"; };
+		036AE53D00D5803D1DBFE7E0 /* MachProgram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachProgram.swift; sourceTree = "<group>"; };
 		04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libOpenspotCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		047BE2FE58DA0DD8BE08AB4D /* StoreTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTarget.swift; sourceTree = "<group>"; };
 		04EAD151E5E058F2D0C0B967 /* SpotFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFormView.swift; sourceTree = "<group>"; };
@@ -1897,6 +1900,7 @@
 		2327252FA890BD754C4D56C4 /* SpotItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotItem.swift; sourceTree = "<group>"; };
 		236AF4F9819D3C802724633A /* CallFault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallFault.swift; sourceTree = "<group>"; };
 		23A7CC2541F2567B2BA15CE6 /* StoreState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreState.swift; sourceTree = "<group>"; };
+		23DC2D49FC1F8DFFCECC4FB2 /* URL+Quarantine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "URL+Quarantine.swift"; sourceTree = "<group>"; };
 		23ED628D411B58EF77910FB8 /* CommandNounTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandNounTests.swift; sourceTree = "<group>"; };
 		2403E8E20FE6CE7F65FA3E6A /* CacheCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheCall.swift; sourceTree = "<group>"; };
 		2418281526F8F55E22E46FB8 /* ScreenSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSource.swift; sourceTree = "<group>"; };
@@ -4183,6 +4187,7 @@
 		6CE7F3A81EE4CAEE453B2A0E /* Build */ = {
 			isa = PBXGroup;
 			children = (
+				036AE53D00D5803D1DBFE7E0 /* MachProgram.swift */,
 				C04C4425056C805CA2357F49 /* SpotBuild.swift */,
 				2561308001C26ED3995B3228 /* SpotsFolder+Builds.swift */,
 			);
@@ -4219,6 +4224,7 @@
 				2A3311352E7C3AE55D8024AF /* SpotSource.swift */,
 				381871858EBC26B4B69B5C5B /* SpotUpdate.swift */,
 				5B176E6303A61681A7436245 /* URL+Added.swift */,
+				23DC2D49FC1F8DFFCECC4FB2 /* URL+Quarantine.swift */,
 			);
 			path = MySpots;
 			sourceTree = "<group>";
@@ -6499,6 +6505,7 @@
 				3630136FDF31B7109594B5BF /* MacTranslation.swift in Sources */,
 				854D277D3F876CE2FFE6B4CC /* MacWatch.swift in Sources */,
 				916EBA4BF74EBAB51B9EC28F /* MacWindows.swift in Sources */,
+				548D23151457570889C41A18 /* MachProgram.swift in Sources */,
 				D50169DDCDECAFBC4941FFBE /* MainAct.swift in Sources */,
 				1C996ADC1232D20B22E7E962 /* Manifest+Action.swift in Sources */,
 				A4F402DDFA2690DAE157CD64 /* Manifest+Binding.swift in Sources */,
@@ -6936,6 +6943,7 @@
 				C525744A6A8CBD437CB370C0 /* Trigger.swift in Sources */,
 				7257FDEA07E481230CC2D728 /* TypesCall.swift in Sources */,
 				88B3DF088A77F0D58A068CE2 /* URL+Added.swift in Sources */,
+				AFA1CFF4A598A9F9F4E7A199 /* URL+Quarantine.swift in Sources */,
 				1BF43491D26DCFB6E7979A42 /* UnknownKeyLog.swift in Sources */,
 				974562228140C1D4B679D269 /* UnlockPass.swift in Sources */,
 				C88742635659640C9FB6CB78 /* UpdateCall.swift in Sources */,

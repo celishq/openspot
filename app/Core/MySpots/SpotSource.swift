@@ -124,6 +124,7 @@ public enum SpotSource: Equatable, Sendable {
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: work.appendingPathComponent(path), to: target)
             if let date = added[path] { try? target.take(added: date) }
+            target.dropQuarantine()
         }
         for root in Set(paths.compactMap { $0.split(separator: "/").first.map(String.init) }) {
             let proof = work.appendingPathComponent(root).appendingPathComponent(SpotProof.folder)

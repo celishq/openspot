@@ -59,6 +59,12 @@ public struct SpotCheck: Sendable {
             return [Finding(spot: nil, file: folder.url.path, fault: "Cannot read \(folder.url.path).")]
         }
         var findings = built + scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
+        for script in scan.scripts {
+            let manifest = Manifest(beside: script.url)
+            if let fault = MachProgram.fault(of: script.url, name: manifest.title ?? script.id, manifest: manifest) {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
+            }
+        }
         let viewed = scan.scripts.flatMap { script in script.views.values.sorted().map { (spot: script.id, view: $0) } }
         async let viewFaults = Self.each(viewed) { [views] pair -> String? in
             do {

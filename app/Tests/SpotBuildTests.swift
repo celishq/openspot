@@ -63,6 +63,65 @@ final class SpotBuildTests: XCTestCase {
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: cups.appendingPathComponent("cups").path))
     }
 
+    private var store: URL { root.appendingPathComponent("store", isDirectory: true) }
+
+    private static let thin = "printf '\\317\\372\\355\\376\\014\\000\\000\\001' > cups; chmod +x cups"
+
+    private func signIn(_ account: DemoAccount) throws {
+        try places.account.keep(AccountRecord(key: account.key(), isBackedUp: true, handle: account.handle))
+    }
+
+    private func write(main: String = "cups", build: String?) throws {
+        let line = build.map { "build = \"\($0.replacingOccurrences(of: "\\", with: "\\\\"))\"\n" } ?? ""
+        try "main = \"\(main)\"\n\(line)title = \"Cups\"\n".write(to: cups.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+    }
+
+    func testAShareRunsTheBuildThatIsDueAndAForkBuildsAgain() async throws {
+        try signIn(.alice)
+        try "id = \"cups\"\n\(try String(contentsOf: cups.appendingPathComponent(Manifest.fileName), encoding: .utf8))".write(to: cups.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        _ = try await call(["spot", "build", "cups"])
+        try age("cups", by: -60)
+
+        let first = try await call(["spot", "publish", "cups", store.path])
+        let again = try await call(["spot", "publish", "cups", store.path])
+        XCTAssertEqual(first.code, 0, first.errors + first.output)
+        try FileManager.default.copyItem(at: store.appendingPathComponent("cups.spot/\(SpotProof.folder)"), to: cups.appendingPathComponent(SpotProof.folder))
+        try signIn(.bob)
+        let fork = try await call(["spot", "publish", "cups", root.appendingPathComponent("forks").path])
+
+        XCTAssertEqual(first.code, 0, first.errors)
+        XCTAssertEqual(again.code, 0, again.errors)
+        XCTAssertEqual(fork.code, 0, fork.errors)
+        XCTAssertEqual(builds, 3)
+    }
+
+    func testAShareFailsOnAProgramWithNoBuild() async throws {
+        try signIn(.alice)
+        try write(build: Self.thin)
+        _ = try await call(["spot", "build", "cups"])
+        try write(build: nil)
+
+        let shared = try await call(["spot", "publish", "cups", store.path])
+        let findings = await SpotCheck(folder: SpotsFolder(url: spots)).findings()
+
+        XCTAssertEqual(shared.code, 1)
+        XCTAssertEqual(shared.errors, "Cups holds the program cups and no build that makes it from its source. Name the command that builds it in build of its spot.toml.\n")
+        XCTAssertTrue(findings.map(\.fault).contains("Cups holds the program cups and no build that makes it from its source. Name the command that builds it in build of its spot.toml."), "\(findings)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    }
+
+    func testAShareFailsOnAProgramForOneKindOfMac() async throws {
+        try signIn(.alice)
+        try write(build: Self.thin)
+        _ = try await call(["spot", "build", "cups"])
+
+        let shared = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertEqual(shared.code, 1)
+        XCTAssertEqual(shared.errors, "The program cups of Cups runs only on Macs with Apple chips. Build it for arm64 and x86_64, and join the two with lipo.\n")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    }
+
     func testABuildThatFailsIsAFaultOfTheCheckWithItsLastLine() async throws {
         try "main = \"cups\"\nbuild = \"echo 'cups.c:1: error: no cups' >&2; exit 1\"\n".write(to: cups.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
 
