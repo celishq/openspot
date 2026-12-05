@@ -52,7 +52,8 @@ public enum SpotStarter: String, CaseIterable, Sendable {
         case .button:
             manifest.set("detail", to: .string("Press to run it"))
             manifest.sections.append(ConfigDocument.Table("actions.run", [("title", .string(title))]))
-        case .list, .form: break
+        case .list: break
+        case .form: manifest.sections.append(ConfigDocument.Table("actions.save", [("title", .string("Save")), ("inputs.note", .string("text"))]))
         case .number: manifest.sections.append(ConfigDocument.Table("on", [("\"openspot.panel.open\"", .boolean(true))]))
         }
         return manifest
@@ -93,7 +94,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
             . "$OPENSPOT_SH"
             case "$1" in
               show)
-                printf 'frame=\\nclass=gap-inner\\n\\n'
+                printf 'form=save\\nclass=gap-inner\\n\\n'
                 printf 'field=note\\nvariant=multiline\\ntitle=Note\\nplaceholder=Write a note\\n\\n'
                 printf 'button=save\\ntitle=Save\\nshortcut=cmd+return\\nclass=bg-accent\\n'
                 ;;
