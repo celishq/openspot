@@ -33,59 +33,39 @@ case "$1" in
 esac
 ```
 
-Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one, and it's on your clipboard, and a notification says Copied 2026-11-23.
+Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one, and it's on your clipboard, and a notification
+says Copied 2026-11-23.
 
 ## How it works
 
 Your spot asks the Mac for things with the `openspot` command. It's on the `PATH` of every run, and it works the same
 in a terminal, so you can try each call by hand.
 
-`[uses]` names what your spot needs from the Mac, each with why, in your spot's words. People see the list when they
-add your spot, before it runs. Name each use your commands need. A command whose use is missing fails, and people see a message about it once a day.
+`[uses]` names what your spot needs, each with why, in your spot's words. People see the list before your spot runs.
 
-`show` is a read: it prints what to show and changes nothing. Commands that change the Mac, such as `clipboard copy`,
-work only in an act, such as `press`, and fail in a read.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word. `notify` works
-anywhere.
+A command that changes the Mac, such as `clipboard copy`, works only in an act, such as `press`. It fails in a read,
+such as `show`. [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
 ## Tell the person
 
-The `notify` command shows a notification, even when the panel is closed. A notification about a card the person can
-see doesn't show. [A notification](../reference/commands.md#a-notification) has its flags.
-
-A notification can draw blocks, as your card does. The `notify` command reads a frame on stdin, the same lines that
-`show` prints, and it may use your spot's own [views](../further/views.md). A class with the `notification:` prefix
-applies only there:
-
-```text
-printf 'frame=\n\nnumber=backup\ntitle=Backup\nvalue=72\nmax=100\nvariant=ring\n' | openspot notify
-```
+`openspot notify` shows a notification, even when the panel is closed. It works in a read too. It takes words, or a
+frame on stdin, with the same lines that `show` prints. [A notification](../reference/commands.md#a-notification) has
+its flags and rules.
 
 ## What you can ask
 
-| Command                                     | Does                                                      | Use         |
-| ------------------------------------------- | --------------------------------------------------------- | ----------- |
-| `openspot clipboard copy`, `read`           | Copies stdin, the text of `--text` or a file, or reads text. | `clipboard` |
-| `openspot clipboard paste`                  | Pastes into the front app.                                | `paste`     |
-| `notify <words>`, `notify < frame`, `--remove <id>` | Shows a notification of words or of blocks, or takes it away. [A notification](../reference/commands.md#a-notification) has its flags.  | none        |
-| `openspot window frame`, `move <frame>`     | Reads or moves the front window.                          | `windows`   |
-| `openspot screen shot`, `record start`      | Takes a screenshot or a recording of the screen.           | `screen`    |
-| `openspot color pick`, `folder pick`        | Asks people to pick a colour or a folder.                 | `color`, none |
-| `openspot timer add <time> <action>`        | Runs an action of your spot at a time.                    | `timer`     |
-| `openspot calendar`                         | Reads and adds events.                                    | `calendar`  |
-| `openspot reminders`                        | Reads, adds and ticks reminders.                          | `reminders` |
-| `openspot power lid-closed`                 | Keeps the Mac awake with its lid closed.                  | `power`     |
+Each use lets your spot run a family of commands: `clipboard`, `paste`, `windows`, `screen`, `color`, `timer`,
+`calendar`, `reminders` and `power`. [`[uses]`](../reference/spot-toml.md#uses) says what each one does, and
+`openspot help <noun>` prints the verbs of one, such as `openspot help screen`. `notify` and `folder pick` need no use.
 
-One use has no command: without `network`, your spot can't reach the network. Your spot writes only to its
-[data folder](../remember/data.md), the temp folders and the folders that its
-[`files`](../remember/settings.md#write-only-to-some-folders) key names. [The sandbox](../../TRUST.md#the-sandbox) says what else
+Without the use `network`, your spot can't reach the network. Your spot writes only to its
+[data folder](../remember/data.md), the temp folders and the folders of
+[`files`](../remember/settings.md#write-only-to-some-folders). [The sandbox](../../TRUST.md#the-sandbox) says what else
 it holds.
 
-Some commands also need an access that macOS gives Openspot, such as Accessibility for `clipboard paste`. Your spot
-can't run until people allow it in Settings › Access. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot)
-lists the access of each command.
-
-`openspot help <noun>` prints every verb of a noun, such as `openspot help screen`.
+Some commands also need an access that macOS gives Openspot, such as Accessibility for `clipboard paste`. People allow
+it in Settings › Access. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the access of each
+command.
 
 ## Next
 

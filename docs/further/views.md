@@ -57,19 +57,16 @@ Open the spot, and three bars and a pulsing cup show over the rows Monday, Tuesd
 ## How it works
 
 `views` names the file, and the file's name is a new kind of block. `week.swift` gives `week=`, so the script prints
-`week=chart` where the bars go, as it would print `number=` or `text=`. The view takes `parent` and `class` like any
-block, and fills the room its classes give it.
-
-A view's name has no dot, and each kind that Openspot adds later has one, such as `chart.line`. So a new kind never
-takes your view's name.
+`week=chart` where the bars go. The view takes `parent` and `class` like any block, and fills the room its classes give
+it. A view's name has no dot, so a kind that Openspot adds later, such as `chart.line`, never takes it.
 
 The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` is how the view
-reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides
-what the bars show.
+reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides what
+the bars show.
 
-Openspot builds the file the first time the view shows, with Apple's Command Line Tools, and again when it changes. A
-view that fails to build draws its block's title and detail, and its fault goes to `openspot check` and your spot's log.
-Only Swift draws a view, since the view runs inside Openspot. So a crash in it quits Openspot.
+Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. A
+view that fails to build draws its block's title and detail, and its fault goes to `openspot check` and your spot's
+log. A view runs inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
 
 ## What `spot` holds
 
@@ -92,10 +89,9 @@ Only Swift draws a view, since the view runs inside Openspot. So a crash in it q
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
-On a card, a view only draws. In a sheet, it takes clicks and keys.
-
-A view that asks the person for an action's outputs, such as a picker, ends that call with `spot.send`. The action's
-next run, with the sent value, answers [`out=`](../reference/protocol.md#the-answer), and the caller gets it.
+On a card, a view only draws. In a sheet, it takes clicks and keys. A view that asks the person for an action's outputs,
+such as a picker, ends that call with `spot.send`. The action's next run answers
+[`out=`](../reference/protocol.md#the-answer).
 
 ## Next
 

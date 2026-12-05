@@ -18,21 +18,13 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
       |                                 |                         |                         | runs it
 ```
 
-|                    | Action                                        | Event                                    |
-| ------------------ | --------------------------------------------- | ---------------------------------------- |
-| Says               | Do this, and tell me the result.              | This happened.                           |
-| The sender         | waits for outputs, a failure or exit 4.       | goes on at once, and never learns who heard. |
-| Who answers        | Exactly one spot.                             | Many spots, or none.                     |
-| May ask the person | Yes, with a form or a view.                   | Only when a person's act sent it.        |
-| Sent with          | `openspot run <binding>.<action>`             | `openspot emit <event> [name=value...]`  |
-| Declared in        | `[actions.<id>]` of the spot that answers     | `[events.<name>]` of the spot that sends |
+An action may ask the person, with a form or a view. An event may lead to a sheet only when a person's act sent it.
 
 A spot calls or hears only a spot it binds in `[bindings]`. People approve each binding when they add your spot.
 
 ## Call an action
 
-Focus asks Snooze when to start its next session, then reminds you at that time. It doesn't draw its own time
-picker. Snooze, a spot of the Openspot store, draws it.
+Focus asks Snooze, a spot of the Openspot store, when to start the next session. Snooze draws the time picker.
 
 `focus.spot/spot.toml`:
 
@@ -76,51 +68,31 @@ esac
 Choose Next session later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
 notification says Time to focus.
 
-`[bindings]` gives another spot a name in your spot, here `picker`. The name can't be one of the
-[reserved words](../reference/spot-toml.md#reserved-words), such as `openspot`, the start of Openspot's own words. A spot's id is the [`id`](../reference/spot-toml.md#keys) of its `spot.toml`, or the name of its folder without one, such as
-`snooze`, and the spots of the app have ids such as `openspot/timeline`. Openspot's own commands, such as
-`openspot timer add`, are its actions too, and your spot reaches them through `[uses]`.
+`[bindings]` gives another spot a name in your spot, here `picker`. The name is none of the
+[reserved words](../reference/spot-toml.md#reserved-words). A spot's id is the [`id`](../reference/spot-toml.md#keys)
+of its `spot.toml`, or the name of its folder, such as `snooze`. The spots of the app have ids such as
+`openspot/timeline`. Openspot's own commands are its actions too, and your spot reaches them through `[uses]`.
 
-`openspot run picker.pick` runs the action `pick` of Snooze and waits. Its tiles show over your sheet. When people
-pick one, it prints the time:
+`openspot run picker.pick` runs the action `pick` of Snooze and waits. `--out until` prints only the output `until`,
+one value a line, such as `2026-11-24T09:00:00+01:00`. Without it, the command prints the whole `out=` block.
 
-```text
-2026-11-24T09:00:00+01:00
-```
+The `case $?` line reads how the run ended. Exit 4 means people closed what it showed. That's not a failure, so end
+with `exit 0`. [How a command ends](../reference/commands.md#how-a-command-ends) lists each code.
 
-`--out until` prints only the output `until`, one value a line. Without it, the command prints the `out=` block of the
-answer, with a line for each output.
-
-The `case $?` line reads how the run ended:
-
-| Code | Means                                                        |
-| ---- | ------------------------------------------------------------ |
-| `0`  | Done. The values are on stdout.                              |
-| `1`  | The other spot failed.                                       |
-| `2`  | No such binding, action or input, or a value of the wrong type. |
-| `4`  | People closed what it showed. That's not a failure, so end with `exit 0`. |
-
-To see what you can run, print a spot's actions with their inputs and outputs:
-
-```text
-openspot spot actions snooze
-```
+`openspot spot actions snooze` prints a spot's actions with their inputs and outputs.
 
 An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
-view, such as a press, its typed text or one of its pages, has `input.openspot.for` with your spot's id. So Snooze tells a time
-for Focus from a press on its own card. The press ends the call with `spot.send`, and the run of `pick` that
-follows answers `out=`.
+view, such as a press, its typed text or one of its pages, has `input.openspot.for` with your spot's id. The view ends
+the call with `spot.send`, and the run of `pick` that follows answers `out=`.
 
 In JavaScript, `env.picker.pick()` runs the same action, and `env.emit()` sends an event.
 
 ## Tell other spots what happened
 
-Focus declares its event in `[events.finished]`, with the type of each value. Its `finish` action sends it with
-`openspot emit finished minutes=25`. `openspot emit` checks each value against `[events.finished]`, and exits 2 on a
-wrong one.
+Focus declares its event in `[events.finished]`, with the type of each value. `finish` sends it with
+`openspot emit finished minutes=25`. `openspot emit` checks each value, and exits 2 on a wrong one.
 
-A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`, as it names an event of Openspot, such as
-`openspot.panel.open`.
+A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`:
 
 `streak.spot/spot.toml`:
 
@@ -145,15 +117,11 @@ case "$1" in
 esac
 ```
 
-Type `finish` in the panel, and press Return on Finish Focus. A notification says Nice: 25 minutes of focus.
-
-Openspot runs `streak.sh focus.finished` with `input.minutes=25`, since Focus declares `minutes`.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says when such an event comes. The run is a
-reaction: it may act. A press on Finish Focus started its chain, so it may also open a sheet, as
-[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do) says.
+Run Finish Focus from the panel, and a notification says Nice: 25 minutes of focus. Openspot runs
+`streak.sh focus.finished` with `input.minutes=25`. The run is a reaction, so it may act. A press started its chain, so
+it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ## Next
 
 - [Attach what people work on](attachments.md)
-- [Use the Mac: clipboard, screen, timers](the-mac.md)
 - [spot.toml](../reference/spot-toml.md)
