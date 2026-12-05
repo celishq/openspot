@@ -39,7 +39,7 @@ event or a view, holds no dot and is no [reserved word](#reserved-words).
 
 ### Places
 
-- `"card"` starts on the panel. A spot with no `"card"` is not in Arrange, and search finds it by name only when it has
+- `"card"` gives the spot a card, which starts off the panel until people add it in Arrange. A spot with no `"card"` is not in Arrange, and search finds it by name only when it has
   an action with a `title`.
 - `"search"` adds the rows of `show` to the search; see [Answer as people type](../react/typing.md). With `"search"`
   alone, search shows its rows and not the spot.
