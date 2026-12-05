@@ -111,7 +111,7 @@ open.title=Keep
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
-path=/Users/you/Library/Developer/Xcode/DerivedData
+data.path=/Users/you/Library/Developer/Xcode/DerivedData
 close=false
 
 item=ios-support
@@ -121,7 +121,7 @@ open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
-path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+data.path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
 
 item=npm
@@ -131,7 +131,7 @@ open.title=Keep
 title=npm cache
 detail=3.4 GB · ~/.npm/_cacache
 icon=shippingbox
-path=/Users/you/.npm/_cacache
+data.path=/Users/you/.npm/_cacache
 close=false
 
 item=homebrew
@@ -141,7 +141,7 @@ open.title=Keep
 title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
-path=/Users/you/Library/Caches/Homebrew
+data.path=/Users/you/Library/Caches/Homebrew
 close=false
 
 button=press

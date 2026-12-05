@@ -13,7 +13,7 @@ title=Moon photos from the night sky club
 detail=Night Sky Club · 5m ago
 icon=dot.radiowaves.up.forward
 url=https://nightsky.example.com/moon-photos
-link=https://nightsky.example.com/moon-photos
+data.link=https://nightsky.example.com/moon-photos
 
 peek=i1-peek
 parent=i1
@@ -35,7 +35,7 @@ title=Ten soups for a cold week
 detail=Kitchen Table · 2h ago
 icon=dot.radiowaves.up.forward
 url=https://kitchen.example.com/ten-soups
-link=https://kitchen.example.com/ten-soups
+data.link=https://kitchen.example.com/ten-soups
 
 peek=i2-peek
 parent=i2

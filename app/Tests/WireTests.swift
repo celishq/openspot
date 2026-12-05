@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class WireTests: SpotRunsCase {
-    private static let view = "frame=\\nclass=gap-part\\n\\nfield=search\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nbutton=go\\ntitle=Go\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nmeeting=42\\n"
+    private static let view = "frame=\\nclass=gap-part\\n\\nfield=search\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nbutton=go\\ntitle=Go\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nurl=https://example.com\\ndata.meeting=42\\n"
 
     private func spot(_ on: String, toml: String = "") throws -> SpotRun {
         try script(toml: "pages = ['photo']\n[settings]\ncity = 'text'\n\(toml)\n[on]\n\(on)", """
@@ -48,19 +48,19 @@ final class WireTests: SpotRunsCase {
 
         XCTAssertEqual(field, "args=search\ninput.search=milk\ninput.title=Groceries\ninput.openspot.value=milk\nsetting.city=Paris")
         XCTAssertEqual(button, "args=go\ninput.search=\ninput.title=Groceries\nsetting.city=Paris")
-        XCTAssertEqual(pick, "args=press\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=42\nsetting.city=Paris")
+        XCTAssertEqual(pick, "args=press\ninput.openspot.item=a\ninput.openspot.item.data.meeting=42\nsetting.city=Paris")
         XCTAssertEqual(change, "args=show\ninput.search=\ninput.title=Groceries\ninput.openspot.event=openspot.spot.change\nsetting.city=Paris")
         XCTAssertEqual(page, "args=show\ninput.openspot.event=openspot.sheet.open\ninput.openspot.route=photo\nsetting.city=Paris")
-        XCTAssertEqual(routed, "args=press\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=42\ninput.openspot.route=photo\nsetting.city=Paris")
+        XCTAssertEqual(routed, "args=press\ninput.openspot.item=a\ninput.openspot.item.data.meeting=42\ninput.openspot.route=photo\nsetting.city=Paris")
     }
 
     func testTheItemsAndTheCardSendTheirHandlerAndInputs() async throws {
         let sheet = try spot("every = 600")
-        let item = SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")])
+        let item = SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")])
         let action = try XCTUnwrap(CommandAction(id: "remove", block: TextBlock(fields: [.init(key: "button", value: "remove"), .init(key: "title", value: "Remove")])))
 
         let key = try await sent("panel-key", by: sheet) { sheet.set(SpotItem(title: "Key", run: "panel-key"), to: "cmd+k") }
-        let toggle = try await sent("lid", by: sheet) { sheet.pick(SpotItem(title: "Lid", run: "lid", isOn: false, isToggle: true, fields: [.init(key: "kind", value: "lid")])) }
+        let toggle = try await sent("lid", by: sheet) { sheet.pick(SpotItem(title: "Lid", run: "lid", isOn: false, isToggle: true, fields: [.init(key: "data.kind", value: "lid")])) }
         let run = try await sent("remove", by: sheet) { sheet.run(action, item: item) }
         let answer = try await sent("remove", by: sheet) { _ = await sheet.answer(to: action, item: item) }
         let send = try await sent("note", by: sheet) { sheet.setCardPart("note", to: "hi") }
@@ -71,9 +71,9 @@ final class WireTests: SpotRunsCase {
         let card = try await sent("press", by: sheet) { sheet.pressCard() }
 
         XCTAssertEqual(key, "args=panel-key\ninput.openspot.value=cmd+k\nsetting.city=Paris")
-        XCTAssertEqual(toggle, "args=lid\ninput.openspot.value=true\ninput.openspot.item.kind=lid\nsetting.city=Paris")
-        XCTAssertEqual(run, "args=remove\ninput.openspot.item=a\ninput.openspot.item.url=x\nsetting.city=Paris")
-        XCTAssertEqual(answer, "args=remove\ninput.openspot.item=a\ninput.openspot.item.url=x\nsetting.city=Paris")
+        XCTAssertEqual(toggle, "args=lid\ninput.openspot.value=true\ninput.openspot.item.data.kind=lid\nsetting.city=Paris")
+        XCTAssertEqual(run, "args=remove\ninput.openspot.item=a\ninput.openspot.item.data.url=x\nsetting.city=Paris")
+        XCTAssertEqual(answer, "args=remove\ninput.openspot.item=a\ninput.openspot.item.data.url=x\nsetting.city=Paris")
         XCTAssertEqual(send, "args=note\ninput.openspot.value=hi\nsetting.city=Paris")
         XCTAssertEqual(ping, "args=ping\nsetting.city=Paris")
         XCTAssertEqual(global, "args=go\nsetting.city=Paris")
@@ -189,7 +189,7 @@ final class WireTests: SpotRunsCase {
         sheet.open {}
         try await wait("the show") { ((try? String(contentsOfFile: self.path("stdin"), encoding: .utf8)) ?? "").hasSuffix("\n\n") }
 
-        sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")]))
+        sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")]))
 
         try await wait("the press") { ((try? String(contentsOfFile: self.path("stdin"), encoding: .utf8)) ?? "").components(separatedBy: "\n\n").count == 3 }
         XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8), """
@@ -201,7 +201,7 @@ final class WireTests: SpotRunsCase {
         call=2
         arg=press
         input.openspot.item=a
-        input.openspot.item.url=x
+        input.openspot.item.data.url=x
         setting.city=Paris
 
 

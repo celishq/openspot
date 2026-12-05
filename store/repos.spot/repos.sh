@@ -192,7 +192,7 @@ case "$1" in
     printf 'button=folder\ntitle=Change folder\nscope=spot\n\n'
     printf '%s' "$repos" | while IFS="$tab" read -r repo url; do
       openspot_item "$repo" "${repo##*/}" "$(branch "$repo")" "$repo"
-      [ -z "$url" ] || openspot_kv page "$url"
+      [ -z "$url" ] || openspot_kv data.page "$url"
       own=$( [ -z "$url" ] || host "$url")
       index=0
       printf '%s\n' "$hosts" | while IFS= read -r each; do
@@ -218,7 +218,7 @@ case "$1" in
     open -a "$editor" "$(value openspot.item)"
     ;;
   page-*)
-    open "$(value openspot.item.page)"
+    open "$(value openspot.item.data.page)"
     ;;
   in-*)
     app=$(installed | sed -n "${1#in-}p")

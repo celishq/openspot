@@ -26,7 +26,7 @@ final class CallMessageTests: SpotRunsCase {
     func testStdinHoldsTheInputsTheSettingsTheRouteAndThePickedItem() async throws {
         try script(toml: "[settings]\ncity = 'text'\ntoken = 'secret'", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nmeeting=42\\n' ;;
+          show) printf 'frame=\\nclass=gap-part\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\ndata.meeting=42\\n' ;;
           *) \(keeps) ;;
         esac
         """)
@@ -49,9 +49,7 @@ final class CallMessageTests: SpotRunsCase {
         XCTAssertEqual(text("calls"), """
         press
         input.openspot.item=a
-        input.openspot.item.item=a
-        input.openspot.item.title=A
-        input.openspot.item.meeting=42
+        input.openspot.item.data.meeting=42
         input.openspot.route=photo/12
         setting.city=Paris
 

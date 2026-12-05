@@ -36,5 +36,5 @@ icon=/System/Library/ExtensionKit/Extensions/Wallpaper.appex
 item=x-apple.systempreferences:com.apple.Displays-Settings.extension?ambienceSection#Display Brightness
 title=Display Brightness
 detail=System Settings › Displays
-place=Displays
+data.place=Displays
 icon=/System/Library/ExtensionKit/Extensions/DisplaysExt.appex

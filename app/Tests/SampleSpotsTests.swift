@@ -229,7 +229,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     func testEmojiCopiesTheToneThatThePersonPicksAndKeepsItForThatEmoji() async throws {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
-            let tones = "input.openspot.item.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
+            let tones = "input.openspot.item.data.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
 
             _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-dark", input: "input.openspot.item=👍\n" + tones, limit: 30)
             let dark = try await emoji.items(timeout: 60)

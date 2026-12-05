@@ -136,7 +136,7 @@ function row(entry, parent, when) {
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
-  if (kind === "file") lines.push(`file=${value}`)
+  if (kind === "file") lines.push(`file=${value}`, `data.file=${value}`)
   lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
   lines.push("open.title=Copy")
   return lines.join("\n")
@@ -292,7 +292,7 @@ function run(words) {
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
 function copy(input) {
-  if (input["openspot.item.file"] && !input["openspot.item.text"]) return run(["clipboard", "copy", input["openspot.item.file"]])
+  if (input["openspot.item.data.file"]) return run(["clipboard", "copy", input["openspot.item.data.file"]])
   const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input["openspot.item"]]))
   if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Timeline could not copy that entry.")
 }
@@ -325,7 +325,7 @@ export default {
   },
   paste(input) {
     if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
-    if (input["openspot.item.file"] && !input["openspot.item.text"]) return run(["clipboard", "paste", input["openspot.item.file"]])
+    if (input["openspot.item.data.file"]) return run(["clipboard", "paste", input["openspot.item.data.file"]])
     run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
   },
   forget({ "openspot.item": item }, env) {

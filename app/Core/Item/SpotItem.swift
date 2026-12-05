@@ -112,8 +112,10 @@ public struct SpotItem: Equatable, Sendable {
         extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, buttonIcons: buttonIcons)
     }
 
+    static let dataPrefix = "data."
+
     var carried: [TextBlock.Field] {
-        fields.map { .init(key: "openspot.item.\($0.key)", value: $0.value) }
+        fields.filter { $0.key.hasPrefix(Self.dataPrefix) }.map { .init(key: "openspot.item.\($0.key)", value: $0.value) }
     }
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
@@ -127,7 +129,6 @@ public struct SpotItem: Equatable, Sendable {
             subtitle: block.value(ItemKey.detail),
             run: run,
             picture: Icon(text: block.value(ItemKey.icon)),
-            place: block.value(ItemKey.place),
             hides: hides.isEmpty ? nil : hides,
             keywords: block.values(ItemKey.keywords).filter { !$0.isEmpty },
             shortcut: records ? block.value(ItemKey.value) ?? Trigger.unset : nil,
@@ -163,11 +164,8 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     private static func fields(of block: TextBlock) -> [TextBlock.Field] {
-        guard block.fields.dropFirst().contains(where: { ItemKey(rawValue: $0.key) == nil && !BlockKind.commonKeys.contains($0.key) && $0.key != Self.type && !$0.key.hasPrefix(buttonIcon) }) else { return [] }
-        return block.fields.filter { $0.key != ViewNode.parentKey && $0.key != ViewNode.classKey && !$0.key.hasPrefix(buttonIcon) }
+        block.fields.dropFirst().filter { $0.key.hasPrefix(dataPrefix) || Thing.rowKeys.contains($0.key) }
     }
-
-    private static let type = "type"
 
     public var symbol: String? {
         picture?.symbol

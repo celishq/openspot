@@ -13,7 +13,7 @@ title=A quieter way to plan your week
 detail=Field Notes · 12m ago
 icon=dot.radiowaves.up.forward
 url=https://fieldnotes.example.com/plan-your-week
-link=https://fieldnotes.example.com/plan-your-week
+data.link=https://fieldnotes.example.com/plan-your-week
 
 peek=i1-peek
 parent=i1
@@ -35,7 +35,7 @@ title=The bakery that runs on a spreadsheet
 detail=Small Shops Weekly · 1h ago
 icon=dot.radiowaves.up.forward
 url=https://smallshops.example.com/bakery
-link=https://smallshops.example.com/bakery
+data.link=https://smallshops.example.com/bakery
 
 peek=i2-peek
 parent=i2
@@ -57,7 +57,7 @@ title=Release 4.2: faster sync and dark icons
 detail=Tinker Blog · 3h ago
 icon=dot.radiowaves.up.forward
 url=https://tinker.example.com/release-4-2
-link=https://tinker.example.com/release-4-2
+data.link=https://tinker.example.com/release-4-2
 
 peek=i3-peek
 parent=i3
@@ -79,7 +79,7 @@ title=Why trains run late in the fall
 detail=Rail Desk · 1d ago
 icon=dot.radiowaves.up.forward
 url=https://raildesk.example.com/leaves
-link=https://raildesk.example.com/leaves
+data.link=https://raildesk.example.com/leaves
 
 peek=i4-peek
 parent=i4

@@ -434,7 +434,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            try await agenda.perform("press", input: "input.openspot.item=add-reminder\ninput.openspot.item.words=Call Ana tomorrow 9am\n", timeout: 30)
+            try await agenda.perform("press", input: "input.openspot.item=add-reminder\ninput.openspot.item.data.words=Call Ana tomorrow 9am\n", timeout: 30)
 
             XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add Call Ana tomorrow 9am|"))
             XCTAssertTrue(try self.calls(in: folder).contains("act|toast Added Call Ana.|"))
@@ -455,7 +455,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(preview.items.map(\.run), ["add-reminder"])
             XCTAssertEqual(preview.items.first?.title, "Call Ana")
             XCTAssertEqual(preview.items.first?.subtitle, "Tomorrow 09:00 · Family")
-            XCTAssertEqual(preview.items.first?.fields.first { $0.key == "words" }?.value, "Call Ana tomorrow 9am")
+            XCTAssertEqual(preview.items.first?.fields.first { $0.key == "data.words" }?.value, "Call Ana tomorrow 9am")
             XCTAssertTrue(try self.calls(in: folder).contains("act|reminders add --dry-run Call Ana tomorrow 9am|"))
 
             try await agenda.perform("command", input: "input.openspot.name=remind\ninput.openspot.text=Call Ana tomorrow 9am\n", timeout: 30)
@@ -474,9 +474,9 @@ final class AgendaExampleTests: RepoSpotsCase {
             let card = try XCTUnwrap(output.face.parts.first { $0.isTick && $0.title == "Water the plants" }?.id)
             let done = try XCTUnwrap(output.items.first { $0.title == "Take pills" }?.run)
 
-            try await agenda.perform("tick", input: "input.openspot.item=\(row)\ninput.openspot.item.done=false\n", timeout: 30)
+            try await agenda.perform("tick", input: "input.openspot.item=\(row)\ninput.openspot.item.data.done=false\n", timeout: 30)
             try await agenda.perform(card, input: "input.openspot.value=true\n", timeout: 30)
-            try await agenda.perform("untick", input: "input.openspot.item=\(done)\ninput.openspot.item.done=true\n", timeout: 30)
+            try await agenda.perform("untick", input: "input.openspot.item=\(done)\ninput.openspot.item.data.done=true\n", timeout: 30)
 
             let marks = try self.calls(in: folder).filter { $0.contains("reminders done") }
             XCTAssertEqual(try self.calls(in: folder).filter { $0.contains("reminders due") }.count, 1)
@@ -501,11 +501,11 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            try await agenda.perform("move", input: "input.openspot.item=reminder:R1\ninput.openspot.item.title=Call mom\n", timeout: 30)
+            try await agenda.perform("move", input: "input.openspot.item=reminder:R1\ninput.openspot.item.data.title=Call mom\n", timeout: 30)
             let page = try await agenda.answer("show", input: "input.openspot.route=move/reminder:R1\n", timeout: 30)
             let typed = try await agenda.answer("openspot.sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=fri 9:00\n", timeout: 30)
             let unread = try await agenda.answer("openspot.sheet.text", input: "input.openspot.route=move/reminder:R1\ninput.openspot.value=banana\n", timeout: 30)
-            try await agenda.perform("press", input: "input.openspot.route=move/reminder:R1\ninput.openspot.item=to-evening\ninput.openspot.item.words=evening\n", timeout: 30)
+            try await agenda.perform("press", input: "input.openspot.route=move/reminder:R1\ninput.openspot.item=to-evening\ninput.openspot.item.data.words=evening\n", timeout: 30)
 
             let calls = try self.calls(in: folder)
             XCTAssertTrue(calls.contains("act|route push move/reminder:R1 --title Call mom|"))
@@ -528,7 +528,7 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             try await agenda.perform("press", input: "input.openspot.item=event:B/2\n", timeout: 30)
             try await agenda.perform("press", input: "input.openspot.item=reminder:R1\n", timeout: 30)
-            try await agenda.perform("join", input: "input.openspot.item=event:B/2\ninput.openspot.item.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
+            try await agenda.perform("join", input: "input.openspot.item=event:B/2\ninput.openspot.item.data.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
 
             let opens = try self.calls(in: folder).filter { $0.contains(" show ") }
             XCTAssertEqual(opens, ["act|calendar show event:B/2|", "act|reminders show reminder:R1|"])

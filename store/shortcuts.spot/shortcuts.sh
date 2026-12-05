@@ -7,7 +7,7 @@ app=/System/Applications/Shortcuts.app
 # Prints an item for each shortcut in a folder, or with "none" for each shortcut in no folder.
 rows() {
   place=''
-  [ "$1" = none ] || place="place=$1"
+  [ "$1" = none ] || place="data.place=$1"
   shortcuts list --folder-name "$1" | LC_ALL=C tr -d '\t' | place=$place app=$app awk 'NF { printf "%s\t%s\t\t%s\t%s\n", $0, $0, ENVIRON["app"], ENVIRON["place"] }' | openspot_items
 }
 

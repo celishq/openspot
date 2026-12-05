@@ -60,7 +60,7 @@ final class CallInputTests: SpotRunsCase {
     func testAnActionAndAPickOfARowCarryTheKeysOfThatRowOnStdin() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'item=a\\ntitle=A\\nmeeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
+          show) printf 'item=a\\ntitle=A\\ndata.meeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
           *) { echo "$*"; cat; echo; } >> '\(path("input"))' ;;
         esac
         """)
@@ -74,7 +74,7 @@ final class CallInputTests: SpotRunsCase {
         sheet.pick(row)
 
         try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }
-        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.item=a\ninput.openspot.item.title=A\ninput.openspot.item.meeting=https://meet.example/a\n\n")
+        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\n")
     }
 
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {

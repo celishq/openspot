@@ -158,6 +158,7 @@ An `item` is a row. A press runs `press`, or its `action`.
 | `hides`         | A button of the ⌘K menu the row doesn't offer, one line each.             |
 | `file`          | The file the row stands for, which people can drag out. Dragging runs `drag`. Tab hands it to a spot that takes files. |
 | `url`, `text`   | The value the row stands for. Tab hands it, with the row's title, to a spot that takes its kind. Openspot works out what the value is, such as an image or a colour. |
+| `text.file`     | With `text`, a file that holds the whole text when the row shows only its start. Tab hands the whole text it reads from the file. |
 | `app`           | The bundle ID of the app the value came from. Tab hands it with the value. |
 | `action`        | What a press runs in place of `press`.                                    |
 | `wait`          | What the row says under its title while its press waits, such as Reading the page. |

@@ -125,7 +125,7 @@ function typedParts(text, moments, hasSubject) {
  * title holds the typed text. Pick Date opens the page of days. */
 function tileBlocks(now, moments, text, parts, list = "list", isEmpty = false) {
   const blocks = []
-  const tile = (block) => blocks.push({ ...block, parent: list, ...(parts.note ? { note: parts.note } : isEmpty ? { close: "false" } : {}) })
+  const tile = (block) => blocks.push({ ...block, parent: list, ...(parts.note ? { "data.note": parts.note } : isEmpty ? { close: "false" } : {}) })
   if (parts.moment) {
     tile({ item: iso(parts.moment), title: dayWords(parts.moment, now), detail: `${parts.moment.getHours()}:${two(parts.moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" })
     return blocks
@@ -398,7 +398,7 @@ export default {
       return bringBack(kept, env)
     }
     const subject = subjectOf(input)
-    const note = input["openspot.item.note"]
+    const note = input["openspot.item.data.note"]
     const what = subject.kind ? subject : note ? { kind: "text", values: [note], title: note, app: subject.app, name: subject.name } : null
     if (!what) return env.toast("Nothing to snooze. Type what to remember, or open Snooze over a tab, files or a text.")
     await snooze(what, untilOf(item, now, choices(env.settings)), env)

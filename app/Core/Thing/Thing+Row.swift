@@ -1,6 +1,8 @@
 import Foundation
 
 extension Thing {
+    static let rowKeys: Set<String> = ["type", "url", "text", "app", "text.file"]
+
     init?(row item: SpotItem) {
         let value = { (key: String) in item.fields.first { $0.key == key && !$0.value.isEmpty }?.value }
         let type = value("type").flatMap(ContentType.init(rawValue:))

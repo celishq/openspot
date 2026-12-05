@@ -188,7 +188,7 @@ rows() {
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
       row = line[1] "\001parent=items"
-      for (i = 2; i <= n; i++) row = row "\001" line[i]
+      for (i = 2; i <= n; i++) row = row "\001" (line[i] ~ /^(meeting|done)=/ ? "data." : "") line[i] (line[i] ~ /^title=/ ? "\001data." line[i] : "")
       if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick\001hides=snooze\001hides=move" : "hides=untick")
       else row = row "\001hides=tick\001hides=untick\001hides=snooze\001hides=move" (meeting ? "" : "\001hides=join")
       printf "%s\001\001\n", row
@@ -200,7 +200,7 @@ adding() {
   made=$(openspot "$1" add --dry-run "$2" </dev/null 2>/dev/null) || return 0
   [ "$made" != status=unasked ] || return 0
   printf 'item=add-%s\nparent=items\ntitle=%s\ndetail=%s · %s\nicon=plus.circle\nhides=join\nhides=tick\nhides=snooze\nhides=move\n' "$3" "$4" "$(field title "$made")" "$(field detail "$made")"
-  openspot_kv words "$2"
+  openspot_kv data.words "$2"
   echo
 }
 
@@ -227,7 +227,7 @@ dates() {
   while [ $# -gt 1 ]; do
     if made=$(openspot reminders move "$id" --dry-run "$2" </dev/null 2>/dev/null); then
       printf 'item=to-%s\ntitle=%s\ndetail=%s\nicon=clock\nclose=false\n' "$(printf '%s' "$2" | tr ' ' -)" "$1" "$(due "$made")"
-      openspot_kv words "$2"
+      openspot_kv data.words "$2"
       echo
     fi
     shift 2
@@ -262,7 +262,7 @@ case "$1" in
     rows "$typed" "$(value openspot.alt)"
     ;;
   press)
-    case "$route" in move/*) move "${route#move/}" "$(value openspot.item.words)"; openspot route back </dev/null; exit 0 ;; esac
+    case "$route" in move/*) move "${route#move/}" "$(value openspot.item.data.words)"; openspot route back </dev/null; exit 0 ;; esac
     picked=$(value openspot.item)
     case "$picked" in
       allow-calendar) allow calendar events ;;
@@ -270,7 +270,7 @@ case "$1" in
       add-reminder | add-event)
         noun=reminders
         [ "$picked" = add-event ] && noun=calendar
-        add "$noun" "$(value openspot.item.words)"
+        add "$noun" "$(value openspot.item.data.words)"
         ;;
       reminder:*) openspot reminders show "$picked" </dev/null ;;
       *) openspot calendar show "$picked" </dev/null ;;
@@ -285,7 +285,7 @@ case "$1" in
       exit 0
     fi
     printf 'item=add-reminder\ntitle=%s\ndetail=%s\nicon=plus.circle\n' "$(field title "$made")" "$(field detail "$made")"
-    openspot_kv words "$words"
+    openspot_kv data.words "$words"
     echo
     ;;
   command)
@@ -300,15 +300,15 @@ case "$1" in
     calendars_form
     ;;
   snooze) move "$(value openspot.item)" 'in an hour' ;;
-  move) openspot route push "move/$(value openspot.item)" --title "$(value openspot.item.title)" </dev/null ;;
+  move) openspot route push "move/$(value openspot.item)" --title "$(value openspot.item.data.title)" </dev/null ;;
   tick | untick)
-    state=$(value openspot.item.done)
+    state=$(value openspot.item.data.done)
     to=true
     [ "$state" = true ] && to=false
     openspot reminders done "$(value openspot.item)" "$to" </dev/null
     ;;
   join | *join:*)
-    link=$(value openspot.item.meeting)
+    link=$(value openspot.item.data.meeting)
     [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#*join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"

@@ -36,8 +36,8 @@ export default {
       .map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` }))
   },
   press(input) {
-    if (input["openspot.item.file"] && !input["openspot.item.text"]) {
-      openspot.call(["clipboard", "copy", input["openspot.item.file"]])
+    if (input["openspot.item.data.file"]) {
+      openspot.call(["clipboard", "copy", input["openspot.item.data.file"]])
     } else {
       openspot.call(["clipboard", "copy"], openspot.call(["timeline", "get", input["openspot.item"]]).stdout)
     }

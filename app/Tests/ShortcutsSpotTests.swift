@@ -48,7 +48,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(lines.errors, [])
             XCTAssertEqual(lines.items.map(\.title), ["Say \\ \"hi\" (now)", "Take a break", "Video to audio"])
-            XCTAssertEqual(lines.items.map(\.place), [nil, nil, "Media"])
+            XCTAssertEqual(lines.items.map(\.carried), [[], [], [TextBlock.Field(key: "openspot.item.data.place", value: "Media")]])
             XCTAssertEqual(Set(lines.items.map(\.iconFile)), ["/System/Applications/Shortcuts.app"])
         }
     }

@@ -76,7 +76,7 @@ open.title=Keep
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
-path=/Users/you/Library/Developer/Xcode/DerivedData
+data.path=/Users/you/Library/Developer/Xcode/DerivedData
 close=false
 
 item=ios-support
@@ -86,7 +86,7 @@ open.title=Keep
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
-path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+data.path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
 
 button=press

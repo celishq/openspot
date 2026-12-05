@@ -52,7 +52,7 @@ case "$1" in
       esac
       printf 'button=tone-%s\nparent=a\ntitle=%s\n\n' "$tone_name" "$tone_title"
     done
-    # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it, hides
+    # Each glyph sits in the items and shows only its icon. An emoji with tones=, which it keeps as data.tones=, shows in the tone kept for it, hides
     # only the button of that tone, and gives each other tone button its glyph; any other glyph hides every tone button.
     touch "$kept"
     glyph_rows | awk -v names="$tone_names" '
@@ -71,6 +71,7 @@ case "$1" in
         for (i = 1; i <= lines; i++) {
           if (forms != "" && index(line[i], "item=") == 1) print "item=" form[place]
           else if (forms != "" && index(line[i], "icon=") == 1) print "icon=" form[place]
+          else if (index(line[i], "tones=") == 1) print "data." line[i]
           else print line[i]
           if (i == 1) { print "parent=a"; print "class=sr-only" }
         }
@@ -89,7 +90,7 @@ case "$1" in
   tone-*)
     picked=${1#tone-}
     set -f
-    set -- $(value openspot.item.tones)
+    set -- $(value openspot.item.data.tones)
     set +f
     yellow=$1
     for tone_name in $tone_names; do

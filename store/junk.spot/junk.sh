@@ -342,7 +342,7 @@ case "$1" in
         openspot_kv detail "$(size "$r_kb") · $(tilde "$r_path")"
       fi
       openspot_kv icon "$r_icon"
-      openspot_kv path "$r_path"
+      openspot_kv data.path "$r_path"
       printf 'close=false\n'
     done
     if [ -n "$rows" ]; then
@@ -378,7 +378,7 @@ EOF
     openspot route close </dev/null
     ;;
   reveal)
-    open "$(value openspot.item.path)" </dev/null
+    open "$(value openspot.item.data.path)" </dev/null
     ;;
   log)
     touch "$OPENSPOT_DATA/removed.log"

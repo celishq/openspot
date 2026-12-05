@@ -179,14 +179,14 @@ final class ViewTreeTests: XCTestCase {
         ])
     }
 
-    func testThePlaceOfAnItemIsNoParentAndNoFault() {
-        let text = "item=shrink\ntitle=Shrink\nplace=Files\n"
+    func testTheDataPlaceOfAnItemIsNoParentAndNoFault() {
+        let text = "item=shrink\ntitle=Shrink\ndata.place=Files\n"
         let check = FrameCheck(text: text)
 
         XCTAssertFalse(check.output.tree.isWritten)
         XCTAssertEqual(check.output.tree.children, ["shrink"])
         XCTAssertTrue(check.partFaults.isEmpty)
-        XCTAssertEqual(check.output.items.map(\.place), ["Files"])
+        XCTAssertEqual(check.output.items.map(\.carried), [[TextBlock.Field(key: "openspot.item.data.place", value: "Files")]])
     }
 
     func testABoxIsNeitherAnItemNorAnError() {

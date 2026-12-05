@@ -215,18 +215,18 @@ final class TriggerCallsTests: SpotRunsCase {
     func testAPressOfAnItemCallsPressWithTheItem() async throws {
         let sheet = try spot("every = 600")
 
-        sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")]))
+        sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")]))
 
-        try await wait("the press") { self.calls.first == "press|input.openspot.item=a input.openspot.item.url=x " }
+        try await wait("the press") { self.calls.first == "press|input.openspot.item=a input.openspot.item.data.url=x " }
     }
 
     func testAnActionOfAnItemCallsItsIDWithTheItemAndItsOwnKeys() async throws {
         let sheet = try spot("every = 600")
         let action = try XCTUnwrap(CommandAction(id: "remove", block: TextBlock(fields: [.init(key: "button", value: "remove"), .init(key: "title", value: "Remove")])))
 
-        sheet.run(action, item: SpotItem(title: "A", run: "a", fields: [.init(key: "url", value: "x")]))
+        sheet.run(action, item: SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")]))
 
-        try await wait("the action") { self.calls.first == "remove|input.openspot.item=a input.openspot.item.url=x " }
+        try await wait("the action") { self.calls.first == "remove|input.openspot.item=a input.openspot.item.data.url=x " }
     }
 
     func testTheRouteOfThePageIsAnInput() async throws {

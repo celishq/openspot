@@ -227,7 +227,7 @@ function list(env) {
     const picture = /^https:\/\//.test(wish.picture) ? wish.picture : icons[type] || "gift"
     const words = detail(wish, group)
     blocks.push({
-      item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined,
+      item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
       keywords: [shop(wish.link), type], "open.title": wish.link ? "Open in Browser" : undefined,
     })
     if (/^https:\/\//.test(wish.picture)) {
@@ -486,7 +486,7 @@ async function leave(input, env) {
 async function add(input, env) {
   const asked = await retype("add", "New wish", input, env)
   if (asked) return asked
-  const typed = clean(input.link) || clean(input["openspot.item.url"]) || clean(input.url) || clean(input.text)
+  const typed = clean(input.link) || clean(input["openspot.item.data.url"]) || clean(input.url) || clean(input.text)
   const link = untrack(linkIn(typed))
   const name = clean(input.name)
   if (!link && name) {
@@ -584,7 +584,7 @@ export default {
     if (route === "add" || input["openspot.item"] === "add" || (!input["openspot.item"] && input.url)) return add(input, env)
     if (route.startsWith("edit/")) return edit(route.slice(5), input, env)
     if (input["openspot.item"] === "share") return share(env)
-    const link = input["openspot.item.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
+    const link = input["openspot.item.data.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
     if (link) await env.browser.open(link)
   },
 
@@ -602,7 +602,7 @@ export default {
 
   search(input) {
     const link = clean(input["openspot.query"])
-    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", "open.title": "Add Wish", wait: "Reading the page", detail: link, url: link }]
+    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", "open.title": "Add Wish", wait: "Reading the page", detail: link, url: link, "data.url": link }]
   },
 
   async remove(input, env) {
