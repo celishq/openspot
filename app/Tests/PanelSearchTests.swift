@@ -83,6 +83,21 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchSources.map(\.id), ["links", "openspot/spots", "openspot/settings"])
     }
 
+    func testTheAnswersAfterTheStarFollowTheSearchOrder() async throws {
+        for id in ["aa", "zz"] {
+            try script(id, toml: "title = '\(id)'\n[on]\nsearch = true", #"text=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=%s\n' "$text" "$text""#)
+        }
+        await model.reload()
+        model.changeSearch(.order(["*", "zz", "aa"]))
+        model.isShown = true
+        model.panelWillShow()
+
+        model.query = "qx"
+
+        try await wait("both answers") { self.shown.contains("aa\nqx") && self.shown.contains("zz\nqx") }
+        XCTAssertEqual(shown.filter { $0.hasSuffix("\nqx") }, ["zz\nqx", "aa\nqx"])
+    }
+
     func testAStarInTheSearchOrderStandsForEachSourceItDoesNotName() {
         let ids = ["apps", "links", "pulls", "openspot/settings"]
 

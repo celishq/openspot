@@ -82,7 +82,7 @@ extension SpotsModel {
     }
 
     private func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {
-        answers.filter { !answersBelow.contains($0.spot.id) } + found + answers.filter { answersBelow.contains($0.spot.id) }
+        answers.filter { !answersBelow.contains($0.spot.id) } + found + searchOrder.filter(answersBelow.contains).flatMap { id in answers.filter { $0.spot.id == id } }
     }
 
     private func takeFound(_ ask: SearchAsk) {
