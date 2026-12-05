@@ -72,7 +72,7 @@ struct SpotPanelView: View {
                 .modifier(card.motion)
                 .zIndex(card.isHeld ? 1 : 0)
                 .spotShown(entry.id != openID)
-                .animation(nil) { $0.spotShown(model.carry?.entry.id != entry.id) }
+                .animation(nil) { $0.spotShown(model.carried != entry.id) }
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
             }

@@ -76,7 +76,7 @@ private struct ShelfCarry: ViewModifier {
     let id: String
 
     func body(content: Content) -> some View {
-        content.spotShown(!model.heldShelfCards.contains(id))
+        content.spotShown(model.carried != id)
     }
 }
 

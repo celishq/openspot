@@ -155,11 +155,6 @@ extension SpotsModel {
         }, completion: { self.endLanding(of: id) })
     }
 
-    func takeHeldShelfCards() {
-        let held = Set([pin?.id, landing].compactMap { $0 })
-        if held != heldShelfCards { heldShelfCards = held }
-    }
-
     func cancelPin() {
         guard pin != nil else { return }
         stopDragWait()

@@ -199,19 +199,23 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.files.config.read().arrangement.isOnPanel(of: "zeta"), true)
     }
 
-    func testAPinThatMovesToAnotherCellTellsNoReaderOfTheShelfCardsAway() async throws {
+    func testACarriedCardThatChangesItsCellAndSizeTellsNoReaderOfWhichCardIsCarried() async throws {
         try await arrangeWithOff(["zeta"], on: ["a"])
         model.dragShelfSpot("zeta", by: CGSize(width: 10, height: 10))
-        XCTAssertEqual(model.heldShelfCards, ["zeta"])
+        XCTAssertEqual(model.carried, "zeta")
+        XCTAssertEqual(model.carry?.size, .wide)
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.heldShelfCards } onChange: { changed = true }
+        withObservationTracking { _ = model.carried } onChange: { changed = true }
 
         model.dragShelfSpot("zeta", by: toward(PanelCell(row: 0, column: 3)))
 
-        XCTAssertNotNil(model.pin?.target)
+        XCTAssertEqual(model.carry?.size, .small)
         XCTAssertFalse(changed)
+        host.heldEnds = []
         model.dropShelfSpot(by: toward(PanelCell(row: 0, column: 3)))
-        XCTAssertEqual(model.heldShelfCards, model.landing.map { [$0] } ?? [])
+        XCTAssertEqual(model.carried, "zeta")
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.carried)
     }
 
     func testASpotOverTheShelfKeepsItsOwnSizeAndADropThereLeavesItOff() async throws {

@@ -332,7 +332,6 @@ public final class SpotsModel {
             if gesture?.drag != drag { drag = gesture?.drag }
             if gesture?.resize != resize { resize = gesture?.resize }
             if gesture?.pin != pin { pin = gesture?.pin }
-            takeHeldShelfCards()
         }
     }
     public private(set) var drag: SpotDrag?
@@ -340,11 +339,11 @@ public final class SpotsModel {
     public private(set) var pin: SpotPin?
     var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
-    public internal(set) var landing: String? {
-        didSet { takeHeldShelfCards() }
+    public internal(set) var landing: String?
+    public internal(set) var carry: SpotCarry? {
+        didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
     }
-    public internal(set) var heldShelfCards: Set<String> = []
-    public internal(set) var carry: SpotCarry?
+    public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: PanelCell?

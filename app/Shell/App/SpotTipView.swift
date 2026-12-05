@@ -15,7 +15,7 @@ struct SpotTipView: View {
                     .frame(width: windowOrigin.x + mark.maxX, alignment: .trailing)
                     .offset(y: windowOrigin.y + mark.maxY + SpotTokens.tipGap)
                     .spotShown(isShown)
-            } else if let tip = model.tip, model.isArranging, model.carry == nil, model.resize == nil, let top = top(of: tip) {
+            } else if let tip = model.tip, model.isArranging, model.carried == nil, model.resize == nil, let top = top(of: tip) {
                 SpotTipPill(text: tip.text)
                     .position(x: windowOrigin.x + top.x, y: windowOrigin.y + top.y + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
                     .spotShown(isShown)
