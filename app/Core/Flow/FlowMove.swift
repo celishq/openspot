@@ -8,7 +8,7 @@ public enum FlowMove: Equatable, Sendable {
     case query(String)
 
     init?(item block: TextBlock) {
-        guard let lines = PeekAct(block: block)?.lines, lines.count == 1, let words = lines.first?.words, words.count > 1,
+        guard case .commands(let lines)? = PeekAct(block: block), lines.count == 1, let words = lines.first?.words, words.count > 1,
               let noun = CommandNoun.all.first(where: { $0.name == words[0] }), let verb = noun.verb(of: Array(words.dropFirst())),
               let call = verb.parse(CallWords(rest: Array(words.dropFirst(1 + verb.words.count)), spot: nil, reason: nil, form: verb.shape)) else { return nil }
         switch call {

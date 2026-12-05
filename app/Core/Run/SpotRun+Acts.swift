@@ -29,7 +29,7 @@ extension SpotRun {
         panel?.confirm(asks ? part.id : nil)
         guard !asks, let generation = panel?.advance() else { return false }
         editing = nil
-        if let act = part.act, act.word == nil {
+        if let act = part.act, case .commands = act {
             perform(act)
             return true
         }
@@ -130,12 +130,12 @@ extension SpotRun {
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false) {
-        if let act = item.act, act.word == nil { return perform(act) }
+        if let act = item.act, case .commands = act { return perform(act) }
         press(picking(item), closes: closes)
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
-        if let act = item.act, act.word == nil {
+        if let act = item.act, case .commands = act {
             perform(act)
             return answered(.done)
         }
@@ -143,12 +143,7 @@ extension SpotRun {
     }
 
     private func perform(_ act: PeekAct) {
-        guard let api = runs.api else { return }
-        let caller = SpotCaller(spot: spot)
-        Task { [weak self] in
-            guard let failure = await act.failure(on: api, by: caller) else { return }
-            self?.failure = failure
-        }
+        act.perform(on: runs.api, by: spot) { [weak self] in self?.failure = $0 }
     }
 
     public func answer(toPick item: SpotItem, closes: Bool = false) async -> CallAnswer {

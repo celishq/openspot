@@ -163,7 +163,10 @@ public struct CommandAction: Equatable, Sendable {
             placeholder: block.value("placeholder"),
             wait: block.value("wait")
         )
-        guard let act = PeekAct(block: block) else { return }
-        if let word = act.word { call = word } else { self = .act(act, name: id, title: title) }
+        switch PeekAct(block: block) {
+        case .handler(let word)?: call = word
+        case let act?: self = .act(act, name: id, title: title)
+        case nil: break
+        }
     }
 }
