@@ -115,7 +115,7 @@ extension SpotsModel {
             let glyph = arrow == .left ? "⇧ Arrows" : nil
             return KeyRow(arrow.rawValue, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.dx, dy: arrow.dy) })
         }
-        let steps = Arrow.allCases.filter { [self] in !$0.isSide || shelf.query.isEmpty }.map { [self] arrow in
+        let steps = Arrow.allCases.filter { [self] in !$0.isSide || !sideArrowsEditText }.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.dx, dy: arrow.dy, toEdge: key.isCommand) })
         }
         let rows: [KeyRow] = [
@@ -311,12 +311,15 @@ extension SpotsModel {
         return true
     }
 
+    var sideArrowsEditText: Bool {
+        !(isArranging ? shelf.query : searchText).isEmpty
+    }
+
     private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
+        guard !sideArrowsEditText else { return false }
         if openSheetID != nil {
-            guard (openItems?.perLine ?? 1) > 1, searchText.isEmpty else { return false }
+            guard (openItems?.perLine ?? 1) > 1 else { return false }
             moveItem(by: step, toEdge: toEdge)
-        } else if !query.isEmpty {
-            return false
         } else if selectedIsSlider, !toEdge {
             adjustSelected(by: Double(5 * step))
         } else {
