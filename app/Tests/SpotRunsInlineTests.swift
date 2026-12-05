@@ -117,10 +117,13 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
     func testTheWaitForTheAnswersStartsAfterTheTextReachesEachSpot() async throws {
         let sheets = try slowAnswering((1...30).map { "s\($0)" })
+        let waits = runs.frameWaits
+        let sent = runs.inlineSends
 
         runs.raise(.query("12"))
 
-        XCTAssertEqual(runs.frameWaits, 1)
+        XCTAssertEqual(runs.frameWaits - waits, 1)
+        XCTAssertEqual(runs.frameWaitSends - sent, 30)
         try await wait("the slow answers") { sheets.allSatisfy { $0.answers.map(\.run) == ["12"] } }
     }
 
