@@ -823,7 +823,7 @@ final class SpotsModelTests: XCTestCase {
     }
 
     func testAPanelThatEndsItsSessionCutsASheetOfPartsAndItsRun() async throws {
-        try script("parts", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
@@ -1376,7 +1376,7 @@ final class SpotsModelTests: XCTestCase {
 
     func testAViewOfTheSpotDrawsAsANodeThatReadsItsKeysAndSendsAsItsPart() async throws {
         let calls = folder.appendingPathComponent("calls")
-        let sheet = "frame=\\nclass=relative\\n\\nliquid=level\\nclass=absolute inset-0\\nvalue=0.72\\n\\ntext=words\\ntitle=72%%\\n"
+        let sheet = "frame=\\nclass=relative\\n\\nliquid=level\\nclass=absolute inset-0\\nvalue=0.72\\n\\ntext=words\\nvalue=72%%\\n"
         try script("parts", toml: "views = ['liquid.swift']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
         try await model.reloadOnPanel()
         model.isShown = true
@@ -2592,7 +2592,7 @@ final class SpotsModelTests: XCTestCase {
 
 
     func testASwitchWithCloseTrueClosesThePanelAfterItSends() async throws {
-        let calls = try await openParts("frame=\\nclass=gap-inner\\n\\nfield=vpn\\ntype=bool\\ntitle=VPN\\nvalue=false\\nclose=true\\n\\nfield=wifi\\ntype=bool\\ntitle=Wi-Fi\\nvalue=false\\n")
+        let calls = try await openParts("frame=\\nclass=gap-inner\\n\\nfield=vpn\\ntype=bool\\ntitle=VPN\\nvalue=false\\nselectable=true\\nclose=true\\n\\nfield=wifi\\ntype=bool\\ntitle=Wi-Fi\\nvalue=false\\n")
 
         model.setPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "wifi" }), to: "true")
         try await wait("the first send") { self.calls(in: calls).contains("wifi true") }

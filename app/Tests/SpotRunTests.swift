@@ -44,7 +44,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testASheetThatWaitsOpensWithItsFirstAnswer() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'", pause: 30)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 30)
         var partsAtOpen: Bool?
 
         sheet.open(waits: true) { partsAtOpen = sheet.panel != nil }
@@ -66,7 +66,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAnArrowPressNudgesTheScrollAndLeavesThePartsAsTheyWere() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let parts = sheet.panel
@@ -205,7 +205,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testANewValueOfAPartTellsNoReaderOfTheRectOrWhetherTheSheetTakesKeys() async throws {
-        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntitle=Name\\nvalue=%s\\n\\ntext=b\\ntitle=B\\n' \"$2\"")
+        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntitle=Name\\nvalue=%s\\n\\ntext=b\\nvalue=B\\n' \"$2\"")
         sheet.open {}
         try await wait("the parts") { sheet.panel != nil }
         let part = try XCTUnwrap(sheet.panel?.parts.first)
@@ -227,7 +227,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testACloseWithNoSelectionTellsNoReaderOfTheParts() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         nonisolated(unsafe) var changed = false
@@ -271,7 +271,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testOnlyTheFirstPartsOfASheetArriveThroughTheArrival() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=B\\n---\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=B\\n---\\n'", pause: 0.02)
         var arrivals = 0
         runs.last?.partsArrival = { _, _, bring in
             arrivals += 1
@@ -303,7 +303,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testASheetSaysItAwaitsItsFirstAnswerUntilItComes() async throws {
-        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 0.02)
 
         sheet.open(waits: true) {}
 
@@ -365,7 +365,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testClosingOneSheetLeavesTheReadOfAnother() async throws {
-        let first = try make(name: "first", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n---\\n'\nsleep 30")
+        let first = try make(name: "first", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'\nsleep 30")
         let second = try make(name: "second", "sleep 0.2\nprintf 'item=b\\ntitle=B\\n'")
 
         first.open {}
@@ -379,10 +379,10 @@ final class SpotRunTests: XCTestCase {
     func testClosingStopsAScriptThatKeepsPrinting() async throws {
         let sheet = try make("""
         echo $$ > '\(path("pid"))'
-        printf 'frame=\\nclass=gap-inner\\ntitle=Sheet\\n\\ntext=a\\ntitle=0\\n---\\n'
+        printf 'frame=\\nclass=gap-inner\\ntitle=Sheet\\n\\ntext=a\\nvalue=0\\n---\\n'
         sleep 5
         touch '\(path("went-on"))'
-        printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=1\\n---\\n'
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=1\\n---\\n'
         """)
 
         sheet.open {}
@@ -396,7 +396,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAnOpenSheetTakesLaterFrames() async throws {
-        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=0\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=1\\n---\\n'")
+        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=0\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=1\\n---\\n'")
 
         runs.last?.panelOpened()
         sheet.open {}
@@ -479,7 +479,7 @@ final class SpotRunTests: XCTestCase {
     func testAStayingScriptGetsTheValuesOfTheSheetAsTheStdinOfItsCall() async throws {
         let sheet = try make("""
         . "$OPENSPOT_SH"
-        main() { printf 'frame=\\nclass=gap-inner\\n\\nfield=input\\nvalue=x\\n\\ntext=seen\\ntitle=%s\\n' "$(value input.input)"; }
+        main() { printf 'frame=\\nclass=gap-inner\\n\\nfield=input\\nvalue=x\\n\\ntext=seen\\nvalue=%s\\n' "$(value input.input)"; }
         openspot_serve main "$@"
         """, mode: .stay)
         runs.last?.panelOpened()

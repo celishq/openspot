@@ -46,7 +46,7 @@ final class TreeFaultsTests: XCTestCase {
     func testATextThatTruncatesOrClampsAcceptsItsCut() {
         let title = "A text with a very long title that runs on"
         func faults(_ classes: String) -> [String] {
-            FrameCheck(text: "frame=\nclass=flex-row gap-inner\n\ntext=a\ntitle=\(title)\nclass=\(classes)\n\ntext=b\ntitle=\(title)\nclass=\(classes)\n").partFaults.filter { $0.contains("may not fit") }
+            FrameCheck(text: "frame=\nclass=flex-row gap-inner\n\ntext=a\nvalue=\(title)\nclass=\(classes)\n\ntext=b\nvalue=\(title)\nclass=\(classes)\n").partFaults.filter { $0.contains("may not fit") }
         }
 
         XCTAssertEqual(faults("truncate"), [])

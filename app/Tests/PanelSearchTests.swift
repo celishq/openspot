@@ -322,7 +322,7 @@ final class PanelSearchTests: PanelCase {
 
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
-        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\n[on]\n\"openspot.sheet.open\" = true\n\"openspot.spot.want\" = true", "sed -n 's/^input\\.openspot\\.event=//p' >> '\(log.path)'\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
         await model.reload()
         let wants = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0 == "openspot.spot.want" }.count }
 
@@ -354,7 +354,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     func testAFailedPressWhileThePanelIsHiddenIsAToast() async throws {
-        try script("tabs", toml: "title = 'Tabs'\nplaces = ['card', 'search']", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'text=current\\ntitle=Snooze Current Tab\\n'")
+        try script("tabs", toml: "title = 'Tabs'\nplaces = ['card', 'search']", "[ \"$1\" = press ] && { echo 'Ghostty is not a browser' >&2; exit 1; }\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
         await model.reload()
         let entry = try XCTUnwrap(model.entry("tabs"))
 

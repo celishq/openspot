@@ -37,7 +37,7 @@ final class FrameColumnsTests: XCTestCase {
     }
 
     func testTheItemsShowUnderTheBlocksBeforeThem() throws {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=note\ntitle=Note\n\nbox=list\nrole=list\n\nbutton=copy\nparent=list\ntitle=Copy\n\nitem=a\nparent=list\ntitle=A\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=note\nvalue=Note\n\nbox=list\nrole=list\n\nbutton=copy\nparent=list\ntitle=Copy\n\nitem=a\nparent=list\ntitle=A\n")
         let output = outputCheck.output
 
         XCTAssertEqual(output.tree.children, ["note", "list"])

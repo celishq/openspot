@@ -32,7 +32,7 @@ final class PlaygroundTests: XCTestCase {
     class=gap-inner
 
     text=a
-    title=A
+    value=A
     ```
 
     ## Keys of every block
@@ -60,7 +60,7 @@ final class PlaygroundTests: XCTestCase {
         XCTAssertEqual(blocks.map(\.place.place), ["block/item", "block/text"])
         XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press.")
         XCTAssertEqual(blocks.first?.keys, "See Items.")
-        XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n")
+        XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n")
     }
 
     func testTheExamplesFollowTheBlocks() throws {
@@ -96,9 +96,9 @@ final class PlaygroundTests: XCTestCase {
     func testAnEditDrawsTheSheetAndReportsItsFaults() throws {
         let playground = try playground()
 
-        playground.edit("frame=\nclass=gap-inner glow\n\ntext=b\ntitle=B\n")
+        playground.edit("frame=\nclass=gap-inner glow\n\ntext=b\nvalue=B\n")
 
-        XCTAssertEqual(playground.text, "frame=\nclass=gap-inner glow\n\ntext=b\ntitle=B\n")
+        XCTAssertEqual(playground.text, "frame=\nclass=gap-inner glow\n\ntext=b\nvalue=B\n")
         XCTAssertEqual(SheetParts(output: playground.output).parts.map(\.id), ["b"])
         XCTAssertEqual(playground.faults, [FrameFault(words: "the root has an unknown class: glow", line: 2)])
     }
@@ -172,7 +172,7 @@ final class PlaygroundTests: XCTestCase {
     func testFaultsComeInTheOrderOfTheirLines() throws {
         let playground = try playground()
 
-        playground.edit("frame=\nclass=gap-inner glow\n\ntext=song\ntitle=A\nshade=dark\n")
+        playground.edit("frame=\nclass=gap-inner glow\n\ntext=song\nvalue=A\nshade=dark\n")
 
         XCTAssertEqual(playground.faults.map(\.line), [2, 6])
     }

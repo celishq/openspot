@@ -41,7 +41,7 @@ final class SandboxTests: SpotRunsCase {
         echo a > "$(getconf DARWIN_USER_CACHE_DIR)careful-$$" 2>/dev/null && r="${r}cache " && rm -f "$(getconf DARWIN_USER_CACHE_DIR)careful-$$"
         mkdir -p "$HOME/Desktop" && echo a > "$HOME/Desktop/careful-$$" 2>/dev/null && r="${r}screenshots " && rm -f "$HOME/Desktop/careful-$$"
         head -c 1 /etc/hosts >/dev/null && r="${r}read"
-        printf 'text=t\\ntitle=%s\\n' "$r"
+        printf 'text=t\\nvalue=%s\\n' "$r"
         """)
         return try sheet()
     }
@@ -93,7 +93,7 @@ final class SandboxTests: SpotRunsCase {
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=t\\ntitle=%s\\n---\\n' "$call" "$r"
+          [ -n "$line" ] || printf 'end=%s\\n\\ntext=t\\nvalue=%s\\n---\\n' "$call" "$r"
         done
         """)
 
@@ -103,7 +103,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     func testASpotWithNoUsesListsTheProcessesOfTheMac() async throws {
-        try script(toml: "", "printf 'text=t\\ntitle=%s\\n' \"$(/bin/ps -p $$ > /dev/null && echo listed)\"")
+        try script(toml: "", "printf 'text=t\\nvalue=%s\\n' \"$(/bin/ps -p $$ > /dev/null && echo listed)\"")
 
         let result = try await result(of: try sheet())
 
@@ -120,7 +120,7 @@ final class SandboxTests: SpotRunsCase {
         echo a > '\(outside.path)/b/w' 2>/dev/null && r="${r}b "
         echo a > '\(outside.path)/w' 2>/dev/null && r="${r}outside "
         echo a > "$HOME/.Trash/careful-$$" 2>/dev/null && r="${r}trash" && rm -f "$HOME/.Trash/careful-$$"
-        printf 'text=t\\ntitle=%s\\n' "${r:-none}"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
         """)
         return try sheet()
     }
@@ -161,7 +161,7 @@ final class SandboxTests: SpotRunsCase {
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertTrue(answer.output.contains("title=b trash\n"), answer.output)
+        XCTAssertTrue(answer.output.contains("value=b trash\n"), answer.output)
     }
 
     private func api(folders: String? = nil) throws -> CommandAPI {
@@ -226,7 +226,7 @@ final class SandboxTests: SpotRunsCase {
         runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show() { return `text=t\\ntitle=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"
+        try "export default { async show() { return `text=t\\nvalue=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"
             .writeInline(to: script, toml: "")
         let sheet = try sheet()
 

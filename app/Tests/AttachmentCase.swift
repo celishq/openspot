@@ -58,7 +58,7 @@ class AttachmentCase: PanelCase {
         let drop = files.isEmpty ? "" : "\n[actions.drop]\ntitle = 'Open in \(name)'\ntakes = [\(files.joined(separator: ", "))]\ninputs.file = { type = '[file]', required = true }"
         try script(name, toml: "title = '\(name)'\n\(line)\n\(actions.joined(separator: "\n"))\(drop)", """
         case "$1" in
-          show) printf 'text=x\\ntitle=\(name)\\n' ;;
+          show) printf 'text=x\\nvalue=\(name)\\n' ;;
           drop|url|text) grep '^input\\.' >> '\(path("\(name)-drops"))' ;;
         esac
         """)
@@ -67,7 +67,7 @@ class AttachmentCase: PanelCase {
     func witness() throws {
         try script("witness", toml: "title = 'Witness'\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
-          show) echo show >> '\(path("witness-log"))'; printf 'text=x\\ntitle=Witness\\n' ;;
+          show) echo show >> '\(path("witness-log"))'; printf 'text=x\\nvalue=Witness\\n' ;;
         esac
         """)
     }

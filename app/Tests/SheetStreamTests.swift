@@ -63,12 +63,12 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAScriptWithNoMarkGivesOneFrameWhenItEnds() async throws {
-        let url = try script("printf 'text=a\\ntitle=A\\n'")
+        let url = try script("printf 'text=a\\nvalue=A\\n'")
         var frames: [String] = []
 
         for try await frame in ScriptProcess(url: url, limit: 60).start() { frames.append(frame) }
 
-        XCTAssertEqual(frames, ["text=a\ntitle=A\n"])
+        XCTAssertEqual(frames, ["text=a\nvalue=A\n"])
     }
 
     func testAFrameArrivesWhileTheScriptRuns() async throws {
@@ -116,9 +116,9 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAFrameReplacesTheWholeSheet() throws {
-        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=grid grid-cols-2 gap-inner\n\ntext=a\ntitle=A\n\ntext=b\ntitle=B\n")))
+        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=grid grid-cols-2 gap-inner\n\ntext=a\nvalue=A\n\ntext=b\nvalue=B\n")))
 
-        panel.take(Frame(text: "frame=\nclass=gap-inner\n\ntext=c\ntitle=C\nclass=large:flex\n"), answering: panel.generation)
+        panel.take(Frame(text: "frame=\nclass=gap-inner\n\ntext=c\nvalue=C\nclass=large:flex\n"), answering: panel.generation)
 
         XCTAssertEqual(panel.parts.map(\.id), ["c"])
         XCTAssertEqual(panel.tree.children, ["c"])
@@ -187,7 +187,7 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAPlainFirstReadOfAStayingScriptGivesItsFirstFrame() async throws {
-        let url = try script("while IFS= read -r line; do case \"$line\" in call=*) call=${line#call=} ;; esac; [ -n \"$line\" ] || printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n---\\n' \"$call\"; done")
+        let url = try script("while IFS= read -r line; do case \"$line\" in call=*) call=${line#call=} ;; esac; [ -n \"$line\" ] || printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n' \"$call\"; done")
         let command = Spot(id: "a", name: "A", url: url, kind: .list, mode: .stay)
 
         let output = try await command.items(timeout: 60)

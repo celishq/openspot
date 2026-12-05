@@ -11,7 +11,7 @@ final class TriggerCallsTests: SpotRunsCase {
         try script(toml: "\(toml)\n[on]\n\(on)", """
         in=$(cat)
         printf '%s|%s\\n' "$*" "$(printf '%s\\n' "$in" | grep -E '^(input\\.|event|item\\.|search)' | grep -v '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
-        case "$1" in \(view)) printf 'text=a\\ntitle=A\\n' ;; esac
+        case "$1" in \(view)) printf 'item=a\\ntitle=A\\n' ;; esac
         """)
         return try sheet()
     }
@@ -32,7 +32,7 @@ final class TriggerCallsTests: SpotRunsCase {
         menuBar.insert("script")
         try script(toml: "[on]\n\"openspot.panel.open\" = true", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.openspot\\.event=' | tr '\\n' ' ')" >> '\(path("calls"))'
-        printf 'text=a\\ntitle=A\\n'
+        printf 'text=a\\nvalue=A\\n'
         """)
         _ = try sheet()
 
@@ -46,7 +46,7 @@ final class TriggerCallsTests: SpotRunsCase {
         try AppPlaces.test(["OPENSPOT_CONFIG": folder.path]).secrets.keep("MARKER-5b1e", key: "token", of: "script")
         try script(toml: "[settings]\ntoken = { type = 'secret' }\n[on]\n\"openspot.sheet.open\" = true", """
         '\(client)' setting get token > '\(path("read"))'
-        printf 'text=a\\ntitle=A\\n'
+        printf 'text=a\\nvalue=A\\n'
         """)
         let sheet = try sheet()
 
@@ -167,7 +167,7 @@ final class TriggerCallsTests: SpotRunsCase {
         try script(toml: "[on]\n\"openspot.power.change\" = true", """
         case "$1" in
           openspot.power.change) '\(client)' spot open other 2>> '\(path("errors"))' ;;
-          *) printf 'text=a\\ntitle=A\\n' ;;
+          *) printf 'text=a\\nvalue=A\\n' ;;
         esac
         """)
         _ = try sheet()

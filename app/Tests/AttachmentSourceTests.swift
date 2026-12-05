@@ -254,7 +254,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
     func testBlocksAfterTheValueDrawThePreviewInItsWholeRoom() async throws {
         try taker(takes: "'url'")
-        try detailsSource("frame=\\nclass=gap-inner\\n\\ntext=host\\ntitle=example.com\\n\\nnumber=views\\nvalue=42\\n")
+        try detailsSource("frame=\\nclass=gap-inner\\n\\ntext=host\\nvalue=example.com\\n\\nnumber=views\\nvalue=42\\n")
 
         await open()
         try await wait("the value") { self.chips.first?.value != nil }
@@ -281,7 +281,7 @@ final class AttachmentSourceTests: AttachmentCase {
     func testAPanelOpenRegexKeepsAnOrdinarySpotToItsApp() async throws {
         try script("finder", toml: "title = 'Finder'\n\n[on]\n\"openspot.panel.open\" = '^com\\.apple\\.finder$'", """
         case "$1" in
-          show) echo show >> '\(path("finder-log"))'; printf 'text=x\\ntitle=Finder\\n' ;;
+          show) echo show >> '\(path("finder-log"))'; printf 'text=x\\nvalue=Finder\\n' ;;
         esac
         """)
         try witness()

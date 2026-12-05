@@ -116,7 +116,7 @@ final class BindingsTests: SpotRunsCase {
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; fi")
         try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
-        printf 'text=v\\ntitle=%s\\n' "$v"
+        printf 'text=v\\nvalue=%s\\n' "$v"
         """)
         _ = try scanned()
 

@@ -38,7 +38,7 @@ final class SpotPagesTests: SpotRunsCase {
     }
 
     func testAPressOnAPageNamesItToo() async throws {
-        try script(toml: "", "[ \"$1\" = go ] && echo \"$(sed -n 's/^input\\.openspot\\.route=//p')\" >> '\(path("pages"))'\nprintf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\ntitle=A\\n'")
+        try script(toml: "", "[ \"$1\" = go ] && echo \"$(sed -n 's/^input\\.openspot\\.route=//p')\" >> '\(path("pages"))'\nprintf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open(onReady: {})
@@ -56,7 +56,7 @@ final class SpotPagesTests: SpotRunsCase {
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in
             call=*) id=${line#call=} ;;
-            '') printf 'end=%s\\n\\ntext=a\\ntitle=A\\n---\\n' "$id" ;;
+            '') printf 'end=%s\\n\\ntext=a\\nvalue=A\\n---\\n' "$id" ;;
           esac
         done
         """)

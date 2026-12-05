@@ -79,7 +79,7 @@ final class PanelAskTests: PanelCase {
 
     func testAFailureShowsAfterItsAskWasLeft() async throws {
         try script("notes", toml: "title = 'Notes'", """
-        [ "$1" = openspot.setting.change ] || { printf 'text=a\\ntitle=A\\n'; exit 0; }
+        [ "$1" = openspot.setting.change ] || { printf 'text=a\\nvalue=A\\n'; exit 0; }
         touch '\(called.path)'
         while [ ! -f '\(go.path)' ]; do sleep 0.02; done
         echo 'No notes folder' >&2

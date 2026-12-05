@@ -64,8 +64,8 @@ final class SpotTypesTests: SpotRunsCase {
             await env.clipboard.read()
             return { until: picked.until }
           },
-          async wake({ url }) { return `text=${url}\\ntitle=${url}\\n` },
-          async command({ "openspot.name": name, "openspot.text": text }, env) { return `text=${name}\\ntitle=${text} ${env.settings.step + 1}\\n` },
+          async wake({ url }) { return `text=${url}\\nvalue=${url}\\n` },
+          async command({ "openspot.name": name, "openspot.text": text }, env) { return `text=${name}\\nvalue=${text} ${env.settings.step + 1}\\n` },
         })
         """, to: spot)
         let wrong = folder.appendingPathComponent("wrong.js")

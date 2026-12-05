@@ -32,7 +32,7 @@ final class ToastNoteTests: XCTestCase {
     }
 
     func testTheBlocksAfterTheHeadAreTheTreeItDraws() throws {
-        let note = try ToastNote(.init(frame: "frame=\nclass=flex-row gap-2\n\nnumber=done\nvalue=40\nmax=100\nvariant=ring\n\ntext=words\ntitle=Uploading\n"))
+        let note = try ToastNote(.init(frame: "frame=\nclass=flex-row gap-2\n\nnumber=done\nvalue=40\nmax=100\nvariant=ring\n\ntext=words\nvalue=Uploading\n"))
 
         guard case .view(let tree) = note.face else { return XCTFail("a notification with blocks draws a view") }
         XCTAssertEqual(tree.children, ["done", "words"])
@@ -93,7 +93,7 @@ final class ToastNoteTests: XCTestCase {
     }
 
     func testAToastClassTakesTheToastPlace() throws {
-        let note = try ToastNote(.init(frame: "frame=\n\ntext=a\ntitle=A\nclass=hidden notification:flex\n"))
+        let note = try ToastNote(.init(frame: "frame=\n\ntext=a\nvalue=A\nclass=hidden notification:flex\n"))
 
         guard case .view(let tree) = note.face else { return XCTFail("a notification with blocks draws a view") }
         let node = try XCTUnwrap(tree.node("a"))

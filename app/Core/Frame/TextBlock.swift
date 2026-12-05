@@ -35,6 +35,12 @@ public struct TextBlock: Equatable, Sendable {
         TextBlock(fields: fields, firstLine: firstLine, children: children + [child])
     }
 
+    func dropping(_ keys: [String], children kept: [TextBlock]) -> TextBlock {
+        guard !keys.isEmpty || kept != children else { return self }
+        let fields = fields.enumerated().filter { $0.offset == 0 || !keys.contains($0.element.key) }.map(\.element)
+        return TextBlock(fields: fields, firstLine: firstLine, children: kept)
+    }
+
     func replacing(child: TextBlock) -> TextBlock {
         let id = child.fields.first?.value
         return TextBlock(fields: fields, firstLine: firstLine, children: children.map { $0.fields.first?.value == id ? $0.patched(by: child) : $0 })

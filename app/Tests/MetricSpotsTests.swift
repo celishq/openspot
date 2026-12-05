@@ -167,8 +167,8 @@ final class MetricSpotsTests: SpotRunsCase {
     func testSystemReadsTheBatteryAndTheDevicesAgainOverWhatAnOlderFormKept() async throws {
         let data = ScriptProcess.dataFolder(base: runs.environment, dataName: "system")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-        try "text=battery\ntitle=50%\n".write(to: data.appendingPathComponent("battery"), atomically: true, encoding: .utf8)
-        try "text=devices\ntitle=50%\n".write(to: data.appendingPathComponent("devices"), atomically: true, encoding: .utf8)
+        try "text=battery\nvalue=50%\n".write(to: data.appendingPathComponent("battery"), atomically: true, encoding: .utf8)
+        try "text=devices\nvalue=50%\n".write(to: data.appendingPathComponent("devices"), atomically: true, encoding: .utf8)
         runs.listen(to: mac)
         _ = try scanned()
         runs.take(panel: ["system"])

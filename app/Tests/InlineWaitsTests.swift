@@ -12,8 +12,8 @@ final class InlineWaitsTests: PanelCase {
         takeCalls()
         try script("picker", toml: "title = 'Picker'\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
-          show) printf 'text=s\\ntitle=Show\\n' ;;
-          pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
           press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
@@ -24,7 +24,7 @@ final class InlineWaitsTests: PanelCase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         export default {
-          async show() { return "text=x\\ntitle=Asker\\n" },
+          async show() { return "text=x\\nvalue=Asker\\n" },
           async press(input, env) {
             const picked = await env.picker.pick()
             await env.logger.write({ line: picked ? picked.until : "none" })
@@ -50,7 +50,7 @@ final class InlineWaitsTests: PanelCase {
 
         let started = Date()
         let shown = try await model.runs.answer(of: asker.spot, ScriptEntry.show.name, limit: 5)
-        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("title"), "Asker")
+        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "Asker")
         XCTAssertEqual(log("heard"), [])
         try await wait("a wait past the limit") { Date().timeIntervalSince(started) > 1 }
         model.sheets["picker"]?.list.select(run: "evening")

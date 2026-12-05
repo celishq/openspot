@@ -150,7 +150,7 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
-            try { await env.notify([{ frame: "", class: "flex-row" }, { text: "w", title: "Backup" }], { id: "up" }) } catch (error) { return { said: error.message } }
+            try { await env.notify([{ frame: "", class: "flex-row" }, { text: "w", value: "Backup" }], { id: "up" }) } catch (error) { return { said: error.message } }
           },
         }
         """)
@@ -159,7 +159,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
         let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
 
-        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\ntitle=Backup")], text)
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup")], text)
     }
 
     func testEnvHoldsEachCommandThatNeedsNoUseAndNoCommandOfAnUndeclaredUse() async throws {
@@ -295,7 +295,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     func testAWaitInEnvCountsAgainstTheClockLimitOfACallThatOpenspotTimesAsAWhole() async throws {
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1 && printf 'out=\\nv=late\\n'")
-        try inline("asker", toml: "[bindings]\npicker = { spot = 'picker' }", "export default {\n  async show(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}")
+        try inline("asker", toml: "[bindings]\npicker = { spot = 'picker' }", "export default {\n  async show(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}")
         let asker = try spot("asker")
 
         do {
@@ -306,6 +306,6 @@ final class InlineHandlersTests: SpotRunsCase {
         }
         let shown = try await runs.answer(of: asker, ScriptEntry.show.name, limit: 10)
 
-        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("title"), "late")
+        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "late")
     }
 }

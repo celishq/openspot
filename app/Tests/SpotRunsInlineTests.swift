@@ -258,14 +258,14 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testAnAnswerOfBlocksWritesAValueWithANewLineAndAKeyLineAsOneValue() async throws {
-        try inline(toml: "title = 'Script'", "export default { show() { return [{ item: 'a', title: 'one\\n\\ntext=x\\ntitle=x', hides: ['x', 'y'], none: null }, { item: 'b', value: true }] } }")
+        try inline(toml: "title = 'Script'", "export default { show() { return [{ item: 'a', title: 'one\\n\\ntext=x\\nvalue=x', hides: ['x', 'y'], none: null }, { item: 'b', checked: true }] } }")
         let spot = try XCTUnwrap(try scanned().scripts.first)
 
         let text = try await runs.answer(of: spot, "show", limit: 60)
 
         let items = Frame(text: text).items
         XCTAssertEqual(items.map(\.run), ["a", "b"], text)
-        XCTAssertEqual(items.first?.title, "one\n\ntext=x\ntitle=x")
+        XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.first?.hides, ["x", "y"])
         XCTAssertEqual(items.last?.isOn, true)
     }

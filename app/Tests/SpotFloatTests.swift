@@ -235,7 +235,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testAFloatOfPartsWithNoFieldKeepsItsPartsWhenItCloses() async throws {
-        try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=hi\\ntitle=Hi\\n'")
+        try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=hi\\nvalue=Hi\\n'")
         await model.reload()
         model.press(try key("note"))
         try await wait("the parts") { model.sheets["note"]?.panel != nil }

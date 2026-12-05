@@ -43,6 +43,14 @@ public struct Frame: Equatable, Sendable {
     static let searchType = "search"
     static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light]]
 
+    private static func known(_ block: TextBlock, kinds: [BlockKind], unknown: inout [String]) -> TextBlock {
+        let word = block.fields.first?.key ?? ""
+        let keys = BlockKind.unknownKeys(of: block, kinds: kinds, isApp: true)
+        for key in keys where !unknown.contains("\(key) on a \(word)") { unknown.append("\(key) on a \(word)") }
+        let children = block.children.map { known($0, kinds: kinds, unknown: &unknown) }
+        return block.dropping(keys, children: children)
+    }
+
     static func grouping(_ blocks: [TextBlock]) -> [TextBlock] {
         var grouped: [TextBlock] = []
         var holders: [String: Int] = [:]
@@ -87,12 +95,8 @@ public struct Frame: Equatable, Sendable {
     }
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {
-        let blocks = TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }
         var unknown: [String] = []
-        for block in blocks.flatMap({ [$0] + $0.children }) {
-            let word = block.fields.first?.key ?? ""
-            unknown += BlockKind.unknownKeys(of: block, kinds: kinds, isApp: true).map { "\($0) on a \(word)" }.filter { !unknown.contains($0) }
-        }
+        let blocks = TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) }
         unknownKeys = unknown
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture

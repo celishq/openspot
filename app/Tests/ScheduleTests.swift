@@ -28,12 +28,12 @@ final class ScheduleTests: SpotRunsCase {
         let toml = "[on]\nschedule = ['\(Self.line)']"
         try script("stay", toml: "stay = true\n\(toml)", log: "stay", """
         . "$OPENSPOT_SH"
-        main() { printf 'text=a\\ntitle=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
+        main() { printf 'text=a\\nvalue=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
         openspot_serve main "$@"
         """)
         let url = folder.spotFile("inline", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\ntitle=${cron}|${late}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
+        try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
         try toml.writeManifest(for: url)
     }
 
@@ -121,7 +121,7 @@ final class ScheduleTests: SpotRunsCase {
 
         try await self.wait("the runs") { answers.count == 2 && self.ended("stay") && self.ended("inline") }
         for id in ["stay", "inline"] {
-            XCTAssertTrue(answers[id]?.contains("title=\(Self.line)|0\n") == true, "\(id): \(answers[id] ?? "")")
+            XCTAssertTrue(answers[id]?.contains("value=\(Self.line)|0\n") == true, "\(id): \(answers[id] ?? "")")
         }
     }
 }

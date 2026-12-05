@@ -16,7 +16,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testASpotWithNoOffersCanBeACardInTheMenuBarAFloatAndAWindow() async throws {
-        try script("shelf", toml: "title = 'Shelf'\nplaces = ['card', 'menubar']", "printf 'text=a\\ntitle=A\\n'")
+        try script("shelf", toml: "title = 'Shelf'\nplaces = ['card', 'menubar']", "printf 'text=a\\nvalue=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }
         await model.reload()
 
@@ -37,7 +37,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testASpotStartsAtTheSizeItsManifestNamesUntilThePersonPicksAnother() async throws {
-        try script("clock", toml: "title = 'Clock'\nsize = 'large'", "printf 'text=a\\ntitle=A\\n'")
+        try script("clock", toml: "title = 'Clock'\nsize = 'large'", "printf 'text=a\\nvalue=A\\n'")
         await model.reload()
         XCTAssertEqual(try entry("clock").size, .large)
 
@@ -48,14 +48,14 @@ final class PlacesTests: PanelCase {
     }
 
     func testASizeThatIsNoSizeIsAFaultThatNamesTheSizes() async throws {
-        try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "printf 'text=a\\ntitle=A\\n'")
+        try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "printf 'text=a\\nvalue=A\\n'")
         await model.reload()
 
         XCTAssertEqual(try entry("clock").spot.fault?.faults, ["Clock has size = \"huge\". Write one of \(SpotSize.names)."])
     }
 
     func testASpotThatNamesNoMenuBarShowsInNoneThoughTheConfigAsksAndItsSheetMayOpenInAWindowOrAFloat() async throws {
-        try script("plain", toml: "title = 'Plain'", "printf 'text=a\\ntitle=A\\n'")
+        try script("plain", toml: "title = 'Plain'", "printf 'text=a\\nvalue=A\\n'")
         _ = try model.files.config.change {
             $0.arrangement.set(isInMenuBar: true, of: "plain")
         }
@@ -133,7 +133,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testACardPressTheOpenKeyAndABareSlashCommandAllRunTheOneCommand() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"openspot.sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\ntitle=A\\n'; exit 0; }\n\(logged("wipe"))")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"openspot.sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\nvalue=A\\n'; exit 0; }\n\(logged("wipe"))")
         _ = try model.files.config.change {
             $0.assign(.tap(.option), to: "wipe", act: .command("wipe"))
             $0.arrangement.set(isOnPanel: true, of: "wipe")
@@ -173,7 +173,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testAClickOnAMenuBarItemOpensTheSheetUnderIt() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\nvalue=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
 
@@ -185,7 +185,7 @@ final class PlacesTests: PanelCase {
     }
 
     func testASecondClickOnAMenuBarItemClosesWhatItHung() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"openspot.sheet.open\" = true", "printf 'text=a\\nvalue=A\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
         model.openFromMenuBar("cups")
@@ -198,8 +198,8 @@ final class PlacesTests: PanelCase {
     }
 
     func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnThePanel() async throws {
-        try script("shown", toml: "[on]\nevery = 600", "\(logged("shown"))\nprintf 'text=a\\ntitle=1\\n'")
-        try script("hidden", toml: "[on]\nevery = 600", "\(logged("hidden"))\nprintf 'text=a\\ntitle=1\\n'")
+        try script("shown", toml: "[on]\nevery = 600", "\(logged("shown"))\nprintf 'text=a\\nvalue=1\\n'")
+        try script("hidden", toml: "[on]\nevery = 600", "\(logged("hidden"))\nprintf 'text=a\\nvalue=1\\n'")
         _ = try model.files.config.change {
             $0.arrangement.set(isOnPanel: true, of: "shown")
             $0.arrangement.set(isOnPanel: false, of: "hidden")

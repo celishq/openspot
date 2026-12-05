@@ -242,7 +242,7 @@ final class SnoozePanelTests: AttachmentCase {
     func testAPickForAnotherSpotGivesItTheTimeAndSnoozesNothing() async throws {
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'snooze' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
           *) '\(tools.path)/openspot' run picker.pick title="A thing" --out until > '\(folder.path)/out'; echo $? >> '\(folder.path)/done' ;;
         esac
         """)

@@ -112,7 +112,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockKeepsItsOwnKeysForItsViewAndOtherPartsKeepNone() {
-        let output = Frame(text: "frame=\ntitle=Card\nclass=gap-inner\n\nsteps=steps\nstep=words\nword=flip\nword=column\n\ntext=note\ntitle=Hi\n", kinds: views("steps"))
+        let output = Frame(text: "frame=\ntitle=Card\nclass=gap-inner\n\nsteps=steps\nstep=words\nword=flip\nword=column\n\ntext=note\nvalue=Hi\n", kinds: views("steps"))
 
         XCTAssertEqual(output.tree.node("steps")?.values["word"], ["flip", "column"])
         XCTAssertEqual(output.tree.node("steps")?.values["step"], ["words"])
@@ -120,9 +120,9 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAViewBlockAlsoGetsEachRowOfItsFrameWithItsKeysInOrder() {
-        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n\nbox=list\nrole=list\n\nitem=a\ntitle=One\ntag=x\ntag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\ntitle=Hi\n", kinds: views("gallery"))
+        let output = Frame(text: "frame=\nclass=gap-inner\n\ngallery=gallery\nmode=all\n\nbox=list\nrole=list\n\nitem=a\ntitle=One\ndata.tag=x\ndata.tag=y\nparent=list\n\nitem=b\ndetail=two\\nlines\nparent=list\n\ntext=note\nvalue=Hi\n", kinds: views("gallery"))
 
-        XCTAssertEqual(output.rows, [["item", "a", "title", "One", "tag", "x", "tag", "y", "parent", "list"], ["item", "b", "detail", "two\nlines", "parent", "list"]])
+        XCTAssertEqual(output.rows, [["item", "a", "title", "One", "data.tag", "x", "data.tag", "y", "parent", "list"], ["item", "b", "detail", "two\nlines", "parent", "list"]])
         XCTAssertEqual(output.tree.node("gallery")?.values, ["gallery": ["gallery"], "mode": ["all"]])
         XCTAssertEqual(output.items.map(\.run), ["a", "b"])
     }
@@ -165,7 +165,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAListMakesASheetThatHoldsItsItemsAndDrawsNoParts() {
-        let list = SheetParts(output: Frame(text: "text=a\ntitle=A\n"))
+        let list = SheetParts(output: Frame(text: "text=a\nvalue=A\n"))
 
         XCTAssertTrue(list.showsRows)
         XCTAssertFalse(list.holdsParts)
@@ -305,7 +305,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testASheetOfRowsDrawsKeysOnlyWhenItsDrawingPlacesAButtonWithAKey() throws {
-        let rows = "box=files\nrole=list\n\ntext=a\nparent=files\ntitle=A\n\n"
+        let rows = "box=files\nrole=list\n\ntext=a\nparent=files\nvalue=A\n\n"
         let drawn = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)button=cancel\nshortcut=escape\n")))
         let actions = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\n\(rows)text=t\n\nbutton=reveal\nparent=files\nshortcut=cmd+return\n"))
 
@@ -371,7 +371,7 @@ final class SheetPartsTests: XCTestCase {
         value=ctrl+space
 
         text=note
-        title=Note
+        value=Note
 
         field=wifi
         type=bool
@@ -393,15 +393,15 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testASheetOpensWithItsFirstPartSelected() throws {
-        let sheet = try panel("text=note\ntitle=Note\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n\nfield=wifi\ntype=bool\nvalue=true\n")
+        let sheet = try panel("text=note\nvalue=Note\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n\nfield=wifi\ntype=bool\nvalue=true\n")
 
         XCTAssertEqual(sheet.selectedPart?.id, "key")
     }
 
     func testALineWithNoIconKeepsTheIconColumnOnlyWhereALineHasOne() throws {
-        let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\ntitle=All\nicon=cpu\n\ntext=top\ntitle=launchd\n")))
-        let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=top\ntitle=launchd\n")))
-        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\npicture=art\nvalue=/a.heic\n\ntext=top\ntitle=launchd\n")))
+        let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nbutton=all\ntitle=All\nicon=cpu\n\ntext=top\nvalue=launchd\n")))
+        let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=top\nvalue=launchd\n")))
+        let pictured = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\npicture=art\nvalue=/a.heic\n\ntext=top\nvalue=launchd\n")))
 
         XCTAssertEqual(list.parts.map(list.keepsIconColumn), [false, true])
         XCTAssertEqual(plain.parts.map(plain.keepsIconColumn), [false])
@@ -409,7 +409,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testARoundButtonWithNoWordsKeepsNoIconColumn() throws {
-        let sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\ntitle=All\nicon=cpu\n\nbutton=stop\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\n")))
+        let sheet = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=all\nvalue=All\nicon=cpu\n\nbutton=stop\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\n")))
 
         XCTAssertEqual(sheet.parts.map(sheet.keepsIconColumn), [false, false])
     }
@@ -421,13 +421,13 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheArrowsScrollASheetWithNothingToSelect() throws {
-        let sheet = try panel("text=mac\ntitle=This Mac\ndetail=100%\n\ntext=swap\ntitle=Swap\ndetail=0 MB\n")
+        let sheet = try panel("text=mac\nvalue=This Mac\ndetail=100%\n\ntext=swap\nvalue=Swap\ndetail=0 MB\n")
 
         XCTAssertTrue(sheet.scrollsByArrows)
     }
 
     func testTheArrowsDoNotScrollASheetWithAPartToSelect() throws {
-        let sheet = try panel("text=mac\ntitle=This Mac\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n")
+        let sheet = try panel("text=mac\nvalue=This Mac\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n")
 
         XCTAssertFalse(sheet.scrollsByArrows)
     }
@@ -474,7 +474,7 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(sheet.parts.first?.control, .list([.init(id: "a", title: "A")], value: "a"))
     }
 
-    func testAnIconDrawsOnEveryKindAndARoundButtonComesFromItsClass() throws {
+    func testAnIconDrawsOnlyOnAButtonAndARoundButtonComesFromItsClass() throws {
         let parts = try panel("""
         button=round
         class=rounded-full
@@ -497,7 +497,7 @@ final class SheetPartsTests: XCTestCase {
         """).parts
 
         XCTAssertEqual(parts.map(\.press), [.round(.symbol("star")), .line, .line, .none, .none])
-        XCTAssertEqual(parts.map(\.icon), [nil, .symbol("star"), .glyph("😀"), .glyph("😀"), .file("~/Desktop")])
+        XCTAssertEqual(parts.map(\.icon), [nil, .symbol("star"), .glyph("😀"), nil, nil])
     }
 
     func testTheClassesOfAPartChooseTheLookOfItsBox() throws {

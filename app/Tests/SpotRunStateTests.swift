@@ -45,7 +45,7 @@ final class SpotRunStateTests: XCTestCase {
 
         sheet.open {}
         sheet.close()
-        await link.frame("text=a\ntitle=A\n", of: link.sent[0])
+        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
         await link.end(link.sent[0])
 
         XCTAssertTrue(link.sent[0].made.isStopped)
@@ -109,7 +109,7 @@ final class SpotRunStateTests: XCTestCase {
         sheet.show(need: .change)
         XCTAssertEqual(link.sent.count, 1)
 
-        await link.frame("text=a\ntitle=A\n", of: link.sent[0])
+        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
         await link.end(link.sent[0])
 
         XCTAssertEqual(link.sent.count, 2)

@@ -69,7 +69,7 @@ final class NumberReadingTests: XCTestCase {
     }
 
     func testThePartBlocksAfterANumberAreItsPartsWithTheirNamesAndColours() throws {
-        let junk = try XCTUnwrap(try part("number=junk\nvariant=list\nunit=GB\n\nnumber=xcode\nparent=junk\ntitle=Xcode builds\nvalue=6\ncolor=accent\n\nnumber=npm\nparent=junk\ntitle=npm cache\nvalue=3\ndisplay=3.0 GB\n\nnumber=pip\nparent=junk\nvalue=1\n\ntext=after\ntitle=After\n").number)
+        let junk = try XCTUnwrap(try part("number=junk\nvariant=list\nunit=GB\n\nnumber=xcode\nparent=junk\ntitle=Xcode builds\nvalue=6\ncolor=accent\n\nnumber=npm\nparent=junk\ntitle=npm cache\nvalue=3\ndisplay=3.0 GB\n\nnumber=pip\nparent=junk\nvalue=1\n\ntext=after\nvalue=After\n").number)
 
         XCTAssertEqual(junk.look, .list)
         XCTAssertEqual(junk.parts.map(\.title), ["Xcode builds", "npm cache", "pip"])
@@ -77,7 +77,7 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(junk.parts.map(\.color), [.accent, .accent, .accent])
         XCTAssertEqual(junk.parts.map(\.share), [0.6, 0.3, 0.1])
         XCTAssertEqual(junk.text, "10 GB")
-        XCTAssertEqual(Frame(text: "number=junk\nvariant=ring\n\nnumber=a\nparent=junk\nvalue=1\n\nnumber=b\nparent=junk\nvalue=2\n\ntext=after\ntitle=After\n".placed).parts.map(\.id), ["junk", "after"])
+        XCTAssertEqual(Frame(text: "number=junk\nvariant=ring\n\nnumber=a\nparent=junk\nvalue=1\n\nnumber=b\nparent=junk\nvalue=2\n\ntext=after\nvalue=After\n".placed).parts.map(\.id), ["junk", "after"])
     }
 
     func testAPartWithAnUnknownKeyOrColourIsAFaultAndPartsNeedNoMax() throws {

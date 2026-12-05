@@ -50,7 +50,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testALaterFrameOfAReadWithABlockReplacesItsValue() async throws {
-        try script(toml: "", "printf 'frame=\\nmain=m\\n\\ntext=m\\ntitle=3\\n---\\n'\nsleep 0.05\nprintf 'frame=\\n\\ntext=b\\ntitle=B\\n---\\n'")
+        try script(toml: "", "printf 'frame=\\nmain=m\\n\\ntext=m\\nvalue=3\\n---\\n'\nsleep 0.05\nprintf 'frame=\\n\\ntext=b\\nvalue=B\\n---\\n'")
         let sheet = try sheet()
         let frames = FrameLog(sheet)
 
@@ -62,7 +62,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testALaterFrameWithARootReplacesThePartsOfTheRead() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n---\\n'\nsleep 0.05\nprintf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\ntitle=A2\\n---\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\n'\nsleep 0.05\nprintf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\nvalue=A2\\n---\\n'")
         let sheet = try sheet()
         let frames = FrameLog(sheet)
 
@@ -87,7 +87,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testALaterFrameWithNoRootChangesOnlyThePartsItPrints() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n---\\n'\nsleep 0.05\nprintf 'text=a\\ntitle=A2\\n---\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\n'\nsleep 0.05\nprintf 'text=a\\nvalue=A2\\n---\\n'")
         let sheet = try sheet()
         let frames = FrameLog(sheet)
 
@@ -117,7 +117,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testEachReadKnowsWhyItRuns() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\ntitle=A\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\nvalue=A\\n'")
         let sheet = try sheet()
         var expected: [String] = []
         func step(_ reason: String, _ act: () -> Void) async throws {
@@ -147,7 +147,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAReadOfTheSearchSaysSo() async throws {
-        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\necho \"$ev $*\" >> '\(path("reasons"))'\nprintf 'text=a\\ntitle=A\\n'")
+        try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\necho \"$ev $*\" >> '\(path("reasons"))'\nprintf 'text=a\\nvalue=A\\n'")
         let sheet = try sheet()
 
         sheet.open(onReady: {})
@@ -193,14 +193,14 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testASheetReportsItsFrameAndKeepsItsRowsPartsAndValue() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\ntitle=3\\ncolor=good\\nclass=menubar:flex\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=b\\ntitle=B\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nvalue=3\\ncolor=good\\nclass=menubar:flex\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=b\\nvalue=B\\n'")
         let sheet = try sheet()
         let frames = FrameLog(sheet)
 
         sheet.open {}
 
         try await wait("the answer") { sheet.list.shown.count == 1 }
-        XCTAssertEqual(frames.last, "frame=\nclass=gap-inner\n\ntext=m\ntitle=3\ncolor=good\nclass=menubar:flex\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=A\n\ntext=b\ntitle=B\n")
+        XCTAssertEqual(frames.last, "frame=\nclass=gap-inner\n\ntext=m\nvalue=3\ncolor=good\nclass=menubar:flex\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=A\n\ntext=b\nvalue=B\n")
         XCTAssertEqual(sheet.panel?.parts.map(\.id), ["m", "b"])
         XCTAssertEqual(sheet.reading.value?.title, "3")
         XCTAssertEqual(sheet.reading.value?.tone, .good)
@@ -272,7 +272,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testASheetOpenThatTheSpotListsDuringAPanelReadReadsAgain() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", "sleep 0.2\n\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\ntitle=A\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", "sleep 0.2\n\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\nvalue=A\\n'")
         let sheet = try sheet()
 
         runs.panelOpened()
@@ -307,7 +307,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testASheetWithNothingToTypeOpensAfterAPanelCloseWithItsPartsAtOnce() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\ntitle=Go\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\nvalue=Go\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -324,7 +324,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testASheetWithNothingToTypeReadsAgainAfterFiveSecondsAndKeepsItsPartsMeanwhile() async throws {
-        try script(toml: "", "sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\ntitle=Go\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n'")
+        try script(toml: "", "sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\nvalue=Go\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -385,8 +385,8 @@ final class SpotRunsReadTests: SpotRunsCase {
 
     func testAWakeReadsAWantedScriptWithANumberAtOnceAsATimerRead() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\nevery = 600", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\ntitle=A\\n'")
-        try script("idle", toml: "[on]\nevery = 600", log: "idle", "printf 'text=b\\ntitle=B\\n'")
+        try script(toml: "[on]\nevery = 600", "\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\nprintf 'text=a\\nvalue=A\\n'")
+        try script("idle", toml: "[on]\nevery = 600", log: "idle", "printf 'text=b\\nvalue=B\\n'")
         _ = try scanned()
         try await wait("the first read") { self.log("reasons") == ["every"] && !self.runs.isShowing }
 
@@ -399,7 +399,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testANumberInReadReadsAnOpenSheetOnItsTimerWithAYoungAnswer() async throws {
-        try script(toml: "[on]\nevery = 1", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'")
+        try script(toml: "[on]\nevery = 1", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
         try await pause(0.1)
         XCTAssertEqual(log(), [])
@@ -419,7 +419,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAScriptThatPrintsEveryIsNotReadAgain() async throws {
-        try script(toml: "", "printf 'on=clock.1\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n'")
+        try script(toml: "", "printf 'on=clock.1\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
 
         sheet.open {}
@@ -495,7 +495,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAChangeDuringARunningReadReadsOnceMoreAfterIt() async throws {
-        try script(toml: "", "sleep 0.2\nprintf 'text=a\\ntitle=A\\n'")
+        try script(toml: "", "sleep 0.2\nprintf 'text=a\\nvalue=A\\n'")
         let sheet = try sheet()
 
         sheet.show()
@@ -541,7 +541,7 @@ final class SpotRunsReadTests: SpotRunsCase {
     }
 
     func testAPressBeforeTheFirstAnswerWaitsForIt() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'text=a\\ntitle=A\\n'")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'text=a\\nvalue=A\\n'")
         let sheet = try sheet()
         XCTAssertTrue(sheet.awaitsAnswer)
         var kind: SpotKind?

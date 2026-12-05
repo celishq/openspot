@@ -88,7 +88,7 @@ final class AppWordsTests: XCTestCase {
 
     func testOnlyASpotOfTheAppGetsTheVariablesOfTheApp() async throws {
         let folder = try temporaryFolder()
-        let body = "printf 'text=v\\ntitle=%s\\n' \"" + variables.map { "${\($0)-none}" }.joined(separator: "|") + "\""
+        let body = "printf 'text=v\\nvalue=%s\\n' \"" + variables.map { "${\($0)-none}" }.joined(separator: "|") + "\""
         try write(folder.appendingPathComponent("core/openspot.spot/app.sh"), toml: "title = 'App'", body: body)
         try write(folder.appendingPathComponent("mine/mine.spot/mine.sh"), toml: "title = 'Mine'", body: body)
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
@@ -99,7 +99,7 @@ final class AppWordsTests: XCTestCase {
         let app = try await runs.answer(of: try XCTUnwrap(scan.spots.first { $0.id == "openspot/app" }), ScriptEntry.show.name, limit: 60, variables: given)
         let mine = try await runs.answer(of: try XCTUnwrap(scan.spots.first { $0.id == "mine" }), ScriptEntry.show.name, limit: 60, variables: given)
 
-        XCTAssertEqual(app, "text=v\ntitle=cups|/cups.sh|Down|\(folder.path)|\(folder.path)\n")
-        XCTAssertEqual(mine, "text=v\ntitle=none|none|none|none|none\n")
+        XCTAssertEqual(app, "text=v\nvalue=cups|/cups.sh|Down|\(folder.path)|\(folder.path)\n")
+        XCTAssertEqual(mine, "text=v\nvalue=none|none|none|none|none\n")
     }
 }

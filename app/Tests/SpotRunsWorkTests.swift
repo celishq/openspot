@@ -275,7 +275,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testARunningPartShowsOnThatPartOnly() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=grid grid-cols-2 gap-inner\\n\\nbutton=go\\ntitle=Go\\n\\ntext=other\\ntitle=Other\\n' ;;
+          show) printf 'frame=\\nclass=grid grid-cols-2 gap-inner\\n\\nbutton=go\\ntitle=Go\\n\\ntext=other\\nvalue=Other\\n' ;;
           go) sleep 30 ;;
         esac
         """)
@@ -427,7 +427,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testASecondAskForAFormWithinOneSecondLeavesTheFirstRunning() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'button=new\\ntitle=New\\nscope=spot\\n\\ntext=a\\ntitle=A\\n' ;;
+          show) printf 'button=new\\ntitle=New\\nscope=spot\\n\\ntext=a\\nvalue=A\\n' ;;
           new) \(untilRelease); printf 'form=\\ntitle=New\\n\\nfield=a\\ntitle=A\\n' ;;
         esac
         """)
@@ -449,7 +449,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAPressOfAnItemAsksWithAFormAndASubmitCanAnswerWithTheFormAgain() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'text=a\\ntitle=A\\n' ;;
+          show) printf 'text=a\\nvalue=A\\n' ;;
           press) case "$(cat)" in *input.name=x*) ;; *) printf 'form=\\ntitle=Name\\n\\nfield=name\\ntitle=Name\\n' ;; esac ;;
         esac
         """)
@@ -475,7 +475,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAChangeAnswersWithTheFormOfItsScriptOrIsDone() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'text=a\\ntitle=A\\n' ;;
+          show) printf 'text=a\\nvalue=A\\n' ;;
           openspot.setting.change)
             [ "$(grep openspot.name)" = input.openspot.name=folder ] && { touch "\(path("folder"))"; exit 0; }
             printf 'form=\\ntitle=Editor\\n\\nfield=editor\\ntype=choice\\ntitle=Editor\\n\\noption=zed\\nparent=editor\\ntitle=Zed\\n' ;;
@@ -495,7 +495,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testQuittingStopsEachCall() async throws {
         try script(toml: "", """
         trap 'touch "\(path("stopped"))"; exit 0' TERM
-        printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\ntitle=A\\n---\\n'
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'
         \(String.longLoop)
         """)
         try script("deaf", "echo $$ > '\(path("deaf-pid"))'\ntrap '' TERM\n\(String.longLoop)")
@@ -587,7 +587,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=n\\ntitle=A\\n---\\n' "$call"
+          [ -n "$line" ] || printf 'end=%s\\n\\ntext=n\\nvalue=A\\n---\\n' "$call"
         done
         exit 3
         """)

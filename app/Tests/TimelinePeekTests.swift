@@ -16,7 +16,7 @@ final class TimelinePeekTests: PanelCase {
 
     text=hex
     parent=p
-    title=#FF0000
+    value=#FF0000
 
     button=rgb
     parent=p
@@ -84,14 +84,14 @@ final class TimelinePeekTests: PanelCase {
         let row = Frame(text: output).items.first
 
         guard case .blocks(let tree) = row.flatMap({ Peek(item: $0) })?.look else { return XCTFail("no blocks") }
-        XCTAssertEqual(tree.node("hex")?.block.value("title"), "#FF0000")
+        XCTAssertEqual(tree.node("hex")?.block.value("value"), "#FF0000")
         XCTAssertEqual(row.map { PeekAct.actions(of: $0.peek).map(\.title) }, ["Copy RGB"])
     }
 
     func testAPeekOverItsLimitKeepsTheEntryWithoutItAndSaysSo() async throws {
         let long = String(repeating: "a", count: Timeline.peekLimit)
 
-        let added = try await call(["add"], input: "text=big\n\nbox=p\nrole=peek\n\ntext=t\nparent=p\ntitle=\(long)\n")
+        let added = try await call(["add"], input: "text=big\n\nbox=p\nrole=peek\n\ntext=t\nparent=p\nvalue=\(long)\n")
 
         XCTAssertEqual(added.code, 1)
         XCTAssertEqual(added.errors, "The peek is over 8 KB, so the timeline keeps the entry without it.\n")

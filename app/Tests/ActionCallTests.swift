@@ -159,7 +159,7 @@ final class ActionCallTests: SpotRunsCase {
     }
 
     func testAnActionOnARowThatNamesAnActionPassesTheItemAsAnInput() async throws {
-        let sheet = try pressed(show: "text=a\\ntitle=A\\n")
+        let sheet = try pressed(show: "text=a\\nvalue=A\\n")
         sheet.open {}
         try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
 

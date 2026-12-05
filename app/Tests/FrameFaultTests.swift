@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class FrameFaultTests: XCTestCase {
-    private let text = "frame=\nclass=gap-inner glow\n\ntext=song\ntitle=A\nshade=dark\n\nbutton=go\n"
+    private let text = "frame=\nclass=gap-inner glow\n\ntext=song\nvalue=A\nshade=dark\n\nbutton=go\n"
 
     func testAFaultMarksTheLineOfTheKeyOrValueItNamesInsideItsBlock() {
         let faults = FrameFault.faults([

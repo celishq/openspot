@@ -5,7 +5,7 @@ import XCTest
 final class ActionOrderTests: AttachmentCase {
     private func clips(_ more: String = "") throws {
         let actions = [("cut", "Cut"), ("trim", "Trim"), ("play", "Play")].map { "[actions.\($0.0)]\ntitle = '\($0.1)'\noffers = ['attachments']\ninputs.file = { type = 'file', required = true }\n\(more)" }
-        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\ntitle=Clips\\n' ;; esac")
+        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\nvalue=Clips\\n' ;; esac")
     }
 
     private func order(_ lines: String) throws {

@@ -12,7 +12,7 @@ final class CardFaceTests: XCTestCase {
     text=time
     parent=top
     class=menubar:flex
-    title=14:20
+    value=14:20
 
     field=power
     type=bool
@@ -23,7 +23,7 @@ final class CardFaceTests: XCTestCase {
 
     text=date
     class=hidden large:flex
-    title=Sunday
+    value=Sunday
     """
 
     func testACardDrawsOnlyTheNodesThatShowOnItsSize() {
@@ -45,8 +45,8 @@ final class CardFaceTests: XCTestCase {
     }
 
     func testWithNoNameTheOnlyValueStandsForTheSpotAndTwoStandForNone() {
-        XCTAssertEqual(MetricValue(output: Frame(text: "text=a\ntitle=A\n\nbutton=b\ntitle=B\n"))?.title, "A")
-        XCTAssertNil(Frame(text: "text=a\ntitle=A\n\ntext=b\ntitle=B\n").value)
+        XCTAssertEqual(MetricValue(output: Frame(text: "text=a\nvalue=A\n\nbutton=b\ntitle=B\n"))?.title, "A")
+        XCTAssertNil(Frame(text: "text=a\nvalue=A\n\ntext=b\nvalue=B\n").value)
     }
 
     func testOnlyTheMainSwitchSaysWhetherTheCardIsOn() {
@@ -57,10 +57,10 @@ final class CardFaceTests: XCTestCase {
         let state = { (text: String) in SpotState(output: Frame(text: text), header: SpotState(title: "Clock")).on }
         XCTAssertEqual(state("field=power\ntype=bool\nvalue=true\nclass=card:flex\n"), true)
         XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n"))
-        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=a\ntitle=A\n"))
-        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=bar\ntitle=Bar\n"))
-        XCTAssertNil(state("frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\ntitle=Bar\n"))
-        XCTAssertNil(SpotState(title: "Clock").taking(Frame(text: "frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\ntitle=Bar\n")).on)
+        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=a\nvalue=A\n"))
+        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n"))
+        XCTAssertNil(state("frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n"))
+        XCTAssertNil(SpotState(title: "Clock").taking(Frame(text: "frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n")).on)
     }
 
     func testTheCardNeverTakesTheWordsOfTheSwitchItPlaces() {
@@ -76,8 +76,8 @@ final class CardFaceTests: XCTestCase {
         let icon = { (text: String, id: String) in try spot.state(of: Frame(text: text)).face.node(id)?.part?.icon }
 
         XCTAssertEqual(try icon("frame=\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=hidden strip:flex large:flex\n", "focus"), .symbol("moon.fill"))
-        XCTAssertEqual(try icon("field=focus\ntype=bool\ntitle=Focus\nicon=bell\nvalue=true\nclass=card:flex\n", "focus"), .symbol("bell"))
-        XCTAssertNil(try icon("field=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=card:flex\n\ntext=a\ntitle=A\nclass=card:flex\n", "focus"))
+        XCTAssertEqual(try icon("field=focus\ntype=bool\ntitle=Focus\nicon=bell\nvalue=true\nclass=card:flex\n", "focus"), .symbol("moon.fill"))
+        XCTAssertNil(try icon("field=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=card:flex\n\ntext=a\nvalue=A\nclass=card:flex\n", "focus"))
     }
 
     func testTheOneValueBlockOutsideTheItemsIsTheValueOfTheCard() {

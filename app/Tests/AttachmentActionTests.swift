@@ -13,7 +13,7 @@ final class AttachmentActionTests: AttachmentCase {
         try script(name, toml: "title = '\(title)'\n\(tables)\(on)", """
         case "$1" in
           drop) grep '^input\\.' | sed 's/^/drop /' >> '\(path("\(name)-log"))' ;;
-          show|"") printf 'text=x\\ntitle=\(title)\\n' ;;
+          show|"") printf 'text=x\\nvalue=\(title)\\n' ;;
           *) { echo "$1"; grep '^input\\.'; } >> '\(path("\(name)-log"))' ;;
         esac
         """)
@@ -241,7 +241,7 @@ final class AttachmentActionTests: AttachmentCase {
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
         try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          show) { echo show; grep '^input\\.value\\.url\\|^input\\.openspot\\.title'; } >> '\(path("later-log"))'; printf 'text=x\\ntitle=Later\\n' ;;
+          show) { echo show; grep '^input\\.value\\.url\\|^input\\.openspot\\.title'; } >> '\(path("later-log"))'; printf 'text=x\\nvalue=Later\\n' ;;
           *) echo "$1" >> '\(path("later-log"))' ;;
         esac
         """)
@@ -261,7 +261,7 @@ final class AttachmentActionTests: AttachmentCase {
     func testAChipActionThatKeepsThePanelOpensItsSheetInOneMotionAndLeavesTheChipOnceItLands() async throws {
         try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Later\\n' ;;
+          show) printf 'text=x\\nvalue=Later\\n' ;;
         esac
         """)
         try await openPull()
@@ -277,7 +277,7 @@ final class AttachmentActionTests: AttachmentCase {
     func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
         try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n[on]\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          show) url=$(sed -n 's/^input.value.url=//p'); printf 'text=x\\ntitle=%s\\n' "${url:-none}" ;;
+          show) url=$(sed -n 's/^input.value.url=//p'); printf 'text=x\\nvalue=%s\\n' "${url:-none}" ;;
         esac
         """)
         let first = "https://example.com/first", second = "https://example.com/second"

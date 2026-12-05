@@ -33,7 +33,7 @@ final class PanelKeysTests: PanelCase {
     private func openInfo() async throws {
         try script("info", toml: "", """
         page=$(sed -n 's/^input\\.openspot\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\ntitle=First\\n'; fi
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n'; fi
         """)
         await model.reload()
         model.isShown = true

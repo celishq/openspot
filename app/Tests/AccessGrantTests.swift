@@ -19,7 +19,7 @@ final class AccessGrantTests: XCTestCase {
         try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = { calendar = 'Reads the meeting you are in.', screen = '' }")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = { calendar = '' }")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
-        try "#!/bin/sh\nprintf 'text=t\\ntitle=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = { spots = '' }\n\n[on]\n\"openspot.sheet.open\" = true")
+        try "#!/bin/sh\nprintf 'text=t\\nvalue=Ask\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = { spots = '' }\n\n[on]\n\"openspot.sheet.open\" = true")
         accesses = FakeAccesses([.calendars: .denied, .screen: .denied])
         try await start()
     }
@@ -498,7 +498,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testALockedRowOfTheMenuOpensTheAskForItsOwnAccessAndRunsNothing() async throws {
         let shot = folder.appendingPathComponent("shot")
-        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\nvalue=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
         await model.reload()
         model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }
@@ -515,7 +515,7 @@ final class AccessGrantTests: XCTestCase {
 
     func testThePressOfACardWhoseOneActionIsLockedOpensTheAskAndTheActionDoesNotRunAfterIt() async throws {
         let shot = folder.appendingPathComponent("shot")
-        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\ntitle=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
+        try "#!/bin/sh\n[ \"$1\" = shoot ] && echo shot > '\(shot.path)'\nprintf 'text=t\\nvalue=T\\n'\n".writeScript(to: spots.spotFile("snap"), toml: "title = 'Snap'\n\n[actions.shoot]\ntitle = 'Shoot'\nuses = { screen = '' }")
         await model.reload()
         model.readLocks()
         try await wait("the lock") { self.model.isLocked("shoot", of: "snap") }

@@ -16,7 +16,7 @@ final class SpotStateTests: XCTestCase {
     }
 
     func testActiveInTheHeadSaysWhetherTheCardIsOnAndWinsOverTheMainSwitch() throws {
-        XCTAssertEqual(try state("frame=\ndetail=25m left\nactive=true\n\ntext=off\ntitle=Turn off").on, true)
+        XCTAssertEqual(try state("frame=\ndetail=25m left\nactive=true\n\ntext=off\nvalue=Turn off").on, true)
         XCTAssertEqual(try state("frame=\ndetail=Off\nactive=false").on, false)
         XCTAssertEqual(try state("frame=\nactive=false\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, false)
         XCTAssertEqual(try state("frame=\ndetail=Off\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, true)

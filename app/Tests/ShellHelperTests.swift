@@ -422,7 +422,7 @@ final class ShellHelperTests: XCTestCase {
 
     func testAValueWithANewLineAndAKeyLineAddsNoRow() async throws {
         let url = try script("""
-        bad=$(printf 'one\\n\\ntext=x\\ntitle=x')
+        bad=$(printf 'one\\n\\ntext=x\\nvalue=x')
         openspot_item a "$bad" "$bad" 'a\\b'
         openspot_kv tone good
         printf 'b\\tBack\\\\slash\\t\\t\\tchecked=true\\tkeywords=c\\\\d\\n' | openspot_items
@@ -432,8 +432,8 @@ final class ShellHelperTests: XCTestCase {
 
         let items = Frame(text: output).items
         XCTAssertEqual(items.map(\.run), ["a", "b"], output)
-        XCTAssertEqual(items.first?.title, "one\n\ntext=x\ntitle=x")
-        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\ntitle=x")
+        XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
+        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.last?.title, "Back\\slash")
         XCTAssertEqual(items.last?.isOn, true)
         XCTAssertEqual(items.last?.keywords, ["c\\d"])

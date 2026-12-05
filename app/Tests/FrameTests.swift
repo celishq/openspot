@@ -3,12 +3,21 @@ import XCTest
 
 final class FrameTests: XCTestCase {
     func testAScriptPrintsWhetherRecentPicksMoveUp() {
-        let plain = Frame(text: "text=a\ntitle=A\n")
-        let printed = Frame(text: "box=list\nrole=list\nrecents=false\n\ntext=a\ntitle=A\n")
+        let plain = Frame(text: "text=a\nvalue=A\n")
+        let printed = Frame(text: "box=list\nrole=list\nrecents=false\n\ntext=a\nvalue=A\n")
 
         XCTAssertTrue(plain.keepsRecent)
         XCTAssertFalse(printed.keepsRecent)
         XCTAssertEqual(printed.errors, [])
+    }
+
+    func testALoadSkipsAKeyThatItsKindDoesNotTake() {
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\ntitle=Group\n")
+
+        XCTAssertEqual(frame.tree.node("a")?.title, "New")
+        XCTAssertNil(frame.tree.node("a")?.block.value("title"))
+        XCTAssertNil(frame.tree.node("b")?.block.value("title"))
+        XCTAssertEqual(frame.unknownKeys, ["title on a text", "title on a box"])
     }
 
     func testAPressButtonTitlesReturnAsAnOpenButtonDoes() {
@@ -155,7 +164,7 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n").kind, .toggle)
         XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n\nbutton=new\ntitle=New\n").kind, .toggle)
         XCTAssertEqual(Frame(text: "field=volume\ntype=number\nvariant=slider\nvalue=7\nclass=card:flex\n").kind, .slider)
-        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n\ntext=a\ntitle=A\n").kind, .list)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n\ntext=a\nvalue=A\n").kind, .list)
         XCTAssertEqual(Frame(text: "button=new\ntitle=New\n").kind, .list)
     }
 
@@ -184,7 +193,7 @@ final class FrameTests: XCTestCase {
         let rows = "item=One\ndetail=2m\ncolor=bad\n\nitem=Two\n"
 
         let counted = try XCTUnwrap(MetricValue(output: Frame(text: rows)))
-        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\ntitle=Many\n\nbox=list\nrole=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
+        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\nvalue=Many\n\nbox=list\nrole=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
 
         XCTAssertEqual(counted.title, "2")
         XCTAssertEqual(counted.rows, [.init(title: "One", detail: "2m", tone: .bad), .init(title: "Two")])
@@ -252,7 +261,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testCardAndPadLinesDrawNothing() throws {
-        let output = Frame(text: "frame=\nclass=gap-inner\ncard=a\npad=7 8 9\n\ntext=a\ntitle=A\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\ncard=a\npad=7 8 9\n\ntext=a\nvalue=A\n")
 
         XCTAssertEqual(output.parts.map(\.id), ["a"])
         XCTAssertEqual(output.tree.children, ["a"])

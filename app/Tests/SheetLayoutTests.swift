@@ -32,7 +32,7 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {
-        let numbers = "number=cpu\nvariant=series\nclass=h-20\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n"
+        let numbers = "number=cpu\nvariant=series\nclass=h-20\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n"
         let still = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\n" + numbers)))
         let searched = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\n" + numbers)))
 
@@ -114,8 +114,8 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testACheckOfOneSheetReportsWhatCannotBeRead() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n").sheetFaults, [])
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntitle=A\n\ntext=a\ntitle=A\n").sheetFaults, ["cannot read the block that starts: title=A"])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n").sheetFaults, [])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntitle=A\n\ntext=a\nvalue=A\n").sheetFaults, ["cannot read the block that starts: title=A"])
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n").sheetFaults, ["the sheet has no parts"])
         XCTAssertEqual(FrameCheck(text: "item=home\ntitle=Home\n\nfield=vpn\ntype=bool\ntitle=VPN\nvalue=true\n\nbutton=forget\ntitle=Forget\n").sheetFaults, [])
         XCTAssertEqual(FrameCheck(text: "number=battery\ntitle=Battery\nvalue=84\nmax=100\nunit=%\n").sheetFaults, [])

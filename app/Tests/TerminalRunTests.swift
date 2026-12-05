@@ -86,14 +86,14 @@ final class TerminalRunTests: XCTestCase {
     func testARunOfAStayingScriptEndsWithTheFrameThatEndsItsCall() async throws {
         let spot = try spot("relay", toml: "stay = true", """
         . "$OPENSPOT_SH"
-        main() { printf 'text=peer\\ntitle=%s\\n' "$1"; }
+        main() { printf 'text=peer\\nvalue=%s\\n' "$1"; }
         openspot_serve main "$@"
         """)
         var frames: [String] = []
 
         let end = await TerminalRun(spot: spot, handler: "ping", input: nil).start { frames.append($0) }
 
-        XCTAssertEqual(frames, ["text=peer\ntitle=ping\n\n"])
+        XCTAssertEqual(frames, ["text=peer\nvalue=ping\n\n"])
         XCTAssertEqual(end.code, 0)
     }
 }

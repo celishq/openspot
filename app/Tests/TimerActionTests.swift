@@ -106,7 +106,7 @@ final class TimerActionTests: PanelCase {
         """)
         let url = spots.spotFile("inline", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  wake({ url, size }) { return `text=a\\ntitle=${url} ${size}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
+        try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
         try toml.writeManifest(for: url)
         await model.reload()
         for id in ["stay", "inline"] {
@@ -122,6 +122,6 @@ final class TimerActionTests: PanelCase {
         await model.reload()
         model.runs.launched()
 
-        try await wait("the calls of the actions") { self.calls.contains("stay wake|https://a.com m") && answer.contains("title=https://a.com m\n") }
+        try await wait("the calls of the actions") { self.calls.contains("stay wake|https://a.com m") && answer.contains("value=https://a.com m\n") }
     }
 }

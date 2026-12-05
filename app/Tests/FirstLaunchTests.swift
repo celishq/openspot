@@ -70,7 +70,7 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor
-    private func firstLaunch(toml: String?, body: String = "printf 'text=a\\ntitle=A\\n'") async throws -> (SpotsModel, FakeHost) {
+    private func firstLaunch(toml: String?, body: String = "printf 'text=a\\nvalue=A\\n'") async throws -> (SpotsModel, FakeHost) {
         let core = root.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot"), withIntermediateDirectories: true)
@@ -118,8 +118,8 @@ final class FirstLaunchTests: XCTestCase {
     @MainActor
     func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnThePanel() async throws {
         let store = root.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
-        try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("pen"))
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\nvalue=A\\n'").write(to: store.spotFile("system"))
+        try TestSpot(toml: "title = 'Pen'", body: "printf 'text=a\\nvalue=A\\n'").write(to: store.spotFile("pen"))
         let (model, host) = try await firstLaunch(toml: nil)
 
         await model.beginFirstLaunch()
@@ -135,7 +135,7 @@ final class FirstLaunchTests: XCTestCase {
     @MainActor
     func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpThePanelBehindIt() async throws {
         let store = root.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\ntitle=A\\n'").write(to: store.spotFile("system"))
+        try TestSpot(toml: "title = 'System'", body: "printf 'text=a\\nvalue=A\\n'").write(to: store.spotFile("system"))
         let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
         var seen: (sheet: String?, installed: Bool, named: Bool)?
         host.atPresent = { [spots] in
@@ -154,7 +154,7 @@ final class FirstLaunchTests: XCTestCase {
 
     @MainActor
     func testAFirstLaunchInAHiddenPanelShowsThePanelOnlyOnceTheWelcomeHasLanded() async throws {
-        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'", body: "sleep 1\nprintf 'text=a\\ntitle=A\\n'")
+        let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'", body: "sleep 1\nprintf 'text=a\\nvalue=A\\n'")
         model.isWarming = true
         model.panelWillShow()
         let shows = host.shows

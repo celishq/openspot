@@ -23,7 +23,7 @@ final class SlashCommandPanelTests: PanelCase {
             elif [ "$text" = page ]; then printf 'frame=\\ntitle=Add a note\\n\\nfield=name\\ntitle=Name\\n'
             elif [ -n "$name" ]; then \(TestSpot.notify) "Saved $name"; else \(TestSpot.notify) "Saved $text"; fi ;;
           find) printf 'text=Found %s\\n' "$text" ;;
-          *) printf 'text=a\\ntitle=A\\n\\nbutton=add\\ntitle=Add note\\nscope=spot\\nplaceholder=What to add\\n\\nbutton=find\\ntitle=Find note\\nscope=spot\\nplaceholder=What to find\\n' ;;
+          *) printf 'text=a\\nvalue=A\\n\\nbutton=add\\ntitle=Add note\\nscope=spot\\nplaceholder=What to add\\n\\nbutton=find\\ntitle=Find note\\nscope=spot\\nplaceholder=What to find\\n' ;;
         esac
         """)
     }
@@ -212,7 +212,7 @@ final class SlashCommandPanelTests: PanelCase {
         . "$OPENSPOT_SH"
         case "$1" in
           new) \(TestSpot.notify) "Jotted $(value text)" ;;
-          *) printf 'text=a\\ntitle=A\\n\\nbutton=new\\ntitle=New jot\\nscope=spot\\nplaceholder=What to jot\\n' ;;
+          *) printf 'text=a\\nvalue=A\\n\\nbutton=new\\ntitle=New jot\\nscope=spot\\nplaceholder=What to jot\\n' ;;
         esac
         """)
         try await open()

@@ -67,7 +67,7 @@ final class SpotTests: XCTestCase {
 
     func testOpeningGivesTheKindAndTheActionsThatItPrints() async throws {
         let command = try writeCommand(kind: .launch, triggers: .panel, """
-        printf 'frame=\\nactive=true\\n\\nbutton=press\\ntitle=Select\\n\\nbutton=copy\\ntitle=Copy\\n\\ntext=a\\ntitle=A\\n'
+        printf 'frame=\\nactive=true\\n\\nbutton=press\\ntitle=Select\\n\\nbutton=copy\\ntitle=Copy\\n\\ntext=a\\nvalue=A\\n'
         """)
 
         let opened = try await command.opened(timeout: 60)

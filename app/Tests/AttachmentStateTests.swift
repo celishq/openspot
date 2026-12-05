@@ -257,7 +257,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testTabAfterASlashCompletesTheWordOfTheSelectedCommand() async throws {
-        try script("translate", toml: "title = 'Translate'\n\n[on]\ncommand = ['translate']", "printf 'text=x\\ntitle=Translate\\n'")
+        try script("translate", toml: "title = 'Translate'\n\n[on]\ncommand = ['translate']", "printf 'text=x\\nvalue=Translate\\n'")
         try await openWithTab()
         model.query = "/tra"
 
@@ -286,7 +286,7 @@ final class AttachmentStateTests: AttachmentCase {
         case "$1" in
           command) echo command >> '\(path("translate-log"))' ;;
           take) echo take >> '\(path("translate-log"))' ;;
-          *) printf 'text=x\\ntitle=Translate\\n' ;;
+          *) printf 'text=x\\nvalue=Translate\\n' ;;
         esac
         """)
         try await openWithTab()

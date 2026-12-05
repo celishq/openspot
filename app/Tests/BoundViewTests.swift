@@ -13,14 +13,14 @@ final class BoundViewTests: PanelCase {
         takeCalls()
         try script("picker", toml: "title = 'Picker'\nplaces = ['card']\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
-          show) printf 'text=s\\ntitle=Show\\n' ;;
-          pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
           press) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
           *) '\(client.path)' run picker.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -56,7 +56,7 @@ final class BoundViewTests: PanelCase {
     func testAViewThatAsksEndsTheRunWithItsSendAndTheNextRunAnswersOut() async throws {
         try script("dial", toml: "title = 'Dial'\nviews = ['dial.swift']\n[actions.pick]\noutputs.until = 'text'\n[actions.time]\noutputs.until = 'text'", """
         case "$1" in
-          show) printf 'text=s\\ntitle=Show\\n' ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
           pick) printf 'frame=\\n\\ndial=time\\nvalue=morning\\n' ;;
           time) printf 'out=\\nuntil=%s\\n' "$(sed -n 's/^input.openspot.value=//p')" ;;
         esac
@@ -64,7 +64,7 @@ final class BoundViewTests: PanelCase {
         try "import SwiftUI\n".write(to: spots.spotFile("dial").deletingLastPathComponent().appendingPathComponent("dial.swift"), atomically: true, encoding: .utf8)
         try script("asker", toml: "title = 'Asker'\n[bindings]\ndial = { spot = 'dial' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
           *) '\(client.path)' run dial.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -110,15 +110,15 @@ final class BoundViewTests: PanelCase {
         in=$(cat)
         route=$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.route=//p')
         case "$1:$route" in
-          show:date) printf 'text=monday\\ntitle=Monday\\n' ;;
-          show:*) printf 'text=s\\ntitle=Show\\n' ;;
-          pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\naction=route push date\\n' ;;
+          show:date) printf 'item=monday\\ntitle=Monday\\n' ;;
+          show:*) printf 'text=s\\nvalue=Show\\n' ;;
+          pick:*) printf 'frame=\\ntitle=For the tab\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=pick\\ntitle=Pick Date\\naction=route push date\\n' ;;
           press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)
         try script("dater", toml: "title = 'Dater'\n[bindings]\ndays = { spot = 'days' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Dater\\n' ;;
+          show) printf 'text=x\\nvalue=Dater\\n' ;;
           *) '\(client.path)' run days.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -142,8 +142,8 @@ final class BoundViewTests: PanelCase {
         in=$(cat)
         printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.openspot.for=//p')" >> '\(path("calls"))'
         case "$1" in
-          pick|openspot.sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          show) printf 'text=s\\ntitle=Show\\n' ;;
+          pick|openspot.sheet.text) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
           press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | sed -n 's/^input.openspot.item=//p')" ;;
         esac
         """)

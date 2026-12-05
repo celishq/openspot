@@ -274,7 +274,7 @@ final class SpotEffectTests: PanelCase {
     func testANotificationDrawsTheFrameOnStdinWithAHeadThatItsFlagsOverride() async throws {
         try await openFlow()
 
-        let toast = try await call(["notify", "--id", "backup", "--icon", "tray"], input: "frame=\nclass=flex-col\nicon=star\n\ntext=words\ntitle=Backup\n")
+        let toast = try await call(["notify", "--id", "backup", "--icon", "tray"], input: "frame=\nclass=flex-col\nicon=star\n\ntext=words\nvalue=Backup\n")
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.id, "backup")
@@ -301,7 +301,7 @@ final class SpotEffectTests: PanelCase {
         in=$(cat)
         '\(client.path)' session back
         echo "$1 $?" >> '\(path("codes"))'
-        printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$' && printf 'frame=\\n\\ntext=plan\\ntitle=Removes 3 glasses\\n'
+        printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$' && printf 'frame=\\n\\ntext=plan\\nvalue=Removes 3 glasses\\n'
         exit 0
         """)
         await model.reload()
@@ -310,7 +310,7 @@ final class SpotEffectTests: PanelCase {
         let refused = try await call(["spot", "run", "water", "drink", "--dry-run"])
 
         XCTAssertEqual(preview.code, 0, preview.errors)
-        XCTAssertTrue(preview.output.contains("title=Removes 3 glasses"), preview.output)
+        XCTAssertTrue(preview.output.contains("value=Removes 3 glasses"), preview.output)
         XCTAssertEqual(log("codes").count, 1)
         XCTAssertNotEqual(log("codes").first, "reset 0")
         XCTAssertEqual(refused.code, 2)

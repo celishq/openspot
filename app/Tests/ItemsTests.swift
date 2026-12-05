@@ -40,7 +40,7 @@ final class ItemsTests: PanelCase {
         class=gap-inner
 
         text=head
-        title=Photos
+        value=Photos
 
         box=list
         role=list
@@ -164,7 +164,7 @@ final class ItemsTests: PanelCase {
 
     func testWithNoTreeTheSheetIsASearchFieldOverEachBlock() {
         let output = Frame(text: "item=a\ntitle=A\n\nfield=name\ntitle=Name\n")
-        let placed = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let placed = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(output.parts, [])
         XCTAssertEqual(output.items.map(\.run), ["a", "name"])
@@ -174,7 +174,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testASearchFieldFiltersInsideOpenspot() {
-        let local = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\ntext=a\ntitle=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
+        let local = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\ntext=a\nvalue=A\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n")
 
         XCTAssertEqual(local.search, .local)
         XCTAssertEqual(local.items.map(\.run), ["b"])
@@ -286,7 +286,7 @@ final class ItemsTests: PanelCase {
     }
 
     func testAHotkeyFieldItemRecordsAKeyIntoItsValue() async throws {
-        try await open("field=key\ntype=shortcut\ntitle=Open\nshake=true\nclose=false\n")
+        try await open("field=key\ntype=shortcut\ntitle=Open\nshake=true\nselectable=true\nclose=false\n")
 
         XCTAssertTrue(try item("key").records)
         XCTAssertTrue(try item("key").takesShake)

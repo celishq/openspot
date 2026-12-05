@@ -62,12 +62,12 @@ final class SpotRowsTests: XCTestCase {
 
     func testAValueWithANewLineStaysInItsRow() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("move"), toml: "title = 'Move'\n\n[settings]\nplace = { type = 'text', title = 'Place' }")
-        try file.set(setting: "place", of: "move", to: "far\n\ntext=other\ntitle=Other")
+        try file.set(setting: "place", of: "move", to: "far\n\ntext=other\nvalue=Other")
 
         let rows = try rows(of: "move")
 
         XCTAssertEqual(rows.map(\.key), ["place", "open", "float", "window"])
-        XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\ntitle=Other")
+        XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\nvalue=Other")
     }
 
     func testASpotsOwnSettingsComeBeforeItsKeysEachWithItsOwnIcon() throws {

@@ -23,7 +23,7 @@ final class BindingEdgesTests: SpotRunsCase {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'\n[actions.choose]\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
           pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
-          choose) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n' ;;
+          choose) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n' ;;
         esac
         """)
     }
@@ -89,8 +89,8 @@ final class BindingEdgesTests: SpotRunsCase {
           [ -n "$line" ] && continue
           case "$arg" in
             go) '\(client.path)' run picker.slow > /dev/null 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'end=%s\\n\\n---\\n' "$call" ;;
-            search) printf 'end=%s\\n\\ntext=a\\ntitle=Answer\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
+            search) printf 'end=%s\\n\\ntext=a\\nvalue=Answer\\n---\\n' "$call" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -119,7 +119,7 @@ final class BindingEdgesTests: SpotRunsCase {
           [ -n "$line" ] && continue
           case "$arg" in
             slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -146,14 +146,14 @@ final class BindingEdgesTests: SpotRunsCase {
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
-            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\ntitle=%s\\n---\\n' "$call" "$v" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
+            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\nvalue=%s\\n---\\n' "$call" "$v" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
           esac
         done
         """)
         let url = folder.spotFile("inliner", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
+        try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
         try "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }".writeManifest(for: url)
         _ = try scanned()
         let sheets = try ["stayer", "inliner"].map { try XCTUnwrap(runs.sheets[$0]) }

@@ -20,7 +20,7 @@ final class SheetHeaderTests: XCTestCase {
     }
 
     func testTheSecondLineGrowsTheSheetAndTakesItsRoomFromTheParts() throws {
-        let text = "frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\ntitle=A\n"
+        let text = "frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n"
         var panel = try XCTUnwrap(SheetParts(output: Frame(text: text)))
         let flat = SpotTokens.panelRect(panel).height
 

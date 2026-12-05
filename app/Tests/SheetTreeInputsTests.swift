@@ -12,7 +12,7 @@ final class SheetTreeInputsTests: PanelCase {
     field=level\\nparent=foot\\ntype=number\\nvariant=slider\\nvalue=50\\n\\n\
     field=key\\ntype=shortcut\\nvalue=option+c\\n\\n\
     button=save\\ntitle=Save\\nclose=false\\n\\n\
-    box=card\\nparent=save\\n\\ntext=words\\nparent=card\\ntitle=Save now\\n\\n\
+    box=card\\nparent=save\\n\\ntext=words\\nparent=card\\nvalue=Save now\\n\\n\
     number=battery\\nvalue=84\\nmax=100\\n
     """
 

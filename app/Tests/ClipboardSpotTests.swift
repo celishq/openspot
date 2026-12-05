@@ -9,7 +9,7 @@ final class ClipboardSpotTests: BuiltInCase {
     func testACopyGoesToTheTimelineWithItsKeyInTheValueAndItsPeekAfterIt() async throws {
         try fake("openspot", """
         case "$1 $2" in
-          "clipboard read") printf 'text=#FF3B30\\n\\nbox=color\\nrole=peek\\n\\ntext=hex\\nparent=color\\ntitle=#FF3B30\\n' ;;
+          "clipboard read") printf 'text=#FF3B30\\n\\nbox=color\\nrole=peek\\n\\ntext=hex\\nparent=color\\nvalue=#FF3B30\\n' ;;
           "timeline add") cat > '\(log.path)' ;;
         esac
         """)
