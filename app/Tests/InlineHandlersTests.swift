@@ -162,6 +162,49 @@ final class InlineHandlersTests: SpotRunsCase {
         XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup")], text)
     }
 
+    func testEnvWordsGroupAndItemGiveTheBlocksOfTheirComposition() async throws {
+        try inline("composer", toml: "[actions.go]", """
+        export default {
+          go(input, env) {
+            return [env.words("song", "Blue", "Coltrane", { parent: "words", class: "menubar:flex" }), env.group("cpu", "CPU", "list"), env.item({ item: "a", parent: "cpu", title: "A" }, "Open"), env.item({ item: "b" })]
+          },
+        }
+        """)
+
+        let text = try await runs.answer(of: try spot("composer"), "go", limit: 60)
+
+        XCTAssertEqual(text, """
+        text=song
+        parent=words
+        class=menubar:flex
+        value=Blue
+
+        text=song-detail
+        parent=words
+        class=font-detail text-secondary
+        value=Coltrane
+
+        text=cpu-head
+        parent=list
+        class=font-section
+        value=CPU
+
+        box=cpu
+        parent=list
+
+        item=a
+        parent=cpu
+        title=A
+
+        button=press
+        parent=a
+        title=Open
+
+        item=b
+
+        """)
+    }
+
     func testEnvHoldsEachCommandThatNeedsNoUseAndNoCommandOfAnUndeclaredUse() async throws {
         try inline("summer", toml: "[actions.sum]\noutputs.sum = 'text'\noutputs.kinds = 'text'", """
         export default {

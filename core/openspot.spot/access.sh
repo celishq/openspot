@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$OPENSPOT_SH"
 
 # Prints the value of a key in the first block of the grant.
 field() {
@@ -36,8 +37,7 @@ step() {
   tile "$1" "$1" "$4" "$5"
   printf '\nbox=%s-text\nparent=%s\nclass=grow gap-2\n' "$1" "$1"
   printf '\nbox=%s-about\nparent=%s-text\nclass=gap-0.5\n' "$1" "$1"
-  printf '\ntext=%s-words\nparent=%s-about\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-why\nparent=%s-about\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$7"
+  openspot_words "$1-words" "$2" "$7" "$1-about"
   [ -n "$6" ] && printf '\ntext=%s-switch\nparent=%s-text\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$6"
   return 0
 }

@@ -64,8 +64,7 @@ card() {
   printf '\npicture=%s-icon\nparent=%s-mark\nclass=absolute inset-0 text-primary font-semibold\nvalue=%s\n' "$1" "$1" "$4"
   printf '\npicture=%s-note\nparent=%s-mark\nclass=absolute top-0 right-0 w-2.5 h-3 text-accent\nvalue=%s/%s\n' "$1" "$1" "$here" "$5"
   printf '\nbox=%s-words\nparent=%s\n' "$1" "$1"
-  printf '\ntext=%s-title\nparent=%s-words\nclass=font-title\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-detail\nparent=%s-words\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$3"
+  openspot_words "$1-title" "$2" "$3" "$1-words" font-title
 }
 
 # Prints the box of the buttons, 16 points under what is above it.

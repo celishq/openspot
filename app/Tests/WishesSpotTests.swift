@@ -69,6 +69,9 @@ final class WishesSpotTests: XCTestCase {
         var written = (blocks) => (blocks || []).map((b) => Object.entries(b).flatMap(([k, v]) => v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map((one) => `${k}=${one}`)).join("\\n")).join("\\n\\n") + "\\n"
         var result
         """)
+        let library = try XCTUnwrap(Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"))
+        context.evaluateScript(try String(contentsOf: library, encoding: .utf8))
+        context.evaluateScript("const { words, group, item } = openspot.env(null, {}, [], {}, {}); Object.assign(env, { words, group, item })")
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
         XCTAssertNil(context.exception)
         return context

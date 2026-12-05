@@ -81,6 +81,9 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     : notify(value, options)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
   env.open = async (spot) => { await run(["spot", "open", spot]) }
+  env.words = (id, words, detail, { parent, class: style } = {}) => [{ text: id, parent, class: style, value: words }, { text: `${id}-detail`, parent, class: "font-detail text-secondary", value: detail }]
+  env.group = (id, title, parent) => [{ text: `${id}-head`, parent, class: "font-section", value: title }, { box: id, parent }]
+  env.item = (block, press) => press ? [block, { button: "press", parent: block.item, title: press }] : [block]
   for (const name of bindings) {
     env[name] = new Proxy({}, {
       get: (_, action) => typeof action !== "string" || action === "then" ? undefined : async (inputs) => {

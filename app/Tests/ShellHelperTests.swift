@@ -574,6 +574,67 @@ final class ShellHelperTests: XCTestCase {
         """)
     }
 
+    func testWordsGroupAndPressPrintTheBlocksOfTheirComposition() async throws {
+        let url = try script("""
+        openspot_words song 'Blue\\Train' 'John Coltrane' words menubar:flex
+        openspot_words time 12:00 Tokyo
+        openspot_group cpu CPU list
+        printf 'cpu-1\\tXcode\\t\\t\\tpress=Activity Monitor\\tunit=%%\\ncpu-2\\tMail\\n' | openspot_items number
+        openspot_item a 'A file' '' doc checked=true 'press=Move to Trash'
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], limit: 10)
+
+        XCTAssertEqual(output, """
+
+        text=song
+        parent=words
+        class=menubar:flex
+        value=Blue\\\\Train
+
+        text=song-detail
+        parent=words
+        class=font-detail text-secondary
+        value=John Coltrane
+
+        text=time
+        value=12:00
+
+        text=time-detail
+        class=font-detail text-secondary
+        value=Tokyo
+
+        text=cpu-head
+        parent=list
+        class=font-section
+        value=CPU
+
+        box=cpu
+        parent=list
+
+        number=cpu-1
+        title=Xcode
+        unit=%
+
+        number=cpu-2
+        title=Mail
+
+        button=press
+        parent=cpu-1
+        title=Activity Monitor
+
+        item=a
+        title=A file
+        icon=doc
+        checked=true
+
+        button=press
+        parent=a
+        title=Move to Trash
+
+        """)
+    }
+
     func testAKeepThatCannotWriteLeavesTheOldValue() async throws {
         let locked = folder.appendingPathComponent("locked")
         try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
