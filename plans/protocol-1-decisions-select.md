@@ -22,7 +22,9 @@
 - An item takes a child `field type=bool` as its switch and a child `number` (any variant) as its number, grouped into
   the item as an option is into its field. Return or a click on the item flips the switch: it runs the field's id with
   `input.openspot.value`, as a switch row did, with the item's `data.*`. The child's own `action=` is not read.
-- One spot moves here: Caffeinate's process page prints each group's heading as a `text` before its box, since its
+- Two spots move here: Timeline (`core/openspot.spot/timeline.js`) and Caffeinate's process page print each group's heading as a `text` before its box, since their
   tests read the sections. At the merge, keep the other branch's caffeinate.sh if it moved the same lines. System,
   usage, wishes and Caffeinate's switch rows move in another branch. Until they do, System and Usage lose their group titles here, and a number or field row of a list
   (System's devices, Usage's series, Caffeinate's switches) can't be selected, since only an item is by default.
+- A `field type=shortcut` row records only with `selectable=true` now; the fixture of `PanelKeysTests` says so. No
+  shipped spot prints such a row in a list.
