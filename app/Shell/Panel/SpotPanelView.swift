@@ -69,7 +69,7 @@ struct SpotPanelView: View {
                 .modifier(SpotLiftedCard(isLifted: card.isLifted, isSolid: card.isHeld, size: card.size))
                 .modifier(SpotFocusLook(focus: card.focus))
                 .modifier(SpotMenuDim(model: model, index: placement.index))
-                .modifier(SpotCardPlace(motion: card.motion, lift: card.isLifted ? model.lift : nil))
+                .modifier(card.motion)
                 .zIndex(card.isHeld ? 1 : 0)
                 .spotShown(entry.id != openID)
                 .animation(nil) { $0.spotShown(model.carry?.entry.id != entry.id) }

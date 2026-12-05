@@ -166,6 +166,18 @@ final class SpotsModelDragTests: XCTestCase {
         XCTAssertEqual(model.lift.offset, .zero)
     }
 
+    func testADragStepTellsNoReaderOfTheLiftsOffset() {
+        let translation = move("d", to: PanelCell(row: 2, column: 0))
+        model.dragSpot("d", by: .zero)
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.lift.offset } onChange: { changed = true }
+
+        model.dragSpot("d", by: translation)
+
+        XCTAssertEqual(model.lift.offset, translation)
+        XCTAssertFalse(changed)
+    }
+
     func testACardPutBackByEscapeLandsUntilItsMotionEnds() {
         host.heldEnds = []
         model.dragSpot("d", by: move("d", to: PanelCell(row: 2, column: 0)))
