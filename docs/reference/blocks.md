@@ -1,40 +1,32 @@
 # Blocks
 
 Your spot prints a frame: a tree of blocks, which Openspot draws. [The protocol](protocol.md) says how the lines are
-written. This page says what each block is and which keys it takes.
+written, and this page what each block is and takes.
 
 ```text
-the lines it prints        the tree Openspot draws
--------------------        ----------------------------------
-frame=                 ->   head     Ports, 2 listening
-title=Ports                 |
-detail=2 listening          |
-                            |
-box=list               ->   +-- box      role=list
-role=list                   |    |
-                            |    |
-item=4120              ->   |    +-- item     :3000  node
-parent=list                 |
-title=:3000                 |
-detail=node                 |
-                            |
-button=refresh         ->   +-- button   Refresh  cmd+r
+frame=          ->  head      Ports          (not drawn)
+title=Ports
+                    |
+box=list        ->  +-- box   role=list
+role=list           |    |
+                    |    |
+item=4120       ->  |    +-- item   :3000  node
+parent=list         |
+title=:3000         |
+detail=node         |
+                    |
+button=refresh  ->  +-- button   Refresh
 title=Refresh
-shortcut=cmd+r
 ```
 
-The head comes first and isn't drawn. Each other block starts with its kind and its id, such as `item=4120`.
+Each block but the head starts with its kind and its id, such as `item=4120`.
 
 ## Each kind owns its keys
 
-Every kind takes its first line, the kind and the block's id, such as `item=4120`. It takes `parent`, the id of the
-block it sits in, and `class`, its [classes](classes.md); `class=grow` takes the free height of its box. Each other key
-belongs to the kinds whose table lists it, and means one thing. [Versions](../../SPOTS.md#versions) says what Openspot
-does with a key that its kind doesn't take, and with a kind it doesn't know. A kind that a later version adds has a dot,
-such as `chart.line`, and a view's name never has one.
-
-There are nine kinds: eight that Openspot draws, and a view, which your spot draws. The Playground opens the example of
-each, to change and see what it draws.
+Every kind takes `parent`, the id of the block it sits in, and `class`, its [classes](classes.md); `class=grow` takes
+the free height of its box. Each other key belongs to the kinds whose table lists it, and means one thing.
+[Versions](../../SPOTS.md#versions) says what Openspot does with an unknown key or kind. A kind that a later version
+adds has a dot, such as `chart.line`, and a view's name never has one. The Playground opens the example of each kind.
 
 | Kind                  | Is                                          |
 | --------------------- | ------------------------------------------- |
@@ -50,44 +42,42 @@ each, to change and see what it draws.
 
 ## The head
 
-The first block of an answer, `frame=` or `form=` (see [The answer](protocol.md#the-answer)), takes these keys too.
-When more than one block shows on the card or in the menu bar, the first block leads.
+The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, takes these keys. When more than one block
+shows on the card or in the menu bar, the first block leads.
 
 | Key          | Is                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------ |
-| `title`      | The title of the card, and of the sheet's header while it shows this answer.        |
-| `detail`     | The line under the title of the card and the sheet.                                  |
-| `icon`       | The icon of the card and the sheet's header, breathing, while the action that prints it runs. |
+| `title`      | The title of the card, and of the sheet while it shows this answer.                  |
+| `detail`     | The line under that title.                                                           |
+| `icon`       | The icon of the card and the sheet, breathing while the action that prints it runs.  |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
-| `active`     | `true` while your spot's thing is on, such as a timer that runs.                     |
+| `active`     | `true` while your spot's thing is on, such as a timer.                               |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |
-| `wait`       | In a form, what Save says while the form is sent, such as Reading the page.          |
+| `wait`       | In a form, what Save says while it's sent, such as Reading the page.                 |
 
 ## Selected blocks
 
-People select a block with the arrows or the pointer. An `item` can be selected unless it has `selectable=false`. A
-block of any other kind can be selected with `selectable=true`, and then it also takes `action`, `wait` and `close`, as
-an [item](#items) does.
+People select a block with the arrows or the pointer. An `item` can be selected unless it has `selectable=false`, and
+another kind with `selectable=true`, which also takes `action`, `wait` and `close`, as an [item](#items) does.
 
-A selected block has a [peek](../show/peek.md), a `box` with `role=peek` whose `parent` is the block, which `⌘P` shows.
-It has a `⌘K` menu. Return runs its `action`, or with none, a button runs the action of its id and any other kind runs
-`press`. A press sends back only the block's id as `input.openspot.item`, and `input.openspot.item.data.<key>` for each
-`data.*` key of an item. Its title is for display.
+A selected block has a `⌘K` menu, and a [peek](../show/peek.md) that `⌘P` shows: a `box` with `role=peek` whose
+`parent` is the block. Return runs its `action` (see [Items](#items)). A press sends back only the block's id as
+`input.openspot.item`, and `input.openspot.item.data.<key>` for each `data.*` key of an item.
 
 ## Boxes
 
-A `box` lays out the blocks whose `parent` names it, in the order you print them.
+A `box` lays out its children in the order you print them.
 
 | Key          | Is                                                                                |
 | ------------ | --------------------------------------------------------------------------------- |
 | `role`       | `list` for the list of the frame, or `peek` for the peek of its `parent`.         |
-| `recents`    | On a list, `false` keeps the order you print, in place of the last pressed first. |
-| `hotkeys`    | On a list, `true` presses the first nine selectable blocks with ⌘1 to ⌘9, shown while ⌘ is held, and keeps the order you print. An item that hides `press` takes no number. |
+| `recents`    | On a list, `false` keeps your order, in place of the last pressed first.          |
+| `hotkeys`    | On a list, `true` keeps your order and presses the first nine selectable blocks with ⌘1 to ⌘9, shown while ⌘ is held. An item that hides `press` takes no number. |
 | `selectable` | `true` lets people [select](#selected-blocks) the box.                            |
 
-A box with `role=list` lays out its children of any kind, and the arrows move among the ones that can be selected. It
-never makes a child selectable. A frame holds one list at most, and a list alone gives the frame a layout. With
-`class=grid grid-cols-4`, it shows its children as tiles. A `box` inside it is a group.
+The arrows move among the children of a list that can be selected; the list makes none selectable. A frame holds one
+list at most, and a list alone gives the frame a layout. With `class=grid grid-cols-4`, it shows its children as tiles.
+A `box` inside it is a group.
 
 ```ini
 frame=
@@ -103,7 +93,6 @@ value=Left
 
 text=right
 parent=row
-class=grow
 value=Right
 
 box=list
@@ -132,29 +121,28 @@ An `item` is a row. A press runs `press`, or its `action`.
 | `detail`        | The line under the title.                                                 |
 | `icon`          | An SF Symbol, an emoji, an image file or a web image.                     |
 | `color`         | A dot on its icon: `#rrggbb`, `accent`, `good`, `warn` or `bad`.          |
-| `badge`         | An SF Symbol in the corner of the icon, such as the kind of the row.      |
+| `badge`         | An SF Symbol in the corner of the icon.                                   |
 | `checked`       | `true` shows a checkmark.                                                 |
-| `keywords`      | A word that finds the row but doesn't show, once for each word.           |
-| `pin`           | `top` or `bottom`: the edge the row stays at while the rest scroll.       |
-| `hides`         | A button of the ⌘K menu that the row doesn't offer, once for each.        |
+| `keywords`      | A word that finds the row but doesn't show, once for each.                |
+| `pin`           | `top` or `bottom`: the edge it stays at while the rest scroll.            |
+| `hides`         | A button of the ⌘K menu it doesn't offer, once for each.                  |
 | `file`          | The file the row stands for. A drag out runs `drag`, and Tab hands it on. |
-| `url`, `text`   | The value the row stands for, which Tab hands on with the row's title. Openspot works out its kind, such as an image or a colour. |
-| `text.file`     | With `text`, a file of the whole text, which Tab hands on when the row shows only its start. |
-| `app`           | The bundle ID of the app the value came from, which Tab hands on with it. |
+| `url`, `text`   | The value the row stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
+| `text.file`     | With `text`, a file of the whole text, which Tab hands on.                |
+| `app`           | The bundle ID of the app the value came from.                             |
 | `action`        | What a press runs in place of `press`.                                    |
-| `wait`          | What the row says while its press waits, such as Reading the page.        |
+| `wait`          | What it says while its press waits, such as Reading the page.             |
 | `close`         | `false` keeps the panel open after a press.                               |
-| `selectable`    | `false` keeps people from [selecting](#selected-blocks) the row.          |
-| `data.<key>`    | A key of your own, such as `data.path=`, which comes back as `input.openspot.item.data.path=`. Openspot never names one. |
+| `selectable`    | `false` keeps it from being [selected](#selected-blocks).                 |
+| `data.<key>`    | Your own key, such as `data.path=`, which a press sends back as `input.openspot.item.data.path=`. |
 
 `action=` says what a press runs, on an item, a button or a field:
 
 - One word runs that action of your spot, which [`[actions]`](spot-toml.md#actionsid) declares.
-- More words run one `openspot` command, written without `openspot`, such as `action=route push detail/a --title Report`.
-  Openspot splits it into words by the quotes and backslashes of a shell and starts no shell, so a pipe or a `$()` is
-  only words. It runs under your spot's uses, and your spot itself doesn't run. `clipboard paste` reaches the app that
-  was in front before the panel.
-- The `action=` lines run in order. The first that fails stops the rest and shows its failure.
+- More words run one `openspot` command without `openspot`, such as `action=route push detail/a --title Report`. It
+  is split into words by the quotes and backslashes of a shell, with no shell, so a pipe or a `$()` is only words. It
+  runs under your spot's uses, and your spot doesn't run. `clipboard paste` reaches the app in front before the panel.
+- The lines run in order, and the first that fails stops the rest and shows its failure.
 - With no `action=`, a selected button runs the action of its id, and any other selected block runs `press`, which
   needs no declaration.
 
@@ -209,20 +197,20 @@ value=2:14 / 3:40
 
 ## Numbers
 
-A `number` is one value, or the sum of the numbers whose `parent` names it.
+A `number` is one value, or the sum of its children.
 
 | Key          | Is                                                                    |
 | ------------ | --------------------------------------------------------------------- |
 | `title`      | What the number counts.                                               |
-| `detail`     | A line under a bar, or under the value inside a big ring, such as `2:10 left`. |
+| `detail`     | A line under a bar, or under the value in a big ring, such as `2:10 left`. |
 | `value`      | The value. A series takes one `value=` for each point, and `-` for a gap. |
-| `max`        | The top of its range: a full ring or bar.                             |
+| `max`        | The value of a full ring or bar.                                      |
 | `unit`       | The unit, as in `84%`.                                                |
-| `display`    | Words in place of the value, and none when it's empty.                |
-| `variant`    | `ring`, `bar`, `list` (its parts as rows of their colour, title and value) or `series` (a bar for each point). With none, it shows as words. |
-| `add`        | The points that a series adds after its last.                         |
-| `keep`       | The most points a series holds, 60 by default and 600 at most by default. |
-| `color`      | `#rrggbb`, `accent`, `good`, `warn` or `bad`. A part draws it as its share of the bar or the ring. |
+| `display`    | Words in place of the value; empty shows none.                        |
+| `variant`    | `ring`, `bar`, `list` (its parts as rows) or `series` (a bar for each point). With none, it shows as words. |
+| `add`        | Points that a series adds after its last.                             |
+| `keep`       | The most points a series holds, 60 by default and at most 600 by default. |
+| `color`      | `#rrggbb`, `accent`, `good`, `warn` or `bad`, which a part draws as its share. |
 | `selectable` | `true` lets people [select](#selected-blocks) it.                     |
 
 ```ini
@@ -250,16 +238,14 @@ color=accent
 
 number=photos
 parent=disk
-title=Photos
 value=60
 color=good
 ```
 
 ## Pictures
 
-A `picture` is an image that fills its room. With a colour class, such as `text-accent`, it fits its room at its left.
-Then an SVG paints each `currentColor` in that colour and keeps its other colours, and any other image shows only its
-shape, in that colour.
+A `picture` is an image that fills its room. With a colour class, such as `text-accent`, it fits at the left of its room,
+an SVG paints each `currentColor` in that colour, and any other image shows its shape in that colour.
 
 | Key          | Is                                                                    |
 | ------------ | --------------------------------------------------------------------- |
@@ -292,19 +278,17 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 | `wait`       | What it says while its press waits.                                   |
 | `close`      | `false` keeps the panel open after a press.                           |
 | `shortcut`   | Its key, such as `cmd+r`.                                             |
-| `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block, or of the spot. |
+| `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block or of the spot. |
 | `confirm`    | Words that ask for a second press.                                    |
-| `placeholder` | Words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
+| `placeholder` | Makes it a command that takes typed text, such as `45`, and shows while people type it. |
 
-A button is a row of the ⌘K menu when it has a `scope`, sits inside the list or a peek, or is in a frame with no
-layout. Anywhere else, it draws where the layout puts it.
+A button is a row of the ⌘K menu when it has a `scope`, sits in the list or a peek, or is in a frame with no layout.
+Elsewhere it draws where the layout puts it.
 
-- `button=press` names Return, and its `title` shows in the footer. One whose `parent` names a row or a number names
-  Return for that block alone.
-- A button whose `parent` names another button is a row of that button's submenu. A button with children opens its
-  submenu and runs nothing itself.
+- `button=press` names Return, with its `title` in the footer, or Return of the row or number its `parent` names.
+- A button whose `parent` is a button is a row of its submenu. A button with children opens it and runs nothing.
 - A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
-  also the first row of the sheet's list, selected, so Return runs it.
+  also the first row of the list, selected, so Return runs it.
 
 ```ini
 frame=
@@ -324,8 +308,8 @@ confirm=Clear all?
 
 ## Fields
 
-A `field` draws a parameter, live. With no `action=`, a change runs the action of its id, with the new value as
-`input.openspot.value`. A text field sends as people type, and a slider as they drag.
+A `field` draws a parameter, live. With no `action=`, a change runs the action of its id with the new value as
+`input.openspot.value`, as people type or drag.
 
 | Key           | Is                                                                   |
 | ------------- | -------------------------------------------------------------------- |
@@ -335,24 +319,24 @@ A `field` draws a parameter, live. With no `action=`, a change runs the action o
 | `variant`     | Its look; see below.                                                 |
 | `min`, `max`  | The range of a slider, 0 and 100 by default.                         |
 | `placeholder` | The words it shows while it's empty.                                 |
-| `required`    | `true` keeps Return from sending a form while it's empty.            |
+| `required`    | `true` keeps a form from sending while it's empty.                   |
 | `readonly`    | `true` shows the value and takes no change.                          |
-| `shake`       | `true` lets a `shortcut` field record a shake of the mouse too.      |
+| `shake`       | `true` lets a `shortcut` field record a shake of the mouse.          |
 | `action`      | What a change runs, as on an [item](#items).                         |
 | `selectable`  | `true` lets people [select](#selected-blocks) it.                    |
 
-A field draws a value of its type: a line of words for `text`, a switch for `bool`, a file to choose for `file`, words
-that don't show for `secret`, and a key to record for `shortcut`. A `choice` is a menu of its options, one chosen, and
-spins while it has none. A `[choice]` shows its options as rows, any number chosen.
+A field draws a value of its type, such as a switch for `bool`, hidden words for `secret` and a key to record for
+`shortcut`. A `choice` is a menu of its options, one chosen, that spins while it has none. A `[choice]` shows its
+options as rows, any number chosen.
 
 | `variant`   | Look                                                      |
 | ----------- | --------------------------------------------------------- |
-| `multiline` | Text of many lines.                                       |
+| `multiline` | Many lines of text.                                       |
 | `slider`    | A number between `min` and `max`.                         |
-| `search`    | Text that searches the rows. Its `placeholder`, such as `Search or type minutes`, names what the sheet's field searches. |
-| `list`      | The options of a `choice` as rows, one chosen.            |
-| `swatches`  | The options of a `choice` as colours, one chosen.         |
-| `tick`      | A `bool` as a checkbox, in place of a switch.             |
+| `search`    | Text that searches the rows, its `placeholder` in the sheet's field, such as `Search or type minutes`. |
+| `list`      | A `choice` as rows.                                       |
+| `swatches`  | A `choice` as colours.                                    |
+| `tick`      | A `bool` as a checkbox.                                   |
 
 ```ini
 frame=
@@ -367,11 +351,6 @@ title=Volume
 type=number
 variant=slider
 value=40
-
-field=awake
-title=Keep awake
-type=bool
-value=true
 
 field=quality
 title=Quality
@@ -389,14 +368,14 @@ title=Low quality
 
 ## Options
 
-An `option` is one choice of the field its `parent` names.
+An `option` is one choice of its `parent` field.
 
 | Key      | Is                                                                        |
 | -------- | ------------------------------------------------------------------------- |
 | `title`  | Its words.                                                                |
-| `value`  | What the field takes when people choose it, its id by default.            |
+| `value`  | What the field takes when it's chosen, its id by default.                 |
 | `icon`   | An SF Symbol or an emoji.                                                 |
-| `color`  | Its colour, which a field of variant `swatches` draws.                    |
+| `color`  | Its colour, which `swatches` draws.                                       |
 
 ```ini
 frame=
@@ -421,8 +400,8 @@ icon=arrow.down.circle
 
 ## Views
 
-A view is a block your SwiftUI file draws, named by the file: `views = ["week.swift"]` makes the kind `week`. It takes
-any key of its own, which the file reads; see [Draw your own view](../further/views.md).
+A view is a block your SwiftUI file draws: `views = ["week.swift"]` makes the kind `week`. It takes any key, which the
+file reads; see [Draw your own view](../further/views.md).
 
 ```ini
 frame=

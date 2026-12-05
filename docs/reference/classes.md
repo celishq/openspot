@@ -1,36 +1,37 @@
 # Classes
 
-`class=` on a block lays it out and styles it with the names of Tailwind CSS. Each size and colour comes from the
-person's theme. A class that Tailwind lacks has a plain name, such as `text-primary`, and the Tailwind column says none.
-A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check spots` names it.
+`class=` on a block lays it out and styles it with the names of Tailwind CSS, and each size and colour comes from the
+person's theme. The Tailwind column says yes for a class Tailwind has, none for Openspot's own, such as
+`text-primary`, or Tailwind's name. A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check spots`
+names it.
 
 ## Layout
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `flex-col`, `flex-row`                                    | the same     | A column, a box's default, or a row.                   |
-| `grid`, `grid-cols-<n>`                                   | the same     | A grid of `<n>` columns.                               |
-| `col-span-<n>`, `row-span-<n>`                            | the same     | The cells a block covers in a grid.                    |
-| `relative`                                                | the same     | A box of layers, one over the other.                   |
-| `absolute`, `inset-0`, `top-0`, `right-0`, `bottom-0`, `left-0` | the same | A layer pinned to its box, or to one edge.       |
-| `hidden`, `flex`                                          | the same     | Hides a block, or shows it again.                      |
-| `items-start`, `items-center`, `items-end`, `items-stretch` | the same   | Where a box places its blocks across its line.         |
-| `justify-start`, `justify-center`, `justify-end`, `justify-between` | the same | Where a box places its blocks along its line.  |
-| `self-start`, `self-center`, `self-end`, `self-stretch`   | the same     | Where one block sits in a larger box.                  |
-| `grow`                                                    | the same     | Takes the free space of its row or column.             |
-| `shrink-0`                                                | the same     | Never shrinks.                                         |
-| `aspect-square`                                           | the same     | As wide as it's high.                                  |
+| `flex-col`, `flex-row`                                    | yes          | A column, a box's default, or a row.                   |
+| `grid`, `grid-cols-<n>`                                   | yes          | A grid of `<n>` columns.                               |
+| `col-span-<n>`, `row-span-<n>`                            | yes          | The cells a block covers in a grid.                    |
+| `relative`                                                | yes          | A box of layers, one over the other.                   |
+| `absolute`, `inset-0`, `top-0`, `right-0`, `bottom-0`, `left-0` | yes | A layer pinned to its box, or to one edge.       |
+| `hidden`, `flex`                                          | yes          | Hides a block, or shows it again.                      |
+| `items-start`, `items-center`, `items-end`, `items-stretch` | yes        | Where a box places its blocks across its line.         |
+| `justify-start`, `justify-center`, `justify-end`, `justify-between` | yes | Where a box places its blocks along its line.  |
+| `self-start`, `self-center`, `self-end`, `self-stretch`   | yes          | Where one block sits in a larger box.                  |
+| `grow`                                                    | yes          | Takes the free space of its row or column.             |
+| `shrink-0`                                                | yes          | Never shrinks.                                         |
+| `aspect-square`                                           | yes          | As wide as it's high.                                  |
 
 ## Space and size
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `p-<s>`, `px-<s>`, `py-<s>`, `pt-<s>`, `pr-<s>`, `pb-<s>`, `pl-<s>` | the same | The space inside a block.                      |
-| `gap-<s>`, `gap-x-<s>`, `gap-y-<s>`                       | the same     | The space between the blocks of a box.                 |
-| `gap-inner`, `gap-section`, `p-inner`, `p-section`        | none         | The gaps of Openspot's sheets: inside a section, and between sections. |
-| `w-<z>`, `h-<z>`, `size-<z>`                              | the same     | The width, the height, or both.                        |
-| `min-w-<z>`, `max-w-<z>`                                  | the same     | The least and the most width.                          |
-| `min-h-<z>`                                               | the same     | The least height, kept when its box runs out of room.  |
+| `p-<s>`, `px-<s>`, `py-<s>`, `pt-<s>`, `pr-<s>`, `pb-<s>`, `pl-<s>` | yes | The space inside a block.                      |
+| `gap-<s>`, `gap-x-<s>`, `gap-y-<s>`                       | yes          | The space between the blocks of a box.                 |
+| `gap-inner`, `gap-section`, `p-inner`, `p-section`        | none         | Openspot's gaps: inside a section, and between sections. |
+| `w-<z>`, `h-<z>`, `size-<z>`                              | yes          | The width, the height, or both.                        |
+| `min-w-<z>`, `max-w-<z>`                                  | yes          | The least and the most width.                          |
+| `min-h-<z>`                                               | yes          | The least height, kept when its box lacks room.  |
 
 `<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`, then
 `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`. `<z>` is a step, `full`, `px` for one line, or a share:
@@ -40,16 +41,16 @@ A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check sp
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | Openspot's fonts: a title, a second line, a value, a big number, a section head, a page's heading and the line under it. |
-| `font-medium`, `font-semibold`, `font-bold`               | the same     | The weight of the words.                               |
-| `text-left`, `text-center`, `text-right`                  | the same     | Where the words sit.                                   |
-| `truncate`                                                | the same     | Words cut at one line.                                 |
-| `uppercase`                                               | the same     | Words in capitals.                                     |
-| `line-clamp-<n>`                                          | the same     | Words cut at `<n>` lines.                              |
-| `tabular-nums`                                            | the same     | Digits of one width.                                   |
+| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | Openspot's fonts: a title, a second line, a value, a big number, a section head, a page's heading and its subheading. |
+| `font-medium`, `font-semibold`, `font-bold`               | yes          | The weight of the words.                               |
+| `text-left`, `text-center`, `text-right`                  | yes          | Where the words sit.                                   |
+| `truncate`                                                | yes          | Words cut at one line.                                 |
+| `uppercase`                                               | yes          | Words in capitals.                                     |
+| `line-clamp-<n>`                                          | yes          | Words cut at `<n>` lines.                              |
+| `tabular-nums`                                            | yes          | Digits of one width.                                   |
 | `animate-pulse`                                           | none         | An icon breathes, layer by layer, while the spot shows. |
-| `animate-layout`                                          | none         | On the frame: blocks that a new frame adds or drops fade, and the rest slide. |
-| `sr-only`                                                 | the same     | Words that don't show, but VoiceOver reads.            |
+| `animate-layout`                                          | none         | On the frame: blocks a new frame adds or drops fade, and the rest slide. |
+| `sr-only`                                                 | yes          | Words that don't show, but VoiceOver reads.            |
 | `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | Words in that colour.                                  |
 
@@ -58,20 +59,20 @@ A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check sp
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
-| `bg-inset`                                                | none         | An inset, the darker fill of a part that holds a thing. |
-| `bg-track`                                                | none         | A track: an empty bar, or a symbol's circle on a card. |
-| `bg-accent`                                               | none         | The fill of the main button. Words on it, and on `bg-good`, `bg-warn` or `bg-bad`, are white unless a `text-` class names a colour. |
+| `bg-inset`                                                | none         | The darker fill of a part that holds a thing. |
+| `bg-track`                                                | none         | The fill of an empty bar, or of a symbol's circle on a card. |
+| `bg-accent`                                               | none         | The main button's fill. Words on it, and on `bg-good`, `bg-warn` or `bg-bad`, are white unless a `text-` class says. |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
-| `bg-transparent`                                          | the same     | No fill.                                               |
-| `bg-current`, `bg-current/<p>`                            | the same     | A fill of the block's `color`, or its words' colour, at `<p>` percent from 0 to 100 in steps of 5. |
-| `backdrop-blur`                                           | the same     | A blur of what's behind.                               |
-| `opacity-<p>`                                             | the same     | An opacity, `<p>` percent in steps of 5.               |
-| `border`                                                  | the same     | A line around the block.                               |
-| `overflow-hidden`                                         | the same     | Cuts what reaches past its edge.                       |
-| `overflow-y-auto`                                         | the same     | On a box: its blocks scroll up and down when they need more height than it has. |
-| `rounded-card`, `rounded-inner`                           | none         | The corner of a card, and of a part inside it.         |
-| `rounded-tile`                                            | none         | The corner of an icon tile, as in Settings, at any size. |
-| `rounded-full`, `rounded-none`                            | the same     | A round end, and a square corner.                      |
+| `bg-transparent`                                          | yes          | No fill.                                               |
+| `bg-current`, `bg-current/<p>`                            | yes          | A fill of the block's `color`, else its words' colour, at `<p>` percent in steps of 5. |
+| `backdrop-blur`                                           | yes          | A blur of what's behind.                               |
+| `opacity-<p>`                                             | yes          | An opacity, `<p>` percent in steps of 5.               |
+| `border`                                                  | yes          | A line around the block.                               |
+| `overflow-hidden`                                         | yes          | Cuts what reaches past its edge.                       |
+| `overflow-y-auto`                                         | yes          | A box whose blocks scroll up and down when they need more height. |
+| `rounded-card`, `rounded-inner`                           | none         | A card's corner, and a part's inside it.         |
+| `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size. |
+| `rounded-full`, `rounded-none`                            | yes          | A round end, and a square corner.                      |
 
 `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`. A field's look, such
 as `slider`, is its [`variant`](blocks.md#fields), not a class.
@@ -85,8 +86,8 @@ as `card:hover:bg-tile`, and a class with more prefixes wins over one with fewer
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |
 | `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | none | In that [place](../../SPOTS.md#places). |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | none                | On a card of that size.                          |
-| `hover:`                                         | the same            | While the pointer is over it.                    |
+| `hover:`                                         | yes                 | While the pointer is over it.                    |
 | `pressed:`                                       | `active:`           | While it's pressed.                              |
 | `selected:`                                      | `aria-selected:`    | While it, or the block it's in, is selected.     |
-| `focus:`                                         | the same            | While it has the keys.                           |
-| `dark:`, `light:`                                | `dark:`, none       | In the dark or the light look of the Mac.        |
+| `focus:`                                         | yes                 | While it has the keys.                           |
+| `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.        |
