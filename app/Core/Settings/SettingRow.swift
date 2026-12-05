@@ -46,7 +46,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     public var isSegmented: Bool {
-        (1...Self.segmentedChoices).contains(choices.count)
+        (2...Self.segmentedChoices).contains(choices.count)
     }
 
     var blocks: [[(String, String?)]] {

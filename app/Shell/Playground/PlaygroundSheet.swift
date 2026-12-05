@@ -25,8 +25,7 @@ struct PlaygroundSheet: View {
         .environment(\.colorScheme, look ?? scheme)
         .overlay(alignment: .topTrailing) {
             SpotSegments("Look", selection: Binding(get: { look ?? scheme }, set: { look = $0 }), options: [("Dark", ColorScheme.dark), ("Light", ColorScheme.light)])
-                .fixedSize()
-            .padding(SpotTokens.padding)
+                .padding(SpotTokens.padding)
         }
         .onChange(of: output, initial: true) {
             sample = (SheetParts(output: output), SpotSheetPicture.list(of: output))

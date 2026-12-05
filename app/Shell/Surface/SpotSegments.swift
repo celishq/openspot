@@ -14,6 +14,10 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         _selection = selection
     }
 
+    init(_ label: String, selection: Binding<Value>, choices: [Value]) where Value == String {
+        self.init(label, selection: selection, options: choices.map { ($0, $0) })
+    }
+
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = NSSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         control.controlSize = .large
@@ -21,7 +25,10 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         if #available(macOS 27.0, *) {
             control.role = .tabs
         }
-        control.setContentHuggingPriority(.required, for: .horizontal)
+        for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
+            control.setContentHuggingPriority(.required, for: axis)
+            control.setContentCompressionResistancePriority(.required, for: axis)
+        }
         return control
     }
 
