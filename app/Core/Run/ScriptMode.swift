@@ -61,8 +61,8 @@ extension ScriptMode {
             for try await frame in stream { return frame }
             return ""
         }
-        var text = ""
-        for try await frame in stream { text += frame }
-        return text
+        var frames: [String] = []
+        for try await frame in stream { frames.append(frame) }
+        return frames.joined(separator: "\n")
     }
 }

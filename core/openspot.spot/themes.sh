@@ -55,7 +55,7 @@ case "$route" in
         rm -f "$draft"
         openspot notify 'Prompt copied. Paste it into your agent.'
         page "$typed" "$theme" "✓ Copied"
-        printf -- '\n---\n'
+        printf -- '---\n'
         sleep 1.5
         page "$typed" "$theme"
         ;;

@@ -22,6 +22,15 @@ final class SpotRunsFrameTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show", "go"])
     }
 
+    func testTheAnswerOfAnActKeepsItsFramesApartWhenTheSpotPrintsNoBlankLineBeforeTheMark() async throws {
+        try script(toml: "", "printf 'frame=\\ntitle=One\\n\\nitem=a\\ntitle=A\\n---\\nframe=\\ntitle=Two\\n\\nitem=b\\ntitle=B\\n'")
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let text = try await runs.answer(of: spot, "go", limit: 60)
+
+        XCTAssertEqual(text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { $0.split(separator: "\n").first.map(String.init) ?? "" }, ["frame=", "item=a", "frame=", "item=b"], text)
+    }
+
     func testEachFrameOfAnActThatTurnsTheSheetToRowsShows() async throws {
         try script(toml: "", """
         case "$1" in
