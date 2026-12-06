@@ -33,7 +33,7 @@ To open the Timeline, press `⇧⌘Y` in the panel, type `/timeline`, or search 
 | `⌘K` Pin   | Keeps the entry above the rest, under Pinned, as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry with that number. Hold `⌘` to see the numbers.       |
 
-Press Tab on an entry to hand it to a spot that takes it, such as Translate for text. Its `⌘K` menu lists the same spots
+Press Tab on an entry to hand it to a spot that takes it, such as Snippets for text. Its `⌘K` menu lists the same spots
 after Copy, Paste and Forget.
 
 ## Narrow the list

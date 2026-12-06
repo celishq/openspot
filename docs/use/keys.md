@@ -21,7 +21,7 @@ path or a link. No spot uses these keys for anything else.
 - Pressing a card does the same as pressing Return. So do its shortcut, a click in the menu bar and its slash command.
 - A right click or a force click on a card, or on an item of a sheet, does the same as `⌘K`.
 - A card's ⌘K menu starts with the spot's own actions. Then come Settings, Edit and Change Icon, then Move to Trash.
-- When Return runs a spot's action, as in Dictate, Open in its ⌘K menu shows its sheet.
+- When Return runs a spot's action instead of opening its sheet, Open in its ⌘K menu shows the sheet.
 - A card with a lock can't run yet. Press it, and the panel asks you for what it needs. See
   [Let a spot use what it needs](change-settings.md#let-a-spot-use-what-it-needs).
 
