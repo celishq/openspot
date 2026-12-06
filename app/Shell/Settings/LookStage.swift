@@ -15,16 +15,7 @@ struct LookStage: View {
         Color.clear
             .frame(height: SpotTokens.settingsLookStage)
             .frame(maxWidth: .infinity)
-            .background {
-                if let wallpaper {
-                    Color.clear.overlay {
-                        Image(decorative: wallpaper, scale: 1).resizable().scaledToFill()
-                    }
-                    .overlay { if look.layout.backdrop.style != .blur { swatch.backdropTint.color } }
-                } else {
-                    SettingsThemeGround(look: look)
-                }
-            }
+            .background { SettingsThemeGround(look: look, wallpaper: wallpaper) }
             .overlay {
                 GeometryReader { area in
                     let scale = min(area.size.width / size.width, area.size.height / size.height) * SpotTokens.settingsLookFill

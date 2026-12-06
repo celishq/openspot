@@ -14,7 +14,6 @@ extension SettingsView {
                 bare {
                     VStack(spacing: SpotTokens.settingsLookWords) {
                         LookStage(look: staged, spots: shown, wallpaper: wallpaper)
-                            .task { if wallpaper == nil, let screen = NSScreen.main { wallpaper = await DesktopPicture.small(for: screen) } }
                         Text(staged.id)
                             .font(SpotType.settingsGroup)
                     }

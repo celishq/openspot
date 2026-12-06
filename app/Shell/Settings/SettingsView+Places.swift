@@ -32,7 +32,7 @@ extension SettingsView {
         let isKey = row.kind == .key
         let isOn = isKey ? !book.value(of: row).caps.isEmpty : book.value(of: row).isOn
         return VStack(spacing: SpotTokens.settingsLookWords) {
-            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed))
+            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed), wallpaper: wallpaper)
                 .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
                 .contentShape(Rectangle())
                 .onTapGesture { if isKey { book.startRecording(row) } else { act { await $0.set(row, on: !isOn) } } }

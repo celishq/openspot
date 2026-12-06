@@ -40,6 +40,7 @@ struct SettingsView: PageView {
             content
         }
         .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
+        .task { if let screen = NSScreen.main { wallpaper = await DesktopPicture.small(for: screen) } }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
         .sheet(isPresented: $isAboutShown) { about }

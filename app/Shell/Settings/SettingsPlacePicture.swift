@@ -6,10 +6,20 @@ struct SettingsPlacePicture: View {
     let spot: Spot
     let isOn: Bool
     let theme: ListedTheme?
+    let wallpaper: CGImage?
 
     var body: some View {
+        Color.clear
+            .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
+            .aspectRatio(SpotTokens.settingsPlaceAspect, contentMode: .fit)
+            .frame(minHeight: SpotTokens.settingsPlaceHeight, maxHeight: SpotTokens.settingsPlaceMaxHeight)
+            .frame(maxWidth: .infinity)
+            .overlay { picture }
+            .background { SettingsThemeGround(look: theme, wallpaper: wallpaper) }
+    }
+
+    private var picture: some View {
         ZStack {
-            SettingsThemeGround(look: theme)
             switch place {
             case .search: search
             case .searchItems: items
@@ -21,8 +31,6 @@ struct SettingsPlacePicture: View {
             case .panel: EmptyView()
             }
         }
-        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
-        .frame(height: SpotTokens.settingsPlaceHeight)
     }
 
     private var look: AttachmentChip.Look {

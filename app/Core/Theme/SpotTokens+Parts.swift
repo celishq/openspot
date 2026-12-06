@@ -281,6 +281,8 @@ extension SpotTokens {
     public static let settingsRowTile: CGFloat = 22
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 72
+    public static let settingsPlaceMaxHeight: CGFloat = 120
+    public static let settingsPlaceAspect: CGFloat = 1.8
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
     public static let settingsPlaceFieldWidth: CGFloat = 220

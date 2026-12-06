@@ -5,7 +5,7 @@ extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
             if let entry = model.entry(standing.id) {
-                bare { SettingsSpotStage(entry: entry, look: book.looks.first(where: \.isUsed), model: model) }
+                bare { SettingsSpotStage(entry: entry, look: book.looks.first(where: \.isUsed), wallpaper: wallpaper, model: model) }
             }
             title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
             if let banner = standing.banner {

@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsSpotStage: View {
     let entry: SpotsModel.Entry
     let look: ListedTheme?
+    let wallpaper: CGImage?
     let model: SpotsModel
 
     var body: some View {
@@ -16,7 +17,7 @@ struct SettingsSpotStage: View {
             .frame(width: frame.width * scale, height: frame.height * scale)
             .frame(maxWidth: .infinity)
             .frame(height: SpotTokens.settingsStageHeight)
-            .background { SettingsThemeGround(look: look) }
+            .background { SettingsThemeGround(look: look, wallpaper: wallpaper) }
             .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
     }
 }
