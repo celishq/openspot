@@ -275,6 +275,7 @@ targets:
       - path: Shell/Surface/SpotSpring.swift
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotHeadingWidth.swift
+      - path: Shell/Surface/CGImage+Soft.swift
       - path: Core/Run/InlineScript.js
         buildPhase: resources
     dependencies:

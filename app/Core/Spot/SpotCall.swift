@@ -92,7 +92,7 @@ public enum SpotCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 2 else { return nil }
             return Self.publish(fit.rest[0], store: fit.rest[1])
         },
-        CommandVerb("review", "<id>", "Shows the whole text of a spot that comes with the app, and what of it runs by itself. For a spot of a store, opens its page in the Store, where Install shows the same review.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.review) }
+        CommandVerb("review", "<id>", "Shows the whole text of a spot that comes with the app, and what of it runs by itself. For a spot of a store, opens its page in the Store, which shows the same review above its Install.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.review) }
     ])
 
     private static func act(_ act: CardAct, _ about: String, rule: CallRule) -> CommandVerb {

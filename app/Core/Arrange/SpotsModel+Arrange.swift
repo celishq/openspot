@@ -85,7 +85,8 @@ extension SpotsModel {
             tip = nil
             change(.move) {
                 gesture = .pin(lifted)
-                carry = SpotCarry(entry: entry, size: lifted.size)
+                if landing == id { landing = nil }
+                carry = SpotCarry(entry: entry, size: lifted.size, isOverShelf: true)
             }
         }
         guard let pin else { return }
@@ -107,6 +108,7 @@ extension SpotsModel {
         change(.move) {
             gesture = .pin(next)
             if carry?.size != next.carriedSize { carry?.size = next.carriedSize }
+            if carry?.isOverShelf != (next.target == nil) { carry?.isOverShelf = next.target == nil }
             if next.layout != pin.layout { updateVisible() }
         }
     }

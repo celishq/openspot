@@ -7,11 +7,12 @@ struct SpotArrangeView: View {
     let model: SpotsModel
     let size: CGSize
     let windowOrigin: CGPoint
+    var glimpse: DesktopPicture?
     var desktop: DesktopPicture?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            SpotArrangeCover(desktop: desktop)
+            SpotArrangeCover(glimpse: glimpse, desktop: desktop)
             if let layout = model.shelf.layout {
                 SpotShelf(model: model, layout: layout, width: size.width)
                     .frame(width: size.width, height: layout.room)

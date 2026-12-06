@@ -31,6 +31,8 @@ private struct ShelfCardView: View {
     var body: some View {
         SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
             .equatable()
+            .environment(\.spotDrawsGlass, false)
+            .background(SpotRoundShape(SurfaceEdge(card: card.size, mark: .glass)).fill(SpotTheme.window))
             .overlay(alignment: .bottomTrailing) {
                 if card.sizes.count > 1 {
                     ShelfHandle(model: model, id: card.entry.id, size: card.size, sizes: card.sizes, isPointed: isPointed)
@@ -74,7 +76,7 @@ private struct ShelfCarry: ViewModifier {
     let id: String
 
     func body(content: Content) -> some View {
-        content.spotShown(!(model.pin?.id == id || model.landing == id))
+        content.spotShown(model.carried != id)
     }
 }
 

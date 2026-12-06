@@ -2,19 +2,31 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotArrangeCover: View {
+    let glimpse: DesktopPicture?
     let desktop: DesktopPicture?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             SpotTheme.arrangeCover
                 .contentShape(Rectangle())
+            if let glimpse {
+                DesktopFace(picture: glimpse)
+            }
             if let desktop {
-                DesktopLayer(image: desktop.image)
-                    .frame(width: desktop.rect.width, height: desktop.rect.height)
-                    .offset(x: desktop.rect.minX, y: desktop.rect.minY)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
+                DesktopFace(picture: desktop)
             }
         }
+    }
+}
+
+private struct DesktopFace: View {
+    let picture: DesktopPicture
+
+    var body: some View {
+        DesktopLayer(image: picture.image)
+            .frame(width: picture.rect.width, height: picture.rect.height)
+            .offset(x: picture.rect.minX, y: picture.rect.minY)
+            .allowsHitTesting(false)
+            .transition(.opacity)
     }
 }

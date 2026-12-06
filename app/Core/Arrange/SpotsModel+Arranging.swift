@@ -91,7 +91,6 @@ extension SpotsModel {
                 carry = nil
                 resizedShelfCard = nil
                 pointerMove = nil
-                if lift.offset != .zero { lift.offset = .zero }
                 selected = 0
                 shelf.reset()
                 updateVisible()

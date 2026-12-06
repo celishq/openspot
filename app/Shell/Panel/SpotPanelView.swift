@@ -14,7 +14,6 @@ struct SpotPanelView: View {
         let size: SpotSize
         let motion: SpotPushedCard
         let isLifted: Bool
-        let isHeld: Bool
         let focus: CardFocus
     }
 
@@ -26,14 +25,12 @@ struct SpotPanelView: View {
         let cards = placements.map { placement in
             let entry = model.visible[placement.index]
             let isLifted = drag?.id == entry.id
-            let isHeld = isLifted || model.landing == entry.id
             let shown = isLifted ? drag.map { SpotPlacement(index: placement.index, row: $0.home.row, column: $0.home.column, size: placement.size) } ?? placement : placement
             return Card(
                 id: entry.id,
                 size: shown.size,
                 motion: motion(of: placement, at: shown.rect, id: entry.id),
                 isLifted: isLifted,
-                isHeld: isHeld,
                 focus: model.focus(ofCard: placement.index)
             )
         }
@@ -50,7 +47,6 @@ struct SpotPanelView: View {
                     entry: entry,
                     size: card.size,
                     index: placement.index,
-                    isHeld: card.isHeld,
                     takesDrag: model.takesDrag(entry.id),
                     isDropTarget: dropTarget == entry.id,
                     model: model
@@ -66,13 +62,11 @@ struct SpotPanelView: View {
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
                 ))
-                .modifier(SpotLiftedCard(isLifted: card.isLifted, isSolid: card.isHeld, size: card.size))
                 .modifier(SpotFocusLook(focus: card.focus))
                 .modifier(SpotMenuDim(model: model, index: placement.index))
-                .modifier(SpotCardPlace(motion: card.motion, lift: card.isLifted ? model.lift : nil))
-                .zIndex(card.isHeld ? 1 : 0)
+                .modifier(card.motion)
                 .spotShown(entry.id != openID)
-                .animation(nil) { $0.spotShown(model.carry?.entry.id != entry.id) }
+                .animation(nil) { $0.spotShown(model.carried != entry.id) }
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
             }

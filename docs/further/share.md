@@ -53,7 +53,8 @@ hand doesn't install.
 Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page:
 your readme, the trust lines, and under Signed By your chop, your name and your versions, with each other signer below.
 
-- Install shows [the review](../../TRUST.md#the-review-before-an-add) first, and refuses a file changed since.
+- The page is [the review](../../TRUST.md#the-review-before-an-add), and Install adds the file as they saw it: it refuses a
+  file changed since.
 - It installs into a folder named after the spot's id, and clears the quarantine of each program.
 - A `.zip` that holds one spot, as a messenger may send it, opens the same way. A zip of several spots is refused.
 

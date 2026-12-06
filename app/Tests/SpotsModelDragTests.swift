@@ -160,10 +160,8 @@ final class SpotsModelDragTests: XCTestCase {
 
         XCTAssertNil(model.drag)
         XCTAssertEqual(model.landing, "d")
-        XCTAssertEqual(model.lift.offset, translation)
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.landing)
-        XCTAssertEqual(model.lift.offset, .zero)
     }
 
     func testACardPutBackByEscapeLandsUntilItsMotionEnds() {
@@ -197,15 +195,17 @@ final class SpotsModelDragTests: XCTestCase {
     }
 
     func testTheLiftFollowsThePointerAndComesBackAtTheEnd() {
+        let home = model.placements[0].rect.origin
+        let panel = SpotTokens.panelOrigin()
         model.dragSpot("a", by: CGSize(width: 5, height: 7))
 
         XCTAssertEqual(model.drag?.id, "a")
-        XCTAssertEqual(model.lift.offset, CGSize(width: 5, height: 7))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: panel.x + home.x + 5, y: panel.y + home.y + 7))
 
         model.dropSpot(by: CGSize(width: 5, height: 7))
 
         XCTAssertNil(model.drag)
-        XCTAssertEqual(model.lift.offset, .zero)
+        XCTAssertEqual(model.lift.origin, CGPoint(x: panel.x + home.x, y: panel.y + home.y))
     }
 
     private func holdEditing() {
@@ -220,13 +220,10 @@ final class SpotsModelDragTests: XCTestCase {
         let inset = SpotTokens.padding
 
         model.dragSpot("a", by: CGSize(width: -1000, height: -1000))
-        XCTAssertEqual(model.lift.offset, CGSize(width: inset - SpotTokens.halo - rect.minX, height: inset - SpotTokens.panelTop - rect.minY))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: inset, y: inset))
 
         model.dragSpot("a", by: CGSize(width: 1000, height: 1000))
-        XCTAssertEqual(model.lift.offset, CGSize(
-            width: SpotTokens.windowWidth - inset - SpotTokens.halo - rect.maxX,
-            height: SpotTokens.windowHeight - inset - SpotTokens.panelTop - rect.maxY
-        ))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.windowWidth - inset - rect.width, y: SpotTokens.windowHeight - inset - rect.height))
     }
 
     func testArrangeOffersItsKeysAndNoHideKey() {
@@ -306,7 +303,6 @@ final class SpotsModelDragTests: XCTestCase {
 
         XCTAssertNil(model.drag)
         XCTAssertNil(model.carry)
-        XCTAssertEqual(model.lift.offset, .zero)
     }
 
     func testOffThePanelTheCardsGoBackToTheirPlacesBeforeTheRelease() {
@@ -323,16 +319,31 @@ final class SpotsModelDragTests: XCTestCase {
         let translation = move("d", to: PanelCell(row: 2, column: 2))
         model.dragSpot("d", by: translation)
         XCTAssertEqual(model.carry?.entry.id, "d")
-        XCTAssertEqual(model.carry?.isLanding, false)
+        XCTAssertNil(model.landing)
 
         model.dropSpot(by: translation)
 
         let place = place(of: "d").rect
         XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + place.minX, y: SpotTokens.panelTop + place.minY))
         XCTAssertEqual(model.carry?.entry.id, "d")
-        XCTAssertEqual(model.carry?.isLanding, true)
+        XCTAssertEqual(model.landing, "d")
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.carry)
+    }
+
+    func testACardGrabbedAgainWhileItLandsIsLiftedAtOnce() {
+        host.heldEnds = []
+        let translation = move("d", to: PanelCell(row: 2, column: 2))
+        model.dragSpot("d", by: translation)
+        model.dropSpot(by: translation)
+        XCTAssertEqual(model.landing, "d")
+
+        model.dragSpot("d", by: CGSize(width: 5, height: 5))
+
+        XCTAssertEqual(model.carry?.entry.id, "d")
+        XCTAssertNil(model.landing)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(model.carry?.entry.id, "d")
     }
 
     func testACardPutBackGlidesToWhereItStarted() {

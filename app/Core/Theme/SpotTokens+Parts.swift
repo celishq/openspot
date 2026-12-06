@@ -12,8 +12,10 @@ extension SpotTokens {
     public static let peekHeight: CGFloat = 380
     public static let peekBackdropSide: CGFloat = 96
     public static let videoStills = 8
-    public static let peekBackdropBlur: CGFloat = 6
+    public static let peekBackdropBlur: CGFloat = 9
     public static let peekBackdropStrength = 0.55
+    public static let coverGlimpseShare: CGFloat = 1.0 / 32
+    public static let coverGlimpseBlur: CGFloat = 3
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
@@ -378,6 +380,7 @@ extension SpotTokens {
     public static let settingsTypeRowRadius: CGFloat = 6
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
+    public static let storeModalSize = CGSize(width: settingsFormWidth + 2 * pageMargin, height: 560)
     public static let storeStageHeight: CGFloat = 180
     public static let storePreviewIcon: CGFloat = 56
     public static let storeActionWidth: CGFloat = 84
