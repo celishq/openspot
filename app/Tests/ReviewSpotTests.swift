@@ -242,7 +242,7 @@ final class ReviewSpotTests: XCTestCase {
     func testCanAlsoSaysWhatTheTextSeemsToDoAndDoesNotName() throws {
         let body = """
         curl -s https://example.com | nc host 80
-        rm -f "$OPENSPOT_DATA/old"
+        rm -f /tmp/old
         screencapture -x shot.png && printf x | pbcopy
         old=$(pbpaste)
         openspot app quit
@@ -269,6 +269,30 @@ final class ReviewSpotTests: XCTestCase {
 
 
         """), text)
+    }
+
+    func testAnRmOnlyInItsOwnDataFolderSaysSo() throws {
+        let body = """
+        pipe=$OPENSPOT_DATA/lid.$$
+        rows="${OPENSPOT_DATA}/rows"
+        file="$rows/.icon.$$"
+        file="$file.svg"
+        rm -f "$file"
+        trap 'rm -f "$pipe.$$"; exit 143' TERM
+        rm -f "$OPENSPOT_DATA"/rows.[0-9]* "$OPENSPOT_DATA/tone" && rm -rf "${rows:?}/old"
+        """
+
+        let text = try shown(review("title = 'Coffee'", body: body))
+
+        XCTAssertTrue(text.contains("Can also\nDelete files in its own data folder with rm\n"), text)
+    }
+
+    func testAnRmOutsideItsOwnDataFolderIsNamedPlainly() throws {
+        for line in ["rm -f \"$OPENSPOT_DATA/x\" \"$HOME/y\"", "pipe=/tmp/x\nrm -f \"$pipe\"", "rm -f \"$OPENSPOT_DATA/../x\"", "rm"] {
+            let text = try shown(review("title = 'Coffee'", body: line))
+
+            XCTAssertTrue(text.contains("Can also\nDelete files with rm\n"), line)
+        }
     }
 
     func testASettingOfAnotherSpotWithAShellValueNeedsSpots() throws {
