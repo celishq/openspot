@@ -154,12 +154,6 @@ EOF
     fi
     if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
       openspot app quit "$app" || exit 1
-      i=0
-      while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-      if running | grep -Fxq "$app"; then
-        echo "$name is still open, so Openspot did not move it to the Trash. Quit $name, then try again." >&2
-        exit 1
-      fi
     fi
     openspot app trash "$@" || exit 1
     rm -f "$kept"

@@ -56,10 +56,9 @@ struct AppCalls {
         }
     }
 
-    func quit(_ other: String, caller: Spot?) -> CommandAPI.Work {
+    func quit(_ other: String) -> CommandAPI.Work {
         CommandAnswer.work { [mac] in
-            if let caller, !caller.isBuiltIn { throw SpotError.failed(1, "\(caller.name) cannot quit another app. Only Openspot's own spots and you can.") }
-            try await Mac.part(mac.quitApp, "app list")(URL(fileURLWithPath: other))
+            try await Mac.part(mac.quitApp, "apps")(URL(fileURLWithPath: other))
             return ""
         }
     }

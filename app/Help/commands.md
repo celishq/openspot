@@ -150,7 +150,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot translate text [--from code] [--to code]` | Translates the text on stdin. `openspot translate languages` prints the languages it knows.     |
 | `openspot theme <verb>`                            | Lists the themes, and uses, makes and changes one: `list`, `use`, `new`, `duplicate`, `rename`, `delete`, `open` and `reload`. |
 | `openspot theme list [--json]` | Prints an `item=<name>` record for each theme, with `builtin=true` and `used=true` where they hold, and its colours: `dark.background=`, `dark.ink=`, `dark.accent=`, and the same of `light`. |
-| `openspot app quit [<app>]` | Ends the running app, or with the path of another app asks that app to quit, as its own Quit does. Only Openspot's own spots can quit another app. |
+| `openspot app quit [<app>]` | Ends the running app, or with the path of another app asks that app to quit, as its own Quit does, and waits until it ends. Only Openspot's own spots can quit another app. |
 | `openspot app trash <path>...` | Moves each file or folder to the Trash, where Put Back returns it. Only Openspot's own spots can run it. |
 | `openspot app restart` | Ends the running app and starts it again. A guided grant at a step that needs the start, such as Screen Recording, opens again at that step. |
 | `openspot app forget` | Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its spots from the Keychain, then quits, so its next start is a first start. The app stays. It asks for Touch ID or your password first. Only Openspot's own spots can run it. |
