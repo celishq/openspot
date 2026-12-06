@@ -68,10 +68,11 @@ struct LookPanel: View {
     private func card(at index: Int, size: SpotSize, faces: SpotType.Faces) -> some View {
         let spot = spots.isEmpty ? nil : spots[index % spots.count]
         let shape = SpotRoundShape(radius: layout.corner(for: size))
+        let isActive = !isOneCard && index == SpotTokens.settingsLookActive
         return HStack(spacing: layout.wordsGap) {
             Image(systemName: spot?.symbol ?? "square")
                 .font(SpotType.glyph)
-                .foregroundStyle(index == 0 ? swatch.accent.color : swatch.ink.color)
+                .foregroundStyle(isActive ? swatch.glyphOnSolid.color : index == 0 ? swatch.accent.color : swatch.ink.color)
                 .frame(width: CGFloat(layout.space.glyph), height: CGFloat(layout.space.glyph))
             if size.columns > 1, let name = spot?.name, !name.isEmpty {
                 Text(name)
@@ -82,7 +83,7 @@ struct LookPanel: View {
         }
         .padding(.horizontal, size.columns > 1 ? padding : 0)
         .frame(width: layout.width(columns: size.columns), height: layout.height(rows: size.rows), alignment: size.columns > 1 ? .leading : .center)
-        .background(swatch.ink.color.opacity(swatch.fill), in: shape)
-        .background(glass(shape))
+        .background(isActive ? swatch.solid.color : swatch.ink.color.opacity(swatch.fill), in: shape)
+        .background { if !isActive { glass(shape) } }
     }
 }

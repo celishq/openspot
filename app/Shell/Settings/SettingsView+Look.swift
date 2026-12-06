@@ -25,7 +25,7 @@ extension SettingsView {
                 }
             }
             tiles(columns: SpotTokens.settingsLookColumns, gap: 0) {
-                ForEach(book.looks) { tile($0, spots: Array(shown.prefix(1))) }
+                ForEach(Array(book.looks.enumerated()), id: \.element.id) { index, look in tile(look, spots: [shown[index % shown.count]]) }
                 makeTile
             }
         }
@@ -136,7 +136,7 @@ extension SettingsView {
         return Color.clear
             .frame(height: height)
             .frame(maxWidth: .infinity)
-            .background { SettingsThemeGround(look: look) }
+            .background { SettingsThemeGround(look: look, wallpaper: wallpaper) }
             .overlay {
                 LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
                     .resizable()
