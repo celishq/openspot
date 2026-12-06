@@ -113,6 +113,19 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(blocks.map { $0.value("text") }, ["a again", "b"])
     }
 
+    func testAnEntryOfTheSameKeyWithNoAppKeepsTheAppIconAndTagsOfTheOldOne() async throws {
+        let old = try await add(["text=a", "key=k", "app=com.apple.Safari", "icon=/Applications/Safari.app"])
+        _ = try await call(["tag", old, "pinned"])
+        clock.advance(by: 1)
+        _ = try await add(["text=a", "key=k"])
+
+        let blocks = try await listed()
+
+        XCTAssertEqual(blocks.map { $0.value("app") }, ["com.apple.Safari"])
+        XCTAssertEqual(blocks.first?.value("icon"), "/Applications/Safari.app")
+        XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
+    }
+
     func testAForgottenEntryLeavesTheListAndARestoreBringsItBack() async throws {
         let id = try await add(["text=secret"])
 

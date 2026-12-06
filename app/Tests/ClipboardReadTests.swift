@@ -63,6 +63,15 @@ final class ClipboardReadTests: XCTestCase {
         XCTAssertEqual(fromPanel.output, "text=again\n")
     }
 
+    func testBlocksNameNoAppForACopyWhileOpenspotIsInFront() async throws {
+        board.front = FrontApp(bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier))
+        board.copy("from a row")
+
+        let copied = try await call(["--blocks"])
+
+        XCTAssertEqual(copied.output, "text=from a row\n")
+    }
+
     func testBlocksOfACopiedColourCarryItsPeekAfterTheValue() async throws {
         board.copy("#FF3B30")
 

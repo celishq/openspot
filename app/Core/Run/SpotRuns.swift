@@ -38,7 +38,7 @@ public final class SpotRuns {
     @ObservationIgnored var source: (any MacEvents)?
     @ObservationIgnored var macWatch: MacWatch?
     @ObservationIgnored var clipboardWatch: Task<Void, Never>?
-    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp })
+    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.bundleID == Bundle.main.bundleIdentifier ? nil : $0 } })
     @ObservationIgnored var isAway = false
     @ObservationIgnored var loadWatch: Task<Void, Never>?
     @ObservationIgnored let loadPause: Duration
