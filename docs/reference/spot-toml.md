@@ -43,7 +43,8 @@ event or a view, holds no dot and is no [reserved word](#reserved-words).
   an action with a `title`.
 - `"search"` adds the rows of `show` to the search; see [Answer as people type](../react/typing.md). With `"search"`
   alone, search shows its rows and not the spot.
-- A spot whose only answer is `search = true`, with no action that has a `title`, has no card, whatever `places` says.
+- A spot that hears no event and runs no `every`, whose answer is only `search = true` or whose every action with a `title` shows
+  only in the `⌘K` menus of other spots, has no card, whatever `places` says.
 - `"menubar"` starts off until people turn it on.
 - People can take the spot out of each place in Settings, and show its sheet in the panel, a window or a float.
 

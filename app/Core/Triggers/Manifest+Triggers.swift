@@ -193,7 +193,11 @@ extension Manifest {
         }
 
         var answersOnly: Bool {
-            search && events.isEmpty && every == nil
+            search && showsNothing
+        }
+
+        var showsNothing: Bool {
+            events.isEmpty && every == nil
         }
 
         func listing(_ places: Set<SpotPlace>) -> Triggers {

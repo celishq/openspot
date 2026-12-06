@@ -349,6 +349,21 @@ final class PanelSearchTests: PanelCase {
         try await wait("the answer") { self.shown.contains { $0.hasPrefix("finder\n") } }
     }
 
+    func testASpotThatOnlyOffersItsActionsToOtherCardsHasNoCardAndOneThatOffersToChipsKeepsIt() async throws {
+        try "#!/bin/sh\nprintf 'text=Acts\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/acts.sh"), toml: "title = 'Acts'\n[actions.share]\ntitle = 'Share'\noffers = ['actions']")
+        try script("tabs", toml: "title = 'Tabs'\n[actions.add]\ntitle = 'Add'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "printf 'text=Tabs\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "openspot/acts" })
+        XCTAssertFalse(entry.spot.offers(.panel))
+        XCTAssertFalse(model.arranges(entry))
+        XCTAssertEqual(entry.spot.offeredActions.map(\.action.title), ["Share"])
+        let tabs = try XCTUnwrap(model.entries.first { $0.id == "tabs" })
+        XCTAssertTrue(tabs.spot.offers(.panel))
+    }
+
     func testASpotThatListsWantIsAskedOnceWhenThePanelOpensWithItsCardOnThePanel() async throws {
         let log = folder.appendingPathComponent("card-wants")
         try script("tabs", toml: "title = 'Tabs'\n\(TestSpot.sheet)\n\"openspot.spot.want\" = true", "\(TestSpot.input("event")) >> '\(log.path)'\nprintf 'text=current\\nvalue=Snooze Current Tab\\n'")
