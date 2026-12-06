@@ -8,7 +8,7 @@ enum RemindersCall: NounCall {
     case remove(id: String)
     case done(id: String, isDone: Bool)
     case move(id: String, words: String, isDry: Bool, isAlerted: Bool = true)
-    case show(id: String)
+    case show(id: String?)
 
     private static let read = "read your reminders"
     private static let change = "changes your reminders"
@@ -36,7 +36,7 @@ enum RemindersCall: NounCall {
         CommandVerb("move", "<id> [--dry-run] [--no-alert] <words>...", "Moves a reminder to the time of words such as in 1 hour or tomorrow 9:00, and prints its row. --no-alert sets no alert at the new time. --dry-run prints the row and moves nothing.", rule: CallRule(use: .reminders, used: "moved a reminder", inShow: .changes(change), needs: [.reminders])) { words in
             words.fit.flatMap { fit in fit.rest.count < 2 ? nil : Self.move(id: fit.rest[0], words: fit.rest.dropFirst().joined(separator: " "), isDry: fit.has("--dry-run"), isAlerted: !fit.has("--no-alert")) }
         },
-        CommandVerb("show", "<id>", "Opens Reminders on the reminder of a row.", rule: CallRule(use: .reminders, used: "opened Reminders", inShow: .changes("opens Reminders"))) { $0.one.map { Self.show(id: $0) } }
+        CommandVerb("show", "[<id>]", "Opens Reminders on the reminder of a row, or on its lists with no id.", rule: CallRule(use: .reminders, used: "opened Reminders", inShow: .changes("opens Reminders"))) { $0.none ? Self.show(id: nil) : $0.one.map { Self.show(id: $0) } }
     ])
 
     func rule(_ rule: CallRule, spot: String?) -> CallRule {

@@ -37,7 +37,7 @@ reminders. Each list prints items, and the id of each item goes to each other ve
 | `openspot reminders remove <id>`                         | Deletes a reminder.                                                                     |
 | `openspot reminders done <id> [true\|false]` | Ticks a reminder, or with `false` opens it again, and prints nothing. |
 | `openspot reminders move <id> [--dry-run] [--no-alert] <words>...` | Moves a reminder to the time of the words, such as `in 1 hour` or `tomorrow 9:00`, and prints its item. A day with no time makes it a reminder of the whole day. `--no-alert` sets no alert at the new time. |
-| `openspot reminders show <id>`                           | Opens Reminders on a reminder.                                                          |
+| `openspot reminders show [<id>]`                         | Opens Reminders on a reminder, or on its lists with no id.                              |
 
 `--hide` takes the id of an item of `calendars` or `lists`, and leaves out its events or reminders. Repeat it for each one.
 An id of the other kind is left alone, so a script can pass one set of hidden ids to both.

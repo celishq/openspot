@@ -8,6 +8,7 @@ final class RemindersPanelTests: AttachmentCase {
     private let family = CalendarList(id: "7D10", title: "Family", account: "iCloud", color: nil)
     private let kept = CalendarList(id: "B200", title: "Openspot", account: "iCloud", color: nil)
     private var store = FakeReminderStore()
+    private let links = OpenedLinks()
 
     private var tools: URL {
         folder.appendingPathComponent("tools", isDirectory: true)
@@ -34,7 +35,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func use(_ store: FakeReminderStore, clipboard: FakeClipboard? = nil) {
         self.store = store
-        model.runs.api = CommandAPI(mac: Mac(reminders: FakeReminders(kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.runs.api = CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
     private func answer(_ words: [String]) async throws -> String {
@@ -251,6 +252,14 @@ final class RemindersPanelTests: AttachmentCase {
         try await wait("the tick") { self.store.marks == [.init(id: "due", isDone: true)] }
         try await wait("one timer for the next link") { self.isTimed(only: later) }
         XCTAssertEqual(opened.count, 1)
+    }
+
+    func testShowWithNoReminderOpensReminders() async throws {
+        await model.reload()
+
+        _ = try await answer(["reminders", "show"])
+
+        XCTAssertEqual(links.links, [URL(string: "x-apple-reminderkit://")])
     }
 
     func testAPickForAnotherSpotGivesItTheTimeAndKeepsNothing() async throws {

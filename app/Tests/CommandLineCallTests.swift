@@ -366,7 +366,8 @@ final class CommandLineCallTests: XCTestCase {
 
     func testAReminderShowTakesOneIdAndIsRefusedInARead() {
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show", "reminder:9C41"])?.value as? RemindersCall, .show(id: "reminder:9C41"))
-        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show"])?.value as? CallFault, .unknown(["reminders", "show"]))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show"])?.value as? RemindersCall, .show(id: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show", "a", "b"])?.value as? CallFault, .unknown(["reminders", "show", "a", "b"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["reminders", "show", "reminder:9C41"], environment: [:], reason: "panel")?.value as? CallFault, .refused("`openspot reminders show` opens Reminders, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders show"))

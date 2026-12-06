@@ -37,13 +37,16 @@ final class RemindersCalls: @unchecked Sendable {
         CommandAnswer.work { try await self.reminders(isInShow).move(id, to: words, isDry: isDry, isAlerted: isAlerted) }
     }
 
-    func show(_ id: String, isInShow: Bool) -> CommandAPI.Work {
+    func show(_ id: String?, isInShow: Bool) -> CommandAPI.Work {
         CommandAnswer.work {
-            let link = try await self.reminders(isInShow).link(of: id)
-            guard try Mac.part(self.mac, "reminders").open(link) else { throw SpotError.failed(1, "Openspot cannot open Reminders, so it cannot show \(id).") }
+            var link = Self.app
+            if let id { link = try await self.reminders(isInShow).link(of: id) }
+            guard try Mac.part(self.mac, "reminders").open(link) else { throw SpotError.failed(1, "Openspot cannot open Reminders, so it cannot show \(id ?? "your lists").") }
             return ""
         }
     }
+
+    private static let app = URL(string: "x-apple-reminderkit://")!
 
     private func reminders(_ isInShow: Bool) throws -> Reminders {
         let mac = try Mac.part(mac, "reminders")
