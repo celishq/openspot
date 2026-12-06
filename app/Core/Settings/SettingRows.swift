@@ -8,6 +8,7 @@ public struct SettingRows: Equatable, Sendable {
 
     public private(set) var all: [SettingRow] = []
     public private(set) var clashing: Set<String> = []
+    public private(set) var keyMap = KeyMap()
     private var clashes: [[SettingRow]] = []
 
     public init() {}
@@ -17,6 +18,7 @@ public struct SettingRows: Equatable, Sendable {
         let keyed = rows.filter { $0.kind == .key && !($0.value ?? "").isEmpty }
         clashes = Dictionary(grouping: keyed) { Self.normal($0.value ?? "") }.values.filter { $0.count > 1 }.sorted { ($0[0].value ?? "") < ($1[0].value ?? "") }
         clashing = Set(clashes.flatMap { $0.map(\.item) })
+        keyMap = KeyMap(rows)
     }
 
     public func clash(of item: String) -> String? {

@@ -704,6 +704,23 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(book.rows.clash(of: "cups/key.fill"))
     }
 
+    func testTheKeyMapNamesTheOwnersOfEachKeyUnderEachSetOfModifiers() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        try script("jars", toml: "title = 'Jars'", "")
+        await read()
+
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        await book.set(try row("mugs/open"), to: "option+ctrl+k")
+        await book.set(try row("jars/open"), to: "cmd+shift+j")
+
+        let map = book.rows.keyMap
+        XCTAssertTrue(Set(map.marks).isSuperset(of: ["⌃⌥", "⇧⌘"]))
+        XCTAssertEqual(map.owners(of: "K", with: "⌃⌥").map(\.name).sorted(), ["Cups", "Mugs"])
+        XCTAssertEqual(map.owners(of: "J", with: "⇧⌘").map(\.name), ["Jars"])
+        XCTAssertEqual(map.owners(of: "J", with: "⌃⌥"), [])
+    }
+
     func testAUseSaysTheAccessItNeedsAndMayAskFor() {
         XCTAssertEqual(SpotStanding.UseNeeds(id: .screen, needs: [.screen], maybe: [.camera, .microphone]).needsLine, "Needs Screen Recording · May ask for Camera and Microphone")
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
