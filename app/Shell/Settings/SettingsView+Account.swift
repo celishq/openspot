@@ -5,7 +5,14 @@ extension SettingsView {
     @ViewBuilder
     var accountPage: some View {
         if let account = book.account, account.signedIn {
-            signedIn(account)
+            if book.isAuthorSettled {
+                signedIn(account)
+            } else {
+                bare {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: SpotTokens.accountCardHeight)
+                }
+            }
         } else {
             bare {
                 AccountHandleForm(book: book, signIn: { step = .signIn }, how: { step = .how })

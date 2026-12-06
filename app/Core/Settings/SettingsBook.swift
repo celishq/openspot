@@ -10,6 +10,11 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public private(set) var author: Author?
+    private var settledAuthor: String?
+
+    public var isAuthorSettled: Bool {
+        author.map { $0.account == settledAuthor } ?? false
+    }
     public private(set) var index = SettingsIndex()
     public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
     public private(set) var found = SettingsIndex.Found.none
@@ -153,10 +158,13 @@ public final class SettingsBook {
                 let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
                 if read != author { author = read }
+                if read.isConfirmed || read.handle == nil, settledAuthor != id { settledAuthor = id }
                 Task { [weak self] in
                     await Task.detached(priority: .utility) { await places.refreshHandle(of: id, handle: account.handle) }.value
                     let checked = await Task.detached(priority: .utility) { places.readAuthor(account: id, handle: account.handle) }.value
-                    if let self, checked != author { author = checked }
+                    guard let self else { return }
+                    if checked != author { author = checked }
+                    if settledAuthor != id { settledAuthor = id }
                 }
             }
             if let place = landing {
