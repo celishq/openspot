@@ -387,6 +387,18 @@ final class SettingsBookTests: PanelCase {
         try await wait("one undo puts both back") { book.value(of: (try? row("cups/size"))!) == .text("large") && book.value(of: (try? row("cups/hot"))!) == .flag(true) }
     }
 
+    func testOpeningTheFirstResultGoesToTheFirstThingTheResultsShow() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        book.search("size")
+        book.openFirst()
+
+        XCTAssertEqual(book.page, .spotOf("cups"))
+        XCTAssertEqual(book.target, "cups/size")
+        XCTAssertEqual(book.query, "")
+    }
+
     func testSettingsHasNoPageOfItsOwnForTheSearch() {
         XCTAssertNil(SettingsPlace(place: "search-order"))
     }

@@ -28,7 +28,8 @@ struct SettingsView: PageView {
             target: book.target,
             query: Binding(get: { book.query }, set: { book.search($0) }),
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
-            forward: book.trail.forward.isEmpty ? nil : { book.goForward() }
+            forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
+            submit: { book.openFirst() }
         ) {
             sidebar
         } content: {

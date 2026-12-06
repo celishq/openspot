@@ -7,9 +7,11 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
     let query: Binding<String>
     let back: (() -> Void)?
     let forward: (() -> Void)?
+    var submit: (() -> Void)?
     @ViewBuilder let sidebar: () -> Sidebar
     @ViewBuilder let detail: (PageScroll) -> Detail
     @State private var scroll = PageScroll()
+    @FocusState private var isSearching: Bool
 
     var body: some View {
         NavigationSplitView {
@@ -23,6 +25,13 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
         .navigationSplitViewStyle(.balanced)
         .navigationTitle(title)
         .searchable(text: query, placement: .sidebar, prompt: "Search")
+        .searchFocused($isSearching)
+        .onSubmit(of: .search) { submit?() }
+        .background {
+            Button("Find") { isSearching = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .hidden()
+        }
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button { back?() } label: { Image(systemName: "chevron.left") }
@@ -53,10 +62,11 @@ extension PageWindow {
         query: Binding<String>,
         back: (() -> Void)?,
         forward: (() -> Void)?,
+        submit: (() -> Void)? = nil,
         @ViewBuilder sidebar: @escaping () -> Sidebar,
         @ViewBuilder content: @escaping () -> Content
     ) where Detail == PageForm<Content> {
-        self.init(title: title, isTitleFixed: isTitleFixed, query: query, back: back, forward: forward, sidebar: sidebar) { scroll in
+        self.init(title: title, isTitleFixed: isTitleFixed, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar) { scroll in
             PageForm(scroll: scroll, page: page, visit: visit, reveal: reveal, target: target, content: content)
         }
     }
