@@ -7,6 +7,7 @@ struct PlaygroundView: PageView {
     var body: some View {
         PageWindow(
             title: playground.title,
+            isTitleFixed: true,
             query: Binding(get: { playground.query }, set: { playground.search($0) }),
             back: playground.trail.back.isEmpty ? nil : { playground.goBack() },
             forward: playground.trail.forward.isEmpty ? nil : { playground.goForward() }

@@ -5,7 +5,7 @@ extension StoreView {
     @ViewBuilder
     var placePage: some View {
         let source = store.place.source
-        title(.heading, EmptyView(), store.title, placeLine(source)) {}
+        title(.lead, EmptyView(), "", placeLine(source)) {}
         if let source, store.state(of: source) == .unfetched {
             empty("wifi.exclamationmark", "Cannot Reach \(source.name)", "Openspot cannot reach GitHub for this store yet. Try again, or remove the store.") {
                 Button("Remove") { Task { await store.removeSource(source) } }

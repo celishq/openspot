@@ -14,7 +14,7 @@ extension StoreView {
 
     @ViewBuilder
     func spotPage(_ page: StorePage) -> some View {
-        title(.header, pageIcon(page), page.spot.name, pageLine(page)) {
+        title(.card, pageIcon(page), page.spot.name, pageLine(page)) {
             if page.button != .install {
                 Text(badge(page.button))
                     .foregroundStyle(.secondary)
