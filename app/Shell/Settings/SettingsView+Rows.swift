@@ -40,7 +40,12 @@ extension SettingsView {
             title(of: section)
             top()
             ForEach(book.rows.groups(in: section)) { rows in
-                group(rows.id.isEmpty ? rowsTitle : rows.id) { lines(rows.rows) { settingLine($0) } }
+                if rows.id == SettingRows.developerGroup {
+                    let isOpen = Binding(get: { isDeveloperOpen || rows.rows.contains { $0.item == book.target } }, set: { isDeveloperOpen = $0 })
+                    disclosed(rows.id, isOpen: isOpen) { lines(rows.rows) { settingLine($0) } }
+                } else {
+                    group(rows.id.isEmpty ? rowsTitle : rows.id) { lines(rows.rows) { settingLine($0) } }
+                }
             }
         }
     }

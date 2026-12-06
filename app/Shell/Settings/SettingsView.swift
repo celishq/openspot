@@ -14,6 +14,7 @@ struct SettingsView: PageView {
     @State var step: SettingsAccountSheet.Step?
     @State var contextType = Thing.ContentType.file
     @State var hoveredLook: String?
+    @State var isDeveloperOpen = false
 
     var book: SettingsBook {
         model.settingsBook

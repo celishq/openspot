@@ -52,6 +52,7 @@ public struct SettingRows: Equatable, Sendable {
     public static let ownGroup = "Settings"
     public static let keysGroup = "Shortcuts"
     public static let appName = AppSetting.name
+    public static let developerGroup = AppSetting.developerGroup
 
     public func groups(of spot: String) -> [Group] {
         let all = rows(of: spot)
