@@ -167,7 +167,7 @@ close = false
 main = "spots.sh"
 title = "Spots"
 icon = "puzzlepiece.extension"
-detail = "Arrange your spots"
+detail = "Arrange all"
 keywords = ["arrange", "edit spots"]
 
 [scripts.spots.actions.edit]
@@ -181,7 +181,7 @@ command = ["spots"]
 main = "store.sh"
 title = "Store"
 icon = "bag"
-detail = "Get more spots"
+detail = "Add spots"
 keywords = ["store", "get spots"]
 uses = { spots = "Adds the spots you pick." }
 

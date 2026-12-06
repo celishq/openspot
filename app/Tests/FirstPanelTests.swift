@@ -28,7 +28,7 @@ final class FirstPanelTests: XCTestCase {
 
         let shown = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
-            "start wide", "openspot/new wide", "openspot/store wide", "openspot/spots wide", "system large"
+            "openspot/new strip", "openspot/store wide", "openspot/spots wide", "start strip"
         ])
         let kept = files.config.read().arrangement
         let onPanel = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }
@@ -38,7 +38,7 @@ final class FirstPanelTests: XCTestCase {
             XCTAssertEqual(kept.size(of: card.id), card.size, card.id)
         }
         XCTAssertNil(kept.isOnPanel(of: "openspot/updates"))
-        for id in ["emoji", "snippets", "calculator", "apps", "files", "links", "openspot/timeline"] {
+        for id in ["system", "emoji", "snippets", "calculator", "apps", "files", "links", "openspot/timeline"] {
             XCTAssertTrue(model.entries.contains { $0.spot.id == id }, id)
             XCTAssertEqual(kept.isOnPanel(of: id), false, id)
         }

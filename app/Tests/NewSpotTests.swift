@@ -31,13 +31,13 @@ final class NewSpotTests: BuiltInCase {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func testItIsAListThatTheDefaultPanelShowsWideAndOpensWithCommandN() throws {
+    func testItIsAListThatTheDefaultPanelShowsAsAStripAndOpensWithCommandN() throws {
         let spot = try newSpot()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "New spot")
         XCTAssertEqual(spot.kind, .list)
-        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
+        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .strip)
         XCTAssertTrue(spot.isOnPanel)
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "n", isCommand: true), over: defaults.arrangement), spot.id)
     }
