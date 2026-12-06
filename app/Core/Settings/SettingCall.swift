@@ -35,7 +35,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "list", "[--spot id] [--json]",
-            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files or list), section (general, developer, keys, look, account or spot), icon and detail. --json prints them as JSON.",
+            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files, list or form), section (general, keyboard, look or spot), icon and detail. --json prints them as JSON.",
             rule: CallRule(use: .spots, used: "read the settings of each spot")
         ) { words in
             words.form.map { Self.list(spot: words.fit?.value(CallWords.spotWord), form: $0) }
