@@ -91,6 +91,7 @@ extension SettingsView {
                     .contentShape(field)
             }
             .buttonStyle(.plain)
+            .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))
             .help(isRecording ? "Press Esc to keep the shortcut, or Delete to remove it" : "Record a new shortcut")
             if !caps.isEmpty, !isRecording {
                 Button { act { await $0.remove(row) } } label: {

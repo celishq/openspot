@@ -5,12 +5,18 @@ extension SettingsBook {
         let changed = rows.rows(of: id).filter { $0.kind != .secret && !(raw(of: $0) ?? "").isEmpty }
         guard !changed.isEmpty else { return }
         remember(changed, named: "Reset to Defaults")
+        note = SettingsNote(words: "Reset \(spots.standing(id)?.title ?? id) to its defaults")
         for row in changed { await erase(row) }
+    }
+
+    public func dropNote(_ id: UUID) {
+        if note?.id == id { note = nil }
     }
 
     func remember(_ rows: [SettingRow], named name: String) {
         let befores = rows.map { ($0, raw(of: $0)) }
         undo.registerUndo(withTarget: self) { book in
+            book.note = SettingsNote(words: "\(book.undo.isUndoing ? "Undid" : "Redid") \(name)")
             book.remember(rows, named: name)
             Task { await book.restore(befores) }
         }
@@ -20,6 +26,7 @@ extension SettingsBook {
     func remember(theme name: String?) {
         guard let name else { return }
         undo.registerUndo(withTarget: self) { book in
+            book.note = SettingsNote(words: "\(book.undo.isUndoing ? "Undid" : "Redid") Theme")
             book.remember(theme: book.looks.first(where: \.isUsed)?.name)
             Task { await book.run(ThemeCall.use(name), as: "theme use") }
         }

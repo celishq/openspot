@@ -19,6 +19,8 @@ public final class SettingsBook {
     }
     public private(set) var target: String?
     public private(set) var recording: String?
+    public internal(set) var note: SettingsNote?
+    private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
     @ObservationIgnored weak var model: SpotsModel?
@@ -275,6 +277,11 @@ public final class SettingsBook {
     public func set(_ row: SettingRow, to value: String) async {
         remember([row], named: row.title)
         await write(row, to: value)
+        if row.kind == .key, rows.clashing.contains(row.item) { clashCounts[row.item, default: 0] += 1 }
+    }
+
+    public func clashes(of item: String) -> Int {
+        clashCounts[item] ?? 0
     }
 
     func write(_ row: SettingRow, to value: String) async {

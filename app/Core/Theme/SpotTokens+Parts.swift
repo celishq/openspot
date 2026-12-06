@@ -308,6 +308,7 @@ extension SpotTokens {
     public static let settingsPlaceOffScale: CGFloat = 0.8
     public static let settingsFormHeight: CGFloat = 360
     public static let settingsKeySide: CGFloat = 30
+    public static let settingsNotePadding: CGFloat = 12
     public static let settingsKeyGap: CGFloat = 5
     public static let settingsKeyRadius: CGFloat = 6
     public static let settingsKeyStagger: CGFloat = 12

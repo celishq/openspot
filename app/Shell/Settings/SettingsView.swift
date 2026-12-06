@@ -38,6 +38,7 @@ struct SettingsView: PageView {
         } content: {
             content
         }
+        .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
         .sheet(isPresented: $isAboutShown) { about }

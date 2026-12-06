@@ -392,6 +392,30 @@ final class SettingsBookTests: PanelCase {
         try await wait("the redo takes small again") { book.value(of: (try? row("cups/size"))!) == .text("small") }
     }
 
+    func testAnUndoAndARedoSayWhatTheyChanged() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        await book.set(try row("cups/size"), to: "small")
+        book.undo.undo()
+        XCTAssertEqual(book.note?.words, "Undid Size")
+        book.undo.redo()
+        XCTAssertEqual(book.note?.words, "Redid Size")
+    }
+
+    func testAKeyThatTwoTakeCountsEachTimeItIsSetSoItsFieldCanShake() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        await read()
+
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 0)
+        await book.set(try row("mugs/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 1)
+        await book.set(try row("mugs/open"), to: "ctrl+option+j")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 1)
+    }
+
     func testResetToDefaultsRemovesEachValueOfASpotAndOneUndoPutsThemAllBack() async throws {
         try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }\nhot = { type = 'bool' }", "")
         await read()
@@ -400,6 +424,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         await book.reset(spot: "cups")
+        XCTAssertEqual(book.note?.words, "Reset Cups to its defaults")
         try await wait("each value is gone") { book.value(of: (try? row("cups/size"))!) == .unset && book.value(of: (try? row("cups/hot"))!) == .unset }
         book.undo.undo()
 
