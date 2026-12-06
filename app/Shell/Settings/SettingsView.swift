@@ -25,10 +25,8 @@ struct SettingsView: PageView {
     var body: some View {
         PageWindow(
             title: book.title,
-            isTitleFixed: true,
             page: shown,
             visit: book.trail.now.visit,
-            reveal: reveal,
             target: book.target,
             query: Binding(get: { book.query }, set: { book.search($0) }),
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
@@ -53,15 +51,6 @@ struct SettingsView: PageView {
 
     private var shown: String {
         book.isSearching ? "search/\(book.query)" : book.page.place
-    }
-
-    private var reveal: CGFloat {
-        switch book.page {
-        case _ where book.isSearching: PageTitle.heading.reveal
-        case .account: SpotTokens.settingsCardReveal
-        case .accessOf, .spotOf: PageTitle.card.reveal
-        case .top: PageTitle.lead.reveal
-        }
     }
 
     private var sidebar: some View {

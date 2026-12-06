@@ -7,7 +7,6 @@ struct PlaygroundView: PageView {
     var body: some View {
         PageWindow(
             title: playground.title,
-            isTitleFixed: true,
             query: Binding(get: { playground.query }, set: { playground.search($0) }),
             back: playground.trail.back.isEmpty ? nil : { playground.goBack() },
             forward: playground.trail.forward.isEmpty ? nil : { playground.goForward() }
@@ -17,7 +16,7 @@ struct PlaygroundView: PageView {
             if playground.query.isEmpty {
                 desk
             } else {
-                PageForm(scroll: scroll, page: "search/\(playground.query)", visit: playground.trail.now.visit, reveal: PageTitle.heading.reveal, target: nil) { found }
+                PageForm(scroll: scroll, page: "search/\(playground.query)", visit: playground.trail.now.visit, target: nil) { found }
             }
         }
     }

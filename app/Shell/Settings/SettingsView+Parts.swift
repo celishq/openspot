@@ -13,13 +13,7 @@ extension SettingsView {
             if !found.accesses.isEmpty {
                 group("Access") {
                     lines(found.accesses) { access in
-                        row(open: .accessOf(access.id)) {
-                            SettingsTile(access: access.id, side: SpotTokens.settingsFoundTile)
-                            Text(access.id.title)
-                            Spacer(minLength: SpotTokens.settingsTrailingGap)
-                            SettingsAccessMark(status: access.status)
-                            chevron
-                        }
+                        accessLine(access) { SettingsAccessMark(status: access.status) }
                     }
                 }
             }
@@ -68,8 +62,7 @@ extension SettingsView {
                 valueLine(row)
             }
         }
-        .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
-        .id(row.item)
+        .settingsTarget(row.item, of: book)
     }
 
     @ViewBuilder
@@ -100,10 +93,7 @@ extension SettingsView {
         case .key:
             keycaps(row)
         case .toggle:
-            Toggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .controlSize(.small)
+            switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
             TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
                 .labelsHidden()

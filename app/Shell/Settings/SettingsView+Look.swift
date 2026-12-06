@@ -13,7 +13,11 @@ extension SettingsView {
             if let staged {
                 bare {
                     VStack(spacing: SpotTokens.settingsLookWords) {
-                        LookStage(look: staged, spots: shown, wallpaper: wallpaper)
+                        SettingsStage(look: staged, wallpaper: wallpaper, height: SpotTokens.settingsLookStage) { area in
+                            let swatch = colorScheme == .dark ? staged.colours.dark : staged.colours.light
+                            let panel = LookPanel(swatch: swatch, glass: staged.colours.glass, layout: staged.layout, spots: shown)
+                            panel.scaleEffect(min(area.width / panel.size.width, area.height / panel.size.height) * SpotTokens.settingsLookFill)
+                        }
                         Text(staged.id)
                             .font(SpotType.settingsGroup)
                     }
@@ -27,9 +31,29 @@ extension SettingsView {
         }
     }
 
-    private func tile(_ look: ListedTheme, spots: [LookSpot]) -> some View {
+    private func lookTile<Picture: View, Name: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture, @ViewBuilder name: () -> Name) -> some View {
         VStack(spacing: SpotTokens.settingsLookWords) {
-            preview(look, spots: spots, isMarked: look.isUsed)
+            picture()
+            name()
+        }
+        .padding(SpotTokens.pageTileGap / 2)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(traits)
+        .help(help)
+    }
+
+    private func tile(_ look: ListedTheme, spots: [LookSpot]) -> some View {
+        lookTile(
+            look.isBuiltIn ? look.id : "\(look.id), yours",
+            traits: look.isUsed ? [.isButton, .isSelected] : .isButton,
+            help: look.isUsed ? "\(look.id) is in use" : "Use \(look.id)",
+            action: { if !look.isUsed { act { await $0.use(theme: look.id) } } }
+        ) {
+            preview(look, spots: spots)
+        } name: {
             HStack(spacing: SpotTokens.settingsLookWords) {
                 if !look.isBuiltIn {
                     Image(systemName: "person.crop.circle")
@@ -43,12 +67,9 @@ extension SettingsView {
                     .lineLimit(1)
             }
         }
-        .padding(SpotTokens.pageTileGap / 2)
-        .contentShape(Rectangle())
         .onHover { isIn in
             if isIn { hoveredLook = look.id } else if hoveredLook == look.id { hoveredLook = nil }
         }
-        .onTapGesture { if !look.isUsed { act { await $0.use(theme: look.id) } } }
         .contextMenu {
             Button("Use") { act { await $0.use(theme: look.id) } }
                 .disabled(look.isUsed)
@@ -58,33 +79,23 @@ extension SettingsView {
                 Button("Move to Trash") { act { await $0.delete(theme: look.id) } }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(look.isBuiltIn ? look.id : "\(look.id), yours")
-        .accessibilityAddTraits(look.isUsed ? [.isButton, .isSelected] : .isButton)
-        .help(look.isUsed ? "\(look.id) is in use" : "Use \(look.id)")
     }
 
     private var makeTile: some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        return VStack(spacing: SpotTokens.settingsLookWords) {
+        return lookTile("Make a Theme", help: "Describe a theme, and copy a prompt for your coding agent", action: { isThemeAsked = true }) {
             Image(systemName: "plus")
                 .font(SpotType.settingsTitle)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: SpotTokens.settingsLookHeight)
                 .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash)))
+        } name: {
             Text("Make a Theme")
                 .font(SpotType.settingsLine)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(SpotTokens.pageTileGap / 2)
-        .contentShape(Rectangle())
-        .onTapGesture { isThemeAsked = true }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Make a Theme")
-        .accessibilityAddTraits(.isButton)
-        .help("Describe a theme, and copy a prompt for your coding agent")
     }
 
     var themeForm: some View {
@@ -117,7 +128,7 @@ extension SettingsView {
         }
     }
 
-    private func preview(_ look: ListedTheme, spots: [LookSpot], isMarked: Bool) -> some View {
+    private func preview(_ look: ListedTheme, spots: [LookSpot]) -> some View {
         let height = SpotTokens.settingsLookHeight
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         let isDark = colorScheme == .dark
@@ -135,7 +146,7 @@ extension SettingsView {
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
             .overlay {
-                if isMarked {
+                if look.isUsed {
                     ring.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
                         .padding(-(SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap))
                 }

@@ -263,12 +263,9 @@ extension SpotTokens {
     public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440
     public static let settingsPagePadding: CGFloat = 24
-    public static var settingsTitleReveal: CGFloat { settingsPagePadding + settingsCompactPadding + settingsCompactTile }
     public static let settingsCompactTile: CGFloat = 32
     public static let settingsCompactGap: CGFloat = 12
     public static let settingsCompactPadding: CGFloat = 4
-    public static var settingsHeadingReveal: CGFloat { settingsPagePadding + settingsTitleLine }
-    public static let settingsTitleLine: CGFloat = 32
     public static let settingsHeadingGap: CGFloat = 20
     public static let settingsAccountTile: CGFloat = 28
     public static let settingsAccountPadding: CGFloat = 8
@@ -280,6 +277,7 @@ extension SpotTokens {
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
     public static let settingsRowTile: CGFloat = 22
+    public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 72
     public static let settingsPlaceMaxHeight: CGFloat = 120
@@ -316,7 +314,6 @@ extension SpotTokens {
     public static let settingsKeyStagger: CGFloat = 12
     public static let settingsSpaceWidth: CGFloat = 180
     public static let settingsSpaceLead: CGFloat = 90
-    public static let settingsFoundTile: CGFloat = 24
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
@@ -367,7 +364,6 @@ extension SpotTokens {
 
     public static let emblemSide: CGFloat = 26
     public static let publisherPillGap: CGFloat = 5
-    public static var settingsCardReveal: CGFloat { settingsPagePadding + accountChopSide + settingsHeroGap }
 
     public static let storeMarkerWidth: CGFloat = 18
 

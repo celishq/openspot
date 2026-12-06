@@ -40,18 +40,24 @@ extension SettingsView {
         }
     }
 
-    func sectionPage(_ section: SettingsPage.Section, rowsTitle: String? = nil, @ViewBuilder top: () -> some View = { EmptyView() }) -> some View {
+    func sectionPage(_ section: SettingsPage.Section) -> some View {
         Group {
             title(of: section)
-            top()
             ForEach(book.rows.groups(in: section)) { rows in
                 if rows.id == SettingRows.developerGroup {
                     let isOpen = Binding(get: { isDeveloperOpen || rows.rows.contains { $0.item == book.target } }, set: { isDeveloperOpen = $0 })
                     disclosed(rows.id, isOpen: isOpen) { lines(rows.rows) { settingLine($0) } }
                 } else {
-                    group(rows.id.isEmpty ? rowsTitle : rows.id) { lines(rows.rows) { settingLine($0) } }
+                    group(rows.id.isEmpty ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
                 }
             }
         }
+    }
+}
+
+extension View {
+    func settingsTarget(_ item: String, of book: SettingsBook) -> some View {
+        listRowBackground(book.target == item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
+            .id(item)
     }
 }

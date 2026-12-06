@@ -210,4 +210,11 @@ extension PageView {
             .font(SpotType.settingsChevron)
             .foregroundStyle(.tertiary)
     }
+
+    func switchToggle(_ label: String, isOn: Binding<Bool>) -> some View {
+        Toggle(label, isOn: isOn)
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .controlSize(.small)
+    }
 }

@@ -47,10 +47,7 @@ extension SettingsView {
             if isKey {
                 keycaps(row)
             } else {
-                Toggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .controlSize(.small)
+                switchToggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
             }
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)

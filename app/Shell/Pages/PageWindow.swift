@@ -3,7 +3,6 @@ import SwiftUI
 
 struct PageWindow<Sidebar: View, Detail: View>: View {
     let title: String
-    var isTitleFixed = false
     let query: Binding<String>
     let back: (() -> Void)?
     let forward: (() -> Void)?
@@ -44,7 +43,7 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
                     .help("Forward")
             }
             ToolbarItem(placement: .navigation) {
-                PageToolbarTitle(scroll: scroll, title: title, isFixed: isTitleFixed)
+                PageToolbarTitle(title: title)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -54,10 +53,8 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
 extension PageWindow {
     init<Content: View>(
         title: String,
-        isTitleFixed: Bool = false,
         page: String,
         visit: Int,
-        reveal: CGFloat,
         target: String? = nil,
         query: Binding<String>,
         back: (() -> Void)?,
@@ -66,8 +63,8 @@ extension PageWindow {
         @ViewBuilder sidebar: @escaping () -> Sidebar,
         @ViewBuilder content: @escaping () -> Content
     ) where Detail == PageForm<Content> {
-        self.init(title: title, isTitleFixed: isTitleFixed, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar) { scroll in
-            PageForm(scroll: scroll, page: page, visit: visit, reveal: reveal, target: target, content: content)
+        self.init(title: title, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar) { scroll in
+            PageForm(scroll: scroll, page: page, visit: visit, target: target, content: content)
         }
     }
 }

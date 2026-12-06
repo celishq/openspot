@@ -5,7 +5,15 @@ extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
             if let entry = model.entry(standing.id) {
-                bare { SettingsSpotStage(entry: entry, look: book.looks.first(where: \.isUsed), wallpaper: wallpaper, model: model) }
+                bare {
+                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: wallpaper, height: SpotTokens.settingsStageHeight) { _ in
+                        let scale = min(1, SpotTokens.settingsStageCard / SpotTokens.height(rows: entry.size.rows))
+                        SpotCardView(entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
+                            .environment(\.spotIsShown, true)
+                            .allowsHitTesting(false)
+                            .scaleEffect(scale)
+                    }
+                }
             }
             title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
             if let banner = standing.banner {
@@ -49,10 +57,10 @@ extension SettingsView {
         }
     }
 
-    func spotLine(_ standing: SpotStanding, line: String = "") -> some View {
+    func spotLine(_ standing: SpotStanding) -> some View {
         row(open: .spotOf(standing.id)) {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
-            titled(standing.title, line)
+            titled(standing.title, "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             SettingsSpotMark(readiness: standing.readiness, isWorded: true)
             chevron
@@ -70,8 +78,7 @@ extension SettingsView {
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             keycaps(row)
         }
-        .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
-        .id(row.item)
+        .settingsTarget(row.item, of: book)
     }
 
     func keycaps(_ row: SettingRow) -> some View {

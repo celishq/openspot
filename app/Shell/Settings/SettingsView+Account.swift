@@ -40,10 +40,7 @@ extension SettingsView {
         group("Backup") {
             if let sync = account.sync {
                 setting("Keep in iCloud Keychain", "Your other Macs sign in with it.") {
-                    Toggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .controlSize(.small)
+                    switchToggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
                 }
             }
             if account.sync == true || account.backedUp == true {

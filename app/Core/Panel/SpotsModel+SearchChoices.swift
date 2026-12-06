@@ -70,15 +70,6 @@ extension SpotsModel {
         }
     }
 
-    public func moveSearch(_ id: String, by step: Int) {
-        asOnePress {
-            var ids = searchSources.map(\.id)
-            guard let from = ids.firstIndex(of: id), ids.indices.contains(from + step) else { return }
-            ids.swapAt(from, from + step)
-            changeSearch(.order(ids))
-        }
-    }
-
     private func title(ofRow run: String, in spot: String) -> String {
         if spot == Self.spotNames.id { return entry(run)?.state.title ?? run }
         return searchSources.first { $0.id == spot }.flatMap { list(of: $0).all.first { $0.run == run }?.title } ?? run
