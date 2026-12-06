@@ -1,6 +1,6 @@
 main = "color-picker.sh"
 icon = "eyedropper"
-detail = "Copy a color"
+detail = "Pick any color on screen"
 size = "small"
 keywords = ["eyedropper", "hex", "rgb", "pixel", "colour"]
 

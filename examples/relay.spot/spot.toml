@@ -1,7 +1,7 @@
 main = "relay.sh"
 title = "Relay"
 icon = "antenna.radiowaves.left.and.right"
-detail = "Send lines to another process and see its replies"
+detail = "Talk to another process"
 stay = true
 places = ["card", "menubar"]
 

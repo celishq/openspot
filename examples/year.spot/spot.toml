@@ -1,7 +1,7 @@
 main = "year.sh"
 title = "Year"
 icon = "calendar"
-detail = "Each day of this year as a square"
+detail = "Your year at a glance"
 views = ["year.swift"]
 
 [on]

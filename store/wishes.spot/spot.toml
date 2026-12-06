@@ -1,7 +1,7 @@
 main = "wishes.js"
 title = "Wishes"
 icon = "gift"
-detail = "Keep the things you want to buy"
+detail = "Your wish list"
 keywords = ["wishlist", "gifts", "shopping"]
 files = ["~"]
 

@@ -1,7 +1,7 @@
 main = "windows.sh"
 title = "Windows"
 icon = "macwindow"
-detail = "Move the front window to a side or full screen"
+detail = "Snap windows into place"
 
 [uses]
 windows = "Moves the front window."

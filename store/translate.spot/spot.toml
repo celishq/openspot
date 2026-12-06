@@ -1,6 +1,6 @@
 main = "translate.sh"
 icon = "translate"
-detail = "Translate text between languages"
+detail = "Translate text on your Mac"
 size = "small"
 
 [uses]
