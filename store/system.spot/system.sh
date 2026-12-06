@@ -118,10 +118,9 @@ main() {
   charge=$(battery)
   use=$(cpu)
   held=$(memory)
-  printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex'
-  printf '\n'
-  printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
-  printf '\n'
+  cpu_gauge=$(printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex')
+  battery_gauge=$(printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex')
+  printf '%s\n\n%s\n' "$cpu_gauge" "$battery_gauge" | /usr/bin/awk -v RS= '{ block[NR] = $0 } END { printf "%s\n\n%s\n\n%s\n\n%s\n\n", block[1], block[3], block[2], block[4] }'
   printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   printf '\n'
   devices | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'

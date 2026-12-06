@@ -13,15 +13,6 @@ max=100
 unit=%
 value=23
 
-number=cpu-bar
-parent=gauges
-variant=bar
-class=hidden large:flex strip:flex menubar:hidden
-title=CPU
-max=100
-unit=%
-value=23
-
 number=battery
 parent=gauges
 variant=ring
@@ -32,6 +23,15 @@ max=100
 unit=%
 detail=3:12 left
 color=
+
+number=cpu-bar
+parent=gauges
+variant=bar
+class=hidden large:flex strip:flex menubar:hidden
+title=CPU
+max=100
+unit=%
+value=23
 
 number=battery-bar
 parent=gauges
