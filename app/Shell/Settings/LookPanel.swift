@@ -10,7 +10,10 @@ struct LookPanel: View {
     private var padding: CGFloat { CGFloat(layout.space.padding) }
     private var rowGap: CGFloat { CGFloat(layout.space.rowGap) }
 
+    private var isOneCard: Bool { spots.count == 1 }
+
     var size: CGSize {
+        if isOneCard { return CGSize(width: layout.width(columns: SpotSize.wide.columns), height: layout.height(rows: SpotSize.wide.rows)) }
         let width = layout.width(columns: SpotTokens.columns)
         let height = layout.fieldHeight + rowGap + layout.height(rows: 1) + rowGap + layout.height(rows: 1)
         return CGSize(width: width, height: height)
@@ -18,6 +21,14 @@ struct LookPanel: View {
 
     var body: some View {
         let faces = faces
+        if isOneCard {
+            card(at: 0, size: .wide, faces: faces)
+        } else {
+            panel(faces)
+        }
+    }
+
+    private func panel(_ faces: SpotType.Faces) -> some View {
         VStack(alignment: .leading, spacing: rowGap) {
             field(faces)
             HStack(spacing: CGFloat(layout.space.columnGap)) {

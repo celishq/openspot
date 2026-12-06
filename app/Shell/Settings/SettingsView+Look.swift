@@ -21,7 +21,7 @@ extension SettingsView {
                 }
             }
             tiles(columns: SpotTokens.settingsLookColumns) {
-                ForEach(book.looks) { tile($0, spots: shown) }
+                ForEach(book.looks) { tile($0, spots: Array(shown.prefix(1))) }
                 makeTile
             }
         }
