@@ -184,12 +184,34 @@ function waitingRow(reminder) {
   return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url }
 }
 
-/** The Waiting page: each open reminder of the list, by its time and Someday last, which Return brings back now. */
-function waitingPage(settings) {
+/** The page of an empty list: what Reminders does, a row for each way to use it, and a row that opens Reminders. A
+ * press of the typing row puts its example in the field. */
+function emptyPage(list) {
+  const how = [
+    ["how-tab", "arrow.right.to.line", "Press Tab, then Remind Me…", "Pick a time on any link or text."],
+    ["how-type", "keyboard", "Type what and when", "Like “Call Mom at 9”. Or use /remind.", { query: "Call Mom at 9" }],
+    ["how-back", "arrow.uturn.backward", "When it’s time, it’s back", "Links reopen. Notes alert you."],
+  ]
+  return [
+    { frame: "", class: "gap-group" },
+    { box: "empty", class: "items-center gap-2 py-4" },
+    { icon: "empty-icon", parent: "empty", value: "bell.badge.fill", class: "font-metric text-accent" },
+    { text: "empty-title", parent: "empty", title: "Nothing Waiting", class: "font-heading text-center" },
+    { text: "empty-line", parent: "empty", title: "Save a link or a note for later, and it comes back right when you need it.", class: "font-lead text-secondary text-center" },
+    { items: "how" },
+    ...how.map(([item, icon, title, detail, more]) => ({ item, parent: "how", icon, title, detail, close: "false", ...(more || { hides: "press" }) })),
+    { item: "open-list", parent: "how", icon: "checklist", title: "Open Reminders", detail: `In your ${list} list, on iPhone too.` },
+  ]
+}
+
+/** The Waiting page: the reminder that typed words make, then each open reminder of the list, by its time and Someday
+ * last, which Return brings back now. */
+function waitingPage(settings, text = "") {
   const reminders = waitingIn(settings)
   if (!reminders) return [{ item: "allow", title: "Allow Reminders", detail: "Keep links and notes in your reminders", icon: "checklist" }]
-  if (!reminders.length) return [{ item: "none", title: "Nothing waits", detail: "Press Tab on a link or a text, and choose Remind Me…" }]
-  return [{ button: "remove-row", title: "Remove", shortcut: "cmd+backspace" }, ...reminders.map(waitingRow)]
+  const typed = remindRow(text, listOf(settings))
+  if (!reminders.length && !typed.length) return emptyPage(listOf(settings))
+  return [{ button: "remove-row", title: "Remove", shortcut: "cmd+backspace" }, ...typed, ...reminders.map(waitingRow)]
 }
 
 /** The tiles alone, under the title of what another spot asks a time for. */
@@ -204,7 +226,7 @@ function sheet(input, env, text = "") {
   const picked = choices(env.settings)
   if (input.for) return pickSheet(now, picked, "", text)
   const subject = subjectOf(input)
-  return subject ? subjectSheet(subject, now, picked, text) : waitingPage(env.settings)
+  return subject ? subjectSheet(subject, now, picked, text) : waitingPage(env.settings, text)
 }
 
 /** The moment of a pressed tile or a typed time, or someday. */
@@ -289,21 +311,22 @@ function remindWords(text) {
   return String(text || "").replace(/(^|\s)\/remind(\s|$)/, " ").replace(/\s+/g, " ").trim()
 }
 
-/** The row that previews the reminder that typed words make, which Return adds, or none when they make none. */
-function remindRow(text) {
+/** The row that previews the reminder that typed words make in the list, or the default list, which Return adds, or none
+ * when they make none. */
+function remindRow(text, list) {
   const words = remindWords(text)
   if (!words) return []
-  const made = openspot.call(["reminders", "add", "--dry-run", words])
+  const made = openspot.call(["reminders", "add", "--dry-run", ...(list ? ["--list", list] : []), words])
   if (made.code !== 0) return []
   if ((made.stdout || "").trim() === "status=unasked") return [{ item: "allow", title: "Allow Reminders", detail: "Add reminders from the search", icon: "checklist" }]
   const row = openspot.blocks(made.stdout || "")[0]
-  return row ? [{ item: "add-reminder", title: row.title, detail: row.detail, icon: "plus.circle", words }] : []
+  return row ? [{ item: "add-reminder", title: row.title, detail: row.detail, icon: "plus.circle", words, ...(list ? { list } : {}) }] : []
 }
 
-/** Adds the reminder that the words make, and says so. */
-async function addReminder(words, env) {
+/** Adds the reminder that the words make, in the list or the default list, and says so. */
+async function addReminder(words, env, list) {
   if (!words) throw new Error("Type what to remind you of before /remind, such as call mom tomorrow at 10.")
-  const added = openspot.blocks(run(["reminders", "add", words], "Reminders could not add the reminder."))[0]
+  const added = openspot.blocks(run(["reminders", "add", ...(list ? ["--list", list] : []), words], "Reminders could not add the reminder."))[0]
   await env.toast(`Added ${added?.title || words}.`)
 }
 
@@ -338,9 +361,10 @@ export default {
   },
   async press(input, env) {
     const item = input.item
-    if (!item || item === "none") return
+    if (!item || item.startsWith("how-")) return
+    if (item === "open-list") return run(["reminders", "show"], "Reminders could not open.")
     if (item === "allow") return run(["reminders", "in", listOf(env.settings)], "Reminders could not read your reminders.")
-    if (item === "add-reminder") return addReminder(input["item.words"], env)
+    if (item === "add-reminder") return addReminder(input["item.words"], env, input["item.list"])
     const now = new Date()
     if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
     if (item.startsWith(reminderLink)) return bringBack(waiting(item, env.settings) ?? { url: item, title: input["item.title"] || "it" }, env)

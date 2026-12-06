@@ -221,10 +221,32 @@ final class RemindersPanelTests: AttachmentCase {
         try await wait("the tick") { self.store.marks == [.init(id: "a", isDone: true)] }
     }
 
-    func testWithNothingWaitingTheSpotSaysHowToKeepOne() async throws {
-        try await openReminders { self.rows.first?.title == "Nothing waits" }
+    func testWithNothingWaitingTheSheetSaysHowItWorksItsListRowOpensRemindersAndItsTypingRowTypesItsExample() async throws {
+        try await openReminders { self.rows.contains { $0.run == "open-list" } }
 
-        XCTAssertEqual(rows.first?.subtitle, "Press Tab on a link or a text, and choose Remind Me…")
+        XCTAssertEqual(rows.map(\.run), ["how-tab", "how-type", "how-back", "open-list"])
+        press("how-type")
+        try await wait("the example as a preview") { self.model.searchText == "Call Mom at 9" && self.rows.first?.run == "add-reminder" }
+        XCTAssertEqual(store.added, [])
+        model.search("")
+        try await wait("the empty page again") { self.rows.contains { $0.run == "open-list" } }
+        press("open-list")
+
+        try await wait("Reminders opened") { self.links.links == [URL(string: "x-apple-reminderkit://")] }
+    }
+
+    func testWordsTypedInTheSheetPreviewAReminderInItsListAndReturnAddsIt() async throws {
+        use(FakeReminderStore(lists: [family, kept], defaultList: family))
+        try await openReminders { self.rows.contains { $0.run == "open-list" } }
+
+        model.search("Call Ann tomorrow 9am")
+        try await wait("the preview") { self.rows.first?.run == "add-reminder" }
+        XCTAssertEqual(rows.first?.title, "Call Ann")
+        press("add-reminder")
+
+        try await wait("the reminder") { self.store.added.count == 1 }
+        XCTAssertEqual(store.added.first?.list.title, "Openspot")
+        XCTAssertEqual(store.added.first?.title, "Call Ann")
     }
 
     func testRemoveDeletesAWaitingReminder() async throws {

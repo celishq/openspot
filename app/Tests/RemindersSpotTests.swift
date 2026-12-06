@@ -111,6 +111,16 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertEqual(context.evaluateScript("toasts.join('|')")?.toString(), "Added Call Ana.")
     }
 
+    func testAnEmptyListSaysWhatRemindersDoesAndNamesItsList() throws {
+        let blocks = try frame("emptyPage('Later')")
+
+        XCTAssertEqual(blocks.first { $0.value("text") == "empty-title" }?.value("title"), "Nothing Waiting")
+        XCTAssertEqual(blocks.first { $0.value("text") == "empty-line" }?.value("title"), "Save a link or a note for later, and it comes back right when you need it.")
+        XCTAssertEqual(blocks.first { $0.value("item") == "how-type" }?.value("query"), "Call Mom at 9")
+        XCTAssertEqual(blocks.first { $0.value("item") == "open-list" }?.value("detail"), "In your Later list, on iPhone too.")
+        XCTAssertEqual(blocks.filter { $0.value("hides") == "press" }.compactMap { $0.value("item") }, ["how-tab", "how-back"])
+    }
+
     func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {
         let spot = try XCTUnwrap(try Repo.scan("reminders"))
 

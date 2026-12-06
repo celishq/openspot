@@ -4,7 +4,7 @@ Press Tab on a link or a text, and choose Remind Me… to see the times: Later T
 
 Each one becomes a reminder in the Openspot list of Reminders, so it waits on your iPhone too. A link has no alert: when its time comes, it opens again in your browser and its reminder is ticked. A text has an alert, so Reminders reminds you, and its notes hold the whole text. Someday keeps it with no date.
 
-Return on Reminders shows what waits in the list, by its time. Return opens a link again and ticks it, or opens a text in Reminders, and `⌘⌫` removes it.
+Return on Reminders shows what waits in the list, by its time. Return opens a link again and ticks it, or opens a text in Reminders, and `⌘⌫` removes it. Type what and when, such as `Call Mom at 9`, to add a reminder to the list. With nothing waiting, it says how it works, and Open Reminders opens the app.
 
 On the link of a reminder, such as a row of Agenda, Remind Me… and Remind Me in an Hour move it, and it also offers Mark as Done and Remove.
 

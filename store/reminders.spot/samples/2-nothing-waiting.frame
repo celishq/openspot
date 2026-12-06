@@ -1,0 +1,52 @@
+frame=
+class=gap-group
+
+box=empty
+class=items-center gap-2 py-4
+
+icon=empty-icon
+parent=empty
+value=bell.badge.fill
+class=font-metric text-accent
+
+text=empty-title
+parent=empty
+title=Nothing Waiting
+class=font-heading text-center
+
+text=empty-line
+parent=empty
+title=Save a link or a note for later, and it comes back right when you need it.
+class=font-lead text-secondary text-center
+
+items=how
+
+item=how-tab
+parent=how
+icon=arrow.right.to.line
+title=Press Tab, then Remind Me…
+detail=Pick a time on any link or text.
+close=false
+hides=press
+
+item=how-type
+parent=how
+icon=keyboard
+title=Type what and when
+detail=Like “Call Mom at 9”. Or use /remind.
+close=false
+query=Call Mom at 9
+
+item=how-back
+parent=how
+icon=arrow.uturn.backward
+title=When it’s time, it’s back
+detail=Links reopen. Notes alert you.
+close=false
+hides=press
+
+item=open-list
+parent=how
+icon=checklist
+title=Open Reminders
+detail=In your Openspot list, on iPhone too.
