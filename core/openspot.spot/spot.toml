@@ -317,7 +317,7 @@ main = "timeline.js"
 title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
-keywords = ["timeline", "history", "clipboard history"]
+keywords = ["timeline", "history"]
 uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
 
 [scripts.timeline.on]
@@ -325,11 +325,6 @@ uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of oth
 "openspot.sheet.text" = true
 "openspot.sheet.more" = true
 command = ["timeline"]
-
-[scripts.timeline.actions.copies]
-title = "Clipboard History"
-icon = "doc.on.clipboard"
-close = false
 
 [scripts.timeline.actions.sessions]
 title = "Recent Sessions"

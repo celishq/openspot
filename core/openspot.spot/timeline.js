@@ -312,9 +312,6 @@ export default {
   command() {
     run(["spot", "open", "openspot/timeline"])
   },
-  copies() {
-    run(["spot", "open", "openspot/timeline", "--query", "spot:clipboard "])
-  },
   sessions() {
     run(["spot", "open", "openspot/timeline", "--query", "is:session "])
   },

@@ -20,3 +20,11 @@ search = true
 in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
 
 [actions.restore]
+
+[actions.paste]
+
+[actions.forget]
+
+[actions.pin]
+
+[actions.unpin]
