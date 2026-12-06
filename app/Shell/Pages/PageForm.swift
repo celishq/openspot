@@ -19,8 +19,8 @@ struct PageForm<Content: View>: View {
                 .contentMargins(.horizontal, max(SpotTokens.pageMargin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(shown)
-                .onAppear { show(target, in: proxy) }
-                .onChange(of: target) { show(target, in: proxy) }
+                .onAppear { show(target, in: proxy, at: .center) }
+                .onChange(of: target) { show(target, in: proxy, at: nil) }
             }
         }
         .onChange(of: shown) {
@@ -38,8 +38,9 @@ struct PageForm<Content: View>: View {
         "\(visit)/\(page)"
     }
 
-    private func show(_ target: String?, in proxy: ScrollViewProxy) {
+    private func show(_ target: String?, in proxy: ScrollViewProxy, at anchor: UnitPoint?) {
         guard let target else { return }
-        proxy.scrollTo(target, anchor: .center)
+        proxy.scrollTo(target, anchor: anchor)
+        DispatchQueue.main.async { proxy.scrollTo(target, anchor: anchor) }
     }
 }

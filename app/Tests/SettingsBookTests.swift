@@ -524,6 +524,17 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(book.recording)
     }
 
+    func testAKeyWithNoCommandOptionOrControlKeepsRecordingAndSaysWhy() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.record(key: "a", modifiers: ["shift"]))
+
+        XCTAssertEqual(book.recording, "cups/open")
+        XCTAssertEqual(book.note?.words, "Add ⌘, ⌥ or ⌃ to the key")
+    }
+
     func testATappedModifierBecomesTheKeyOfASpotButNotOfTheApp() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

@@ -67,7 +67,9 @@ extension SettingsView {
 
     @ViewBuilder
     func rowTile(_ row: SettingRow) -> some View {
-        if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
+        if row.isOfApp, row.kind == .key {
+            AppIconTile(side: SpotTokens.settingsRowTile)
+        } else if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
             SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
         } else {
             SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot), side: SpotTokens.settingsRowTile)

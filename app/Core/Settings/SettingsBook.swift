@@ -271,7 +271,10 @@ public final class SettingsBook {
             Task { await remove(row) }
             return true
         }
-        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else { return true }
+        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
+            note = SettingsNote(words: "Add ⌘, ⌥ or ⌃ to the key")
+            return true
+        }
         recording = nil
         let value = (modifiers + [name]).joined(separator: "+")
         Task { await set(row, to: value) }

@@ -41,6 +41,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         item
     }
 
+    public var isOfApp: Bool {
+        spot == ReservedSetting.appSpot
+    }
+
     public var choices: [String] {
         options?.split(separator: ",").map(String.init) ?? []
     }
