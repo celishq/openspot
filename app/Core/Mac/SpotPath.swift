@@ -6,7 +6,7 @@ struct SpotPath {
     let data: URL?
 
     init(_ given: String, in context: CallContext) {
-        let own = ProcessInfo.processInfo.environment
+        let own = context.runs?.environment ?? ProcessInfo.processInfo.environment
         let home = own["HOME"] ?? NSHomeDirectory()
         let expanded = given == "~" ? home : given.hasPrefix("~/") ? home + given.dropFirst(1) : given
         self.given = given

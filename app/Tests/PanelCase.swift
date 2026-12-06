@@ -24,12 +24,13 @@ class PanelCase: XCTestCase {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let host = FakeHost()
         self.host = host
+        let environment = ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path]
         let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
+            environment: environment,
             home: folder,
             defaults: defaults
         )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
+        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: TestEnvironment.values.merging(["OPENSPOT_CONFIG": environment["OPENSPOT_CONFIG"] ?? ""]) { _, new in new }, opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
         host.model = model
     }
 
