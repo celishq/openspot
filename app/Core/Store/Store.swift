@@ -91,7 +91,10 @@ public final class Store {
             move(to: places(matching: SearchQuery(text: text)).first ?? .mine)
             match()
         }
-        guard let id else { return true }
+        guard let id else {
+            if text == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) { move(to: .source(home)) }
+            return true
+        }
         guard let found = placesInOrder.first(where: { place in shelves[place]?.all.contains { $0.id == id } == true }) else { return false }
         if page?.id == id, place == found { return true }
         move(to: found)

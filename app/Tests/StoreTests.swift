@@ -269,6 +269,14 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(marks, ["paste"])
     }
 
+    func testAPlainOpenShowsTheStoreThatComesWithOpenspot() async throws {
+        let found = await store.show(nil, search: nil)
+
+        XCTAssertTrue(found)
+        XCTAssertEqual(store.place, .source(.builtIn(examples)))
+        XCTAssertNil(store.page)
+    }
+
     func testAnUnknownIDOpensNothing() async throws {
         let found = await store.show("nope", search: nil)
 
