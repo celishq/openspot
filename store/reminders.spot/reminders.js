@@ -7,7 +7,6 @@ const tiles = [
   ["weekend", "Weekend", "sofa.fill", "weekend"],
   ["week", "Next Week", "briefcase.fill", "next week"],
   ["someday", "Someday", "sparkles", null, "No date"],
-  ["date", "Pick Date", "calendar.badge.clock", null, "Choose…"],
 ]
 
 /** The tiles that name a moment only today. */
@@ -110,7 +109,7 @@ function when(moment) {
 }
 
 /** The tiles, three in a row: the one tile of a typed moment alone, else those whose title holds the typed text, with
- * no Someday when the reminder must keep a date. Pick Date opens the page of days. */
+ * no Someday when the reminder must keep a date. */
 function tileBlocks(now, moments, text, list, hasSomeday = true) {
   const typed = text.trim()
   if (moments[typed]) {
@@ -125,9 +124,7 @@ function tileBlocks(now, moments, text, list, hasSomeday = true) {
     const moment = said ? moments[said] : null
     if (said && !moment) continue
     if (today.includes(id) && daysFrom(now, moment) !== 0) continue
-    const block = { item: id, parent: list, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" }
-    if (id === "date") block.route = "date"
-    blocks.push(block)
+    blocks.push({ item: id, parent: list, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" })
   }
   return blocks
 }
@@ -139,27 +136,12 @@ function iconOf(url) {
   return url ? "link" : "text.quote"
 }
 
-/** The app in front of Openspot, as its id, its name and its path, or nil. */
-function frontApp() {
-  const app = openspot.blocks(openspot.call(["front", "app"]).stdout || "")[0]
-  return app?.app ? app : null
-}
-
-/** The answer of a read, as its first block, or nil when it failed or read nothing. */
-function readOf(words) {
-  const read = openspot.call(words)
-  return read.code === 0 ? openspot.blocks(read.stdout || "")[0] ?? null : null
-}
-
 /** What the sheet keeps: a link, a text, or the link of a reminder, with its title and the app it came from, or nil. */
 function subjectOf(input) {
   if (input.url !== undefined) {
     const url = [].concat(input.url)[0]
     if (url.startsWith(reminderLink)) return { kind: "reminder", link: url, title: input.title || "the reminder" }
-    const app = frontApp()
-    const tab = app ? readOf(["browser", "tab", app.app]) : null
-    const isTab = tab?.url === url
-    return { kind: "url", url, title: input.title || tab?.title || url, app: isTab ? app.app : "", name: isTab ? app.name : "" }
+    return { kind: "url", url, title: input.title || url, app: input.app || "" }
   }
   if (input.text !== undefined) {
     const text = [].concat(input.text).join("\n")
@@ -171,7 +153,7 @@ function subjectOf(input) {
 /** The header of the sheet: what Return keeps and what happens to it. */
 function header(subject) {
   if (subject.kind === "reminder") return { frame: "", title: `Change the date of “${subject.title}”`, detail: "Moves the reminder to the time you pick", icon: "calendar" }
-  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: `Closes the tab, and opens it again in ${subject.name} at the time you pick`, icon: iconOf(subject.url) }
+  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Closes the tab, and opens it again at the time you pick", icon: iconOf(subject.url) }
   if (subject.kind === "url") return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Opens the link again at the time you pick", icon: iconOf(subject.url) }
   return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Reminders reminds you at the time you pick", icon: "text.quote" }
 }
@@ -197,18 +179,17 @@ function waitingIn(settings) {
   return openspot.blocks(read.stdout || "")
 }
 
-/** The row of a waiting reminder, which hands its link on with Tab. */
+/** The row of a waiting reminder, which holds only its link. */
 function waitingRow(reminder) {
-  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url, back: reminder.page || "", notes: reminder.notes || "" }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url }
 }
 
 /** The Waiting page: each open reminder of the list, by its time and Someday last, which Return brings back now. */
 function waitingPage(settings) {
   const reminders = waitingIn(settings)
   if (!reminders) return [{ item: "allow", title: "Allow Reminders", detail: "Keep links and notes in your reminders", icon: "checklist" }]
-  const buttons = [{ button: "remove", title: "Remove", shortcut: "cmd+backspace" }, { button: "copy", title: "Copy" }]
   if (!reminders.length) return [{ item: "none", title: "Nothing waits", detail: "Press Tab on a link or a text, and choose Remind Me…" }]
-  return [...buttons, ...reminders.map(waitingRow)]
+  return [{ button: "remove-row", title: "Remove", shortcut: "cmd+backspace" }, ...reminders.map(waitingRow)]
 }
 
 /** The tiles alone, under the title of what another spot asks a time for. */
@@ -217,63 +198,16 @@ function pickSheet(now, choices, title, text = "") {
   return [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "tiles")]
 }
 
-/** The parts of the day that a picked day offers: title, icon, and its hour and minute, from the person's choices for
- * the morning and the evening. */
-function dayParts(choices) {
-  return [
-    ["Morning", "sunrise.fill", choices.morning],
-    ["Noon", "sun.max.fill", [12, 0]],
-    ["Afternoon", "cup.and.saucer.fill", [15, 0]],
-    ["Evening", "moon.stars.fill", choices.evening],
-    ["Night", "moon.zzz.fill", [21, 0]],
-  ]
-}
-
-/** The Pick Date page: the next twelve days as tiles, each with its weekday and its date. A day is offered while one
- * of its parts is still to come. */
-function days(now, choices) {
-  const blocks = [{ frame: "" }, { items: "days", class: "grid grid-cols-3" }]
-  const last = dayParts(choices).map(([, , hour]) => hour).reduce((a, b) => (a[0] * 60 + a[1] > b[0] * 60 + b[1] ? a : b))
-  for (let offset = at(now, 0, last) > now ? 0 : 1, count = 0; count < 12; offset++, count++) {
-    const day = at(now, offset, [0, 0])
-    const route = `date/${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
-    const weekday = day.toLocaleDateString("en-US", { weekday: "long" })
-    blocks.push({ item: route, parent: "days", title: weekday, detail: dayWords(day, now), icon: "calendar", class: "bg-tile", route, "route.title": `${weekday}, ${day.toLocaleDateString("en-US", { month: "long", day: "numeric" })}` })
-  }
-  return blocks
-}
-
-/** The page of one day: its parts still to come, each with the time it stands for. */
-function hours(route, now, choices) {
-  const [year, month, date] = route.slice("date/".length).split("-").map(Number)
-  const blocks = [{ frame: "" }, { items: "hours", class: "grid grid-cols-3" }]
-  for (const [title, icon, [hour, minute]] of dayParts(choices)) {
-    const moment = new Date(year, month - 1, date, hour, minute)
-    if (moment <= now) continue
-    blocks.push({ item: iso(moment), parent: "hours", title, detail: `${hour}:${two(minute)}`, icon, class: "bg-tile" })
-  }
-  return blocks
-}
-
-/** The page that a route names, or nil for the first page. */
-function page(route, now, choices) {
-  if (route === "date") return days(now, choices)
-  if (route.startsWith("date/")) return hours(route, now, choices)
-  return null
-}
-
-/** The sheet: a page of Pick Date, the tiles for another spot, the tiles on a subject, or what waits. */
+/** The sheet: the tiles for another spot, the tiles on a subject, or what waits. */
 function sheet(input, env, text = "") {
   const now = new Date()
   const picked = choices(env.settings)
-  const routed = page(input.route || "", now, picked)
-  if (routed) return routed
   if (input.for) return pickSheet(now, picked, "", text)
   const subject = subjectOf(input)
   return subject ? subjectSheet(subject, now, picked, text) : waitingPage(env.settings)
 }
 
-/** The moment of a pressed tile or part of a day, or someday. */
+/** The moment of a pressed tile or a typed time, or someday. */
 function untilOf(item, now, choices) {
   if (item.includes("T") || item === "someday") return item
   const said = tiles.find(([id]) => id === item)?.[3]
@@ -282,26 +216,32 @@ function untilOf(item, now, choices) {
   return iso(moment)
 }
 
-/** Keeps a timer that brings a link back at its time, in place of an older one for the same reminder. */
-function arm(link, due, timers) {
-  const older = timers.filter((timer) => timer["input.key"] === link)
-  if (older.some((timer) => new Date(timer.at).getTime() === new Date(due).getTime())) return
-  for (const timer of older) openspot.call(["timer", "remove", timer.item])
-  run(["timer", "add", due, "back", `key=${link}`], "Reminders could not keep the time.")
+/** The timers of the spot. */
+function timers() {
+  return openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item)
 }
 
-/** The timers of the links that wait. */
-function timers() {
-  return openspot.blocks(openspot.call(["timer", "list"]).stdout || "").filter((block) => block.item && block["input.key"])
+/** Opens each waiting link whose time came and ticks it, and keeps one timer for the next link to come. */
+async function sync(env) {
+  const reminders = waitingIn(env.settings)
+  if (!reminders) return
+  const soon = Date.now() + 60000
+  const links = reminders.filter((reminder) => reminder.page && reminder.due)
+  for (const reminder of links.filter((reminder) => new Date(reminder.due) <= soon)) await bringBack(reminder, env)
+  const next = links.map((reminder) => reminder.due).filter((due) => new Date(due) > soon).sort((a, b) => new Date(a) - new Date(b))[0]
+  const kept = timers()
+  const isNext = (timer) => next && new Date(timer.at).getTime() === new Date(next).getTime()
+  for (const timer of kept.filter((timer) => !isNext(timer))) openspot.call(["timer", "remove", timer.item])
+  if (next && !kept.some(isNext)) run(["timer", "add", next, "back"], "Reminders could not keep the time.")
 }
 
 /** Makes a reminder of a link or a text in the list until the moment: a link has no alert and a timer brings it back,
- * and the front tab closes when it shows the link. */
+ * and the tab it came from closes when its front tab still shows the link. */
 async function keep(subject, until, env) {
   const time = ["--at", until === "someday" ? "none" : until, "--list", listOf(env.settings)]
   if (subject.kind === "url") {
-    const made = openspot.blocks(run(["reminders", "add", "--url", subject.url, "--no-alert", ...time, subject.title], "Reminders could not keep the link."))[0]
-    if (until !== "someday" && made?.url) arm(made.url, until, timers())
+    run(["reminders", "add", "--url", subject.url, "--no-alert", ...time, subject.title], "Reminders could not keep the link.")
+    await sync(env)
     if (subject.app) {
       const closed = openspot.blocks(openspot.call(["browser", "close", subject.app, "--url", subject.url]).stdout || "")[0]
       if (closed?.closed === "true") return env.toast(`Snoozed the tab until ${when(until)}.`)
@@ -313,9 +253,11 @@ async function keep(subject, until, env) {
   await env.toast(`Snoozed the text until ${when(until)}.`)
 }
 
-/** Moves a reminder to the moment. */
+/** Moves a reminder to the moment, with no alert when it is a link that Reminders brings back. */
 async function move(link, until, env) {
-  run(["reminders", "move", link, until], "Reminders could not move the reminder.")
+  const kept = waiting(link, env.settings)
+  run(["reminders", "move", link, ...(kept?.page ? ["--no-alert"] : []), until], "Reminders could not move the reminder.")
+  if (kept?.page) await sync(env)
   await env.toast(`Moved it to ${when(until)}.`)
 }
 
@@ -334,6 +276,12 @@ async function inAnHour(input, env) {
   const until = iso(new Date(Date.now() + 3600000))
   if (subject.kind === "reminder") return move(subject.link, until, env)
   await keep(subject, until, env)
+}
+
+/** Deletes a reminder, and says so. */
+async function remove(link, title, env) {
+  run(["reminders", "remove", link], "Reminders could not remove the reminder.")
+  await env.toast(title ? `Removed “${title}”.` : "Removed it.")
 }
 
 /** The words around `/remind`, with the command taken out. */
@@ -365,9 +313,9 @@ function waiting(link, settings) {
 }
 
 /** Shows what waits, or the tiles on a link, a text or a reminder; another spot's pick shows only the tiles. A press
- * of a tile keeps or moves, and a press of what waits brings it back now. Remind Me… opens the tiles on a chip, Remind
- * Me in an Hour keeps it or moves a reminder at once, Change Date… opens the tiles on a reminder, and Mark as Done ticks
- * it. back opens a link when its timer ends, and a change of the reminders sets the timers again. `/remind` with words
+ * of a tile keeps or moves, and a press of what waits brings it back now. Remind Me… opens the tiles on a chip or a
+ * reminder, Remind Me in an Hour keeps it or moves a reminder at once, and Mark as Done and Remove act on a reminder.
+ * back and a change of the reminders open the links whose time came and set the next timer. `/remind` with words
  * previews the reminder they make, and Return adds it. */
 export default {
   async show(input, env) {
@@ -390,12 +338,12 @@ export default {
   },
   async press(input, env) {
     const item = input.item
-    if (!item || item === "none" || item === "date" || item.startsWith("date/")) return
+    if (!item || item === "none") return
     if (item === "allow") return run(["reminders", "in", listOf(env.settings)], "Reminders could not read your reminders.")
     if (item === "add-reminder") return addReminder(input["item.words"], env)
     const now = new Date()
     if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
-    if (item.startsWith(reminderLink)) return bringBack({ url: item, page: input["item.back"], title: input["item.title"] || "it" }, env)
+    if (item.startsWith(reminderLink)) return bringBack(waiting(item, env.settings) ?? { url: item, title: input["item.title"] || "it" }, env)
     const subject = subjectOf(input)
     if (!subject) return
     const until = untilOf(item, now, choices(env.settings))
@@ -405,38 +353,20 @@ export default {
   async hour(input, env) {
     await inAnHour(input, env)
   },
-  async "hour-text"(input, env) {
-    await inAnHour(input, env)
-  },
   async done({ url, title }, env) {
     run(["reminders", "done", url], "Reminders could not tick the reminder.")
     await env.toast(title ? `Marked “${title}” as done.` : "Marked it as done.")
   },
-  async remove({ item }, env) {
-    if (!item?.startsWith(reminderLink)) return
-    run(["reminders", "remove", item], "Reminders could not remove the reminder.")
-    await env.toast("Removed it.")
+  async remove({ url, title }, env) {
+    await remove(url, title, env)
   },
-  async copy(input, env) {
-    const value = input["item.back"] || input["item.notes"] || input["item.title"]
-    if (!value) return
-    run(["clipboard", "copy"], "Reminders could not copy it.", value)
-    await env.toast("Copied.")
+  async "remove-row"(input, env) {
+    if (input.item?.startsWith(reminderLink)) await remove(input.item, input["item.title"], env)
   },
-  async back({ key }, env) {
-    const reminder = key ? waiting(key, env.settings) : null
-    if (!reminder?.page || !reminder.due) return
-    if (new Date(reminder.due) > new Date(Date.now() + 60000)) return arm(reminder.url, reminder.due, timers())
-    await bringBack(reminder, env)
+  async back(_, env) {
+    await sync(env)
   },
   async "reminders.change"(_, env) {
-    const reminders = waitingIn(env.settings)
-    if (!reminders) return
-    const kept = timers()
-    const due = reminders.filter((reminder) => reminder.page && reminder.due)
-    for (const reminder of due) arm(reminder.url, reminder.due, kept)
-    for (const timer of kept) {
-      if (!due.some((reminder) => reminder.url === timer["input.key"])) openspot.call(["timer", "remove", timer.item])
-    }
+    await sync(env)
   },
 }

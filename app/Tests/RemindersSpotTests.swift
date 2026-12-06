@@ -41,29 +41,14 @@ final class RemindersSpotTests: XCTestCase {
 
     private let now = "new Date(2026, 10, 18, 14, 20)"
 
-    func testPickDateOffersTwelveDaysFromTheFirstWithATimeToCome() throws {
-        let late = try frame("days(new Date(2026, 10, 20, 22, 30), \(defaults))").compactMap { $0.value("route") }
-        let early = try frame("days(new Date(2026, 10, 20, 10, 0), \(defaults))").compactMap { $0.value("route") }
-
-        XCTAssertEqual(late.count, 12)
-        XCTAssertEqual(late.first, "date/2026-11-21")
-        XCTAssertEqual(early.first, "date/2026-11-20")
-    }
-
-    func testADayOffersOnlyItsTimesToCome() throws {
-        let titles = try frame("hours('date/2026-11-20', new Date(2026, 10, 20, 16, 0), \(defaults))").compactMap { $0.value("class") == nil ? nil : $0.value("title") }
-
-        XCTAssertEqual(titles, ["Evening", "Night"])
-    }
-
     func testEachTileIsTheMomentOfItsWordsAsDateReadReadsThemWithTheChoices() throws {
         let context = try context()
         let text = try XCTUnwrap(context.evaluateScript("written(pickSheet(\(now), { morning: [7, 30], evening: [18, 0], later: 2, weekend: 0 }, 'A tab'))")?.toString())
         let tiles = TextBlock.blocks(in: text).filter { $0.value("parent") == "tiles" }
         let asked = try XCTUnwrap(context.evaluateScript("asked.join('|')")?.toString())
 
-        XCTAssertEqual(tiles.map { $0.value("title") ?? "" }, ["Later Today", "This Evening", "Tomorrow", "Weekend", "Next Week", "Someday", "Pick Date"])
-        XCTAssertEqual(tiles.map { $0.value("detail") ?? "" }, ["17:20", "19:00", "Thu 8:00", "Sat 8:00", "Mon 8:00", "No date", "Choose…"])
+        XCTAssertEqual(tiles.map { $0.value("title") ?? "" }, ["Later Today", "This Evening", "Tomorrow", "Weekend", "Next Week", "Someday"])
+        XCTAssertEqual(tiles.map { $0.value("detail") ?? "" }, ["17:20", "19:00", "Thu 8:00", "Sat 8:00", "Mon 8:00", "No date"])
         XCTAssertEqual(asked, "date read --morning 7:30 --evening 18:00 --later 2 --weekend sunday")
         XCTAssertEqual(TextBlock.blocks(in: text).first?.value("title"), "A tab")
     }
@@ -93,11 +78,10 @@ final class RemindersSpotTests: XCTestCase {
         var out = {}
         handlers.press({ item: "someday", for: "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
         handlers.press({ item: "2026-11-20T08:00:00+01:00", for: "asker" }, { settings: {} }).then((v) => { out.part = v.until })
-        handlers.press({ item: "date", for: "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
         """)
 
         XCTAssertNil(context.exception)
-        XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00","date":true}"#)
+        XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00"}"#)
     }
 
     func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() throws {

@@ -47,11 +47,3 @@ title=Someday
 detail=No date
 icon=sparkles
 class=bg-tile
-
-item=date
-parent=list
-title=Pick Date
-detail=Choose…
-icon=calendar.badge.clock
-class=bg-tile
-route=date

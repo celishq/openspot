@@ -21,7 +21,7 @@ final class ShippedChipRowsTests: AttachmentCase {
     func testALinkChipOffersTheVerbsOfLinksAndReminders() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
-        XCTAssertEqual(shown, ["Remind Me…", "Remind Me in an Hour", "Add to Links", "Settings"])
+        XCTAssertEqual(shown, ["Add to Links", "Remind Me…", "Remind Me in an Hour", "Settings"])
     }
 
     func testALinkChipOffersAddWish() async throws {

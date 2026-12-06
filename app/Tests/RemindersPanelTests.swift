@@ -48,6 +48,11 @@ final class RemindersPanelTests: AttachmentCase {
         try await answer(["timer", "list"])
     }
 
+    private func isTimed(only date: Date) -> Bool {
+        let times = model.runs.timers.of("reminders").compactMap(\.at)
+        return times.count == 1 && abs(times[0].timeIntervalSince(date)) < 1
+    }
+
     private var closed: [String] {
         reads.scripts.filter { $0.contains("close front_tab") }
     }
@@ -100,13 +105,14 @@ final class RemindersPanelTests: AttachmentCase {
     }
 
     func testRemindMeOnALinkChipShowsTheTilesAndATileKeepsItSilentInTheOpenspotListWithATimer() async throws {
-        let menu = try await chip("url=https://example.com/other title=Other app=com.apple.Safari")
+        let menu = try await chip("url=https://example.com/other title=Other")
         XCTAssertTrue(menu.contains("Remind Me…") && menu.contains("Remind Me in an Hour"), "\(menu)")
-        XCTAssertFalse(menu.contains("Change Date…") || menu.contains("Mark as Done"), "\(menu)")
+        XCTAssertFalse(menu.contains("Mark as Done") || menu.contains("Remove"), "\(menu)")
         try pressMenu("Remind Me…")
         try await wait("the tiles on the chip") { self.model.openSheetID == "reminders" && self.header.title == "Remind me of “Other”" && self.titles.contains("Tomorrow") }
         XCTAssertEqual(header.detail, "Opens the link again at the time you pick")
-        XCTAssertTrue(["Weekend", "Next Week", "Someday", "Pick Date"].allSatisfy(titles.contains), "\(titles)")
+        XCTAssertTrue(["Weekend", "Next Week", "Someday"].allSatisfy(titles.contains), "\(titles)")
+        XCTAssertFalse(titles.contains("Pick Date"), "\(titles)")
 
         press("tomorrow")
 
@@ -119,14 +125,14 @@ final class RemindersPanelTests: AttachmentCase {
         XCTAssertEqual(store.madeLists, ["Openspot"])
         XCTAssertEqual(store.alerts, [false])
         XCTAssertEqual(closed, [])
-        let list = try await timers()
-        XCTAssertTrue(list.contains("input.key=x-apple-reminderkit://REMCDReminder/saved-1"), list)
+        try await wait("one timer at its time") { self.isTimed(only: self.tomorrowMorning) }
+        XCTAssertEqual(reads.scripts.filter { $0.contains("front window") && !$0.contains("close") }, [], "no tab is read before a tile is pressed")
     }
 
-    func testTheFrontTabClosesWhenItIsKept() async throws {
+    func testTheTabOfALinkFromABrowserClosesWhenItIsKept() async throws {
         _ = try await chip("url=https://example.com/a title=Example\\ page app=com.apple.Safari")
         try pressMenu("Remind Me…")
-        try await wait("the tiles on the tab") { self.header.detail == "Closes the tab, and opens it again in Safari at the time you pick" && self.titles.contains("Someday") }
+        try await wait("the tiles on the tab") { self.header.detail == "Closes the tab, and opens it again at the time you pick" && self.titles.contains("Someday") }
 
         press("someday")
 
@@ -160,31 +166,34 @@ final class RemindersPanelTests: AttachmentCase {
         XCTAssertEqual(store.alerts, [true])
     }
 
-    func testTheLinkOfAReminderOffersItsOwnVerbsAndAnHourMovesItFromNow() async throws {
-        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date(timeIntervalSinceNow: -3600))], lists: [family, kept], defaultList: family))
+    func testTheLinkOfAReminderOffersItsOwnVerbsAndAnHourMovesItFromNowWithItsAlert() async throws {
+        let other = Reminder(id: "9C41", title: "Call mom", due: Date(timeIntervalSinceNow: -3600), isAllDay: false, list: family, doneAt: nil)
+        use(FakeReminderStore(reminders: [other], lists: [family, kept], defaultList: family))
         let menu = try await chip("url=x-apple-reminderkit://REMCDReminder/9C41 title=Call\\ mom")
 
-        XCTAssertTrue(["Change Date…", "Mark as Done", "Remind Me in an Hour"].allSatisfy(menu.contains), "\(menu)")
-        XCTAssertFalse(menu.contains("Remind Me…"), "\(menu)")
+        XCTAssertTrue(["Remind Me…", "Remind Me in an Hour", "Mark as Done", "Remove"].allSatisfy(menu.contains), "\(menu)")
+        XCTAssertFalse(menu.contains("Change Date…"), "\(menu)")
         try pressMenu("Remind Me in an Hour")
 
         try await wait("the move") { self.store.moves.count == 1 }
         XCTAssertEqual(store.moves[0].id, "9C41")
         XCTAssertEqual(store.moves[0].due.timeIntervalSinceNow, 3600, accuracy: 120)
+        XCTAssertTrue(store.moves[0].isAlerted)
         XCTAssertEqual(store.added, [])
     }
 
-    func testChangeDateOpensTheTilesWithNoSomedayAndATileMovesTheReminder() async throws {
-        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date())], lists: [family, kept], defaultList: family))
+    func testRemindMeOnAKeptLinkOpensTheTilesWithNoSomedayAndATileMovesItSilentAndSetsItsTimer() async throws {
+        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date(), url: "https://example.com/a")], lists: [family, kept], defaultList: family))
         _ = try await chip("url=x-apple-reminderkit://REMCDReminder/9C41 title=Call\\ mom")
-        try pressMenu("Change Date…")
+        try pressMenu("Remind Me…")
         try await wait("the tiles of the move") { self.header.title == "Change the date of “Call mom”" && self.titles.contains("Tomorrow") }
         XCTAssertFalse(titles.contains("Someday"), "\(titles)")
 
         press("tomorrow")
 
         try await wait("the move") { self.store.moves.count == 1 }
-        XCTAssertEqual(store.moves, [.init(id: "9C41", due: tomorrowMorning, isAllDay: false)])
+        XCTAssertEqual(store.moves, [.init(id: "9C41", due: tomorrowMorning, isAllDay: false, isAlerted: false)])
+        try await wait("the timer of the new time") { self.isTimed(only: self.tomorrowMorning) }
     }
 
     func testMarkAsDoneTicksTheReminderOfTheLink() async throws {
@@ -226,22 +235,21 @@ final class RemindersPanelTests: AttachmentCase {
         try await wait("the removal") { self.store.removed == ["a"] }
     }
 
-    func testATimerOpensItsLinkAndTicksItOnlyWhileItWaitsAndSetsItselfAgainForAMovedTime() async throws {
+    func testTheTimerOpensEachLinkWhoseTimeCameAndTicksItAndWaitsOnceForTheNextLink() async throws {
         let later = Date(timeIntervalSinceNow: 7200)
         use(FakeReminderStore(reminders: [
             reminder("due", "Due now", due: Date(timeIntervalSinceNow: -60), url: "https://example.com/due"),
-            reminder("moved", "Moved", due: later, url: "https://example.com/moved")
+            reminder("next", "Next", due: later, url: "https://example.com/next"),
+            reminder("last", "Last", due: Date(timeIntervalSinceNow: 86400), url: "https://example.com/last"),
+            reminder("text", "A text", due: Date(timeIntervalSinceNow: 600))
         ], lists: [family, kept], defaultList: family))
         await model.reload()
 
-        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/gone"])
-        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/moved"])
-        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/due"])
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back"])
 
         try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains("https://example.com/due") }
         try await wait("the tick") { self.store.marks == [.init(id: "due", isDone: true)] }
-        let list = try await timers()
-        XCTAssertTrue(list.contains("input.key=x-apple-reminderkit://REMCDReminder/moved"), list)
+        try await wait("one timer for the next link") { self.isTimed(only: later) }
         XCTAssertEqual(opened.count, 1)
     }
 

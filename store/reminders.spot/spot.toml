@@ -2,8 +2,7 @@ main = "reminders.js"
 title = "Reminders"
 icon = "checklist"
 detail = "Bring links and notes back later"
-uses = ["timer", "reminders", "read", "browser", "clipboard"]
-pages = ["date", "date/*"]
+uses = ["timer", "reminders", "browser"]
 places = ["panel", "window"]
 
 [on]
@@ -17,38 +16,17 @@ search = '(^|\s)/remind(\s|$)'
 title = "Remind Me…"
 icon = "bell"
 offers = ["attachments"]
+takes = ["link", "text"]
 close = false
-inputs.url = { type = "url", required = true, pattern = "^https?://", description = "The link to bring back" }
-inputs.title = "text"
-
-[actions.remind-text]
-title = "Remind Me…"
-icon = "bell"
-offers = ["attachments"]
-close = false
-inputs.text = { type = "text", required = true, description = "The text to bring back" }
+inputs.thing = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
 inputs.title = "text"
 
 [actions.hour]
 title = "Remind Me in an Hour"
 icon = "clock"
 offers = ["attachments"]
-inputs.url = { type = "url", required = true, pattern = "^(https?|x-apple-reminderkit)://", description = "The link to bring back, or the link of a reminder to move" }
-inputs.title = "text"
-
-[actions.hour-text]
-title = "Remind Me in an Hour"
-icon = "clock"
-offers = ["attachments"]
-inputs.text = { type = "text", required = true, description = "The text to bring back" }
-inputs.title = "text"
-
-[actions.change]
-title = "Change Date…"
-icon = "calendar"
-offers = ["attachments"]
-close = false
-inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
+takes = ["link", "text"]
+inputs.thing = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
 inputs.title = "text"
 
 [actions.done]
@@ -58,8 +36,14 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
 inputs.title = "text"
 
+[actions.remove]
+title = "Remove"
+icon = "trash"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
+inputs.title = "text"
+
 [actions.back]
-inputs.key = { type = "text", description = "The link of the reminder whose time came" }
 
 [actions.pick]
 inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }
