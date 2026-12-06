@@ -1,7 +1,7 @@
 # Use another spot
 
 You'll build Remind me, which asks when to remind you and then does. It doesn't draw its own time picker. It borrows
-Snooze, a spot of the Openspot store.
+Reminders, a spot of the Openspot store.
 
 ## Make the spot
 
@@ -14,7 +14,7 @@ icon = "bell"
 uses = ["timer"]
 
 [bindings]
-picker = { spot = "snooze" }
+picker = { spot = "reminders" }
 
 [actions.remind]
 inputs.words = { type = "text", required = true }
@@ -35,15 +35,15 @@ case "$1" in
 esac
 ```
 
-Choose Remind me later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
+Choose Remind me later in the `⌘K` menu. The tiles of Reminders show over your sheet. Pick Tomorrow, and tomorrow a
 message says Look at this again.
 
 ## How it works
 
 `[bindings]` gives another spot a name in your spot, here `picker`. People approve each binding when they add your
-spot. A spot's id is the name of its folder, such as `snooze`, and the spots of the app have ids such as `openspot/timeline`.
+spot. A spot's id is the name of its folder, such as `reminders`, and the spots of the app have ids such as `openspot/timeline`.
 
-`openspot run picker.pick` runs the action `pick` of Snooze and waits. Its tiles show over your sheet. When people
+`openspot run picker.pick` runs the action `pick` of Reminders and waits. Its tiles show over your sheet. When people
 pick one, it prints the time:
 
 ```text
@@ -64,11 +64,11 @@ The `case $?` line reads how the run ended:
 To see what you can run, print a spot's actions with their inputs and outputs:
 
 ```text
-openspot spot actions snooze
+openspot spot actions reminders
 ```
 
 An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
-view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Snooze tells a time
+view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Reminders tells a time
 for Remind me from a press on its own card.
 
 ## Tell other spots what happened
