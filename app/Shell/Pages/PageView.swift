@@ -190,6 +190,27 @@ extension PageView {
         .accessibilityAddTraits(.isButton)
     }
 
+    func empty<Actions: View>(_ symbol: String, _ title: String, _ line: String, @ViewBuilder actions: () -> Actions = { EmptyView() }) -> some View {
+        Section {
+            VStack(spacing: SpotTokens.settingsHeroGap) {
+                Image(systemName: symbol)
+                    .font(SpotType.settingsEmptySymbol)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, SpotTokens.settingsHeroGap)
+                Text(title)
+                    .font(SpotType.settingsGroup)
+                Text(line)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: SpotTokens.settingsValueGap) { actions() }
+                    .padding(.top, SpotTokens.settingsHeroGap)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, SpotTokens.settingsEmptyPadding)
+        }
+    }
+
     func plain(_ text: String) -> some View {
         Text(text)
             .foregroundStyle(.secondary)

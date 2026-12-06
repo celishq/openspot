@@ -5,7 +5,11 @@ extension SettingsView {
     var results: some View {
         let found = book.found
         return Group {
-            title(.heading, EmptyView(), "Results for “\(book.query)”", found.isEmpty ? "No row matches. Check the spelling, or try other words." : "Every row of every section that matches.") {}
+            if found.isEmpty {
+                empty("magnifyingglass", "No Results for “\(book.query)”", "Check the spelling, or try other words.")
+            } else {
+                title(.heading, EmptyView(), "Results for “\(book.query)”", "Every row of every section that matches.") {}
+            }
             if !found.accesses.isEmpty {
                 group("Access") {
                     lines(found.accesses) { access in

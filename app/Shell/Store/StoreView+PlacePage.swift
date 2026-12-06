@@ -7,33 +7,24 @@ extension StoreView {
         let source = store.place.source
         title(.heading, EmptyView(), store.title, placeLine(source)) {}
         if let source, store.state(of: source) == .unfetched {
-            group(nil) {
-                plain("Openspot cannot reach GitHub for \(source.name) yet. Try again, or remove the store.")
-                HStack {
-                    Spacer(minLength: 0)
-                    Button("Remove") { Task { await store.removeSource(source) } }
-                    Button("Try Again") { Task { await store.retry(source) } }
-                        .buttonStyle(.borderedProminent)
-                }
+            empty("wifi.exclamationmark", "Cannot Reach \(source.name)", "Openspot cannot reach GitHub for this store yet. Try again, or remove the store.") {
+                Button("Remove") { Task { await store.removeSource(source) } }
+                Button("Try Again") { Task { await store.retry(source) } }
+                    .buttonStyle(.borderedProminent)
             }
         } else if let source, store.state(of: source) == .gone {
-            group(nil) {
-                plain("Openspot cannot find \(source.url.path). Locate the folder, or remove the store. The spots you got from it stay.")
-                HStack {
-                    Spacer(minLength: 0)
-                    Button("Remove") { Task { await store.removeSource(source) } }
-                    Button("Locate…") {
-                        Task {
-                            guard let folder = await SpotFolderPick.pick() else { return }
-                            await store.locate(source, at: folder)
-                        }
+            empty("folder.badge.questionmark", "Folder Not Found", "Openspot cannot find \(source.url.path). Locate the folder, or remove the store. The spots you got from it stay.") {
+                Button("Remove") { Task { await store.removeSource(source) } }
+                Button("Locate…") {
+                    Task {
+                        guard let folder = await SpotFolderPick.pick() else { return }
+                        await store.locate(source, at: folder)
                     }
-                    .buttonStyle(.borderedProminent)
                 }
+                .buttonStyle(.borderedProminent)
             }
         } else if store.cards.isEmpty {
-            group(nil) {
-                plain(store.query.isEmpty ? "No spots here yet." : "No spot here matches “\(store.query)”.")
+            empty(store.query.isEmpty ? "square.dashed" : "magnifyingglass", store.query.isEmpty ? "No Spots Yet" : "No Results for “\(store.query)”", store.query.isEmpty ? "The spots of this place show here." : "No spot here matches. Check the spelling, or look in another place.") {
                 ForEach(store.elsewhere, id: \.self) { place in
                     Button("Look in \(place.source?.name ?? "My spots")") { store.choose(place) }
                 }

@@ -302,6 +302,7 @@ extension SpotTokens {
     public static let settingsChipInset: CGFloat = 3
     public static let settingsChipPadding: CGFloat = 10
     public static let settingsHeroGap: CGFloat = 8
+    public static let settingsEmptyPadding: CGFloat = 24
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsSpotIcon: CGFloat = 44
     public static let settingsTileCorner: CGFloat = 0.225

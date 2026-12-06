@@ -45,11 +45,12 @@ extension SettingsView {
                         .buttonStyle(.borderedProminent)
                 }
             }
-            group("Spots Using This") {
-                if needers.isEmpty {
-                    plain("No spots use this access.")
+            if needers.isEmpty {
+                empty("square.dashed", "No Spots Use This", "A spot that needs \(access.id.title) shows here once you add it.")
+            } else {
+                group("Spots Using This") {
+                    lines(needers) { spotLine($0) }
                 }
-                lines(needers) { spotLine($0) }
             }
             if !maybes.isEmpty {
                 group("Spots That May Ask") {
