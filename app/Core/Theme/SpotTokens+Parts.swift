@@ -306,6 +306,7 @@ extension SpotTokens {
     public static let settingsStageHeight: CGFloat = 200
     public static let settingsStageCard: CGFloat = 150
     public static let settingsPlaceOffScale: CGFloat = 0.8
+    public static let settingsFormHeight: CGFloat = 360
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsSpotIcon: CGFloat = 44
     public static let settingsTileCorner: CGFloat = 0.225

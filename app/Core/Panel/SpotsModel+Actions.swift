@@ -235,13 +235,6 @@ extension SpotsModel {
         }
     }
 
-    public func chooseSetting(_ key: String, of id: String) {
-        asOnePress {
-            showWindow()
-            _ = changeSetting(key, of: id)
-        }
-    }
-
     public func changeSetting(_ key: String, of id: String) -> Bool {
         guard let entry = entry(id), let sheet = sheets[id] else { return false }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {
