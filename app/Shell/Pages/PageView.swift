@@ -28,7 +28,7 @@ extension PageView {
                     lineText(line, link)
                         .font(SpotType.settingsPageLine)
                         .textCase(nil)
-                        .padding(.bottom, SpotTokens.settingsTrailingGap)
+                        .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
         case .header:

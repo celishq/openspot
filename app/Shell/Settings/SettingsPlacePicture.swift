@@ -8,7 +8,7 @@ struct SettingsPlacePicture: View {
 
     var body: some View {
         ZStack {
-            SpotTheme.highlight.opacity(SpotTheme.fill)
+            Color.primary.opacity(SpotTheme.settingsQuietFill)
             switch place {
             case .search: search
             case .searchItems: items
