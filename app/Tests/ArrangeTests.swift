@@ -39,6 +39,17 @@ final class ArrangeTests: PanelCase {
         await model.reload()
     }
 
+    func testASizePickedInSettingsBecomesTheSizeOfTheSpotOnThePanelAndIsKept() async throws {
+        try await spots(["alpha", "beta"])
+
+        model.setSize(.square, of: "beta")
+
+        try await wait("the square card") { self.model.entry("beta")?.size == .square }
+        XCTAssertEqual(place(of: "beta")?.size, .square)
+        await model.reload()
+        XCTAssertEqual(model.entry("beta")?.size, .square)
+    }
+
     private func arrangeWithOff(_ off: [String], on: [String]) async throws {
         model.dragRest = .zero
         for name in off { try TestSpot(toml: "title = '\(name.capitalized)'", body: "").write(to: spots.spotFile(name)) }

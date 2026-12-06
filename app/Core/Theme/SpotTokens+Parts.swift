@@ -303,8 +303,8 @@ extension SpotTokens {
     public static let settingsHeroGap: CGFloat = 8
     public static let settingsEmptyPadding: CGFloat = 24
     public static let settingsDisclosure: CGFloat = 12
-    public static let settingsStageHeight: CGFloat = 200
-    public static let settingsStageCard: CGFloat = 150
+    public static let settingsStageScale: CGFloat = 0.55
+    public static let settingsStageGap: CGFloat = 14
     public static let settingsPlaceOffScale: CGFloat = 0.8
     public static let settingsFormHeight: CGFloat = 360
     public static let settingsFoundTile: CGFloat = 24
