@@ -205,11 +205,6 @@ extension SpotsModel {
         sheets[id]?.run(offer, with: value)
     }
 
-    func confirmKey(of entry: Entry) -> GlobalKey? {
-        guard entry.role == .action, let run = entry.item?.run else { return nil }
-        return GlobalKey(spot: entry.spot.id, act: .command(run), trigger: .shake)
-    }
-
     func takeTab(back: Bool) -> Bool? {
         if handRow() { return true }
         guard openSheetID == nil, !isArranging else { return nil }

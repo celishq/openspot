@@ -60,11 +60,6 @@ public struct ViewTree: Equatable, Sendable {
         nodes[id]?.block.value("confirm")
     }
 
-    mutating func confirm(_ id: String?) {
-        for (key, node) in nodes where node.part?.isConfirming == true && key != id { nodes[key]?.part?.show(node.block.value("title"), isConfirming: false) }
-        if let id, let words = confirm(of: id) { nodes[id]?.part?.show(words, isConfirming: true) }
-    }
-
     mutating func lead(_ id: String, with icon: Icon) {
         guard nodes[id]?.part?.icon == nil else { return }
         nodes[id]?.part?.icon = icon

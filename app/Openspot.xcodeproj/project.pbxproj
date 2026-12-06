@@ -51,6 +51,7 @@
 		081E05253591CFA1909148D0 /* FakeAccesses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B5CD180C043A17E4EF32988 /* FakeAccesses.swift */; };
 		08CA847D3AD68A21BDA0B241 /* ZBase32.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6B4A506E8CE58304437B2A0 /* ZBase32.swift */; };
 		08D943A80B8F2665A0DA179A /* ClipboardSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 027D2C6BB5FDE792AD9621A9 /* ClipboardSpotTests.swift */; };
+		08F969DFD89A8FCB90A5AE8A /* ToastCountdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A712D3EA33D3E7FE92705E /* ToastCountdown.swift */; };
 		0903555D65752E02A29517F2 /* PlaygroundPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB389A50655E959A2C397857 /* PlaygroundPicture.swift */; };
 		094651F3E4F48184A6DD80FA /* SpotsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E762C91602F73F6719500879 /* SpotsModel.swift */; };
 		095DF16B5D9CE11A2EE0D0AD /* CalendarAddTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ABD4DC3959E204822BE5FD /* CalendarAddTests.swift */; };
@@ -2101,6 +2102,7 @@
 		40C9CBCF57716E77BB3BC0D2 /* StatsLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsLogTests.swift; sourceTree = "<group>"; };
 		40E457C68F8BB4CB7234147D /* CardAct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardAct.swift; sourceTree = "<group>"; };
 		419AA0D936002B9F8A8AD4F4 /* SpotRingShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRingShape.swift; sourceTree = "<group>"; };
+		41A712D3EA33D3E7FE92705E /* ToastCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastCountdown.swift; sourceTree = "<group>"; };
 		41BA04420AD4E605B4EB8588 /* HelperCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperCall.swift; sourceTree = "<group>"; };
 		41BAF6625407D19B9911C04D /* FlowMoveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowMoveTests.swift; sourceTree = "<group>"; };
 		422F920EDC6604D8738E717C /* LinksSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinksSpotTests.swift; sourceTree = "<group>"; };
@@ -3791,6 +3793,7 @@
 			isa = PBXGroup;
 			children = (
 				821743B0A34A0D94080E6E61 /* ToastClose.swift */,
+				41A712D3EA33D3E7FE92705E /* ToastCountdown.swift */,
 				F1E3218E6D4C2E9BB6661856 /* ToastPanel.swift */,
 				AE76057B84F1B27BDA2A421D /* ToastPointer.swift */,
 				A21172E4BB2CDA50C1A9A00A /* ToastSurface.swift */,
@@ -7439,6 +7442,7 @@
 				61220F923D6C6F20DAF80285 /* StoreWindow.swift in Sources */,
 				77E3E9CE762B85341645C212 /* ThemeColor+AppKit.swift in Sources */,
 				162C43BE964BB48D6CCDA665 /* ToastClose.swift in Sources */,
+				08F969DFD89A8FCB90A5AE8A /* ToastCountdown.swift in Sources */,
 				35EA5B3C2F66976ED361984D /* ToastPanel.swift in Sources */,
 				A42EB493DBE8854F3C2D6561 /* ToastPointer.swift in Sources */,
 				0E700D8000E33EF07B1271A6 /* ToastSurface.swift in Sources */,

@@ -39,7 +39,7 @@ final class ForgetSpotTests: BuiltInCase {
         XCTAssertEqual(try part("keep", in: output).title, "Keep me")
         XCTAssertEqual(try part("keep", in: output).key, ActionKey(name: "escape"))
         XCTAssertEqual(try part("forget", in: output).title, "Forget everything")
-        XCTAssertEqual(output.tree.node("forget")?.block.value("confirm"), "Press again to forget everything")
+        XCTAssertEqual(output.tree.node("forget")?.block.value("confirm"), "Forgetting everything.")
         XCTAssertEqual(try part("trash", in: output).title, "Files go to the Trash. Your account leaves your other Macs too, since iCloud Keychain tells them.")
     }
 

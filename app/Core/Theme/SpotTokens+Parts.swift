@@ -46,6 +46,7 @@ extension SpotTokens {
     public static let toastSymbolScale: CGFloat = 0.6
     public static let toastPaddingY: CGFloat = 10
     public static let toastKeySpace: CGFloat = 2
+    public static let toastRingLine: CGFloat = 4
 
     public static let attachmentCard: CGFloat = 28
     public static var attachmentCardRadius: CGFloat { attachmentIconRadius + attachmentInset }

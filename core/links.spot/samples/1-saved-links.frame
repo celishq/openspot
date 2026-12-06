@@ -18,7 +18,7 @@ close=false
 button=delete
 title=Delete
 shortcut=cmd+backspace
-confirm=Press again to delete
+confirm=Deleting the link.
 close=false
 
 button=new

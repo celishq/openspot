@@ -354,7 +354,7 @@ final class SpotFloatTests: XCTestCase {
 
         model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["store"]?.list.shown.first), in: .window)
 
-        XCTAssertEqual(host.notes, ["Rename asks with a form or a second press, which a window does not show yet."])
+        XCTAssertEqual(host.notes, ["Rename asks with a form, which a window does not show yet."])
         XCTAssertEqual(host.shows, 0)
     }
 

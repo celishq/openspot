@@ -45,7 +45,6 @@ public struct ActionMenu: Equatable, Sendable {
     private let found: SearchList<Row>
     public private(set) var query = ""
     public private(set) var selected = 0
-    public private(set) var confirming: String?
     public var holdsOption = false
     private var searches = true
     static let alwaysFirst = "Always first"
@@ -105,14 +104,12 @@ public struct ActionMenu: Equatable, Sendable {
     public mutating func enterSelected() -> Bool {
         guard submenu == nil, shown.indices.contains(selected), !shown[selected].children.isEmpty else { return false }
         submenu = Submenu(parent: selected, rows: shown[selected].children)
-        confirming = nil
         return true
     }
 
     public mutating func back() -> Bool {
         guard submenu != nil else { return false }
         submenu = nil
-        confirming = nil
         return true
     }
 
@@ -121,14 +118,12 @@ public struct ActionMenu: Equatable, Sendable {
         if submenu?.parent == index { return }
         selected = index
         submenu = nil
-        confirming = nil
         _ = enterSelected()
     }
 
     public mutating func pointSubmenu(at index: Int) {
         guard let rows = submenu?.rows, rows.indices.contains(index), submenu?.selected != index else { return }
         submenu?.selected = index
-        confirming = nil
     }
 
     public var isSearchable: Bool {
@@ -185,7 +180,6 @@ public struct ActionMenu: Equatable, Sendable {
         shown = text.isEmpty ? rows : found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }
         submenu = nil
         selected = 0
-        confirming = nil
     }
 
     public var hint: String {
@@ -217,7 +211,6 @@ public struct ActionMenu: Equatable, Sendable {
             let reach = toEdge ? shown.count : 1
             selected = min(max(selected + step * reach, 0), max(shown.count - 1, 0))
         }
-        confirming = nil
     }
 
     public mutating func select(_ action: CommandAction) {
@@ -226,15 +219,13 @@ public struct ActionMenu: Equatable, Sendable {
         selected = shown.firstIndex { $0.action == action } ?? selected
     }
 
-    public mutating func press(isRunning: Bool = false) -> Row? {
+    public mutating func press() -> Row? {
         guard let row = selectedRow else { return nil }
         if !row.children.isEmpty {
             _ = enterSelected()
             return nil
         }
-        guard !isRunning, let action = row.action, action.confirm != nil, confirming != action.id else { return row }
-        confirming = action.id
-        return nil
+        return row
     }
 
     public var putsFirst: Bool {
@@ -245,7 +236,6 @@ public struct ActionMenu: Equatable, Sendable {
     public func title(of row: Row, isRunning: Bool = false) -> String {
         if isRunning { return Self.stopTitle(of: row) }
         if putsFirst, row == selectedRow { return "\(row.title) · \(Self.alwaysFirst)" }
-        if let action = row.action, action.id == confirming, let confirm = action.confirm { return confirm }
         return row.title
     }
 

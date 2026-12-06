@@ -247,7 +247,7 @@ function list(env) {
   blocks.push({ button: "press", parent: "share", title: "Copy List" })
   blocks.push({ button: "new", parent: "items", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" })
   blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" })
-  blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to remove this wish", close: "false" })
+  blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the wish.", close: "false" })
   return blocks
 }
 
@@ -255,7 +255,7 @@ function list(env) {
 function typesPage(env) {
   const blocks = [{ frame: "" }, { box: "items", role: "list", recents: "false" }]
   for (const type of ownTypes(parse(readBook(env)).types)) blocks.push({ item: typeID(type), parent: "items", title: type, icon: "tag" })
-  blocks.push({ button: "remove", parent: "items", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Press again to delete this type", close: "false" })
+  blocks.push({ button: "remove", parent: "items", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Deleting the type.", close: "false" })
   return blocks
 }
 

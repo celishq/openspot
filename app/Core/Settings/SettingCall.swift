@@ -14,6 +14,7 @@ public enum SettingCall: NounCall {
     case slow(Bool)
     case theme(String)
     case restore(String)
+    case undo(String)
     case registries([String])
 
     static let noun = CommandNoun("setting", group: .app, verbs: [
@@ -99,6 +100,11 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`restore-within` takes \(Config.restoreTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot restore-within \"5 minutes\"`.")
             }
             return changing(.restore(value), "changes how the panel opens")
+        case .undo:
+            guard let value, Config.undoTimes.contains(where: { $0.name == value }) else {
+                return CallFault.refused("`undo-within` takes \(Config.undoTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot undo-within \"20 seconds\"`.")
+            }
+            return changing(.undo(value), "changes how long an action waits for Undo")
         case .registries:
             let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
             guard domains.allSatisfy(AccountHandle.isDomain) else {
@@ -166,6 +172,11 @@ public enum SettingCall: NounCall {
         }
         case .restore(let name): CommandAnswer.work { [places = context.places, app = context.app] in
             let config = try places.config.change { $0.set(restoreWithin: name) }
+            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            return ""
+        }
+        case .undo(let name): CommandAnswer.work { [places = context.places, app = context.app] in
+            let config = try places.config.change { $0.set(undoWithin: name) }
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
             return ""
         }

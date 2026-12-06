@@ -20,6 +20,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
+    public private(set) var undoWithin = Self.undoTimes[1].name
     public private(set) var registries: [String]?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
@@ -51,7 +52,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", "registries", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", "undo-within", "registries", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -86,6 +87,11 @@ public struct Config: Equatable, Sendable {
         case .string(let name)? where Self.restoreTimes.contains(where: { $0.name == name }): restoreWithin = name
         case nil: break
         default: faults.append("config.toml: restore-within is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
+        }
+        switch document.values["undo-within"] {
+        case .string(let name)? where Self.undoTimes.contains(where: { $0.name == name }): undoWithin = name
+        case nil: break
+        default: faults.append("config.toml: undo-within is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
         switch document.values["registries"] {
         case .strings(let domains)?: registries = domains
@@ -157,6 +163,17 @@ public struct Config: Equatable, Sendable {
 
     public var restoreTime: TimeInterval {
         Self.restoreTimes.first { $0.name == restoreWithin }?.seconds ?? Park.restoreTime
+    }
+
+    public static let undoTimes: [(name: String, seconds: TimeInterval)] = [("5 seconds", 5), ("10 seconds", 10), ("20 seconds", 20), ("30 seconds", 30)]
+
+    public var undoTime: TimeInterval {
+        Self.undoTimes.first { $0.name == undoWithin }?.seconds ?? Self.undoTimes[1].seconds
+    }
+
+    public mutating func set(undoWithin name: String) {
+        undoWithin = name
+        kept.set("undo-within", to: .string(name))
     }
 
     public mutating func set(registries domains: [String]) {

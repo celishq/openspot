@@ -286,7 +286,7 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 | `close`      | `false` keeps the panel open after a press.                           |
 | `shortcut`   | Its key, such as `cmd+r`.                                             |
 | `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block or of the spot. |
-| `confirm`    | Words that ask for a second press.                                    |
+| `confirm`    | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
 
 A button is a row of the ⌘K menu when it has a `scope`, sits in the list or a peek, or is in a frame with no layout.
@@ -310,7 +310,7 @@ shortcut=cmd+r
 button=clear
 class=grow
 title=Clear
-confirm=Clear all?
+confirm=Clearing all.
 ```
 
 ## Fields

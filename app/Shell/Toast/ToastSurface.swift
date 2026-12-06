@@ -14,7 +14,7 @@ struct ToastSurface: View {
         ZStack(alignment: .topLeading) {
             SpotCardShadow(shape: shape)
             Color.clear.spotGlass(in: shape)
-            ToastView(toast: front)
+            ToastView(toast: front, toasts: toasts)
                 .id(front.id)
                 .frame(width: front.size.width, alignment: .topLeading)
                 .offset(x: rect.minX)

@@ -76,7 +76,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
 
     private func button(_ row: ActionMenu.Row, at index: Int, hasIcons: Bool) -> some View {
         let call = act(row)
-        let isConfirming = call == nil && menu.confirming != nil && row.action?.id == menu.confirming
         return Button {
             onPress(index)
         } label: {
@@ -85,21 +84,21 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
                         .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
                 }
-                title(of: row, isRunning: call != nil, isConfirming: isConfirming)
+                title(of: row, isRunning: call != nil)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
-                    quiet(Text(row.keyLabel).font(SpotType.detail), isConfirming: isConfirming)
+                    quiet(Text(row.keyLabel).font(SpotType.detail))
                     if showsHandles, menu.movable?.contains(index) == true {
-                        quiet(Image(systemName: "line.3.horizontal").font(SpotType.detail), isConfirming: isConfirming)
+                        quiet(Image(systemName: "line.3.horizontal").font(SpotType.detail))
                     }
                 } else {
-                    quiet(Image(systemName: "chevron.right").font(SpotType.chevron), isConfirming: isConfirming)
+                    quiet(Image(systemName: "chevron.right").font(SpotType.chevron))
                 }
             }
             .padding(.horizontal, SpotTokens.menuTextInset)
             .frame(height: SpotTokens.menuRow)
-            .spotFill(isSolid: call != nil, otherwise: isConfirming ? SpotTheme.confirm : .clear, in: shape)
-            .modifier(SpotLiveSelectionRing(isSelected: { [selection] in index == selection() && !isConfirming }, shape: shape))
+            .spotFill(isSolid: call != nil, otherwise: .clear, in: shape)
+            .modifier(SpotLiveSelectionRing(isSelected: { [selection] in index == selection() }, shape: shape))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -111,11 +110,9 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     @ViewBuilder
-    private func title(of row: ActionMenu.Row, isRunning: Bool, isConfirming: Bool) -> some View {
+    private func title(of row: ActionMenu.Row, isRunning: Bool) -> some View {
         let text = Text(menu.title(of: row, isRunning: isRunning)).font(SpotType.body).lineLimit(1)
-        if isConfirming {
-            text.foregroundStyle(SpotTheme.onConfirm)
-        } else if row.isDestructive {
+        if row.isDestructive {
             text.foregroundStyle(SpotTheme.confirm)
         } else {
             text
@@ -123,17 +120,13 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     @ViewBuilder
-    private func quiet(_ mark: some View, isConfirming: Bool) -> some View {
-        if isConfirming {
-            mark.foregroundStyle(SpotTheme.onConfirm.opacity(SpotTheme.secondary))
-        } else {
-            mark.modifier(SpotSecondaryText())
-        }
+    private func quiet(_ mark: some View) -> some View {
+        mark.modifier(SpotSecondaryText())
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
             && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
-            && lhs.menu.confirming == rhs.menu.confirming && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled && lhs.showsHandles == rhs.showsHandles
+            && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled && lhs.showsHandles == rhs.showsHandles
     }
 }

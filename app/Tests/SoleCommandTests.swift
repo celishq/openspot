@@ -192,72 +192,6 @@ final class SoleCommandTests: XCTestCase {
         try await wait("the action itself") { ran() == ["dry", "reset"] }
     }
 
-    func testACommandWithConfirmAndNoKeyAsksForASecondReturn() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.query = "wipe"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
-
-        model.run(try entry("wipe"))
-
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
-        XCTAssertEqual(host.dismissals, 0)
-        model.run(try entry("wipe"))
-        try await wait("the command") { host.confirms == ["Ran wipe"] }
-    }
-
-    func testACommandWithConfirmAsksForASecondPressOfItsCard() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'")
-        _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.query = "wipe"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
-
-        model.run(try entry("wipe"))
-
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
-        XCTAssertEqual(host.dismissals, 0)
-        model.run(try entry("wipe"))
-        try await wait("the command") { host.confirms == ["Ran wipe"] }
-        XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
-    }
-
-    func testAGlobalKeyOfACommandWithConfirmShowsItsCardAskingAndReturnRunsIt() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'")
-        try script("other", toml: "title = 'Other'\n[actions.other]\ntitle = 'Other'")
-        _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
-        await model.reload()
-        let key = try XCTUnwrap(model.assignedKeys.first { $0.spot == "wipe" })
-
-        model.press(key)
-
-        XCTAssertEqual(model.selectedEntry?.id, "wipe")
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
-        XCTAssertEqual(host.shows, 1)
-        try await wait("the panel") { self.model.isShown }
-        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the command") { self.host.confirms == ["Ran wipe"] }
-        XCTAssertEqual(host.dismissals, 1)
-    }
-
-    func testACommandWithConfirmAsksForASecondPressInTheMenu() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n\(TestSpot.sheet)")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.query = "wipe"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        let menu = try XCTUnwrap(model.menu)
-
-        XCTAssertEqual(menu.rows.first { $0.title == "Wipe" }?.action?.confirm, "Press again to wipe")
-    }
-
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.notify) 'Ran dictate' ;; esac\n"
             .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)\n\"openspot.app.update\" = true")
@@ -356,17 +290,86 @@ final class SoleCommandTests: XCTestCase {
         XCTAssertEqual(model.openSheetID, "keys")
     }
 
-    func testAnOpenKeyOfACommandWithConfirmShowsItsCardAskingAndReturnRunsIt() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'")
+    private let wiping = "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Wiping everything'"
+
+    private func waiting() throws -> Toast {
+        try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo && $0.note.words == "Wiping everything" })
+    }
+
+    func testACommandWithConfirmRunsWhenItsToastLeaves() async throws {
+        try script("wipe", toml: wiping)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "wipe"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
+
+        model.run(try entry("wipe"))
+
+        let toast = try waiting()
+        XCTAssertEqual(toast.mark, .countdown)
+        XCTAssertEqual(toast.lasts, 10)
+        XCTAssertEqual(host.dismissals, 1)
+        XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.sheets["wipe"]?.calls.isEmpty, true)
+        model.toasts.dismiss(toast.id)
+        try await wait("the command") { host.confirms.contains("Ran wipe") }
+    }
+
+    func testAnUndoOfACommandWithConfirmNeverRunsIt() async throws {
+        try script("wipe", toml: wiping)
+        try script("other", toml: "title = 'Other'\n[actions.other]\ntitle = 'Other'")
+        await model.reload()
+        model.isShown = true
+
+        model.run(try entry("wipe"))
+        model.toasts.press(try waiting().id)
+        model.run(try entry("other"))
+
+        try await wait("the other command") { host.confirms.contains("Ran other") }
+        XCTAssertFalse(host.confirms.contains("Ran wipe"))
+        XCTAssertFalse(model.toasts.queue.contains { $0.note.fix == .undo })
+    }
+
+    func testAGlobalKeyOfACommandWithConfirmRunsWhenItsToastLeavesWithNoPanel() async throws {
+        try script("wipe", toml: wiping)
         _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
+        await model.reload()
+        let key = try XCTUnwrap(model.assignedKeys.first { $0.spot == "wipe" })
+
+        model.press(key)
+
+        XCTAssertEqual(host.shows, 0)
+        model.toasts.dismiss(try waiting().id)
+        try await wait("the command") { host.confirms.contains("Ran wipe") }
+    }
+
+    func testAnOpenKeyOfACommandWithConfirmRunsWhenItsToastLeaves() async throws {
+        try script("wipe", toml: wiping)
         await model.reload()
 
         model.press(GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w")))))
 
-        XCTAssertEqual(host.shows, 1)
-        XCTAssertEqual(model.hint, "⏎ Press again to wipe   ⌘, Settings   ⌘K Actions")
-        try await wait("the panel") { self.model.isShown }
-        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the command") { host.confirms == ["Ran wipe"] }
+        XCTAssertEqual(host.shows, 0)
+        model.toasts.dismiss(try waiting().id)
+        try await wait("the command") { host.confirms.contains("Ran wipe") }
+    }
+
+    func testAMenuRowWithConfirmClosesTheMenuAndRunsWhenItsToastLeaves() async throws {
+        try script("wipe", toml: "\(wiping)\n[actions.keep]\ntitle = 'Keep'\n\(TestSpot.sheet)")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "wipe"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Wipe" }))
+
+        XCTAssertNil(model.menu)
+        let toast = try waiting()
+        XCTAssertFalse(host.confirms.contains("Ran wipe"))
+        model.toasts.dismiss(toast.id)
+        try await wait("the command") { host.confirms.contains("Ran wipe") }
     }
 }

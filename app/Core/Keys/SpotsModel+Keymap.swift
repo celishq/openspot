@@ -131,13 +131,13 @@ extension SpotsModel {
         return rows
     }
 
-    var confirmRow: KeyRow {
-        KeyRow("return", shift: nil, words: waitingWords) { [self] _ in runConfirmed() ? true : nil }
+    var dryRunRow: KeyRow {
+        KeyRow("return", shift: nil, words: dryRunWords) { [self] _ in runOpenDryRun() ? true : nil }
     }
 
     private var searchRows: [KeyRow] {
         [
-            confirmRow,
+            dryRunRow,
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
@@ -151,24 +151,12 @@ extension SpotsModel {
         var none = HookAnswers()
         if !typesKey, !target.entry.spot.frameActions(for: target.item).contains(where: { $0.key == key }),
            let offer = offered(on: target, answers: &none, asks: false).first(where: { $0.action.key == key }) {
-            if offer.action.confirm != nil {
-                openMenu(on: target)
-                menu?.select(offer.action)
-                pressMenu()
-            } else {
-                run(offer.action, offeredBy: offer.owner, on: target)
-            }
+            run(offer.action, offeredBy: offer.owner, on: target)
             return true
         }
         let quiet = typesKey ? [] : extras(on: target)
         guard let action = (target.entry.spot.frameActions(for: target.item) + quiet).first(where: { $0.key == key }) else { return nil }
-        if action.confirm != nil {
-            openMenu(on: target)
-            menu?.select(action)
-            pressMenu()
-        } else {
-            run(action, on: target)
-        }
+        run(action, on: target)
         return true
     }
 

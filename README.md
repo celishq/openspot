@@ -99,8 +99,8 @@ it's short and it explains how to build the app and what to run before you push.
 
 ## Roadmap and Status
 
-Openspot is in beta, and we use it every day, but the protocol is still a draft, so a word may still change what it
-means until it's stable.
+Openspot is in beta, and we use it every day. Its protocol is frozen at version 1, so a spot you write today keeps
+working.
 
 |  #  | Step                                                    | Status |
 | :-: | ------------------------------------------------------- | :----: |
@@ -110,14 +110,14 @@ means until it's stable.
 |  4  | Per-spot permissions, enforced by Openspot              |   ✅   |
 |  5  | Any spot in any place: panel, menu bar, window, float   |   ✅   |
 |  6  | A store of folders and GitHub repositories              |   ✅   |
-|  7  | A stable protocol                                       |   🚧   |
+|  7  | A stable protocol                                       |   ✅   |
 |  8  | A store on Nostr                                        |   🚧   |
 |  9  | macOS before 26                                         |   ❌   |
 
 #### A stable protocol
 
-The [protocol](SPOTS.md) is at version 3.0, with a typed `spot.toml`, handlers named for what happens, and a view
-tree of blocks and classes. It's still a draft. Once it's stable, only a major version is allowed to break a spot.
+The [protocol](SPOTS.md#versions) is frozen at version 1: a typed `spot.toml`, the words Openspot calls, and a view
+tree of nine kinds of block and their classes. A minor version only adds, and only a major version may break a spot.
 
 #### A store on Nostr
 
