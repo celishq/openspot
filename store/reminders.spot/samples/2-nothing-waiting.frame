@@ -44,8 +44,8 @@ value=keyboard
 text=type-words
 parent=type
 class=grow
-title=Or type what and when
-detail=Here, or anywhere with /remind
+title=Or type a reminder
+detail=Here, or use /remind anywhere
 
 box=back
 parent=facts

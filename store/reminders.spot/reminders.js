@@ -189,7 +189,7 @@ function waitingRow(reminder) {
 function emptyPage() {
   const facts = [
     ["tab", "arrow.right.to.line", "Press Tab on a link or text", "Then choose Remind Me…"],
-    ["type", "keyboard", "Or type what and when", "Here, or anywhere with /remind"],
+    ["type", "keyboard", "Or type a reminder", "Here, or use /remind anywhere"],
     ["back", "bell", "It comes back on time", "On your Mac and iPhone"],
   ]
   return [

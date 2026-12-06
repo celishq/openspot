@@ -117,8 +117,8 @@ final class RemindersSpotTests: XCTestCase {
 
         XCTAssertEqual(words("title")?.value("title"), "Nothing waiting yet")
         XCTAssertEqual(words("line")?.value("title"), "Save it now. Get it back later.")
-        XCTAssertEqual(words("type-words")?.value("title"), "Or type what and when")
-        XCTAssertEqual(words("type-words")?.value("detail"), "Here, or anywhere with /remind")
+        XCTAssertEqual(words("type-words")?.value("title"), "Or type a reminder")
+        XCTAssertEqual(words("type-words")?.value("detail"), "Here, or use /remind anywhere")
         XCTAssertEqual(blocks.first { $0.value("button") == "open-list" }?.value("title"), "Open Reminders")
         XCTAssertEqual(blocks.compactMap { $0.value("button") }, ["open-list"])
         XCTAssertEqual(blocks.compactMap { $0.value("item") }, [])
