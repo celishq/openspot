@@ -26,7 +26,7 @@ final class SpotTimersTests: PanelCase {
     }
 
     private func writeSpot(_ name: String) throws {
-        try script(name, toml: "title = '\(name)'\nuses = ['timer']\n\n[actions.go]\ntitle = 'Go'\n\n[actions.wake]\ninputs.value = 'text'", """
+        try script(name, toml: "title = '\(name)'\nuses = { timer = '' }\n\n[actions.go]\ntitle = 'Go'\n\n[actions.wake]\ninputs.value = 'text'", """
         in=$(cat)
         [ "$1" = wake ] && printf '%s %s|%s\\n' "$1" "$(printf '%s\\n' "$in" | sed -n 's/^input\\.value=//p')" "$(printf '%s' "$in" | tr '\\n' ' ')" >> '\(log(name).path)'
         exit 0

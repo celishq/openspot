@@ -42,7 +42,7 @@ struct StatsFrame {
             if let view = count.view {
                 fields += [.init(key: "bodies", value: String(view.bodies)), .init(key: "body", value: String(format: "%.6f", view.seconds))]
             }
-            if let fault = count.fault { fields += [.init(key: "fault", value: fault), .init(key: "tone", value: "bad")] }
+            if let fault = count.fault { fields += [.init(key: "fault", value: fault), .init(key: "color", value: "bad")] }
             return TextBlock(fields: fields).text
         }
         let uses = stats.uses.enumerated().map { index, use in

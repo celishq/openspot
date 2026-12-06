@@ -24,7 +24,7 @@ final class SpotLoadTests: PanelCase {
     }
 
     func testASpotOfYourOwnKeepsNoUseThatOnlyASpotOfOpenspotTakes() async throws {
-        try script("mine", toml: "title = 'Mine'\nuses = ['agent', 'account', 'clipboard']", ":")
+        try script("mine", toml: "title = 'Mine'\nuses = { agent = '', account = '', clipboard = '' }", ":")
 
         await model.reload()
 

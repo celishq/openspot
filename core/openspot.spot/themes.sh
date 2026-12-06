@@ -10,7 +10,7 @@ nl='
 # Prints the list of themes.
 list() {
   themes=$(openspot theme list) || exit 1
-  printf 'frame=\nrecents=false\n\nbutton=press\ntitle=Use\nclose=false\n\n'
+  printf 'box=list\nrole=list\nrecents=false\n\nbutton=press\ntitle=Use\nclose=false\n\n'
   printf 'button=duplicate\ntitle=Duplicate\nclose=false\n\nbutton=rename\ntitle=Rename\nclose=false\n\n'
   printf 'button=delete\ntitle=Move to Trash\nshortcut=cmd+backspace\nconfirm=Press again to move the theme to the Trash\nclose=false\n\n'
   printf 'button=file\ntitle=Open file\n\nbutton=prompt\ntitle=Copy prompt\nclose=false\n'
@@ -19,18 +19,18 @@ list() {
       for (i = 1; i <= NF; i++) { n = index($i, "="); f[substr($i, 1, n - 1)] = substr($i, n + 1) }
       printf "\nitem=%s\ntitle=%s\nicon=paintpalette\n", f["item"], f["item"]
       if (f["builtin"] == "true") printf "detail=Built in\nhides=rename\nhides=delete\nhides=file\n"
-      if (f["used"] == "true") printf "value=true\n" }'
+      if (f["used"] == "true") printf "checked=true\n" }'
 }
 
 # Prints the page of theme $2 with the words $1 in its field, and the words of its button in $3.
 page() {
-  printf 'frame=\nclass=gap-group\n\n'
-  printf 'field=describe\nclass=grow\ntype=multiline\nplaceholder=Describe the look you want for %s\n' "$2"
+  printf 'frame=\nclass=gap-section\n\n'
+  printf 'field=describe\nclass=grow\nvariant=multiline\nplaceholder=Describe the look you want for %s\n' "$2"
   openspot_kv value "$1"
   printf '\nbutton=copy\ntitle=%s\nclass=bg-accent\nshortcut=cmd+return\nclose=false\n' "${3:-Copy prompt}"
 }
 
-route=$(value route)
+route=$(value openspot.route)
 case "$route" in
   prompt:*)
     theme=${route#prompt:}
@@ -53,7 +53,7 @@ case "$route" in
         words=$(openspot prompt theme "$theme" "$typed") || exit 1
         printf '%s' "$words" | openspot clipboard copy || exit 1
         rm -f "$draft"
-        openspot toast 'Prompt copied. Paste it into your agent.'
+        openspot notify 'Prompt copied. Paste it into your agent.'
         page "$typed" "$theme" "✓ Copied"
         printf -- '---\n'
         sleep 1.5
@@ -66,18 +66,18 @@ case "$route" in
     esac
     ;;
   *)
-    theme=$(value item)
+    theme=$(value openspot.item)
     case "$1" in
       show) list ;;
       press) openspot theme use "$theme" >/dev/null && list ;;
       duplicate)
         said=$(openspot theme duplicate "$theme") || exit 1
-        openspot toast "$said"
+        openspot notify "$said"
         list
         ;;
       rename)
         if [ -z "$(value input.name)" ]; then
-          printf 'frame=\ntype=form\nclass=gap-part\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
+          printf 'form=rename\nclass=gap-inner\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$theme"
           openspot_kv value "$theme"
           exit 0
         fi
@@ -89,7 +89,7 @@ case "$route" in
         ;;
       delete)
         said=$(openspot theme delete "$theme") || exit 1
-        openspot toast "$said"
+        openspot notify "$said"
         list
         ;;
       file) exec openspot theme open "$theme" ;;

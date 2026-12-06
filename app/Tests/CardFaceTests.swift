@@ -4,25 +4,26 @@ import XCTest
 final class CardFaceTests: XCTestCase {
     private let clock = """
     frame=
-    class=gap-part
+    class=gap-inner
 
     box=top
-    class=hidden wide:flex large:flex bar:flex flex-row gap-part
+    class=hidden wide:flex large:flex menubar:flex flex-row gap-inner
 
     text=time
     parent=top
-    class=bar:flex
-    title=14:20
+    class=menubar:flex
+    value=14:20
 
-    switch=power
+    field=power
+    type=bool
     parent=top
-    class=bar:hidden
+    class=menubar:hidden
     title=Alarm
     value=false
 
     text=date
     class=hidden large:flex
-    title=Sunday
+    value=Sunday
     """
 
     func testACardDrawsOnlyTheNodesThatShowOnItsSize() {
@@ -40,12 +41,12 @@ final class CardFaceTests: XCTestCase {
 
         XCTAssertTrue(output.hasBar)
         XCTAssertEqual(MetricValue(output: output.barred)?.title, "14:20")
-        XCTAssertNil(output.value)
+        XCTAssertEqual(output.value?.value("text"), "time")
     }
 
     func testWithNoNameTheOnlyValueStandsForTheSpotAndTwoStandForNone() {
-        XCTAssertEqual(MetricValue(output: Frame(text: "text=a\ntitle=A\n\nbutton=b\ntitle=B\n"))?.title, "A")
-        XCTAssertNil(Frame(text: "text=a\ntitle=A\n\ntext=b\ntitle=B\n").value)
+        XCTAssertEqual(MetricValue(output: Frame(text: "text=a\nvalue=A\n\nbutton=b\ntitle=B\n"))?.title, "A")
+        XCTAssertNil(Frame(text: "text=a\nvalue=A\n\ntext=b\nvalue=B\n").value)
     }
 
     func testOnlyTheMainSwitchSaysWhetherTheCardIsOn() {
@@ -54,16 +55,16 @@ final class CardFaceTests: XCTestCase {
 
     func testOnlyASwitchThatTheCardPlacesAloneSaysWhetherTheCardIsOn() {
         let state = { (text: String) in SpotState(output: Frame(text: text), header: SpotState(title: "Clock")).on }
-        XCTAssertEqual(state("switch=power\nvalue=true\nclass=card:flex\n"), true)
-        XCTAssertNil(state("switch=power\nvalue=true\n"))
-        XCTAssertNil(state("switch=power\nvalue=true\n\ntext=a\ntitle=A\n"))
-        XCTAssertNil(state("switch=power\nvalue=true\n\ntext=bar\ntitle=Bar\n"))
-        XCTAssertNil(state("frame=\nmain=power\n\nswitch=power\nvalue=true\n\ntext=bar\ntitle=Bar\n"))
-        XCTAssertNil(SpotState(title: "Clock").taking(Frame(text: "frame=\nmain=power\n\nswitch=power\nvalue=true\n\ntext=bar\ntitle=Bar\n")).on)
+        XCTAssertEqual(state("field=power\ntype=bool\nvalue=true\nclass=card:flex\n"), true)
+        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n"))
+        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=a\nvalue=A\n"))
+        XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n"))
+        XCTAssertNil(state("frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n"))
+        XCTAssertNil(SpotState(title: "Clock").taking(Frame(text: "frame=\nmain=power\n\nfield=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n")).on)
     }
 
     func testTheCardNeverTakesTheWordsOfTheSwitchItPlaces() {
-        let state = SpotState(output: Frame(text: "switch=power\ntitle=Power\ndetail=On\nvalue=true\nclass=card:flex\n"), header: SpotState(title: "Clock", subtitle: "Here"))
+        let state = SpotState(output: Frame(text: "field=power\ntype=bool\ntitle=Power\ndetail=On\nvalue=true\nclass=card:flex\n"), header: SpotState(title: "Clock", subtitle: "Here"))
 
         XCTAssertEqual(state.title, "Clock")
         XCTAssertEqual(state.subtitle, "Here")
@@ -74,15 +75,15 @@ final class CardFaceTests: XCTestCase {
         let spot = Spot(id: "focus", name: "Focus", url: URL(fileURLWithPath: "/none/focus.sh"), icon: .symbol("moon.fill"), triggers: .panel)
         let icon = { (text: String, id: String) in try spot.state(of: Frame(text: text)).face.node(id)?.part?.icon }
 
-        XCTAssertEqual(try icon("frame=\nactive=true\n\nswitch=focus\ntitle=Focus\nvalue=true\nclass=hidden strip:flex large:flex\n", "focus"), .symbol("moon.fill"))
-        XCTAssertEqual(try icon("switch=focus\ntitle=Focus\nicon=bell\nvalue=true\nclass=card:flex\n", "focus"), .symbol("bell"))
-        XCTAssertNil(try icon("switch=focus\ntitle=Focus\nvalue=true\nclass=card:flex\n\ntext=a\ntitle=A\nclass=card:flex\n", "focus"))
+        XCTAssertEqual(try icon("frame=\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=hidden strip:flex large:flex\n", "focus"), .symbol("moon.fill"))
+        XCTAssertEqual(try icon("field=focus\ntype=bool\ntitle=Focus\nicon=bell\nvalue=true\nclass=card:flex\n", "focus"), .symbol("moon.fill"))
+        XCTAssertNil(try icon("field=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=card:flex\n\ntext=a\nvalue=A\nclass=card:flex\n", "focus"))
     }
 
     func testTheOneValueBlockOutsideTheItemsIsTheValueOfTheCard() {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-part\n\nswitch=power\nvalue=true\n\nitems=list\n\nitem=bar\nparent=list\ntitle=Bar\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=power\ntype=bool\nvalue=true\n\nbox=list\nrole=list\n\nitem=bar\nparent=list\ntitle=Bar\n")
         let output = outputCheck.output
-        XCTAssertEqual(output.value?.value("switch"), "power")
+        XCTAssertEqual(output.value?.value("field"), "power")
         XCTAssertEqual(outputCheck.partFaults, [])
     }
 
@@ -108,21 +109,21 @@ final class CardFaceTests: XCTestCase {
         display=1,234.5
         """)
 
-        XCTAssertEqual(answer.answers(asCard: true).map(\.run), ["1234.5"])
-        XCTAssertEqual(answer.answers(asCard: true).first?.title, "1,234.5")
-        XCTAssertEqual(answer.answers(asCard: true).first?.card?.face.answerSize, .large)
-        XCTAssertEqual(answer.answers(asCard: true).first?.card?.face.parts.last?.number?.text, "1,234.5")
+        XCTAssertEqual(answer.answers.map(\.run), ["1234.5"])
+        XCTAssertEqual(answer.answers.first?.title, "1,234.5")
+        XCTAssertEqual(answer.answers.first?.card?.face.answerSize, .large)
+        XCTAssertEqual(answer.answers.first?.card?.face.parts.last?.number?.text, "1,234.5")
     }
 
     func testAnAnswerCardTakesTheWordForEnterFromItsPressButton() {
         let answer = Frame(text: "frame=\n\nnumber=a\nclass=large:flex\nvalue=14\n\nbutton=press\ntitle=Copy\nscope=spot\n")
 
-        XCTAssertEqual(answer.answers(asCard: true).first?.openTitle, "Copy")
+        XCTAssertEqual(answer.answers.first?.openTitle, "Copy")
     }
 
     func testANumberDrawsItsUnitFaintWhereItShows() {
-        let price = Frame(text: "frame=\nclass=gap-part\n\nnumber=a\nvalue=13.46\ndisplay=$13.46\nunit=$\n").parts.first
-        let plain = Frame(text: "frame=\nclass=gap-part\n\nnumber=a\nvalue=14\n").parts.first
+        let price = Frame(text: "frame=\nclass=gap-inner\n\nnumber=a\nvalue=13.46\ndisplay=$13.46\nunit=$\n").parts.first
+        let plain = Frame(text: "frame=\nclass=gap-inner\n\nnumber=a\nvalue=14\n").parts.first
 
         XCTAssertEqual(price?.numberPieces.map(\.text), ["$", "13.46"])
         XCTAssertEqual(price?.numberPieces.map(\.isUnit), [true, false])
@@ -130,13 +131,13 @@ final class CardFaceTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "number=a\nvalue=1\nunit=kg\n").partFaults, [])
     }
 
-    func testAnAnswerWithNoMainValueOrNoFullWidthDrawingIsItsRows() {
-        let noMain = Frame(text: "frame=\n\nnumber=a\nclass=strip:flex\nvalue=1\n\nnumber=b\nclass=strip:flex\nvalue=2\n\nitems=list\n\nitem=r\nparent=list\ntitle=R\n")
-        let wide = Frame(text: "frame=\n\nnumber=a\nclass=wide:flex\nvalue=1\n\nitems=list\n\nitem=r\nparent=list\ntitle=R\n")
+    func testTheFirstValueLeadsAnAnswerAndOnlyAFullWidthDrawingGivesItASize() {
+        let noMain = Frame(text: "frame=\n\nnumber=a\nclass=strip:flex\nvalue=1\n\nnumber=b\nclass=strip:flex\nvalue=2\n\nbox=list\nrole=list\n\nitem=r\nparent=list\ntitle=R\n")
+        let wide = Frame(text: "frame=\n\nnumber=a\nclass=wide:flex\nvalue=1\n\nbox=list\nrole=list\n\nitem=r\nparent=list\ntitle=R\n")
         let strip = Frame(text: "frame=\n\nnumber=a\nclass=strip:flex\nvalue=1\n")
 
-        XCTAssertEqual(noMain.answers(asCard: true).map(\.run), ["r"])
-        XCTAssertEqual(wide.answers(asCard: true).map(\.run), ["r"])
-        XCTAssertEqual(strip.answers(asCard: true).first?.card?.face.answerSize, .strip)
+        XCTAssertEqual(noMain.answers.map(\.run), ["1"])
+        XCTAssertNil(wide.answers.first?.card?.face.answerSize)
+        XCTAssertEqual(strip.answers.first?.card?.face.answerSize, .strip)
     }
 }

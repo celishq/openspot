@@ -11,9 +11,9 @@ struct Sheet {
 
     /// The frame of the sheet, with these lines in its root.
     func frame(head: [String] = []) -> String {
-        var blocks = [(["frame=", "recents=false"] + head).joined(separator: "\n")]
+        var blocks = [(["frame="] + head).joined(separator: "\n"), "box=list\nrole=list\nrecents=false"]
         blocks.append("button=press\ntitle=Open")
-        blocks.append("button=\(turn):new\ntitle=New board\nshortcut=cmd+n\nscope=spot")
+        blocks.append("button=\(turn):new\naction=new\ntitle=New board\nshortcut=cmd+n\nscope=spot")
         blocks.append("button=rename\ntitle=Rename\nshortcut=cmd+r\nclose=false")
         blocks.append("button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Press again to move it to the Trash\nclose=false")
         blocks.append("button=reveal\ntitle=Show boards in Finder\nshortcut=cmd+o\nscope=spot")
@@ -30,7 +30,7 @@ struct Sheet {
 
     /// The form that asks for the new name of a board.
     static func renameForm(title: String, head: [String]) -> String {
-        (["frame=", "type=form"] + head + ["title=Rename board"]).joined(separator: "\n") + "\n\n" + ["field=name", "title=Name", "value=\(title)", "required=true"].map(line).joined(separator: "\n") + "\n"
+        (["form=rename"] + head + ["title=Rename board"]).joined(separator: "\n") + "\n\n" + ["field=name", "title=Name", "value=\(title)", "required=true"].map(line).joined(separator: "\n") + "\n"
     }
 
     /// What an argument of a call names, without the number that starts it: `new`, or the place of a board.

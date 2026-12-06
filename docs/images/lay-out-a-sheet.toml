@@ -1,3 +1,5 @@
 main = "wi-fi.sh"
 title = "Wi-Fi"
 icon = "wifi"
+
+[actions.forget]

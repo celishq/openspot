@@ -13,8 +13,7 @@ MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
     let draw = Draw(
-        boards: URL(fileURLWithPath: data, isDirectory: true).appendingPathComponent("boards", isDirectory: true),
-        home: URL(fileURLWithPath: environment["HOME"] ?? NSHomeDirectory(), isDirectory: true)
+        boards: URL(fileURLWithPath: data, isDirectory: true).appendingPathComponent("boards", isDirectory: true)
     )
     app.delegate = draw
     draw.listen()

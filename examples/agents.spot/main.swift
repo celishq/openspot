@@ -206,17 +206,17 @@ func start(_ command: Command) {
 /// Asks for a command in a form, or keeps the one the form gave.
 func change(_ key: String, title: String, current: Command) {
     guard let given = value("input.\(key)")?.trimmingCharacters(in: .whitespaces), !given.isEmpty else {
-        print("frame=\ntype=form\nclass=gap-part\ntitle=\(title)\n\nfield=\(key)\ntitle=Command\nvalue=\(current.text)\nplaceholder=\(key)")
+        print("form=\(key)\nclass=gap-inner\ntitle=\(title)\n\nfield=\(key)\ntitle=Command\nvalue=\(current.text)\nplaceholder=\(key)")
         return
     }
     guard openspot(["setting", "set", key, given]) else {
-        _ = openspot(["toast", "Openspot cannot keep the command."])
+        _ = openspot(["notify", "Openspot cannot keep the command."])
         return
     }
     for name in ["folder", "usage"] { try? FileManager.default.removeItem(at: kept(name, Command(text: given))) }
 }
 
-switch arguments.first {
+switch arguments.first == "openspot.setting.change" ? value("input.openspot.name") : arguments.first {
 case "show", "every":
     let (limit, stale) = keptClaudeLimit()
     print(board(claudeLimit: limit), terminator: "")
@@ -226,7 +226,7 @@ case "show", "every":
         print(board(claudeLimit: keptClaudeLimit().0), terminator: "")
     }
 case "press":
-    if let row = value("input.item"), let pid = row.split(separator: "/").last.flatMap({ Int32($0) }) { focus(pid: pid) }
+    if let row = value("input.openspot.item"), let pid = row.split(separator: "/").last.flatMap({ Int32($0) }) { focus(pid: pid) }
 case "new-claude":
     start(claude)
 case "new-codex":

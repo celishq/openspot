@@ -5,4 +5,4 @@ detail = "The battery as a liquid that fills its card from the bottom"
 views = ["liquid.swift"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

@@ -10,44 +10,23 @@ struct ThingAction: Equatable, Sendable {
     let after: AfterPress
     private let input: Manifest.Parameter
     private let types: [Thing.ContentType]
-    private let takesTitle: Bool
-    private let drop: DropKinds?
+    let drop: DropKinds?
 
     init?(_ action: Manifest.Action, of spot: String) {
         let required = action.inputs.filter(\.isRequired)
-        guard let title = action.title, required.count == 1, let input = required.first else { return nil }
+        guard required.count == 1, let input = required.first else { return nil }
         let types = (action.takes ?? Self.types(of: input.type)).filter { Self.type(input.type, takes: $0.kind) }
         guard !types.isEmpty else { return nil }
         self.types = types
         name = action.id
-        self.title = title
+        title = action.title ?? action.id
         detail = spot
         icon = action.icon
         confirm = action.confirm
         key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input
-        takesTitle = input.name != Self.title && action.inputs.contains { $0.name == Self.title }
-        drop = nil
-    }
-
-    init?(drop kinds: DropKinds, title: String, detail: String?) {
-        guard kinds.takesAny, let input = ScriptEntry.drop.inputs.first else { return nil }
-        name = ScriptEntry.drop.name
-        self.title = title
-        self.detail = detail
-        icon = nil
-        confirm = nil
-        key = nil
-        after = .close
-        self.input = input
-        types = [.file]
-        takesTitle = false
-        drop = kinds
-    }
-
-    var isDrop: Bool {
-        drop != nil
+        drop = action.files
     }
 
     var isPatterned: Bool {
@@ -63,23 +42,24 @@ struct ThingAction: Equatable, Sendable {
     }
 
     func fits(_ value: Thing) -> Bool {
-        guard types.contains(where: value.type.counts(as:)), input.type.kind != .path || value.isWhole else { return false }
+        guard types.contains(where: value.type.counts(as:)) else { return false }
         return drop?.takes(value) ?? (input.fault(in: value.texts) == nil)
     }
 
     func message(for value: Thing) -> Message {
-        let title = takesTitle ? value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? [] : []
-        let key = input.type.kind == .attachment ? value.kind.rawValue : input.name
+        let title = value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? []
+        let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }
 
-    private static let title = "title"
+    private static let title = "openspot.title"
+    static let appInput = "openspot.app"
 
     private static func types(of type: ValueType) -> [Thing.ContentType] {
         switch type.kind {
         case .url: [.link]
         case .text: [.text]
-        case .file, .path: [.file]
+        case .file: [.file]
         default: Thing.ContentType.allCases
         }
     }
@@ -89,7 +69,7 @@ struct ThingAction: Equatable, Sendable {
         return switch kind {
         case .url: type == ValueType(.url)
         case .text: type == ValueType(.text)
-        case .file: type.kind == .file || type.kind == .path
+        case .file: type.kind == .file
         }
     }
 }

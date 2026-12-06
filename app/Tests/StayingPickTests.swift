@@ -8,7 +8,7 @@ final class StayingPickTests: PanelCase {
         sheet() { printf 'item=hold\\ntitle=Hold\\n\\nitem=back\\ntitle=Back\\nclose=false\\n'; }
         serve() {
           case "$input" in
-            *input.item=hold*) printf '%s\\n---\\ncall=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$(sheet)" "$call" ;;
+            *input.openspot.item=hold*) printf '%s\\n---\\ncall=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$(sheet)" "$call" ;;
             *) printf 'call=%s\\n---\\n%s\\n---\\nend=%s\\n---\\n' "$call" "$(sheet)" "$call" ;;
           esac
         }

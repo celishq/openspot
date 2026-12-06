@@ -19,6 +19,13 @@ public final class SpotRun {
         case form(ItemForm)
         case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
+        case dryRun
+    }
+
+    public struct DryRun: Sendable {
+        public let title: String
+        let message: Message
+        let key: String
     }
 
     public enum ShowNeed: Sendable {
@@ -66,6 +73,7 @@ public final class SpotRun {
         var chain: [String] = []
         var isPressed = true
         var install: InstallGrant?
+        var isPreviewed = false
 
         var handler: String {
             message.handler
@@ -79,8 +87,8 @@ public final class SpotRun {
 
     static let answerAge: TimeInterval = 5
     static let textPause: Duration = .milliseconds(300)
+    static let answerPause: Duration = .milliseconds(100)
     static let sliderPause: Duration = .milliseconds(100)
-    static let buildPause: Duration = .milliseconds(500)
     static let pressPause: TimeInterval = 1
     static let actPause: TimeInterval = 1
     static let waitingLimit = 8
@@ -91,7 +99,7 @@ public final class SpotRun {
     static let cardKey = "card"
     static let levelKey = "level"
     static let globalKey = "global"
-    static let buildKey = "build"
+    static let dryRunKey = "dry-run"
 
     public internal(set) var spot: Spot {
         didSet { runs.showMarks(of: spot.id) }
@@ -147,7 +155,8 @@ public final class SpotRun {
     }
 
     public var targetItem: SpotItem? {
-        selectedItem.flatMap { $0.isNewRow ? nil : $0 }
+        if let id = selectedPart?.id, let item = parts?.picks[id] { return item }
+        return selectedItem.flatMap { $0.isNewRow ? nil : $0 }
     }
     @ObservationIgnored private var parts: SheetParts?
     public internal(set) var panel: SheetParts? {
@@ -240,7 +249,7 @@ public final class SpotRun {
     @ObservationIgnored var isHeld = false
     @ObservationIgnored var heldRoute: String?
     @ObservationIgnored var heldFor: String?
-    @ObservationIgnored var subject: Thing?
+    @ObservationIgnored var subject: [TextBlock.Field]?
     var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.status?.detail != oldValue.first?.status?.detail { settle() } }
@@ -256,6 +265,7 @@ public final class SpotRun {
     }
     @ObservationIgnored var lastAnswer: Frame?
     @ObservationIgnored var isParked = false
+    public internal(set) var dryRun: DryRun?
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var shownFrame: String?

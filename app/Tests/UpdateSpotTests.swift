@@ -62,7 +62,7 @@ final class UpdateSpotTests: BuiltInCase {
         _ = try await spot.perform("update", timeout: 60)
         let second = await app.installs
 
-        XCTAssertEqual(effects(), ["toast Restarting stops 2 calls. Press again to restart."])
+        XCTAssertEqual(effects(), ["notify Restarting stops 2 calls. Press again to restart."])
         XCTAssertEqual(warned, SpotState(title: "Restart", subtitle: "Stops 2 calls"))
         XCTAssertEqual(first, 0)
         XCTAssertEqual(second, 1)
@@ -74,7 +74,7 @@ final class UpdateSpotTests: BuiltInCase {
 
         try await spot("updates").perform("update", timeout: 60)
 
-        XCTAssertEqual(effects(), ["toast Restarting stops 1 call. Press again to restart."])
+        XCTAssertEqual(effects(), ["notify Restarting stops 1 call. Press again to restart."])
     }
 
     func testWhenTheWorkChangesAPressWarnsAgain() async throws {
@@ -100,7 +100,7 @@ final class UpdateSpotTests: BuiltInCase {
 
         try await spot.perform("update", timeout: 60)
 
-        XCTAssertEqual(effects(), ["toast Restarting stops 2 calls. Press again to restart."])
+        XCTAssertEqual(effects(), ["notify Restarting stops 2 calls. Press again to restart."])
         let installs = await app.installs
         XCTAssertEqual(installs, 0)
     }

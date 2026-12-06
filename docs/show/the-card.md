@@ -12,7 +12,7 @@ title = "Disk"
 icon = "internaldrive"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 300
 ```
 
@@ -36,26 +36,19 @@ The card shows Disk, with the free space under it.
 
 ## How it works
 
-`[on]` tells Openspot when to run your script without being asked. It runs `disk.sh show` each time the panel opens,
-and `disk.sh every` every 300 seconds while the card shows. Both print the same thing here.
-[Run every minute or on a schedule](../react/on-a-schedule.md) has the rest.
+`[on]` tells Openspot when to run your script without being asked: `show` each time the panel opens, and `every`
+every 300 seconds. Both print the same thing here. [Run every minute or on a schedule](../react/on-a-schedule.md) has
+the rest.
 
-The script prints a first block that starts with `frame=`. It isn't a row. It holds what the card shows:
+The first block starts with `frame=`. It is the frame's head, not a row, and it holds what the card shows. The card
+always shows your spot's icon and title. `detail` in the head replaces the line under the title, and a `title` there
+would replace the title too; see [The head](../reference/blocks.md#the-head).
 
-```ini
-frame=
-detail=256Gi free
-```
+A press on the card does what Return does. When the card shows a field of `type=bool`, a press flips it.
 
-The card always shows your spot's icon and title. `detail` in the `frame=` block replaces the line under it. A `title`
-there would replace the title too.
+## Show a block on the card
 
-A press on the card does what Return does. If the card shows a `switch`, a press on it flips it.
-
-## Show a number
-
-A card can show more than a line of words. Give a block a class that starts with `card:`, and the card draws that block
-in place of the line:
+Give a block a class with the `card:` prefix, and the card draws it in place of the line:
 
 ```ini
 frame=
@@ -65,72 +58,26 @@ title=Disk
 value=58
 max=100
 unit=%
-type=ring
-class=card:flex bar:flex
+variant=ring
+class=card:flex menubar:flex
 ```
 
-The card shows a ring, 58% full. Without `type`, it shows the number as words, `58%`.
+The card shows a ring, 58% full. Without `variant`, it shows `58%` as words. When the card shows more than one block,
+the first block of the frame leads.
 
-`class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card". [Lay out a sheet](a-layout.md)
-has the rest.
-
-When the card shows more than one value, `value=<id>` in the `frame=` block names the one it leads with.
-
-## Card sizes
-
-People choose the size of each card in Arrange, the view where they arrange the panel. Each size is a word you can
-put before a class, as `card:` is:
-
-| Size     | Is                                  |
-| -------- | ----------------------------------- |
-| `small`  | One cell, the size most cards have. |
-| `wide`   | Two cells side by side.             |
-| `square` | Two cells by two.                   |
-| `strip`  | Four cells in a row.                |
-| `large`  | Four cells by two.                  |
-
-A ring that only fits a big card takes `class=hidden square:flex large:flex`: hidden, except on a square or a large
-card.
+People choose each card's size in Arrange: `small`, one cell and the default, `wide`, two cells side by side,
+`square`, two by two, `strip`, four in a row, or `large`, four by two. Each size is a prefix too, so
+`class=hidden square:flex large:flex` shows a ring only on a square or a large card. [Prefixes](../reference/classes.md#prefixes)
+lists them all.
 
 ## The menu bar
 
-Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
+Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your
+spot's Settings. With no `menubar:` class, the menu bar shows your spot's icon. A block with `menubar:flex`, as the
+number above has, shows next to the clock: a small ring for a ring, the last 8 bars of a `variant=series`, or the title
+of a row after a dot of its `color`.
 
-Give a block `bar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
-the last 8 bars of a `series`, or the title of a row after a dot of its `tone`.
-
-## The panel's own search
-
-Your spot can answer in the panel's search field, before anyone opens it. Give `[on]` a `search`: a pattern of the
-text it answers.
-
-`hex.spot/spot.toml`:
-
-```toml
-main = "hex.sh"
-title = "Hex"
-icon = "number"
-
-[on]
-search = "^0x[0-9a-fA-F]+$"
-```
-
-`hex.spot/hex.sh`:
-
-```sh
-#!/bin/sh
-case "$1" in
-  search)
-    text=$(sed -n 's/^input.text=//p')
-    printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$text" "$text" "$text"
-    ;;
-esac
-```
-
-Type `0xff` in the panel, and a row, 255, shows at the top.
-
-Openspot runs `hex.sh search` at each key that makes the text match, with the text as `input.text`. The rows you print
-join the search. `places = ["panel", "search"]` instead adds the rows of your spot's `show` to the search.
+To answer in the panel's search, see [Answer as people type](../react/typing.md).
 
 ## Next
 

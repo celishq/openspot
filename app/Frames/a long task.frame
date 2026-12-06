@@ -1,38 +1,49 @@
 frame=
-class=gap-part
+class=gap-inner
 
 text=file
-title=Demo.mov
-detail=1.2 GB
+value=Demo.mov
+
+text=size
+class=font-detail text-secondary
+value=1.2 GB
 
 box=options
-class=flex-row justify-between gap-part
+class=flex-row justify-between gap-inner
 
-choice=quality
+field=quality
+type=choice
 parent=options
 value=high
 
 option=high
+parent=quality
 title=High quality
 
 option=low
+parent=quality
 title=Low quality
 
-choice=format
+field=format
+type=choice
 parent=options
 value=mp4
 
 option=mp4
+parent=format
 title=MP4
 
 number=status
 class=h-20
-type=bar
+variant=bar
 title=Converting
-detail=1:12 left
 value=62
 max=100
 unit=%
+
+text=left
+class=font-detail text-secondary
+value=1:12 left
 
 box=output
 class=relative grow
@@ -40,7 +51,7 @@ class=relative grow
 field=log
 parent=output
 class=absolute inset-0
-type=multiline
+variant=multiline
 value=frame= 4120 fps= 96\nframe= 4216 fps= 97
 readonly=true
 

@@ -25,7 +25,7 @@ sample() {
   rm -f "$work/data/scan" "$work/data/state"
   [ -n "$2" ] && printf '%s\n' "$2" > "$work/data/scan"
   [ -n "$3" ] && printf '%s\n' "$3" > "$work/data/state"
-  printf 'setting.writes=%s\nsetting.smallest=1 MB\nsetting.keep_days=7\n' "$writes" |
+  printf 'setting.files=%s\nsetting.smallest=1 MB\nsetting.keep_days=7\n' "$writes" |
     HOME="$home" PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin" OPENSPOT_SH="$root/app/Shell/openspot.sh" OPENSPOT_DATA="$work/data" \
     sh "$root/store/junk.spot/junk.sh" show | sed "s|$home|/Users/you|g" > "$out/$1.frame"
 }

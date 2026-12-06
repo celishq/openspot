@@ -244,7 +244,7 @@ final class AttachmentStateTests: AttachmentCase {
         pressReturn()
 
         try await wait("the drop") { self.log("keep-drops").count == 2 }
-        XCTAssertEqual(log("keep-drops"), ["input.url=https://example.com/a", "input.title=A"])
+        XCTAssertEqual(log("keep-drops"), ["input.url=https://example.com/a", "input.openspot.title=A"])
         XCTAssertFalse(model.attachments.isOn)
     }
 
@@ -257,7 +257,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testTabAfterASlashCompletesTheWordOfTheSelectedCommand() async throws {
-        try script("translate", toml: "title = 'Translate'\n\n[on]\ncommand = ['translate']", "printf 'text=x\\ntitle=Translate\\n'")
+        try script("translate", toml: "title = 'Translate'\n\n[on]\ncommand = ['translate']", "printf 'text=x\\nvalue=Translate\\n'")
         try await openWithTab()
         model.query = "/tra"
 
@@ -286,7 +286,7 @@ final class AttachmentStateTests: AttachmentCase {
         case "$1" in
           command) echo command >> '\(path("translate-log"))' ;;
           take) echo take >> '\(path("translate-log"))' ;;
-          *) printf 'text=x\\ntitle=Translate\\n' ;;
+          *) printf 'text=x\\nvalue=Translate\\n' ;;
         esac
         """)
         try await openWithTab()
@@ -299,7 +299,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testASlashThatNamesNoCommandSearchesAndHandsNothingToAnAnswer() async throws {
-        try script("echo", toml: "title = 'Echo'\n[actions.take]\ntitle = 'Take'\ninputs.url = { type = 'url', required = true }\n\n[on]\nsearch = '.'", """
+        try script("echo", toml: "title = 'Echo'\n[actions.take]\ntitle = 'Take'\ninputs.url = { type = 'url', required = true }\n\n[on]\nsearch = true", """
         case "$1" in
           take) echo take >> '\(path("echo-log"))' ;;
           *) printf 'item=x\\ntitle=Echo\\n' ;;
@@ -329,7 +329,7 @@ final class AttachmentStateTests: AttachmentCase {
     }
 
     func testASearchOfTheMenuKeepsTheActionsOfTheValue() async throws {
-        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = '.'", "printf 'item=x\\ntitle=Echo\\n'")
+        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
         try await openWithTab(takers: ["keep", "save"])
         XCTAssertTrue(model.handleKey(tab))
 

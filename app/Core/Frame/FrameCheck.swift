@@ -17,12 +17,17 @@ public struct FrameCheck: Equatable, Sendable {
         let taken = Self.calls.filter { $0 != "drag" || listed.contains { $0.value(ItemKey.file) != nil } }
         var faults: [String] = []
         for block in blocks {
-            if let holder = [BlockKind.box, .items].first(where: { $0.word == block.fields.first?.key }) {
-                faults += BlockKind.faults(in: block, kind: holder)
+            if let holder = BlockKind.holder(of: block) {
+                faults += BlockKind.faults(in: block, kind: holder, kinds: kinds, isApp: isApp)
                 continue
             }
             guard let kind = BlockKind.of(block, in: kinds), let id = block.value(kind.word) else { continue }
+            if !kinds.contains(where: { $0.word == kind.word }) {
+                faults.append("the block \(id) has the kind \(kind.word), which this Openspot doesn't know. It draws its title and detail")
+                continue
+            }
             if listed.contains(block) {
+                faults += BlockKind.unknownKeyFaults(in: block, kinds: kinds, isApp: isApp)
                 if taken.contains(id) { faults.append("an item cannot be called \(id)") }
                 if kind == .hotkey { faults += kind.faults(block) }
                 if let file = block.value(ItemKey.file), !file.hasPrefix("/") {
@@ -31,16 +36,14 @@ public struct FrameCheck: Equatable, Sendable {
                 continue
             }
             guard kind.presses, !placed.contains(id) else {
-                faults += BlockKind.faults(in: block, kind: kind)
+                faults += BlockKind.faults(in: block, kind: kind, kinds: kinds, isApp: isApp)
                 continue
             }
+            faults += BlockKind.unknownKeyFaults(in: block, kinds: kinds, isApp: isApp)
             if taken.contains(id), id != ScriptEntry.press.name { faults.append("an action cannot be called \(id)") }
             if id != ScriptEntry.press.name, CommandAction(id: id, block: block) == nil { faults += BlockKind.actionFaults(in: block) }
         }
         faults += output.tree.faults
-        if !output.unnamedValues.isEmpty {
-            faults.append("the card shows more than one value: \(output.unnamedValues.joined(separator: ", ")). Name the one it stands for with value= in the root")
-        }
         for id in taken where output.parts.contains(where: { $0.id == id }) {
             faults.append("a part cannot be called \(id)")
         }
@@ -48,11 +51,11 @@ public struct FrameCheck: Equatable, Sendable {
             faults += output.tree.sheetFaults(parts: output.parts)
         }
         var told = Set<String>()
-        for field in root?.fields ?? [] where !RootKey.isKey(field.key, isApp: isApp) && told.insert(field.key).inserted {
+        for field in output.isOut ? [] : root?.fields ?? [] where !RootKey.isKey(field.key, isApp: isApp) && told.insert(field.key).inserted {
             faults.append("the root has an unknown key: \(field.key)")
         }
-        if let hotkeys = root?.value(RootKey.hotkeys), hotkeys != "true" {
-            faults.append("the root has hotkeys=\(hotkeys), which takes only true")
+        if let list = blocks.first(where: BlockKind.items.holds), let hotkeys = list.value(BlockKind.hotkeysKey), hotkeys != "true" {
+            faults.append("the list has hotkeys=\(hotkeys), which takes only true")
         }
         self.output = output
         partFaults = faults

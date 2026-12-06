@@ -98,8 +98,8 @@ final class NewCardTests: PanelCase {
 
     func testARunTheAppStartsKeepsTheMark() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try await install("setup", toml: "[on]\n\"spot.install\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(heard.path)'")
-        try await wait("the install run") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("spot.install") == true }
+        try await install("setup", toml: "[on]\n\"openspot.spot.install\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(heard.path)'")
+        try await wait("the install run") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.spot.install") == true }
 
         XCTAssertEqual(model.newCards, ["setup"])
     }

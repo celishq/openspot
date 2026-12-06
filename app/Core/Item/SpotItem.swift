@@ -13,10 +13,11 @@ public struct SpotItem: Equatable, Sendable {
         let peek: [TextBlock]
         let number: NumberReading?
         let badge: String?
-        let buttonIcons: [String: Icon]
+        let dot: PartColor?
+        let switchID: String?
 
-        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, wait: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, buttonIcons: [String: Icon]) {
-            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || wait != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || !buttonIcons.isEmpty else { return nil }
+        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, wait: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, dot: PartColor?, switchID: String?) {
+            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || wait != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || dot != nil || switchID != nil else { return nil }
             self.hides = hides
             self.shortcut = shortcut
             self.file = file
@@ -28,12 +29,13 @@ public struct SpotItem: Equatable, Sendable {
             self.peek = peek
             self.number = number
             self.badge = badge
-            self.buttonIcons = buttonIcons
+            self.dot = dot
+            self.switchID = switchID
         }
 
         static func == (left: Extras, right: Extras) -> Bool {
             left === right || left.hides == right.hides && left.shortcut == right.shortcut && left.file == right.file && left.fields == right.fields
-                && left.card == right.card && left.openTitle == right.openTitle && left.wait == right.wait && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.buttonIcons == right.buttonIcons
+                && left.card == right.card && left.openTitle == right.openTitle && left.wait == right.wait && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.dot == right.dot && left.switchID == right.switchID
         }
     }
 
@@ -49,8 +51,8 @@ public struct SpotItem: Equatable, Sendable {
     public let takesShake: Bool
     public let isOn: Bool
     public let isToggle: Bool
-    public let tone: MetricValue.Tone?
     public let pin: Pin?
+    public let isSelectable: Bool
     private let extras: Extras?
 
     public enum Pin: String, Sendable {
@@ -79,10 +81,8 @@ public struct SpotItem: Equatable, Sendable {
     public var peek: [TextBlock] { extras?.peek ?? [] }
     public var number: NumberReading? { extras?.number }
     public var badge: String? { extras?.badge }
-
-    public func icon(ofButton id: String) -> Icon? {
-        extras?.buttonIcons[id]
-    }
+    public var dot: PartColor? { extras?.dot }
+    public var switchID: String? { extras?.switchID }
 
     public var cardLook: AttachmentChip.Look? {
         guard let picture else { return nil }
@@ -93,7 +93,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, tone: MetricValue.Tone? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], buttonIcons: [String: Icon] = [:]) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], isSelectable: Bool = true, switchID: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -104,70 +104,74 @@ public struct SpotItem: Equatable, Sendable {
         self.takesShake = takesShake
         self.isOn = isOn
         self.isToggle = isToggle
-        self.tone = tone
         self.pin = pin
         self.after = after
         self.section = section
         self.showsWords = showsWords
-        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, buttonIcons: buttonIcons)
+        self.isSelectable = isSelectable
+        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
+    }
+
+    static let dataPrefix = "data."
+
+    var act: PeekAct? {
+        PeekAct(block: TextBlock(fields: fields))
     }
 
     var carried: [TextBlock.Field] {
-        fields.map { .init(key: "item.\($0.key)", value: $0.value) }
+        fields.filter { $0.key.hasPrefix(Self.dataPrefix) }.map { .init(key: "openspot.item.\($0.key)", value: $0.value) }
     }
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
         guard let run = block.value(kind.word) else { return nil }
         let hides = block.values(ItemKey.hides)
         let records = kind == .hotkey
-        let number = kind == .number || kind == .series ? NumberReading(block: block) : nil
+        let control = kind == .item ? block.children.first { Self.isControl($0) && $0.value(ViewNode.parentKey) == run } : nil
+        let toggle = control.flatMap { BlockKind.toggle.holds($0) ? $0 : nil }
+        let number = kind == .number || kind == .series ? NumberReading(block: block) : control.flatMap { toggle == nil ? NumberReading(block: $0) : nil }
         let style = StyleCache.shared.style(of: block.value(ViewNode.classKey) ?? "").resolved(for: [.sheet])
+        let held = block.children.filter { !Self.isPress($0) && $0 != control }
         self.init(
-            title: block.value(ItemKey.title) ?? run,
+            title: block.value(ItemKey.title) ?? (kind == .text ? block.value(ItemKey.value) : nil) ?? run,
             subtitle: block.value(ItemKey.detail),
             run: run,
             picture: Icon(text: block.value(ItemKey.icon)),
-            place: block.value(ItemKey.place),
             hides: hides.isEmpty ? nil : hides,
-            keywords: block.list(ItemKey.keywords),
+            keywords: block.values(ItemKey.keywords).filter { !$0.isEmpty },
             shortcut: records ? block.value(ItemKey.value) ?? Trigger.unset : nil,
             records: records,
             takesShake: records && block.flag(ItemKey.shake) == true,
-            isOn: !records && block.flag(ItemKey.value) == true,
-            isToggle: kind == .toggle,
-            tone: block.value(ItemKey.tone).flatMap(MetricValue.Tone.init),
+            isOn: !records && (toggle?.flag(ItemKey.value) ?? block.flag(kind == .toggle ? ItemKey.value : ItemKey.checked)) == true,
+            isToggle: kind == .toggle || toggle != nil,
+            dot: block.value(ItemKey.color).flatMap(PartColor.init(text:)),
             badge: block.value(ItemKey.badge),
             file: block.value(ItemKey.file).flatMap { $0.hasPrefix("/") ? $0 : nil },
             fields: Self.fields(of: block),
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
-            openTitle: block.value(ItemKey.openTitle),
+            openTitle: block.children.first(where: Self.isPress)?.value(ItemKey.title),
             wait: block.value(ItemKey.wait),
-            after: AfterPress(close: block.flag(ItemKey.close)),
+            after: AfterPress(close: block.flag(ItemKey.close), else: kind.word == BlockKind.field.word ? .stay : .close),
             move: FlowMove(item: block),
             section: section,
             number: number,
             showsWords: !style.hidesWords,
-            peek: kind == .item && block.children.first?.fields.first?.key == BlockKind.peek.word ? block.children : [],
-            buttonIcons: Self.buttonIcons(of: block)
+            peek: held.first.map(BlockKind.peek.holds) == true ? held : [],
+            isSelectable: BlockKind.isSelectable(block),
+            switchID: toggle?.value(BlockKind.toggle.word)
         )
     }
 
-    private static let buttonIcon = ItemKey.icon.rawValue + "."
+    static func isControl(_ block: TextBlock) -> Bool {
+        [BlockKind.toggle, .number, .series].contains { $0.holds(block) }
+    }
 
-    private static func buttonIcons(of block: TextBlock) -> [String: Icon] {
-        var icons: [String: Icon] = [:]
-        for field in block.fields where field.key.hasPrefix(buttonIcon) {
-            icons[String(field.key.dropFirst(buttonIcon.count))] = Icon(text: field.value)
-        }
-        return icons
+    static func isPress(_ block: TextBlock) -> Bool {
+        BlockKind.button.holds(block) && block.fields.first?.value == ScriptEntry.press.name
     }
 
     private static func fields(of block: TextBlock) -> [TextBlock.Field] {
-        guard block.fields.dropFirst().contains(where: { ItemKey(rawValue: $0.key) == nil && !BlockKind.commonKeys.contains($0.key) && $0.key != Self.type && !$0.key.hasPrefix(buttonIcon) }) else { return [] }
-        return block.fields.filter { $0.key != ViewNode.parentKey && $0.key != ViewNode.classKey && !$0.key.hasPrefix(buttonIcon) }
+        block.fields.dropFirst().filter { $0.key.hasPrefix(dataPrefix) || $0.key == PeekAct.key || Thing.rowKeys.contains($0.key) }
     }
-
-    private static let type = "type"
 
     public var symbol: String? {
         picture?.symbol

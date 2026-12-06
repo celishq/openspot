@@ -1,10 +1,14 @@
 frame=
+
+box=list
+role=list
 recents=false
 
 button=press
 title=Open
 
 button=0:new
+action=new
 title=New board
 shortcut=cmd+n
 scope=spot

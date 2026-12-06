@@ -40,6 +40,6 @@ final class AccessSpotTests: BuiltInCase {
     }
 
     func testItListensOnlyForTheEventsItHandles() throws {
-        XCTAssertEqual(try spot("access").triggers.events, ["sheet.open"])
+        XCTAssertEqual(try spot("access").triggers.events, ["openspot.sheet.open"])
     }
 }

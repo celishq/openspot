@@ -6,7 +6,7 @@ final class TriggerPanelTests: PanelCase {
         try script("snooze", toml: "title = 'Snooze'\n[on]\ncommand = ['snooze', 'later']", """
         echo "$1" >> '\(folder.appendingPathComponent("calls").path)'
         case "$1" in
-          show) printf 'text=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\nclose=false\\n' ;;
+          show) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\nclose=false\\n' ;;
           command|press) printf '\(answer)' ;;
         esac
         """)
@@ -49,7 +49,7 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testACommandThatReturnsAViewShowsItInItsSheet() async throws {
-        try writeSnooze(answer: "frame=\\n\\ntext=done\\ntitle=Snoozed\\n")
+        try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Snoozed\\n")
         await open()
 
         type("/snooze tomorrow")
@@ -77,7 +77,7 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAPressThatReturnsAViewKeepsThePanel() async throws {
-        try writeSnooze(answer: "frame=\\n\\ntext=done\\ntitle=Picked\\n")
+        try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Picked\\n")
         try await openSheet()
 
         model.runSelectedItem()
@@ -88,7 +88,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAListThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("list", toml: "[on]\n\"sheet.open\" = true", """
+        try script("list", toml: "\(TestSpot.sheet)", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
           *) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -109,10 +109,10 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAFrameThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
+        try script("frame", toml: "\(TestSpot.sheet)", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
+          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
         esac
         """)
         await model.reload()
@@ -129,10 +129,10 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAFrameWithConfirmRunsOnlyOnItsSecondPress() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
+        try script("frame", toml: "\(TestSpot.sheet)", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Go for real?\\n' ;;
+          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Go for real?\\n' ;;
         esac
         """)
         await model.reload()

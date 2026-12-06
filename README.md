@@ -4,7 +4,7 @@
   <p><strong>The controls, widgets and shortcuts you wish your Mac had, written by your coding agent.</strong></p>
   <p>
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
-    <a href="PROTOCOL.md">Documentation</a> ·
+    <a href="SPOTS.md">Documentation</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
     <a href="#roadmap-and-status">Roadmap</a>
   </p>
@@ -70,7 +70,7 @@ icon = "network"
 ```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
-[ "$1" = press ] && kill "$(value item)"
+[ "$1" = press ] && kill "$(value openspot.item)"
 lsof -nP -iTCP -sTCP:LISTEN | awk 'NR > 1 && !seen[$2]++ {
   sub(/.*:/, ":", $9)
   printf "item=%s\ntitle=%s\ndetail=%s\n\n", $2, $9, $1
@@ -79,7 +79,7 @@ lsof -nP -iTCP -sTCP:LISTEN | awk 'NR > 1 && !seen[$2]++ {
 
 <p align="center"><img src="docs/images/ports.png" width="385" alt="The sheet of Ports: four rows, :3000 node, :5432 postgres, :8080 python3 and :6379 redis-server"></p>
 
-That's most of the model. [How Openspot works](PROTOCOL.md) maps the rest (lists, buttons, cards, your own SwiftUI
+That's most of the model. [How Openspot works](SPOTS.md) maps the rest (lists, buttons, cards, your own SwiftUI
 views) one goal at a time, with a reference of every rule, and [Use Openspot](MANUAL.md) shows the keys, the places and
 the themes that you choose.
 
@@ -116,7 +116,7 @@ means until it's stable.
 
 #### A stable protocol
 
-The [protocol](PROTOCOL.md) is at version 3.0, with a typed `spot.toml`, handlers named for what happens, and a view
+The [protocol](SPOTS.md) is at version 3.0, with a typed `spot.toml`, handlers named for what happens, and a view
 tree of blocks and classes. It's still a draft. Once it's stable, only a major version is allowed to break a spot.
 
 #### A store on Nostr

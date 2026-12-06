@@ -42,7 +42,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     private func script(_ name: String, toml: String) throws {
-        try "#!/bin/sh\n\(TestSpot.toast) \"Ran $1\"\n".writeScript(to: spots.spotFile(name), toml: toml)
+        try "#!/bin/sh\n\(TestSpot.notify) \"Ran $1\"\n".writeScript(to: spots.spotFile(name), toml: toml)
     }
 
     private func entry(_ id: String) throws -> SpotsModel.Entry {
@@ -80,6 +80,116 @@ final class SoleCommandTests: XCTestCase {
         try await wait("the command") { host.confirms == ["Ran edit"] }
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.dismissals, 0)
+    }
+
+    func testReturnOnAnActionWithADryRunShowsWhatItWouldDoAndReturnAgainRunsIt() async throws {
+        let log = folder.appendingPathComponent("log")
+        try """
+        #!/bin/sh
+        if [ "$(\(TestSpot.input("dry-run")))" = true ]; then
+          echo dry >> '\(log.path)'
+          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
+        else
+          echo "$1" >> '\(log.path)'
+        fi
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true")
+        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "water"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "water" })
+
+        model.runSelected()
+
+        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(ran(), ["dry"])
+        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
+        try await wait("the action itself") { ran() == ["dry", "reset"] }
+    }
+
+    func testAnActionWithADryRunInTheMenuShowsWhatItWouldDoInItsSheetAndReturnRunsIt() async throws {
+        let log = folder.appendingPathComponent("log")
+        try """
+        #!/bin/sh
+        if [ "$1" = show ]; then
+          printf 'item=a\\ntitle=Three glasses\\n'
+        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
+          echo dry >> '\(log.path)'
+          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
+        else
+          echo "$1" >> '\(log.path)'
+        fi
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
+        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "water"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "water" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let reset = try XCTUnwrap(model.menu?.rows.first { $0.title == "Reset water" }?.action)
+
+        model.run(reset, on: SpotsModel.Target(entry: try entry("water"), item: nil))
+
+        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertNil(model.menu)
+        XCTAssertEqual(ran(), ["dry"])
+        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
+        try await wait("the action itself") { ran() == ["dry", "reset"] }
+    }
+
+    private func water(_ log: URL) throws {
+        try """
+        #!/bin/sh
+        if [ "$1" = show ]; then
+          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=reset\\ntitle=Reset water\\nscope=spot\\n'
+        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
+          echo dry >> '\(log.path)'
+          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
+        else
+          echo "$1" >> '\(log.path)'
+        fi
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
+    }
+
+    func testAButtonOfASheetWithADryRunShowsWhatItWouldDoAndReturnRunsIt() async throws {
+        let log = folder.appendingPathComponent("log")
+        try water(log)
+        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("water")
+        try await wait("the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Three glasses"] }
+        let sheet = try XCTUnwrap(model.sheets["water"])
+
+        model.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == "reset" }), on: SpotsModel.Target(entry: try entry("water"), item: nil))
+
+        try await wait("the dry-run in the sheet") { self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(ran(), ["dry"])
+        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
+        try await wait("the action itself") { ran() == ["dry", "reset"] }
+    }
+
+    func testASearchRowOfAnActionWithADryRunShowsWhatItWouldDoFirst() async throws {
+        let log = folder.appendingPathComponent("log")
+        try water(log)
+        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        await model.reload()
+        let sheet = try XCTUnwrap(model.sheets["water"])
+        let reset = try XCTUnwrap(sheet.spot.commands.first { $0.id == "reset" }.map(CommandAction.command))
+
+        let answer = try await sheet.launch(reset, search: SearchQuery(text: ""))
+
+        XCTAssertEqual(answer, .stopped)
+        try await wait("the dry-run") { ran() == ["dry"] && sheet.list.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(sheet.dryRun?.title, "Reset water")
+        sheet.runDryRun()
+        try await wait("the action itself") { ran() == ["dry", "reset"] }
     }
 
     func testACommandWithConfirmAndNoKeyAsksForASecondReturn() async throws {
@@ -135,7 +245,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testACommandWithConfirmAsksForASecondPressInTheMenu() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n[on]\n\"sheet.open\" = true")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Press again to wipe'\n[actions.keep]\ntitle = 'Keep'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -149,8 +259,8 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.toast) 'Ran dictate' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true\n\"app.update\" = true")
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.notify) 'Ran dictate' ;; esac\n"
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)\n\"openspot.app.update\" = true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -177,15 +287,15 @@ final class SoleCommandTests: XCTestCase {
 
     func testAKeyRowSaysSetUntilItHasAKeyAndChangeAfter() {
         let spot = Spot(id: "d", name: "d", url: URL(fileURLWithPath: "/d.sh"))
-        let unset = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=hotkey\n").items.first
-        let set = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=hotkey\nvalue=option\n").items.first
+        let unset = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\n").items.first
+        let set = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\nvalue=option\n").items.first
 
         XCTAssertEqual(ActionMenu(spot: spot, item: unset)?.rows.first?.title, "Set")
         XCTAssertEqual(ActionMenu(spot: spot, item: set)?.rows.first?.title, "Change")
     }
 
     func testARowThatSaysCloseFalseNamesItsEnterAndKeepsThePanelOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'button=press\\ntitle=Copy\\n\\nitem=model\\ntitle=Download\\nopen.title=Download\\nclose=false\\n\\nitem=text\\ntitle=Hello\\n' ;; esac\n"
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'button=press\\ntitle=Copy\\n\\nitem=model\\ntitle=Download\\nclose=false\\n\\nbutton=press\\nparent=model\\ntitle=Download\\n\\nitem=text\\ntitle=Hello\\n' ;; esac\n"
             .writeScript(to: spots.spotFile("get"), toml: "title = 'Get'")
         await model.reload()
         model.isShown = true
@@ -204,8 +314,8 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testASheetWithATreeAndNoSearchFieldShowsOnlyItsOwnItemsOnOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-part\\n\\nitems=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
-            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true")
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\nitem=whisper\\nparent=list\\ntitle=Download\\npin=top\\n' ;; esac\n"
+            .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -231,7 +341,7 @@ final class SoleCommandTests: XCTestCase {
     }
 
     func testAKeyRecordedOnARowThatStaysOpenKeepsThePanelOpen() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=hotkey\\nclose=false\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "")
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'field=k\\ntitle=Key\\ntype=shortcut\\n' ;; esac\n".writeScript(to: spots.spotFile("keys"), toml: "[actions.k]")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

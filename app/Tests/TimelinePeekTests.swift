@@ -10,12 +10,13 @@ final class TimelinePeekTests: PanelCase {
     private let red = """
     text=#ff0000
 
-    peek=p
-    class=gap-part
+    box=p
+    role=peek
+    class=gap-inner
 
     text=hex
     parent=p
-    title=#FF0000
+    value=#FF0000
 
     button=rgb
     parent=p
@@ -35,7 +36,7 @@ final class TimelinePeekTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause, timeline: store))
         host.model = model
         takeCalls()
-        try script("notes", toml: "title = 'Notes'\nuses = ['timeline']", "printf 'item=a\\ntitle=A\\n'")
+        try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
     }
 
@@ -70,9 +71,9 @@ final class TimelinePeekTests: PanelCase {
 
         XCTAssertEqual(blocks.first?.value("text"), "#ff0000")
         XCTAssertNil(blocks.first?.value("peek.file"))
-        XCTAssertEqual(peek.map(\.firstLine), ["peek=peek-\(id)", "text=hex", "button=rgb"])
+        XCTAssertEqual(peek.map(\.firstLine), ["box=peek-\(id)", "text=hex", "button=rgb"])
         XCTAssertEqual(peek.first?.value("parent"), id)
-        XCTAssertEqual(peek.first?.value("class"), "gap-part")
+        XCTAssertEqual(peek.first?.value("class"), "gap-inner")
         XCTAssertEqual(peek.dropFirst().map { $0.value("parent") }, ["peek-\(id)", "peek-\(id)"])
     }
 
@@ -83,14 +84,14 @@ final class TimelinePeekTests: PanelCase {
         let row = Frame(text: output).items.first
 
         guard case .blocks(let tree) = row.flatMap({ Peek(item: $0) })?.look else { return XCTFail("no blocks") }
-        XCTAssertEqual(tree.node("hex")?.block.value("title"), "#FF0000")
+        XCTAssertEqual(tree.node("hex")?.block.value("value"), "#FF0000")
         XCTAssertEqual(row.map { PeekAct.actions(of: $0.peek).map(\.title) }, ["Copy RGB"])
     }
 
     func testAPeekOverItsLimitKeepsTheEntryWithoutItAndSaysSo() async throws {
         let long = String(repeating: "a", count: Timeline.peekLimit)
 
-        let added = try await call(["add"], input: "text=big\n\npeek=p\n\ntext=t\nparent=p\ntitle=\(long)\n")
+        let added = try await call(["add"], input: "text=big\n\nbox=p\nrole=peek\n\ntext=t\nparent=p\nvalue=\(long)\n")
 
         XCTAssertEqual(added.code, 1)
         XCTAssertEqual(added.errors, "The peek is over 8 KB, so the timeline keeps the entry without it.\n")
@@ -103,11 +104,11 @@ final class TimelinePeekTests: PanelCase {
         let original = folder.appendingPathComponent("red.png")
         try Data([0x89, 0x50, 0x4E, 0x47]).write(to: original)
 
-        _ = try await call(["add"], input: "text=#ff0000\n\npeek=p\n\npicture=shot\nparent=p\nicon=\(original.path)\n")
+        _ = try await call(["add"], input: "text=#ff0000\n\nbox=p\nrole=peek\n\npicture=shot\nparent=p\nvalue=\(original.path)\n")
         try FileManager.default.removeItem(at: original)
 
         let blocks = try await listed()
-        let kept = try XCTUnwrap(peek(after: blocks).last?.value("icon"))
+        let kept = try XCTUnwrap(peek(after: blocks).last?.value("value"))
         XCTAssertNotEqual(kept, original.path)
         XCTAssertTrue(FileManager.default.fileExists(atPath: kept))
     }

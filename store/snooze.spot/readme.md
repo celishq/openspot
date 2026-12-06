@@ -6,7 +6,7 @@ With nothing to snooze, its header says so: type what to remember and when, such
 
 With a chip in the panel's field, press Tab and pick Snooze… to see the tiles for it, or Snooze for an hour to snooze it at once.
 
-Snooze's history, `⌘Y` on Snooze, shows each item with its status: waiting until a time, back, or removed. The header counts what waits, and Show Waiting in its `⌘K` menu lists it: Return brings an item back now, Copy copies it, `⌘⌫` removes it, and Bring All Back brings back every one. When its time comes, a link opens again in its browser, and a toast says what came back. Openspot keeps each snoozed item across a restart, and brings it back when the Mac wakes if its time passed while it slept.
+Snooze's history, `⌘Y` on Snooze, shows each item with its status: waiting until a time, back, or removed. The header counts what waits, and Show Waiting in its `⌘K` menu lists it: Return brings an item back now, Copy copies it, `⌘⌫` removes it, and Bring All Back brings back every one. When its time comes, a link opens again in its browser, and a notification says what came back. Openspot keeps each snoozed item across a restart, and brings it back when the Mac wakes if its time passed while it slept.
 
 Its Settings set the morning, the evening, how long Later waits and which day starts the weekend. Another spot asks it for a time through its `pick` action, as [Use another spot](https://github.com/celishq/openspot/blob/main/docs/connect/other-spots.md) shows. Its first read of the front tab asks for the Automation permission to control the browser.
 

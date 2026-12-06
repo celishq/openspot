@@ -29,18 +29,18 @@ public final class Store {
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
-    @ObservationIgnored private let swift: SwiftProgram
+    @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored private let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String) async -> [String]
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
 
     public init(
-        places: AppPlaces, clock: RunClock = RunClock(), swift: SwiftProgram = SwiftProgram(), changed: @escaping @MainActor () async -> Void = {},
+        places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
         installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in }
     ) {
         self.places = places
         self.clock = clock
-        self.swift = swift
+        self.tools = SwiftBuild(tools: tools)
         self.changed = changed
         self.installed = installed
         self.toast = toast
@@ -160,7 +160,7 @@ public final class Store {
 
     func load(_ id: String) async {
         opening = id
-        let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
+        let next = await place.readPage(id, in: places, opened: opened, tools: tools, now: clock.now())
         guard opening == id else { return }
         opening = nil
         let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
@@ -197,7 +197,7 @@ public final class Store {
     public func installPage() async {
         guard let page else { return }
         let id = page.id
-        switch await Self.review(id, at: place, places, opened: opened, swift: swift, now: clock.now()) {
+        switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
         case .success(let review?) where review.lines != page.trust:
             await load(id)
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
@@ -357,8 +357,8 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> Result<StoreReview?, Error> {
-        let lacksTools = place.source?.isBuiltIn == true ? false : !(await swift.hasTools())
+    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> Result<StoreReview?, Error> {
+        let lacksTools = place.source?.isBuiltIn == true ? false : !(await tools.hasTools())
         return Result {
             let config = places.config.read()
             let sources = sources(in: places, config: config, opened: opened)

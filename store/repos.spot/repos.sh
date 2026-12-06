@@ -71,13 +71,14 @@ branch() {
 
 # Prints the form that asks for the editor, with this title.
 form() {
-  printf 'frame=\ntype=form\nclass=gap-part\n'
+  printf 'form=editor\nclass=gap-inner\n'
   openspot_kv title "$1"
-  printf '\nchoice=editor\ntitle=Default app\n'
+  printf '\nfield=editor\ntype=choice\ntitle=Default app\n'
   openspot_kv value "$editor"
   installed | while IFS= read -r app; do
     printf '\n'
     openspot_kv option "$app"
+    openspot_kv parent editor
     openspot_kv title "$(name "$app")"
   done
 }
@@ -153,6 +154,8 @@ host() {
 
 tab=$(printf '\t')
 
+[ "$1" != openspot.setting.change ] || set -- "$(value openspot.name)"
+
 case "$1" in
   show)
     if [ -z "$folder" ]; then
@@ -167,7 +170,7 @@ case "$1" in
       repos="$repos$repo$tab$(page "$repo")
 "
     done
-    printf 'frame=\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\n\n'
     hosts=$(printf '%s' "$repos" | while IFS="$tab" read -r repo url; do [ -z "$url" ] || host "$url"; echo; done | sed '/^$/d' | sort -u)
     printf 'button=press\n'
     openspot_kv title "Open in $(name "$editor")"
@@ -192,7 +195,7 @@ case "$1" in
     printf 'button=folder\ntitle=Change folder\nscope=spot\n\n'
     printf '%s' "$repos" | while IFS="$tab" read -r repo url; do
       openspot_item "$repo" "${repo##*/}" "$(branch "$repo")" "$repo"
-      [ -z "$url" ] || openspot_kv page "$url"
+      [ -z "$url" ] || openspot_kv data.page "$url"
       own=$( [ -z "$url" ] || host "$url")
       index=0
       printf '%s\n' "$hosts" | while IFS= read -r each; do
@@ -211,18 +214,18 @@ case "$1" in
     fi
     ;;
   press)
-    if [ "$(value item)" = choose ]; then
+    if [ "$(value openspot.item)" = choose ]; then
       pick_folder
       exit 0
     fi
-    open -a "$editor" "$(value item)"
+    open -a "$editor" "$(value openspot.item)"
     ;;
   page-*)
-    open "$(value item.page)"
+    open "$(value openspot.item.data.page)"
     ;;
   in-*)
     app=$(installed | sed -n "${1#in-}p")
-    open -a "$app" "$(value item)"
+    open -a "$app" "$(value openspot.item)"
     ;;
   editor)
     if [ -z "$(value editor)" ]; then
@@ -235,13 +238,13 @@ case "$1" in
     pick_folder
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   terminal)
-    open -a Terminal "$(value item)"
+    open -a Terminal "$(value openspot.item)"
     ;;
   copy)
-    printf '%s' "$(value item)" | pbcopy
-    openspot toast Copied
+    printf '%s' "$(value openspot.item)" | pbcopy
+    openspot notify Copied
     ;;
 esac

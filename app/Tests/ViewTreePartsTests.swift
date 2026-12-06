@@ -12,14 +12,14 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testARepeatedKeyOnAViewNodeIsNoFault() {
-        let text = "liquid=fill\nlevel=1\nlevel=2\n\ntext=b\ntitle=B\ntitle=C\n"
+        let text = "liquid=fill\nlevel=1\nlevel=2\n\ntext=b\nvalue=B\nclass=grow\nclass=truncate\n"
 
         XCTAssertEqual(SpotCheck.brokenBlocks(in: text, kinds: kinds).count, 1)
-        XCTAssertTrue(SpotCheck.brokenBlocks(in: text, kinds: kinds)[0].hasPrefix("the block text=b has title twice"))
+        XCTAssertTrue(SpotCheck.brokenBlocks(in: text, kinds: kinds)[0].hasPrefix("the block text=b has class twice"))
     }
 
     func testTheRowsThatAViewNodeGetsCarryTheirBlocks() throws {
-        let text = "frame=\nclass=gap-2\n\nliquid=fill\n\nitems=list\n\nitem=a\nparent=list\ntitle=A\n"
+        let text = "frame=\nclass=gap-2\n\nliquid=fill\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=A\n"
         let output = Frame(text: text, kinds: kinds)
 
         XCTAssertNotNil(output.tree.node("fill")?.source)
@@ -27,10 +27,10 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testTheCheckOfATreeChecksEachNodeAsAPart() {
-        let text = "frame=\nclass=gap-2\n\ntext=a\ntitle=A\ntone=blue\n\nbutton=go\ntitle=Go\nlook=round\n\nswitch=show\nvalue=true\n"
+        let text = "frame=\nclass=gap-2\n\ntext=a\nvalue=A\ncolor=blue\n\nbutton=go\ntitle=Go\nlook=round\n\nfield=show\ntype=bool\nvalue=true\n"
         let faults = FrameCheck(text: text).partFaults
 
-        XCTAssertTrue(faults.contains("the part a has an unknown tone: blue"), "\(faults)")
+        XCTAssertTrue(faults.contains("the part a needs a color as #rrggbb or accent, good, warn or bad: blue"), "\(faults)")
         XCTAssertTrue(faults.contains("the part go has an unknown key: look"), "\(faults)")
         XCTAssertTrue(faults.contains("a part cannot be called show"), "\(faults)")
         XCTAssertFalse(faults.contains("an item cannot be called show"), "\(faults)")
@@ -45,16 +45,16 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testATreeSearchesItsItemsOnlyWithASearchField() {
-        let bare = Frame(text: "frame=\nclass=gap-2\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n")
-        let searched = Frame(text: "frame=\nclass=gap-2\n\nfield=find\ntype=search\n\nitems=list\n\ntext=a\nparent=list\ntitle=A\n")
+        let bare = Frame(text: "frame=\nclass=gap-2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n")
+        let searched = Frame(text: "frame=\nclass=gap-2\n\nfield=find\nvariant=search\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n")
 
         XCTAssertEqual(bare.search, .off)
         XCTAssertEqual(searched.search, .local)
-        XCTAssertEqual(Frame(text: "text=a\ntitle=A\n").search, .local)
+        XCTAssertEqual(Frame(text: "text=a\nvalue=A\n").search, .local)
     }
 
     func testASearchFieldOverRowsInSectionsAloneShowsTheSearchFieldRow() throws {
-        let output = Frame(text: "field=find\ntype=search\n\nitems=list\n\nbox=b\nparent=list\ntitle=B\n\nitem=a\nparent=b\ntitle=A\n")
+        let output = Frame(text: "field=find\nvariant=search\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=B\n\nbox=b\nparent=list\n\nitem=a\nparent=b\ntitle=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertEqual(output.search, .local)
@@ -64,13 +64,13 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testASearchFieldsPlaceholderGivesTheWordsAfterSearch() {
-        XCTAssertEqual(Frame(text: "field=find\ntype=search\nplaceholder=Search or type minutes\n\nitem=a\ntitle=A\n").searchPrompt, "or type minutes")
-        XCTAssertEqual(Frame(text: "field=find\ntype=search\nplaceholder=processes\n\nitem=a\ntitle=A\n").searchPrompt, "processes")
-        XCTAssertNil(Frame(text: "field=find\ntype=search\n\nitem=a\ntitle=A\n").searchPrompt)
+        XCTAssertEqual(Frame(text: "field=find\nvariant=search\nplaceholder=Search or type minutes\n\nitem=a\ntitle=A\n").searchPrompt, "or type minutes")
+        XCTAssertEqual(Frame(text: "field=find\nvariant=search\nplaceholder=processes\n\nitem=a\ntitle=A\n").searchPrompt, "processes")
+        XCTAssertNil(Frame(text: "field=find\nvariant=search\n\nitem=a\ntitle=A\n").searchPrompt)
     }
 
     func testASearchFieldBesideOnlyAListShowsTheSheetsOwnSearchRow() throws {
-        let output = Frame(text: "frame=\n\nfield=search\ntype=search\n\nitems=items\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\n")
+        let output = Frame(text: "frame=\n\nfield=search\nvariant=search\n\nbox=items\nrole=list\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertEqual(output.search, .local)
@@ -79,7 +79,7 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testASearchFieldWithNoItemsShowsTheSearchInItsPlace() throws {
-        let output = Frame(text: "frame=\nclass=gap-part\n\nfield=find\ntype=search\n\ntext=a\ntitle=A\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\ntext=a\nvalue=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertTrue(sheet.placesSearch)
@@ -89,8 +89,8 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testATreeSheetIsAsTallAsItsTree() throws {
-        let short = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nswitch=a\ntitle=A\n\nswitch=b\ntitle=B\n")))
-        let listed = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nswitch=a\ntitle=A\n\nitems=list\n\ntext=b\nparent=list\ntitle=B\n")))
+        let short = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=a\ntype=bool\ntitle=A\n\nfield=b\ntype=bool\ntitle=B\n")))
+        let listed = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=a\ntype=bool\ntitle=A\n\nbox=list\nrole=list\n\ntext=b\nparent=list\nvalue=B\n")))
 
         XCTAssertEqual(short.height, 2 * SpotTokens.listRow + SpotTokens.partGap)
         XCTAssertEqual(listed.height, listed.top.partsRoom)
@@ -103,38 +103,38 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testAMultilineFieldTakesTheFreeHeightAndGrowWorksOnANode() {
-        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\ntype=multiline\n\nfield=short\ntype=multiline\ngrow=false\n\nfield=name\n\ntext=a\ntitle=A\ngrow=true\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\nvariant=multiline\n\nfield=short\nvariant=multiline\nclass=h-20\n\nfield=name\n\ntext=a\nvalue=A\nclass=grow\n").tree
 
         XCTAssertEqual(tree.node("note")?.style.grows, true)
-        XCTAssertEqual(tree.node("short")?.style.grows, false)
+        XCTAssertNil(tree.node("short")?.style.grows)
         XCTAssertNil(tree.node("name")?.style.grows)
         XCTAssertEqual(tree.node("a")?.style.grows, true)
     }
 
     func testAFieldWithNoTypeIsOneLineAndAMultilineFieldHoldsSeveral() throws {
-        let parts = Frame(text: "frame=\nclass=gap-2\n\nfield=name\nvalue=Ann\n\nfield=note\ntype=multiline\nvalue=a\\nb\n").parts
+        let parts = Frame(text: "frame=\nclass=gap-2\n\nfield=name\nvalue=Ann\n\nfield=note\nvariant=multiline\nvalue=a\\nb\n").parts
 
         XCTAssertEqual(parts.map(\.isMultiline), [false, true])
         XCTAssertEqual(parts.map(\.fillsHeight), [false, true])
     }
 
     func testANodeHiddenInTheSheetIsNoPartOfTheSheet() {
-        let frame = Frame(text: "frame=\nclass=gap-2\n\nswitch=a\ntitle=A\nclass=hidden card:flex\n\nswitch=b\ntitle=B\n")
+        let frame = Frame(text: "frame=\nclass=gap-2\n\nfield=a\ntype=bool\ntitle=A\nclass=hidden card:flex\n\nfield=b\ntype=bool\ntitle=B\n")
 
         XCTAssertEqual(frame.parts.map(\.id), ["b"])
         XCTAssertEqual(frame.face.parts.map(\.id), ["a", "b"])
     }
 
     func testANodeHiddenInTheSheetTakesNoGap() throws {
-        let hidden = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-8\n\nswitch=a\ntitle=A\n\ntext=b\ntitle=B\nclass=hidden wide:flex\n\nswitch=c\ntitle=C\nclass=sheet:hidden\n\nswitch=d\ntitle=D\n")))
-        let shown = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-8\n\nswitch=a\ntitle=A\n\nswitch=d\ntitle=D\n")))
+        let hidden = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-8\n\nfield=a\ntype=bool\ntitle=A\n\ntext=b\nvalue=B\nclass=hidden wide:flex\n\nfield=c\ntype=bool\ntitle=C\nclass=sheet:hidden\n\nfield=d\ntype=bool\ntitle=D\n")))
+        let shown = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-8\n\nfield=a\ntype=bool\ntitle=A\n\nfield=d\ntype=bool\ntitle=D\n")))
 
         XCTAssertEqual(hidden.height, shown.height)
     }
 
     func testAChoiceIsAListOnlyByItsTypeAndAMenuWithoutOne() {
-        let options = "option=x\ntitle=X\n\noption=y\ntitle=Y\n"
-        let frame = Frame(text: "frame=\nclass=gap-2\n\nchoice=tall\nclass=h-24\n\n\(options)\nchoice=grown\nclass=grow\n\n\(options)\nchoice=list\ntype=list\n\n\(options)")
+        let options = { (id: String) in "option=\(id)-x\nparent=\(id)\nvalue=x\ntitle=X\n\noption=\(id)-y\nparent=\(id)\nvalue=y\ntitle=Y\n" }
+        let frame = Frame(text: "frame=\nclass=gap-2\n\nfield=tall\ntype=choice\nclass=h-24\n\n\(options("tall"))\nfield=grown\ntype=choice\nclass=grow\n\n\(options("grown"))\nfield=list\ntype=choice\nvariant=list\n\n\(options("list"))")
         let control = { (id: String) in frame.parts.first { $0.id == id }?.control }
 
         XCTAssertEqual(control("tall"), .menu([.init(id: "x", title: "X"), .init(id: "y", title: "Y")], value: nil))

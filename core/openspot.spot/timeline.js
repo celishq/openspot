@@ -102,7 +102,7 @@ function source(spot) {
 
 /** The lines of the row of a session that Openspot kept, whose Return opens the place again. */
 function session(entry, parent, when) {
-  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `session=${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "open.title=Open"].join("\n")
+  return [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${when(entry)} · Session`, `icon=${entry.icon || "clock"}`, `action=session open ${entry.session}`, "hides=paste", "hides=pin", "hides=unpin", "", "button=press", `parent=${entry.item}`, "title=Open"].join("\n")
 }
 
 /** The time of an entry, such as `10:12`. */
@@ -131,14 +131,14 @@ function row(entry, parent, when) {
   const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
   const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
   const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`, `type=${entry.type}`]
+  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`]
   if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "text" || kind === "url") lines.push(`keywords=${value.slice(0, 200)}`)
-  if (kind === "file") lines.push(`file=${value}`)
+  if (kind === "file") lines.push(`file=${value}`, `data.file=${value}`)
   lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
-  lines.push("open.title=Copy")
+  lines.push("", "button=press", `parent=${entry.item}`, "title=Copy")
   return lines.join("\n")
 }
 
@@ -179,12 +179,12 @@ function summary(group, parent, now) {
   const id = `group-${group.group}`
   const title = groupTitle(group, now)
   const icon = group.icon.find((icon) => icon.endsWith(".app")) || "square.stack"
-  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, "route=span", `route.title=${title}`, `route.query=on:${group.group} `, "open.title=Show", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n")
+  const head = [`item=${id}`, `parent=${parent}`, `title=${title}`, `detail=${groupDetail(group)}`, `icon=${icon}`, `action=route push span --title ${JSON.stringify(title)} --query ${JSON.stringify(`on:${group.group} `)}`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=${id}`, "title=Show"].join("\n")
   const when = group.size === "week" ? weekdayTime : time
-  const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\ntitle=${when(entry)}  ${entry.title}`)
+  const shown = group.entries.map((entry, index) => `text=${id}-${index}\nparent=${id}-peek\nvalue=${when(entry)}  ${entry.title}`)
   const more = Number(group.count) - group.entries.length
-  if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\ntitle=and ${more} more`)
-  return [head, `peek=${id}-peek\nparent=${id}\nclass=flex-col gap-part`, `text=${id}-head\nparent=${id}-peek\ntitle=${title} · ${group.count} entries\nclass=font-title`, ...shown]
+  if (more > 0) shown.push(`text=${id}-more\nparent=${id}-peek\nvalue=and ${more} more`)
+  return [head, `box=${id}-peek\nrole=peek\nparent=${id}\nclass=flex-col gap-inner`, `text=${id}-head\nparent=${id}-peek\nvalue=${title} · ${group.count} entries\nclass=font-title`, ...shown]
 }
 
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
@@ -197,20 +197,20 @@ function list(text, count, after, settings) {
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
-  const blocks = ["frame=\nrecents=false"]
+  const blocks = ["frame="]
   const boxes = new Set()
   const words = suggestions(text)
   const box = (id, title) => {
     if (blocks.length === 1) {
-      blocks[0] += "\ntitle=Timeline\nhotkeys=true"
+      blocks[0] += "\ntitle=Timeline"
       blocks.push("button=press\ntitle=Copy\nscope=item")
       blocks.push("button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item")
       blocks.push("button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false")
       blocks.push("button=pin\ntitle=Pin\nscope=item\nclose=false")
       blocks.push("button=unpin\ntitle=Unpin\nscope=item\nclose=false")
-      blocks.push("items=list")
+      blocks.push("box=list\nrole=list\nrecents=false\nhotkeys=true")
     }
-    if (!boxes.has(id)) blocks.push(`box=${id}\nparent=list\ntitle=${title}`)
+    if (!boxes.has(id)) blocks.push(`text=${id}-head\nparent=list\nclass=font-section\nvalue=${title}`, `box=${id}\nparent=list`)
     boxes.add(id)
     return id
   }
@@ -274,7 +274,7 @@ function suggestions(text) {
   return values(key)
     .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
     .slice(0, shownWords)
-    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `query=${before}${key}:${value} `, "open.title=Type", "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin"].join("\n"))
+    .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `action=panel type ${JSON.stringify(`${before}${key}:${value} `)} --clear`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=word-${key}:${value}`, "title=Type"].join("\n"))
 }
 
 /** The hours at which the morning, the afternoon and the evening start, from Settings, as `--parts` takes them. */
@@ -292,8 +292,8 @@ function run(words) {
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
 function copy(input) {
-  if (input["item.file"] && !input["item.text"]) return run(["clipboard", "copy", input["item.file"]])
-  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input.item]))
+  if (input["openspot.item.data.file"]) return run(["clipboard", "copy", input["openspot.item.data.file"]])
+  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input["openspot.item"]]))
   if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Timeline could not copy that entry.")
 }
 
@@ -303,11 +303,11 @@ export default {
     if (days) run(["timeline", "keep", days])
     return list("", limit, "", env.settings)
   },
-  "sheet.text"(input, env) {
-    return list(input.value || "", input.limit, "", env.settings)
+  "openspot.sheet.text"(input, env) {
+    return list(input["openspot.value"] || "", input.limit, "", env.settings)
   },
-  "sheet.more"(input, env) {
-    return list(input.value || "", limit, input.after, env.settings)
+  "openspot.sheet.more"(input, env) {
+    return list(input["openspot.value"] || "", limit, input["openspot.after"], env.settings)
   },
   command() {
     run(["spot", "open", "openspot/timeline"])
@@ -319,38 +319,38 @@ export default {
     run(["spot", "open", "openspot/timeline", "--query", "is:session "])
   },
   press(input) {
-    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
+    if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
     copy(input)
-    run(["toast", "Copied."])
+    run(["notify", "Copied."])
   },
   paste(input) {
-    if (!input.item || input.item === "empty" || input.item.startsWith("group-")) return
-    if (input["item.file"] && !input["item.text"]) return run(["clipboard", "paste", input["item.file"]])
-    run(["clipboard", "paste", "--text", run(["timeline", "get", input.item])])
+    if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
+    if (input["openspot.item.data.file"]) return run(["clipboard", "paste", input["openspot.item.data.file"]])
+    run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
   },
-  forget({ item }, env) {
+  forget({ "openspot.item": item }, env) {
     run(["timeline", "forget", item])
     env.cache.set("forgotten", item)
-    run(["toast", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
+    run(["notify", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
   },
   restore(input, env) {
     const item = env.cache.get("forgotten")?.value
     env.cache.set("forgotten", "")
-    run(["toast", "--remove", "forgot"])
+    run(["notify", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
   },
-  pin({ item }) {
+  pin({ "openspot.item": item }) {
     run(["timeline", "tag", item, pinTag])
   },
-  unpin({ item }) {
+  unpin({ "openspot.item": item }) {
     run(["timeline", "untag", item, pinTag])
   },
   pause() {
     run(["timeline", "pause", "1h"])
-    run(["toast", "Timeline keeps nothing for an hour."])
+    run(["notify", "Timeline keeps nothing for an hour."])
   },
   resume() {
     run(["timeline", "resume"])
-    run(["toast", "Timeline keeps what you copy again."])
+    run(["notify", "Timeline keeps what you copy again."])
   },
 }

@@ -1,30 +1,34 @@
 frame=
-class=gap-part
-recents=false
-value=ring
+class=gap-inner
 
 box=card
-class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+class=hidden card:flex card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
 
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=–
 value=0
 max=1
 
 box=words
 parent=card
-class=small:hidden card:grow gap-part justify-center
+class=small:hidden card:grow gap-inner justify-center
 
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=Not measured
-detail=Open to measure
+value=Not measured
 
-items=list
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=Open to measure
+
+box=list
+role=list
+recents=false
 class=card:hidden
 
 item=measure

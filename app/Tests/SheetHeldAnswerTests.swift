@@ -8,7 +8,7 @@ final class SheetHeldAnswerTests: PanelCase {
 
     private func gated() throws {
         let f = folder.path
-        try script("list", toml: "title = 'List'\n[on]\n\"panel.open\" = true", """
+        try script("list", toml: "title = 'List'\n[on]\n\"openspot.panel.open\" = true", """
         n=$(( $(cat '\(f)/n' 2>/dev/null || echo 0) + 1 )); echo $n > '\(f)/n'
         [ $n -gt 1 ] && while [ ! -f '\(f)/gate' ]; do /bin/sleep 0.02; done
         printf 'frame=\\ndetail=D%s\\n\\nitem=a\\ntitle=A%s\\n' $n $n
@@ -106,7 +106,7 @@ final class SheetHeldAnswerTests: PanelCase {
 
     func testWhatAnotherSpotPrintsWhileASheetClosesIsNotHeld() async throws {
         let sheet = try await openOnce()
-        try script("other", toml: "[on]\n\"panel.open\" = true", "printf 'item=o\\ntitle=O\\n'")
+        try script("other", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'item=o\\ntitle=O\\n'")
         await model.reload()
         host.heldEnds = []
         model.closeSheet(moving: true)

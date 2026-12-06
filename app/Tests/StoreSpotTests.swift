@@ -33,15 +33,14 @@ final class StoreSpotTests: BuiltInCase {
     func testASearchEndsWithARowThatLooksInTheStore() async throws {
         let spot = try store
 
-        let rows = try await spot.answer("search", input: "input.text= pomodoro \n", timeout: 60).answers(asCard: false)
+        let rows = try await spot.answer("search", input: "input.openspot.query= pomodoro \n", timeout: 60).answers
 
-        XCTAssertEqual(try XCTUnwrap(spot.triggers.search).isLast, true)
         XCTAssertEqual(rows.map(\.run), ["pomodoro"])
         XCTAssertEqual(rows.map(\.title), ["Look in the Store for “pomodoro”"])
     }
 
     func testAPickOfThatRowOpensTheStoreWithTheWordsInItsSearch() async throws {
-        try await store.perform("press", input: "input.item=pomodoro\n", timeout: 60)
+        try await store.perform("press", input: "input.openspot.item=pomodoro\n", timeout: 60)
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["store search pomodoro"])

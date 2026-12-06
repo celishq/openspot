@@ -16,9 +16,9 @@ final class TimelineTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timeline: store))
         host.model = model
         takeCalls()
-        try script("notes", toml: "title = 'Notes'\nuses = ['timeline']", "printf 'item=a\\ntitle=A\\n'")
-        try script("other", toml: "title = 'Other'\nuses = ['timeline']", "printf 'item=o\\ntitle=O\\n'")
-        try script("reader", toml: "title = 'Reader'\nuses = ['timeline', 'read']", """
+        try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
+        try script("other", toml: "title = 'Other'\nuses = { timeline = '' }", "printf 'item=o\\ntitle=O\\n'")
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', context = '' }", """
         printf 'show\\n' >> '\(folder.appendingPathComponent("shows").path)'
         printf 'item=r\\ntitle=R\\n'
         """)

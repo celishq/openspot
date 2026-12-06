@@ -193,7 +193,7 @@ extension SpotsModel {
 
     private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            sheets[id]?.take(subject: value)
+            sheets[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }
@@ -201,9 +201,8 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        if !offer.isDrop, isShown { host.dismiss() }
+        if isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
-        if offer.isDrop { settleGive(on: id) }
     }
 
     func confirmKey(of entry: Entry) -> GlobalKey? {

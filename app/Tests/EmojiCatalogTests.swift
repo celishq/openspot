@@ -66,11 +66,13 @@ final class EmojiCatalogTests: XCTestCase {
 
     func testAnEmojiThatTakesAToneNamesItsFormInEachToneAndOthersNameNone() throws {
         try write(names: ["👍": "thumbs up", "😀": "grin"], order: ["😀", "👍", "👍🏻", "👍🏽", "👍🏿"])
-        let tones = { (row: SpotItem?) in row?.fields.first { $0.key == "tones" }?.value }
+        let blocks = { (tone: EmojiCatalog.Tone) in
+            TextBlock.blocks(in: try EmojiCatalog(resources: self.folder, languages: ["en"], keywords: GlyphKeywords(folder: self.folder.appendingPathComponent("Keywords"), languages: ["en"])).rows(tone: tone))
+        }
 
-        XCTAssertNil(tones(try rows().first))
-        XCTAssertEqual(tones(try rows().last), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
-        XCTAssertEqual(tones(try rows(tone: .dark).last), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
+        XCTAssertNil(try blocks(.none).first?.value("tones"))
+        XCTAssertEqual(try blocks(.none).last?.value("tones"), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
+        XCTAssertEqual(try blocks(.dark).last?.value("tones"), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
     }
 
     func testAToneReachesBothPeopleOfAPairAndNotTheirHands() throws {

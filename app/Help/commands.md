@@ -45,7 +45,7 @@ fail in it:
   `spot share`, `spot review`, `panel edit`, `setting change`, `theme open`, `update check`, `calendar show` and
   `reminders show`.
 
-`calendar add --dry-run` and `reminders add --dry-run` change nothing, so they work in a read. `toast` and `select`
+`calendar add --dry-run` and `reminders add --dry-run` change nothing, so they work in a read. `notify` and `select`
 work in a read too. `run` works in a read, but the action it runs can't show a view there.
 
 ## Commands
@@ -56,15 +56,15 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `openspot guide [address \| --all \| --find <words>...]` | Prints the map of the docs, with the address and the size of each part. An address prints one part, such as this page; `--find` lists each part that holds the words, and `--all` prints the whole guide. |
 | `openspot version`                                 | Prints the version of Openspot, as `openspot --version` does.                                   |
-| `openspot toast [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--class <classes>] [--view <blocks>] <title>...` | Shows a short message, even when the panel is closed. [A toast](../../docs/reference/commands.md#a-toast) has the options. |
-| `openspot toast --remove <id>`                     | Takes the spot's toast with the id away.                                                        |
+| `openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Shows a notification, even when the panel is closed. With no words, it draws the frame on stdin. [A notification](../../docs/reference/commands.md#a-notification) has the options. |
+| `openspot notify --remove <id>`                     | Takes the spot's notification with the id away.                                                 |
 | `openspot select <item>`                           | Selects an item of the spot's sheet once the spot's next frame shows.                           |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a chip of its own: `file=` once for each file, `url=` or `text=`. A later add with the same `--id` replaces the chip. `--for` keeps the chip that long, also across opens of the panel; with none, it lasts until the panel closes. `icon=` takes what `icon` in spot.toml takes. |
 | `openspot attachment add clipboard [--within <age>]` | Puts what the clipboard holds in the panel's field: its files, a link, a text or an image, and nothing for a password. The chip keeps the first million characters of a longer text, and the spot that takes it gets the whole text, read when people hand it on. An image is saved to a file only then. With `--within`, it adds only a copy that Openspot first saw within the age, as `clipboard read` takes it. It needs `attachment` and `clipboard` in `uses`. |
-| `openspot route push <route> [--title <words>] [--replace]` | Shows a route of the spot over the sheet that shows.                                   |
+| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Shows a route of the spot over the sheet that shows. `--query` types the text in the field of the new sheet. |
 | `openspot route back [--root]`                     | Goes back one sheet of the spot, or to its first sheet.                                         |
 | `openspot route close`                             | Takes each sheet of the spot off.                                                               |
-| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet. A `spot.install` handler opens nothing while a sheet or a form shows. |
+| `openspot spot open <id> [--select] [--query <text>]` | Opens the panel on a spot, as a new flow, or its window. `--select` only selects its card. `--query` types the text in the field of its sheet, and `show` gets it as `input.openspot.query`. A `openspot.spot.install` handler opens nothing while a sheet or a form shows. |
 | `openspot spot push <id> [page]`                   | Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows. |
 | `openspot spot pop <id> [--all]`                   | Goes back one sheet of a spot that shows, or to its first sheet.                                |
 | `openspot session open <id>`                       | Opens again a session of the timeline as it was: its pages, its page and its text. It runs no action. |
@@ -77,7 +77,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot panel key <key>...`                      | Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. |
 | `openspot panel press <part>`                      | Presses a part of the open sheet by its id, such as a button.                                    |
 | `openspot panel state [--json]`                    | Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`. |
-| `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. |
+| `openspot panel wait <key>=<value>... [--within <age>]` | Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed. Each other `panel` call returns once its change is applied, so a script needs no pause between them. |
 | `openspot spot choose <id>`                        | Asks for files, and drops the chosen ones on a spot that takes them, as a press of its card does. |
 | `openspot spot edit <id>`                          | Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor. |
 | `openspot spot prompt <id>`                        | Copies a prompt that asks a coding agent to change a spot. A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too. |
@@ -93,10 +93,10 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot spot actions [id]`                       | Prints each action of a spot and each command of its uses, with their inputs and outputs as JSON Schema. |
 | `openspot schema`                                  | Prints the JSON Schema of `spot.toml`, which an editor checks the file with.                    |
 | `openspot timer add <time> <action> [<name>=<value>...]` | Calls an action of the spot at the time; see [Run once, at a time](../../docs/react/on-a-schedule.md#run-once-at-a-time). |
-| `openspot spot run <spot> <handler> [<name>=<value>...]` | Calls one handler of a spot as a call would, with its inputs checked and its bindings live, and prints its frame and values. |
+| `openspot spot run <spot> <handler> [--dry-run] [<name>=<value>...]` | Calls one handler of a spot as a call would, with its inputs checked and its bindings live, and prints its frame and values. `--dry-run` runs an action with `dry-run = true` as a read, which prints what it would do and changes nothing. |
 | `openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]` | Runs an action of a spot that your spot binds, and waits for its values; see [Use another spot](../../docs/connect/other-spots.md). |
 | `openspot emit <event> [<name>=<value>...]` | Sends one of your spot's `[events]` to each spot that binds it; see [Tell other spots what happened](../../docs/connect/other-spots.md#tell-other-spots-what-happened). |
-| `openspot types [id]` | Writes the types of a `.js` spot to `openspot.d.ts`, or of a `.swift` spot to `Openspot.swift`, beside its script, for the spot of the current folder when there is no id, and prints the file. |
+| `openspot types [id]` | Writes the types of a `.js` spot to `openspot.d.ts` beside it, and the types of a view to `Openspot.swift` beside the views of a spot, for the spot of the current folder when there is no id, and prints each file. |
 | `openspot panel edit`                               | Opens Arrange, where you pin your spots to the panel and take them off.                          |
 | `openspot panel list [--json]`                      | Prints each of your spots, the ones off the panel first, with panel=true or panel=false.           |
 | `openspot panel top <id> [--select]`              | Puts a spot of yours at the top of the panel, and the other spots move along after it. The ones that no longer fit go off the panel. `--select` also clears the search and selects its card. |
@@ -118,7 +118,8 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot playground open [<page>]`                | Opens the Playground, at a page such as block/text, example/<name> or mine/<name>.              |
 | `openspot spot new <name> --from <kind>`           | Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.             |
 | `openspot spot log <id>`                           | Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.                |
-| `openspot check spots [--json] <folder>`           | Loads and runs each spot of the folder once, and prints a `fault` block for each error. On stderr, it notes each spot that takes a way past a shell script.         |
+| `openspot spot build <id>`                         | Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program.   |
+| `openspot check spots [--json] <folder>`           | Runs each `build` that is due, loads and runs each spot of the folder once, and prints a `fault` block for each error. On stderr, it notes each spot that takes a way past a shell script.         |
 | `openspot check sheet`                             | Reports the faults of a sheet on stdin.                                                         |
 | `openspot render sheet [--view <file>] <file.png>` | Draws the sheet on stdin to a picture, with its view from a Swift file.                         |
 | `openspot render card <size> <file.png>`           | Draws the card of the sheet on stdin at a size, such as `wide`, to a picture.                   |

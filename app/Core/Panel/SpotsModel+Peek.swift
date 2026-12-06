@@ -155,24 +155,4 @@ extension SpotsModel {
         if peekSource != nil { peekSource = nil }
         host.reach(nil)
     }
-
-    func perform(_ act: PeekAct, by spot: Spot) {
-        if isShown { host.dismiss() }
-        guard let api = runs.api else { return }
-        let caller = SpotCaller(spot: spot)
-        Task { [weak self] in
-            for line in act.lines {
-                let request = CommandRequest(arguments: line.words, folder: "/", caller: caller)
-                guard let work = api.work(for: request, input: { "" }) else {
-                    self?.toast(.failure("Openspot has no command `openspot \(line.words.joined(separator: " "))`."))
-                    return
-                }
-                let answer = await work()
-                guard answer.code == 0 else {
-                    self?.toast(.failure(answer.errors.trimmingCharacters(in: .whitespacesAndNewlines)))
-                    return
-                }
-            }
-        }
-    }
 }

@@ -86,20 +86,19 @@ final class TextBlockTests: XCTestCase {
     func testAMetricReadsItsKeys() {
         let output = Frame(text: """
         frame=
-        class=gap-part
+        class=gap-inner
 
         text=m
-        title=6 open
-        detail=Today
-        icon=star
-        tone=warn
+        value=6 open
+        color=warn
 
-        items=list
+        box=list
+        role=list
 
         item=Fix "tray"
         parent=list
         detail=failing
-        tone=bad
+        color=bad
 
         item=Docs
         parent=list
@@ -107,8 +106,6 @@ final class TextBlockTests: XCTestCase {
 
         XCTAssertEqual(MetricValue(output: output), MetricValue(
             title: "6 open",
-            detail: "Today",
-            symbol: "star",
             tone: .warn,
             rows: [.init(title: "Fix \"tray\"", detail: "failing", tone: .bad), .init(title: "Docs")]
         ))
@@ -116,7 +113,7 @@ final class TextBlockTests: XCTestCase {
 
     func testAMetricSkipsABadToneAndNeedsATitle() {
         XCTAssertNil(MetricValue(output: Frame(text: "text=m\ndetail=Only")))
-        XCTAssertEqual(MetricValue(output: Frame(text: "text=m\ntitle=A\ntone=purple\nfuture=key")), MetricValue(title: "A"))
+        XCTAssertEqual(MetricValue(output: Frame(text: "text=m\nvalue=A\ncolor=purple\nfuture=key")), MetricValue(title: "A"))
     }
 
     func testAnItemNeedsAnIdAndTakesItAsItsTitleWhenItHasNone() {
@@ -129,9 +126,9 @@ final class TextBlockTests: XCTestCase {
     }
 
     func testASeriesItemDrawsABarForEachPointUpToItsMaxWithAGapForADash() throws {
-        let bars = try XCTUnwrap(Frame(text: "items=list\n\nbox=used\nparent=list\ntitle=Used\n\nseries=a\nparent=used\nvalue=2,-,4").items.first)
-        let capped = try XCTUnwrap(Frame(text: "series=a\nvalue=2,4\nmax=8").items.first)
-        let check = try XCTUnwrap(Frame(text: "item=a\nvalue=true").items.first)
+        let bars = try XCTUnwrap(Frame(text: "box=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Used\n\nbox=used\nparent=list\n\nnumber=a\nvariant=series\nparent=used\nvalue=2\nvalue=-\nvalue=4").items.first)
+        let capped = try XCTUnwrap(Frame(text: "number=a\nvariant=series\nvalue=2\nvalue=4\nmax=8").items.first)
+        let check = try XCTUnwrap(Frame(text: "item=a\nchecked=true").items.first)
 
         XCTAssertEqual(bars.number?.scaledPoints, [0.5, nil, 1])
         XCTAssertEqual(bars.number?.text, "4")
@@ -139,7 +136,7 @@ final class TextBlockTests: XCTestCase {
         XCTAssertFalse(bars.isOn)
         XCTAssertEqual(capped.number?.scaledPoints, [0.25, 0.5])
         XCTAssertNil(check.number)
-        XCTAssertEqual(Frame(text: "series=a\nvalue=nan,2").items.first?.number?.scaledPoints, [nil, 1])
+        XCTAssertEqual(Frame(text: "number=a\nvariant=series\nvalue=nan\nvalue=2").items.first?.number?.scaledPoints, [nil, 1])
         XCTAssertTrue(check.isOn)
     }
 
@@ -161,10 +158,9 @@ final class TextBlockTests: XCTestCase {
 
     func testAnItemShowsItsPathAsItsSpotThenItsPlace() {
         let spot = Spot(id: "s", name: "System Settings", url: URL(fileURLWithPath: "/settings.sh"))
-        let volume = Frame(text: "item=v\ntitle=Volume\ndetail=Loud\nplace=Sound").items.first
+        let volume = SpotItem(title: "Volume", subtitle: "Loud", run: "v", place: "Sound")
 
-        XCTAssertEqual(volume?.place, "Sound")
-        XCTAssertEqual(volume?.path(in: spot), "System Settings › Sound")
+        XCTAssertEqual(volume.path(in: spot), "System Settings › Sound")
         XCTAssertEqual(SpotItem(title: "Sound", subtitle: "Loud", run: "s").path(in: spot), "System Settings")
     }
 }

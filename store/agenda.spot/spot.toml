@@ -2,17 +2,31 @@ main = "agenda.sh"
 title = "Agenda"
 icon = "calendar"
 detail = "Today and the next two days, with your reminders"
-uses = ["calendar", "reminders"]
-places = ["panel", "menubar", "window"]
-pages = ["move/*"]
+places = ["card", "menubar"]
+
+[uses]
+calendar = "Reads your events."
+reminders = "Reads and ticks your reminders."
 
 [on]
-"panel.open" = true
-"sheet.text" = true
-"calendar.change" = { days = 3 }
-"reminders.change" = { days = 3 }
+"openspot.panel.open" = true
+"openspot.sheet.text" = true
+"openspot.calendar.change" = { days = 3 }
+"openspot.reminders.change" = { days = 3 }
 command = ["remind"]
-search = '(^|\s)/remind(\s|$)'
+search = true
 
 [settings]
 calendars = { type = "text", icon = "calendar" }
+
+[actions.calendars]
+
+[actions.join]
+
+[actions.move]
+
+[actions.snooze]
+
+[actions.tick]
+
+[actions.untick]

@@ -3,10 +3,10 @@ import SwiftUI
 
 struct SpotRowNumber: View {
     let number: NumberReading
-    let tone: MetricValue.Tone?
+    let color: PartColor?
 
     private var colour: Color {
-        (SpotToneWords.colour(of: tone) ?? SpotTheme.ink).color
+        (color?.colour ?? SpotTheme.ink).color
     }
 
     var body: some View {

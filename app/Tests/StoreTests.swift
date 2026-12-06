@@ -27,7 +27,7 @@ final class StoreTests: XCTestCase {
         )
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'\ndetail = 'Counts down'")
         try "#!/bin/sh\necho one\n".writeScript(to: examples.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
-        try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
         store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
             installed: { [weak self] id in
@@ -56,7 +56,7 @@ final class StoreTests: XCTestCase {
         let folder = examples.appendingPathComponent("\(id).spot")
         try body.write(to: folder.appendingPathComponent("\(id).sh"), atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.appendingPathComponent("\(id).sh").path)
-        try toml.write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
         try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
     }
@@ -245,7 +245,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
 
         store.choose(.source(.builtIn(examples)))
@@ -303,7 +303,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testInstallFromTheOpenPageCopiesAtOnceWithItsSampleCard() async throws {
-        try sample("frame=\n\ntext=one\nclass=hidden card:flex\ntitle=1\n", to: "paste.spot/samples/1.frame")
+        try sample("frame=\n\ntext=one\nclass=hidden card:flex\nvalue=1\n", to: "paste.spot/samples/1.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste")
@@ -334,7 +334,7 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("clock")
-        try "title = 'Clock'\nuses = ['network']".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+        try "main = 'clock.sh'\ntitle = 'Clock'\nuses = { network = '' }".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
 
         await store.installPage()
 
@@ -383,7 +383,7 @@ final class StoreTests: XCTestCase {
 
         await store.confirm(.keepBoth)
 
-        XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
+        XCTAssertTrue(exists("clock-2.spot/clock.sh"))
         XCTAssertNil(store.page)
         XCTAssertFalse(store.isModal)
     }
@@ -477,7 +477,7 @@ final class StoreTests: XCTestCase {
 
         XCTAssertNil(store.ask)
 
-        XCTAssertTrue(exists("clock-2.spot/clock-2.sh"))
+        XCTAssertTrue(exists("clock-2.spot/clock.sh"))
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/clock.sh"), encoding: .utf8).contains("mine"))
         XCTAssertEqual(toasts, ["Installed Clock as clock-2."])
         XCTAssertEqual(landed, ["clock-2"])
@@ -485,7 +485,7 @@ final class StoreTests: XCTestCase {
 
     private func spotFile(_ id: String, _ body: String, toml: String) throws -> URL {
         let file = root.appendingPathComponent("\(id.capitalized).spot")
-        try SpotPackage(files: [
+        try SpotPackage(naming: [
             .init(path: "\(id).spot/\(id).sh", isExecutable: true, contents: Data(body.utf8)),
             .init(path: "\(id).spot/spot.toml", isExecutable: false, contents: Data(toml.utf8))
         ]).proven().zip(to: file)
@@ -493,8 +493,8 @@ final class StoreTests: XCTestCase {
     }
 
     func testThePageOfASpotCarriesEachOfItsSamplesAndShowsTheFirstAsItsCard() async throws {
-        try sample("frame=\n\ntext=late\nclass=hidden card:flex\ntitle=Late\n", to: "clock.spot/samples/2-late.frame")
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Late\n", to: "clock.spot/samples/2-late.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
 
@@ -509,7 +509,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -521,7 +521,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -535,7 +535,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -554,7 +554,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testTheShownSampleHoldsWhenThePageReadsAgainAndAPageWithNoSampleOrNoPageShowsNone() async throws {
-        try sample("frame=\nclass=gap-part\n\ntext=time\nclass=hidden card:flex\ntitle=21:45\n", to: "clock.spot/samples/1-evening.frame")
+        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
@@ -579,7 +579,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedSpotFileShowsItsPageWithItsTrustLines() async throws {
-        let file = try spotFile("cups", "#!/bin/sh\npbcopy\n", toml: "title = 'Cups'\nuses = ['clipboard']")
+        let file = try spotFile("cups", "#!/bin/sh\npbcopy\n", toml: "title = 'Cups'\nuses = { clipboard = '' }")
 
         let isShown = await store.show(source: file.path)
 
@@ -598,7 +598,7 @@ final class StoreTests: XCTestCase {
         let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
@@ -621,13 +621,13 @@ final class StoreTests: XCTestCase {
         let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
         try cups.proving(cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom"), blob: { _ in nil }).zip(to: file)
         let plain = root.appendingPathComponent("Mugs.spot")
-        try SpotPackage(files: [
+        try SpotPackage(naming: [
             .init(path: "mugs.spot/mugs.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "mugs.spot/spot.toml", isExecutable: false, contents: Data("title = 'Mugs'".utf8))
         ]).zip(to: plain)
@@ -653,7 +653,7 @@ final class StoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
         try Data("symbol = \"\(symbol)\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
         let travel = try XCTUnwrap(ChopFiles.read(chop))
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
@@ -689,7 +689,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
-        let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = ['screen', 'clipboard']")
+        let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = { screen = '', clipboard = '' }")
 
         _ = await store.show(source: file.path)
 
@@ -746,7 +746,7 @@ final class StoreTests: XCTestCase {
         await store.installPage()
         await store.confirm(.keepBoth)
 
-        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups-2.spot/cups-2.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups-2.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\necho one\n")
         XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8).contains("mine"))
         XCTAssertEqual(toasts, ["Installed Cups as cups-2."])
     }
@@ -755,7 +755,7 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         try await installed("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = ['clipboard', 'network']\n")
+        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
         await store.read()
         store.choose(.mine)
 
@@ -778,10 +778,10 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         try await installed("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = ['clipboard']\n")
+        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '' }\n")
         await store.read()
         await store.update("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = ['clipboard', 'network']\n")
+        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
 
         await store.confirm()
 
@@ -824,13 +824,13 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.place, .mine)
     }
 
-    func testASwiftSpotOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
+    func testASpotWithViewsOfAStoreNamesTheCommandLineToolsOnAMacWithoutThem() async throws {
         let friends = root.appendingPathComponent("friends", isDirectory: true)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("dial.spot/dial.sh"), toml: "title = 'Dial'\nviews = ['dial.swift']")
         try "import SwiftUI\n".write(to: friends.appendingPathComponent("dial.spot/dial.swift"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("ports.spot/ports.sh"), toml: "title = 'Ports'")
         _ = try places.config.change { $0.add(store: StoreSource(url: friends)) }
-        let store = Store(places: places, swift: SwiftProgram(tools: root.appendingPathComponent("no-tools", isDirectory: true)))
+        let store = Store(places: places, tools: root.appendingPathComponent("no-tools", isDirectory: true))
         await store.read()
         store.choose(.source(StoreSource(url: friends)))
 
@@ -839,7 +839,7 @@ final class StoreTests: XCTestCase {
         await store.open("ports")
         let ports = store.page?.trust.first { $0.title == "Needs" }
 
-        XCTAssertEqual(dial, ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."])
+        XCTAssertEqual(dial, ["The Command Line Tools, to build its views. Run `xcode-select --install`."])
         XCTAssertNil(ports)
         await store.open("dial")
         await store.installPage()

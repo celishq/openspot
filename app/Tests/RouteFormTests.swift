@@ -8,13 +8,13 @@ final class RouteFormTests: PanelCase {
     }
 
     private func openAsks() async throws {
-        try script("asks", toml: "title = 'Asks'\npages = ['custom']", """
+        try script("asks", toml: "title = 'Asks'", """
         input=$(cat)
-        route=$(printf '%s\\n' "$input" | sed -n 's/^input\\.route=//p')
+        route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
         case "$1 $route" in
-          'show custom') printf 'frame=\\ntype=form\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
-          'show ') printf 'item=custom\\ntitle=Custom\\nroute=custom\\n' ;;
-          press*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
+          'show custom') printf 'form=wait\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          'show ') printf 'item=custom\\ntitle=Custom\\naction=route push custom\\n' ;;
+          wait*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
         esac
         """)
         await model.reload()
@@ -33,14 +33,14 @@ final class RouteFormTests: PanelCase {
         XCTAssertNotNil(model.flow.behind)
     }
 
-    func testReturnOnAFormPageSendsPressWithItsValuesAndItsRoute() async throws {
+    func testReturnOnAFormPageCallsItsActionWithItsValuesAndItsRoute() async throws {
         try await openAsks()
 
         model.setFormValue("45", for: "minutes")
         model.submitForm()
 
-        try await wait("the press") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
-        XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.route=custom ")
+        try await wait("the action") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
+        XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.openspot.route=custom ")
     }
 
     func testCancelOnAFormPageGoesBackToTheList() async throws {

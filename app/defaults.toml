@@ -1,4 +1,4 @@
-search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
+search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings", "openspot/timeline-search", "openspot/new", "openspot/store"]
 
 [[spots]]
 id = "start"

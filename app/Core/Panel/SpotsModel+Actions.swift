@@ -95,6 +95,7 @@ extension SpotsModel {
     }
 
     public func pressPart(_ part: SpotPart) {
+        if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
         if openSheet?.press(part) == false { return }
         if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
     }
@@ -119,11 +120,14 @@ extension SpotsModel {
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
-            perform(act, by: target.entry.spot)
+            if isShown { host.dismiss() }
+            act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
         } else if action == .hide {
             hideSelectedRow()
+        } else if case .take(let spot, let name) = action.kind, let files = target.files {
+            if sheets[spot]?.drop(files, as: name) == true { settleGive(on: spot) }
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
@@ -249,7 +253,7 @@ extension SpotsModel {
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
-        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(action) }
+        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(setting: key) }
         return true
     }
 
@@ -287,7 +291,6 @@ extension SpotsModel {
         guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
         self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
-        if form.sends, let session = self.form, session.draft.missing == nil { send(session, session.draft) }
     }
 
     public func submitForm() {

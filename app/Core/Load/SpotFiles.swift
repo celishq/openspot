@@ -39,10 +39,6 @@ public struct SpotFiles: Sendable {
         files.filter(\.isScript).map(\.path)
     }
 
-    func programs(of script: String) -> [String] {
-        files.map(\.path).filter { SwiftProgram.isProgram($0, of: script) }
-    }
-
     func views(of script: String) -> [String] {
         let folder = (script as NSString).deletingLastPathComponent
         return (files.first { $0.path == script }?.views ?? []).filter { !$0.hasPrefix("/") }.compactMap { has(folder.isEmpty ? $0 : "\(folder)/\($0)") }
@@ -53,11 +49,11 @@ public struct SpotFiles: Sendable {
     }
 
     func own(of script: String) -> [String] {
-        [script] + programs(of: script) + views(of: script).flatMap { [$0] + libraries(of: $0) }
+        [script] + views(of: script).flatMap { [$0] + libraries(of: $0) }
     }
 
     func isBuilt(_ path: String) -> Bool {
-        files.contains { SwiftProgram.isProgram(path, of: $0.path) || ViewLibrary.isLibrary(path, of: $0.path) && $0.path.hasSuffix(".\(SwiftProgram.sourceExtension)") }
+        files.contains { ViewLibrary.isLibrary(path, of: $0.path) && $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }
     }
 
     private func has(_ path: String) -> String? {

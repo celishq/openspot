@@ -50,7 +50,6 @@ final class SpotRevisionTests: XCTestCase {
 
         try write("x", to: ".DS_Store")
         try write("x", to: "tests/run.sh")
-        try write("x", to: "clock.0123.program")
 
         XCTAssertEqual(try SpotRevision(of: clock).hash, before)
         try write("more", to: "readme.md")
@@ -60,7 +59,6 @@ final class SpotRevisionTests: XCTestCase {
     func testACopyUnderAnotherIDHasTheHashOfItsSource() throws {
         let other = root.appendingPathComponent("clock-2.spot", isDirectory: true)
         try FileManager.default.copyItem(at: clock, to: other)
-        try FileManager.default.moveItem(at: other.appendingPathComponent("clock.sh"), to: other.appendingPathComponent("clock-2.sh"))
 
         XCTAssertEqual(try SpotRevision.hash(of: other), try SpotRevision(of: clock).hash)
     }
@@ -68,7 +66,7 @@ final class SpotRevisionTests: XCTestCase {
     func testASignedSpotTakesTheDateOfItsLastRelease() throws {
         let files = [SpotPackage.File(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]
         let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
-        let package = try SpotPackage(files: files)
+        let package = try SpotPackage(naming: files)
         let proof = try package.signed(spot: "c1", over: nil, by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: nil, at: try date("2026-11-03T12:00:00Z"))
         try package.proving(proof, blob: { _ in nil }).write(to: root)
 

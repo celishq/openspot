@@ -17,7 +17,7 @@ final class AttachmentLifetimeTests: AttachmentCase {
 
     private func sourceOnce(adds words: String) throws {
         let mark = path("added")
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show)
             [ -f '\(mark)' ] || { touch '\(mark)'; \(cli) attachment add \(words) 2>> '\(self.path("errors"))'; }

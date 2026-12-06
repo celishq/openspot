@@ -18,6 +18,7 @@ final class DrawSpotTests: XCTestCase {
         home = try temporaryFolder()
         boards = home.appendingPathComponent(".config/openspot/data/draw/boards")
         try FileManager.default.createDirectory(at: boards, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
         try "#!/bin/sh\necho \"$1\" > '\(home.path)/opened'\n".writeScript(to: home.appendingPathComponent("tools/open"))
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: home.appendingPathComponent("tools/openspot"))
     }
@@ -63,7 +64,7 @@ final class DrawSpotTests: XCTestCase {
     private func opened(_ spot: Spot) async throws -> SpotRun {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path]), app: FakeRunningApp(), runs: runs)
+        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
         let count = records.count
         runs.onCall = { [unowned self] record in records.append(record) }
         let sheet = runs.sheet(for: spot)
@@ -83,8 +84,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func program(of spot: Spot) async throws -> String {
-        let built = try await SwiftProgram().built(spot.url, with: spot.sources)
-        return built.resolvingSymlinksInPath().path
+        spot.url.resolvingSymlinksInPath().path
     }
 
     private func processes(of program: String) -> [pid_t] {
@@ -100,7 +100,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func ended(_ arguments: [String]) -> Bool {
-        let item = arguments.dropFirst().first.map { "input.item=\($0)" }
+        let item = arguments.dropFirst().first.map { "input.openspot.item=\($0)" }
         return records.contains { record in record.arguments == [arguments[0]] && item.map { (record.input ?? "").contains($0) } ?? true }
     }
 
@@ -149,10 +149,7 @@ final class DrawSpotTests: XCTestCase {
         try await wait("the sheet with no board") { sheet.list.shown.map(\.title) == ["New board"] }
         XCTAssertEqual(toasts, ["Moved Flows to the Trash."])
         XCTAssertEqual(try shownFiles(), [])
-        let trash = try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted()
-        XCTAssertEqual(trash.count, 2)
-        XCTAssertTrue(trash[0].hasPrefix("Flows-") && trash[0].hasSuffix(".json"))
-        XCTAssertTrue(trash[1].hasPrefix("Flows-") && trash[1].hasSuffix(".png"))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted(), ["flows.json", "flows.png"])
     }
 
     func testShowBoardsInFinderOpensTheFolderOfTheBoards() async throws {
@@ -301,7 +298,7 @@ final class DrawSpotTests: XCTestCase {
         let sheet = runs.sheet(for: try draw())
         runs.panelOpened()
         sheet.open {}
-        await link.frame("frame=\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: link.sent[0])
+        await link.frame("box=list\nrole=list\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: link.sent[0])
         await link.end(link.sent[0])
 
         sheet.pick(try row("flows", in: sheet))

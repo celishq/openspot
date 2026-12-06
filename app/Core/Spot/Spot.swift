@@ -6,13 +6,14 @@ public struct Spot: Equatable, Sendable {
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
         let thingActions: [ThingAction]
+        let drops: [ThingAction]
         let needs: [AccessNeed]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
             needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, descriptions: facts.descriptions)
-            let actions = facts.actions.compactMap { ThingAction($0, of: facts.name) }
-            thingActions = actions + [ThingAction(drop: facts.triggers.drop, title: facts.name, detail: facts.subtitle)].compactMap { $0 }
+            thingActions = facts.actions.filter { $0.title != nil }.compactMap { ThingAction($0, of: facts.name) }
+            drops = facts.actions.filter { $0.files != nil }.compactMap { ThingAction($0, of: facts.name) }
         }
     }
 
@@ -55,8 +56,6 @@ public struct Spot: Equatable, Sendable {
         settings: [Manifest.Setting] = [],
         views: [String: String] = [:],
         viewDates: [String: Date] = [:],
-        sources: [String] = [],
-        pages: [String] = [],
         uses: Set<SpotUse> = [],
         ownUses: Set<SpotUse>? = nil,
         keywords: [String] = [],
@@ -67,10 +66,10 @@ public struct Spot: Equatable, Sendable {
         let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
-            hasSheet: triggers.shows || triggers.search == nil && commands.isEmpty && offeredActions.isEmpty,
+            hasSheet: triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, sources: sources, pages: pages, uses: uses, ownUses: ownUses ?? uses,
+            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
@@ -147,7 +146,7 @@ public struct Spot: Equatable, Sendable {
 
     func writes(in settings: [String: [String: String]]) -> [String]? {
         guard let field = self.settings.first(where: \.writes) else { return nil }
-        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") }
+        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") || $0 == Sandbox.anywhere }
     }
 
     public var fault: FaultSpot? {
@@ -288,7 +287,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var answersSearch: Bool {
-        self.triggers.search != nil
+        self.triggers.search
     }
 
     public var joinsSearch: Bool {
@@ -322,20 +321,21 @@ public struct Spot: Equatable, Sendable {
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
+        case .sheet: return self.hasSheet
         case .window: return self.offers(.window)
         }
     }
 
     public var takesFiles: Bool {
-        self.triggers.drop.files
+        header.drops.contains { $0.drop?.files == true }
     }
 
     public var takesFolders: Bool {
-        self.triggers.drop.takesFolders
+        header.drops.contains { $0.drop?.takesFolders == true }
     }
 
     public var takesDrops: Bool {
-        self.triggers.drop.takesAny
+        !header.drops.isEmpty
     }
 
     public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
@@ -351,7 +351,11 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func takes(_ value: Thing) -> Bool {
-        self.triggers.drop.takes(value)
+        header.drops.contains { $0.fits(value) }
+    }
+
+    func dropActions(_ value: Thing) -> [ThingAction] {
+        header.drops.filter { $0.fits(value) }
     }
 
     var thingActions: [ThingAction] {
@@ -402,8 +406,5 @@ public struct Spot: Equatable, Sendable {
         }
     }
 
-    public func takes(route: String) -> Bool {
-        self.pages.contains { fnmatch($0, route, 0) == 0 }
-    }
 
 }

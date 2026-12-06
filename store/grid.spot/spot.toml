@@ -1,13 +1,15 @@
-main = "grid.swift"
+main = "grid"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output grid; rm -f .arm64 .x86_64"
 title = "Grid"
 icon = "square.grid.3x3"
 detail = "Drag over a grid to place the front window"
-uses = ["windows"]
 stay = true
-source = ["grid"]
+
+[uses]
+windows = "Moves the front window."
 
 [actions.place]
 title = "Place window"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

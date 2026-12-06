@@ -2,7 +2,10 @@ main = "selection.sh"
 title = "Selection"
 icon = "text.cursor"
 detail = "Hand what you selected to a spot"
-uses = ["attachment", "read"]
+
+[uses]
+attachment = "Puts what you selected in the panel's field."
+context = "Reads the text or the files you selected."
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

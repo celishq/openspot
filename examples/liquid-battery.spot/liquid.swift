@@ -7,10 +7,10 @@ struct SpotView: View {
     let spot: SpotInput
 
     private var level: Double { min(1, max(0, Double(spot["value"] ?? "") ?? 0)) }
-    private var isCharging: Bool { spot["tone"] == "good" }
+    private var isCharging: Bool { spot["color"] == "good" }
 
     private var colors: [Color] {
-        spot["tone"] == "bad" ? [Color(red: 1, green: 0.41, blue: 0.38), Color(red: 0.9, green: 0.2, blue: 0.16)]
+        spot["color"] == "bad" ? [Color(red: 1, green: 0.41, blue: 0.38), Color(red: 0.9, green: 0.2, blue: 0.16)]
             : [Color(red: 0.37, green: 0.88, blue: 0.48), Color(red: 0.16, green: 0.71, blue: 0.27)]
     }
 

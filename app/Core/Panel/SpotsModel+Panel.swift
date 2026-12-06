@@ -18,12 +18,24 @@ extension SpotsModel {
         return sheets[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
+    func showDryRun(of id: String) {
+        guard let sheet = sheets[id], !sheet.isFloating else { return }
+        closeMenu()
+        if !isShown { showWindow() }
+        if openSheetID != id { pushFirst(id, moving: isShown, isDryRun: true) }
+    }
+
     var waitingWords: String? {
+        if let id = openSheetID, let dryRun = sheets[id]?.dryRun { return dryRun.title }
         guard openSheetID == nil, let key = confirming, let entry = selectedEntry, entry.id == key.spot || confirmKey(of: entry) == key else { return nil }
         return confirmWords(of: key)
     }
 
     func runConfirmed() -> Bool {
+        if let id = openSheetID, let sheet = sheets[id], sheet.dryRun != nil {
+            sheet.runDryRun()
+            return true
+        }
         guard waitingWords != nil, let key = confirming else { return false }
         confirming = nil
         hidePanel(after: .close)

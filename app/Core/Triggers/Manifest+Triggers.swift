@@ -7,33 +7,32 @@ extension Manifest {
         static let search = ScriptEntry.search.name
         static let schedule = ScriptEntry.schedule.name
         static let every = ScriptEntry.every.name
-        static let drop = ScriptEntry.drop.name
         static let pick = EventName.attachmentPick
-        static let keys = [command, search, schedule, every, drop, pick]
+        static let keys = [command, search, schedule, every, pick]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
-        static let cache = "cache"
-        private static let spaces = Set(events.compactMap { $0.split(separator: ".").first.map(String.init) } + ["clock", "timer", cache])
+        static let cache = ReservedWord.prefix + ".cache"
+        private static let spaces: Set<String> = [ReservedWord.prefix, "clock", "timer"]
         private static let ages: [Character: TimeInterval] = ["s": 1, "m": 60, "h": 3_600, "d": 86_400]
 
         public let commands: [String]
-        public private(set) var search: AnswerPattern?
+        public let search: Bool
         public private(set) var lists: Bool
         public let schedule: [CronLine]
         public let every: Int?
-        public let drop: DropKinds
         public let pick: AttachmentPick?
         public let events: [String]
         public let filters: [String: AnswerPattern]
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
+        var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
         public static let sheet = Triggers(events: [EventName.sheetOpen])
 
         public init(
-            events: [String] = [], every: Int? = nil, search: AnswerPattern? = nil, lists: Bool = false, drop: DropKinds = DropKinds(), pick: AttachmentPick? = nil, commands: [String] = [],
+            events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
         ) {
             self.commands = commands
@@ -41,7 +40,6 @@ extension Manifest {
             self.lists = lists
             self.schedule = schedule
             self.every = every
-            self.drop = drop
             self.pick = pick
             self.events = events
             self.filters = filters
@@ -53,16 +51,16 @@ extension Manifest {
         init(section: String, table: ConfigDocument.Table) throws {
             let fault = { (key: String, reason: String) in SpotError.fault("\(Manifest.fileName): \(section) \(key) \(reason)") }
             var commands: [String] = []
-            var search: AnswerPattern?
+            var search = false
             var schedule: [CronLine] = []
             var every: Int?
-            var drop = DropKinds()
             var pick: AttachmentPick?
             var events: [String] = []
             var filters: [String: AnswerPattern] = [:]
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
+            var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
                 let value = table[key]
@@ -74,12 +72,8 @@ extension Manifest {
                     }
                     commands = words
                 case Self.search:
-                    if case .boolean? = value {
-                        throw SpotError.fault("\(Manifest.fileName): \(section) search = true is gone. Write places = [\"panel\", \"search\"] at the top of \(Manifest.fileName) instead.")
-                    }
-                    guard case .string(let text)? = value else { throw fault(name, "takes a regular expression, such as search = \"^[0-9]\".") }
-                    guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
-                    search = pattern
+                    guard case .boolean(let isOn)? = value else { throw fault(name, "takes true, and your spot decides which queries it answers.") }
+                    search = isOn
                 case Self.schedule:
                     guard case .strings(let lines)? = value else { throw fault(name, "takes a list of cron lines, such as schedule = [\"0 9 * * 1-5\"].") }
                     for line in lines {
@@ -91,14 +85,8 @@ extension Manifest {
                 case Self.every:
                     guard case .integer(let seconds)? = value, seconds > 0 else { throw fault(name, "takes a whole number of seconds, such as every = 60.") }
                     every = seconds
-                case Self.drop:
-                    guard case .strings(let kinds)? = value else { throw fault(name, "takes a list of file types, such as drop = [\"png\", \"folder\"].") }
-                    guard !kinds.contains(where: { [Thing.Kind.url.rawValue, Thing.Kind.text.rawValue].contains($0.lowercased()) }) else {
-                        throw fault(name, "takes files. Take a link or text with an action that has a url or text input.")
-                    }
-                    drop = DropKinds(kinds)
                 case Self.pick:
-                    guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
+                    guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"openspot.attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
                 case let event where Self.events.contains(event) && SpotEvent.named(event)?.days != nil:
@@ -128,18 +116,18 @@ extension Manifest {
                 case let fill where fill.hasPrefix(Self.cache + "."):
                     let cache = String(fill.dropFirst(Self.cache.count + 1))
                     guard SpotCache.isName(cache), case .string(let text)? = value, let age = Self.age(text) else {
-                        throw fault(name, "takes the age after which a read runs it, such as \"cache.rates\" = \"1d\". Use s, m, h or d.")
+                        throw fault(name, "takes the age after which a read runs it, such as \"openspot.cache.rates\" = \"1d\". Use s, m, h or d.")
                     }
                     fills[cache] = age
                 case let event where EventName.isName(event) && !Self.spaces.contains(String(event.prefix { $0 != "." })):
                     guard value == .boolean(true) else { throw fault(name, "takes true.") }
                     bindings.append(BoundEvent(key: event))
                 default:
-                    let known = (Self.keys + Self.events).joined(separator: ", ")
-                    throw SpotError.fault("\(Manifest.fileName): \(section) has an unknown event: \(name). Use \(known), or <binding>.<event>.")
+                    skipped.append("\(section) \(name)")
                 }
             }
-            self.init(events: events, every: every, search: search, drop: drop, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            self.skipped = skipped
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
@@ -154,10 +142,9 @@ extension Manifest {
         var handlers: [ScriptEntry] {
             var handlers = Self.named + events.filter { !ShowEvent.options.contains($0) }.map(ScriptEntry.event)
             if !commands.isEmpty { handlers.append(.command) }
-            if search != nil { handlers.append(.search) }
+            if search { handlers.append(.search) }
             if !schedule.isEmpty { handlers.append(.schedule) }
             if every != nil { handlers.append(.every) }
-            if drop.isDeclared { handlers.append(.drop) }
             if pick != nil { handlers.append(.event(Self.pick)) }
             handlers += fills.keys.sorted().map { ScriptEntry.event(Self.cache + "." + $0) }
             return handlers
@@ -206,12 +193,15 @@ extension Manifest {
         }
 
         var answersOnly: Bool {
-            search != nil && events.isEmpty && every == nil
+            search && showsNothing
         }
 
-        func answering(_ order: String?, places: Set<SpotPlace>) -> Triggers {
+        var showsNothing: Bool {
+            events.isEmpty && every == nil
+        }
+
+        func listing(_ places: Set<SpotPlace>) -> Triggers {
             var copy = self
-            copy.search = order == "last" ? search?.last() : order == "card" ? search?.card() : search
             copy.lists = places.contains(.search)
             return copy
         }
@@ -227,6 +217,11 @@ extension Manifest {
             let names = Set(handlers.map(\.name) + events)
             if let action = manifest.actions.first(where: { names.contains($0.id) }) {
                 throw SpotError.fault("\(name) has \(action.section), which takes the name of a handler that its [on] calls. Give the action another ID")
+            }
+            let taken = manifest.actions.map { ($0.section, $0.id, "action") } + manifest.events.map { ("[\(Event.table).\($0.name)]", $0.name, "event") }
+                + manifest.bindings.map { ("[\(Binding.table)] \($0.name)", $0.name, "binding") }
+            if let (section, word, kind) = taken.first(where: { ReservedWord.isReserved($0.1) }) {
+                throw SpotError.fault("\(name) has \(section), and Openspot keeps the word \(word). Give the \(kind) another name.")
             }
         }
 

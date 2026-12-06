@@ -22,8 +22,6 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]
     public let viewDates: [String: Date]
-    public internal(set) var sources: [String]
-    public let pages: [String]
     public internal(set) var uses: Set<SpotUse>
     public internal(set) var ownUses: Set<SpotUse>
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]
@@ -34,12 +32,11 @@ public struct SpotFacts: Equatable, Sendable {
     public let triggers: Manifest.Triggers
     public internal(set) var bindings: [Manifest.Binding] = []
     public internal(set) var events: [Manifest.Event] = []
-    public internal(set) var query: String?
-    public internal(set) var fetchLimit = Fetch.byteLimit
     public let settings: [Manifest.Setting]
     public internal(set) var isBuiltIn = false
     public internal(set) var isDraft = false
     public internal(set) var manifestNotes: [String] = []
+    public internal(set) var unknownKeys: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.panel]
     public let keywords: [String]
     public let editsSpots: Bool

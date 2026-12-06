@@ -4,7 +4,7 @@ import XCTest
 final class FocusRingTests: XCTestCase {
     private let frame = Frame(text: """
     frame=
-    class=gap-part
+    class=gap-inner
 
     button=chip
     title=Forget

@@ -2,11 +2,11 @@ import Foundation
 
 public struct ValueType: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case text, number, bool, date, duration, url, file, path, secret, choice, attachment
+        case text, number, bool, date, duration, url, file, secret, choice, attachment
     }
 
     public static let names = Kind.allCases.map(\.rawValue).joined(separator: ", ")
-    static let settingNames = Kind.allCases.filter { $0 != .attachment && $0 != .path }.map(\.rawValue).joined(separator: ", ")
+    static let settingNames = Kind.allCases.filter { $0 != .attachment }.map(\.rawValue).joined(separator: ", ")
 
     public let kind: Kind
     public let isList: Bool
@@ -34,7 +34,7 @@ public struct ValueType: Equatable, Sendable {
         case .date: Self.date(value) != nil
         case .duration: Double(value).map { $0.isFinite && $0 >= 0 } == true
         case .url: URL(string: value)?.scheme?.isEmpty == false
-        case .file, .path: value.hasPrefix("/")
+        case .file: value.hasPrefix("/")
         case .choice: options.contains(value)
         }
     }
@@ -48,7 +48,6 @@ public struct ValueType: Equatable, Sendable {
         case .duration: "a number of seconds"
         case .url: "a URL, such as https://example.com"
         case .file: "a path that starts with /"
-        case .path: "a path that starts with /, of a file the person keeps"
         case .secret: "a secret"
         case .choice: "one of its options"
         case .attachment: "a link, a text or files"
@@ -63,7 +62,7 @@ public struct ValueType: Equatable, Sendable {
         case .date: ["type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"]
         case .duration: ["type": "number", "minimum": 0]
         case .url: ["type": "string", "format": "uri"]
-        case .file, .path: ["type": "string", "pattern": "^/"]
+        case .file: ["type": "string", "pattern": "^/"]
         case .choice: ["enum": options]
         }
     }
@@ -77,32 +76,6 @@ public struct ValueType: Equatable, Sendable {
         }
         guard isList else { return one }
         return kind == .choice ? "(\(one))[]" : "\(one)[]"
-    }
-
-    func swift(present: Bool) -> String {
-        let one = switch kind {
-        case .number, .duration: "Double"
-        case .bool: "Bool"
-        default: "String"
-        }
-        if isList { return "[\(one)]" }
-        return present ? one : one + "?"
-    }
-
-    func swiftRead(_ field: String, present: Bool) -> String {
-        let convert = switch kind {
-        case .number, .duration: ".compactMap { Double($0) }"
-        case .bool: ".map { $0 == \"true\" }"
-        default: ""
-        }
-        if isList { return "(\(field) ?? [])\(convert)" }
-        let fallback = switch kind {
-        case .number, .duration: "0"
-        case .bool: "false"
-        default: "\"\""
-        }
-        let one = "(\(field) ?? [])\(convert).last"
-        return present ? "\(one) ?? \(fallback)" : one
     }
 
     func script(_ text: String) -> Any {

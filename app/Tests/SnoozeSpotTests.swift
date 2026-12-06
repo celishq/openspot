@@ -42,8 +42,8 @@ final class SnoozeSpotTests: XCTestCase {
     private let now = "new Date(2026, 10, 18, 14, 20)"
 
     func testPickDateOffersTwelveDaysFromTheFirstWithATimeToCome() throws {
-        let late = try frame("days(new Date(2026, 10, 20, 22, 30), \(defaults))").compactMap { $0.value("route") }
-        let early = try frame("days(new Date(2026, 10, 20, 10, 0), \(defaults))").compactMap { $0.value("route") }
+        let late = try frame("days(new Date(2026, 10, 20, 22, 30), \(defaults))").compactMap { $0.value("action").flatMap(ActionLine.init(text:))?.words[2] }
+        let early = try frame("days(new Date(2026, 10, 20, 10, 0), \(defaults))").compactMap { $0.value("action").flatMap(ActionLine.init(text:))?.words[2] }
 
         XCTAssertEqual(late.count, 12)
         XCTAssertEqual(late.first, "date/2026-11-21")
@@ -91,9 +91,9 @@ final class SnoozeSpotTests: XCTestCase {
         let context = try context()
         context.evaluateScript("""
         var out = {}
-        handlers.press({ item: "someday", for: "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
-        handlers.press({ item: "2026-11-20T08:00:00+01:00", for: "asker" }, { settings: {} }).then((v) => { out.part = v.until })
-        handlers.press({ item: "date", for: "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
+        handlers.press({ "openspot.item": "someday", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
+        handlers.press({ "openspot.item": "2026-11-20T08:00:00+01:00", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.part = v.until })
+        handlers.press({ "openspot.item": "date", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.date = v === undefined })
         """)
 
         XCTAssertNil(context.exception)

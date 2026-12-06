@@ -9,6 +9,12 @@ struct GuideTopic: Equatable, Sendable {
         Self.all(in: text, level: "## ").map { GuideTopic(slug: slug + "/" + $0.slug, title: $0.title, text: $0.text) }
     }
 
+    var parts: [GuideTopic] {
+        sections.flatMap { section in
+            [section] + Self.all(in: section.text, level: "### ").map { GuideTopic(slug: slug + "/" + $0.slug, title: $0.title, text: $0.text) }
+        }
+    }
+
     static func all(in guide: String, level: String = "# ") -> [GuideTopic] {
         var topics: [GuideTopic] = []
         var lines: [Substring] = []

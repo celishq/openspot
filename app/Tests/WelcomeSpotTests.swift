@@ -9,7 +9,7 @@ final class WelcomeSpotTests: BuiltInCase {
     }
 
     private func answer(_ arguments: [String]) async throws -> Frame {
-        try await welcome.answer(arguments[0], input: arguments.count > 1 ? "input.value=\(arguments[1])\n" : nil, timeout: 60)
+        try await welcome.answer(arguments[0], input: arguments.count > 1 ? "input.openspot.value=\(arguments[1])\n" : nil, timeout: 60)
     }
 
     private func read(page: String? = nil) async throws -> Frame {
@@ -58,7 +58,6 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(spot.name, "Welcome spot")
         XCTAssertNil(spot.subtitle)
         XCTAssertEqual(spot.symbol, "hand.wave")
-        XCTAssertEqual(spot.pages, ["key", "agent"])
         XCTAssertEqual(spot.views, [:])
     }
 
@@ -167,9 +166,8 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(cards.map(\.kind), [.box, .box])
         XCTAssertEqual(cards.map(\.style.height), [.steps(16), .steps(16)])
         XCTAssertEqual(cards.map(\.children), [["card-1-mark", "card-1-words"], ["card-2-mark", "card-2-words"]])
-        let words = try ["card-1-words", "card-2-words"].map { try node($0, in: output) }
-        XCTAssertEqual(words.map(\.title), ["Create your own spot", "Change it with your agent"])
-        XCTAssertEqual(words.map(\.detail), ["Open New spot and describe it.", "Select it and press ⌘E."])
+        XCTAssertEqual(try ["card-1-title", "card-2-title"].map { try node($0, in: output).title }, ["Create your own spot", "Change it with your agent"])
+        XCTAssertEqual(try ["card-1-title-detail", "card-2-title-detail"].map { try node($0, in: output).title }, ["Open New spot and describe it.", "Select it and press ⌘E."])
         XCTAssertEqual(try ["card-1-icon", "card-2-icon"].map { try node($0, in: output).icon?.symbol }, ["plus", "pencil"])
         let notes = try ["card-1-note", "card-2-note"].map { try node($0, in: output) }
         XCTAssertEqual(notes.map(\.kind), [.picture, .picture])
@@ -180,7 +178,7 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertNil(button.key)
         let opened = await app.opened
         XCTAssertEqual(opened, [])
-        XCTAssertEqual(effects(), ["route close", "toast \(Shortcut.standard.openHint)"])
+        XCTAssertEqual(effects(), ["route close", "notify \(Shortcut.standard.openHint)"])
     }
 
     func testEachDrawingThatAPageNamesIsAFileBesideTheScript() async throws {

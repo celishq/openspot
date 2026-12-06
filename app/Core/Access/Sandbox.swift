@@ -2,6 +2,7 @@ import Foundation
 
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
+    static let anywhere = "~"
 
     let uses: Set<SpotUse>
     var folders: [String]?
@@ -29,7 +30,7 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     private func writable(data: String?, temp: String, home: String) -> [(name: String, path: String)]? {
-        guard !uses.contains(.files) else { return nil }
+        guard self.folders?.contains(Self.anywhere) != true else { return nil }
         var folders = [("TEMP", temp), ("USERTEMP", Self.userTemp), ("CACHE", Self.cache), ("TMP", "/private/tmp"), ("DEV", "/dev")]
         if let data { folders.insert(("DATA", data), at: 0) }
         if let writes = self.folders, !writes.isEmpty {

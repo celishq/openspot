@@ -5,20 +5,16 @@ import XCTest
 final class DictateExampleTests: RepoSpotsCase {
     private static let model = "ggml-large-v3-turbo.bin"
     private static let program = Task { () throws -> URL in
-        let spot = Repo.spot("dictate")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let main = folder.appendingPathComponent("main.swift")
-        try FileManager.default.copyItem(at: spot.appendingPathComponent("dictate.swift"), to: main)
-        let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent("dictate").path).filter { $0.hasSuffix(".swift") }
-        let program = folder.appendingPathComponent("dictate")
-        let paths = [main.path] + sources.map { spot.appendingPathComponent("dictate/\($0)").path }
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", "-module-name", "Spot"] + paths + ["-o", program.path], limit: 600, base: TestEnvironment.values)
-        return program
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)/dictate.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.spot("dictate"), to: folder)
+        guard let build = SpotBuild(folder: folder) else { throw SpotError.fault("Dictate names no build.") }
+        try await build.run()
+        return build.program
     }
 
     private var spotFile: URL {
-        store.appendingPathComponent("dictate.spot/dictate.swift")
+        store.appendingPathComponent("dictate.spot/dictate")
     }
 
     private func tools(in folder: URL) throws -> URL {
@@ -82,10 +78,10 @@ final class DictateExampleTests: RepoSpotsCase {
         let files = try FileManager.default.contentsOfDirectory(atPath: store.appendingPathComponent("dictate.spot").path)
 
         XCTAssertEqual(spot.mode, .stay)
-        XCTAssertEqual(spot.sources, ["dictate"])
+        XCTAssertEqual(spot.url.lastPathComponent, "dictate")
         XCTAssertEqual(spot.soleCommand, "dictate")
         XCTAssertEqual(spot.triggers.events, [EventName.sheetOpen])
-        XCTAssertEqual(files.sorted(), ["dictate", "dictate.swift", "readme.md", "samples", "spot.toml"])
+        XCTAssertEqual(files.sorted(), ["dictate", "main.swift", "readme.md", "samples", "sources", "spot.toml"])
     }
 
     func testTheSheetListsPastTextsNewestFirstAndCopiesOrDeletesOne() async throws {
@@ -95,7 +91,7 @@ final class DictateExampleTests: RepoSpotsCase {
         try Data().write(to: folder.appendingPathComponent("data/\(Self.model)"))
         try "item=b\ntitle=Second\nspot=dictate\nat=2026-11-27T10:00:00+01:00\nkind=text\ntext=Second, with a back\\\\slash\n\nitem=a\ntitle=First words\nspot=dictate\nat=2026-11-27T09:00:00+01:00\nkind=text\ntext=First words\n".write(to: folder.appendingPathComponent("timeline"), atomically: true, encoding: .utf8)
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.item=a\n\ncall=3\narg=delete\ninput.item=b\n\n", until: ["1", "2", "3"])
+        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=a\n\ncall=3\narg=delete\ninput.openspot.item=b\n\n", until: ["1", "2", "3"])
 
         let first = Array(frames.prefix { FrameRoot(text: $0).end != "1" })
         XCTAssertEqual(rows(first).map(\.run), ["b", "a"])
@@ -113,7 +109,7 @@ final class DictateExampleTests: RepoSpotsCase {
         defer { script.stop() }
         try FileManager.default.removeItem(at: folder.appendingPathComponent("tools/whisper-server"))
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.item=engine\n\n", until: ["1", "2"])
+        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=engine\n\n", until: ["1", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "engine")
@@ -130,7 +126,7 @@ final class DictateExampleTests: RepoSpotsCase {
         let script = try await staying(in: folder)
         defer { script.stop() }
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.item=whisper\n\n", until: ["1", "2"])
+        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=whisper\n\n", until: ["1", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "whisper")
@@ -156,7 +152,7 @@ final class DictateExampleTests: RepoSpotsCase {
         let part = folder.appendingPathComponent("data/\(Self.model).part")
 
         var frames = script.start().makeAsyncIterator()
-        script.send(text: "call=1\narg=press\ninput.item=whisper\n\n")
+        script.send(text: "call=1\narg=press\ninput.openspot.item=whisper\n\n")
         _ = try await Self.collect(&frames, until: ["1"])
         let kept = try Data(contentsOf: part)
         script.send(text: "call=2\narg=dictate\n\n")
@@ -178,7 +174,7 @@ final class DictateExampleTests: RepoSpotsCase {
         let pidFile = folder.appendingPathComponent("curl.pid")
 
         var frames = script.start().makeAsyncIterator()
-        script.send(text: "call=1\narg=press\ninput.item=whisper\n\n")
+        script.send(text: "call=1\narg=press\ninput.openspot.item=whisper\n\n")
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
@@ -211,7 +207,7 @@ final class DictateExampleTests: RepoSpotsCase {
         let script = try await staying(in: folder, size: 250_000)
         defer { script.stop() }
 
-        _ = try await frames(script, sending: "call=1\narg=press\ninput.item=whisper\n\n", until: ["1"])
+        _ = try await frames(script, sending: "call=1\narg=press\ninput.openspot.item=whisper\n\n", until: ["1"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("The speech model came in the wrong size") })
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model)").path))
@@ -232,7 +228,7 @@ final class DictateExampleTests: RepoSpotsCase {
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
-        script.send(text: "call=2\narg=press\ninput.item=whisper\n\n")
+        script.send(text: "call=2\narg=press\ninput.openspot.item=whisper\n\n")
         _ = try await Self.collect(&frames, until: ["1", "2"])
 
         XCTAssertNotEqual(kill(curl, 0), 0)

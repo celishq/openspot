@@ -12,8 +12,8 @@ title = "Power"
 icon = "bolt"
 
 [on]
-"panel.open" = true
-"power.change" = true
+"openspot.panel.open" = true
+"openspot.power.change" = true
 ```
 
 `power.spot/power.sh`:
@@ -22,7 +22,7 @@ icon = "bolt"
 #!/bin/sh
 case "$1" in
   show) pmset -g batt | grep -q "'AC Power'" && power=ac || power=battery ;;
-  power.change) power=$(sed -n 's/^input.value=//p') ;;
+  openspot.power.change) power=$(sed -n 's/^input.openspot.value=//p') ;;
   *) exit 0 ;;
 esac
 if [ "$power" = ac ]; then
@@ -36,70 +36,46 @@ Open Power. It shows On power. Pull the cable while it's open, and it shows On b
 
 ## How it works
 
-When the power changes, Openspot runs `power.sh power.change` and sends what changed on stdin:
+When the power changes, Openspot runs `power.sh openspot.power.change` with the new value on stdin, and your script
+prints what to show, as `show` does:
 
 ```ini
-input.value=battery
+input.openspot.value=battery
 ```
 
-Your script prints what to show, as `show` does. Openspot runs it only while the spot shows: its card in the open
-panel, its sheet, its float or the menu bar. So an event costs nothing while the panel is closed. A spot with
-`timeline` in its `uses` gets its events at all times, so its [timeline](../remember/timeline.md) misses nothing.
+`"openspot.panel.open" = true` runs `show` each time the panel opens, with `input.openspot.event=openspot.panel.open`,
+so Power is right even after a change it missed. When people open your sheet, Openspot runs `show` again only when the
+last run was 5 seconds ago or more. `"openspot.sheet.open" = true` runs it each time the sheet opens.
 
-`"panel.open" = true` runs `show` each time the panel opens, so Power is right even after a change it missed.
-That run gets `input.event=panel.open` on stdin.
+A regular expression in place of `true`, such as `"openspot.power.change" = "^battery$"`, runs your spot only for the
+values that match.
 
-When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds ago or more.
-`"sheet.open" = true` runs it each time the sheet opens.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) lists each event, when it comes and which spots
+hear it, and [What each word gets](../reference/protocol.md#what-each-word-gets) its values. An event of another spot is
+heard the same way, as `<binding>.<event>`; see
+[Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened).
 
-An event's run only shows. It can't change the Mac or open anything, so a command such as `openspot clipboard copy`
-fails in it. It can write to Openspot, such as `openspot timeline add`.
+`openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync, and only
+once the person has allowed Openspot to read Calendar or Reminders. They say only that something changed. Read what
+you need with `openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
 
-To answer only some values, give a regular expression instead of `true`:
+## What a reaction may do
 
-```toml
-[on]
-"power.change" = "^battery$"
+A run for an event is a reaction, and it may act. It may change the Mac with the commands its `[uses]` names, run an
+action of a spot it binds, and write its own data. Openspot keeps each reaction in the timeline.
+
+It may open a view, a form or a sheet only when a person's act started its chain. A command that would open one fails
+in a reaction to the Mac, a timer or a schedule. Tell the person with the
+[`notify` command](../connect/the-mac.md#tell-the-person) instead.
+
+```text
+a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    may open a sheet
+an install ─▶ openspot.spot.install ─────────▶ your reaction        may open a sheet
+openspot.power.change, every, schedule ──────▶ your reaction        notify only
 ```
 
-## Take a dropped file
-
-`drop` lists the kinds of file people can drop on your card, such as `["png", "jpg"]`, `["folder"]` or `["*"]`. A [type](../reference/blocks.md#items), `image`, `video` or `audio`, stands for each of its endings:
-
-```toml
-[on]
-drop = ["png", "jpg"]
-```
-
-Openspot runs `<script> drop` once, with one `input.file=` line for each file.
-
-## The events
-
-| Event              | `input.value`                   | Comes                                                  |
-| ------------------ | ------------------------------- | ------------------------------------------------------ |
-| `panel.open`       | none, runs `show`               | Each time the panel opens.                             |
-| `app.launch`       | none                            | Once when Openspot starts, shown or not.               |
-| `clipboard.change` | none                            | When the clipboard changes.                            |
-| `app.front`        | its bundle ID                   | When another app comes to the front.                   |
-| `power.change`     | `ac`, `battery` or `ups`        | When the power source or the battery's percent changes. |
-| `screen.wake`      | none                            | When the screen wakes.                                 |
-| `disk.mount`       | its path                        | When a disk mounts.                                    |
-| `device.connect`   | its name                        | When a USB device connects.                            |
-| `calendar.change`  | none                            | When an event of your calendars, from yesterday through the days your spot names, changes. |
-| `reminders.change` | none                            | When a reminder that is due through the days your spot names, or done since yesterday, changes. |
-| `system.load`      | `cpu=<percent> memory=<percent>` | Every 5 seconds.                                       |
-
-macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel shows,
-each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at once when
-another app comes to the front, and not at all while the screen sleeps or is locked.
-
-Give either the days ahead that your spot reads, as it passes them to `--days`, such as `"calendar.change" = { days = 30 }`;
-`true` reaches 14 days. See
-[`[on]`](../reference/spot-toml.md#on).
-
-`calendar.change` and `reminders.change` come once after a burst of changes, such as a sync, and only once the person has
-allowed Openspot to read Calendar or Reminders. They say only that something changed: read what you need with
-`openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
+A file dropped on your card is no event. It reaches an action whose input has the type `[file]`, as
+[How it takes it](../connect/attachments.md#how-it-takes-it) shows.
 
 ## Next
 

@@ -25,7 +25,7 @@ class AttachmentCase: PanelCase {
     func source(_ name: String = "tab", waits: Bool = false, adds words: String?) throws {
         let wait = waits ? "while [ ! -f '\(path("release"))' ]; do sleep 0.02; done\n" : ""
         let add = words.map { "'\(client.path)' attachment add \($0) 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'" } ?? "echo 0 >> '\(path("done"))'"
-        try TestSpot(toml: "title = '\(name)'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", body: """
+        try TestSpot(toml: "title = '\(name)'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", body: """
         case "$1" in
           show) echo show >> '\(path("\(name)-log"))'; \(wait)\(add) ;;
         esac
@@ -38,9 +38,9 @@ class AttachmentCase: PanelCase {
 
     func pickSource(_ name: String = "tab", app: String = "^com\\.apple\\.Safari$", waits: Bool = false, runs body: String) throws {
         let wait = waits ? "while [ ! -f '\(path("release"))' ]; do sleep 0.02; done\n" : ""
-        try script(name, toml: "title = '\(name)'\nuses = ['attachment', 'read']\n\n[on]\n\"attachment.pick\" = '\(app)'", """
+        try script(name, toml: "title = '\(name)'\nuses = { attachment = '', context = '' }\n\n[on]\n\"openspot.attachment.pick\" = '\(app)'", """
         case "$1" in
-          attachment.pick) echo pick >> '\(path("\(name)-log"))'; \(wait)\(body); echo $? >> '\(path("done"))' ;;
+          openspot.attachment.pick) echo pick >> '\(path("\(name)-log"))'; \(wait)\(body); echo $? >> '\(path("done"))' ;;
         esac
         """)
     }
@@ -55,19 +55,19 @@ class AttachmentCase: PanelCase {
         let files = words.filter { !values.contains($0) }.map { "'\($0)'" }
         let actions = values.map { "[actions.\($0)]\ntitle = '\(name)'\noffers = ['attachments']\ninputs.\($0) = { type = '\($0)', required = true }\ninputs.title = 'text'\n" }
         let line = detail.map { "detail = '\($0)'\n" } ?? ""
-        let drop = files.isEmpty ? "" : "\n[on]\ndrop = [\(files.joined(separator: ", "))]"
+        let drop = files.isEmpty ? "" : "\n[actions.drop]\ntitle = 'Open in \(name)'\ntakes = [\(files.joined(separator: ", "))]\ninputs.file = { type = '[file]', required = true }"
         try script(name, toml: "title = '\(name)'\n\(line)\n\(actions.joined(separator: "\n"))\(drop)", """
         case "$1" in
-          show) printf 'text=x\\ntitle=\(name)\\n' ;;
+          show) printf 'text=x\\nvalue=\(name)\\n' ;;
           drop|url|text) grep '^input\\.' >> '\(path("\(name)-drops"))' ;;
         esac
         """)
     }
 
     func witness() throws {
-        try script("witness", toml: "title = 'Witness'\n\n[on]\n\"panel.open\" = true", """
+        try script("witness", toml: "title = 'Witness'\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
-          show) echo show >> '\(path("witness-log"))'; printf 'text=x\\ntitle=Witness\\n' ;;
+          show) echo show >> '\(path("witness-log"))'; printf 'text=x\\nvalue=Witness\\n' ;;
         esac
         """)
     }

@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$OPENSPOT_SH"
 
 # Prints the value of a key in the first block of the grant.
 field() {
@@ -17,8 +18,9 @@ steps() {
 
 # Prints the tile of an access, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
 tile() {
-  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile bg-current items-center justify-center\ncolor=%s\n' "$1" "$2" "$4"
-  printf '\nicon=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
+  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile overflow-hidden items-center justify-center\n' "$1" "$2"
+  printf '\ntext=%s-fill\nparent=%s-tile\nclass=absolute inset-0 bg-current\ncolor=%s\n' "$1" "$1" "$4"
+  printf '\npicture=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
 }
 
 # Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is
@@ -28,17 +30,16 @@ step() {
   if [ "$3" != now ]; then
     printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3 px-3.5\n' "$1"
     tile "$1" "$1" "$4" "$5"
-    printf '\ntext=%s-words\nparent=%s\nclass=grow text-secondary\ntitle=%s\n' "$1" "$1" "$2"
-    [ "$3" = done ] && printf '\ntext=%s-state\nparent=%s\nclass=font-detail text-good\ntitle=Allowed\n' "$1" "$1"
+    printf '\ntext=%s-words\nparent=%s\nclass=grow text-secondary\nvalue=%s\n' "$1" "$1" "$2"
+    [ "$3" = done ] && printf '\ntext=%s-state\nparent=%s\nclass=font-detail text-good\nvalue=Allowed\n' "$1" "$1"
     return 0
   fi
   printf '\nbox=%s\nparent=steps\nclass=flex-row items-start gap-3 bg-tile rounded-inner p-3.5\n' "$1"
   tile "$1" "$1" "$4" "$5"
   printf '\nbox=%s-text\nparent=%s\nclass=grow gap-2\n' "$1" "$1"
   printf '\nbox=%s-about\nparent=%s-text\nclass=gap-0.5\n' "$1" "$1"
-  printf '\ntext=%s-words\nparent=%s-about\ntitle=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-why\nparent=%s-about\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$7"
-  [ -n "$6" ] && printf '\ntext=%s-switch\nparent=%s-text\nclass=font-detail text-secondary\ntitle=%s\n' "$1" "$1" "$6"
+  openspot_words "$1-words" "$2" "$7" "$1-about"
+  [ -n "$6" ] && printf '\ntext=%s-switch\nparent=%s-text\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$6"
   return 0
 }
 
@@ -49,15 +50,15 @@ page() {
   printf 'frame=\nclass=gap-4\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   if [ -z "$grant" ]; then
-    printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=You’re all set\n'
+    printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=You’re all set\n'
     return
   fi
-  printf '\ntext=title\nparent=head\nclass=font-heading\ntitle=%s\n' "$(field ask)"
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=%s\n' "$(field ask)"
   printf '\nbox=steps\nclass=gap-3\n'
   steps | while IFS='|' read -r id title state icon color how why; do
     step "$id" "$title" "$state" "$icon" "$color" "$how" "$why"
   done
-  printf '\nbox=end\nclass=gap-part pt-1\n'
+  printf '\nbox=end\nclass=gap-inner pt-1\n'
   printf '\nbutton=open\nparent=end\ntitle=%s\nclass=bg-accent\nclose=false\n' "$(field allow)"
   printf '\nbutton=later\nparent=end\ntitle=Not Now\nshortcut=escape\nclose=false\n'
 }

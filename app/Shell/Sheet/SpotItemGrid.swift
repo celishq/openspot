@@ -142,7 +142,7 @@ private struct SpotGridCell: View, Equatable {
             SpotTileWords(item: item, side: side)
         } else {
             SpotItemIcon(item: item, size: SpotTokens.listIconSize)
-                .overlay(alignment: .bottomTrailing) { SpotToneDot(tone: item.tone, side: SpotTokens.listIconSize) }
+                .overlay(alignment: .bottomTrailing) { SpotToneDot(color: item.dot, side: SpotTokens.listIconSize) }
         }
     }
 }

@@ -83,7 +83,7 @@ final class AppsSpotTests: RepoSpotsCase {
             let page = "uninstall:\(app.path)"
 
             try await apps.handle("uninstall", [app.path], timeout: 60)
-            let list = try await apps.items(input: "input.event=spot.change\n", timeout: 60)
+            let list = try await apps.items(input: "input.openspot.event=openspot.spot.change\n", timeout: 60)
             let sheet = try await apps.items(page: page, timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
@@ -98,12 +98,12 @@ final class AppsSpotTests: RepoSpotsCase {
             XCTAssertEqual(sheet.part("keep")?.title, "Keep Zed")
             XCTAssertEqual(sheet.pick, .stay)
 
-            try await apps.perform("press", input: "input.item=\(preferences.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=\(preferences.path)\n", page: page, timeout: 60)
             let kept = try await apps.items(page: page, timeout: 60)
             XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.isOn, false)
             XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.openTitle, "Move to Trash")
             XCTAssertEqual(kept.part("remove")?.title, "Move 2 to Trash")
-            try await apps.perform("press", input: "input.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
             try await apps.perform("remove", page: page, timeout: 60)
 
             let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
@@ -124,8 +124,8 @@ final class AppsSpotTests: RepoSpotsCase {
             let page = "uninstall:\(app.path)"
             let said = folder.appendingPathComponent("osascript-args")
 
-            try await apps.perform("press", input: "input.item=\(app.path)\n", page: page, timeout: 60)
-            try await apps.perform("press", input: "input.item=\(cache.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=\(app.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=\(cache.path)\n", page: page, timeout: 60)
             let none = try await apps.items(page: page, timeout: 60)
             XCTAssertNil(none.part("remove"))
             XCTAssertNotNil(none.part("keep"))
@@ -137,7 +137,7 @@ final class AppsSpotTests: RepoSpotsCase {
             }
             XCTAssertFalse(FileManager.default.fileExists(atPath: said.path))
 
-            try await apps.perform("press", input: "input.item=\(cache.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=\(cache.path)\n", page: page, timeout: 60)
             try await apps.perform("remove", page: page, timeout: 60)
 
             let moved = try String(contentsOf: said, encoding: .utf8)

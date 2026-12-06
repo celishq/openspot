@@ -74,7 +74,7 @@ final class RunChannelTests: SpotRunsCase {
     }
 
     func testACallOfASandboxedSpotStillReachesItsApp() async throws {
-        try script(toml: "uses = ['spots']\n\(TestSpot.command)", "\(call("setting set tone careful")) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+        try script(toml: "uses = { spots = '' }\n\(TestSpot.command)", "\(call("setting set tone careful")) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
 
         try await press()
 
@@ -109,6 +109,17 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertNotEqual(tone, "stolen")
     }
 
+    func testAChildWithTheLinkClosedInAGroupOfItsOwnReachesTheAppThroughTheToken() async throws {
+        let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
+        defer { socket.close() }
+        try script(toml: TestSpot.command, "perl -e 'setpgrp(0, 0); exec @ARGV' /bin/sh -c \"OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting set tone linked 11>&-\" 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(tone, "linked")
+    }
+
     func testTheChannelEndsWithTheRun() async throws {
         try script(toml: TestSpot.command, "( \(untilRelease); \(call("setting set tone late")); echo $? >> '\(path("late"))' ) > /dev/null 2>&1 & echo 0 >> '\(path("done"))'")
         try await press()
@@ -122,8 +133,8 @@ final class RunChannelTests: SpotRunsCase {
     }
 
     func testEachRunIsKnownAsItsOwnSpot() async throws {
-        try script("one", toml: "[on]\n'panel.open' = true", "\(call("setting set tone one")); echo 0 >> '\(path("done"))'")
-        try script("two", toml: "[on]\n'panel.open' = true", "\(call("setting set tone two")); echo 0 >> '\(path("done"))'")
+        try script("one", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone one")); echo 0 >> '\(path("done"))'")
+        try script("two", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone two")); echo 0 >> '\(path("done"))'")
         _ = try scanned()
 
         runs.panelOpened()
@@ -153,7 +164,7 @@ final class RunChannelTests: SpotRunsCase {
     func testAnInlineCallIsKnownAsItsSpot() async throws {
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show(input, env) { openspot.call(['setting', 'set', 'tone', 'inline']); return 'text=t\\ntitle=done\\n' } }\n"
+        try "export default { async show(input, env) { openspot.call(['setting', 'set', 'tone', 'inline']); return 'text=t\\nvalue=done\\n' } }\n"
             .writeInline(to: script, toml: "")
         let sheet = try sheet()
         runs.panelOpened()
@@ -175,11 +186,11 @@ final class RunChannelTests: SpotRunsCase {
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
-        try script("writer", toml: "uses = ['files']", "echo a > '\(outside.path)/'\"$1\"")
+        try script("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\"")
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show(input, env) { openspot.call(['spot', 'run', 'writer', 'inline']); return 'text=t\\ntitle=done\\n' } }\n"
-            .writeInline(to: script, toml: "uses = ['spots']")
+        try "export default { async show(input, env) { openspot.call(['spot', 'run', 'writer', 'inline']); return 'text=t\\nvalue=done\\n' } }\n"
+            .writeInline(to: script, toml: "uses = { spots = '' }")
         let sheet = try sheet()
         runs.panelOpened()
 

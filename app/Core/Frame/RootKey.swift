@@ -1,17 +1,18 @@
 public enum RootKey: String, CaseIterable, Sendable {
-    case frame, title, detail, active, recents, hotkeys, shown, progress, value, type, wait, send
+    case frame, title, detail, active, shown, progress, wait
     case end, call, error
     case classes = "class"
 
     static let form = "form"
-    static let outputPrefix = "out."
+    static let out = "out"
+    static let answers: Set<String> = [frame.rawValue, form, out, error.rawValue]
 
     private static let names = Set(allCases.map(\.rawValue))
     static let marks: Set<String> = [end.rawValue, call.rawValue]
     static let appKeys: Set<String> = [shown.rawValue]
 
     static func isKey(_ key: String, isApp: Bool) -> Bool {
-        names.contains(key) && (isApp || !appKeys.contains(key)) || key.hasPrefix(outputPrefix)
+        names.contains(key) && (isApp || !appKeys.contains(key)) || key == form
     }
 
     static func block(_ fields: [TextBlock.Field]) -> TextBlock {
@@ -20,7 +21,7 @@ public enum RootKey: String, CaseIterable, Sendable {
 
     static func starts(_ block: TextBlock) -> Bool {
         guard let key = block.fields.first?.key else { return false }
-        return key == frame.rawValue || key == error.rawValue || key.hasPrefix(outputPrefix)
+        return answers.contains(key)
     }
 
     static func isMark(_ block: TextBlock) -> Bool {

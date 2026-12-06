@@ -2,27 +2,19 @@ import XCTest
 @testable import OpenspotCore
 
 final class OnTableTests: XCTestCase {
-    private func load(_ toml: String) throws -> (spot: Spot?, refused: [String]) {
-        let spots = try temporaryFolder()
-        try "#!/bin/sh\necho\n".writeScript(to: spots.appendingPathComponent("snooze.spot/snooze.sh"), toml: toml)
-        let scan = try SpotsFolder(url: spots).scan()
-        return (scan.spots.first, scan.refused.map(\.reason))
-    }
-
     private func refusal(_ toml: String, file: StaticString = #filePath, line: UInt = #line) throws -> String {
-        let loaded = try load(toml)
+        let loaded = try self.loaded(toml: toml)
         XCTAssertNil(loaded.spot, file: file, line: line)
         return loaded.refused.joined(separator: "\n")
     }
 
     func testTheTriggersOfOnAreReadIntoTheSpot() throws {
-        let loaded = try load("""
+        let loaded = try self.loaded(toml: """
         [on]
         command = ["snooze", "later"]
-        search = "^https?://"
+        search = true
         schedule = ["0 9 * * 1-5", "*/15 * * * *"]
         every = 60
-        drop = ["png", "folder"]
         "picker.picked" = true
 
         [bindings]
@@ -32,16 +24,15 @@ final class OnTableTests: XCTestCase {
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
         let triggers = spot.triggers
         XCTAssertEqual(triggers.commands, ["snooze", "later"])
-        XCTAssertEqual(spot.triggers.search?.text, "^https?://")
+        XCTAssertTrue(spot.triggers.search)
         XCTAssertEqual(triggers.schedule.map(\.text), ["0 9 * * 1-5", "*/15 * * * *"])
         XCTAssertEqual(spot.triggers.every, 60)
-        XCTAssertEqual(spot.triggers.drop, DropKinds(["png", "folder"]))
         XCTAssertEqual(triggers.bindings.map(\.key), ["picker.picked"])
     }
 
     func testEachEventOfTheEventsTableIsAKeyOfItsOwn() throws {
         for event in SpotEvent.all.map(\.name) {
-            let loaded = try load("[on]\n\"\(event)\" = true")
+            let loaded = try self.loaded(toml: "[on]\n\"\(event)\" = true")
 
             let spot = try XCTUnwrap(loaded.spot, "\(event): \(loaded.refused.joined())")
             XCTAssertEqual(spot.triggers.events, [event])
@@ -49,64 +40,61 @@ final class OnTableTests: XCTestCase {
     }
 
     func testACalendarOrAReminderChangeTakesNoValue() throws {
-        for event in ["calendar.change", "reminders.change"] {
-            XCTAssertEqual(try load("[on]\n\"\(event)\" = true").spot?.triggers.events, [event], event)
-            XCTAssertNil(try load("[on]\n\"\(event)\" = \"^a$\"").spot, event)
+        for event in ["openspot.calendar.change", "openspot.reminders.change"] {
+            XCTAssertEqual(try loaded(toml: "[on]\n\"\(event)\" = true").spot?.triggers.events, [event], event)
+            XCTAssertNil(try loaded(toml: "[on]\n\"\(event)\" = \"^a$\"").spot, event)
         }
     }
 
     func testAnEventWithAValueTakesARegularExpressionOfIt() throws {
-        let spot = try XCTUnwrap(try load("[on]\n\"power.change\" = \"^ac$\"").spot)
+        let spot = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.power.change\" = \"^ac$\"").spot)
 
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "ac"), true)
         XCTAssertEqual(spot.triggers.admits(EventName.powerChange, value: "battery"), false)
-        for event in ["system.load", "disk.mount", "device.connect"] {
-            let other = try XCTUnwrap(try load("[on]\n\"\(event)\" = \"^a$\"").spot, event)
+        for event in ["openspot.disk.mount", "openspot.device.connect"] {
+            let other = try XCTUnwrap(try loaded(toml: "[on]\n\"\(event)\" = \"^a$\"").spot, event)
             XCTAssertEqual(other.triggers.admits(event, value: "a"), true, event)
             XCTAssertEqual(other.triggers.admits(event, value: "b"), false, event)
         }
     }
 
     func testACalendarOrRemindersChangeTakesTheDaysAheadItReaches() throws {
-        let calendar = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }").spot)
-        let reminders = try XCTUnwrap(try load("[on]\n\"reminders.change\" = { days = 7 }").spot)
-        let plain = try XCTUnwrap(try load("[on]\n\"calendar.change\" = true").spot)
+        let calendar = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.calendar.change\" = { days = 30 }").spot)
+        let reminders = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.reminders.change\" = { days = 7 }").spot)
+        let plain = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.calendar.change\" = true").spot)
 
         XCTAssertEqual(calendar.triggers.events, [EventName.calendarChange])
         XCTAssertEqual(calendar.triggers.days, [EventName.calendarChange: 30])
         XCTAssertEqual(reminders.triggers.days, [EventName.remindersChange: 7])
         XCTAssertEqual(plain.triggers.days, [:])
         for wrong in ["30", "{ days = 0 }", "{ days = \"30\" }", "{ weeks = 2 }", "{ days = 3, hide = 1 }"] {
-            XCTAssertTrue(try refusal("[on]\n\"calendar.change\" = \(wrong)").contains("\"calendar.change\" = { days = 30 }"), wrong)
+            XCTAssertTrue(try refusal("[on]\n\"openspot.calendar.change\" = \(wrong)").contains("\"openspot.calendar.change\" = { days = 30 }"), wrong)
         }
-        XCTAssertTrue(try refusal("[on]\n\"power.change\" = { days = 3 }").contains("power.change"))
+        XCTAssertTrue(try refusal("[on]\n\"openspot.power.change\" = { days = 3 }").contains("openspot.power.change"))
     }
 
     func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
-        let on = try XCTUnwrap(try load("[on]\n\"calendar.change\" = { days = 30 }\nsearch = \"^a\"").spot).triggers
+        let on = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.calendar.change\" = { days = 30 }\nsearch = true").spot).triggers
 
-        XCTAssertEqual(on.answering("last", places: [.search]).days, [EventName.calendarChange: 30])
-        XCTAssertEqual(on.answering("last", places: [.search]).lists, true)
+        XCTAssertEqual(on.listing([.search]).days, [EventName.calendarChange: 30])
+        XCTAssertEqual(on.listing([.search]).lists, true)
         XCTAssertEqual(on.showing.days, [EventName.calendarChange: 30])
     }
 
     func testEachWrongTriggerFailsTheLoadWithALineThatNamesItsKey() throws {
         let cases = [
-            ("\"power.chnage\" = true", "power.chnage"),
             ("search = \"([\"", "search"),
-            ("\"app.front\" = \"([\"", "app.front"),
+            ("\"openspot.app.front\" = \"([\"", "openspot.app.front"),
             ("schedule = [\"61 * * * *\"]", "schedule"),
             ("schedule = [\"0 9 * *\"]", "schedule"),
             ("every = 0", "every"),
             ("command = [\"/snooze\"]", "command"),
-            ("drop = \"png\"", "drop"),
-            ("\"clipboard.change\" = \"^http\"", "clipboard.change"),
-            ("\"panel.open\" = \"([\"", "panel.open"),
-            ("\"sheet.open\" = \"^x\"", "sheet.open"),
-            ("\"screen.wake\" = \"^x\"", "screen.wake"),
+            ("\"openspot.clipboard.change\" = \"^http\"", "openspot.clipboard.change"),
+            ("\"openspot.panel.open\" = \"([\"", "openspot.panel.open"),
+            ("\"openspot.sheet.open\" = \"^x\"", "openspot.sheet.open"),
+            ("\"openspot.screen.wake\" = \"^x\"", "openspot.screen.wake"),
             ("every = 1.5", "every"),
-            ("\"picker.picked\" = 1", "picker.picked"),
-            ("later = true", "later")
+            ("\"picker.picked\" = 1", "picker.picked")
         ]
         for (line, key) in cases {
             let reason = try refusal("[on]\n\(line)")
@@ -146,7 +134,7 @@ final class OnTableTests: XCTestCase {
     }
 
     func testAnEventIsDeclaredWithTypedValuesAndAWrongTypeFailsTheLoad() throws {
-        let spot = try XCTUnwrap(try load("[events.snoozed]\nurl = \"url\"\nuntil = { type = \"date\", required = true }").spot)
+        let spot = try XCTUnwrap(try loaded(toml: "[events.snoozed]\nurl = \"url\"\nuntil = { type = \"date\", required = true }").spot)
 
         XCTAssertEqual(spot.events.map(\.name), ["snoozed"])
         XCTAssertEqual(spot.events.first?.values.map(\.name), ["url", "until"])
@@ -159,33 +147,19 @@ final class OnTableTests: XCTestCase {
         XCTAssertTrue(reason.contains("[actions.command]"), reason)
     }
 
-    func testOnCannotSitBesideAnOldTrigger() throws {
-        let reason = try refusal("drop = \"png\"\n\n[on]\nevery = 60")
-
-        XCTAssertTrue(reason.contains("drop"), reason)
-    }
-
-    func testAnswersSitsBesideTheSearchOfOn() throws {
-        let loaded = try load("answers = \"card\"\n\n[on]\nsearch = \"^[0-9]\"")
-
-        let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
-        XCTAssertEqual(spot.triggers.search?.text, "^[0-9]")
-        XCTAssertEqual(spot.triggers.search?.isCard, true)
-    }
-
     func testThePlaceSearchListsTheItemsOfTheSpotInThePanelSearch() throws {
-        let loaded = try load("places = ['search']")
+        let loaded = try self.loaded(toml: "places = ['search']")
 
         let spot = try XCTUnwrap(loaded.spot, loaded.refused.joined())
         XCTAssertEqual(spot.places, [.search])
-        XCTAssertNil(spot.triggers.search)
+        XCTAssertFalse(spot.triggers.search)
     }
 
-    func testSearchTrueIsAFaultThatNamesPlaces() throws {
-        let loaded = try load("[on]\nsearch = true")
+    func testASearchOfARegexIsAFaultThatAsksForTrue() throws {
+        let loaded = try self.loaded(toml: "[on]\nsearch = \"^[0-9]\"")
 
         XCTAssertNil(loaded.spot)
-        XCTAssertTrue(loaded.refused.joined().contains("search = true is gone. Write places = [\"panel\", \"search\"]"), loaded.refused.joined())
+        XCTAssertTrue(loaded.refused.joined().contains("search takes true"), loaded.refused.joined())
     }
 
     func testACronLineFindsItsNextTime() throws {

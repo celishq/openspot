@@ -26,6 +26,7 @@ extension String {
                 chmod(claim, 0o755)
                 guard rename(claim, url.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
                 try FileManager.default.setAttributes([.creationDate: Self.past], ofItemAtPath: url.path)
+                try Self.nameMain(url)
                 if url.deletingLastPathComponent().pathExtension == SpotPackage.fileExtension { try url.deletingLastPathComponent().take(added: Self.past) }
                 return
             }
@@ -35,33 +36,49 @@ extension String {
 
     func writeScript(to url: URL, toml: String) throws {
         try writeScript(to: url)
-        try Self.describe(url, toml: toml, isNeeded: false)
+        try Self.describe(url, toml: toml)
+    }
+
+    func naming(main file: String) -> String {
+        split(separator: "\n").map(String.init).prefix { !$0.hasPrefix("[") }.contains(where: Self.isMain) ? self : "main = \"\(file)\"\n" + self
     }
 
     func writeInline(to url: URL, toml: String) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try write(to: url, atomically: true, encoding: .utf8)
-        try Self.describe(url, toml: toml, isNeeded: true)
+        try Self.describe(url, toml: toml)
     }
 
-    private static func describe(_ url: URL, toml: String, isNeeded: Bool) throws {
+    private static func describe(_ url: URL, toml: String) throws {
         let folder = url.deletingLastPathComponent()
         let file = folder.appendingPathComponent(Manifest.fileName)
         let name = url.deletingPathExtension().lastPathComponent
         let isMain = folder.pathExtension != SpotPackage.fileExtension || folder.deletingPathExtension().lastPathComponent == name
         let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        guard isNeeded || !(isMain && toml.isEmpty && old.isEmpty) else { return }
         var tables: [(owner: String, lines: [String])] = [("", [])]
         var owner = ""
         for line in old.split(separator: "\n").map(String.init) {
             if line.hasPrefix("[") { owner = Self.owner(of: line) }
             if let index = tables.firstIndex(where: { $0.owner == owner }) { tables[index].lines.append(line) } else { tables.append((owner, [line])) }
         }
-        let lines = toml.split(separator: "\n").map(String.init)
+        var lines = toml.split(separator: "\n").map(String.init)
+        if isMain, !lines.contains(where: Self.isMain) { lines.insert("main = \"\(url.lastPathComponent)\"", at: 0) }
         let own = isMain ? lines : ["[scripts.\(name)]"] + lines.map { $0.hasPrefix("[") ? "[scripts.\(name)." + $0.dropFirst() : $0 }
         owner = isMain ? "" : name
         if let index = tables.firstIndex(where: { $0.owner == owner }) { tables[index].lines = own } else { tables.append((owner, own)) }
         try tables.flatMap(\.lines).map { $0 + "\n" }.joined().write(to: file, atomically: false, encoding: .utf8)
+    }
+
+    static func nameMain(_ url: URL) throws {
+        let folder = url.deletingLastPathComponent()
+        guard folder.deletingPathExtension().lastPathComponent == url.deletingPathExtension().lastPathComponent else { return }
+        let file = folder.appendingPathComponent(Manifest.fileName)
+        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try old.naming(main: url.lastPathComponent).write(to: file, atomically: false, encoding: .utf8)
+    }
+
+    private static func isMain(_ line: String) -> Bool {
+        line.hasPrefix("main ") || line.hasPrefix("main=")
     }
 
     private static func owner(of table: String) -> String {

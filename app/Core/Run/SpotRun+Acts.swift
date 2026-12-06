@@ -7,7 +7,8 @@ extension SpotRun {
         let key = Self.key(part: part.id)
         if let older = running(key) { stop(older) }
         let keeping = part.isEditable ? part.id : nil
-        let send: () -> Void = { [weak self] in self?.change(part.id, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
+        let handler = part.act?.word ?? part.id
+        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
         switch part.control {
         case .text: after(Self.textPause, key: key, send)
         case .slider: after(Self.sliderPause, key: key, send)
@@ -28,7 +29,11 @@ extension SpotRun {
         panel?.confirm(asks ? part.id : nil)
         guard !asks, let generation = panel?.advance() else { return false }
         editing = nil
-        change(part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
+        if let act = part.act, case .commands = act {
+            perform(act)
+            return true
+        }
+        change(part.act?.word ?? part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
         return true
     }
 
@@ -75,9 +80,9 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func drop(_ value: Thing) -> Bool {
-        guard spot.takes(value), case .files(let files) = value.payload else { return false }
-        waitingFiles.append(ScriptEntry.drop.message(files.paths))
+    public func drop(_ value: Thing, as name: String? = nil) -> Bool {
+        guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
+        waitingFiles.append(offer.message(for: value))
         startWaitingFiles()
         return true
     }
@@ -103,8 +108,8 @@ extension SpotRun {
         startWaitingKey()
     }
 
-    func trigger(_ message: Message, key: String, install: InstallGrant? = nil) {
-        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), isPressed: false, install: install))
+    func trigger(_ message: Message, key: String, install: InstallGrant? = nil, isPressed: Bool = false, chain: [String] = []) {
+        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), chain: chain, isPressed: isPressed, install: install))
     }
 
     func startWaitingKey() {
@@ -125,11 +130,20 @@ extension SpotRun {
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false) {
+        if let act = item.act, case .commands = act { return perform(act) }
         press(picking(item), closes: closes)
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
+        if let act = item.act, case .commands = act {
+            perform(act)
+            return answered(.done)
+        }
         press(picking(item), closes: closes, then: answered)
+    }
+
+    private func perform(_ act: PeekAct) {
+        act.perform(on: runs.api, by: spot) { [weak self] in self?.failure = $0 }
     }
 
     public func answer(toPick item: SpotItem, closes: Bool = false) async -> CallAnswer {
@@ -137,8 +151,11 @@ extension SpotRun {
     }
 
     private func picking(_ item: SpotItem) -> Message {
-        guard item.isToggle else { return ScriptEntry.press.message([item.run], then: item.carried) }
-        var message = Self.setting(item.run, to: item.isOn ? "false" : "true")
+        guard item.isToggle else {
+            let message = ScriptEntry.press.message([item.run], then: item.carried)
+            return item.act?.word.map { Message($0, inputs: message.inputs) } ?? message
+        }
+        var message = Self.setting(item.switchID ?? item.run, to: item.isOn ? "false" : "true")
         message.inputs += item.carried
         return message
     }
@@ -196,9 +213,9 @@ extension SpotRun {
         if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { stop(pick) }
     }
 
-    public func change(_ action: CommandAction) async throws -> CallAnswer {
-        let call = action.callName
-        guard let key = freeKey(call), let output = try await answer(to: acting(action, item: nil), key: key) else { return .stopped }
+    public func change(setting name: String) async throws -> CallAnswer {
+        let message = ScriptEntry.settingChange.message([name])
+        guard let key = freeKey(EventName.settingChange, item: name), let output = try await answer(to: message, key: key) else { return .stopped }
         if let form = Self.form(in: output) { return .form(form) }
         show(need: .change)
         return .done
@@ -231,11 +248,11 @@ extension SpotRun {
     }
 
     public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
-        let word: String? = if case .word(let name) = action.kind { name } else { nil }
-        let call = word == nil ? action.callName : ScriptEntry.command.name
+        let word: String? = if case .word(let name) = action.kind, draft.form.action == nil { name } else { nil }
+        let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
-            ?? Message(action.callName, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
+            ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
         guard !script.keepsState else {
             act(message, key: key)
             return .done
@@ -281,8 +298,8 @@ extension SpotRun {
         if runs.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
-    private static let valueInput = "value"
-    static let itemInput = "item"
+    private static let valueInput = "openspot.value"
+    static let itemInput = "openspot.item"
 
     private static func key(part id: String) -> String {
         "part:\(id)"
@@ -350,7 +367,7 @@ extension SpotRun {
 extension SpotRun {
     public func call(_ action: String, inputs: [TextBlock.Field] = []) async throws -> [TextBlock.Field] {
         let message = Message(action, inputs: inputs)
-        guard let output = try await answer(to: message, key: "call:\(action)") else { return [] }
+        guard let output = try await answer(to: message, key: "call:\(action)", isPressed: false) else { return [] }
         return output.outputs
     }
 }

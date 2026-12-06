@@ -130,7 +130,7 @@ final class PanelViewReadsTests: XCTestCase {
         XCTAssertNil(model.menuCard)
     }
     func testAScrollTellsTheReaderOfTheMenusCardFrameOnlyWhileTheMenuShows() async throws {
-        try TestSpot(toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[on]\n\"sheet.open\" = true", body: ":").write(to: spots.spotFile("weather"))
+        try TestSpot(toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n\(TestSpot.sheet)", body: ":").write(to: spots.spotFile("weather"))
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true

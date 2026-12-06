@@ -76,7 +76,17 @@ extension SpotsModel {
     }
 
     public func drop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
-        guard acceptsDrop(paths, on: id, in: place), sheets[id]?.drop(Thing(files: runs.dragged)) == true else { return false }
+        let value = Thing(files: runs.dragged)
+        guard acceptsDrop(paths, on: id, in: place) else { return false }
+        if place == .panel, let entry = entry(id), entry.spot.dropActions(value).count > 1, let index = visible.firstIndex(where: { $0.id == id }) {
+            asOnePress {
+                endDrag()
+                selected = index
+                openMenu(on: Target(entry: entry, files: value))
+            }
+            return true
+        }
+        guard sheets[id]?.drop(value) == true else { return false }
         guard place == .panel else { return true }
         endDrag()
         settleGive(on: id)

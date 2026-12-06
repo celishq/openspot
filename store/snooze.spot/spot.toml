@@ -2,13 +2,18 @@ main = "snooze.js"
 title = "Snooze"
 icon = "moon.zzz"
 detail = "Bring it back later"
-uses = ["timer", "timeline", "read", "browser", "clipboard"]
-pages = ["date", "date/*", "waiting"]
-places = ["panel", "window"]
+places = ["card"]
+
+[uses]
+timer = "Brings each thing back at the time you pick."
+timeline = "Keeps what you snoozed in the Timeline."
+context = "Reads the front tab to snooze it."
+browser = "Opens a snoozed page and closes its tab."
+clipboard = "Copies a snoozed text."
 
 [on]
-"sheet.open" = true
-"sheet.text" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
 
 [actions.snooze]
 title = "Snooze…"

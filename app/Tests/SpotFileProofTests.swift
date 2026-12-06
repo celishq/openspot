@@ -5,7 +5,7 @@ final class SpotFileProofTests: XCTestCase {
     func testAZippedSpotHoldsItsFilesAtTheTopAndItsProofAndPassesVerify() throws {
         let key = try AccountKey(words: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init))
         let account = try AccountChain.begin(with: key)
-        let package = try SpotPackage(files: [
+        let package = try SpotPackage(naming: [
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = \"Cups\"\n".utf8)),
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("echo 1\n".utf8))
         ])

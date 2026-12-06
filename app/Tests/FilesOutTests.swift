@@ -52,17 +52,17 @@ final class FilesOutTests: XCTestCase {
     }
 
     func testTheDragCallNamesEachRow() {
-        XCTAssertEqual(ScriptEntry.drag.message(["a", "b c"]).block(id: 1), "call=1\narg=drag\ninput.item=a\ninput.item=b c\n\n")
+        XCTAssertEqual(ScriptEntry.drag.message(["a", "b c"]).block(id: 1), "call=1\narg=drag\ninput.openspot.item=a\ninput.openspot.item=b c\n\n")
     }
 
     func testADragOutTellsTheScriptAndADragOfEveryFileClosesTheFloat() async throws {
         let body = """
         case "$1" in
           show) printf 'item=a\\nfile=/a.png\\n\\nitem=b\\nfile=/b.png\\n\\nitem=c\\n' ;;
-          drag) items=$(sed -n 's/^input.item=//p' | tr '\\n' ' '); \(TestSpot.toast) "Took ${items% }" ;;
+          drag) items=$(\(TestSpot.input("item")) | tr '\\n' ' '); \(TestSpot.notify) "Took ${items% }" ;;
         esac
         """
-        try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['panel', 'window']")
+        try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['card']")
         await model.reload()
         model.press(GlobalKey(spot: "shelf", act: .float, trigger: .shake))
         try await wait("the rows") { model.sheets["shelf"]?.list.shown.count == 3 }

@@ -5,11 +5,13 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         public let id: String
         public let title: String
         public let icon: Icon?
+        public let color: PartColor?
 
-        public init(id: String, title: String, icon: String? = nil) {
+        public init(id: String, title: String, icon: String? = nil, color: String? = nil) {
             self.id = id
             self.title = title
             self.icon = Icon(text: icon)
+            self.color = color.flatMap(PartColor.init(text:))
         }
     }
 
@@ -17,7 +19,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case none
         case toggle(Bool)
         case slider(level: Double, min: Double, max: Double)
-        case swatches([String], value: String?)
+        case swatches([Option], value: String?)
         case menu([Option], value: String?)
         case text(String, placeholder: String?, isReadOnly: Bool)
         case list([Option], value: String?)
@@ -74,6 +76,8 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let after: AfterPress
     public let isTick: Bool
     public let isMultiline: Bool
+    public let isSelectable: Bool
+    let act: PeekAct?
     public private(set) var isConfirming = false
 
     public struct NumberPiece: Equatable, Sendable {
@@ -93,14 +97,17 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         detail = block.value("detail")
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
-        after = AfterPress(close: block.flag("close"), else: kind.presses ? .close : .stay)
+        isSelectable = BlockKind.isSelectable(block)
+        after = AfterPress(close: block.flag("close"), else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
         let style = style.resolved(for: [.sheet])
-        isTick = kind.takesTick && block.value("type") == "tick"
-        isMultiline = kind == .field && block.value("type") == ViewNode.multiline
+        isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
+        isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
+        act = PeekAct(block: block)
         let icon = Icon(text: block.value("icon"))
-        tone = block.value("tone").flatMap(MetricValue.Tone.init)
-        color = kind.takesColor ? PartColor.list(block.value("color")).first ?? nil : nil
-        let words = block.value("title")
+        let color = block.value("color").flatMap(PartColor.init(text:))
+        tone = MetricValue.Tone(color: color)
+        self.color = kind.takesColor ? color : nil
+        let words = kind.word == BlockKind.text.word ? block.value("value") : block.value("title")
         self.words = words
         let round = kind.presses && (words == nil || style.hidesWords) && style.corner == .full ? icon : nil
         self.icon = round == nil ? icon : nil
@@ -127,7 +134,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     static func options(of block: TextBlock) -> [Option] {
         block.children.compactMap { child in
-            child.value("option").map { Option(id: $0, title: child.value("title") ?? $0, icon: child.value("icon")) }
+            child.value("option").map { Option(id: child.value("value") ?? $0, title: child.value("title") ?? $0, icon: child.value("icon"), color: child.value("color")) }
         }
     }
 
@@ -181,7 +188,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         switch control {
         case .toggle, .shortcut, .menu, .slider: true
         case .text(_, _, let isReadOnly): !isReadOnly
-        default: press != .none
+        default: press != .none || isSelectable
         }
     }
 
@@ -196,7 +203,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case .list(let items, _): control = .list(items, value: value)
         case .toggle: control = .toggle(value == "true")
         case .slider(_, let low, let high): control = .slider(level: Double(value) ?? low, min: low, max: high)
-        case .swatches(let colors, _): control = .swatches(colors, value: value)
+        case .swatches(let options, _): control = .swatches(options, value: value)
         case .menu(let options, _): control = .menu(options, value: value)
         case .shortcut: control = .shortcut(value)
         case .text(_, let placeholder, let isReadOnly):

@@ -33,7 +33,7 @@ final class PenExampleTests: RepoSpotsCase {
 
         XCTAssertEqual(pen.mode, .stay)
         XCTAssertFalse(pen.triggers.shows)
-        XCTAssertEqual(pen.sources, ["pen"])
+        XCTAssertEqual(pen.url.lastPathComponent, "pen")
         XCTAssertEqual(pen.commands.map(\.id), ["draw"])
         XCTAssertEqual(pen.soleCommand, "draw")
     }

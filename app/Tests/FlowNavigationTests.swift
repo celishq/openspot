@@ -88,10 +88,23 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "list"), FlowSheet(spot: "list", route: "a")])
     }
 
+    func testTheTextOfAnOpenerFillsTheFieldAndComesToShowAsTheQuery() async throws {
+        try script("notes", toml: "title = 'Notes'\n\n\(TestSpot.sheet)", """
+        query=$(\(TestSpot.input("query")))
+        printf 'item=a\\ntitle=%s\\n' "${query:-none}"
+        """)
+        await model.reload()
+
+        XCTAssertTrue(model.open(FlowSheet(spot: "notes", query: "milk")))
+
+        try await wait("the sheet of the query") { self.model.openSheetID == "notes" && self.model.sheets["notes"]?.list.all.map(\.title) == ["milk"] }
+        XCTAssertEqual(model.searchText, "milk")
+    }
+
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
-        try script("info", toml: "pages = ['a']", """
-        page=$(sed -n 's/^input\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-part\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-part\\n\\ntext=first\\ntitle=First\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nroute=a\\n'; fi
+        try script("info", toml: "", """
+        page=$(\(TestSpot.input("route")))
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\naction=route push a\\n'; fi
         """)
         await model.reload()
         model.isShown = true
@@ -354,12 +367,12 @@ final class FlowNavigationTests: PanelCase {
 
     func testAnItemWithARouteOpensItAtOnceWithNoCallAndOneThatReplacesTakesThePlaceOfThePage() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("routes", toml: "title = 'Routes'\npages = ['*']", """
+        try script("routes", toml: "title = 'Routes'", """
         echo "$1" >> '\(calls.path)'
-        page=$(sed -n 's/^input\\.route=//p')
+        page=$(\(TestSpot.input("route")))
         case "$page" in
-          '') printf 'item=a\\ntitle=A\\nroute=photo/1\\nroute.title=Photo\\n' ;;
-          photo/1) printf 'item=b\\ntitle=B\\nroute=photo/2\\nroute.replace=true\\n' ;;
+          '') printf 'item=a\\ntitle=A\\naction=route push photo/1 --title Photo\\n' ;;
+          photo/1) printf 'item=b\\ntitle=B\\naction=route push photo/2 --replace\\n' ;;
           *) printf 'item=x\\ntitle=Detail %s\\n' "$page" ;;
         esac
         """)
@@ -381,10 +394,10 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testAnItemWithAQueryPutsItInTheFieldOnTheSamePageAndRunsNoPress() async throws {
-        try script("words", toml: "title = 'Words'\n[on]\n\"sheet.text\" = true", """
+        try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         case "$1" in
           press) echo press >> '\(folder.appendingPathComponent("presses").path)' ;;
-          *) text=$(sed -n 's/^input\\.value=//p'); printf 'item=a\\ntitle=A %s\\nquery=spot:clipboard \\n' "$text" ;;
+          *) text=$(\(TestSpot.input("value"))); printf 'item=a\\ntitle=A %s\\naction=panel type "spot:clipboard " --clear\\n' "$text" ;;
         esac
         """)
         await model.reload()
@@ -401,12 +414,12 @@ final class FlowNavigationTests: PanelCase {
     }
 
     func testAnItemWithTheWordsOfItsRouteOpensThePageWithThemTypedAndBackKeepsNone() async throws {
-        try script("words", toml: "title = 'Words'\npages = ['span']\n[on]\n\"sheet.text\" = true", """
+        try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         input=$(cat)
-        page=$(printf '%s' "$input" | sed -n 's/^input\\.route=//p')
-        text=$(printf '%s' "$input" | sed -n 's/^input\\.value=//p')
+        page=$(printf '%s' "$input" | \(TestSpot.input("route")))
+        text=$(printf '%s' "$input" | \(TestSpot.input("value")))
         case "$page" in
-          '') printf 'item=a\\ntitle=A\\nroute=span\\nroute.query=on:2026-11-26 \\n' ;;
+          '') printf 'item=a\\ntitle=A\\naction=route push span --query "on:2026-11-26 "\\n' ;;
           *) printf 'item=x\\ntitle=Span %s\\n' "$text" ;;
         esac
         """)

@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 card=card
 class=hidden card:flex card:grow
@@ -10,11 +10,12 @@ task2=working|Rewrite the README|claude|openspot
 task3=working|Add a pricing page|claude|website
 
 number=count
-class=hidden bar:flex
+class=hidden menubar:flex
 value=3
 title=Sessions
 
-items=items
+box=items
+role=list
 class=card:hidden
 
 item=codex/702

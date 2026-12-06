@@ -7,7 +7,7 @@
 # the key must not land in.
 case "$1" in
   show) openspot attachment add clipboard --within 2m ;;
-  clipboard.change)
+  openspot.clipboard.change)
     [ "$(sed -n 's/^setting.history=//p')" = false ] && exit 0
     copy=$(openspot clipboard read --blocks) || exit 1
     [ -n "$copy" ] || exit 0

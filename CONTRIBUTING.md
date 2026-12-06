@@ -4,7 +4,7 @@ Fixes and new spots are welcome. For a large change, open an issue first.
 
 ## Add a spot
 
-Add one spot folder, with its `spot.toml` and its scripts, to [`core`](core). [How Openspot works](PROTOCOL.md) shows how, one goal at a time, and its reference gives every rule.
+Add one spot folder, with its `spot.toml` and its scripts, to [`core`](core). [How Openspot works](SPOTS.md) shows how, one goal at a time, and its reference gives every rule.
 
 ## Change the app
 
@@ -30,7 +30,7 @@ make verify
 
 ## Extend the protocol
 
-Add a word to the [protocol](PROTOCOL.md) so that an old spot never sees a word it didn't ask for.
+Add a word to the [protocol](SPOTS.md) so that an old spot never sees a word it didn't ask for.
 
 | To add               | Add                                                                       |
 | -------------------- | ------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ Add a word to the [protocol](PROTOCOL.md) so that an old spot never sees a word 
 ## Follow the rules
 
 - [`AGENTS.md`](AGENTS.md) has the repo conventions.
-- [`PROTOCOL.md`](PROTOCOL.md) and the pages it maps teach how to write a spot and hold the spot contract, and
+- [`SPOTS.md`](SPOTS.md) and the pages it maps teach how to write a spot and hold the spot contract, and
   [`MANUAL.md`](MANUAL.md) says how to use Openspot. If your change differs from them, change them first.
 
 By contributing, you agree that your work is under the [MIT License](LICENSE).
