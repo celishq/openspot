@@ -181,7 +181,7 @@ Type `/spots` to list all your spots, the ones off the panel first. `⌘K` Add t
 A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
 spot higher in the search order show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
 spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
-such as System Settings, shows its rows and not itself. `openspot search order <id>...` sets the order. The Search
+such as System Settings, shows its rows and not itself. `openspot search order <id>...` sets the order. The Spot in Search
 switch under Where It Shows, in the spot's own Settings, keeps a spot and its rows out of the search, as
 `openspot search off <id>` does. Items in Search keeps only its rows out, and search still finds the spot by its name,
 as Emojis & Symbols starts.

@@ -37,9 +37,11 @@ struct SettingsPlacePicture: View {
         spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)
     }
 
-    private func fieldStrip(@ViewBuilder _ end: () -> some View) -> some View {
-        HStack(spacing: 0) {
+    private func fieldStrip(typed: String = "", @ViewBuilder _ end: () -> some View) -> some View {
+        HStack(spacing: SpotTokens.settingsPlaceSymbol) {
             SpotFieldPrompt.glyph
+            Text(typed)
+                .lineLimit(1)
             Spacer(minLength: 0)
             end()
         }
@@ -57,29 +59,39 @@ struct SettingsPlacePicture: View {
     }
 
     private var search: some View {
-        searchResults {
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-            Text(spot.name)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        searchResults(typed: String(spot.name.prefix(SpotTokens.settingsPlaceTyped))) {
+            HStack(spacing: SpotTokens.attachmentReach) {
+                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                Text(spot.name)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: SpotTokens.settingsPlaceWindowIcon)
         }
     }
 
     private var items: some View {
-        searchResults {
-            menuLine
-            menuLine
-            menuLine
+        searchResults(typed: SpotTokens.settingsPlaceQuery) {
+            ForEach(0..<SpotTokens.settingsPlaceItems, id: \.self) { _ in
+                HStack(spacing: SpotTokens.attachmentReach) {
+                    SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                    menuLine
+                    Text(spot.name)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .frame(height: SpotTokens.settingsPlaceWindowIcon)
+            }
         }
     }
 
-    private func searchResults(@ViewBuilder _ row: () -> some View) -> some View {
+    private func searchResults(typed: String, @ViewBuilder _ rows: () -> some View) -> some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
-            fieldStrip { EmptyView() }
-            HStack(spacing: SpotTokens.attachmentReach) {
-                row()
+            fieldStrip(typed: typed) { EmptyView() }
+            VStack(spacing: SpotTokens.settingsPlaceSymbol) {
+                rows()
             }
-            .frame(height: SpotTokens.settingsPlaceWindowIcon)
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)
             .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
@@ -117,6 +129,25 @@ struct SettingsPlacePicture: View {
     }
 
     private var menu: some View {
+        VStack(alignment: .leading, spacing: SpotTokens.settingsPlaceSymbol) {
+            HStack(spacing: SpotTokens.attachmentReach) {
+                Image(systemName: Thing.ContentType.link.symbol)
+                Text(Thing.ContentType.link.example)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, SpotTokens.settingsPlaceSymbol)
+            .frame(height: SpotTokens.settingsPlaceWindowIcon + SpotTokens.settingsPlaceSymbol)
+            .background { Capsule().fill(SpotTheme.attachmentFace) }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "cursorarrow")
+                    .offset(x: SpotTokens.settingsPlacePointer, y: SpotTokens.settingsPlacePointer)
+            }
+            actionsMenu
+        }
+        .scaleEffect(SpotTokens.settingsPlaceScale)
+    }
+
+    private var actionsMenu: some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
             menuLine
             menuLine
@@ -131,7 +162,6 @@ struct SettingsPlacePicture: View {
         .padding(SpotTokens.settingsPlaceSymbol)
         .frame(width: SpotTokens.settingsPlaceFieldWidth)
         .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
-        .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
     private var menuLine: some View {
