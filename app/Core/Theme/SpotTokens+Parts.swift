@@ -279,8 +279,7 @@ extension SpotTokens {
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
     public static let settingsRowTile: CGFloat = 22
-    public static let settingsPlaceWidth: CGFloat = 136
-    public static let settingsPlaceMinWidth: CGFloat = 104
+    public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 72
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
