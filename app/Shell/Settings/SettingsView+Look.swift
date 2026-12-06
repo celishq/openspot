@@ -4,10 +4,12 @@ import SwiftUI
 
 extension SettingsView {
     var lookPage: some View {
-        let spots = model.visible.filter { NSImage(systemSymbolName: $0.spot.symbol, accessibilityDescription: nil) != nil }
-            .prefix(SpotTokens.settingsLookSpots).map { LookSpot(symbol: $0.spot.symbol, name: $0.spot.name) }
+        var seen = Set<String>()
+        let spots = model.visible.compactMap { entry in entry.spot.headerSymbol.map { LookSpot(symbol: $0, name: entry.spot.name) } }
+            .filter { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil && seen.insert($0.symbol).inserted }
+            .prefix(SpotTokens.settingsLookSpots)
         let samples = SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) }.filter { sample in !spots.contains { $0.symbol == sample.symbol } }
-        let shown = Array((spots + samples).prefix(SpotTokens.settingsLookSpots))
+        let shown = Array((Array(spots) + samples).prefix(SpotTokens.settingsLookSpots))
         let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
         return Group {
             title(of: .look)
