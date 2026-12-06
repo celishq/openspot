@@ -30,8 +30,25 @@ final class SpotMac: MacEvents {
             pickFolder: { await SpotFolderPick.pick() },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
-            revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }
+            revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) },
+            quitApp: { try SpotMac.quit($0) },
+            trashFiles: { try await SpotMac.trash($0) }
         )
+    }
+
+    private static func quit(_ app: URL) throws {
+        let name = app.deletingPathExtension().lastPathComponent
+        for running in NSWorkspace.shared.runningApplications where running.bundleURL?.standardizedFileURL == app.standardizedFileURL {
+            guard running.terminate() else { throw SpotError.failed(1, "\(name) did not quit. Quit it from its own menu, then try again.") }
+        }
+    }
+
+    private static func trash(_ files: [URL]) async throws {
+        do {
+            _ = try await NSWorkspace.shared.recycle(files)
+        } catch {
+            throw SpotError.failed(1, error.localizedDescription)
+        }
     }
 
     var clipboardCount: Int {

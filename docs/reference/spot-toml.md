@@ -115,7 +115,7 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 
 | Use         | The calls that need it |
 | ----------- | ---------------------- |
-| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
+| `app`       | `app quit`, `app trash`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
 | `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
 | `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
 | `windows`   | `window frame` and `window move`                                                                                                                                |

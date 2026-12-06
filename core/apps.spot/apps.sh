@@ -62,15 +62,6 @@ chosen() {
   if printf '%s\n' "$names" | grep -Fxq "$1"; then [ "$turned" = true ]; else [ "$turned" = false ]; fi
 }
 
-# Asks an app to quit, as its own Quit does, so that it can save its work.
-quit_app() {
-  id=$(bundle_id "$1")
-  if [ -n "$id" ]; then
-    osascript -e "tell application id \"$id\" to quit" >/dev/null 2>&1 && return 0
-  fi
-  osascript -e "tell application \"$1\" to quit" >/dev/null 2>&1
-}
-
 apps() {
   printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
   printf 'button=quit\ntitle=Quit\nshortcut=cmd+shift+q\nclose=false\n\n'
@@ -107,14 +98,6 @@ uninstall_page() {
   openspot_foot remove "$act" keep "Keep $(basename "$app" .app)"
 }
 
-# Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
-# It prints Finder's error when it fails.
-trash_files() {
-  osascript -e 'on run paths' -e 'set targets to {}' -e 'repeat with p in paths' \
-    -e 'set end of targets to ((POSIX file (p as text)) as alias)' -e 'end repeat' \
-    -e 'tell application "Finder" to delete targets' -e 'end run' "$@" 2>&1 >/dev/null
-}
-
 # The page of an uninstall is uninstall:<path of the app>.
 route=$(value openspot.route)
 app=
@@ -138,12 +121,7 @@ case "$1" in
     fi
     ;;
   quit)
-    item=$(value openspot.item)
-    if ! quit_app "$item"; then
-      echo "Openspot cannot quit $(basename "$item" .app). Allow Openspot to control it in Privacy & Security, then try again." >&2
-      echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
-      exit 1
-    fi
+    openspot app quit "$(value openspot.item)" || exit 1
     ;;
   uninstall)
     item=$(value openspot.item)
@@ -175,7 +153,7 @@ EOF
       exit 1
     fi
     if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
-      quit_app "$app"
+      openspot app quit "$app" || exit 1
       i=0
       while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
       if running | grep -Fxq "$app"; then
@@ -183,17 +161,7 @@ EOF
         exit 1
       fi
     fi
-    if ! said=$(trash_files "$@"); then
-      case "$said" in
-        *"(-128)"*) echo "You cancelled, so $name stays where it is." >&2 ;;
-        *"(-1743)"*)
-          echo "Openspot cannot move $name to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again." >&2
-          echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
-          ;;
-        *) echo "Finder did not move $name to the Trash: $(printf '%s' "$said" | sed -e 's/^.*execution error: //' -e 's/ *(-[0-9]*)$//')" >&2 ;;
-      esac
-      exit 1
-    fi
+    openspot app trash "$@" || exit 1
     rm -f "$kept"
     if [ "$1" != "$app" ]; then
       files="$# files"

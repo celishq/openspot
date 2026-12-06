@@ -19,7 +19,6 @@ final class AppsSpotTests: RepoSpotsCase {
         try "#!/bin/sh\nprintf '%s\\n' '\(app.path)' /System/Applications/Notes.app\n".writeScript(to: tools.appendingPathComponent("find"))
         let live = running ? "\(app.path)/Contents/MacOS/zed" : "/usr/sbin/cfprefsd"
         try "#!/bin/sh\nprintf '%s\\n' '\(live)' /usr/libexec/logd\n".writeScript(to: tools.appendingPathComponent("ps"))
-        try "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '\(folder.path)/osascript-args'\n".writeScript(to: tools.appendingPathComponent("osascript"))
         return app
     }
 
@@ -60,15 +59,22 @@ final class AppsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testQuitAsksTheAppToQuitByItsBundleId() async throws {
+    func testQuitAsksOpenspotToQuitTheAppAndAFailureSaysWhy() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
             let app = try Self.fakeApp(in: folder, running: true)
 
             try await apps.handle("quit", [app.path], timeout: 60)
+            try "Zed did not quit. Quit it from its own menu, then try again.".write(to: folder.appendingPathComponent("app-refusal"), atomically: true, encoding: .utf8)
+            do {
+                try await apps.handle("quit", [app.path], timeout: 60)
+                XCTFail("A failed quit did not fail")
+            } catch SpotError.failed(_, let said, let help) {
+                XCTAssertEqual(said, "Zed did not quit. Quit it from its own menu, then try again.")
+                XCTAssertNil(help)
+            }
 
-            let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
-            XCTAssertEqual(said, "-e\ntell application id \"dev.zed.Zed\" to quit\n")
+            XCTAssertEqual(try self.read("app-calls", in: folder), "app quit \(app.path)\n")
         }
     }
 
@@ -106,11 +112,11 @@ final class AppsSpotTests: RepoSpotsCase {
             try await apps.perform("press", input: "input.openspot.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
             try await apps.perform("remove", page: page, timeout: 60)
 
-            let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
-            XCTAssertTrue(said.contains(app.path + "\n"))
-            XCTAssertTrue(said.contains(cache.deletingLastPathComponent().path + "\n"))
+            let said = try self.read("app-calls", in: folder)
+            XCTAssertTrue(said.hasPrefix("app trash \(app.path) "))
+            XCTAssertTrue(said.contains(" " + cache.deletingLastPathComponent().path))
             XCTAssertFalse(said.contains(preferences.path))
-            XCTAssertTrue(said.contains(support.deletingLastPathComponent().path + "\n"))
+            XCTAssertTrue(said.contains(" " + support.deletingLastPathComponent().path))
             XCTAssertEqual(self.toasts(in: folder), ["Moved Zed and 2 of its files to the Trash"])
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\nroute back\n")
         }
@@ -122,7 +128,7 @@ final class AppsSpotTests: RepoSpotsCase {
             let app = try Self.fakeApp(in: folder, running: false)
             let cache = try Self.library(folder, "Caches/dev.zed.Zed/db").deletingLastPathComponent()
             let page = "uninstall:\(app.path)"
-            let said = folder.appendingPathComponent("osascript-args")
+            let said = folder.appendingPathComponent("app-calls")
 
             try await apps.perform("press", input: "input.openspot.item=\(app.path)\n", page: page, timeout: 60)
             try await apps.perform("press", input: "input.openspot.item=\(cache.path)\n", page: page, timeout: 60)
@@ -141,8 +147,7 @@ final class AppsSpotTests: RepoSpotsCase {
             try await apps.perform("remove", page: page, timeout: 60)
 
             let moved = try String(contentsOf: said, encoding: .utf8)
-            XCTAssertTrue(moved.contains(cache.path + "\n"))
-            XCTAssertFalse(moved.contains(app.path + "\n"))
+            XCTAssertEqual(moved, "app trash \(cache.path)\n")
             XCTAssertEqual(self.toasts(in: folder), ["Moved 1 file of Zed to the Trash"])
         }
     }
@@ -155,7 +160,7 @@ final class AppsSpotTests: RepoSpotsCase {
             try await apps.perform("keep", page: "uninstall:\(app.path)", timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route back\n")
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("osascript-args").path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("app-calls").path))
         }
     }
 
@@ -164,20 +169,13 @@ final class AppsSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let app = try Self.fakeApp(in: folder, running: false)
             let page = "uninstall:\(app.path)"
-            let causes: [(String, String, String?)] = [
-                ("User canceled. (-128)", "You cancelled, so Zed stays where it is.", nil),
-                ("Finder got an error: Not authorized to send Apple events to Finder. (-1743)", "Openspot cannot move Zed to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again.", "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"),
-                ("Finder got an error: The operation can’t be completed because the disk is locked. (-1425)", "Finder did not move Zed to the Trash: Finder got an error: The operation can’t be completed because the disk is locked.", nil)
-            ]
-            for (finder, message, link) in causes {
-                try "#!/bin/sh\necho '0:120: execution error: \(finder)' >&2\nexit 1\n".writeScript(to: folder.appendingPathComponent("tools/osascript"))
-                do {
-                    try await apps.perform("remove", page: page, timeout: 60)
-                    XCTFail("A failed move did not fail")
-                } catch SpotError.failed(_, let said, let help) {
-                    XCTAssertEqual(said, message)
-                    XCTAssertEqual(help?.absoluteString, link)
-                }
+            try "You don’t have permission to move Zed to the Trash.".write(to: folder.appendingPathComponent("app-refusal"), atomically: true, encoding: .utf8)
+            do {
+                try await apps.perform("remove", page: page, timeout: 60)
+                XCTFail("A failed move did not fail")
+            } catch SpotError.failed(_, let said, let help) {
+                XCTAssertEqual(said, "You don’t have permission to move Zed to the Trash.")
+                XCTAssertNil(help)
             }
             try FileManager.default.removeItem(at: app)
             do {

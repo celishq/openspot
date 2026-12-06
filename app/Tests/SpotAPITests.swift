@@ -278,7 +278,7 @@ final class SpotAPITests: XCTestCase {
     func testAReadCannotQuitOrRestartTheApp() {
         let read: [String: String] = [:]
 
-        XCTAssertEqual(CommandLineCall(arguments: ["app", "quit"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot app quit` ends Openspot, so it cannot run in a show. Run it from a pick or an action."))
+        XCTAssertEqual(CommandLineCall(arguments: ["app", "quit"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot app quit` quits an app, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertEqual(CommandLineCall(arguments: ["update", "install"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot update install` restarts Openspot, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertEqual(CommandLineCall(arguments: ["app", "status"], environment: read, reason: "panel")?.value as? AppCall, .status(.frame))
     }

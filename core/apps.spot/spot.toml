@@ -3,6 +3,8 @@ icon = "/System/Applications/Apps.app"
 detail = "Open your apps"
 places = ["card", "search"]
 
+uses = { app = "Quits an app and moves an app you uninstall to the Trash." }
+
 [on]
 "openspot.panel.open" = true
 
