@@ -5,10 +5,11 @@ struct SettingsPlacePicture: View {
     let place: SpotPlace
     let spot: Spot
     let isOn: Bool
+    let theme: ListedTheme?
 
     var body: some View {
         ZStack {
-            Color.primary.opacity(SpotTheme.settingsQuietFill)
+            SettingsThemeGround(look: theme)
             switch place {
             case .search: search
             case .searchItems: items
@@ -22,15 +23,10 @@ struct SettingsPlacePicture: View {
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
         .frame(height: SpotTokens.settingsPlaceHeight)
-        .grayscale(isOn ? 0 : 1)
     }
 
     private var look: AttachmentChip.Look {
         spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)
-    }
-
-    private var shown: Double {
-        isOn ? 1 : SpotTheme.settingsPlaceOff
     }
 
     private func fieldStrip(@ViewBuilder _ end: () -> some View) -> some View {
@@ -47,7 +43,7 @@ struct SettingsPlacePicture: View {
     private var field: some View {
         fieldStrip {
             SpotAttachmentCard(look: look)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
         }
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
@@ -79,7 +75,7 @@ struct SettingsPlacePicture: View {
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)
             .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
-            .opacity(shown)
+            .modifier(SettingsPlaced(isOn: isOn))
         }
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
@@ -89,7 +85,7 @@ struct SettingsPlacePicture: View {
             HStack(spacing: SpotTokens.settingsPlaceSymbol) {
                 Spacer(minLength: 0)
                 symbol(spot.symbol)
-                    .opacity(shown)
+                    .modifier(SettingsPlaced(isOn: isOn))
                 ForEach(Self.menuBarItems, id: \.self) { symbol($0).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, SpotTokens.settingsPlaceSymbol)
@@ -104,7 +100,7 @@ struct SettingsPlacePicture: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
                 .frame(height: SpotTokens.settingsPlaceBar)
             SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: SpotTokens.settingsPlaceWindowWidth, height: SpotTokens.settingsPlaceWindowHeight)
@@ -122,7 +118,7 @@ struct SettingsPlacePicture: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .opacity(shown)
+            .modifier(SettingsPlaced(isOn: isOn))
         }
         .padding(SpotTokens.settingsPlaceSymbol)
         .frame(width: SpotTokens.settingsPlaceFieldWidth)
@@ -139,7 +135,7 @@ struct SettingsPlacePicture: View {
     private var float: some View {
         ZStack(alignment: .bottomTrailing) {
             SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
                 .frame(width: SpotTokens.settingsPlaceFloatWidth, height: SpotTokens.settingsPlaceFloatHeight)
                 .background(SpotTheme.attachmentFace)
                 .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
@@ -158,5 +154,17 @@ struct SettingsPlacePicture: View {
             .resizable()
             .scaledToFit()
             .frame(width: SpotTokens.settingsPlaceSymbol, height: SpotTokens.settingsPlaceSymbol)
+    }
+}
+
+private struct SettingsPlaced: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .grayscale(isOn ? 0 : 1)
+            .opacity(isOn ? 1 : SpotTheme.settingsPlaceOff)
+            .scaleEffect(isOn ? 1 : SpotTokens.settingsPlaceOffScale)
+            .animation(SpotMotion.move, value: isOn)
     }
 }
