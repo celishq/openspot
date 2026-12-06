@@ -616,7 +616,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let answer = try await sheet.launch(start, search: SearchQuery(text: "", layouts: []))
 
         guard case .form(let form) = answer else { return XCTFail("no form: \(answer)") }
-        XCTAssertEqual(form.title, "Keep the Mac awake")
+        XCTAssertEqual(form.title, "Keep your Mac awake")
         XCTAssertEqual(form.fields.map(\.label), ["Minutes"])
         XCTAssertTrue(running().isEmpty)
     }

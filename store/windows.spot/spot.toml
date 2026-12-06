@@ -7,17 +7,17 @@ detail = "Snap windows into place"
 windows = "Moves the front window."
 
 [actions.full]
-title = "Full screen"
+title = "Full Screen"
 icon = "rectangle.inset.filled"
 
 [actions.center]
-title = "Centre"
+title = "Center"
 icon = "rectangle.center.inset.filled"
 
 [actions.left]
-title = "Left side"
+title = "Left Side"
 icon = "rectangle.lefthalf.inset.filled"
 
 [actions.right]
-title = "Right side"
+title = "Right Side"
 icon = "rectangle.righthalf.inset.filled"
