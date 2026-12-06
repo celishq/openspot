@@ -23,7 +23,7 @@ extension SpotTheme {
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
     static let settingsPlaceOff = 0.6
-    static let settingsLookCards = [("plus.forwardslash.minus", "Calculator"), ("face.smiling", "Emoji"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("doc.on.clipboard", "Clipboard")]
+    static let settingsLookCards = [("plus.forwardslash.minus", "Calculator"), ("face.smiling", "Emoji"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("doc.on.clipboard", "Clipboard"), ("music.note", "Music"), ("timer", "Timer")]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
@@ -42,8 +42,23 @@ extension SpotTheme {
     }
 
 
-    static func settingsSpot(_ id: String) -> Color {
-        settingsSpotColours[id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % settingsSpotColours.count]
+    static let settingsSymbolColours: [String: Color] = [
+        "calendar": .red, "clock": .orange, "timer": .orange, "alarm": .orange, "hourglass": .orange,
+        "link": .blue, "safari": .blue, "globe": .blue, "network": .blue, "arrow": .blue, "translate": .blue,
+        "doc": .indigo, "tray": .indigo, "folder": .blue, "archivebox": .indigo, "moon": .indigo, "bed": .indigo,
+        "mic": .pink, "waveform": .pink, "music": .pink, "speaker": .pink, "heart": .pink,
+        "text": .orange, "character": .orange, "pencil": .orange, "scribble": .orange, "hand": .orange, "plus": .orange, "equal": .orange,
+        "face": .yellow, "star": .yellow, "lightbulb": .yellow, "gift": .red, "party": .purple, "paintpalette": .purple,
+        "paintbrush": .purple, "eyedropper": .purple, "swatchpalette": .purple, "sparkles": .purple,
+        "gearshape": .gray, "hammer": .gray, "wrench": .gray, "puzzlepiece": .gray, "trash": .gray,
+        "power": .green, "battery": .green, "bolt": .green, "gauge": .green, "leaf": .green,
+        "macbook": .teal, "macwindow": .teal, "rectangle": .teal, "square": .teal, "display": .teal,
+        "cup": .brown, "mug": .brown, "cloud": .cyan, "sun": .cyan, "snowflake": .cyan, "camera": .gray, "photo": .cyan
+    ]
+
+    static func settingsSpot(_ id: String, symbol: String? = nil) -> Color {
+        if let word = symbol?.split(separator: ".").first.map(String.init), let colour = settingsSymbolColours[word] { return colour }
+        return settingsSpotColours[id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % settingsSpotColours.count]
     }
 
     static func settings(_ section: SettingsPage.Section) -> Color {

@@ -49,7 +49,7 @@ struct SettingsFormSheet: View {
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
         let picks = field.picks ?? [draft.values[field.name] ?? ""]
-        let color = SpotTheme.settingsSpot(session.entry.id)
+        let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
         return ForEach(field.options, id: \.id) { option in
             Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
                 HStack(spacing: SpotTokens.settingsCompactGap) {
