@@ -278,13 +278,17 @@ final class ReviewSpotTests: XCTestCase {
         file="$rows/.icon.$$"
         file="$file.svg"
         rm -f "$file"
+        out=$(mktemp -d)
+        list="$(mktemp)"
+        trap 'rm -rf "$out"' EXIT
+        rm -f "$list"
         trap 'rm -f "$pipe.$$"; exit 143' TERM
         rm -f "$OPENSPOT_DATA"/rows.[0-9]* "$OPENSPOT_DATA/tone" && rm -rf "${rows:?}/old"
         """
 
         let text = try shown(review("title = 'Coffee'", body: body))
 
-        XCTAssertTrue(text.contains("Can also\nDelete files in its own data folder with rm\n"), text)
+        XCTAssertTrue(text.contains("Can also\nDelete only its own files with rm\n"), text)
     }
 
     func testAnRmOutsideItsOwnDataFolderIsNamedPlainly() throws {

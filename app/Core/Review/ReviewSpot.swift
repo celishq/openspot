@@ -187,6 +187,7 @@ public struct ReviewSpot: Equatable, Sendable {
         var own: Set<String> = ["OPENSPOT_DATA"]
         func isOwn(_ word: String, also: String? = nil) -> Bool {
             let plain = word.replacingOccurrences(of: "\"", with: "")
+            if plain.hasPrefix("$(mktemp") { return true }
             guard !plain.contains(".."), let match = reference.firstMatch(in: plain, range: NSRange(plain.startIndex..., in: plain)) else { return false }
             let name = [1, 2].compactMap { Range(match.range(at: $0), in: plain).map { String(plain[$0]) } }.first
             return name.map { own.contains($0) || $0 == also } ?? false
@@ -219,7 +220,7 @@ public struct ReviewSpot: Equatable, Sendable {
         var lines: [String] = []
         let network = found(["curl", "wget", "nc"])
         if !network.isEmpty, !uses.contains(.network) { lines.append("Reach the network with \(listed(network.map { "`\($0)`" }))") }
-        if !found(["rm"]).isEmpty { lines.append(texts.allSatisfy(removesOnlyOwnData) ? "Delete files in its own data folder with `rm`" : "Delete files with `rm`") }
+        if !found(["rm"]).isEmpty { lines.append(texts.allSatisfy(removesOnlyOwnData) ? "Delete only its own files with `rm`" : "Delete files with `rm`") }
         if !found(["screencapture"]).isEmpty { lines.append("Take screenshots with `screencapture` in place of `openspot screen`") }
         if !found(["pbcopy"]).isEmpty { lines.append("Copy with `pbcopy` in place of `openspot clipboard`") }
         if !found(["pbpaste"]).isEmpty { lines.append("Read the clipboard with `pbpaste` in place of `openspot clipboard`") }
