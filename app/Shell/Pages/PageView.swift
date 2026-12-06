@@ -31,30 +31,6 @@ extension PageView {
                         .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
-        case .header:
-            Section {} header: {
-                HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
-                    icon
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-                        if !title.isEmpty {
-                            Text(title)
-                                .font(SpotType.settingsHeader)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                        }
-                        if !line.isEmpty || link != nil {
-                            lineText(line, link)
-                                .font(SpotType.settingsPageLine)
-                        }
-                    }
-                    Spacer(minLength: SpotTokens.settingsTrailingGap)
-                    HStack(spacing: SpotTokens.settingsValueGap) { actions() }
-                        .controlSize(.large)
-                        .fixedSize()
-                }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .textCase(nil)
-            }
         case .card:
             Section {
                 HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
@@ -73,26 +49,6 @@ extension PageView {
                         .fixedSize()
                 }
                 .padding(.vertical, SpotTokens.settingsCompactPadding)
-            }
-        case .hero:
-            Section {} header: {
-                VStack(spacing: SpotTokens.settingsHeroGap) {
-                    icon
-                    if !title.isEmpty {
-                        Text(title)
-                            .font(SpotType.settingsHero)
-                            .foregroundStyle(.primary)
-                    }
-                    if !line.isEmpty || link != nil {
-                        lineText(line, link)
-                            .font(SpotType.settingsPageLine)
-                            .multilineTextAlignment(.center)
-                    }
-                    actions()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .textCase(nil)
             }
         }
     }
@@ -234,11 +190,6 @@ extension PageView {
             .frame(maxWidth: .infinity)
             .padding(.vertical, SpotTokens.settingsEmptyPadding)
         }
-    }
-
-    func plain(_ text: String) -> some View {
-        Text(text)
-            .foregroundStyle(.secondary)
     }
 
     func titled(_ title: String, _ line: String) -> some View {

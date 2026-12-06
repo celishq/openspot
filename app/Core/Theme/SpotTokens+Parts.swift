@@ -314,7 +314,6 @@ extension SpotTokens {
     public static let settingsSpaceWidth: CGFloat = 180
     public static let settingsSpaceLead: CGFloat = 90
     public static let settingsFoundTile: CGFloat = 24
-    public static let settingsSpotIcon: CGFloat = 44
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
@@ -330,7 +329,6 @@ extension SpotTokens {
     public static let settingsRecordRing: CGFloat = 1
     public static let settingsRecordClear: CGFloat = 5
     public static let settingsRecordCorner: CGFloat = 5
-    public static let settingsKeyName: CGFloat = 150
     public static let settingsFieldWidth: CGFloat = 220
     public static let settingsTableHeight: CGFloat = 120
     public static let settingsTableButton: CGFloat = 22

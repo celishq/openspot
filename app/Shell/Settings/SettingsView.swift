@@ -57,7 +57,7 @@ struct SettingsView: PageView {
     private var reveal: CGFloat {
         switch book.page {
         case _ where book.isSearching: PageTitle.heading.reveal
-        case .account: PageTitle.hero.reveal
+        case .account: SpotTokens.settingsCardReveal
         case .accessOf, .spotOf: PageTitle.card.reveal
         case .top: PageTitle.lead.reveal
         }

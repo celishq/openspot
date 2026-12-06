@@ -6,7 +6,6 @@ extension SpotType {
     static let settingsCap = Font.system(size: 11, weight: .medium)
     static let settingsLine = Font.system(size: 11)
     static let settingsTitle = Font.largeTitle.weight(.bold)
-    static let settingsHeader = Font.largeTitle.weight(.bold)
     static let settingsGroup = Font.headline
     static let settingsHero = Font.title.weight(.bold)
     static let settingsCompactTitle = Font.title3

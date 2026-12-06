@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 enum PageTitle {
-    case heading, lead, header, hero, card
+    case heading, lead, card
 
     static let linkURL = URL(string: "openspot-page:link")
 
@@ -10,8 +10,7 @@ enum PageTitle {
         switch self {
         case .heading: SpotTokens.settingsHeadingReveal
         case .lead: SpotTokens.settingsHeadingReveal
-        case .header, .card: SpotTokens.settingsTitleReveal
-        case .hero: SpotTokens.settingsCardReveal
+        case .card: SpotTokens.settingsTitleReveal
         }
     }
 }
