@@ -151,12 +151,12 @@ extension SpotsModel {
         var none = HookAnswers()
         if !typesKey, !target.entry.spot.frameActions(for: target.item).contains(where: { $0.key == key }),
            let offer = offered(on: target, answers: &none, asks: false).first(where: { $0.action.key == key }) {
-            press(offer.action, offeredBy: offer.owner, on: target)
+            run(offer.action, offeredBy: offer.owner, on: target)
             return true
         }
         let quiet = typesKey ? [] : extras(on: target)
         guard let action = (target.entry.spot.frameActions(for: target.item) + quiet).first(where: { $0.key == key }) else { return nil }
-        press(action, offeredBy: nil, on: target)
+        run(action, on: target)
         return true
     }
 

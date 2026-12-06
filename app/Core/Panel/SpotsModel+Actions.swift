@@ -117,6 +117,17 @@ extension SpotsModel {
     }
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target, in: place) }
+    }
+
+    func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
+        guard let words = action.confirm else { return start() }
+        closeMenu()
+        hidePanel(after: action.after)
+        delay(words, of: target.entry.id, start)
+    }
+
+    func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {
@@ -149,8 +160,6 @@ extension SpotsModel {
                 toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
             } else if let declared {
                 showInPanel(declared, of: action, on: target)
-            } else if let words = action.confirm {
-                delay(words, of: target.entry.id) { [weak self] in self?.sheets[target.entry.id]?.run(action, item: target.item) }
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }
